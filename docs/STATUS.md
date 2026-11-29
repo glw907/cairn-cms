@@ -12,8 +12,11 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 ## Immediate next action
 
 The reshape is done: the `cairn-build` skill (#263), the docs process on `## For Geoff` (#264), and the backlog
-sweep (#265) are merged. The next work is the round `surface` spec, BACKLOG #572. Round `events` waits for its own
-spec (#573), and theme-garden G3 for #574. Each launches as a task only after its spec is approved. Dev snapshots
+sweep (#265) are merged. The next work is the records plan: a spec that brings cairn-cms's built choices into a
+new `docs/decisions/` by building-from-specs `references/planning-a-system.md`, and goes to Geoff for approval. The
+repo has no decision records yet, and every later spec's author reads them first. The round `surface` spec
+(BACKLOG #572) follows it. Round `events` waits for its own spec (#573), and theme-garden G3 for #574. Each
+launches as a task only after its spec is approved. Dev snapshots
 (engine 0.99.0-dev.2) stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request
 for Geoff's session to act on; its dry run passed on 2026-11-23.
 

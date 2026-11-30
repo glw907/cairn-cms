@@ -9,6 +9,7 @@
       "check:consumers",
       "check:consumers-must",
       "check:custom-surface",
+      "check:dead-code",
       "check:definitions",
       "check:dev-package",
       "check:docs",
@@ -61,6 +62,7 @@
       "check:consumers",
       "check:consumers-must",
       "check:custom-surface",
+      "check:dead-code",
       "check:dev-package",
       "check:docs",
       "check:editor-quotes",
@@ -112,6 +114,7 @@
       "check:consumers",
       "check:consumers-must",
       "check:custom-surface",
+      "check:dead-code",
       "check:definitions",
       "check:dev-package",
       "check:docs",
@@ -173,7 +176,8 @@
     "check:public-skill",
     "check:vale",
     "check:comments",
-    "check:public-tokens"
+    "check:public-tokens",
+    "check:dead-code"
   ],
   "builtAtBase": [
     "check:admin-css-classes",

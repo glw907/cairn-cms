@@ -1,5 +1,10 @@
-// An on-demand dead-code instrument, not a gate. Run it by hand (`npx knip@6.23.0
-// --no-progress`) when auditing for unused exports or dependencies; nothing in CI depends on it.
+// knip finds files and exports nothing imports. `npm run check:dead-code` runs it in production mode,
+// where only the patterns marked `!` count and a test is no caller, and fails on any finding missing
+// from `scripts/checks/dead-code-baseline.json`. Each published entry point and bin is listed here:
+// a new one must be added, or every file behind it reads as unused.
+//
+// Run without `--production` (`npx knip --no-progress`), the tests count as callers too, which is
+// the by-hand audit for unused exports and dependencies.
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": [
@@ -8,20 +13,35 @@
   "workspaces": {
     ".": {
       "entry": [
+        "src/lib/index.ts!",
+        "src/lib/{sveltekit,admin,public,admin-toolkit,islands,delivery,media,reproductions,auth-crypto,cloudflare,vite}/index.ts!",
+        "src/lib/internal.ts!",
+        "src/lib/ambient.ts!",
+        "src/lib/reproductions/manifest.ts!",
+        "src/lib/{auth-crypto,cloudflare}/browser.ts!",
+        "src/lib/log/public.ts!",
+        "src/lib/{vite,audit,guidance}/bin.ts!",
         "scripts/**/*.mjs",
         "src/tests/unit/**/*.test.ts",
         "src/tests/integration/**/*.test.ts",
         "src/tests/component/**/*.test.ts"
       ],
       "project": [
-        "src/lib/**/*.{ts,svelte}",
+        "src/lib/**/*.{ts,svelte}!",
         "src/tests/**/*.ts",
         "scripts/**/*.mjs"
       ]
     },
     "packages/cairn-cms-dev": {
-      "entry": ["src/**/*.test.ts"],
-      "project": ["src/**/*.ts"]
+      "entry": [
+        "src/index.ts!",
+        "src/media-seed/bin.ts!",
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts!",
+        "!src/**/*.test.ts!"
+      ]
     },
     "examples/showcase": {
       "sveltekit": true,

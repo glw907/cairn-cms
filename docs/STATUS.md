@@ -12,15 +12,12 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 ## Immediate next action
 
 The next work is the cleanup (Geoff, 2026-11-29): find dead code and over-engineering in the engine before decision
-records lock its choices. Its first spec is approved, `docs/internal/plans/2026-11-29-cleanup-audit-spec.md`. Geoff
-starts its chain of five tasks in his session, on Sonnet at medium, from the main checkout:
-
-```text
-/loop 15m Run one chain tick for docs/internal/plans/2026-11-29-cleanup-audit-spec.md, by building-from-specs "Chains".
-```
-
-The audit's ledger then feeds a delete spec and the rounds `surface` (#572), `layers`, `errors`, and `editor`. The
-records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
+records lock its choices. Its first spec, `docs/internal/plans/2026-11-29-cleanup-audit-spec.md`, is built and
+merged: dependencies are current (adapter 9 and SDK 1.x taken), `check:dead-code` gates dead internal code, and the
+audit's ledger and summary are in `docs/internal/record/`. Geoff accepted all seven proposed rulings on 2026-11-30
+(`cleanup-audit-rulings` in the rulings ledger). The next step is the full backlog sweep (#571), then the delete
+spec of 236 findings, then the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
+The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `events` waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
 stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.
 
@@ -51,7 +48,7 @@ What a session needs to know:
 ## Open decisions and watches
 
 - `BACKLOG.md` lists open items, each with a `Placement` line; `## Won't do` holds Geoff's rulings. A full sweep
-  is due (#571, 54 of 182 open items unswept in 90 days). The session that merges `audit` runs it before the delete spec.
+  is due (#571, 54 of 182 open items unswept in 90 days) and runs before the delete spec.
 - Docs: the human gate design is approved and unbuilt; the boundary-test verdicts are at the `pre-agent-first` tag.
 - Routines: sveltejs/kit#17368 merged, so its routine (`trig_01KPzLTU7rzLMQUp2y6bjZtm`) is due for deletion at
   claude.ai/code/routines (an agent cannot); held majors (`trig_01UCoKqxRXVwAfMdnF913E4v`); remote functions

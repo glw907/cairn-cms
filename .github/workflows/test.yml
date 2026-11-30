@@ -117,6 +117,10 @@ jobs:
       # payload colliding with another action's failure field inside SvelteKit's generated
       # ActionData) is invisible until this runs.
       - run: npm --prefix examples/showcase run check
+      # knip loads every workspace's config files, the showcase's included, even though the check reports
+      # only the root and the dev package. The showcase's configs need the `$app/tsconfig` that the
+      # showcase check's `svelte-kit sync` just wrote, so this step must come after it.
+      - run: npm run check:dead-code
       - run: npm --prefix examples/showcase run check:cairn
       - run: npm --prefix examples/showcase run test:unit
       - run: npm --prefix examples/showcase run format:check

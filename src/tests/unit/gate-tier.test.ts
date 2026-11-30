@@ -72,6 +72,7 @@ describe('the table', () => {
     ['engine', 'package-lock.json', 'package-lock.json'],
     ['engine', 'svelte.config.js', 'svelte.config.js'],
     ['engine', 'tsconfig.json', 'tsconfig.json'],
+    ['engine', 'knip.jsonc', 'knip.jsonc'],
     ['exportSurface', 'src/lib/**/index.ts', 'src/lib/log/index.ts'],
     ['exportSurface', 'package.json', 'package.json'],
     ['exportSurface', 'scripts/checks/check-surface-leaks.json', 'scripts/checks/check-surface-leaks.json'],
@@ -108,7 +109,7 @@ describe('the table', () => {
   });
 
   it('pins the no-check list to the paths no check and no test reads', () => {
-    expect(table.noCheck).toEqual(['.gitattributes', 'knip.jsonc']);
+    expect(table.noCheck).toEqual(['.gitattributes']);
   });
 
   it('lists the protected paths the gate rules name', () => {
@@ -159,8 +160,12 @@ describe('static check selection', () => {
   });
 
   it('selects no check for a path on the no-check list', () => {
-    expect(labelsFor('.gitattributes', 'knip.jsonc')).toEqual([]);
-    expect(decideGate(['knip.jsonc']).gate).not.toContain('check:close');
+    expect(labelsFor('.gitattributes')).toEqual([]);
+    expect(decideGate(['.gitattributes']).gate).not.toContain('check:close');
+  });
+
+  it('selects the dead-code check for a knip config change', () => {
+    expect(labelsFor('knip.jsonc')).toContain('check:dead-code');
   });
 
   it('leaves no close component unclassified, so a new one is placed on purpose', () => {

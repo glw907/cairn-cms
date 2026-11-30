@@ -285,6 +285,13 @@ export const CHECKS = deepFreeze(
       groups: { close: 34 },
     },
     {
+      name: 'check:dead-code',
+      command: 'node scripts/checks/check-dead-code.mjs',
+      build: false,
+      buckets: ['engine', 'scripts'],
+      groups: { close: 35, full: 30 },
+    },
+    {
       name: 'check:definitions',
       command: 'node scripts/checks/check-definitions.mjs',
       build: false,

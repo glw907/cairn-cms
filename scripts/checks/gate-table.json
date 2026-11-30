@@ -31,7 +31,8 @@
       "package.json",
       "package-lock.json",
       "svelte.config.js",
-      "tsconfig.json"
+      "tsconfig.json",
+      "knip.jsonc"
     ],
     "exportSurface": [
       "src/lib/**/index.ts",
@@ -45,7 +46,7 @@
       "claude/"
     ]
   },
-  "noCheck": [".gitattributes", "knip.jsonc"],
+  "noCheck": [".gitattributes"],
   "unitSelectable": [
     "src/",
     "docs/",

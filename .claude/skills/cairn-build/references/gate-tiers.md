@@ -74,7 +74,7 @@ names the buckets that pick it. A path belongs to every bucket whose pattern mat
 | showcase | `examples/showcase/`, `themes/`, `templates/`, `sets/`, `definitions/` |
 | theme | `scripts/theme/` |
 | plugins | `plugins/` |
-| engine | `src/lib/`, `scripts/build/`, `packages/cairn-cms-dev/`, `migrations/`, `package.json`, `package-lock.json`, `svelte.config.js`, `tsconfig.json` |
+| engine | `src/lib/`, `scripts/build/`, `packages/cairn-cms-dev/`, `migrations/`, `package.json`, `package-lock.json`, `svelte.config.js`, `tsconfig.json`, `knip.jsonc` |
 | export surface | `src/lib/**/index.ts`, every `src/lib` source behind a `package.json` `exports` entry, `package.json`, the surface and self-use allowlists, `scripts/checks/api-surface.md`, `schema/`, `skills/`, `claude/` |
 
 A pattern ending in `/` is a literal directory prefix, a pattern with no glob character is an exact
@@ -111,8 +111,9 @@ the diff's path is in one of them. Rules the field does not spell out:
 - A new check is a row in the registry plus the script the row runs, and every row also needs
   its `package.json` entry, which `check-registry.test.ts` enforces. `npm run check:close -- <name>` runs a subset of the close group by name.
 - A path in no bucket and not on the no-check list selects every static check and the whole e2e
-  suite. The no-check list is `.gitattributes` and `knip.jsonc`, the only tracked root files no
-  check and no test reads; a unit test pins its members.
+  suite. The no-check list is `.gitattributes`, the only tracked root file no check and no test
+  reads; a unit test pins its members. `knip.jsonc` sits in the engine bucket, because
+  `check:dead-code` reads it.
 
 ### The e2e map
 

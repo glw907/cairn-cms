@@ -31,10 +31,10 @@ const CALLS: Readonly<Record<string, number>> = { 'scripts/theme/check.mjs': 3 }
 const count = (text: string, needle: string) => text.split(needle).length - 1;
 
 describe('the check scripts share one form', () => {
-  it('extracts the 36 scripts the rows run through node', () => {
-    // The 32 under scripts/checks except stable-source, the theme check, version-rise, and the two build scripts.
-    expect(extracted).toHaveLength(36);
-    expect(scripts).toHaveLength(37);
+  it('extracts the 37 scripts the rows run through node', () => {
+    // The 33 under scripts/checks except stable-source, the theme check, version-rise, and the two build scripts.
+    expect(extracted).toHaveLength(37);
+    expect(scripts).toHaveLength(38);
   });
 
   it.each(Object.entries(SKIP))('keeps the skipped %s on disk until %s', (path) => {

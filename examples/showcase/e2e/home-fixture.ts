@@ -11,8 +11,8 @@ import { layIn } from '../../../scripts/theme/lay-in.mjs';
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
 
-/** The directory under a copy that the Cloudflare adapter writes, and `wrangler dev` would serve. */
-const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare');
+/** The directory under a copy where the Cloudflare adapter writes the static files `wrangler dev` would serve. */
+const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
 
 /** The frozen route files a base-routes copy lays over its emitted routes. */
 export const BASE_ROUTES_DIR = path.join(showcase, 'e2e', 'fixtures', 'home-base-routes');
@@ -168,7 +168,7 @@ export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<stri
  * @throws When `output` is not a copy's output directory, so a wrong path never deletes a tree.
  */
 export async function removeCopy(output: string): Promise<void> {
-  const root = path.resolve(output, '..', '..');
+  const root = path.resolve(output, '..', '..', '..');
   if (
     !path.basename(root).startsWith(COPY_PREFIX) ||
     path.relative(root, output) !== OUTPUT_SUBDIR

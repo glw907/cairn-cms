@@ -177,7 +177,7 @@ eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checke
 | @types/node | 24.19.4 | 26.6.11 | Workers Builds makes Node 26 its default; then the Node floor, the CI pins, and the template's `check.yml` move together (#333, Geoff's hold). |
 | devalue | 5.9.4 | 6.0.4 | kit admits `^6` (3.4.1 needs `^5.9.4`). svelte 5.59.2 now needs `^6.0.4`, so svelte no longer blocks. The repo reads devalue on the deserialize side (`src/lib/admin/client-action.ts`), and devalue 6 breaks `uneval` replacers. |
 | @anthropic-ai/sdk | 0.132.1 | 1.14.0 | Its own task in the cleanup audit spec. The 0.x line reached 0.137.0, which `^0.132.1` treats as breaking; the SDK task goes straight to 1.x. |
-| @sveltejs/adapter-cloudflare | 8.0.4 | 9.0.1 | Its own task in the cleanup audit spec (9 adds the `worker` option and removes `fallback` and Pages). |
+| @sveltejs/adapter-cloudflare | 8.0.4 | 9.0.1 | Taken by the adapter-major task; see "Adapter 9" below. |
 
 ### Verification
 
@@ -198,3 +198,20 @@ eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checke
 - `npm update --save` left the vitest family's ranges at `^5.1.0` while the lockfile moved to 5.1.2, so the ranges were set by hand.
 - The first CI run, not the local work, caught the workers-types break. A lockfile-only sweep runs `npm run check` before its first push.
 - Stopping a background `cairn-run-gate` call to move to a newer commit killed its detached run, and the wrapper counted each as a vanish. The third ended `gate exit: 1 (vanished 3 times)` with no leg failed. Let a stale run finish; a changed tree starts a new run on the next call.
+
+### Adapter 9
+
+The adapter-major task took `@sveltejs/adapter-cloudflare` 9.0.1 in the showcase, and `emit:template` carried it to Waymark. The showcase lockfile moved that one package, 8.0.4 to 9.0.1, since `@cloudflare/vite-plugin` and wrangler were already in the tree at the versions 9 asks for.
+
+| Change in 9 | Where the repo met it | Ruling |
+|---|---|---|
+| The build fails on a `main` that names `.svelte-kit/cloudflare`. | `examples/showcase/wrangler.jsonc` set `main` and `assets.directory`. | Take now: both removed. The build writes them into `.svelte-kit/cloudflare/worker/wrangler.json`, and `.wrangler/deploy/config.json` points wrangler there. |
+| Static files move to `.svelte-kit/cloudflare/client/`. | `scripts/catalog/demo.mjs` copied from `.svelte-kit/cloudflare`. | Take now: the copy reads `client/`. |
+| The Worker deploys unbundled. | The `e2e.yml` budget step gzipped one `_worker.js`. | Take now: the step gzips a tar of the dry run's modules, within 0.1% of wrangler's figure (3,788,565 bytes). |
+| `vite preview` works again. | The durable gotcha and `public-routes.md` said it could not serve the build. | Take now: both corrected. The `preview` script stays on `wrangler dev`. |
+| The `worker` option, for an assets-only site. | Every cairn site runs a Worker. | No use. |
+| Pages and `fallback` are removed. | Neither is used. | No change. |
+
+The platform plugin keeps its 8.x name, `vite-plugin-sveltekit-adapter-cloudflare-virtual-workers-module`, so `NESTED_SERVER_STRIPPED` needed no new entry. A new showcase test, `scripts/adapter-strip.test.mjs`, runs the strip over the installed adapter's real plugins and fails when one that holds the platform proxy survives it. The worker in 9.0.1 still never calls the Cache API, so BACKLOG #328 holds.
+
+Verification: the showcase build, `wrangler dev` and `vite preview` smokes, repeated `/admin/login` requests under `vite dev`, the dev-fold negative and positive greps over the dry run, the strip tests, and the showcase e2e suite. The gate and CI results are in the task's pull request.

@@ -20,7 +20,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [A probe site from `emit:template` sees no shipped guidance](#a-probe-site-from-emittemplate-sees-no-shipped-guidance)
 - [`cloudflare:workers` in the engine](#cloudflareworkers-in-the-engine)
 - [Any `env` read while prerendering fails the build](#any-env-read-while-prerendering-fails-the-build)
-- [`vite preview` cannot serve adapter 8 output](#vite-preview-cannot-serve-adapter-8-output)
+- [Serve a built site through `wrangler dev`](#serve-a-built-site-through-wrangler-dev)
 - [Kit 3 emits server sourcemaps by default](#kit-3-emits-server-sourcemaps-by-default)
 - [A plugin must never start and close a nested Vite server under `vite dev`](#a-plugin-must-never-start-and-close-a-nested-vite-server-under-vite-dev)
 - [An installed engine needs vitest's `server.deps.inline`](#an-installed-engine-needs-vitests-serverdepsinline)
@@ -252,12 +252,14 @@ routes (the showcase prerenders its `(site)` routes behind the guard) must not t
 the `/sveltekit` barrel reaches fails the dist boundary test, since a plain bundler cannot resolve
 `$app/env`. `$app/environment` is Kit 2's name for the same module.
 
-## `vite preview` cannot serve adapter 8 output
+## Serve a built site through `wrangler dev`
 
-Under adapter-cloudflare 8, `vite preview` fails with `ERR_UNSUPPORTED_ESM_URL_SCHEME`
-(sveltejs/kit#17271, open). Serve a built site with `wrangler dev .svelte-kit/cloudflare/_worker.js`,
-which also serves the assets. A run that needs the dev backend appends `-- --var CAIRN_DEV_BACKEND:1`
-to that command. The flag never goes in `wrangler.jsonc` `vars` (it would ship), in an OS variable
+Serve a built site with `wrangler dev`, which also serves the assets. Under adapter-cloudflare 9 it
+takes no path: the build writes `.wrangler/deploy/config.json`, which points wrangler at the Worker
+config under `.svelte-kit/cloudflare/worker/`. Adapter 9 also fixed `vite preview`, which failed under
+8 with `ERR_UNSUPPORTED_ESM_URL_SCHEME` (sveltejs/kit#17271), but the showcase e2e and the `preview`
+script serve through wrangler, the host a deploy runs on. A run that needs the dev backend adds
+`--var CAIRN_DEV_BACKEND:1`. The flag never goes in `wrangler.jsonc` `vars` (it would ship), in an OS variable
 (it reaches `vite preview`'s Node process, never workerd), or in a `.dev.vars` file left behind (a
 lingering one turns every later default-build serve into the guard's 503).
 
@@ -270,15 +272,17 @@ only when `upload_source_maps` is set.
 
 ## A plugin must never start and close a nested Vite server under `vite dev`
 
-Adapter-cloudflare 8 keeps one platform proxy on `globalThis.__sveltekit_cloudflare_platform`, and its
-`closeServer` hook disposes it when any server closes with reason `close`. A plugin that creates a
+Adapter-cloudflare 8.0.0 kept one platform proxy on `globalThis.__sveltekit_cloudflare_platform`, and
+its `closeServer` hook disposed it when any server closed with reason `close`. A plugin that creates a
 nested Vite server (a manifest verify step, say) and closes it runs that hook against the proxy the
 running dev server shares, after which every `cloudflare:workers` read throws and `/admin` answers
-500 on every request. Under `vite dev`, `cairnManifest()` loads its verify module through the live
+500 on every request. Since 8.0.1 (sveltejs/kit#17368) the adapter ref-counts the proxy, and 9 keeps
+that, but the engine still guards against the hazard. Under `vite dev`, `cairnManifest()` loads its verify module through the live
 server (`configureServer`, then the SSR environment's `runner.import`); a build keeps its nested
 server, since no running dev server shares the proxy there, and strips the adapter's
-virtual-workers plugin from it so the verify starts no proxy at all. Filed upstream as sveltejs/kit#17344, with the fix in #17368; cairn does not
-depend on it, and a scheduled routine watches the PR.
+virtual-workers plugin from it so the verify starts no proxy at all. Adapters 8 and 9 give that
+plugin the same name, and `examples/showcase/scripts/adapter-strip.test.mjs` runs the strip over the
+installed adapter's real plugins, so a rename fails there.
 
 ## An installed engine needs vitest's `server.deps.inline`
 

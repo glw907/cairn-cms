@@ -171,7 +171,8 @@ export function resolveConsumerVite(root: string): string {
 /**
  * The plugins a nested verify server must not carry: the cairnManifest plugin, whose buildStart
  *  would recurse, and adapter-cloudflare's virtual-workers plugin, whose configureServer starts a
- *  platform proxy (a workerd process) the verify never reads.
+ *  platform proxy (a workerd process) the verify never reads. Adapter-cloudflare 8 and 9 give that
+ *  plugin the same name; a site may run either, since the engine sets no peer range on the adapter.
  */
 // WATCH: stripping 'cairn-manifest' also drops its `config` hook, so the nested server does not
 // define __CAIRN_DEV_BUILD__. That is harmless while nothing in the config module's graph reads the

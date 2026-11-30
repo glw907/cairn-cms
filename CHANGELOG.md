@@ -110,6 +110,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The template builds on `@sveltejs/adapter-cloudflare` 9.** Adapter 9 sets the Worker's entry itself and fails the build on a `wrangler.jsonc` `main` that names `.svelte-kit/cloudflare`, so the template's `wrangler.jsonc` drops `main` and `assets.directory`. A build writes the static files to `.svelte-kit/cloudflare/client/` and the unbundled Worker, with the Wrangler config it deploys under, to `.svelte-kit/cloudflare/worker/`. `wrangler dev` and `wrangler deploy` find that config through `.wrangler/deploy/config.json`, and `vite preview` serves a built site again. The engine's code is unchanged, and a site on adapter 8 keeps working.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

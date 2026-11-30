@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@cloudflare/workers-types": "^5.20261129.1",
+    "@cloudflare/workers-types": "5.20261123.1",
     "@glw907/cairn-cms-dev": "file:../../packages/cairn-cms-dev",
     "@playwright/test": "^1.65.1",
     "@sveltejs/adapter-cloudflare": "^8.0.4",
@@ -49,13 +49,13 @@
     "daisyui": "^5.8.3",
     "devalue": "^5.9.4",
     "prettier": "^3.10.1",
-    "prettier-plugin-svelte": "^4.2.0",
+    "prettier-plugin-svelte": "4.1.1",
     "svelte": "^5.59.2",
     "svelte-check": "^4.7.8",
     "tailwindcss": "4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.1"
+    "wrangler": "4.168.0"
   }
 }

@@ -263,7 +263,7 @@
     "@anthropic-ai/sdk": "^0.132.1",
     "@arethetypeswrong/cli": "^0.18.5",
     "@cloudflare/vitest-plugin": "^1.10.1",
-    "@cloudflare/workers-types": "^5.20261129.1",
+    "@cloudflare/workers-types": "5.20261123.1",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
@@ -295,6 +295,6 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "vitest-browser-svelte": "^3.1.0",
-    "wrangler": "^4.169.1"
+    "wrangler": "4.168.0"
   }
 }

@@ -63,8 +63,8 @@ jobs:
         # --dry-run` produces the artifact Cloudflare receives without needing credentials; grep that.
         # The grep covers the executable bundle only (--exclude='*.map'): SvelteKit 3 emits server
         # sourcemaps by default, and a map's sourcesContent holds authored source, including the
-        # import lines the fold removes from the code. A Worker bundle is never served publicly, and
-        # wrangler uploads a map only with upload_source_maps, so a map is not a deployed artifact.
+        # import lines the fold removes from the code. wrangler.jsonc sets upload_source_maps, so the
+        # maps reach Cloudflare for stack traces, but a map is never executed or served publicly.
         # wrangler resolves its config relative to the process cwd, not npx's --prefix, so this step
         # runs from examples/showcase directly rather than through npm/npx's --prefix flag.
         working-directory: examples/showcase

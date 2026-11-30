@@ -243,11 +243,11 @@ The template now builds on `@sveltejs/adapter-cloudflare` 9. A site can stay on 
 
 1. Raise the adapter's range in `package.json` to `^9.0.1`.
 2. Remove `main` and `assets.directory` from `wrangler.jsonc`. Adapter 9 writes both into the Worker config it generates under `.svelte-kit/cloudflare/worker/`, and it fails the build on a `main` that names `.svelte-kit/cloudflare/_worker.js`.
-3. Serve a built site with `wrangler dev`, with no path, or with `vite preview`, which serves adapter 9 output.
+3. Serve a built site with `npx wrangler dev`, which takes no path argument under adapter 9, or with `vite preview`. Both read the config the last build wrote, so rebuild after any `wrangler.jsonc` edit before you serve or deploy.
 4. Move every top-level `await import()` into the function that uses it. The Worker deploys unbundled, and workerd never settles a top-level dynamic import, so a module that has one answers every request with `Top-level await in module is unsettled`. The template's `src/hooks.server.ts` and `src/chassis/cairn.server.ts` had one each, for the dev package; copy their new form, which imports it on the first request.
 5. Repoint any script that reads the build. The static files are in `.svelte-kit/cloudflare/client/`, and the Worker deploys unbundled, so `wrangler deploy --dry-run` writes `index.js`, `server.js`, and a `server/` folder in place of one `_worker.js`.
 
-Adapter 9 also removes Cloudflare Pages support and the `fallback` option. Set `assets.not_found_handling` in `wrangler.jsonc` in place of `fallback`.
+Adapter 9 also uploads source maps with each deploy unless `wrangler.jsonc` sets `upload_source_maps` to `false`; the template sets it to `true` so the choice is written down. It removes Cloudflare Pages support and the `fallback` option. Set `assets.not_found_handling` in `wrangler.jsonc` in place of `fallback`.
 
 ## 0.99.0-rc.4
 

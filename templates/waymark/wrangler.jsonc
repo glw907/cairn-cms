@@ -4,6 +4,10 @@
   "name": "cairn-showcase",
   "compatibility_date": "2026-08-21",
   "observability": { "enabled": true },
+  // Source maps upload with each deploy so Workers Logs shows stack traces against the authored
+  // source. adapter-cloudflare 9 turns this on by default; it is set here so it is a decision.
+  // Cloudflare never serves a map publicly.
+  "upload_source_maps": true,
   // No `main` and no `assets.directory`: `vite build` sets both in the Worker config it writes
   // under .svelte-kit/cloudflare/worker/, and .wrangler/deploy/config.json points wrangler there.
   // adapter-cloudflare 9 refuses a `main` that names its build output.

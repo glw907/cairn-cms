@@ -209,9 +209,13 @@ The adapter-major task took `@sveltejs/adapter-cloudflare` 9.0.1 in the showcase
 | Static files move to `.svelte-kit/cloudflare/client/`. | `scripts/catalog/demo.mjs` copied from `.svelte-kit/cloudflare`. | Take now: the copy reads `client/`. |
 | The Worker deploys unbundled. | The `e2e.yml` budget step gzipped one `_worker.js`. | Take now: the step gzips a tar of the dry run's modules, within 0.1% of wrangler's figure (3,788,565 bytes). |
 | `vite preview` works again. | The durable gotcha and `public-routes.md` said it could not serve the build. | Take now: both corrected. The `preview` script stays on `wrangler dev`. |
+| workerd never settles a top-level `await import()` in the unbundled Worker. | The showcase's `hooks.server.ts` and `cairn.server.ts` imported the dev package at the top level, so every request to a flagged build under `wrangler dev` answered 500. | Take now: both import it on first use, caching the promise. A consumer-visible step, in CHANGELOG and MIGRATION-NOTES. |
+| `@cloudflare/vite-plugin` uploads source maps by default. | The e2e fold gate and a durable gotcha said maps never upload. | Take now: `wrangler.jsonc` sets `upload_source_maps: true`, and both statements are corrected. |
 | The `worker` option, for an assets-only site. | Every cairn site runs a Worker. | No use. |
 | Pages and `fallback` are removed. | Neither is used. | No change. |
 
 The platform plugin keeps its 8.x name, `vite-plugin-sveltekit-adapter-cloudflare-virtual-workers-module`, so `NESTED_SERVER_STRIPPED` needed no new entry. A new showcase test, `scripts/adapter-strip.test.mjs`, runs the strip over the installed adapter's real plugins and fails when one that holds the platform proxy survives it. The worker in 9.0.1 still never calls the Cache API, so BACKLOG #328 holds.
+
+The fix needed files outside the task's Files list: `.github/workflows/e2e.yml`, `scripts/catalog/demo.mjs`, `packages/cairn-cms-dev/README.md`, and two packaged skill references besides `debug.md`. It also added a consumer step. The spec's "When it goes wrong" rule holds a package at its version in that case, so the adapter stays at 8 on `main` until Geoff widens the task's files. The branch carries the complete move to 9. Unblocking condition: Geoff approves the wider file set and the new consumer step on the task's pull request.
 
 Verification: the showcase build, `wrangler dev` and `vite preview` smokes, repeated `/admin/login` requests under `vite dev`, the dev-fold negative and positive greps over the dry run, the strip tests, and the showcase e2e suite. The gate and CI results are in the task's pull request.

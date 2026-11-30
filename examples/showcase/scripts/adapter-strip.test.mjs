@@ -7,7 +7,12 @@ import adapter from '@sveltejs/adapter-cloudflare';
 import { expect, test } from 'vitest';
 import { stripNestedServerPlugins } from '../../../src/lib/vite/internal.ts';
 
-/** The hooks through which a plugin starts or disposes the platform proxy. */
+/**
+ * The hooks through which a plugin starts the preview proxy or disposes the shared one.
+ * `configureServer` is left out on purpose: under adapter 9, `vite-plugin-cloudflare` and its
+ * `nodejs-compat` companion carry it and survive the strip, and with no close hook they cannot
+ * dispose the proxy, which is the hazard the strip exists for.
+ */
 const PROXY_HOOKS = ['configurePreviewServer', 'closeServer', 'closePreviewServer'];
 
 /** The fields of SvelteKit's resolved config that the adapter's `vite` hook reads. */

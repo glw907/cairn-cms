@@ -54,7 +54,9 @@ function tidyEvent(): CairnEvent {
 }
 
 describe('tidy through the installed Anthropic SDK', () => {
-  it('sends the 1.x wire shape and parses a canned reply', async () => {
+  // The tidy action's first call imports the real SDK cold, which takes about 1.5 s alone and has
+  // passed the 5 s default on a loaded CI runner, so the test carries its own ceiling.
+  it('sends the 1.x wire shape and parses a canned reply', { timeout: 30_000 }, async () => {
     const seen: { headers: Headers; body: Record<string, unknown> }[] = [];
     vi.stubGlobal(
       'fetch',

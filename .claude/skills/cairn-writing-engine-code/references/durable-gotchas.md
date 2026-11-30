@@ -276,8 +276,9 @@ and `cairn.server.ts` do for the dev package; `vite dev` runs in Node and never 
 
 A grep over a build for a dev-only identifier must skip `*.map`: Kit 3 writes a `.map` beside each
 server chunk, and a map holds the authored source, so it matches every identifier the source names.
-The dev-fold checks grep the executable bundle only. A Worker bundle is never served, and maps upload
-only when `upload_source_maps` is set.
+The dev-fold checks grep the executable bundle only. The template's `wrangler.jsonc` sets
+`upload_source_maps`, so maps reach Cloudflare for stack traces, but a map is never executed or
+served.
 
 ## A plugin must never start and close a nested Vite server under `vite dev`
 

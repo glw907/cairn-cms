@@ -106,6 +106,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The optional `@anthropic-ai/sdk` peer admits 1.x.** The range is `>=0.105.0 <2`, and an integration test pins what SDK 1.x sends for one tidy action: `anthropic-version: 2026-10-21`, an `Authorization: Bearer` header, and no sampling field in the body. The engine's code is unchanged. SDK 1.x is Apache-2.0 licensed, where 0.x was MIT.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

@@ -54,11 +54,11 @@ describe('package dependency contract', () => {
     for (const d of editorDeps) expect(pkg.dependencies?.[d], `${d} must be a dependency`).toBeTruthy();
   });
 
-  it('widens the optional @anthropic-ai/sdk peer range to admit both 0.105.0 and 0.120.0', () => {
+  it('widens the optional @anthropic-ai/sdk peer range to admit 0.105.0, 0.120.0, and 1.x', () => {
     // No @types/semver is installed, so this pins the exact range string rather than parsing it:
-    // '>=0.105.0 <1' admits both versions by construction, and a narrower range (back to a caret
+    // '>=0.105.0 <2' admits both versions by construction, and a narrower range (back to a caret
     // that stops at the next minor) would fail this exact-string check the moment it regresses.
     expect(pkg.peerDependenciesMeta?.['@anthropic-ai/sdk']).toEqual({ optional: true });
-    expect(pkg.peerDependencies?.['@anthropic-ai/sdk']).toBe('>=0.105.0 <1');
+    expect(pkg.peerDependencies?.['@anthropic-ai/sdk']).toBe('>=0.105.0 <2');
   });
 });

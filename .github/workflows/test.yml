@@ -100,6 +100,7 @@ jobs:
       - run: npm run check:prose
       - run: npm run check:version
       - run: npm run check:dev-package
+      - run: npm run check:dead-code
       # templates/waymark is generated from examples/showcase by the bake, so it can go stale the
       # moment the showcase changes. This is the tripwire that used to be a weekly cross-repo drift
       # cron: it needs no push credential and fails on the change that caused the drift.

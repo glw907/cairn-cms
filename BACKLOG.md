@@ -542,7 +542,7 @@
 - **#185** Re-capture the setup transcript with a neutral scratch path and host: the fixtures retire with the wizard; the goldens replace them (Geoff, 2026-11-08, cairn-setup plan)
 
 ## Done
-- [x] **#335** Take the held major @anthropic-ai/sdk 1 `#improvement` `#deps` *(2026-11-02 → 2026-11-30)*
+- [x] **#335** Take the held major @anthropic-ai/sdk 1 `#improvement` `#deps` *(2026-11-02 → 2026-11-29)*
   Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: migration notes confirm the fields read at `content-routes-context.ts`, the peer widens to `<2`, and the tidy test passes on 1.4.0. Geoff took the major on 2026-11-29: the `sdk-major` task of `docs/internal/plans/2026-11-29-cleanup-audit-spec.md` closes this item.
   Done: the devDependency is on `@anthropic-ai/sdk` 1.14.0 and the peer range is `>=0.105.0 <2`; `tidy-sdk-wire.test.ts` pins the 1.x wire (PR for the `sdk-major` task).
 - [x] **#459** The skill's rule for an unsandboxed prompt names no arithmetic expansion `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10 → 2026-11-22)* *(swept 2026-11-22)*

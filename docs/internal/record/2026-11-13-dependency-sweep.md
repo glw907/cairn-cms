@@ -176,8 +176,8 @@ eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checke
 | typescript | 6.0.3 | 7.0.2 | `tsgo.yml` green, kit admits `^7` (3.4.1 peers `^6`), and typescript-eslint admits `^7` (8.74.0 peers `<6.1.0`). |
 | @types/node | 24.19.4 | 26.6.11 | Workers Builds makes Node 26 its default; then the Node floor, the CI pins, and the template's `check.yml` move together (#333, Geoff's hold). |
 | devalue | 5.9.4 | 6.0.4 | kit admits `^6` (3.4.1 needs `^5.9.4`). svelte 5.59.2 now needs `^6.0.4`, so svelte no longer blocks. The repo reads devalue on the deserialize side (`src/lib/admin/client-action.ts`), and devalue 6 breaks `uneval` replacers. |
-| @anthropic-ai/sdk | 0.132.1 | 1.14.0 | Its own task in the cleanup audit spec. |
-| @sveltejs/adapter-cloudflare | 8.0.4 | 9.0.1 | Its own task in the cleanup audit spec (9 drops Pages and the `worker` option). |
+| @anthropic-ai/sdk | 0.132.1 | 1.14.0 | Its own task in the cleanup audit spec. The 0.x line reached 0.137.0, which `^0.132.1` treats as breaking; the SDK task goes straight to 1.x. |
+| @sveltejs/adapter-cloudflare | 8.0.4 | 9.0.1 | Its own task in the cleanup audit spec (9 adds the `worker` option and removes `fallback` and Pages). |
 
 ### Verification
 
@@ -197,3 +197,4 @@ eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checke
 - `npm update --save` again rewrote the `packages/cairn-cms-dev` peers, restored by checkout (#327).
 - `npm update --save` left the vitest family's ranges at `^5.1.0` while the lockfile moved to 5.1.2, so the ranges were set by hand.
 - The first CI run, not the local work, caught the workers-types break. A lockfile-only sweep runs `npm run check` before its first push.
+- Stopping a background `cairn-run-gate` call to move to a newer commit killed its detached run, and the wrapper counted each as a vanish. The third ended `gate exit: 1 (vanished 3 times)` with no leg failed. Let a stale run finish; a changed tree starts a new run on the next call.

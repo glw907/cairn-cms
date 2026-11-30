@@ -239,6 +239,16 @@ them back until a release fixes the type.
 
 The optional `@anthropic-ai/sdk` peer range is now `>=0.105.0 <2`, so tidy runs on SDK 1.x as well as 0.105 and later. The engine's code needed no change. Two things differ in the SDK itself. Version 1.x sends `anthropic-version: 2026-10-21` and authenticates with an `Authorization: Bearer` header, where 0.x sent `anthropic-version: 2023-06-01` and an `x-api-key` header. A site that routes tidy through its own gateway, or that filters outbound headers, must pass both. The package's license changed from MIT to Apache-2.0 at 1.0, so a site that audits its dependencies' licenses sees the new one. A site that stays on 0.x keeps working.
 
+The template now builds on `@sveltejs/adapter-cloudflare` 9. A site can stay on 8, since the engine sets no range on the adapter. To take 9:
+
+1. Raise the adapter's range in `package.json` to `^9.0.1`.
+2. Remove `main` and `assets.directory` from `wrangler.jsonc`. Adapter 9 writes both into the Worker config it generates under `.svelte-kit/cloudflare/worker/`, and it fails the build on a `main` that names `.svelte-kit/cloudflare/_worker.js`.
+3. Serve a built site with `npx wrangler dev`, which takes no path argument under adapter 9, or with `vite preview`. Both read the config the last build wrote, so rebuild after any `wrangler.jsonc` edit before you serve or deploy.
+4. Move every top-level `await import()` into the function that uses it. The Worker deploys unbundled, and workerd never settles a top-level dynamic import, so a module that has one answers every request with `Top-level await in module is unsettled`. The template's `src/hooks.server.ts` and `src/chassis/cairn.server.ts` had one each, for the dev package; copy their new form, which imports it on the first request.
+5. Repoint any script that reads the build. The static files are in `.svelte-kit/cloudflare/client/`, and the Worker deploys unbundled, so `wrangler deploy --dry-run` writes `index.js`, `server.js`, and a `server/` folder in place of one `_worker.js`.
+
+Adapter 9 also uploads source maps with each deploy unless `wrangler.jsonc` sets `upload_source_maps` to `false`; the template sets it to `true` so the choice is written down. It removes Cloudflare Pages support and the `fallback` option. Set `assets.not_found_handling` in `wrangler.jsonc` in place of `fallback`.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

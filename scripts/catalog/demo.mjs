@@ -132,8 +132,8 @@ function ignorePatterns(text) {
 }
 
 /**
- * Copy the adapter's output to the assets directory, leaving out what its `.assetsignore` names.
- * @param {string} from the adapter's output directory
+ * Copy the adapter's static output to the assets directory, leaving out what its `.assetsignore` names.
+ * @param {string} from the adapter's static output directory, which holds the `.assetsignore`
  * @param {string} to the assets directory, created fresh
  */
 function copyAssets(from, to) {
@@ -187,7 +187,8 @@ export function buildDemo({ root, themeDir, out, worker, origin, set }) {
     buildSite(site.dir);
     mkdirSync(out, { recursive: true });
     const assets = path.join(out, 'assets');
-    copyAssets(path.join(site.dir, '.svelte-kit/cloudflare'), assets);
+    // Adapter-cloudflare 9 writes the static files to `client/` and the Worker beside it in `worker/`.
+    copyAssets(path.join(site.dir, '.svelte-kit/cloudflare/client'), assets);
     const wrangler = path.join(out, 'wrangler.json');
     const config = {
       name: worker.replaceAll('{id}', manifest.id),

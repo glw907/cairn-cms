@@ -19,10 +19,16 @@ export const runtime = composeRuntime({ adapter: cairn, siteConfig });
 // backend via its provider.
 // /admin/editors runs against the in-memory AUTH_DB double in fake-auth-db.ts, which
 // hooks.server.ts layers into the Worker env.
+// The stub loads on the first tidy call, never at the top level, because workerd never settles a
+// top-level `await import()` in the unbundled Worker adapter-cloudflare 9 deploys.
 let client: NonNullable<CairnAdminConfig['tidy']>['client'] | undefined;
 if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
-  const { createFakeAnthropic } = await import('@glw907/cairn-cms-dev');
-  client = createFakeAnthropic();
+  client = (opts) => ({
+    async tidy(request, options) {
+      const { createFakeAnthropic } = await import('@glw907/cairn-cms-dev');
+      return createFakeAnthropic()!(opts).tidy(request, options);
+    },
+  });
 }
 
 export const admin = createCairnAdmin({ runtime, tidy: { client } });

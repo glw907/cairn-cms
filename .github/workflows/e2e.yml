@@ -63,8 +63,8 @@ jobs:
         # --dry-run` produces the artifact Cloudflare receives without needing credentials; grep that.
         # The grep covers the executable bundle only (--exclude='*.map'): SvelteKit 3 emits server
         # sourcemaps by default, and a map's sourcesContent holds authored source, including the
-        # import lines the fold removes from the code. A Worker bundle is never served publicly, and
-        # wrangler uploads a map only with upload_source_maps, so a map is not a deployed artifact.
+        # import lines the fold removes from the code. wrangler.jsonc sets upload_source_maps, so the
+        # maps reach Cloudflare for stack traces, but a map is never executed or served publicly.
         # wrangler resolves its config relative to the process cwd, not npx's --prefix, so this step
         # runs from examples/showcase directly rather than through npm/npx's --prefix flag.
         working-directory: examples/showcase
@@ -93,9 +93,16 @@ jobs:
         # 2026-08-19: 3,246,163 bytes, about 100 KB over). It is reported, never annotated: a
         # warning that fires on every single run carries no signal, which is the same defect class,
         # inverted, as a budget that can never fire.
+        #
+        # adapter-cloudflare 9 deploys unbundled: the dry run writes index.js, server.js, and a
+        # server/ tree of modules, and Cloudflare measures their compressed total. One gzip over a
+        # tar of every module stands in for that total (within 0.1% of the figure wrangler prints).
+        # The step fails when the dry run wrote no index.js, so a renamed entry cannot shrink the
+        # measured size to an empty archive.
         working-directory: examples/showcase
         run: |
-          size=$(gzip -9 -c /tmp/dev-fold-default/_worker.js | wc -c)
+          test -f /tmp/dev-fold-default/index.js || { echo "FAIL: the dry run wrote no index.js"; exit 1; }
+          size=$(tar -cf - --exclude='*.map' --exclude='README.md' -C /tmp/dev-fold-default . | gzip -9 | wc -c)
           budget=$((5 * 1024 * 1024))
           free_tier_budget=$((3 * 1024 * 1024))
           echo "Worker bundle (gzip): ${size} bytes; hard budget: ${budget} bytes; free-tier threshold: ${free_tier_budget} bytes"

@@ -12,14 +12,25 @@ import { runtime } from '#chassis/cairn.server.js';
 // directly (see #chassis/dev-gate.ts): a default `npm run build` substitutes `false` here, so
 // Rollup drops this branch and its dynamic import, keeping the dev package out of the deployable
 // Worker (the e2e workflow greps `wrangler deploy --dry-run` output to prove it). The package is a
-// devDependency, absent under `npm ci --omit=dev`, so even a forced import throws in production.
+// devDependency; a build without the flag never reaches it, and a flagged build is never deployed.
 // The engine guard carries a fail-closed tripwire if the flag is ever set in a deployed runtime.
+//
+// The import runs on the first request, never at the top level: adapter-cloudflare 9 deploys the
+// Worker unbundled, and workerd never settles a top-level `await import()`, so a top-level form
+// answers every request with "Top-level await in module is unsettled".
 let handle: Handle;
 if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
-  const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
-  handle = devBackendHandle({
-    runtime,
-  });
+  // The promise is cached, never the handle, so concurrent first requests share one dev backend
+  // and its in-memory stores.
+  let devHandle: Promise<Handle> | undefined;
+  handle = async (input) => {
+    devHandle ??= import('@glw907/cairn-cms-dev').then(({ devBackendHandle }) =>
+      devBackendHandle({
+        runtime,
+      }),
+    );
+    return (await devHandle)(input);
+  };
 } else {
   handle = createAuthGuard({ runtime });
 }

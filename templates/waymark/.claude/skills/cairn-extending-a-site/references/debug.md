@@ -115,8 +115,9 @@ log.warn('signup.reminder.send_failed', { signupId: 'abc', error: 'timeout' });
 
 ## Failures that leave no record
 
-- `event.platform` is undefined under `@sveltejs/adapter-cloudflare` 8 in every environment. Read
-  bindings with `import { env } from 'cloudflare:workers'`; local-only values go in `.dev.vars`.
+- `event.platform` is undefined in every environment under `@sveltejs/adapter-cloudflare` 9, as it
+  was under 8. Read bindings with `import { env } from 'cloudflare:workers'`; local-only values go
+  in `.dev.vars`.
 - Any `cloudflare:workers` `env` read throws while the build prerenders. Guard it with `building`
   from `$app/env`: `if (!building && env.AUDIT_DB)`.
 - A date that differs a day between machines: formatting without `timeZone` uses the host zone. Format

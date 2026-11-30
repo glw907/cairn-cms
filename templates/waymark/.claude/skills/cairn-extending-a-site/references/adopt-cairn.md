@@ -23,7 +23,7 @@ Contents:
    `App.Locals` and declares `__CAIRN_DEV_BUILD__`.
 3. Imports: SvelteKit 3 throws on `$lib`. Use the `package.json` `imports` map
    (`"#lib/*": "./src/lib/*"`), and import site modules as `#lib/<file>.js`. Add the map if absent.
-4. A custom route that needs a binding reads it from `cloudflare:workers` (adapter 8 declares no
+4. A custom route that needs a binding reads it from `cloudflare:workers` (adapters 8 and 9 declare no
    `App.Platform`), typed by `wrangler types --include-runtime=false`. The scaffold wraps the command
 as `npm run cf-typegen` (`wrangler types --env-file=.dev.vars.example --include-runtime=false`) and
 commits `worker-configuration.d.ts`; rerun it after adding or renaming a binding in
@@ -78,8 +78,13 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
 
    let handle: Handle;
    if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-     const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
-     handle = devBackendHandle({ runtime });
+     let devHandle: Promise<Handle> | undefined;
+     handle = async (input) => {
+       devHandle ??= import('@glw907/cairn-cms-dev').then(({ devBackendHandle }) =>
+         devBackendHandle({ runtime }),
+       );
+       return (await devHandle)(input);
+     };
    } else {
      handle = createAuthGuard({ runtime });
    }
@@ -87,6 +92,10 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
    export { handle };
    ```
 
+   Import the dev package inside the handle, never with a top-level `await import()`, and cache
+   the promise so concurrent first requests share one dev backend. Under
+   `@sveltejs/adapter-cloudflare` 9 the Worker deploys unbundled, and workerd never settles a
+   top-level dynamic import, so every request fails with `Top-level await in module is unsettled`.
    Name `__CAIRN_DEV_BUILD__` directly at each call site; an imported constant survives Vite's fold
    and ships the dev backend. The `cairnManifest` plugin defines the flag; set no define of your own.
    The snippet's `process.env` read sees the flag under `vite dev` only. The scaffold's

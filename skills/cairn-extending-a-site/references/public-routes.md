@@ -215,5 +215,4 @@ because the default `assets.html_handling` is `auto-trailing-slash`
 ([HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)).
 A Worker-rendered route answers SvelteKit's 308 instead.
 
-Serve the build with `npm run preview` or `wrangler dev` (`vite preview` cannot serve adapter 8
-output) and check that sitemap `loc`s, feed URLs, and canonicals carry the deployed origin.
+Serve the build with `npm run preview`, which runs `wrangler dev`, and check that sitemap `loc`s, feed URLs, and canonicals carry the deployed origin.

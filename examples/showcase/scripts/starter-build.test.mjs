@@ -57,7 +57,7 @@ test(
         expect(existsSync(file), `the build did not prerender ${route}`).toBe(true);
         expect(await readFile(file, 'utf8'), `${route} prerendered empty`).toContain('<h1');
       }
-      expect(existsSync(path.join(to, '.svelte-kit', 'cloudflare', 'images', 'starter-cairn.svg'))).toBe(true);
+      expect(existsSync(path.join(to, '.svelte-kit', 'cloudflare', 'client', 'images', 'starter-cairn.svg'))).toBe(true);
     } finally {
       await rm(to, { recursive: true, force: true });
     }

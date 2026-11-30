@@ -30,6 +30,27 @@ The baseline `scripts/checks/dead-code-baseline.json` holds 218 entries. The led
 them to round `delete` (121 in `exports`, 4 in `signin`), 91 to keep, and 2 to round `layers`.
 The spec holds `audit-2-01`, so the baseline ends at 94.
 
+The 91 keeps carry the round `none`, so this spec moves none of them. Decision record 0001 says a
+keep moves from the baseline to a `knip.jsonc` rule that states its reason
+(`docs/decisions/0001-dead-internal-code-check.md:18`). No task's `Files:` line holds `knip.jsonc`,
+and #599 carries the move.
+
+The spec holds three `engine` findings as well, and the task records each as declined.
+
+- `delivery-1-07` retires `src/lib/delivery/xml.ts` for `escapeHtml`, which also turns `'` into
+  `&#39;`. Feeds and sitemaps would serve different bytes, and these tasks write no changelog entry.
+- `vite-1-15` moves `resolveViteRoot` into `src/lib/vite/internal.ts`. Its other importer is
+  `manifest-bin-root.test.ts:2`, so the export would have no production caller. `knip.jsonc` does
+  not set `ignoreExportsUsedInFile`, and the baseline already lists 14 exports of that file, 12
+  of them ruled a keep.
+- `content-2-06` moves `unreachable` into `src/lib/content/frontmatter.ts`, where
+  `content-unreachable.test.ts` would be its only importer. The reason is the same.
+
+A probe tested the rule the two declines rest on. An export added to
+`src/lib/content/frontmatter.ts` and called twice in that file, with no importer, made
+`npm run check:dead-code` exit 1 with `new finding: src/lib/content/frontmatter.ts::exports::zzProbe`.
+The probe was reverted. Neither move itself was run.
+
 `exports` reaches 12 folders: `src/lib/audit` (79 findings), `guidance` (14), `sveltekit` (13),
 `admin` (5), `render` (5), `reproductions` (4), `log` (3), `delivery` (3), `vite` (2),
 `diagnostics` (2), `nav` (1), and `packages/cairn-cms-dev/src` (2). `signin` reaches
@@ -48,8 +69,10 @@ admin-toolkit-1-07 test-only exit 0 admin-toolkit-1-07	x.test.ts: a case
 admin-toolkit-1-06 dead exit 1 docs/internal/record/2026-11-30-delete-admin.jsonl:1: only a test-only finding may delete a test case
 ```
 
-Today's output, by task in the order `exports`, `signin`, `engine`, `admin`: `--open` prints 133,
-27, 42, 34. `--declined` prints 0 for each. `--old-names` prints 34, 114, 84, 0. `--baseline`
+Today's output, by task in the order `exports`, `signin`, `engine`, `admin`: `--open` lists 133,
+27, 42, and 34 ids. `--declined` and `--gained` print no line. `--gained` reads
+`git show origin/main:scripts/checks/dead-code-baseline.json` and lists each entry the working
+tree's baseline adds to it. `--old-names` prints 34, 114, 84, 0. `--baseline`
 prints 121, 4, 0, 0. `--retired` prints no line.
 
 ## The test-only findings
@@ -158,12 +181,12 @@ task's paths.
 
 | Search | Hits | What changes |
 | --- | --- | --- |
-| `grep -rnw --exclude-dir=fixtures 'createContentRoutes' src packages skills docs/admin docs/editors .claude/skills README.md` | 502 | 36 test files (477 lines) move to the internal name. 24 hits under `src/lib` and `packages` are the wrapper and comments. `.claude/skills/cairn-writing-engine-code/references/code-idioms.md:188` is repointed. One more hit, in the release-body fixture under `src/tests/unit/fixtures/`, is a copy of a published release note and stays. |
+| `grep -rnw --exclude-dir=fixtures 'createContentRoutes' src packages skills docs/admin docs/editors .claude/skills README.md vitest.config.ts ROADMAP.md` | 504 | 36 test files (477 lines) move to the internal name. `vitest.config.ts:179` is a comment. `ROADMAP.md:47` lists the name among the public seams, and `scripts/checks/api-surface.md` has 0 hits for it. 24 hits under `src/lib` and `packages` are the wrapper and comments. `.claude/skills/cairn-writing-engine-code/references/code-idioms.md:188` is repointed. One more hit, in the release-body fixture under `src/tests/unit/fixtures/`, is a copy of a published release note and stays. |
 | `grep -rnw 'validateCsrfToken' src packages skills docs/admin docs/editors .claude/skills README.md` | 12 | `csrf.ts:36,163,164,200`, seven lines of `csrf.test.ts`, and `.claude/skills/cairn-build/references/admin-smoke-test.md:199`. |
 | `grep -rn 'trigger={false}' src/lib --include=*.svelte` | 15 | All go. |
-| `grep -rlE 'trigger\?: boolean' src/lib --include=*.svelte` | 8 files | All lose the prop. With the search above, 11 files, all under `delete-admin`'s globs. No test, example, template, skill, or doc passes the prop. |
-| `grep -rnE "(resolve\|join\|new URL)\(.*'\.\./\.\." scripts/build scripts/theme --include=*.mjs` | 31 in 27 files | All move to `repoRoot`. 16 are in `.test.mjs` files. |
-| the self-name search in the spec's `delete-tooling` table | 55 in 30 files | Each string loses its leading check name. |
+| `grep -rlE 'trigger\?: boolean' src/lib --include=*.svelte` | 8 files | All lose the prop. With the search above, 11 files, all under `delete-admin`'s globs. `DeleteDialog.test.ts:53` passes `trigger: false`, and the six cases of `RenameDialog.test.ts` click the built-in button. Each of the eight components exports `open()`. No example, template, skill, or doc passes the prop. |
+| `grep -rnE "(resolve\|join\|new URL)\(.*'\.\./\.\." scripts --include=*.mjs`, less `scripts/repo-root.mjs` | 38 in 34 files | All move to `repoRoot`: 31 under `scripts/build` and `scripts/theme` (16 of them in `.test.mjs` files), 6 under `scripts/release`, and `scripts/lab/reskin-fixture.mjs:32`. |
+| the self-name search in the spec's `delete-tooling` table | 55 in 30 files | Each string loses its leading check name. Some report no problem, such as `check-editor-quotes.mjs:251` and `:271`, and lose it too: `runCheck` (`scripts/checks/shared.mjs:16`) prints the name in its verdict line. |
 | the `FAIL` search in the same table | 3 | `check-audit-pack.mjs:252`, `check-custom-surface.mjs:215`, `check-public-scope.mjs:122`. |
 | `grep -rl 'removeOwnerIfNotLast' migrations examples/showcase/migrations templates/waymark/migrations` | 3 | The comment in each `0003_preview.sql`. The name has 0 hits in `src/lib`, scripts, skills, docs, and packages. |
 
@@ -175,14 +198,16 @@ The scoped sweep read each item under `### delete` against the code.
 | --- | --- | --- |
 | #582 | keep, built by `delete-tooling` | `scripts/build/setup-overlay/.github/workflows/deploy.yml:29` runs `npx wrangler d1 migrations apply AUTH_DB --remote`. wrangler is 4.168.0 here, in the template, and in the showcase. `npx wrangler d1 migrations apply --help` prints `-y, --force  Automatically apply all pending migrations without prompt`. The workflow lives only in the overlay. |
 | #578 | reword | See "Branches". |
-| #570 | reword, built by `delete-tooling` | `scripts/repo-root.mjs` exports `repoRoot(moduleUrl)`, which climbs two levels and whose header names this item. 28 files import it. 31 lines under `scripts/build` and `scripts/theme` still compute the root inline, and `scripts/catalog/` no longer exists. Two sources sit three levels deep: `scripts/theme/conformance/manifest.mjs:15` and `scripts/theme/viewer/fixture.mjs:13`. |
+| #570 | reword, built by `delete-tooling` | `scripts/repo-root.mjs` exports `repoRoot(moduleUrl)`, which climbs two levels and whose header names this item. 28 files import it. 38 lines in 34 other files still compute the root inline: 31 under `scripts/build` and `scripts/theme`, 6 under `scripts/release`, and 1 under `scripts/lab`. `scripts/catalog/` has none, and 9 of its files import `repoRoot`. Two sources sit three levels deep: `scripts/theme/conformance/manifest.mjs:15` and `scripts/theme/viewer/fixture.mjs:13`. |
 | #569 | reword, built by `delete-tooling` | `scripts/checks/shared.mjs:25` prints `<name>: OK` or `<name>: FAIL`. 55 returned, pushed, or thrown strings open with a check's name, and 3 hold a `FAIL` word. The rule `CONSOLE_STRING_ARG` at `check-idioms.mjs:146` reads only the first argument of `console.log` and `console.error`. Three unit test files pin a self-name leader. |
 | #567 | keep, built by `delete-tooling` | `eslint.config.js` (`SCRIPT_FILES`), `scripts/checks/check-comments.sh`, and the `lint` script at `package.json:67` each list the scripts. `fast-lane.mjs` is in `package.json` only, and `shared.mjs` in the other two only. |
 | #310 | reword, split between two tasks | `src/tests/unit/check-self-use.test.ts` holds 4 lines with an `IfNotLast` name. The comment in three `0003_preview.sql` copies names `removeOwnerIfNotLast`. `src/lib/auth/store.ts` has no such helper, and the surviving function is `deleteEditor`. The migrations are Ask-only, so that half goes to `delete-signin`. |
 | #306 | keep, built by `delete-tooling` | `npm run test:coverage` prints `Missing script: "test:coverage"`. vitest is `^5.1.2` and `@vitest/coverage-v8` is absent. With `@vitest/coverage-v8@5.1.2` installed unsaved, `npx vitest run --project <p> <file> --coverage --coverage.provider=v8 --coverage.include=src/lib/**/*.ts --coverage.reportOnFailure --coverage.reporter=text-summary` exits 0 on the `unit`, `integration`, and `component` projects. |
 | #303 | drop | The two wrappers share `scopeReport` in `audit-gate.mjs` and must keep distinct scopes, because the `no-uncompiled-class` rule gives 128 errors under the wider one. A fold would save about 50 lines. The strongest case for keeping the item is one script fewer to maintain, and the shared module already holds the logic both use. |
 
-The highest id in `BACKLOG.md` and the archive is 598, so a task's first new item is #599.
+The highest id in `BACKLOG.md` and the archive is 598, so this spec files #599 and #600. A task files no item. Its declines stay in its outcome
+file, because two tasks running side by side would take the same id, and `claude-show-merge`
+refuses a pull request when `main` changed a file it also changes.
 
 ## Branches
 
@@ -194,7 +219,8 @@ It deletes nothing. A branch is proven by the first test that holds: its tip is 
 `origin/main`'s tree unchanged (`no change`).
 
 Today 55 remote branches are proven, 54 by `ancestor` and `gate-related` by `patches`. No local
-branch is proven. These stay, each with the count of commits `origin/main` lacks:
+branch is proven. This spec's branch, `worktree-delete-spec`, stays until it merges. These stay
+too, each with the count of commits `origin/main` lacks:
 
 - Remote, 14: `cairn-tool-a-probe2` 1, `docs-2b-close-handoff` 1, `docs-final-5` 1,
   `docs-final-capture` 1, `docs-reset-2a` 19, `docs-reset-2a-audiences` 7, `draft-docs-plans` 3,
@@ -250,7 +276,7 @@ minutes, and a median of 1.5 fix rounds. Like tasks: `deps-sweep` planned 150 an
 `audit` planned 270 and took 83, and `adapter-major` planned 120 and took 180.
 
 `delete-exports` (150) and `delete-signin` (150) sit above the median for the baseline prune and
-for the failing test and the smoke. `delete-tooling` (180) holds six small builds across 27 files with an
+for the failing test and the smoke. `delete-tooling` (180) holds six small builds across 34 files with an
 inline root and 30 with a self-name string. `delete-engine` and `delete-admin` (120 each) match `adapter-major`'s plan.
 
 ## The denials log
@@ -273,4 +299,4 @@ In a worktree, git runs as plain, separate calls (`cairn-build`, "Set up a workt
 
 On 2026-11-30 cairn-cms has no open pull request, and no session is working in it. The
 backlog-setup session works in the standards repo. The workstation backlog spec has not landed,
-so a task files a new item under `## Unplaced`.
+so this spec files its two new items under `## Unplaced`.

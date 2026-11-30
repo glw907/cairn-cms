@@ -5,11 +5,12 @@ Run from the repository root:
     python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py                the table
     python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --list T       the findings of task T
     python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --show ID      one finding in full
-    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --open T       T's findings with no outcome
-    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --declined T   T's findings declined
-    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --old-names T  T's renamed names still in use
-    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --baseline T   T's baseline entries still listed
+    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --open T       the ids of T's findings with no outcome
+    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --declined T   T's declined findings, each with its reason
+    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --old-names T  a count of the lines that use a name T renames
+    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --baseline T   a count of T's baseline entries still listed
     python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --retired T    the test cases T deleted
+    python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --gained       the baseline entries origin/main lacks
 
 The rule, read from the ledger alone so that it gives the same answer after a task changes the code:
 a finding on a sign-in or data path goes to `signin`. Any other finding goes to `exports` when it
@@ -25,6 +26,7 @@ adds "retired": ["<test file>: <test name>"], which only a finding of the class 
 import json
 import os
 import re
+import subprocess
 import sys
 
 LEDGER = "docs/internal/record/2026-11-29-cleanup-ledger.jsonl"
@@ -118,6 +120,15 @@ def baseline_left(rows, done):
     )
 
 
+def baseline_gained():
+    """List the baseline entries the working tree holds that origin/main lacks."""
+    before = subprocess.run(
+        ["git", "show", f"origin/main:{BASELINE}"], capture_output=True, text=True, check=True
+    ).stdout
+    with open(BASELINE, encoding="utf-8") as handle:
+        return sorted(set(json.load(handle)) - set(json.loads(before)))
+
+
 def one_line(row):
     narrowed = " NARROWED" if row.get("refuter") == "narrowed" else ""
     return f"{row['id']}\t{row['verdict']}\t{row['test']}\t{row['path']}:{row.get('line') or ''}\t{row['symbol']}{narrowed}"
@@ -140,6 +151,10 @@ def main(argv):
             sys.exit(f"no delete finding has the id {value}")
         print(json.dumps(match[0], indent=2))
         return
+    if flag == "--gained":
+        for entry in baseline_gained():
+            print(entry)
+        return
     if value not in TASKS:
         sys.exit(f"name a task: {', '.join(TASKS)}")
     mine = [row for row in rows if row["task"] == value]
@@ -149,9 +164,13 @@ def main(argv):
         return
     done = outcomes(value, mine)
     if flag == "--open":
-        print(sum(1 for row in mine if row["id"] not in done))
+        for row in mine:
+            if row["id"] not in done:
+                print(row["id"])
     elif flag == "--declined":
-        print(sum(1 for line in done.values() if line["outcome"] == "declined"))
+        for line in done.values():
+            if line["outcome"] == "declined":
+                print(f"{line['id']}\t{line['reason']}")
     elif flag == "--old-names":
         print(old_name_hits(mine, done))
     elif flag == "--baseline":

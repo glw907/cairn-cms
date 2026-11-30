@@ -40,9 +40,9 @@ export { handle };
 ```
 
 The import runs on the first request. The promise is cached, never the handle, so concurrent
-first requests share one dev backend and its in-memory stores. A top-level `await import()` fails every request under
-`wrangler dev` once `@sveltejs/adapter-cloudflare` 9 deploys the Worker unbundled, because workerd
-never settles a top-level dynamic import.
+first requests share one dev backend and its in-memory stores. A top-level `await import()` fails
+every request under `wrangler dev` once `@sveltejs/adapter-cloudflare` 9 deploys the Worker
+unbundled, because workerd never settles a top-level dynamic import.
 
 Then start the dev server with the flag set:
 

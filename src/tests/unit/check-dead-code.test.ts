@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,7 +53,8 @@ describe('checkDeadCode on a planted project', () => {
   const writeBaseline = (keys: string[]) => writeFileSync(baselinePath, `${JSON.stringify(keys, null, 2)}\n`);
   const readBaseline = () => JSON.parse(readFileSync(baselinePath, 'utf8')) as string[];
 
-  beforeEach(() => {
+  // The planted project never changes, so it is built once; each test writes only its baseline.
+  beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'check-dead-code-'));
     mkdirSync(join(dir, 'src'));
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'planted', type: 'module', private: true }));
@@ -66,7 +67,7 @@ describe('checkDeadCode on a planted project', () => {
     baselinePath = join(dir, 'baseline.json');
   });
 
-  afterEach(() => {
+  afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 

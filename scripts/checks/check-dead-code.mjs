@@ -14,10 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
 
 /** The baseline, relative to the repo root. */
-export const BASELINE_PATH = 'scripts/checks/dead-code-baseline.json';
+const BASELINE_PATH = 'scripts/checks/dead-code-baseline.json';
 
 /** The workspaces the check reads. The showcase is a consumer, so its code is out of scope. */
-export const WORKSPACES = Object.freeze(['.', 'packages/cairn-cms-dev']);
+const WORKSPACES = ['.', 'packages/cairn-cms-dev'];
 
 const KNIP_BIN = join(ROOT, 'node_modules', 'knip', 'bin', 'knip.js');
 
@@ -71,7 +71,7 @@ export function compareBaseline(found, baseline) {
  * @returns {{ issues: KnipRow[] }} The parsed report.
  * @throws {Error} When knip is not installed, exits above 1, or prints no JSON.
  */
-export function runKnip(cwd, workspaces) {
+function runKnip(cwd, workspaces) {
   if (!existsSync(KNIP_BIN)) throw new Error(`knip is not installed at ${KNIP_BIN}; run npm ci`);
   const args = [KNIP_BIN, '--no-progress', '--production', '--reporter', 'json'];
   for (const workspace of workspaces) args.push('--workspace', workspace);
@@ -90,11 +90,12 @@ export function runKnip(cwd, workspaces) {
 /**
  * Check one project against its baseline, and with `prune` rewrite the baseline without its stale
  * entries. A prune never adds a finding, so a new one still fails.
- * @param {{ cwd: string, baselinePath: string, workspaces: readonly string[], prune: boolean }} options
- *   The project root, the baseline's absolute path, the workspaces, and whether to prune.
+ * @param {{ cwd: string, baselinePath: string, workspaces?: readonly string[], prune: boolean }} options
+ *   The project root, the baseline's absolute path, the workspaces (the repo's two by default), and
+ *   whether to prune.
  * @returns {string[]} The problems found; none is a pass.
  */
-export function checkDeadCode({ cwd, baselinePath, workspaces, prune }) {
+export function checkDeadCode({ cwd, baselinePath, workspaces = WORKSPACES, prune }) {
   /** @type {unknown} */
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   if (!Array.isArray(baseline) || !baseline.every((key) => typeof key === 'string')) {
@@ -107,7 +108,8 @@ export function checkDeadCode({ cwd, baselinePath, workspaces, prune }) {
   );
   if (prune) {
     if (stale.length > 0) {
-      const kept = baseline.filter((key) => !stale.includes(key));
+      const current = new Set(found);
+      const kept = baseline.filter((key) => current.has(key));
       writeFileSync(baselinePath, `${JSON.stringify(kept, null, 2)}\n`);
       console.error(`check-dead-code: pruned ${stale.length} stale entries, ${kept.length} remain`);
     }
@@ -134,6 +136,6 @@ export function parseArgs(argv) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   runCheck('check-dead-code', () => {
     const { prune } = parseArgs(process.argv.slice(2));
-    return checkDeadCode({ cwd: ROOT, baselinePath: join(ROOT, BASELINE_PATH), workspaces: WORKSPACES, prune });
+    return checkDeadCode({ cwd: ROOT, baselinePath: join(ROOT, BASELINE_PATH), prune });
   });
 }

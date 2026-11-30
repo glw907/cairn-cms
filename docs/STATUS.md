@@ -22,8 +22,7 @@ settled. Round `events` waits for its spec (#573), and theme-garden G3 for #574.
 stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.
 
 Pennant 1.0.0 and Waymark 1.2.0 are published, and https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog
-#539 holds the banner-split hardening for 1.0.1. Open follow-ups: the C11 comment leftovers (#508, #524), H2 (#515),
-and the light-health cosmetic findings (#523).
+#539 holds the banner-split hardening for 1.0.1.
 
 1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
    starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that

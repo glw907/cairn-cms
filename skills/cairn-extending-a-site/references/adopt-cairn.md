@@ -78,8 +78,14 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
 
    let handle: Handle;
    if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-     const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
-     handle = devBackendHandle({ runtime });
+     let devHandle: Handle | undefined;
+     handle = async (input) => {
+       if (!devHandle) {
+         const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
+         devHandle = devBackendHandle({ runtime });
+       }
+       return devHandle(input);
+     };
    } else {
      handle = createAuthGuard({ runtime });
    }
@@ -87,6 +93,9 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
    export { handle };
    ```
 
+   Import the dev package inside the handle, never with a top-level `await import()`. Under
+   `@sveltejs/adapter-cloudflare` 9 the Worker deploys unbundled, and workerd never settles a
+   top-level dynamic import, so every request fails with `Top-level await in module is unsettled`.
    Name `__CAIRN_DEV_BUILD__` directly at each call site; an imported constant survives Vite's fold
    and ships the dev backend. The `cairnManifest` plugin defines the flag; set no define of your own.
    The snippet's `process.env` read sees the flag under `vite dev` only. The scaffold's

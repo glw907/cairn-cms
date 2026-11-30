@@ -110,9 +110,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The template builds on `@sveltejs/adapter-cloudflare` 9.** Adapter 9 sets the Worker's entry itself and fails the build on a `wrangler.jsonc` `main` that names `.svelte-kit/cloudflare`, so the template's `wrangler.jsonc` drops `main` and `assets.directory`. A build writes the static files to `.svelte-kit/cloudflare/client/` and the unbundled Worker, with the Wrangler config it deploys under, to `.svelte-kit/cloudflare/worker/`. `wrangler dev` and `wrangler deploy` find that config through `.wrangler/deploy/config.json`, and `vite preview` serves a built site again. The engine's code is unchanged, and a site on adapter 8 keeps working.
+- **The template builds on `@sveltejs/adapter-cloudflare` 9.** Adapter 9 sets the Worker's entry itself and fails the build on a `wrangler.jsonc` `main` that names `.svelte-kit/cloudflare`, so the template's `wrangler.jsonc` drops `main` and `assets.directory`. A build writes the static files to `.svelte-kit/cloudflare/client/` and the unbundled Worker, with the Wrangler config it deploys under, to `.svelte-kit/cloudflare/worker/`. `wrangler dev` and `wrangler deploy` find that config through `.wrangler/deploy/config.json`, and `vite preview` serves a built site again. The Worker now deploys unbundled, and workerd never settles a top-level `await import()`, so the template's `hooks.server.ts` and `cairn.server.ts` load the dev package on first use. The engine's code is unchanged, and a site on adapter 8 keeps working.
 
-  Consumers must: nothing.
+  Consumers must: when taking adapter 9, remove `main` and any `assets.directory` that names `.svelte-kit/cloudflare` from `wrangler.jsonc`, and move every top-level `await import()` into the function that uses it. A site that keeps the template's top-level dev-package imports answers 500 on every request under the dev backend.
 
 ## 0.99.0-rc.4
 

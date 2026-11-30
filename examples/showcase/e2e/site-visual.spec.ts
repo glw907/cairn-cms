@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import {
   buildHomeCopy,
+  copyRoot,
   HOME_GOLDEN_FILE,
   HOME_TITLE,
   normalizeBuildNoise,
@@ -356,7 +357,7 @@ test.describe('home page copies', () => {
   });
 
   test('a site on the frozen base routes with Waymark 1.2.0 renders `/` as before', async () => {
-    const root = path.resolve(baseRoutes!, '..', '..');
+    const root = copyRoot(baseRoutes!);
     const theme = JSON.parse(
       await readFile(path.join(root, 'src', 'theme', 'cairn-theme.json'), 'utf8'),
     );

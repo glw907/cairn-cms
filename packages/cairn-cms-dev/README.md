@@ -26,13 +26,23 @@ import { runtime } from '#chassis/cairn.server.js';
 
 let handle: Handle;
 if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-  const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
-  handle = devBackendHandle({ runtime });
+  let devHandle: Handle | undefined;
+  handle = async (input) => {
+    if (!devHandle) {
+      const { devBackendHandle } = await import('@glw907/cairn-cms-dev');
+      devHandle = devBackendHandle({ runtime });
+    }
+    return devHandle(input);
+  };
 } else {
   handle = createAuthGuard({ runtime });
 }
 export { handle };
 ```
+
+The import runs on the first request. A top-level `await import()` fails every request under
+`wrangler dev` once `@sveltejs/adapter-cloudflare` 9 deploys the Worker unbundled, because workerd
+never settles a top-level dynamic import.
 
 Then start the dev server with the flag set:
 

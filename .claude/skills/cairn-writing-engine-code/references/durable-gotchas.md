@@ -21,6 +21,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [`cloudflare:workers` in the engine](#cloudflareworkers-in-the-engine)
 - [Any `env` read while prerendering fails the build](#any-env-read-while-prerendering-fails-the-build)
 - [Serve a built site through `wrangler dev`](#serve-a-built-site-through-wrangler-dev)
+- [workerd never settles a top-level `await import()`](#workerd-never-settles-a-top-level-await-import)
 - [Kit 3 emits server sourcemaps by default](#kit-3-emits-server-sourcemaps-by-default)
 - [A plugin must never start and close a nested Vite server under `vite dev`](#a-plugin-must-never-start-and-close-a-nested-vite-server-under-vite-dev)
 - [An installed engine needs vitest's `server.deps.inline`](#an-installed-engine-needs-vitests-serverdepsinline)
@@ -262,6 +263,14 @@ script serve through wrangler, the host a deploy runs on. A run that needs the d
 `--var CAIRN_DEV_BACKEND:1`. The flag never goes in `wrangler.jsonc` `vars` (it would ship), in an OS variable
 (it reaches `vite preview`'s Node process, never workerd), or in a `.dev.vars` file left behind (a
 lingering one turns every later default-build serve into the guard's 503).
+
+## workerd never settles a top-level `await import()`
+
+Adapter-cloudflare 9 deploys the Worker unbundled, so a module's top-level `await import()` reaches
+workerd as written, and workerd fails the module with `Top-level await in module is unsettled`. When
+the module is on the hooks path, every request answers 500. Under adapter 8, wrangler's bundler had
+inlined the import. Import inside the function that needs it, as the template's `hooks.server.ts`
+and `cairn.server.ts` do for the dev package; `vite dev` runs in Node and never shows the failure.
 
 ## Kit 3 emits server sourcemaps by default
 

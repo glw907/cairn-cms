@@ -11,21 +11,22 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-The reshape is done: the `cairn-build` skill (#263), the docs process on `## For Geoff` (#264), and the backlog
-sweep (#265) are merged. The next work is a cleanup and beautification effort (Geoff, 2026-11-29): find dead
-code and over-engineering in the engine before decision records lock its choices. It starts with a brainstorm in a
-fresh session from `docs/internal/plans/2026-11-29-cleanup-brief.md`. The records plan follows it, a spec that
-brings cairn-cms's choices into a new `docs/decisions/`; the brief holds what its brainstorm settled. The round
-`surface` spec (BACKLOG #572) follows that. Round `events` waits for its own spec (#573), and theme-garden G3 for #574. Each
-launches as a task only after its spec is approved. Dev snapshots
-(engine 0.99.0-dev.2) stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request
-for Geoff's session to act on; its dry run passed on 2026-11-23.
+The next work is the cleanup (Geoff, 2026-11-29): find dead code and over-engineering in the engine before decision
+records lock its choices. Its first spec is approved, `docs/internal/plans/2026-11-29-cleanup-audit-spec.md`. Geoff
+starts its chain of five tasks in his session, on Sonnet at medium, from the main checkout:
 
-The checks round has closed: `scripts/checks/registry.mjs` is the one list of checks, `run.mjs` is its runner, and
-every check script ends in one `<name>: OK` or `<name>: FAIL` line. Pennant 1.0.0 and Waymark 1.2.0 are published, and
-https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog #539 holds the banner-split hardening for 1.0.1.
+```text
+/loop 15m Run one chain tick for docs/internal/plans/2026-11-29-cleanup-audit-spec.md, by building-from-specs "Chains".
+```
 
-Open follow-ups: the C11 comment leftovers (#508, #524), H2 (#515), and the light-health cosmetic findings (#523).
+The audit's ledger then feeds a delete spec and the rounds `surface` (#572), `layers`, `errors`, and `editor`. The
+records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
+settled. Round `events` waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
+stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.
+
+Pennant 1.0.0 and Waymark 1.2.0 are published, and https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog
+#539 holds the banner-split hardening for 1.0.1. Open follow-ups: the C11 comment leftovers (#508, #524), H2 (#515),
+and the light-health cosmetic findings (#523).
 
 1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
    starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
@@ -49,11 +50,11 @@ What a session needs to know:
 
 ## Open decisions and watches
 
-- `BACKLOG.md` lists open items, each with a `Placement` line; `## Won't do` holds Geoff's rulings. The 2026-11-03
-  full sweep (`2026-11-03-backlog-triage.json`) is not yet decided.
+- `BACKLOG.md` lists open items, each with a `Placement` line; `## Won't do` holds Geoff's rulings. A full sweep
+  is due (#571): 54 of 182 open items carry no `swept` stamp from the last 90 days.
 - Docs: the human gate design is approved and unbuilt; the boundary-test verdicts are at the `pre-agent-first` tag.
 - Routines: sveltejs/kit#17368 merged, so its routine (`trig_01KPzLTU7rzLMQUp2y6bjZtm`) is due for deletion at
   claude.ai/code/routines (an agent cannot); held majors (`trig_01UCoKqxRXVwAfMdnF913E4v`); remote functions
   (`trig_0193pPNoyxsTGeUhF1xx7woa`).
-- Node 26 floor only if Active LTS; TypeScript 7 waits on `tsgo.yml`; the release runs `check:dev-package` and `npm pkg fix`
-  (four `./` `bin` entries).
+- Node 26 is Active LTS, and Geoff holds the Node 24 floor through the cleanup (#333). `devalue` 6 is held (#334).
+  TypeScript 7 waits on `tsgo.yml`. The release runs `check:dev-package` and `npm pkg fix` (four `./` `bin` entries).

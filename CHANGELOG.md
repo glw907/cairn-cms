@@ -38,13 +38,17 @@ The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/
 - **The admin stylesheet builds on daisyUI 5.8.0 and tailwindcss 4.3.5, and a new site pins both.**
   daisyUI 5.8.0 rewrote its `.join` rule, so tailwindcss 4.3.5 compiles it, and the 4.3.3 pin the
   last release asked for is lifted. The scaffold pins `tailwindcss` and every `@tailwindcss/*`
-  package at exactly `4.3.5` and takes `daisyui` `^5.8.0`, `@sveltejs/kit` `^3.2.0`, `vite`
-  `^8.3.8`, `wrangler` `^4.162.0`, and `prettier` `^3.10.1`. In the admin, a disabled switch that
-  is on now shows its knob in the text color at daisyUI's disabled opacity, where it was
-  transparent. The engine takes `@lucide/svelte` `^1.72.0` and `@codemirror/lint` `^6.9.8`, and its
-  peer ranges don't move.
+  package at exactly `4.3.5` and takes `daisyui` `^5.8.3`, `@sveltejs/kit` `^3.4.1`, `svelte`
+  `^5.59.2`, `vite` `^8.4.0`, `@sveltejs/adapter-cloudflare` `^8.0.4`, and `prettier` `^3.10.1`. It
+  pins `@cloudflare/workers-types` at exactly `5.20261123.1`, `wrangler` at exactly `4.168.0`, and
+  `prettier-plugin-svelte` at exactly `4.1.1`. A site on workers-types 5.20261124.1 or later fails
+  the `satisfies CairnPlatformBindings` check on its `Env`; `MIGRATION-NOTES.md` has the cause. In
+  the admin, a disabled switch that is on now shows its knob in the text color at
+  daisyUI's disabled opacity, where it was transparent. The engine takes `@lucide/svelte`
+  `^1.84.0`, `@codemirror/lint` `^6.9.8`, `@codemirror/view` `^6.44.2`, and
+  `@codemirror/lang-markdown` `^6.5.3`, and its peer ranges don't move.
 
-  Consumers must: nothing.
+  Consumers must: pin `@cloudflare/workers-types` at `5.20261123.1` and `wrangler` at `4.168.0` if the site moved past them.
 
 - **The release gate is rebuilt around three legs.** The rulings ledger records the verdict.
 

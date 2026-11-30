@@ -89,3 +89,112 @@ Against the pre-sweep lockfiles, the root changes 81 resolved versions, adds 17 
 - `npm update --save` moved root `wrangler` in the lockfile but not in `package.json`; the range was set to `^4.162.0` by hand.
 - `make -C tool tidy-check` fails before the commit because it diffs `go.mod` and `go.sum` against git; it passes once they're committed.
 - playwright 1.65.1 wants a new browser build, so a local checkout runs `npx playwright install chromium` after the bump.
+
+## Sweep of 2026-11-29
+
+This sweep is the `deps-sweep` task of the cleanup audit spec (`docs/internal/plans/2026-11-29-cleanup-audit-spec.md`). It takes every minor and patch at the root, `packages/cairn-cms-dev`, and the showcase, and holds every major. Three packages are held below their newest patch or minor, each at an exact pin with its cause traced. Before the sweep, `npm outdated` showed 26 rows behind their range at the root and 12 in the showcase. After it, both show 0.
+
+The survey read the GitHub releases, the changelogs, and the npm tarballs for exactly each bumped range. `@cloudflare/workers-types` and `@types/node` publish no notes. The workers-types row rests on the bisect under "Held packages".
+
+### Before and after
+
+| Package | Before | After | Manifest |
+|---|---|---|---|
+| @axe-core/playwright | 4.14.0 | 4.14.1 | showcase |
+| @cloudflare/vitest-plugin | 1.8.2 | 1.10.1 | root |
+| @cloudflare/workers-types | 5.20261114.1 | 5.20261123.1 (pinned) | root, showcase, waymark |
+| @codemirror/commands, lang-markdown, view | 6.11.1, 6.5.2, 6.43.15 | 6.11.2, 6.5.3, 6.44.2 | root (runtime) |
+| @lezer/common | 1.5.5 | 1.5.7 | root (runtime) |
+| @lucide/svelte | 1.72.0 | 1.84.0 | root (runtime) |
+| @sveltejs/adapter-cloudflare | 8.0.2 | 8.0.4 | showcase, waymark |
+| @sveltejs/kit | 3.2.0 | 3.4.1 | root, showcase, waymark |
+| @sveltejs/package | 3.0.2 | 3.0.3 | root |
+| @sveltejs/vite-plugin-svelte | 7.3.1 | 7.3.2 | root, showcase, waymark |
+| @types/node | 24.19.2 | 24.19.4 | root, showcase, waymark |
+| vitest, @vitest/browser, @vitest/browser-playwright | 5.1.0 | 5.1.2 | root, showcase |
+| daisyui | 5.8.0 | 5.8.3 | root, showcase, waymark |
+| eslint | 10.15.0 | 10.16.0 | root |
+| eslint-plugin-jsdoc | 65.4.6 | 65.6.1 | root |
+| mdast-util-directive | 3.2.0 | 3.2.1 | root (runtime) |
+| postcss | 8.5.33 | 8.5.34 | root |
+| prettier-plugin-svelte | 4.1.1 | 4.1.1 (pinned) | showcase, waymark |
+| sharp | 0.35.5 | 0.35.6 | root |
+| svelte | 5.57.3 | 5.59.2 | root, showcase, waymark |
+| svelte-eslint-parser | 1.10.1 | 1.13.0 | root |
+| vite | 8.3.8 | 8.4.0 | root, showcase, waymark |
+| wrangler | 4.162.0 | 4.168.0 (pinned) | root, showcase, waymark |
+
+`packages/cairn-cms-dev` had nothing outdated. `templates/waymark` has no lockfile, and `npm run emit:template` re-emitted its ranges from the showcase. The showcase `worker-configuration.d.ts` changed only its hash line.
+
+Against the pre-sweep lockfiles, the root changes 121 resolved versions, adds 37 entries, and drops 1 (`blake3-wasm`). The showcase changes 57, adds 43, and drops 1. rolldown moved to 1.3.4, and workerd and miniflare to 20261123; the root also carries 20261127 copies for `@cloudflare/vitest-plugin`. svelte 5.59.2 brings `devalue` 6.0.4 as a nested copy, while kit and the repo stay on 5.9.4. wrangler 4.168.0 now pulls the `cloudflare` 5.2.0 SDK with its `node-fetch` tree and a nested `@types/node` 18. The showcase gains `@cloudflare/vite-plugin` 1.70.2 through adapter 8.0.4. The render pipeline moved by patches only (`hast-util-to-mdast` 10.1.4, `mdast-util-to-markdown` 2.2.5, `hast-util-raw` 9.2.1).
+
+### Survey by package
+
+| Package | Features to leverage | Practices to change | Gate risks |
+|---|---|---|---|
+| @cloudflare/vitest-plugin 1.10.1 | None (RealtimeKit bindings only). | 1.9.0 drops its own `wrangler` dependency; the root keeps one. | 1.9.1 `readD1Migrations()` throws on a missing directory (`vitest.config.ts:13`). The integration project. |
+| @cloudflare/workers-types 5.20261123.1 | None. | 5.20261124.1 makes `EmailMessage.raw` required (see "Held packages"). | The generated-env type test in `npm run check`. |
+| @codemirror/lang-markdown 6.5.3 | None. `pasteURLAsLink` does not replace the paste handler at `MarkdownEditor.svelte:862-883`, which ingests images and converts HTML. | `pasteURLAsLink` can wrap selected markup in link text. | The paste tests in `MarkdownEditor.test.ts`. |
+| @codemirror/view 6.44.2 | `coveredMargins` (no call site). | `scrollMargins` deprecated (not used). | `scrollIntoView` at `MarkdownEditor.svelte:1135,1155`, typewriter scroll at `editor-modes.ts:98`. |
+| @lezer/common, @codemirror/commands, @sveltejs/package, vite-plugin-svelte, postcss, sharp, mdast-util-directive | None. | None the repo meets. | None beyond the suites. |
+| @lucide/svelte 1.84.0 | None. | Class merging dedupes tokens. | All 74 imported icons have identical path data in 1.72.0 and 1.84.0. |
+| @sveltejs/kit 3.4.1 | None needed. | `adapter.emulate` deprecated (not used). | The origin check now covers `text/ping`, and `Vary: Accept` is always set. The text/plain uploads in `MediaReplaceDialog.svelte:247`, `MediaAltFillDialog.svelte:113`, and `client-ingest.ts:237`, and the showcase upload specs. |
+| svelte 5.59.2 | Custom renderer API (no call site). | Its `devalue` range moved to `^6.0.4`. | Component tests. |
+| @sveltejs/adapter-cloudflare 8.0.4 | `.wasm` imports (spellcheck loads its wasm by URL). | Applies the vite-plugin env config. | Showcase build and the `e2e.yml` `wrangler deploy --dry-run`. |
+| vitest family 5.1.2 | None. | `vitest related` refuses `--changed` (the gate does not pass it). | Retry state reset (component `retry: 2`), global-setup error reporting. |
+| daisyui 5.8.3 | None new. The two 5.8.0 items carry over. | None. | Fixes touch components the admin doesn't use. |
+| eslint 10.16.0, eslint-plugin-jsdoc 65.6.1, svelte-eslint-parser 1.13.0 | jsdoc `publicOnly` on `require-description` (no call site; `check:comments` owns the check). | jsdoc reporting widens on `require-throws` and `require-returns*`. The parser stops reading `<script module>` exports as props. | `npm run check:comments` and lint over the 10 module scripts. |
+| vite 8.4.0 | `server.fs.strict: 'extended'` (not set). | Empty CSS files are no longer emitted. | Showcase build output, `vitest.config.ts:192-194`. |
+| wrangler 4.168.0 | `d1 migrations apply --force` (4.165.0), for `scripts/build/setup-overlay/.github/workflows/deploy.yml:29`. | A non-UTF-8 `.dev.vars` stops `wrangler dev`. | 4.163.0 refuses `wrangler deploy` over a `.cloudflare/output/v<N>/`; the `e2e.yml` dry run covers it. |
+| @axe-core/playwright 4.14.1 | None. | None. | `styleguide.spec.ts`. |
+| prettier-plugin-svelte 4.2.0 | None. | Element content moves onto its own lines. | Showcase `format:check` (see "Held packages"). |
+
+### Leverage for the audit
+
+Nothing in these ranges replaces hand-rolled code in the repo, so no item is ruled Take now, and no practice-to-change item asks for an edit inside this task's files. Each item below names its code and is filed for the audit.
+
+| Capability | Code | Filed |
+|---|---|---|
+| wrangler 4.165.0 `d1 migrations apply --force` | `scripts/build/setup-overlay/.github/workflows/deploy.yml:29` runs the apply in CI with no flag | #582 |
+| daisyUI `--join-r` (5.8.0) | `src/lib/admin/EditorToolbar.svelte:278` squares the tab corners by hand | #583 |
+| daisyUI icon-less alert layout (5.8.0) | `src/lib/admin/ConceptList.svelte:382` overrides the narrow alert grid by hand | #583 |
+
+eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checked and have no hand-rolled counterpart, so neither is filed.
+
+### Held packages
+
+| Package | Held at | Newest | Cause | Unblock |
+|---|---|---|---|---|
+| @cloudflare/workers-types | 5.20261123.1 | 5.20261129.1 | From 5.20261124.1, `EmailMessage.raw` is required, so a `MagicLinkMessage` (`src/lib/email.ts:21`) no longer matches the first overload of `SendEmail.send`. The builder overload needs `name: string` on each address, and `EmailRecipient` (`src/lib/auth/types.ts:27`) makes it optional on `cc` and `bcc` (`email.ts:27-28`). `src/tests/types/generated-env-satisfies.ts:10` fails with TS1360. A bisect passed 5.20261114.1 and 5.20261123.1 and failed 5.20261124.1, 5.20261124.2, 5.20261127.1, and 5.20261129.1. The fix edits `src/lib`, outside this task. | #580 |
+| wrangler | 4.168.0 | 4.169.1 | 4.169.x peers `@cloudflare/workers-types ^5.20261127.1`, which the hold above refuses, and `npm ls` marks the peer invalid. 4.168.0 peers `^5.20261123.1`. | #580 |
+| prettier-plugin-svelte | 4.1.1 | 4.2.0 | 4.2.0 fails the showcase `format:check` on `src/routes/admin/theme-kit/+page.svelte`, `src/theme/components/SiteFooter.svelte`, and `SiteHeader.svelte`. It moves the content of an inline `<span>{siteName}</span>` onto its own lines, which can add rendered whitespace and move a baseline, and the files are outside this task. | #581 |
+
+### Held majors
+
+| Package | Current | Latest | Unblock trigger |
+|---|---|---|---|
+| typescript | 6.0.3 | 7.0.2 | `tsgo.yml` green, kit admits `^7` (3.4.1 peers `^6`), and typescript-eslint admits `^7` (8.74.0 peers `<6.1.0`). |
+| @types/node | 24.19.4 | 26.6.11 | Workers Builds makes Node 26 its default; then the Node floor, the CI pins, and the template's `check.yml` move together (#333, Geoff's hold). |
+| devalue | 5.9.4 | 6.0.4 | kit admits `^6` (3.4.1 needs `^5.9.4`). svelte 5.59.2 now needs `^6.0.4`, so svelte no longer blocks. The repo reads devalue on the deserialize side (`src/lib/admin/client-action.ts`), and devalue 6 breaks `uneval` replacers. |
+| @anthropic-ai/sdk | 0.132.1 | 1.14.0 | Its own task in the cleanup audit spec. The 0.x line reached 0.137.0, which `^0.132.1` treats as breaking; the SDK task goes straight to 1.x. |
+| @sveltejs/adapter-cloudflare | 8.0.4 | 9.0.1 | Its own task in the cleanup audit spec (9 adds the `worker` option and removes `fallback` and Pages). |
+
+### Verification
+
+- `npm run check` exits 0 with workers-types 5.20261123.1, the generated-env type test included.
+- `npm ls @cloudflare/workers-types wrangler` exits 0 at the root, and with `prettier-plugin-svelte` added in the showcase.
+- The showcase `npm run format:check` exits 0 on prettier-plugin-svelte 4.1.1.
+- `npm run emit:template` and `npm run check:template` exit 0.
+- No visual baseline is declared as an intended move, so a baseline that moves in CI is a stop.
+- The gate and CI results are in pull request 268.
+
+### Audit
+
+`npm audit --omit=dev` reports 0 vulnerabilities at the root. The 4 dev-only moderate findings are unchanged: minimatch through the `typescript-estree` that `eslint-plugin-tsdoc` pins, waiting on #579. The showcase went from 4 low findings to 0.
+
+### Tooling friction
+
+- `npm update --save` again rewrote the `packages/cairn-cms-dev` peers, restored by checkout (#327).
+- `npm update --save` left the vitest family's ranges at `^5.1.0` while the lockfile moved to 5.1.2, so the ranges were set by hand.
+- The first CI run, not the local work, caught the workers-types break. A lockfile-only sweep runs `npm run check` before its first push.
+- Stopping a background `cairn-run-gate` call to move to a newer commit killed its detached run, and the wrapper counted each as a vanish. The third ended `gate exit: 1 (vanished 3 times)` with no leg failed. Let a stale run finish; a changed tree starts a new run on the next call.

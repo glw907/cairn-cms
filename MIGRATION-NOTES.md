@@ -231,6 +231,12 @@ A `cairn new` setup that an older `cairn` began and a newer one resumes past the
 
 The theme check's text output now ends with one `check:theme: OK` or `check:theme: FAIL` line. A usage error or a thrown error exits 1, where it exited 2, and the `--catalog` lines for a missing theme or manifest go to stderr. A valid `--json` run is unchanged. A script that tests for exit 2, or reads those catalog lines from stdout, should test for a non-zero exit and read stderr. A site needs nothing otherwise.
 
+Keep `@cloudflare/workers-types` at exactly `5.20261123.1` and `wrangler` at exactly `4.168.0`. From
+workers-types 5.20261124.1, the engine's `EmailSender` type no longer matches the `SendEmail` binding,
+so the `satisfies CairnPlatformBindings` line on a site's `Env` fails with TS1360 after an `npm update`.
+wrangler 4.169.0 and later need the newer types. A new site pins both. A site that moved past them pins
+them back until a release fixes the type.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

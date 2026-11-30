@@ -51,7 +51,7 @@ What a session needs to know:
 ## Open decisions and watches
 
 - `BACKLOG.md` lists open items, each with a `Placement` line; `## Won't do` holds Geoff's rulings. A full sweep
-  is due (#571): 54 of 182 open items carry no `swept` stamp from the last 90 days.
+  is due (#571, 54 of 182 open items unswept in 90 days). The session that merges `audit` runs it before the delete spec.
 - Docs: the human gate design is approved and unbuilt; the boundary-test verdicts are at the `pre-agent-first` tag.
 - Routines: sveltejs/kit#17368 merged, so its routine (`trig_01KPzLTU7rzLMQUp2y6bjZtm`) is due for deletion at
   claude.ai/code/routines (an agent cannot); held majors (`trig_01UCoKqxRXVwAfMdnF913E4v`); remote functions

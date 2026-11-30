@@ -338,9 +338,6 @@
 - [ ] **#334** Take the held major devalue 6 `#improvement` `#deps` *(2026-11-02)* *(swept 2026-11-29)*
   Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: SvelteKit and Svelte admit `^6`.
   Placement: After the release.
-- [ ] **#335** Take the held major @anthropic-ai/sdk 1 `#improvement` `#deps` *(2026-11-02)* *(swept 2026-11-13)*
-  Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: migration notes confirm the fields read at `content-routes-context.ts`, the peer widens to `<2`, and the tidy test passes on 1.4.0. Geoff took the major on 2026-11-29: the `sdk-major` task of `docs/internal/plans/2026-11-29-cleanup-audit-spec.md` closes this item.
-  Placement: After the release.
 - [ ] **#400** Setup's failure sentences come from one table `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-17)*
   Setup fills each failure's what happened, what it did, what to do, and the prerequisite link from the table entry for its reason, never from strings at the call site, so the two can't drift. The before-you-start page also needs the two headings the anchors name (`#what-you-need-on-your-computer`, `#what-you-need-on-cloudflare`). Found by P3.
 - [ ] **#401** Word the done screen's `KeysLeft` and `InstallFailed` flags `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-17)*
@@ -545,6 +542,9 @@
 - **#185** Re-capture the setup transcript with a neutral scratch path and host: the fixtures retire with the wizard; the goldens replace them (Geoff, 2026-11-08, cairn-setup plan)
 
 ## Done
+- [x] **#335** Take the held major @anthropic-ai/sdk 1 `#improvement` `#deps` *(2026-11-02 → 2026-11-29)*
+  Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: migration notes confirm the fields read at `content-routes-context.ts`, the peer widens to `<2`, and the tidy test passes on 1.4.0. Geoff took the major on 2026-11-29: the `sdk-major` task of `docs/internal/plans/2026-11-29-cleanup-audit-spec.md` closes this item.
+  Done: the devDependency is on `@anthropic-ai/sdk` 1.14.0 and the peer range is `>=0.105.0 <2`; `tidy-sdk-wire.test.ts` pins the 1.x wire (PR for the `sdk-major` task).
 - [x] **#459** The skill's rule for an unsandboxed prompt names no arithmetic expansion `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10 → 2026-11-22)* *(swept 2026-11-22)*
   The approved rule lets a `cairn` call carry a display command "where nothing in the whole command expands a variable other than `$?`". `cairn ...; echo $((CAIRN_CF_SETUP_TOKEN))` makes bash evaluate the token, and when it starts with a digit, bash's "value too great for base (error token is ...)" message prints part of it. A careful reader counts that as expanding a variable, but the text does not say so. The wording is Geoff's, so any change needs a packet: next time the text changes, consider "no `$` other than `$?`, no backtick, and no `<` or `>`".
   2026-11-14: Geoff adopted that wording (Approval Queue item `20261114-094927-c83bd1`). Replace the rule's clause in `cairn-proving-setup` with it; no further packet is needed.

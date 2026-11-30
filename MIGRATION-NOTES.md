@@ -237,6 +237,8 @@ so the `satisfies CairnPlatformBindings` line on a site's `Env` fails with TS136
 wrangler 4.169.0 and later need the newer types. A new site pins both. A site that moved past them pins
 them back until a release fixes the type.
 
+The optional `@anthropic-ai/sdk` peer range is now `>=0.105.0 <2`, so tidy runs on SDK 1.x as well as 0.105 and later. The engine's code needed no change. Two things differ in the SDK itself. Version 1.x sends `anthropic-version: 2026-10-21` and authenticates with an `Authorization: Bearer` header, where 0.x sent `anthropic-version: 2023-06-01` and an `x-api-key` header. A site that routes tidy through its own gateway, or that filters outbound headers, must pass both. The package's license changed from MIT to Apache-2.0 at 1.0, so a site that audits its dependencies' licenses sees the new one. A site that stays on 0.x keeps working.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

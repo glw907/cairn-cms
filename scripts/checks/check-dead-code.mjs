@@ -5,6 +5,10 @@
 // and so does a baseline entry knip no longer reports. The baseline only shrinks: `--prune` drops the
 // stale entries, and nothing adds one. Wired as `npm run check:dead-code`.
 //
+// knip loads every workspace's config files even when it reports on two, so the showcase must be
+// installed and synced (`npx svelte-kit sync` in `examples/showcase`) or knip exits 2 on its
+// `$app/tsconfig`.
+//
 // Interface:
 //   node scripts/checks/check-dead-code.mjs [--prune]
 import { spawnSync } from 'node:child_process';

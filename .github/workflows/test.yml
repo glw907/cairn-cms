@@ -100,7 +100,6 @@ jobs:
       - run: npm run check:prose
       - run: npm run check:version
       - run: npm run check:dev-package
-      - run: npm run check:dead-code
       # templates/waymark is generated from examples/showcase by the bake, so it can go stale the
       # moment the showcase changes. This is the tripwire that used to be a weekly cross-repo drift
       # cron: it needs no push credential and fails on the change that caused the drift.
@@ -118,6 +117,10 @@ jobs:
       # payload colliding with another action's failure field inside SvelteKit's generated
       # ActionData) is invisible until this runs.
       - run: npm --prefix examples/showcase run check
+      # knip loads every workspace's config files, the showcase's included, even though the check reports
+      # only the root and the dev package. The showcase's configs need the `$app/tsconfig` that the
+      # showcase check's `svelte-kit sync` just wrote, so this step must come after it.
+      - run: npm run check:dead-code
       - run: npm --prefix examples/showcase run check:cairn
       - run: npm --prefix examples/showcase run test:unit
       - run: npm --prefix examples/showcase run format:check

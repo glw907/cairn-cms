@@ -151,7 +151,7 @@ Against the pre-sweep lockfiles, the root changes 121 resolved versions, adds 37
 
 ### Leverage for the audit
 
-Nothing in these ranges replaces hand-rolled code in the repo, so no item is ruled Take now. Each item below names its code and is filed for the audit.
+Nothing in these ranges replaces hand-rolled code in the repo, so no item is ruled Take now, and no practice-to-change item asks for an edit inside this task's files. Each item below names its code and is filed for the audit.
 
 | Capability | Code | Filed |
 |---|---|---|
@@ -160,10 +160,6 @@ Nothing in these ranges replaces hand-rolled code in the repo, so no item is rul
 | daisyUI icon-less alert layout (5.8.0) | `src/lib/admin/ConceptList.svelte:382` overrides the narrow alert grid by hand | #583 |
 
 eslint-plugin-jsdoc's `publicOnly` and CodeMirror's `pasteURLAsLink` were checked and have no hand-rolled counterpart, so neither is filed.
-
-### Refactor decisions
-
-None are taken now. The spec sends every leverage item to the audit, and no practice-to-change item asks for an edit inside this task's files.
 
 ### Held packages
 

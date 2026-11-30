@@ -15,10 +15,10 @@ The next work is the cleanup (Geoff, 2026-11-29): find dead code and over-engine
 records lock its choices. Its first spec, `docs/internal/plans/2026-11-29-cleanup-audit-spec.md`, is built and
 merged: dependencies are current (adapter 9 and SDK 1.x taken), `check:dead-code` gates dead internal code, and the
 audit's ledger and summary are in `docs/internal/record/`. Geoff accepted all seven proposed rulings on 2026-11-30
-(`cleanup-audit-rulings` in the rulings ledger). The next step is the full backlog sweep (#571), then the delete
-spec of 236 findings, then the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
+(`cleanup-audit-rulings` in the rulings ledger). The full backlog sweep is done, and `BACKLOG.md` groups open items by
+when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The next step is the delete spec of 236 findings, then the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
-settled. Round `events` waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
+settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
 stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.
 
 Pennant 1.0.0 and Waymark 1.2.0 are published, and https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog

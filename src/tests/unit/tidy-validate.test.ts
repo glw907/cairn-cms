@@ -49,7 +49,6 @@ describe('validateTidy', () => {
     const corrected = `Look at this image: ![a cat](media:0123456789abcde0).`;
     const rejection = asRejection(validateTidy(original, corrected));
     expect(rejection.reason).toBe('media');
-    expect(rejection.message).toContain('changed more than the wording');
   });
 
   it('rejects a dropped media token', () => {

@@ -49,8 +49,10 @@ export interface Change {
 
 // A token is either a word (a run of word characters, apostrophes kept inside so "it's" is one token)
 // or a non-word run (whitespace and punctuation between words). Splitting at the word boundary gives
-// whole-word granularity: a homophone or typo fix lands on the word, not a single character.
-const TOKEN = /[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g;
+// whole-word granularity: a homophone or typo fix lands on the word, not a single character. The
+// categorizer and the validator count tokens on this same boundary.
+/** The word or non-word token boundary every tidy token count shares. */
+export const TOKEN = /[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g;
 
 interface Token {
   text: string;

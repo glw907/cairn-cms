@@ -3,9 +3,9 @@
 // code on any error, as the eslint command does.
 import { ESLint } from 'eslint';
 import { LINT_TARGETS } from '../../eslint.config.js';
-import { repoRoot } from '../repo-root.mjs';
+import { ROOT } from './shared.mjs';
 
-const eslint = new ESLint({ cwd: repoRoot(import.meta.url) });
+const eslint = new ESLint({ cwd: ROOT });
 const results = await eslint.lintFiles(LINT_TARGETS);
 const report = await (await eslint.loadFormatter('stylish')).format(results);
 if (report) console.log(report);

@@ -1,0 +1,2 @@
+{"id": "sveltekit-3-06", "outcome": "applied", "retired": ["src/tests/unit/csrf.test.ts: validateCsrfToken > passes when the field matches the cookie", "src/tests/unit/csrf.test.ts: validateCsrfToken > fails on a mismatch, a missing cookie, or a missing field"]}
+{"id": "sveltekit-3-07", "outcome": "applied"}

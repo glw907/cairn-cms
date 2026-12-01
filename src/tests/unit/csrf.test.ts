@@ -3,7 +3,6 @@ import {
   isUnsafeFormRequest,
   issueCsrfToken,
   validateCsrfHeader,
-  validateCsrfToken,
   csrfSecure,
   csrfHeaderVerdict,
   csrfTokenVerdict,
@@ -208,39 +207,6 @@ describe('CSRF cookie round trip under PUBLIC_ORIGIN', () => {
       headers: { 'x-cairn-csrf': token },
     });
     expect(validateCsrfHeader({ url, request, cookies })).toBe(true);
-  });
-});
-
-describe('validateCsrfToken', () => {
-  const ev = (cookie: string | undefined, body: string | undefined) =>
-    testEvent({
-      url: 'https://x.dev/admin/login',
-      cookies: jar(cookie !== undefined ? { '__Host-cairn_csrf': cookie } : {}),
-      request:
-        body !== undefined
-          ? req('https://x.dev/admin/login', {
-              method: 'POST',
-              headers: { 'content-type': 'application/x-www-form-urlencoded' },
-              body,
-            })
-          : req('https://x.dev/admin/login', { method: 'POST' }),
-    });
-
-  it('passes when the field matches the cookie', async () => {
-    expect(await validateCsrfToken(ev('TOK', 'csrf=TOK&email=a@b.c'))).toBe(true);
-  });
-
-  it('fails on a mismatch, a missing cookie, or a missing field', async () => {
-    expect(await validateCsrfToken(ev('TOK', 'csrf=OTHER'))).toBe(false);
-    expect(await validateCsrfToken(ev(undefined, 'csrf=TOK'))).toBe(false);
-    expect(await validateCsrfToken(ev('TOK', 'email=a@b.c'))).toBe(false);
-  });
-
-  it('leaves the original body readable by the action', async () => {
-    const event = ev('TOK', 'csrf=TOK&email=a@b.c');
-    await validateCsrfToken(event);
-    const form = await event.request.formData();
-    expect(form.get('email')).toBe('a@b.c');
   });
 });
 

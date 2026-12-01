@@ -16,8 +16,7 @@
 // engine's tree.
 import { parseSheet } from '../../sheet.js';
 import { lineAt } from '../../markup.js';
-import { utilityBase } from './utility.js';
-import type { ParsedComponent } from '../../markup.js';
+import { classesByElement, utilityBase } from './utility.js';
 import type { Finding, StaticRule } from '../../types.js';
 
 const FONT_PROPERTY = new Set(['font-family', 'font-size', 'font-weight', 'font']);
@@ -38,17 +37,6 @@ function isFontUtility(token: string): boolean {
 /** Whether a rule's enclosing at-rules include no `@layer`, the unlayered condition. */
 function isUnlayered(conditions: string[]): boolean {
   return !conditions.some((condition) => LAYER_CONDITION.test(condition.trim()));
-}
-
-/** The class tokens written on one element, grouped by the element's start offset. */
-function classesByElement(file: ParsedComponent): Map<number, Set<string>> {
-  const map = new Map<number, Set<string>>();
-  for (const token of file.classTokens) {
-    const set = map.get(token.elementStart);
-    if (set) set.add(token.value);
-    else map.set(token.elementStart, new Set([token.value]));
-  }
-  return map;
 }
 
 /** One rule's class name and the font-affecting utility it clobbers on the same element. */

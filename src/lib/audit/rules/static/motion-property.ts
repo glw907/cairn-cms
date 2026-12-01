@@ -205,19 +205,6 @@ function topLevelEntries(value: string): string[] {
 }
 
 /**
- * The transitioned property names a `transition`/`transition-property` value lists, `all` and
- * `none` both cleared: `all` is motion-band's construct (never re-reported here), and `none`
- * names no property at all, the CSS idiom for disabling every transition on a rule rather than a
- * property named "none".
- */
-function propertyNamesIn(value: string): string[] {
-  const names = topLevelEntries(value)
-    .map((part) => part.trim().split(/\s+/)[0])
-    .filter((name) => name.length > 0);
-  return names.length === 1 && (names[0] === 'all' || names[0] === 'none') ? [] : names;
-}
-
-/**
  * One transitioned property name from a `transition`/`transition-property` value, alongside
  * whether that same comma-separated entry names the `allow-discrete` transition-behavior
  * keyword: `display 120ms allow-discrete` carries it, `display 120ms` does not.
@@ -229,7 +216,9 @@ interface TransitionEntry {
 
 /**
  * The transitioned entries a `transition`/`transition-property` value lists, `all` and `none`
- * both cleared for the same reason `propertyNamesIn` clears them.
+ * both cleared: `all` is motion-band's construct (never re-reported here), and `none` names no
+ * property at all, the CSS idiom for disabling every transition on a rule rather than a property
+ * named "none".
  */
 function transitionEntriesIn(value: string): TransitionEntry[] {
   const entries = topLevelEntries(value)
@@ -344,7 +333,7 @@ function propertiesOf(scope: { rule: { declarations: { property: string; value: 
   const declared: FrameOffsetProperty[] = [];
   for (const decl of scope.rule.declarations) {
     if (!isTransitionListProperty(decl.property)) continue;
-    for (const name of propertyNamesIn(decl.value)) {
+    for (const { name } of transitionEntriesIn(decl.value)) {
       declared.push({ name, declProperty: decl.property, declValue: decl.value });
     }
   }

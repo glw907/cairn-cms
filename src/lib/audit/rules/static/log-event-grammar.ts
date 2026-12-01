@@ -15,7 +15,8 @@ import { CAIRN_LOG_EVENTS } from '../../../log/events-list.js';
 import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
 
-const CALL = /[A-Za-z_$][\w$]*\.(?:info|warn|error)\(/g;
+/** Matches the `<ident>.info(`, `.warn(`, or `.error(` head of a call that log-secret-field also reads. */
+export const LOG_CALL = /[A-Za-z_$][\w$]*\.(?:info|warn|error)\(/g;
 
 // The header's past-tense-or-adjective closing segments this rule recognizes as grammar
 // conforming when the last segment does not simply end in "ed": the state adjectives among
@@ -73,7 +74,7 @@ function readStringArg(source: string, from: number): { value: string; start: nu
 
 function findingsFor(file: SourceFile): Finding[] {
   const findings: Finding[] = [];
-  for (const match of file.source.matchAll(CALL)) {
+  for (const match of file.source.matchAll(LOG_CALL)) {
     const arg = readStringArg(file.source, match.index + match[0].length);
     if (!arg) continue; // a template literal, a computed name, or any other non-literal argument
     const lowered = arg.value.toLowerCase();

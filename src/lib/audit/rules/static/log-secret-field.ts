@@ -19,8 +19,7 @@
 import { REDACTED_LOG_KEYS, normalizeKey } from '../../../log/create.js';
 import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
-
-const CALL = /[A-Za-z_$][\w$]*\.(?:info|warn|error)\(/g;
+import { LOG_CALL } from './log-event-grammar.js';
 
 const REDACTED = new Set(REDACTED_LOG_KEYS.map(normalizeKey));
 
@@ -153,7 +152,7 @@ function trimSpan(source: string, span: Span): Span {
 
 function findingsFor(file: SourceFile): Finding[] {
   const findings: Finding[] = [];
-  for (const match of file.source.matchAll(CALL)) {
+  for (const match of file.source.matchAll(LOG_CALL)) {
     const args = splitArgs(file.source, match.index + match[0].length);
     const fieldsArg = args?.[1];
     if (!fieldsArg) continue; // no second, fields argument at all

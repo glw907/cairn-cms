@@ -6,8 +6,8 @@ import { createFakeAuthDb, type FakeAuthDb } from './fake-auth-db.js';
 // the engine's auth store makes (src/lib/auth/store.ts).
 const FIND_EDITOR = 'SELECT email, display_name, role FROM editor WHERE email = ?';
 
-// Mirrors the exact SQL src/lib/auth/store.ts's deleteEditor/setEditorRole build when
-// ownerRoles.length > 0: the generalized dispatch that removes/changes a non-owner row
+// Mirrors the exact SQL src/lib/auth/store.ts's deleteEditor/setEditorRole build: the
+// generalized dispatch that removes/changes a non-owner row
 // unconditionally and refuses only a last-owner-capability row, folded into one atomic
 // statement per the outcome idiom's atomicity mandate. The double's whitespace normalization
 // makes the single-line form here equivalent to the store's multi-line literal.
@@ -187,18 +187,18 @@ test("setEditorRole's generalized update allows a same-capability role change ev
   expect(row?.role).toBe('commodore');
 });
 
-test('the plain setEditorRole and deleteEditor matchers still work alongside the guarded shapes', async () => {
+test('the guarded setEditorRole and deleteEditor shapes go through with an empty owner-role list', async () => {
   const db = createFakeAuthDb();
 
   const updated = await db
-    .prepare('UPDATE editor SET role = ? WHERE email = ?')
-    .bind('owner', 'writer@showcase.test')
+    .prepare(generalizedUpdateSql([]))
+    .bind('owner', 'writer@showcase.test', 1)
     .run();
   expect(updated.meta.changes).toBe(1);
   const row = await db.prepare(FIND_EDITOR).bind('writer@showcase.test').first<{ role: string }>();
   expect(row?.role).toBe('owner');
 
-  const deleted = await db.prepare('DELETE FROM editor WHERE email = ?').bind('writer@showcase.test').run();
+  const deleted = await db.prepare(generalizedDeleteSql([])).bind('writer@showcase.test').run();
   expect(deleted.meta.changes).toBe(1);
   const gone = await db.prepare(FIND_EDITOR).bind('writer@showcase.test').first();
   expect(gone).toBeNull();

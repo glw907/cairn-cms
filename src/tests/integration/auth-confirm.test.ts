@@ -278,7 +278,7 @@ describe('same-browser binding (login-CSRF)', () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const token = generateToken();
     const now = Date.now();
-    await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now);
+    await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now, null);
     expect(await db.prepare('SELECT nonce_hash FROM magic_token').first<{ nonce_hash: string | null }>()).toEqual({
       nonce_hash: null,
     });

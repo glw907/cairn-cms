@@ -89,8 +89,8 @@ export async function findEditor(db: D1Database, email: string): Promise<Unresol
  *
  * `nonceHash` binds the token to the browser that requested it: the hash of the nonce that
  * browser carries in its pending-login cookie, which {@link consumeToken} then requires back.
- * Omitted, the row is written unbound, and any browser holding the token can confirm it; the
- * engine's request action always passes one (migrations/0004_login_nonce.sql).
+ * The engine's request action always passes one (migrations/0004_login_nonce.sql). A `null`
+ * writes the row unbound, so any browser holding the token can confirm it.
  */
 export async function issueToken(
   db: D1Database,
@@ -98,7 +98,7 @@ export async function issueToken(
   tokenHash: string,
   expiresAt: number,
   now: number,
-  nonceHash: string | null = null,
+  nonceHash: string | null,
 ): Promise<void> {
   const key = normalizeEmail(email);
   try {
@@ -402,11 +402,9 @@ async function editorRowStillPresent(db: D1Database, normalizedEmail: string): P
  * read that classifies the refusal (the row is present and is the last owner) from a plain miss (no
  * such editor); that read cannot change the outcome, it only names which of the two happened.
  *
- * An EMPTY `ownerRoles` means the caller declares no owner-capability vocabulary at all, and the
- * write is then unguarded: with no role names to count, there is no last-owner row to protect, so
- * the plain `DELETE` runs. `defineRoles` always resolves at least one owner-capability name, so
- * `[]` is unreachable through the engine's callers; it is reachable only from a caller of this
- * function directly, which is exactly the caller that has taken the decision on itself.
+ * An empty `ownerRoles` names no owner-capability role, so the guard protects no row and the
+ * removal goes through. `defineRoles` always resolves at least one owner-capability name, so the
+ * engine never passes `[]`.
  *
  * The cascade is deliberately two statements, not one batch with the removal: the editor `DELETE`
  * has to commit and report its `changes` before the sweep runs, since the sweep is
@@ -434,20 +432,17 @@ export async function deleteEditor(
 ): Promise<DeleteEditorOutcome> {
   const key = normalizeEmail(email);
   const placeholders = ownerRoles.map(() => '?').join(', ');
-  const res =
-    ownerRoles.length === 0
-      ? await db.prepare('DELETE FROM editor WHERE email = ?').bind(key).run()
-      : await db
-          .prepare(
-            `DELETE FROM editor
-             WHERE email = ?
-               AND (
-                 role NOT IN (${placeholders})
-                 OR (SELECT COUNT(*) FROM editor WHERE role IN (${placeholders})) > 1
-               )`,
-          )
-          .bind(key, ...ownerRoles, ...ownerRoles)
-          .run();
+  const res = await db
+    .prepare(
+      `DELETE FROM editor
+       WHERE email = ?
+         AND (
+           role NOT IN (${placeholders})
+           OR (SELECT COUNT(*) FROM editor WHERE role IN (${placeholders})) > 1
+         )`,
+    )
+    .bind(key, ...ownerRoles, ...ownerRoles)
+    .run();
   if (res.meta.changes === 0) {
     return (await editorRowStillPresent(db, key)) ? { outcome: 'last-owner' } : { outcome: 'not-found' };
   }
@@ -470,11 +465,8 @@ export async function deleteEditor(
  * demotion) from a plain miss (no such editor); that read cannot change the outcome, it only names
  * which of the two happened.
  *
- * An EMPTY `ownerRoles` means the caller declares no owner-capability vocabulary at all, and the
- * write is then unguarded: with no role names to count, no change can demote a last owner, so the
- * plain `UPDATE` runs. `defineRoles` always resolves at least one owner-capability name, so `[]`
- * is unreachable through the engine's callers; it is reachable only from a caller of this function
- * directly.
+ * An empty `ownerRoles` names no owner-capability role, so no change counts as a demotion and the
+ * write goes through, as {@link deleteEditor} describes.
  * @param db - The site's `AUTH_DB` binding.
  * @param email - Trimmed and lowercased before it matches.
  * @param role - The new role name, from the site's declared vocabulary.
@@ -493,22 +485,19 @@ export async function setEditorRole(
 ): Promise<SetEditorRoleOutcome> {
   const key = normalizeEmail(email);
   const placeholders = ownerRoles.map(() => '?').join(', ');
-  const res =
-    ownerRoles.length === 0
-      ? await runRoleWrite(db.prepare('UPDATE editor SET role = ? WHERE email = ?').bind(role, key))
-      : await runRoleWrite(
-          db
-            .prepare(
-              `UPDATE editor SET role = ?
-               WHERE email = ?
-                 AND (
-                   role NOT IN (${placeholders})
-                   OR ? = 1
-                   OR (SELECT COUNT(*) FROM editor WHERE role IN (${placeholders})) > 1
-                 )`,
-            )
-            .bind(role, key, ...ownerRoles, ownerRoles.includes(role) ? 1 : 0, ...ownerRoles),
-        );
+  const res = await runRoleWrite(
+    db
+      .prepare(
+        `UPDATE editor SET role = ?
+         WHERE email = ?
+           AND (
+             role NOT IN (${placeholders})
+             OR ? = 1
+             OR (SELECT COUNT(*) FROM editor WHERE role IN (${placeholders})) > 1
+           )`,
+      )
+      .bind(role, key, ...ownerRoles, ownerRoles.includes(role) ? 1 : 0, ...ownerRoles),
+  );
   if (res.meta.changes === 0) {
     return (await editorRowStillPresent(db, key)) ? { outcome: 'last-owner' } : { outcome: 'not-found' };
   }

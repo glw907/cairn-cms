@@ -171,7 +171,7 @@ describe('magic tokens (single-use by construction)', () => {
   it('issues a token and consumes it exactly once', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const future = Date.now() + 10_000;
-    await issueToken(db, 'ed@x.dev', 'hash-1', future, Date.now());
+    await issueToken(db, 'ed@x.dev', 'hash-1', future, Date.now(), null);
     expect(await consumeToken(db, 'hash-1', Date.now())).toBe('ed@x.dev');
     expect(await consumeToken(db, 'hash-1', Date.now())).toBeNull();
   });
@@ -179,15 +179,15 @@ describe('magic tokens (single-use by construction)', () => {
   it('refuses an expired token', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const past = Date.now() - 10_000;
-    await issueToken(db, 'ed@x.dev', 'hash-2', past, Date.now());
+    await issueToken(db, 'ed@x.dev', 'hash-2', past, Date.now(), null);
     expect(await consumeToken(db, 'hash-2', Date.now())).toBeNull();
   });
 
   it('replaces a prior token for the same email', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const future = Date.now() + 10_000;
-    await issueToken(db, 'ed@x.dev', 'old', future, Date.now());
-    await issueToken(db, 'ed@x.dev', 'new', future, Date.now());
+    await issueToken(db, 'ed@x.dev', 'old', future, Date.now(), null);
+    await issueToken(db, 'ed@x.dev', 'new', future, Date.now(), null);
     expect(await consumeToken(db, 'old', Date.now())).toBeNull();
     expect(await consumeToken(db, 'new', Date.now())).toBe('ed@x.dev');
   });
@@ -223,7 +223,7 @@ describe('magic tokens bound to the requesting browser (migration 0004)', () => 
   it('still consumes an unbound row, so a token minted before the migration stays confirmable', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const future = Date.now() + 10_000;
-    await issueToken(db, 'ed@x.dev', 'legacy-hash', future, Date.now());
+    await issueToken(db, 'ed@x.dev', 'legacy-hash', future, Date.now(), null);
     expect(await consumeToken(db, 'legacy-hash', Date.now(), 'nonce-a')).toBe('ed@x.dev');
   });
 });
@@ -392,7 +392,7 @@ describe('email normalization (the store owns it)', () => {
   it('normalizes the token and session paths', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const now = Date.now();
-    await issueToken(db, 'Ed@X.dev', 'hash-mixed', now + 10_000, now);
+    await issueToken(db, 'Ed@X.dev', 'hash-mixed', now + 10_000, now, null);
     expect(await hasRecentToken(db, 'ED@x.DEV', now - 1)).toBe(true);
     expect(await consumeToken(db, 'hash-mixed', now)).toBe('ed@x.dev');
 

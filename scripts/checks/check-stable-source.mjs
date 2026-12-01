@@ -190,7 +190,7 @@ function main() {
     return { status: r.status, stdout: r.stdout ?? '' };
   };
   const result = checkStableSource(run);
-  if (!result.ok) return result.errors.map((e) => `check-stable-source: ${e}`);
+  if (!result.ok) return result.errors;
   console.log(`check-stable-source: HEAD is a stable cut of v${result.next}`);
   console.log(`sha: ${result.sha}`);
   return [];

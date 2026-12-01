@@ -249,7 +249,7 @@ function main() {
 
     return [];
   } catch (err) {
-    return [`\ncheck:audit-pack: FAIL: ${err instanceof Error ? err.message : String(err)}`];
+    return [`\n${err instanceof Error ? err.message : String(err)}`];
   } finally {
     cleanup();
   }

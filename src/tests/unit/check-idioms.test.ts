@@ -6,6 +6,7 @@ import {
   findProcessExitLines,
   selfIdentityCandidates,
   selfIdentityVariantsUsed,
+  findNamedProblemLines,
   findPlanningPathLines,
   findRetiredFolderFiles,
   findProcessReferenceLines,
@@ -82,6 +83,33 @@ describe('selfIdentityVariantsUsed', () => {
   it('ignores a leading word that is not a plausible self-identity spelling', () => {
     const source = "console.log('OK done');\nconsole.error(`Contrast check (x): FAIL`);\n";
     expect(selfIdentityVariantsUsed('check-public-scope', source)).toEqual([]);
+  });
+});
+
+describe('findNamedProblemLines', () => {
+  it('flags a returned, pushed, mapped, or thrown string that opens with a check name', () => {
+    const source = [
+      'return [`check-foo: ${err.message}`];',
+      "problems.push('\\ncheck:foo: FAIL');",
+      'return failures.map((failure) => `check:tiers: ${failure}`);',
+      'throw new Error(`check-bar: cannot read ${path}`);',
+      'lines.push(',
+      "  'check-foo: the following entries are stale',",
+      ');',
+    ].join('\n');
+    expect(findNamedProblemLines(source)).toEqual([1, 2, 3, 4, 6]);
+  });
+
+  it('passes a console line that names its check and a problem with no name', () => {
+    const source = [
+      "console.log('check-foo: OK');",
+      'console.error(',
+      '  `check-foo: ${n} scanned`,',
+      ');',
+      'return [`${path}: missing`];',
+      "problems.push('custom-surface [admin]: over budget');",
+    ].join('\n');
+    expect(findNamedProblemLines(source)).toEqual([]);
   });
 });
 
@@ -242,6 +270,7 @@ const EMPTY_VIOLATIONS = {
   tabs: [],
   exit: [],
   identity: [],
+  namedProblems: [],
   planningPaths: [],
   processReferences: [],
   hostnames: [],
@@ -255,6 +284,7 @@ describe('formatViolations', () => {
       ...EMPTY_VIOLATIONS,
       tabs: ['a.ts:1'],
       identity: ['b.mjs: mixes check-b, b'],
+      namedProblems: ['f.mjs:6'],
       planningPaths: ['c.ts:2'],
       processReferences: ['c.ts:3'],
       hostnames: ['c.ts:4'],
@@ -266,6 +296,8 @@ describe('formatViolations', () => {
     expect(text).not.toContain('process.exit call(s)');
     expect(text).toContain('1 self-identity spelling mismatch(es)');
     expect(text).toContain('b.mjs: mixes check-b, b');
+    expect(text).toContain('1 problem string(s) that open with a check name');
+    expect(text).toContain('f.mjs:6');
     expect(text).toContain('1 planning path reference(s)');
     expect(text).toContain('1 pass-scoped process reference(s)');
     expect(text).toContain('1 unrecognized hostname literal(s)');

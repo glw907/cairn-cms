@@ -114,7 +114,7 @@ function readBaseline() {
     if (!Array.isArray(data) || data.some((x) => typeof x !== 'string')) throw new Error('not an array of strings');
     return /** @type {string[]} */ (data);
   } catch (e) {
-    throw new Error(`check-consumers-must: cannot read ${BASELINE_PATH}: ${e instanceof Error ? e.message : e}`);
+    throw new Error(`cannot read ${BASELINE_PATH}: ${e instanceof Error ? e.message : e}`);
   }
 }
 
@@ -140,7 +140,7 @@ function main() {
     return [];
   }
   return [
-    `check-consumers-must: ${added.length} new off-grammar line(s), ${stale.length} stale baseline entr${stale.length === 1 ? 'y' : 'ies'}\n`,
+    `${added.length} new off-grammar line(s), ${stale.length} stale baseline entr${stale.length === 1 ? 'y' : 'ies'}\n`,
     ...added.map((l) => `  ${CHANGELOG_PATH}:${headingLine + l.line - 1}: ${l.reason}\n    ${l.text}`),
     ...stale.map((s) => `  ${BASELINE_PATH}: stale entry (no longer in Unreleased)\n    ${s}`),
     '\nPut the line on grammar; `--update` is for a legacy line changed or removed.',

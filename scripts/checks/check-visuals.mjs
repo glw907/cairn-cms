@@ -360,9 +360,7 @@ async function main() {
   const { filesScanned, diagrams, repros, images, violations } = scanTree(ROOT, manifest, validateFence);
   // Printed unconditionally, clean run or not, so a scan that finds zero visuals in a tree
   // expected to carry them is visible in the log rather than silently indistinguishable from OK.
-  console.log(
-    `check-visuals: scanned ${filesScanned} file(s), found ${diagrams} diagram(s), ${repros} repro(s), and ${images} image(s)`,
-  );
+  console.log(`check-visuals: scanned ${filesScanned} file(s), found ${diagrams} diagram(s), ${repros} repro(s), and ${images} image(s)`);
   return violations.map((v) => `  ${v.message}`);
 }
 

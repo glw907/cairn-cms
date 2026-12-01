@@ -390,7 +390,7 @@ function main() {
   // A floor, so a walk that reaches no roots cannot print OK over nothing (263 paths at the time of writing).
   if (paths.length < 100) failures.push(`only ${paths.length} option paths were walked; the roots found no declarations`);
   if (failures.length === 0) console.log(`check-options: ${paths.length} option paths`);
-  return failures.map((failure) => `check:options: ${failure}`);
+  return failures;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runCheck('check-options', main);

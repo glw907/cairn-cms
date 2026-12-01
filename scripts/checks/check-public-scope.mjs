@@ -119,9 +119,9 @@ async function main() {
       }
     }
     const code = publicScopeExitCode(runs);
-    return code === 0 ? [] : ['\ncheck:public-tokens: FAIL'];
+    return code === 0 ? [] : ['\nA variant above left a finding, scanned no file, or measured no scheme or one short of its pairs.'];
   } catch (err) {
-    return [`check-public-scope: ${err instanceof Error ? err.message : String(err)}`];
+    return [err instanceof Error ? err.message : String(err)];
   }
 }
 

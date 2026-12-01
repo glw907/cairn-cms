@@ -212,7 +212,7 @@ function main() {
   for (const [name, tree] of Object.entries(budget.trees)) {
     const { pass, failures } = evaluate(tree, tree.budget);
     if (pass) console.log(`custom-surface [${name}]: clean`);
-    else problems.push(`custom-surface [${name}]: FAIL`, ...failures.map((f) => `  ${f}`));
+    else problems.push(`custom-surface [${name}]: over budget`, ...failures.map((f) => `  ${f}`));
   }
   return problems;
 }

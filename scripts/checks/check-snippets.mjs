@@ -381,7 +381,7 @@ function skillReferenceDirs(root) {
  */
 export function docFiles(root = ROOT) {
   if (!existsSync(join(root, MIGRATION_NOTES))) {
-    throw new Error(`check-snippets: ${MIGRATION_NOTES} does not exist`);
+    throw new Error(`${MIGRATION_NOTES} does not exist`);
   }
   const dirs = [...DOC_DIRS.map((dir) => join(root, dir)).filter((dir) => existsSync(dir)), ...skillReferenceDirs(root)];
   return [
@@ -544,9 +544,7 @@ function main() {
   }
 
   if (problems.length === 0) {
-    console.log(
-      `check-snippets: ${units.length} block(s) typechecked, ${skipped.length} opted out, ${excluded} excluded as declaration-only or scriptless`,
-    );
+    console.log(`check-snippets: ${units.length} block(s) typechecked, ${skipped.length} opted out, ${excluded} excluded as declaration-only or scriptless`);
     return [];
   }
 

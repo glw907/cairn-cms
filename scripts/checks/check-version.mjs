@@ -222,7 +222,7 @@ function main() {
   const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
   const changelog = readFileSync(resolve(ROOT, 'CHANGELOG.md'), 'utf8');
   const result = checkVersion(pkg.version, changelog);
-  if (!result.ok) return [`check-version: ${result.error}`];
+  if (!result.ok) return [result.error];
   console.log(`check-version: ${result.bump}`);
   return [];
 }

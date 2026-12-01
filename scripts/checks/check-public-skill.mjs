@@ -548,7 +548,7 @@ export async function runGate(root) {
 
 async function main() {
   const { problems, summary } = await runGate(ROOT);
-  if (problems.length > 0) return problems.map((problem) => `check-public-skill: ${problem}`);
+  if (problems.length > 0) return problems;
   console.log(`check-public-skill: ${summary}`);
   return [];
 }

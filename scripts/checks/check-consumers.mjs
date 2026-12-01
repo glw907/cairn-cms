@@ -56,7 +56,7 @@ function checkConsumers() {
   const showcaseOk = run('showcase svelte-check (consumer typecheck)', 'npm', ['run', 'check'], SHOWCASE);
   if (!showcaseOk) {
     problems.push(
-      '\ncheck:consumers: the showcase typecheck failed. If this is a feature worktree whose ' +
+      '\nThe showcase typecheck failed. If this is a feature worktree whose ' +
         'examples/showcase/node_modules still shares the root symlink (never locally `npm ' +
         'install`-ed inside examples/showcase), the errors above may be the known dual vite/kit ' +
         'install collision (ROADMAP "Small DX debt") rather than a real regression: run `cd ' +
@@ -65,7 +65,7 @@ function checkConsumers() {
     );
   }
   const devPackageOk = run('packages/cairn-cms-dev typecheck (via check:dev-package)', 'npm', ['run', 'check:dev-package'], ROOT);
-  if (!devPackageOk) problems.push('check:consumers: the packages/cairn-cms-dev typecheck failed.');
+  if (!devPackageOk) problems.push('The packages/cairn-cms-dev typecheck failed.');
   return problems;
 }
 

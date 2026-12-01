@@ -2662,7 +2662,6 @@ island.
      through their exported open(). -->
 <ComponentInsertDialog
   bind:this={insertDialog}
-  trigger={false}
   {registry}
   {insert}
   update={(range, md) => replaceRange(range.from, range.to, md)}
@@ -2670,11 +2669,10 @@ island.
   {render}
   preview={data.preview}
 />
-<WebLinkDialog bind:this={webLinkDialog} trigger={false} insert={insertLink} selection={getSelection} />
-<LinkPicker bind:this={linkPicker} trigger={false} linkTargets={data.linkTargets} insert={insertLink} />
+<WebLinkDialog bind:this={webLinkDialog} insert={insertLink} selection={getSelection} />
+<LinkPicker bind:this={linkPicker} linkTargets={data.linkTargets} insert={insertLink} />
 <FragmentPicker
   bind:this={fragmentPicker}
-  trigger={false}
   fragmentTargets={fragmentPickerAvailable ? data.fragmentTargets : null}
   {insert}
 />
@@ -2684,7 +2682,6 @@ island.
      record joins uploadedRecords (the hidden save field) and the merged library (the source chip). -->
 <MediaInsertPopover
   bind:this={mediaPopover}
-  trigger={false}
   conceptId={data.conceptId}
   id={data.id}
   library={mediaLibrary}
@@ -2734,7 +2731,6 @@ island.
      exported open(). Their POST forms flip the leaving flag so the leave guard stands down. -->
 <RenameDialog
   bind:this={renameDialog}
-  trigger={false}
   conceptId={data.conceptId}
   id={data.id}
   singular={singularNoun}
@@ -2819,7 +2815,6 @@ island.
 {/if}
 <DeleteDialog
   bind:this={deleteDialog}
-  trigger={false}
   conceptId={data.conceptId}
   id={data.id}
   singular={singularNoun}

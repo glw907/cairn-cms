@@ -15,9 +15,9 @@ async function open(fragmentTargets: FragmentTarget[] | null = targets) {
 }
 
 describe('FragmentPicker', () => {
-  it('opens the dialog from the trigger and lists fragment titles', async () => {
+  it('opens the dialog through open() and lists fragment titles', async () => {
     const { screen } = await open();
-    await screen.getByRole('button', { name: /include a fragment/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
     const text = dialog.textContent ?? '';
@@ -27,7 +27,7 @@ describe('FragmentPicker', () => {
 
   it('filters by a case-insensitive title substring', async () => {
     const { screen } = await open();
-    await screen.getByRole('button', { name: /include a fragment/i }).click();
+    screen.component.open();
     await screen.getByRole('searchbox', { name: /search fragments/i }).fill('welcome');
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('Welcome banner');
@@ -36,7 +36,7 @@ describe('FragmentPicker', () => {
 
   it('inserts the exact include directive for the picked fragment and closes', async () => {
     const { screen, calls } = await open();
-    await screen.getByRole('button', { name: /include a fragment/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /Welcome banner/ }).click();
     expect(calls).toEqual(['::include{fragment="welcome"}']);
     await expect.poll(() => screen.container.querySelector('dialog')!.open).toBe(false);
@@ -44,13 +44,13 @@ describe('FragmentPicker', () => {
 
   it('shows an honest empty state naming the next step, including where, when none are published', async () => {
     const { screen } = await open([]);
-    await screen.getByRole('button', { name: /include a fragment/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toMatch(/create one on the fragments screen/i);
     expect(text).toMatch(/publish it/i);
   });
 
-  it('hides the trigger and mounts no dialog when no fragments concept is declared', async () => {
+  it('renders no control and mounts no dialog when no fragments concept is declared', async () => {
     const { screen } = await open(null);
     await expect.element(screen.getByRole('button', { name: /include a fragment/i })).not.toBeInTheDocument();
     expect(screen.container.querySelector('dialog')).toBeNull();

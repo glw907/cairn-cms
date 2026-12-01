@@ -519,7 +519,6 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   </div>
   <DeleteDialog
     bind:this={deleteDialog}
-    trigger={false}
     conceptId={data.conceptId}
     id={deleteTarget?.id ?? ''}
     singular={data.singular ?? data.label}

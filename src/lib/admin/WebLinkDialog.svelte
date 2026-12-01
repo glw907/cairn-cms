@@ -1,27 +1,20 @@
 <!--
 @component
-The Web link control and its modal: the way to link out to an ordinary web address, beside the
+The Web link modal: the way to link out to an ordinary web address, beside the
 Link to page picker that handles internal targets. Two fields, the address and an optional display
 text; when the editor holds a selection it arrives as the default text, and the insert seam wraps
 that selection either way. Built on a native <dialog>, following the LinkPicker a11y conventions,
 and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
 -->
 <script lang="ts">
-  import { Tooltip } from '../admin-toolkit/index.js';
-
   interface Props {
     /** Insert an inline link at the editor cursor; the editor's EditorApi.insertLink seam. */
     insert: (href: string, title: string) => void;
     /** Read the editor's current selection, for the Text field's default. */
     selection?: () => string;
-    /** Disable the trigger; the host sets it while Preview shows. */
-    disabled?: boolean;
-    /** Render the built-in Web link trigger. False mounts only the dialog, for a host that
-     *  supplies its trigger and opens the dialog through the exported open(). */
-    trigger?: boolean;
   }
 
-  let { insert, selection, disabled = false, trigger = true }: Props = $props();
+  let { insert, selection }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   let hrefInput = $state<HTMLInputElement | null>(null);
@@ -49,21 +42,6 @@ and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
     close();
   }
 </script>
-
-{#if trigger}
-  <Tooltip text="Web link (Ctrl+K)">
-    <button
-      type="button"
-      class="btn btn-sm btn-ghost"
-      aria-haspopup="dialog"
-      aria-label="Web link (Ctrl+K)"
-      {disabled}
-      onclick={open}
-    >
-      Web link
-    </button>
-  </Tooltip>
-{/if}
 
 <dialog class="modal" aria-labelledby="cairn-web-link-dialog-title" bind:this={dialog}>
   <div class="modal-box">

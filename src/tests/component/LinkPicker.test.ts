@@ -21,7 +21,7 @@ async function open(props: Partial<{ linkTargets: LinkTarget[]; insert: (href: s
 describe('LinkPicker', () => {
   it('shows a post date and a draft badge', async () => {
     const { screen } = await open();
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('2026-01-04');
     expect(text).toContain('Draft');
@@ -29,7 +29,7 @@ describe('LinkPicker', () => {
 
   it('inserts the cairn token for the picked target and closes', async () => {
     const { screen, calls } = await open();
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /About Us/ }).click();
     expect(calls).toEqual([{ href: 'cairn:pages/about', title: 'About Us' }]);
     await expect.poll(() => screen.container.querySelector('dialog')!.open).toBe(false);
@@ -37,7 +37,7 @@ describe('LinkPicker', () => {
 
   it('shows an empty state with no targets', async () => {
     const { screen } = await open({ linkTargets: [] });
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     expect(screen.container.querySelector('dialog')!.textContent ?? '').toMatch(/no pages or posts/i);
   });
 
@@ -47,7 +47,7 @@ describe('LinkPicker', () => {
       { concept: 'apple', id: 'a1', permalink: '/a1', title: 'Apple One', draft: false },
     ];
     const screen = await render(LinkPicker, { linkTargets: targets, insert: () => {} });
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     // Headings are 'Apple' and 'Zebra'; Apple sorts first.
     expect(text.indexOf('Apple')).toBeLessThan(text.indexOf('Zebra'));

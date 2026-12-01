@@ -63,9 +63,7 @@ describe('insertableDefs', () => {
 describe('ComponentInsertDialog catalog', () => {
   it('lists actionable components with descriptions and omits inert ones', async () => {
     const screen = await render(ComponentInsertDialog, { registry, insert: () => {}, icons });
-    const openBtn = screen.getByRole('button', { name: /insert block/i });
-    await expect.element(openBtn).toBeInTheDocument();
-    await openBtn.click();
+    screen.component.open();
     await expect.element(screen.getByText(/a highlighted note/i)).toBeInTheDocument();
     await expect.element(screen.getByText(/call out one idea/i)).toBeInTheDocument();
     await expect.element(screen.getByText(/^inert$/i)).not.toBeInTheDocument();
@@ -74,7 +72,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('groups rows under eyebrow headings in declaration order', async () => {
     const reg = defineRegistry({ blocks: [schemaDef, alertDef, gridDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
 
     const headings = document.querySelectorAll('[data-testid="cairn-pk-group-heading"]');
     expect([...headings].map((h) => h.textContent?.trim())).toEqual(['Callouts', 'Layout']);
@@ -88,7 +86,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('renders the icon glyph beside the label from the icon set', async () => {
     const reg = defineRegistry({ blocks: [schemaDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const row = document.querySelector('[data-testid="cairn-pk-row"]');
     const path = row?.querySelector('svg.cairn-glyph path');
     expect(path?.getAttribute('d')).toBe(icons.snowflake);
@@ -101,7 +99,7 @@ describe('ComponentInsertDialog catalog', () => {
     } as BlockDef;
     const reg = defineRegistry({ blocks: [ghost] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const row = document.querySelector('[data-testid="cairn-pk-row"]');
     // The icon name resolves to nothing in the set, so no empty glyph box renders.
     expect(row?.querySelector('svg.cairn-glyph')).toBeNull();
@@ -110,7 +108,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('excludes a hidden def from the rendered catalog', async () => {
     const reg = defineRegistry({ blocks: [schemaDef, hiddenDef, templateDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await expect.element(screen.getByText(/^Nested$/)).not.toBeInTheDocument();
     await expect.element(screen.getByText(/^Callout$/)).toBeInTheDocument();
   });
@@ -118,7 +116,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('caps the dialog box height per the design system', async () => {
     const reg = defineRegistry({ blocks: [schemaDef, alertDef, gridDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     // The box caps at 85vh via a Tailwind utility (the utilities layer beats DaisyUI's modal-box
     // 100vh; a components-layer rule would not), and the catalog body is the scroll container so the
     // header holds while the list scrolls within the cap.
@@ -132,7 +130,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('inserts a template-only def directly', async () => {
     const insert = vi.fn();
     const screen = await render(ComponentInsertDialog, { registry, insert, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /rule/i }).click();
     expect(insert).toHaveBeenCalledWith(':::rule\n:::');
   });
@@ -140,7 +138,7 @@ describe('ComponentInsertDialog catalog', () => {
   it('routes a schema def to the form and inserts the built markdown', async () => {
     const insert = vi.fn();
     const screen = await render(ComponentInsertDialog, { registry, insert, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     await screen.getByRole('combobox', { name: /tone/i }).selectOptions('warning');
     await screen.getByRole('textbox', { name: /title/i }).fill('Careful');
@@ -152,13 +150,13 @@ describe('ComponentInsertDialog catalog', () => {
 describe('ComponentInsertDialog search', () => {
   it('shows no search input below the threshold', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(8), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await expect.element(screen.getByRole('searchbox')).not.toBeInTheDocument();
   });
 
   it('shows the search input past the threshold and focuses it on open', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const box = screen.getByRole('searchbox');
     await expect.element(box).toBeInTheDocument();
     expect(document.activeElement).toBe(box.element());
@@ -166,7 +164,7 @@ describe('ComponentInsertDialog search', () => {
 
   it('filters rows by label and description and reports the count', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('searchbox').fill('Comp 3');
     const rows = document.querySelectorAll('[data-testid="cairn-pk-row"]');
     expect(rows.length).toBe(1);
@@ -176,7 +174,7 @@ describe('ComponentInsertDialog search', () => {
 
   it('announces the match count only for a non-empty query with matches', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const status = () => document.querySelector('[role="status"].sr-only')!;
     // An empty query announces nothing: the count of every block is not a result.
     expect(status().textContent?.trim()).toBe('');
@@ -189,7 +187,7 @@ describe('ComponentInsertDialog search', () => {
 
   it('shows a no-match state when nothing matches', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('searchbox').fill('zzzznope');
     expect(document.querySelectorAll('[data-testid="cairn-pk-row"]').length).toBe(0);
     await expect.element(screen.getByText(/no blocks match “zzzznope”/i)).toBeInTheDocument();
@@ -213,7 +211,7 @@ describe('ComponentInsertDialog configure step', () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const renderFn = async ({ body }: { body: string }) => `<p>${body}</p>`;
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     // The preview pane mounts only in the two-pane case.
     await expect.element(screen.getByText(/^preview$/i)).toBeInTheDocument();
@@ -224,7 +222,7 @@ describe('ComponentInsertDialog configure step', () => {
     const reg = defineRegistry({ blocks: [plainForm] });
     const renderFn = async ({ body }: { body: string }) => `<p>${body}</p>`;
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /newsletter signup/i }).click();
     expect(document.querySelector('[data-testid="cairn-pk-preview"]')).toBeNull();
   });
@@ -232,7 +230,7 @@ describe('ComponentInsertDialog configure step', () => {
   it('shows no preview pane when no render function is threaded, even for a preview-declaring def', async () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     expect(document.querySelector('[data-testid="cairn-pk-preview"]')).toBeNull();
   });
@@ -241,7 +239,7 @@ describe('ComponentInsertDialog configure step', () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const renderFn = async ({ body }: { body: string }) => `<p>${body}</p>`;
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     // Clear the seeded required title so a required region is empty.
     await screen.getByRole('textbox', { name: /title/i }).fill('');
@@ -253,7 +251,7 @@ describe('ComponentInsertDialog configure step', () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const renderFn = async ({ body }: { body: string }) => `<p>${body}</p>`;
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     // The chip text renders, but it is not announced: no aria-live, no role=status on it.
     const pane = document.querySelector('[data-testid="cairn-pk-preview"]')!;
@@ -269,7 +267,7 @@ describe('ComponentInsertDialog configure step', () => {
       throw new Error('boom');
     };
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     await expect.element(screen.getByTestId('cairn-pk-preview-failed')).toBeInTheDocument();
     // The form survives, and Insert stays available (the seeded sample is valid).
@@ -281,7 +279,7 @@ describe('ComponentInsertDialog configure step', () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const renderFn = async ({ body }: { body: string }) => `<p>${body}</p>`;
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons, render: renderFn });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     const tone = screen.getByRole('combobox', { name: /tone/i });
     await expect.element(tone).toBeInTheDocument();
@@ -291,7 +289,7 @@ describe('ComponentInsertDialog configure step', () => {
   it('carries the Insert > group breadcrumb eyebrow and a Back control at the configure step', async () => {
     const reg = defineRegistry({ blocks: [previewCallout] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     await expect.element(screen.getByText(/insert\s*›\s*callouts/i)).toBeInTheDocument();
     await expect.element(screen.getByRole('button', { name: /back/i })).toBeInTheDocument();
@@ -300,7 +298,7 @@ describe('ComponentInsertDialog configure step', () => {
   it('Back returns to the catalog from the configure step', async () => {
     const reg = defineRegistry({ blocks: [previewCallout, gridDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /callout/i }).click();
     await screen.getByRole('button', { name: /back/i }).click();
     // The catalog rows are back.
@@ -311,7 +309,7 @@ describe('ComponentInsertDialog configure step', () => {
 describe('ComponentInsertDialog keyboard', () => {
   it('ArrowDown from the search input moves focus to the first catalog row', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const box = screen.getByRole('searchbox');
     await expect.element(box).toBeInTheDocument();
     box.element().focus();
@@ -322,7 +320,7 @@ describe('ComponentInsertDialog keyboard', () => {
 
   it('ArrowUp from the search input moves focus to the last catalog row', async () => {
     const screen = await render(ComponentInsertDialog, { registry: manyRegistry(9), insert: () => {}, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
     const box = screen.getByRole('searchbox');
     await expect.element(box).toBeInTheDocument();
     box.element().focus();
@@ -335,7 +333,7 @@ describe('ComponentInsertDialog keyboard', () => {
     const insert = vi.fn();
     const reg = defineRegistry({ blocks: [schemaDef, gridDef] });
     const screen = await render(ComponentInsertDialog, { registry: reg, insert, icons });
-    await screen.getByRole('button', { name: /insert block/i }).click();
+    screen.component.open();
 
     const rows = document.querySelectorAll<HTMLButtonElement>('[data-testid="cairn-pk-row"]');
     rows[0].focus();

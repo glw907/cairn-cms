@@ -17,7 +17,7 @@ async function open(props: {
 describe('DeleteDialog', () => {
   it('confirms a delete when nothing links here', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
     // A delete form posts to ?/delete.
@@ -32,26 +32,20 @@ describe('DeleteDialog', () => {
 
   it('warns that a delete discards pending edits too', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [], pending: true });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('Unpublished edits to this entry are discarded too.');
   });
 
   it('omits the pending-edits warning by default', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).not.toContain('Unpublished edits');
   });
 
-  it('renders no trigger with trigger=false but still opens through the exported open()', async () => {
-    const screen = await render(DeleteDialog, {
-      conceptId: 'posts',
-      id: '2026-05-hi',
-      singular: 'Post',
-      inboundLinks: [],
-      trigger: false,
-    });
+  it('renders no trigger of its own and opens through the exported open()', async () => {
+    const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
     // Headless: only the dialog renders, no button outside it.
     expect(screen.container.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
     const dialog = screen.container.querySelector('dialog')!;
@@ -65,7 +59,7 @@ describe('DeleteDialog', () => {
       conceptId: 'pages', id: 'home', singular: 'Page',
       inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
     });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     // The linker (a post) belongs to a different concept than the deleted entry (a page), so the
     // count names an anonymous entry, never the deleted entry's own noun.
@@ -83,7 +77,7 @@ describe('DeleteDialog', () => {
       conceptId: 'pages', id: 'home', singular: 'Page',
       inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
     });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('link');
     expect(text).not.toContain('include');
@@ -95,7 +89,7 @@ describe('DeleteDialog', () => {
       inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
       inboundKind: 'include',
     });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toMatch(/included by/i);
     expect(text).toContain('1 entry');
@@ -109,7 +103,7 @@ describe('DeleteDialog', () => {
     // A concept whose singular differs from its label the way every real call site's data.singular
     // does (label "Posts", singular "Post"); the component must never lowercase the plural itself.
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     const heading = dialog.querySelector('#cairn-delete-dialog-title')!;
     expect(heading.textContent).toBe('Delete this post?');
@@ -129,7 +123,7 @@ describe('DeleteDialog', () => {
         { concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' },
       ],
     });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('2 entries link here');
     expect(text).not.toContain('postss');
@@ -139,7 +133,7 @@ describe('DeleteDialog', () => {
     const named = await render(DeleteDialog, {
       conceptId: 'posts', id: 'x', singular: 'Post', inboundLinks: [], pending: true, entryTitle: 'Snow report',
     });
-    await named.getByRole('button', { name: /^delete$/i }).click();
+    named.component.open();
     const desc = named.container.querySelector('#cairn-delete-dialog-desc')!;
     expect(desc.textContent).toBe('“Snow report” will be deleted. This cannot be undone. Unpublished edits to this entry are discarded too.');
     const dialog = named.container.querySelector('dialog')!;
@@ -166,14 +160,14 @@ describe('DeleteDialog', () => {
       ],
       inboundKind: 'include',
     });
-    await screen.getByRole('button', { name: /delete/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('2 entries');
   });
 
   it('disables the confirm after submit so a double click sends one POST, and re-enables on reopen', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
-    await screen.getByRole('button', { name: /^delete$/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     const form = dialog.querySelector('form')!;
     let posts = 0;
@@ -187,7 +181,7 @@ describe('DeleteDialog', () => {
     confirm().click();
     expect(posts).toBe(1);
     dialog.close();
-    await screen.getByRole('button', { name: /^delete$/i }).click();
-    expect(confirm().disabled).toBe(false);
+    screen.component.open();
+    await expect.poll(() => confirm().disabled).toBe(false);
   });
 });

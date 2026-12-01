@@ -173,7 +173,7 @@ export async function rebindToken(
 }
 
 /** True when a magic-link token for this email was issued at or after `since`, for the send cooldown. */
-export async function recentlyIssued(db: D1Database, email: string, since: number): Promise<boolean> {
+export async function hasRecentToken(db: D1Database, email: string, since: number): Promise<boolean> {
   const row = await db
     .prepare('SELECT 1 AS one FROM magic_token WHERE email = ? AND created_at >= ? LIMIT 1')
     .bind(normalizeEmail(email), since)

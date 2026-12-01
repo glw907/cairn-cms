@@ -4,7 +4,7 @@ import { seedEditor, countRows } from './_auth-harness.js';
 import {
   findEditor,
   issueToken,
-  recentlyIssued,
+  hasRecentToken,
   rebindToken,
   consumeToken,
   createSession,
@@ -393,7 +393,7 @@ describe('email normalization (the store owns it)', () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const now = Date.now();
     await issueToken(db, 'Ed@X.dev', 'hash-mixed', now + 10_000, now);
-    expect(await recentlyIssued(db, 'ED@x.DEV', now - 1)).toBe(true);
+    expect(await hasRecentToken(db, 'ED@x.DEV', now - 1)).toBe(true);
     expect(await consumeToken(db, 'hash-mixed', now)).toBe('ed@x.dev');
 
     await createSession(db, 'sid-mixed', 'Ed@X.dev', now + 10_000, now);

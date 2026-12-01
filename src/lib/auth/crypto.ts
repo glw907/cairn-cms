@@ -10,7 +10,7 @@ const COOKIE_BASE = 'cairn_session';
  * binds it to the origin (the browser enforces Secure, Path=/, and no Domain). On local http
  * dev the prefix is dropped, since __Host- requires Secure and the dev cookie cannot set it.
  */
-export function sessionCookieName(secure: boolean): string {
+export function buildSessionCookieName(secure: boolean): string {
   return buildCookieName(COOKIE_BASE, secure);
 }
 
@@ -18,12 +18,12 @@ export function sessionCookieName(secure: boolean): string {
 const CSRF_COOKIE_BASE = 'cairn_csrf';
 
 /**
- * The CSRF cookie name, mirroring sessionCookieName's prefix shape (__Host- on https, bare on
+ * The CSRF cookie name, mirroring buildSessionCookieName's prefix shape (__Host- on https, bare on
  * local http). Both names now also share their `secure` INPUT: `csrf.ts`'s `csrfSecure` is the
  * one derivation every session- and CSRF-cookie call site feeds, so the two cookies cannot
  * resolve different `secure` values on the same request.
  */
-export function csrfCookieName(secure: boolean): string {
+export function buildCsrfCookieName(secure: boolean): string {
   return buildCookieName(CSRF_COOKIE_BASE, secure);
 }
 
@@ -89,16 +89,6 @@ function randomBase64Url(byteLength = 32): string {
  * @public
  */
 export function generateToken(): string {
-  return randomBase64Url(32);
-}
-
-/** A fresh 256-bit session id, url-safe. */
-export function generateSessionId(): string {
-  return randomBase64Url(32);
-}
-
-/** A fresh 256-bit double-submit token, url-safe. */
-export function generateCsrfToken(): string {
   return randomBase64Url(32);
 }
 

@@ -5,13 +5,12 @@ import { error, redirect } from '@sveltejs/kit';
 import { requireOrigin, requireDb } from '../env.js';
 import {
   generateToken,
-  generateSessionId,
   hashToken,
   TOKEN_TTL_MS,
   SESSION_TTL_MS,
   SEND_COOLDOWN_MS,
-  sessionCookieName,
-  csrfCookieName,
+  buildSessionCookieName,
+  buildCsrfCookieName,
   buildCookieName,
 } from '../auth/crypto.js';
 import {
@@ -20,7 +19,7 @@ import {
   consumeToken,
   createSession,
   deleteSession,
-  recentlyIssued,
+  hasRecentToken,
   rebindToken,
 } from '../auth/store.js';
 import { buildMagicLinkMessage, cloudflareSend, emailSendFailure, errorCode, type SendMagicLink } from '../email.js';
@@ -268,7 +267,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // than a second email. This reveals editor membership, the deliberate relaxed-non-leak posture.
     // The rate limit above answers the same `throttled`, which blurs that signal only a little,
     // since a non-editor reads it only once the limit trips.
-    if (await recentlyIssued(db, email, now - SEND_COOLDOWN_MS)) {
+    if (await hasRecentToken(db, email, now - SEND_COOLDOWN_MS)) {
       // Rebind the live token to THIS browser before answering, deliberately, with no new email
       // sent. Without it the same-browser binding is a lockout: an attacker POSTing this form
       // once a minute keeps the live row bound to their nonce, and this very cooldown then
@@ -423,10 +422,10 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // A re-login from a browser that still holds a session replaces that row rather than adding
     // a second one. The prior id is read here, after the consume returned an email, so a failed
     // confirm changes nothing, and under both cookie-name forms, as logoutAction reads it.
-    const priorIds = [sessionCookieName(secure), sessionCookieName(!secure)]
+    const priorIds = [buildSessionCookieName(secure), buildSessionCookieName(!secure)]
       .map((name) => event.cookies.get(name))
       .filter((value): value is string => !!value);
-    const id = generateSessionId();
+    const id = generateToken();
     await createSession(db, id, email, now + SESSION_TTL_MS, now, priorIds);
     log.info('auth.session.created', { email });
     // The nonce has done its job; a spent pending cookie left in the browser would outlive the
@@ -437,7 +436,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // `secure` values on one request. An https request always resolves Secure either way;
     // PUBLIC_ORIGIN can only raise a non-https request's answer, never lower it.
     event.cookies.delete(pendingCookie, { path: '/', secure });
-    event.cookies.set(sessionCookieName(secure), id, {
+    event.cookies.set(buildSessionCookieName(secure), id, {
       path: '/',
       httpOnly: true,
       // __Host- needs Secure unconditionally on https; local http dev drops the prefix and Secure.
@@ -460,7 +459,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // break a real authenticated form outside that narrow case, and binding the token to
     // authentication epochs outweighs the self-healing edge, which is why this is the only place
     // it happens.
-    event.cookies.delete(csrfCookieName(secure), { path: '/', secure });
+    event.cookies.delete(buildCsrfCookieName(secure), { path: '/', secure });
     issueCsrfToken(event);
     throw redirect(303, '/admin');
   }
@@ -512,11 +511,11 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // complement, not a second independent derivation.
     const secure = csrfSecure(event);
     const id =
-      event.cookies.get(sessionCookieName(secure)) ?? event.cookies.get(sessionCookieName(!secure));
-    event.cookies.delete(sessionCookieName(secure), { path: '/', secure });
-    event.cookies.delete(sessionCookieName(!secure), { path: '/', secure: !secure });
-    event.cookies.delete(csrfCookieName(secure), { path: '/', secure });
-    event.cookies.delete(csrfCookieName(!secure), { path: '/', secure: !secure });
+      event.cookies.get(buildSessionCookieName(secure)) ?? event.cookies.get(buildSessionCookieName(!secure));
+    event.cookies.delete(buildSessionCookieName(secure), { path: '/', secure });
+    event.cookies.delete(buildSessionCookieName(!secure), { path: '/', secure: !secure });
+    event.cookies.delete(buildCsrfCookieName(secure), { path: '/', secure });
+    event.cookies.delete(buildCsrfCookieName(!secure), { path: '/', secure: !secure });
     // The pending-login nonce is a cairn-owned credential too, so a sign-out clears it. One
     // name form only, the form this request derives: a stranded nonce under the other form names a token
     // row that its ten-minute TTL has already swept, so nothing can confirm against it.

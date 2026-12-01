@@ -1,12 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   generateToken,
-  generateSessionId,
   hashToken,
   buildCookieName,
   compareTokens,
-  sessionCookieName,
-  csrfCookieName,
+  buildSessionCookieName,
+  buildCsrfCookieName,
 } from '../../lib/auth/crypto.js';
 
 describe('hashToken', () => {
@@ -25,10 +24,10 @@ describe('hashToken', () => {
   });
 });
 
-describe('generateToken / generateSessionId', () => {
+describe('generateToken', () => {
   it('returns url-safe strings with no padding', () => {
     expect(generateToken()).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(generateSessionId()).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(generateToken()).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
   it('does not repeat across calls', () => {
@@ -50,8 +49,8 @@ describe('buildCookieName', () => {
 
   it('is the byte-identical basis for the engine cookie-name functions', () => {
     for (const secure of [true, false]) {
-      expect(sessionCookieName(secure)).toBe(buildCookieName('cairn_session', secure));
-      expect(csrfCookieName(secure)).toBe(buildCookieName('cairn_csrf', secure));
+      expect(buildSessionCookieName(secure)).toBe(buildCookieName('cairn_session', secure));
+      expect(buildCsrfCookieName(secure)).toBe(buildCookieName('cairn_csrf', secure));
     }
   });
 

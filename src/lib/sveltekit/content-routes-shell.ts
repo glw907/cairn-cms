@@ -12,7 +12,7 @@ import { requireSession, requireEditor, isPublicAdminPath } from './guard.js';
 import { canReach } from '../auth/access.js';
 import { resolveNavLayout, type ResolvedNavLayout, type ResolvedLayoutChild } from './admin-nav.js';
 import { resolveRefusalCode, type RefusalCode } from './refusal-codes.js';
-import { roleHome, type Capability } from '../auth/roles.js';
+import { resolveRoleHome, type Capability } from '../auth/roles.js';
 import { issueCsrfToken } from './csrf.js';
 import { pendingEntryOf, manifestRow } from './content-routes-shared.js';
 import type { ContentRoutesContext, AttentionItem } from './content-routes-context.js';
@@ -326,7 +326,7 @@ export function createShellActions(ctx: ContentRoutesContext) {
   function indexLoad(event: CairnEvent): { view: 'welcome'; page: WelcomeData } {
     const editor = requireSession(event);
     const bounced = resolveRefusalCode(event.url.searchParams.get('error'));
-    const home = roleHome(runtime.roles, editor.role);
+    const home = resolveRoleHome(runtime.roles, editor.role);
     if (home) {
       throw redirect(303, withRefusalCode(home, bounced));
     }

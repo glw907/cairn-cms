@@ -5,9 +5,8 @@ import { createAuthRoutes } from '../../lib/sveltekit/auth-routes.js';
 import { issueToken, createSession } from '../../lib/auth/store.js';
 import {
   generateToken,
-  generateSessionId,
   hashToken,
-  sessionCookieName,
+  buildSessionCookieName,
   TOKEN_TTL_MS,
   SESSION_TTL_MS,
 } from '../../lib/auth/crypto.js';
@@ -84,10 +83,10 @@ describe('log redaction', () => {
 
   it('never logs the raw session id at logout', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
-    const id = generateSessionId();
+    const id = generateToken();
     const now = Date.now();
     await createSession(db, id, 'ed@x.dev', now + SESSION_TTL_MS, now);
-    const cookies = makeCookies({ [sessionCookieName(true)]: id });
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: id });
     const captured = await records(() =>
       routes().logoutAction(makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies })),
     );

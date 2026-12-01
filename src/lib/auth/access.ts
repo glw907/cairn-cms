@@ -8,7 +8,7 @@
 // (createCairnAdmin) has, so that check lands with the composition task. hasAccessRule backs
 // requireAccess's fail-closed contract: a target the map has no key for route-gates as a
 // misconfiguration, distinct from canReach's unmapped-target reading used for nav visibility.
-// targetFromRouteId is the shared default-target derivation both authorization call sites use,
+// buildRouteTarget is the shared default-target derivation both authorization call sites use,
 // requireAccess (guard.ts) and createSectionAction (section-action.ts), so the load and action
 // halves of one route's authorization story never disagree on what they are checking.
 // validateAccessRoles is composeRuntime's check that every role a rule names is declared in the
@@ -67,7 +67,7 @@ function validateKeyShape(key: string): void {
  * plausible screen id (non-empty, no `/`) nor a well-formed `/admin`-prefixed path (no query, hash,
  * trailing slash, or the bare `/admin` root) all throw an actionable `defineAccess:`-prefixed
  * error. `roles` may be `undefined`, resolving the map's role names against the same implicit
- * owner/editor vocabulary `resolveCapability`, `roleHome`, and `resolveOwnerLevelRoles` fall back
+ * owner/editor vocabulary `resolveCapability`, `resolveRoleHome`, and `resolveOwnerLevelRoles` fall back
  * to for a site that declares none of its own. Concept-id existence and engine-route collision are
  * validated later, at composition, once the real concept list and engine-route table are
  * available.
@@ -220,7 +220,7 @@ export function hasAccessRule(access: AccessMap | undefined, target: string): bo
  * match ({@link matchHrefKey}), `'no_rule'` otherwise. Meaningful when {@link hasAccessRule} is
  * false; it backs the `reason` field of every `auth.access.refused` record.
  */
-export function noRuleReason(access: AccessMap | undefined, target: string): 'no_rule' | 'shadowed' {
+export function resolveNoRuleReason(access: AccessMap | undefined, target: string): 'no_rule' | 'shadowed' {
   if (!access || !isHrefKey(target)) return 'no_rule';
   return resolveHrefMatch(access, target).shadowed ? 'shadowed' : 'no_rule';
 }
@@ -253,7 +253,7 @@ const ROUTE_GROUP_SEGMENT = /\/\([^/]+\)(?=\/|$)/g;
  * declares its target through `SectionActionOptions.target` or `requireAccess`'s
  * parameter, never by importing this helper directly.
  */
-export function targetFromRouteId(routeId: string | null): string {
+export function buildRouteTarget(routeId: string | null): string {
   if (routeId === null) return UNRESOLVED_ROUTE_TARGET;
   const stripped = routeId.replace(ROUTE_GROUP_SEGMENT, '');
   return stripped === '' ? UNRESOLVED_ROUTE_TARGET : stripped;

@@ -4,7 +4,7 @@ import { isRedirect } from '@sveltejs/kit';
 import { makeCookies, seedEditor } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession } from '../../lib/auth/store.js';
-import { sessionCookieName } from '../../lib/auth/crypto.js';
+import { buildSessionCookieName } from '../../lib/auth/crypto.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 
 const db = env.AUTH_DB;
@@ -54,7 +54,7 @@ describe('admin-headers-scope', () => {
   it('marks a resolved gated response noindex, nofollow', async () => {
     await seedEditor('own@x.dev', 'Ed', 'owner');
     await createSession(db, 'sid-ok', 'own@x.dev', Date.now() + 10_000, Date.now());
-    const ev = { ...event('/admin'), cookies: makeCookies({ [sessionCookieName(true)]: 'sid-ok' }) };
+    const ev = { ...event('/admin'), cookies: makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' }) };
     const res = await handle({ event: ev, resolve: async () => new Response('ok') });
     expect(res.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });

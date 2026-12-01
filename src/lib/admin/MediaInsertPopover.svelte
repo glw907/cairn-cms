@@ -25,7 +25,7 @@ rule). The CSRF token is read from the admin context.
 <script lang="ts">
   import { getContext, tick } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
-  import MediaCaptureCard from './MediaCaptureCard.svelte';
+  import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from './MediaPicker.svelte';
   import {
     ingestFile,
@@ -43,14 +43,6 @@ rule). The CSRF token is read from the admin context.
   // `import type ... from`, so no static edge to the dynamically-imported editor-placeholder module
   // sits in this client component (the editor-boundary test bars that edge by a textual `from` scan).
   type ImagePlaceholderApi = import('./editor-placeholder.js').ImagePlaceholderApi;
-
-  /** The record the capture card emits, the same shape MediaCaptureCard.oncapture carries. */
-  interface CaptureRecord {
-    file: File;
-    displayName: string;
-    alt: string;
-    decorative: boolean;
-  }
 
   interface Props {
     /** The concept the entry belongs to (the upload action's route param). */

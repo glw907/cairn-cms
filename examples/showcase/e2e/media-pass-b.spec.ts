@@ -91,7 +91,7 @@ test('alt-propagation round-trip: push the default alt fills the empty placement
 
   // Open the Push-alt dialog from the slide-over. It is the everyday register: no explicit role,
   // relying on the native <dialog> default (unlike the alertdialog register Replace uses).
-  await panel.locator('[data-cairn-pushalt-open]').click();
+  await panel.getByRole('button', { name: 'Apply default alt to entries' }).click();
   const dialog = page.getByTestId('cairn-alt-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).not.toHaveAttribute('role');
@@ -140,7 +140,7 @@ test('replace round-trip: a new file repoints both references and keeps the old 
   const panel = await openAsset(page);
 
   // Open the Replace dialog. It is the danger register: role="alertdialog".
-  await panel.locator('[data-cairn-replace-open]').click();
+  await panel.getByRole('button', { name: 'Replace image' }).click();
   const dialog = page.getByTestId('cairn-replace-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('role', 'alertdialog');

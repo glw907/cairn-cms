@@ -11,8 +11,7 @@ the blocked step is the fail-closed surface (no apply form) for when usage canno
 
 The host opens it through the exported `open(asset, origin)`, pinning the asset at that moment so
 a background re-render never swaps it mid-review, and the click origin so focus restores there on
-close. `close()` is exposed for a host-driven dismissal. `onapplied` fires just before the apply
-form's full-page POST to `?/mediaAltPropagate` navigates away.
+close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 -->
 <script lang="ts">
   import { getContext, tick } from 'svelte';
@@ -36,14 +35,6 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
     MegaphoneIcon,
   } from './admin-icons.js';
 
-  interface Props {
-    /** Called just before the apply form's full-page POST navigates away. Deliberately unwired by
-     *  the host today; the prop stays for a future host that needs the pre-navigate signal. */
-    onapplied?: () => void;
-  }
-
-  let { onapplied }: Props = $props();
-
   // The CSRF token getter comes from the admin context, re-fetched independently of the host.
   const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
 
@@ -64,6 +55,11 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
   let altStep = $state<AltStep>('review');
   // The resolved preview plan (the review step) or the fail-closed failure (the blocked step).
   let altPlan = $state<MediaAltPreviewPlan | null>(null);
+  // Every plan write goes through here, so a fresh plan never opens with the will-fill list expanded.
+  function setAltPlan(plan: MediaAltPreviewPlan | null) {
+    altPlan = plan;
+    altShowAll = false;
+  }
   let altFailure = $state<MediaAltPropagateFailure | null>(null);
   // The bucket-level opt-in to also overwrite customized alts. Bound to the one native checkbox.
   let altOverwrite = $state(false);
@@ -76,7 +72,7 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
     altOrigin = resolveDialogOrigin(origin);
     altAsset = asset;
     altStep = 'review';
-    altPlan = null;
+    setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
     void tick().then(() => {
@@ -88,14 +84,10 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
   function closeAltDialog() {
     altDialog?.close();
     altAsset = null;
-    altPlan = null;
+    setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
     altOrigin = refocusDialogOrigin(altOrigin);
-  }
-  /** Close the dialog exactly as Cancel or Escape would. */
-  export function close() {
-    closeAltDialog();
   }
 
   // The per-call request guard for the alt preview, mirroring the Replace guard: a stale response
@@ -116,12 +108,12 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
     // Stale-response guard: a reopen or a re-run superseded this fetch while it was in flight.
     if (altPreviewGuard.isStale(token)) return;
     if (outcome.ok) {
-      altPlan = outcome.data;
+      setAltPlan(outcome.data);
       altFailure = null;
       altStep = 'review';
     } else {
       altFailure = (outcome.data as MediaAltPropagateFailure | undefined) ?? { error: '' };
-      altPlan = null;
+      setAltPlan(null);
       altStep = 'blocked';
     }
   }
@@ -165,10 +157,6 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
   let altShowAll = $state(false);
   // The will-fill list element, so "Show all" can move focus to its first newly revealed row.
   let altFillList = $state<HTMLElement | null>(null);
-  $effect(() => {
-    void altPlan;
-    altShowAll = false;
-  });
   const altFillVisible = $derived(altShowAll ? altFillRows : altFillRows.slice(0, ALT_ROW_CAP));
   const altFillHidden = $derived(Math.max(0, altFillRows.length - ALT_ROW_CAP));
   // Reveal the capped will-fill rows, then move focus to the first newly revealed row (the rev.2
@@ -421,7 +409,7 @@ form's full-page POST to `?/mediaAltPropagate` navigates away.
           </div>
         </div>
 
-        <form method="POST" action="?/mediaAltPropagate" onsubmit={() => onapplied?.()} class="mt-4 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
+        <form method="POST" action="?/mediaAltPropagate" class="mt-4 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
           <CsrfField />
           <input type="hidden" name="hash" value={asset.hash} />
           <!-- The opt-in checkbox lives beside the customized rows (outside the form), so its bound

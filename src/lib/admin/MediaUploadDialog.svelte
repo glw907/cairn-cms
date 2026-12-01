@@ -34,7 +34,7 @@ the new asset appears.
   import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
-  import MediaCaptureCard from './MediaCaptureCard.svelte';
+  import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import { UploadIcon, XIcon, TriangleAlertIcon } from './admin-icons.js';
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host
@@ -46,14 +46,6 @@ the new asset appears.
   // upload into, so it targets the library-scoped action rather than the entry-scoped ?/upload.
   const LIBRARY_UPLOAD_URL = '?/mediaLibraryUpload';
   const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again to upload the image.';
-
-  /** The record MediaCaptureCard emits on submit; matches its local (unexported) shape. */
-  interface CaptureRecord {
-    file: File;
-    displayName: string;
-    alt: string;
-    decorative: boolean;
-  }
 
   let uploadFileInput = $state<HTMLInputElement | null>(null);
   let uploadDialog = $state<HTMLDialogElement | null>(null);

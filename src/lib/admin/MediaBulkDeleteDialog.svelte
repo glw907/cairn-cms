@@ -154,7 +154,7 @@ moment so a background re-render never shifts the dry-run.
       bulkPhase = 'done';
       void tick().then(() => bulkSummaryTitle?.focus());
     } else {
-      const failure = outcome.data as { error?: string } | undefined;
+      const failure = outcome.data as MediaBulkFailure | undefined;
       bulkError = failure?.error ?? 'The delete could not be completed. Please try again.';
       bulkPhase = 'error';
     }

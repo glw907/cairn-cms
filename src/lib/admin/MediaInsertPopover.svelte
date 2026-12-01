@@ -23,7 +23,8 @@ narrow breakpoint it falls back to a full-height bottom sheet (the admin design 
 rule). The CSRF token is read from the admin context.
 -->
 <script lang="ts">
-  import { getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { getContext } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from './MediaPicker.svelte';
@@ -108,7 +109,7 @@ rule). The CSRF token is read from the admin context.
   $effect(() => {
     const kind = status.kind;
     if (kind !== 'failed' && kind !== 'expired' && kind !== 'reused') return;
-    void tick().then(() => {
+    void afterRender(() => {
       if (kind === 'failed') retryButton?.focus();
       else if (kind === 'expired') expiredCloseButton?.focus();
       else reusedDoneButton?.focus();
@@ -131,7 +132,7 @@ rule). The CSRF token is read from the admin context.
       view = 'chooser';
     }
     // Move focus into the panel once it renders.
-    void tick().then(() => panel?.focus());
+    void afterRender(() => panel?.focus());
   }
 
   function close() {

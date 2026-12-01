@@ -14,7 +14,8 @@ a background re-render never swaps it mid-review, and the click origin so focus 
 close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 -->
 <script lang="ts">
-  import { getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { getContext } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaAltPreviewPlan, MediaAltPropagateFailure } from '../sveltekit/content-routes-media-metadata.js';
   import type { AltPlacement } from '../content/media-rewrite.js';
@@ -75,7 +76,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
     setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
-    void tick().then(() => {
+    void afterRender(() => {
       altDialog?.showModal();
       altCancelButton?.focus();
     });
@@ -163,7 +164,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   // contract: the expander unmounts on the flag flip, so focus would otherwise fall to <body>).
   function showAllAltFill() {
     altShowAll = true;
-    void tick().then(() => (altFillList?.children[ALT_ROW_CAP] as HTMLElement | undefined)?.focus());
+    void afterRender(() => (altFillList?.children[ALT_ROW_CAP] as HTMLElement | undefined)?.focus());
   }
 </script>
 

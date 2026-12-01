@@ -8,8 +8,8 @@ keys move the selection, the standard radiogroup keyboard model. The glyph rende
 IconSet path data, matching the renderer's 256-unit viewBox.
 -->
 <script lang="ts">
-  import { tick } from 'svelte';
-  import type { IconSet } from '../render/glyph.js';
+  import { afterRender } from './after-render.js';
+    import type { IconSet } from '../render/glyph.js';
 
   interface Props {
     /** The site's glyph name to SVG path-data map. */
@@ -48,7 +48,7 @@ IconSet path data, matching the renderer's 256-unit viewBox.
     // The roving tabindex updates reactively, so wait for the DOM then move focus onto the new tab
     // stop. The keydown handler runs only when focus is already inside the group, so this never
     // steals focus on mount.
-    void tick().then(() => {
+    void afterRender(() => {
       const target = group?.querySelector<HTMLElement>('[tabindex="0"]');
       target?.focus();
     });

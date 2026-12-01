@@ -54,8 +54,8 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 </script>
 
 <script lang="ts">
-  import { tick } from 'svelte';
-  import type { IconSet } from '../render/glyph.js';
+  import { afterRender } from './after-render.js';
+    import type { IconSet } from '../render/glyph.js';
   import type { ComponentValues } from '../render/registry.js';
   import type { ResolvedPreview, SiteRender } from '../content/types.js';
   import { serializeComponent } from '../render/component-grammar.js';
@@ -207,7 +207,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     // Focus the search box on open when it shows, so an editor with a large catalog types straight
     // into the filter. The dialog's focus trap already lands focus on the first row otherwise.
     if (showSearch) {
-      void tick().then(() => searchInput?.focus());
+      void afterRender(() => searchInput?.focus());
     }
   }
   /** Re-open a placed component into the same guided form. Skips the catalog: seeds the form from

@@ -14,6 +14,7 @@ close. The dialog closes itself on Cancel and on the native `cancel` event (Esca
 form's full-page POST to `?/mediaReplace` navigates away.
 -->
 <script lang="ts">
+  import { afterRender } from './after-render.js';
   import { getContext, tick } from 'svelte';
   import { deserialize } from '$app/forms';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
@@ -126,7 +127,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     replaceFailure = null;
     replaceConfirmInput = '';
     // Show the dialog after the step state flushes, then move focus to Cancel.
-    void tick().then(() => {
+    void afterRender(() => {
       replaceDialog?.showModal();
       replaceCancelButton?.focus();
     });
@@ -254,7 +255,8 @@ form's full-page POST to `?/mediaReplace` navigates away.
       replaceStep = 'review';
       // The upload step's Cancel (the prior focus holder) unmounts with the step flip, so focus is
       // moved explicitly to the new step's title rather than dropping to <body>.
-      void tick().then(() => replaceTitle?.focus());
+      await tick();
+      replaceTitle?.focus();
     } else {
       // The fail-closed landing: an unverifiable usage read, an unreachable preview, or an unparseable
       // body all route to the blocked step. A parsed failure carries the branch-naming error when the
@@ -265,7 +267,8 @@ form's full-page POST to `?/mediaReplace` navigates away.
       replaceFailure = failure ? { ...failure, error: failure.error === 'csrf' ? '' : failure.error } : { error: '', hash, usage: [], foundIn: 0 };
       setReplacePlan(null);
       replaceStep = 'blocked';
-      void tick().then(() => replaceTitle?.focus());
+      await tick();
+      replaceTitle?.focus();
     }
   }
 
@@ -287,7 +290,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
   // expander unmounts on the flag flip, so without this focus falls to <body>.
   function showAllReplaceEntries() {
     replaceShowAll = true;
-    void tick().then(() => (replaceEntriesList?.children[REPLACE_ROW_CAP] as HTMLElement | undefined)?.focus());
+    void afterRender(() => (replaceEntriesList?.children[REPLACE_ROW_CAP] as HTMLElement | undefined)?.focus());
   }
   const replaceEntries = $derived(replacePlan?.entries ?? []);
   const replaceVisibleEntries = $derived(

@@ -42,7 +42,8 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 @beta
 -->
 <script lang="ts">
-  import { flushSync, getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { flushSync, getContext } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaLibraryData, ContentFormFailure } from '../sveltekit/content-routes.js';
   import type { UsageEntry } from '../media/usage.js';
@@ -380,9 +381,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   // success, so a present `form` is always a failure to re-surface.
   //
   // The dialog is always mounted and its body reads breakingRows/deleteInUse reactively, so set the
-  // state then call showModal() directly. tick() (NOT flushSync, which Svelte's flush_sync_in_effect
-  // guard rejects inside an effect on a newer 5.x) flushes the new `selected` before showModal so the
-  // dialog body renders the fresh asset.
+  // state then call showModal() directly. afterRender (NOT flushSync, which Svelte's
+  // flush_sync_in_effect guard rejects inside an effect on a newer 5.x) flushes the new `selected`
+  // before showModal so the dialog body renders the fresh asset.
   $effect(() => {
     if (!form || !form.hash) return;
     const target = data.assets.find((a) => a.hash === form!.hash);
@@ -393,7 +394,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         deleteOnly = true;
         selected = target;
         confirmSlugInput = '';
-        void tick().then(() => deleteDialog?.showModal());
+        void afterRender(() => deleteDialog?.showModal());
       }
     } else if (!selected) {
       // A hash-bearing failure that is not an in-use block: re-select the asset and open the

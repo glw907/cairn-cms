@@ -14,6 +14,7 @@ The host opens it through the exported `open(hashes, origin)`, pinning the selec
 moment so a background re-render never shifts the dry-run.
 -->
 <script lang="ts">
+  import { afterRender } from './after-render.js';
   import { getContext, tick } from 'svelte';
   import { refreshAll } from '$app/navigation';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
@@ -103,7 +104,7 @@ moment so a background re-render never shifts the dry-run.
     bulkPhase = 'review';
     bulkResult = null;
     bulkError = null;
-    void tick().then(() => {
+    void afterRender(() => {
       bulkDialog?.showModal();
       bulkCancelButton?.focus();
     });
@@ -152,7 +153,8 @@ moment so a background re-render never shifts the dry-run.
     if (outcome.ok) {
       bulkResult = outcome.data;
       bulkPhase = 'done';
-      void tick().then(() => bulkSummaryTitle?.focus());
+      await tick();
+      bulkSummaryTitle?.focus();
     } else {
       const failure = outcome.data as MediaBulkFailure | undefined;
       bulkError = failure?.error ?? 'The delete could not be completed. Please try again.';

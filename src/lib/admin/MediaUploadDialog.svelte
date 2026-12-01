@@ -19,7 +19,8 @@ the dialog closes and the host navigates to the flash-carrying URL so the loader
 the new asset appears.
 -->
 <script lang="ts">
-  import { getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { getContext } from 'svelte';
   import { deserialize } from '$app/forms';
   import { goto } from '$app/navigation';
   import {
@@ -66,7 +67,7 @@ the new asset appears.
     uploadOrigin = resolveDialogOrigin(origin);
     uploadCaptureFile = file;
     uploadStatus = { kind: 'idle' };
-    void tick().then(() => {
+    void afterRender(() => {
       uploadDialog?.showModal();
       uploadCancelButton?.focus();
     });

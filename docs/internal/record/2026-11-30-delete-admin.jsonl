@@ -1,6 +1,6 @@
 {"id": "admin-toolkit-1-06", "outcome": "applied"}
 {"id": "admin-toolkit-1-07", "outcome": "applied"}
-{"id": "admin-toolkit-1-08", "outcome": "declined", "reason": "The refuter narrowed this to the whole tick().then pattern, 23 sites under src/lib. Inside an $effect the await form needs an async wrapper so the effect keeps its cleanup, so the fix is a rewrite across the pattern, not a removal at one site, and a refactor that size does not ride this task."}
+{"id": "admin-toolkit-1-08", "outcome": "applied"}
 {"id": "admin-7-01", "outcome": "applied"}
 {"id": "admin-7-02", "outcome": "applied"}
 {"id": "admin-7-12", "outcome": "applied"}

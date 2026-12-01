@@ -104,7 +104,7 @@ count line's text carries `font-variant-numeric: tabular-nums`, so a changing co
 reflows its neighboring characters.
 @public
 -->
-<script module lang="ts">
+<script lang="ts">
   import {
     computeAppliedFilters,
     computeCountLine,
@@ -114,9 +114,6 @@ reflows its neighboring characters.
     type ListToolbarFilterOption,
   } from './list-toolbar.js';
   import type { ItemLabel } from './format.js';
-</script>
-
-<script lang="ts">
   import type { Snippet } from 'svelte';
   import { CheckIcon, SearchIcon } from '../admin/admin-icons.js';
   import ToolbarDisclosure from './ToolbarDisclosure.svelte';

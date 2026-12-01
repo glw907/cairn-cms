@@ -6,7 +6,7 @@ import type { Root, Element, ElementContent } from 'hast';
 import { dataAttrProp, type BlockContext, type BlockDef, type BlockRegistry } from './registry.js';
 
 /** Narrow a hast node to an Element, false for a text node, a comment, or undefined. */
-export function isElement(node: ElementContent | undefined): node is Element {
+function isElement(node: ElementContent | undefined): node is Element {
   return !!node && node.type === 'element';
 }
 
@@ -14,13 +14,10 @@ export function isElement(node: ElementContent | undefined): node is Element {
 // Directive markers (dataPrimitive/dataRole/dataAttr<Key>) are always stamped as strings;
 // this reads them back with that guarantee instead of casting at each call site.
 /** Read a hast element property as a string, or undefined when it is absent or non-string. */
-export function strProp(node: Element, name: string): string | undefined {
+function strProp(node: Element, name: string): string | undefined {
   const value = node.properties?.[name];
   return typeof value === 'string' ? value : undefined;
 }
-
-/** A site's icon factory: turn a stamped icon name + role into a hast element. */
-export type MakeIcon = (name: string, role?: string) => Element;
 
 // Recurse into a node's children, transforming any nested primitive sections
 // (a grid inside a card, panels inside a split). Nested primitives never carry the

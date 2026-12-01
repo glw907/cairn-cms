@@ -43,7 +43,7 @@ export function markKeyHealthy(): void {
  *  its once `now` passes the TTL window, so a stale mark clears itself with no explicit
  *  recovery call needed.
  */
-export function keyKnownUnhealthy(now: number = Date.now()): boolean {
+export function isKeyKnownUnhealthy(now: number = Date.now()): boolean {
   return unhealthyUntil !== null && now < unhealthyUntil;
 }
 
@@ -62,7 +62,7 @@ export function recordProbeResult(status: TidyKeyProbeResult, now: number = Date
  *  or the cached one has aged past the TTL. `settingsLoad` reads this first and only falls back to
  *  a live `probeTidyKey` call on a null result.
  */
-export function cachedProbeResult(now: number = Date.now()): TidyKeyProbeResult | null {
+export function readCachedProbeResult(now: number = Date.now()): TidyKeyProbeResult | null {
   return lastProbe !== null && now - lastProbe.at < TTL_MS ? lastProbe.status : null;
 }
 
@@ -77,6 +77,6 @@ export function resetKeyHealthForTest(): void {
  *  `ANTHROPIC_API_KEY`. A presence flag for the truthful visibility gates, never the key itself,
  *  which does not leave the server.
  */
-export function tidyKeyPresent(): boolean {
+export function hasTidyKey(): boolean {
   return typeof env.ANTHROPIC_API_KEY === 'string' && env.ANTHROPIC_API_KEY.length > 0;
 }

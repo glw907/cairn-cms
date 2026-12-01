@@ -84,38 +84,22 @@ export function proposedNameFor(filename: string): string | null {
 }
 
 /**
- * The image files in a drag-and-drop payload, in order, dropping every non-image. Filters by
- * `type.startsWith('image/')`, so a `text/uri-list` or `text/html` item dragged in from a browser tab
- * is ignored (those arrive as `items`, never as image `files`). Testable with a plain object mock, so
- * it never requires a real `DataTransfer`.
- */
-export function normalizeDataTransfer(dt: {
-  files?: ArrayLike<File>;
-  items?: ArrayLike<DataTransferItem>;
-}): File[] {
-  const files = dt.files;
-  if (!files) return [];
-  const out: File[] = [];
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    if (file && typeof file.type === 'string' && file.type.startsWith('image/')) out.push(file);
-  }
-  return out;
-}
-
-/**
  * The paste/drop routing decision as a pure call: the first image File a DataTransfer-shaped object
  * carries, or null when it carries none. The editor's paste and drop handlers route on this, handing
  * the file to ingest when it is non-null and falling through to CodeMirror's default when it is null
  * (a plain-text or markdown paste). 2b is single-file per gesture (open risk 3), so this returns one
- * file, never the rest. A thin wrapper over normalizeDataTransfer, kept pure so the decision is unit
- * tested without a real DataTransfer.
+ * file, never the rest. Filters by `type.startsWith('image/')`, so a `text/uri-list` or `text/html`
+ * item dragged in from a browser tab is ignored (those arrive as `items`, never as image `files`).
+ * Kept pure so the decision is unit tested without a real DataTransfer.
  */
-export function firstImageFile(dt: {
-  files?: ArrayLike<File>;
-  items?: ArrayLike<DataTransferItem>;
-}): File | null {
-  return normalizeDataTransfer(dt)[0] ?? null;
+export function firstImageFile(dt: { files?: ArrayLike<File> }): File | null {
+  const files = dt.files;
+  if (!files) return null;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (file && typeof file.type === 'string' && file.type.startsWith('image/')) return file;
+  }
+  return null;
 }
 
 /**

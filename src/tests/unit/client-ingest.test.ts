@@ -5,7 +5,6 @@ import {
   gifDimensions,
   proposedNameFor,
   firstImageFile,
-  normalizeDataTransfer,
   budgetForDimensions,
   failureCard,
   buildUploadRequest,
@@ -94,31 +93,14 @@ describe('proposedNameFor', () => {
   });
 });
 
-describe('normalizeDataTransfer', () => {
-  it('keeps only image files and preserves order', () => {
-    const files = [
-      fakeFile('a.png', 'image/png'),
-      fakeFile('notes.txt', 'text/plain'),
-      fakeFile('b.jpg', 'image/jpeg'),
-    ];
-    const out = normalizeDataTransfer({ files });
-    expect(out.map((f) => f.name)).toEqual(['a.png', 'b.jpg']);
-  });
-
+describe('firstImageFile', () => {
   it('ignores a uri-list / text item carried alongside the files', () => {
     const files = [fakeFile('drop.png', 'image/png')];
     const items = [{ kind: 'string', type: 'text/uri-list' }] as unknown as DataTransferItem[];
-    const out = normalizeDataTransfer({ files, items });
-    expect(out.map((f) => f.name)).toEqual(['drop.png']);
+    const transfer = { files, items };
+    expect(firstImageFile(transfer)?.name).toBe('drop.png');
   });
 
-  it('is empty when no image file is present', () => {
-    const files = [fakeFile('notes.txt', 'text/plain')];
-    expect(normalizeDataTransfer({ files })).toEqual([]);
-  });
-});
-
-describe('firstImageFile', () => {
   it('routes an image-bearing transfer to the first image file', () => {
     const files = [
       fakeFile('notes.txt', 'text/plain'),

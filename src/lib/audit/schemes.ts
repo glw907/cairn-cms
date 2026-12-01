@@ -86,7 +86,8 @@ interface RootMatcher {
   specificity: [number, number, number];
 }
 
-const DAISY_THEME_BLOCK = /^@plugin\s+(["'])daisyui\/theme\1$/;
+/** The selector of a daisyUI theme block, `@plugin "daisyui/theme"` in either quote. */
+export const DAISY_THEME_BLOCK = /^@plugin\s+(["'])daisyui\/theme\1$/;
 /** The name daisyUI's theme plugin gives a block that names none. */
 const DAISY_DEFAULT_NAME = 'custom-theme';
 /** Every root state the model measures in, for testing that a selector matches the root in all of them. */
@@ -143,7 +144,7 @@ function rootList(list: string): RootMatcher[] | null {
  * A compound selector that can match the root element, or null when some part of it describes
  * another element (a combinator, a class, another attribute, a pseudo-class this model does not read).
  */
-export function rootMatcher(selector: string): RootMatcher | null {
+function rootMatcher(selector: string): RootMatcher | null {
   const text = selector.trim();
   const tests: ((state: RootState) => boolean)[] = [];
   let specificity: [number, number, number] = [0, 0, 0];

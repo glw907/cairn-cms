@@ -42,11 +42,6 @@ describe('engine entry render surface', () => {
     expect(typeof dispatch.rehypeDispatch).toBe('function');
   });
 
-  it('keeps isElement reachable from its module', async () => {
-    const dispatch = await import('../../lib/render/rehype-dispatch.js');
-    expect(typeof dispatch.isElement).toBe('function');
-  });
-
   it('the root createRenderer composes a working pipeline', async () => {
     const { render } = createRenderer();
     expect(await render({ body: '# Hi' })).toContain('<h1');

@@ -9,10 +9,11 @@ import {
   contentTypeForExt,
   downloadUrl,
   resolveBucket,
-  seedMedia,
-} from './index.js';
-import type { MediaSeedArgs, SeedDeps, SeedItem } from './index.js';
-import { stripControlChars } from './assemble.js';
+  stripControlChars,
+  type MediaSeedArgs,
+  type SeedItem,
+} from './assemble.js';
+import { seedMedia, type SeedDeps } from './run.js';
 import { readR2Buckets } from './wrangler-config.js';
 
 /** Narrows `parseArgs`' union return, since the `--help` shape never carries `headers`/`from`. */

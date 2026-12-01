@@ -6,7 +6,7 @@
 import type { ConceptDescriptor } from '../content/types.js';
 import type { SiteResolver } from './site-resolver.js';
 import type { SitemapUrl } from './sitemap.js';
-import { readSeoFields } from './seo-fields.js';
+import { isNoindex } from './seo-fields.js';
 
 /**
  * Project the `routable` concepts into sitemap URLs, in each concept's order. `loc` is the
@@ -33,7 +33,7 @@ export function buildSitemapView(
     if (!index) continue;
     for (const summary of index.all()) {
       const entry = index.byId(summary.id);
-      if (entry && readSeoFields(entry.frontmatter).robots?.includes('noindex')) continue;
+      if (entry && isNoindex(entry.frontmatter)) continue;
       const url: SitemapUrl = { loc: origin + summary.permalink };
       const lastmod = summary.updated ?? summary.date;
       if (lastmod) url.lastmod = lastmod;

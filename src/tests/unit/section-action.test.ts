@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { error, isActionFailure, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import {
   createSectionAction,
-  type RateLimitLike,
   type SectionActionConfig,
   type SectionActionContext,
   type SectionActionOptions,
@@ -10,6 +9,7 @@ import {
 import { log } from '../../lib/log/index.js';
 import type { AdminActionAuditRecord } from '../../lib/sveltekit/admin-action.js';
 import type { CairnEvent, CookieJar, CookieSetOptions } from '../../lib/sveltekit/types.js';
+import type { RateLimitLike } from '../../lib/cloudflare/rate-limit.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 import type { Editor } from '../../lib/auth/types.js';
 import type { Action, ActionFailure, RequestEvent } from '@sveltejs/kit';

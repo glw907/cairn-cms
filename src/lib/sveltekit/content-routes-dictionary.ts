@@ -1,7 +1,6 @@
 // cairn-cms: the git-committed personal dictionary's add action. createDictionaryActions
 // closes over the shared ContentRoutesContext (content-routes-context.ts), built once per call by
-// createContentRoutesInternal; createContentRoutes is only a thin wrapper
-// around it.
+// createContentRoutesInternal.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError, isConflict } from '../github/types.js';
 import { log } from '../log/index.js';

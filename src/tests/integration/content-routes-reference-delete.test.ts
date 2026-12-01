@@ -10,7 +10,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { CommitConflictError } from '../../lib/github/types.js';
 import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
@@ -92,7 +92,7 @@ function entry(
 
 /** Delete the target and either return the thrown redirect location or the fail() result. */
 async function del(id: string): Promise<{ location?: string; status?: number; data?: { error: string; inboundLinks?: { id: string }[] } }> {
-  const routes = createContentRoutes({ runtime: runtime() });
+  const routes = createContentRoutesInternal({ runtime: runtime() });
   try {
     const result = (await routes.deleteAction(deleteEvent(id))) as unknown as {
       status: number; data: { error: string; inboundLinks?: { id: string }[] };
@@ -181,7 +181,7 @@ describe('deleteEntry: cross-branch reference refusal (Task 13)', () => {
     const conflicting = { ...backend, commit: async () => { throw new CommitConflictError(TARGET_PATH); } };
     const base = deleteEvent('target');
     const event = { ...base, locals: { ...base.locals, cairnBackend: conflicting } };
-    const result = (await createContentRoutes({ runtime: runtime() }).deleteAction(event)) as unknown as { status: number };
+    const result = (await createContentRoutesInternal({ runtime: runtime() }).deleteAction(event)) as unknown as { status: number };
     expect(result.status).toBe(409);
     const events = warn.mock.calls.map((c) => (c[0] as { event: string }).event);
     expect(events).toContain('commit.failed');

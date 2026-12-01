@@ -18,7 +18,7 @@ import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type Ent
 import { log } from '../log/index.js';
 import { DEFAULT_DICTIONARY_FILE, DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
-import { keyKnownUnhealthy, tidyKeyPresent } from './tidy-key-health.js';
+import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
 import { parseMediaManifest } from '../media/manifest.js';
 import { mediaLibraryEntry } from '../media/library-entry.js';
 import type { MediaLibrary } from '../media/library-entry.js';
@@ -508,7 +508,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
       // control also needs the key present, so a site with tidy on and no key hides the button
       // rather than offering a click that can only fail, and a key the cache knows is dead hides it too.
       tidy: {
-        enabled: (runtime.tidy?.enabled ?? false) && tidyKeyPresent() && !keyKnownUnhealthy(),
+        enabled: (runtime.tidy?.enabled ?? false) && hasTidyKey() && !isKeyKnownUnhealthy(),
         model: runtime.tidy?.model || DEFAULT_TIDY_MODEL,
         conventions: resolveTidyConventions(runtime.tidy?.conventions),
       },

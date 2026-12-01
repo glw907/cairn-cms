@@ -5,7 +5,18 @@ import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry, type BlockContext } from '../../lib/render/registry.js';
 import { fields } from '../../lib/content/fields.js';
 import { renderGlyph } from '../../lib/render/glyph.js';
-import { isElement, strProp, type MakeIcon } from '../../lib/render/rehype-dispatch.js';
+
+/** A site's icon factory: turn a stamped icon name + role into a hast element. */
+type MakeIcon = (name: string, role?: string) => Element;
+
+function isElement(node: ElementContent | undefined): node is Element {
+  return !!node && node.type === 'element';
+}
+
+function strProp(node: Element, name: string): string | undefined {
+  const value = node.properties?.[name];
+  return typeof value === 'string' ? value : undefined;
+}
 
 // Local fixture directive helper: tag the first <ul> with cairn-grid and strip its
 // whitespace-only text nodes so the bare list serializes without newlines.

@@ -20,7 +20,6 @@ import {
   writeManifest,
   writeSiteFacts,
   siteFactsAbsentWarning,
-  readAdapterFacts,
 } from '../../lib/vite/internal.js';
 
 const WORKTREE = process.cwd();
@@ -138,6 +137,16 @@ describe('formatSiteFacts', () => {
 });
 
 describe('buildSiteFactsFromVite', () => {
+  it('reads the media bucket binding, roles, and AI posture off the adapter', async () => {
+    const dir = tempProject(ADAPTER_FULL);
+    expect(JSON.parse(await buildSiteFactsFromVite(OPTS, dir))).toEqual({
+      version: 1,
+      mediaBucketBinding: 'MEDIA_BUCKET',
+      roles: { owner: 'owner', staff: { capability: 'editor', home: '/admin/staff' } },
+      aiPosture: 'decline',
+    });
+  }, 30000);
+
   it('produces {"version": 1} only for an adapter with no media, roles, or posture', async () => {
     const dir = tempProject(ADAPTER_NO_FACTS);
     const raw = await buildSiteFactsFromVite(OPTS, dir);
@@ -155,28 +164,6 @@ describe('buildSiteFactsFromVite', () => {
     expect(parsed).not.toHaveProperty('owner');
     expect(parsed).not.toHaveProperty('repo');
     expect(parsed).not.toHaveProperty('from');
-  }, 30000);
-});
-
-describe('readAdapterFacts', () => {
-  it('returns null when the directory has no Vite config', async () => {
-    const dir = mkdtempSync(join(WORKTREE, '.cairn-vite-test-'));
-    made.push(dir);
-    expect(await readAdapterFacts(dir)).toBeNull();
-  });
-
-  it('reads the media bucket binding, roles, and AI posture off the adapter', async () => {
-    const dir = tempProject(ADAPTER_FULL);
-    expect(await readAdapterFacts(dir)).toEqual({
-      mediaBucketBinding: 'MEDIA_BUCKET',
-      roles: { owner: 'owner', staff: { capability: 'editor', home: '/admin/staff' } },
-      aiPosture: 'decline',
-    });
-  }, 30000);
-
-  it('omits every field an adapter with no facts declares', async () => {
-    const dir = tempProject(ADAPTER_NO_FACTS);
-    expect(await readAdapterFacts(dir)).toEqual({});
   }, 30000);
 });
 

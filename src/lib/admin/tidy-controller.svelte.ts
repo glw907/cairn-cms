@@ -308,4 +308,4 @@ export function createTidyController(params: TidyControllerParams) {
 }
 
 /** The controller `createTidyController` returns. */
-export type TidyController = ReturnType<typeof createTidyController>;
+type TidyController = ReturnType<typeof createTidyController>;

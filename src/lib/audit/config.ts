@@ -18,7 +18,7 @@ export const DEFAULT_STATIC_SCOPE = ['src/routes/admin', 'src/lib/admin', 'src/l
 // `.ts` and `.svelte` files, read as plain text rather than parsed markup. Wider than
 // `DEFAULT_STATIC_SCOPE` on purpose: a log call is not confined to an admin surface, so the
 // default is the whole source tree a site actually keeps its code in.
-export const DEFAULT_SOURCE_SCOPE = ['src'];
+const DEFAULT_SOURCE_SCOPE = ['src'];
 
 // The roots an `adminOnly` static rule resolves over instead of `DEFAULT_STATIC_SCOPE`. Now the
 // same three roots `DEFAULT_STATIC_SCOPE` names, since `src/lib/admin` renders only the admin's

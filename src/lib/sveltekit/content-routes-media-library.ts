@@ -13,10 +13,6 @@ import { distinctEntryCount } from './content-routes-media-shared.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 
-// Re-exported here since MediaLibraryData.assets names the type; `content-routes.ts` re-exports
-// this module's re-export under the same name every existing importer already sees.
-export type { MediaLibraryEntry } from '../media/library-entry.js';
-
 /**
  * One asset's where-used overlay, kept separate from MediaLibraryEntry so the picker's shared
  *  projection stays decoupled from the Library-only usage facts.

@@ -21,7 +21,7 @@ export const MEDIA_RESOLVE = 'mediaResolve';
  * The per-image layout detail beyond the plain delivery URL: known intrinsic dimensions, omitted
  *  when unknowable, never guessed.
  */
-export interface MediaImageDetail {
+interface MediaImageDetail {
   /** The asset's stored pixel width, when the manifest entry recorded one. */
   width?: number;
   /** The asset's stored pixel height, when the manifest entry recorded one. */

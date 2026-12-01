@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
 import { injectAfterFirstRead } from './_inject-after-read.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { formatManifest, type ManifestEntry } from '../../lib/content/manifest.js';
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
@@ -131,7 +131,7 @@ describe('publish head guard', () => {
     gh.install();
     const fired = injectAfterFirstRead(MEDIA_PATH, () => gh.commit('main', MEDIA_PATH, mediaManifest(mediaEntry(HASH_A, 'photo'))));
 
-    const result = (await createContentRoutes({ runtime: runtime() }).publishAction(
+    const result = (await createContentRoutesInternal({ runtime: runtime() }).publishAction(
       publishEvent({ media: JSON.stringify([mediaEntry(HASH_NEW, 'fresh')]) }),
     )) as unknown as { status: number; data: { error: string; body: string } };
 
@@ -156,7 +156,7 @@ describe('publish head guard', () => {
     const concurrent = formatManifest({ version: 1, entries: [row('2026-05-concurrent')] });
     const fired = injectAfterFirstRead(MANIFEST_PATH, () => gh.commit('main', MANIFEST_PATH, concurrent));
 
-    const result = (await createContentRoutes({ runtime: runtime() }).publishAction(publishEvent())) as unknown as { status: number; data: { error: string } };
+    const result = (await createContentRoutesInternal({ runtime: runtime() }).publishAction(publishEvent())) as unknown as { status: number; data: { error: string } };
 
     expect(fired()).toBe(true);
     expect(result.status).toBe(409);
@@ -173,7 +173,7 @@ describe('publish head guard', () => {
     gh.install();
     const headlessBackend = headless();
 
-    const result = (await createContentRoutes({ runtime: runtime() }).publishAction(
+    const result = (await createContentRoutesInternal({ runtime: runtime() }).publishAction(
       contentEvent({
         url: `https://t.example/admin/posts/${ID}`,
         params: { concept: 'posts', id: ID },
@@ -204,7 +204,7 @@ describe('publish head guard', () => {
     };
 
     await redirectedTo(
-      createContentRoutes({ runtime: runtime() }).saveAction(
+      createContentRoutesInternal({ runtime: runtime() }).saveAction(
         contentEvent({
           url: `https://t.example/admin/posts/${ID}`,
           params: { concept: 'posts', id: ID },
@@ -228,7 +228,7 @@ describe('publish-all head guard', () => {
     const concurrent = formatManifest({ version: 1, entries: [row('2026-05-concurrent')] });
     const fired = injectAfterFirstRead(MANIFEST_PATH, () => gh.commit('main', MANIFEST_PATH, concurrent));
 
-    const location = await redirectedTo(createContentRoutes({ runtime: runtime() }).publishAllAction(listEvent()));
+    const location = await redirectedTo(createContentRoutesInternal({ runtime: runtime() }).publishAllAction(listEvent()));
 
     expect(fired()).toBe(true);
     expect(location).toBe('/admin/posts?error=publish_conflict');
@@ -252,7 +252,7 @@ describe('publish-all head guard', () => {
       gh.commit('main', ENTRY_PATH, newer);
     });
 
-    const location = await redirectedTo(createContentRoutes({ runtime: runtime() }).publishAllAction(listEvent()));
+    const location = await redirectedTo(createContentRoutesInternal({ runtime: runtime() }).publishAllAction(listEvent()));
 
     expect(fired()).toBe(true);
     expect(location).toBe('/admin/posts?error=publish_conflict');
@@ -268,7 +268,7 @@ describe('publish-all head guard', () => {
     gh.install();
     const headlessBackend = headless();
 
-    const location = await redirectedTo(createContentRoutes({ runtime: runtime() }).publishAllAction(listEvent(headlessBackend.backend)));
+    const location = await redirectedTo(createContentRoutesInternal({ runtime: runtime() }).publishAllAction(listEvent(headlessBackend.backend)));
 
     expect(location).toBe('/admin/posts?error=publish_conflict');
     expect(headlessBackend.commits).toEqual([]);

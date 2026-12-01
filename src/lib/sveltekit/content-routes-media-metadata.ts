@@ -1,8 +1,7 @@
 // cairn-cms: the media metadata cluster: the metadata-edit action, and the replace-in-place and
 // alt-propagation preview and apply pairs. createMediaMetadataActions closes over the shared
 // ContentRoutesContext (content-routes-context.ts), built once per call by
-// createContentRoutesInternal; the public createContentRoutes only forwards to that internal
-// factory.
+// createContentRoutesInternal.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError, isConflict } from '../github/types.js';
 import { log } from '../log/index.js';

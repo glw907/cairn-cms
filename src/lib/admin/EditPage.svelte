@@ -1888,7 +1888,7 @@ island.
     {flash}
   </div>
 {/if}
-<!-- The site's publish-actions next-step links (`publishActions` on `createContentRoutes`):
+<!-- The site's publish-actions next-step links (`publishActions` on `createCairnAdmin`):
      quiet links beside the publish-success strip, never their alert. They render only alongside
      the published flash, so a mid-edit reload of a previously published entry never shows a stale set. -->
 {#if !failedInPlace && data.flash === 'published' && data.publishActions.length}

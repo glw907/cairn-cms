@@ -3,10 +3,10 @@
 // record shape and redaction over its event union.
 
 /** A log level: info for a normal occurrence, warn for a recoverable fault, error for one that is not. */
-export type LogLevel = 'info' | 'warn' | 'error';
+type LogLevel = 'info' | 'warn' | 'error';
 
 /** A structured log record: caller-supplied fields plus the envelope, written last. */
-export interface LogRecord {
+interface LogRecord {
   level: LogLevel;
   event: string;
   timestamp: string;
@@ -143,7 +143,7 @@ function writeRecord(level: LogLevel, record: LogRecord): void {
  * written last, so a stray field named level, event, or timestamp cannot corrupt the record
  * shape a subscriber relies on.
  */
-export function buildRecord(
+function buildRecord(
   level: LogLevel,
   event: string,
   fields: Record<string, unknown>,

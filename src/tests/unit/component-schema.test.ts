@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { emptyValues, type BlockDef } from '../../lib/render/registry.js';
+import { previewValues, type BlockDef } from '../../lib/render/registry.js';
 import { fields, type FieldDescriptor } from '../../lib/content/fields.js';
 
 const cta: BlockDef = {
@@ -19,9 +19,9 @@ const cta: BlockDef = {
   ],
 };
 
-describe('emptyValues', () => {
+describe('previewValues with no preview', () => {
   it('seeds attribute defaults and empty slot values from the schema', () => {
-    expect(emptyValues(cta)).toEqual({
+    expect(previewValues(cta)).toEqual({
       attributes: { icon: '', featured: false },
       slots: { title: '', body: '', actions: [] },
     });
@@ -29,12 +29,12 @@ describe('emptyValues', () => {
 
   it('seeds a number default as its string form', () => {
     const def: BlockDef = { ...cta, attributes: { cols: fields.number({ label: 'Cols', default: 5 }) }, slots: [] };
-    expect(emptyValues(def).attributes).toEqual({ cols: '5' });
+    expect(previewValues(def).attributes).toEqual({ cols: '5' });
   });
 
   it('returns empty maps for a component with no attributes or slots', () => {
     const bare: BlockDef = { name: 'rule', label: 'Rule', description: 'A divider.', use: 'Separate sections.', build: (ctx) => ctx.node };
-    expect(emptyValues(bare)).toEqual({ attributes: {}, slots: {} });
+    expect(previewValues(bare)).toEqual({ attributes: {}, slots: {} });
   });
 });
 

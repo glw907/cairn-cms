@@ -3,7 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { createGithubApp } from '../../lib/index.js';
 import { composeRuntime } from '../../lib/content/compose.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { devBackendHandle } from '../../../packages/cairn-cms-dev/src/handle.js';
 import type { CairnAdapter, PreviewConfig } from '../../lib/content/types.js';
 import type { AccessMap } from '../../lib/auth/access.js';
@@ -86,7 +86,7 @@ describe('composeRuntime: an access rule naming an undeclared role', () => {
     it('builds the guard, the dev handle, and the content routes from that runtime', async () => {
       const runtime = compose();
       expect(typeof createAuthGuard({ runtime })).toBe('function');
-      expect(() => createContentRoutes({ runtime })).not.toThrow();
+      expect(() => createContentRoutesInternal({ runtime })).not.toThrow();
       const handle: Handle = devBackendHandle({ runtime, content: 'fixtures' });
       const event = { url: new URL('http://localhost/admin/staff'), locals: {} as Record<string, unknown> };
       await handle({ event: event as unknown as Parameters<Handle>[0]['event'], resolve: async () => new Response('ok') });

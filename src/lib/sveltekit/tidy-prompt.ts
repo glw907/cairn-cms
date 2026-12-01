@@ -10,9 +10,6 @@
 // STRING is product content; the tests pin its contract.
 import type { TidyConventions } from '../nav/site-config.js';
 
-export { defaultTidyConventions } from '../nav/site-config.js';
-export type { TidyConventions } from '../nav/site-config.js';
-
 // The stable always-on core. Prepended to every request and
 // never interpolated. The objective fixes (WHAT TO FIX) are governed here, not by a config toggle.
 const CORE = `You are a careful copy editor working inside a markdown CMS. You sit one notch above a proofreader and one notch below a line editor: fix what is wrong and leave what is a choice.

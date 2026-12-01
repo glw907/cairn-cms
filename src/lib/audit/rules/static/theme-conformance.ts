@@ -20,6 +20,7 @@
 // and `tailwindcss`, resolved from the audited root when the rule runs (peers.ts).
 import { resolve } from 'node:path';
 import { loadDaisyThemeKeys, loadTailwindVariables, nodePeers } from '../../peers.js';
+import { DAISY_THEME_BLOCK } from '../../schemes.js';
 import { cssRulePosition, cssScopeRules } from './css-scope.js';
 import type { CssScopeRule } from './css-scope.js';
 import type { ChainFile } from '../../import-chain.js';
@@ -32,7 +33,6 @@ const RULE_ID = 'theme-conformance';
 /** The specifier a site imports the engine's public stylesheet by. */
 const CAIRN_PUBLIC = '@glw907/cairn-cms/cairn-public.css';
 
-const DAISY_THEME_BLOCK = /^@plugin\s+(["'])daisyui\/theme\1$/;
 const PROPERTY_AT_RULE = /^@property\s+(--\S+)/;
 const CUSTOM_PROPERTY = /^--[A-Za-z0-9_\u0080-￿-]+$/;
 
@@ -64,7 +64,7 @@ function unquote(value: string): string {
  * fallback is skipped whole, its fallback included, and so is a name that is not a plain
  * custom-property identifier or a call that never closes.
  */
-export function unresolvedReads(value: string): string[] {
+function unresolvedReads(value: string): string[] {
   const names: string[] = [];
   const opener = /var\(/gi;
   let match: RegExpExecArray | null;

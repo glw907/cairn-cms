@@ -51,10 +51,10 @@ export interface ChainFile {
  * follow (`tailwindcss`, whose variables the rule reads from its theme file, and a remote URL);
  * `non-css` resolved to a file that is not a stylesheet and was never parsed.
  */
-export type ImportStatus = 'read' | 'unread' | 'skipped' | 'non-css';
+type ImportStatus = 'read' | 'unread' | 'skipped' | 'non-css';
 
 /** One `@import` statement of a chain file. */
-export interface ChainImport {
+interface ChainImport {
   /** The chain file the statement sits in. */
   from: string;
   /** The specifier as written. */

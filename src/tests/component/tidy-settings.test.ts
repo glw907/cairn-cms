@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import CairnTidySettings from '../../lib/admin/CairnTidySettings.svelte';
 import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
-import { defaultTidyConventions, type TidyConventions } from '../../lib/nav/site-config.js';
+import { resolveTidyConventions, type TidyConventions } from '../../lib/nav/site-config.js';
 import type { SettingsData } from '../../lib/sveltekit/content-routes.js';
 
 function data(over: Partial<SettingsData> = {}): SettingsData {
@@ -18,14 +18,14 @@ function data(over: Partial<SettingsData> = {}): SettingsData {
     keyStatus: 'valid',
     model: 'claude-sonnet-5',
     modelLabel: 'Claude Sonnet 5',
-    conventions: defaultTidyConventions(),
+    conventions: resolveTidyConventions(undefined),
     saved: false,
     ...over,
   };
 }
 
 function conventions(over: Partial<TidyConventions> = {}): TidyConventions {
-  return { ...defaultTidyConventions(), ...over };
+  return { ...resolveTidyConventions(undefined), ...over };
 }
 
 describe('CairnTidySettings: the saved status region', () => {

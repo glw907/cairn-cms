@@ -208,10 +208,10 @@ describe('runGuidanceCheck', () => {
     const report = await runGuidanceCheck(readFileFrom(files), source, []);
 
     expect(report.tree.status).toBe('fresh');
-    expect(report.importLine.present).toBe(true);
-    expect(report.checkCairnScript.present).toBe(true);
-    expect(report.auditConfig.present).toBe(true);
-    expect(report.ciWorkflow.present).toBe(true);
+    expect(report.importLine.ok).toBe(true);
+    expect(report.checkCairnScript.ok).toBe(true);
+    expect(report.auditConfig.ok).toBe(true);
+    expect(report.ciWorkflow.ok).toBe(true);
     expect(report.sourceExclusion.status).toBe('excluded');
     expect(report.orig.paths).toEqual([]);
     // Every item is present, so none of the not-present snippet bodies appear.

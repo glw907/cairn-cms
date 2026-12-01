@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { createCairnAdmin, type AdminData } from '../../lib/sveltekit/cairn-admin.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { createAuthRoutes, type LoginRequestOutcome } from '../../lib/sveltekit/auth-routes.js';
 import { createEditorRoutes } from '../../lib/sveltekit/editors-routes.js';
@@ -31,7 +31,7 @@ describe('env-genericity compile fixtures', () => {
   it('exercises every public factory this sweep covers', () => {
     expect(typeof createCairnAdmin).toBe('function');
     expect(typeof createAuthGuard).toBe('function');
-    expect(typeof createContentRoutes).toBe('function');
+    expect(typeof createContentRoutesInternal).toBe('function');
     expect(typeof createNavRoutes).toBe('function');
     expect(typeof createAuthRoutes).toBe('function');
     expect(typeof createEditorRoutes).toBe('function');
@@ -89,18 +89,14 @@ function typeOnlyAuthGuardAssignability(siteEvent: SiteRequestEvent): void {
 }
 void typeOnlyAuthGuardAssignability;
 
-// createContentRoutes: every returned load/action reads a CairnEvent. Plain
+// createContentRoutesInternal: every returned load/action reads a CairnEvent. Plain
 // SiteRequestEvent covers it: with no generated `$app/types` in this repo, kit's own
 // `RequestEvent['params']` already resolves to `Record<string, string>` (verified directly:
 // `RequestEvent<AppLayoutParams<'/'>>`'s default falls back to that shape here), so a
 // params-narrowing override would be a no-op. A generated app narrows `params` per route instead,
 // always to a subtype of `Record<string, string>`, so this stays a faithful stand-in there too.
-// Since foundations B narrowed the public return, this pin covers 25 members, not the old 35. The
-// ten media-janitorial actions are covered transitively by the `admin.actions` pin above, which is
-// where the composer registers them; do not re-add them here, since the public factory's declared
-// `ContentRoutes` no longer carries them and naming one would simply fail to compile.
 function typeOnlyContentRoutesAssignability(): void {
-  const routes = createContentRoutes({ runtime: {} as CairnRuntime });
+  const routes = createContentRoutesInternal({ runtime: {} as CairnRuntime });
   routes satisfies Record<string, (event: SiteRequestEvent) => SiteActionReturn>;
 }
 void typeOnlyContentRoutesAssignability;
@@ -110,7 +106,7 @@ void typeOnlyContentRoutesAssignability;
 // Checked per member, not as a whole against Record<string, X>, since NavRoutes is now a
 // hand-declared interface (the conventions pass, contract-first returns) rather than a `Pick`-
 // derived mapped type; a plain interface carries no index signature, so the same
-// Record<string, X> cast the Pick-derived ContentRoutes tolerates above does not apply here,
+// Record<string, X> check the inferred content-routes object takes above does not apply here,
 // mirroring AuthRoutes' and EditorRoutes' own per-member checks below.
 function typeOnlyNavRoutesAssignability(): void {
   const nav = createNavRoutes({ runtime: {} as CairnRuntime });

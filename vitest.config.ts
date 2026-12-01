@@ -176,7 +176,7 @@ export default defineConfig({
             // resolves it to a stub that runs the same JSON-then-devalue parse.
             '$app/forms': path.resolve('./src/tests/component/_app-forms.ts'),
             // content-routes-preview.ts value-imports mintPreview from preview.ts, so any
-            // component test that wires createCairnAdmin/createContentRoutes (most of them) pulls
+            // component test that wires createCairnAdmin/createContentRoutesInternal (most of them) pulls
             // preview.ts's own $app/env import into this project's browser graph too, not
             // just the unit and integration projects.
             '$app/env': path.resolve('./src/tests/_app-env.ts'),

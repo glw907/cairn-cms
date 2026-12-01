@@ -1,7 +1,6 @@
 // cairn-cms: the media destructive cluster, safe-delete, bulk delete, and the orphan scan and
 // purge pair. createMediaDeleteActions closes over the shared ContentRoutesContext
-// (content-routes-context.ts), built once per call by createContentRoutesInternal; the public
-// createContentRoutes only forwards to that internal factory.
+// (content-routes-context.ts), built once per call by createContentRoutesInternal.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError } from '../github/types.js';
 import { log } from '../log/index.js';

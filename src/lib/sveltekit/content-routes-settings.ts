@@ -1,8 +1,7 @@
 // cairn-cms: the tidy settings screen and the tag-vocabulary admin screen, both of which
 // read-modify-commit the same committed site-config YAML. createSettingsActions closes over the
 // shared ContentRoutesContext (content-routes-context.ts). createContentRoutesInternal builds
-// that context once per call and passes it to every sibling factory; the public
-// createContentRoutes is only a thin wrapper around it.
+// that context once per call and passes it to every sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { log } from '../log/index.js';
 import {
@@ -22,7 +21,7 @@ import { emptyManifest, parseManifest } from '../content/manifest.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { probeTidyKey, type TidyKeyProbeResult } from './tidy-key-probe.js';
-import { cachedProbeResult, tidyKeyPresent } from './tidy-key-health.js';
+import { readCachedProbeResult, hasTidyKey } from './tidy-key-health.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
@@ -61,7 +60,7 @@ export interface SettingsData {
    *  `tidyEnabled` and the key is present; a probe result also updates the shared key-health cache
    *  that gates `editLoad`'s Tidy control. Bounded by the same deadline as a tidy call and cached
    *  for a TTL window (save-500-hardening), so a run of settings navigations costs at most one
-   *  live probe (`tidy-key-health.ts`'s `cachedProbeResult`).
+   *  live probe (`tidy-key-health.ts`'s `readCachedProbeResult`).
    */
   keyStatus: TidyKeyProbeResult | 'missing';
   /** The model id (a developer-tier fact, read-only on the screen). */
@@ -215,7 +214,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
    *  a network hiccup or a dev client with no probe surface) never closes it: the gate fails open on an
    *  unproven state, closing only on a confirmed rejection.
    *
-   *  The probe itself is bounded and cached (save-500-hardening): it consults `cachedProbeResult`
+   *  The probe itself is bounded and cached (save-500-hardening): it consults `readCachedProbeResult`
    *  first and reuses a fresh verdict, so a run of settings navigations spends at most one live
    *  round trip within the TTL window; only a stale-or-absent record calls `probeTidyKey`, which is
    *  itself bounded by `ctx.tidyTimeoutMs`, the same deadline a tidy call gets, rather than the
@@ -226,11 +225,11 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     requireEngineAccess(runtime.access, editor, 'settings');
     const tidy = runtime.tidy;
     const tidyEnabled = tidy?.enabled === true;
-    const keyPresent = tidyKeyPresent();
+    const keyPresent = hasTidyKey();
     const model = tidy?.model || DEFAULT_TIDY_MODEL;
     let keyStatus: SettingsData['keyStatus'] = keyPresent ? 'unknown' : 'missing';
     if (tidyEnabled && keyPresent) {
-      const cached = cachedProbeResult();
+      const cached = readCachedProbeResult();
       if (cached !== null) {
         keyStatus = cached;
       } else {

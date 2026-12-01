@@ -57,9 +57,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#567** Three lists name the linted scripts, and they already disagree `#improvement` `#cairn-cms` `#tooling` *(2026-11-20)* *(swept 2026-11-30)*
   `eslint.config.js:46-54` (`SCRIPT_FILES`), `scripts/checks/check-comments.sh:10`, and the `lint` script in `package.json:67` each list the `scripts/` files by hand. `lint` names `scripts/checks/fast-lane.mjs`, which the other two omit, and leaves out `shared.mjs`, which they include. Keep one list: export `SCRIPT_FILES` and have `check-comments.sh` and `lint` lint exactly those files, or add a check that fails when the three differ. Found by `checks-2` (PR #262).
   Placement: milestone delete.
-- [ ] **#310** Remove the last mentions of the removed owner-guard helpers `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
-  Two places still name `removeOwnerIfNotLast` or `demoteOwnerIfNotLast`. Four fixture lines in `src/tests/unit/check-self-use.test.ts` do, and the delete spec's `delete-tooling` rewords them. So does the comment in the three `0003_preview.sql` copies (`migrations/`, `examples/showcase/migrations/`, `templates/waymark/migrations/`), which `delete-signin` fixes because migrations are a sign-in path. `delete-signin` closes the item.
-  Placement: milestone delete.
 - [ ] **#306** Write the coverage command the cleanup round measured `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
   The coverage command needs `src/lib/**/*.ts`, `--coverage.reportOnFailure`, pinned vitest and browser packages, and positional filters rather than `--exclude`. Record it where the next measure finds it.
   Placement: milestone delete.

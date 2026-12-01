@@ -318,6 +318,13 @@ describe('csrfTokenVerdict', () => {
     });
     expect(await csrfTokenVerdict(event)).toEqual({ ok: false, detail: 'unparseable-body' });
   });
+
+  it('leaves the original body readable by the action', async () => {
+    const event = ev('TOK', 'csrf=TOK&email=a@b.c');
+    expect(await csrfTokenVerdict(event)).toEqual({ ok: true });
+    const form = await event.request.formData();
+    expect(form.get('email')).toBe('a@b.c');
+  });
 });
 
 describe('csrfFieldVerdict (an already-parsed form, the shape admin-action.ts uses)', () => {

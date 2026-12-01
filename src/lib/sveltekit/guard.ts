@@ -521,7 +521,7 @@ export function requireEngineAccess(access: AccessMap | undefined, editor: Edito
  * dynamic or rest parameter (`[id]`, `[...rest]`) also 403s every session, owner included, when
  * the map holds a key deeper than the parameter: the deeper key's literal text can never equal
  * the parameter's, so it can never be reached, and admitting through the shallower key instead
- * would silently make the deeper rule dead code (see `matchHrefKey`, `auth/access.ts`). A site
+ * would silently make the deeper rule dead code (see `resolveHrefMatch`, `auth/access.ts`). A site
  * relying on such a route must declare `target` explicitly, the same warning
  * `SectionActionOptions.target` carries for its POST half.
  *

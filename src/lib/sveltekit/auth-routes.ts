@@ -84,7 +84,7 @@ export interface MagicLinkLoginData {
  * to render "This site signs in through &lt;label&gt;." No nonce, no CSRF token; the page carries
  * no form.
  */
-export interface IdentityLoginData {
+interface IdentityLoginData {
   identity: { label: string };
 }
 

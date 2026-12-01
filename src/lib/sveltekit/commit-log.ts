@@ -13,7 +13,7 @@ import { log } from '../log/index.js';
  *  A site may legally declare a concept named `media` or `nav`, so these values ride their
  *  field rather than overloading `concept`.
  */
-export type CommitScope = 'nav' | 'settings' | 'vocabulary' | 'media';
+type CommitScope = 'nav' | 'settings' | 'vocabulary' | 'media';
 
 /**
  * What a commit record names: the entry it saved, or the non-entry surface it committed. `concept`

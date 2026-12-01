@@ -44,7 +44,7 @@ Readiness checklist:
 
 - [ ] **The public seams have held across an initiative or two with no breaking change**: the adapter and
   field schema, `render`, the admin mount (`createCairnAdmin`, the `CairnAdminShell` custom-route seam, the
-  `navLayout` seam), the route factories (`createContentRoutes`, `createPublicRoutes`), the admin design
+  `navLayout` seam), the route factory `createPublicRoutes`, the admin design
   vocabulary (the `text-muted` / `text-subtle` role layer), the log event names, `/log`, and
   `/admin-toolkit`.
 - [ ] **No known breaking change is pending** on the public surface, or each is consciously deferred to the

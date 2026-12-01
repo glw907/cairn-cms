@@ -29,8 +29,8 @@ export interface CairnCondition {
   logEvent?: CairnLogEvent;
 }
 
-// Exported for the freeze test only; resolve entries through condition() everywhere else.
-export const REGISTRY: Record<string, CairnCondition> = {
+// Resolve entries through condition(); the map is frozen below.
+const REGISTRY: Record<string, CairnCondition> = {
   'edge.https-not-forced': {
     id: 'edge.https-not-forced',
     severity: 'blocker',

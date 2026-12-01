@@ -17,19 +17,19 @@ import type { SourceNode } from './markup.js';
 import type { Finding } from './types.js';
 
 /** The comment text a suppression opens with. */
-export const DIRECTIVE_MARKER = 'cairn-audit-disable-next-line';
+const DIRECTIVE_MARKER = 'cairn-audit-disable-next-line';
 
 /** The rule id the suppression system reports its findings under. */
-export const SUPPRESSION_RULE_ID = 'suppression';
+const SUPPRESSION_RULE_ID = 'suppression';
 
 const SEPARATOR = '--';
 const SYNTAX = `${DIRECTIVE_MARKER} <rule-id> ${SEPARATOR} <reason>`;
 
 /** Which comment syntax a directive was written in. */
-export type DirectiveForm = 'html' | 'block' | 'line';
+type DirectiveForm = 'html' | 'block' | 'line';
 
 /** One suppression directive as written, before it is resolved against the source. */
-export interface Directive {
+interface Directive {
   /** Path as the report prints it, relative to the audited root. */
   file: string;
   /** The rule the directive silences, or null when the directive names none. */

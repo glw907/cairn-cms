@@ -5,7 +5,7 @@
 // pending-branch saves or the revert cluster's branch-collision handling).
 // createEntryDestructiveActions closes over the shared ContentRoutesContext
 // (content-routes-context.ts), which createContentRoutesInternal builds once and passes to every
-// sibling factory; the public createContentRoutes is a thin wrapper around that internal factory.
+// sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { formatCairnToken, rewriteCairnLink } from '../content/links.js';

@@ -347,8 +347,7 @@ export function createCairnAdminInternal(config: CairnAdminConfig) {
 
 /**
  * The wide shape `createCairnAdminInternal` returns. Named so the public view below is DERIVED
- *  from it rather than hand-mirrored, mirroring the foundations-B `InternalContentRoutes`
- *  precedent (`content-routes.ts`).
+ *  from it rather than hand-mirrored.
  */
 type InternalCairnAdminRoutes = ReturnType<typeof createCairnAdminInternal>;
 
@@ -356,18 +355,16 @@ type InternalCairnAdminRoutes = ReturnType<typeof createCairnAdminInternal>;
  * What `createCairnAdmin` returns: the one load, the shared shell load, and the deliberately
  *  narrowed action vocabulary a site wiring the single-mount admin actually dispatches to.
  *
- *  Nine media-janitorial actions are absent on purpose, narrowing `ContentRoutes`'s ten
- *  (`content-routes.ts`) by one: `mediaDelete`, `mediaUpdate`, `mediaReplacePreview`,
- *  `mediaReplace`, `mediaAltPreview`, `mediaAltPropagate`, `mediaBulkDelete`, `mediaOrphanScan`,
- *  `mediaOrphanPurge`. `mediaLibraryUpload` is the one difference from `ContentRoutes`, which keeps
- *  ten excluded: it is typed here so a custom screen can post a Library-direct upload with no cast.
- *  Each absent action wraps one of `ContentRoutes`'s excluded internal actions, reachable only
- *  from the engine's Media Library screen.
- *  `mediaUpload` stays: it wraps the SAME `uploadAction` the kept `upload` action wraps (the one
- *  `ContentRoutes` itself exposes), just gated to the media view instead of the edit view.
+ *  Nine media-janitorial actions are absent on purpose: `mediaDelete`, `mediaUpdate`,
+ *  `mediaReplacePreview`, `mediaReplace`, `mediaAltPreview`, `mediaAltPropagate`,
+ *  `mediaBulkDelete`, `mediaOrphanScan`, `mediaOrphanPurge`. Each wraps one of
+ *  `createContentRoutesInternal`'s media actions (`content-routes.ts`), reachable only from the
+ *  engine's Media Library screen. `mediaLibraryUpload` is typed here so a custom screen can post a
+ *  Library-direct upload with no cast. `mediaUpload` stays: it wraps the SAME `uploadAction` the
+ *  kept `upload` action wraps, just gated to the media view instead of the edit view.
  *
- *  The narrowing is TYPE-LEVEL, not a runtime boundary, exactly as `ContentRoutes`'s doc
- *  comment states: `createCairnAdmin` returns the internal object itself, so every action is
+ *  The narrowing is TYPE-LEVEL, not a runtime boundary: `createCairnAdmin` returns the internal
+ *  object itself, so every action is
  *  still present at runtime, and a spread (`export const actions = { ...admin.actions }`) or a
  *  cast recovers the nine. Each of them still runs the session, CSRF, and view gates it always
  *  ran; the narrowing withdraws the SUPPORTED seam, not the reachability.

@@ -24,7 +24,7 @@ export interface SeedDeps {
 }
 
 /** One item's sync failure: its slug and the error message. */
-export interface SeedFailure {
+interface SeedFailure {
   slug: string;
   message: string;
 }

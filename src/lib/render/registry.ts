@@ -257,7 +257,7 @@ export interface ComponentValues {
  * Seed an empty {@link ComponentValues} from a component's schema: attribute defaults (or '' / false)
  *  and empty slot values ([] for repeatable, '' otherwise).
  */
-export function emptyValues(def: BlockDef): ComponentValues {
+function emptyValues(def: BlockDef): ComponentValues {
   const attributes: Record<string, string | boolean> = {};
   for (const [name, field] of Object.entries(def.attributes ?? {})) {
     const d = field.default;

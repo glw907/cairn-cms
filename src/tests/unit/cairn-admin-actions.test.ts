@@ -452,10 +452,9 @@ describe('media view load', () => {
 });
 
 // CairnAdminRoutes (Task 2, contract-first returns) narrows admin.actions to drop the ten
-// media-janitorial actions, mirroring ContentRoutes' own narrowing; these five reach the media
-// view only, so the block reaches them through createCairnAdminInternal, the wide internal shape
-// the single-mount composer itself drives (the same repoint the foundations-B ContentRoutes
-// narrowing used for its own media-only suites, e.g. content-routes-media-bulk.test.ts).
+// media-janitorial actions; these five reach the media view only, so the block reaches them
+// through createCairnAdminInternal, the wide internal shape the single-mount composer itself
+// drives.
 describe('media replace and alt actions (composer wiring)', () => {
   const mediaActions = ['mediaUpload', 'mediaReplacePreview', 'mediaReplace', 'mediaAltPreview', 'mediaAltPropagate'] as const;
 

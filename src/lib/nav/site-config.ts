@@ -173,7 +173,7 @@ export interface TidyConventions {
 }
 
 /** The resting tidy convention set: every style and advanced toggle off. */
-export function defaultTidyConventions(): TidyConventions {
+function defaultTidyConventions(): TidyConventions {
   return { enDashRanges: false, smartQuotes: false, brandCaps: false };
 }
 

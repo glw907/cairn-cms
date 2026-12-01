@@ -36,6 +36,14 @@ export function readSeoFields(frontmatter: Record<string, unknown>): SeoFields {
 }
 
 /**
+ * Whether an entry's frontmatter `robots` field asks search engines not to index it. The sitemap
+ *  and the raw-markdown twin both leave such an entry out, so they read this one rule.
+ */
+export function isNoindex(frontmatter: Record<string, unknown>): boolean {
+  return readSeoFields(frontmatter).robots?.includes('noindex') ?? false;
+}
+
+/**
  * Resolve an author-supplied image path to an absolute URL against the site origin. An absolute or
  *  protocol-relative URL passes through; a root-relative path anchors to the origin; a malformed
  *  string returns undefined rather than throwing at build. The sites use a bare-domain origin, so a

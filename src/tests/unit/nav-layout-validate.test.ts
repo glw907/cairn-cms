@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateNavLayout, type NavLayout } from '../../lib/sveltekit/admin-nav.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { runtime } from './_content-harness.js';
 
 /** The context a validateNavLayout call needs; overrides spread over a permissive default. */
@@ -198,19 +198,19 @@ describe('validateNavLayout: a valid tree', () => {
 });
 
 describe('validateNavLayout: wired at admin construction', () => {
-  it('throws building createContentRoutes from a runtime carrying a bad navLayout', () => {
+  it('throws building createContentRoutesInternal from a runtime carrying a bad navLayout', () => {
     expect(() =>
-      createContentRoutes({ runtime: runtime({ navLayout: [{ screen: 'bogus' }] }) }),
+      createContentRoutesInternal({ runtime: runtime({ navLayout: [{ screen: 'bogus' }] }) }),
     ).toThrow(/navLayout: unknown screen "bogus"/);
   });
 
-  it('does not throw building createContentRoutes from a runtime carrying a valid navLayout', () => {
+  it('does not throw building createContentRoutesInternal from a runtime carrying a valid navLayout', () => {
     expect(() =>
-      createContentRoutes({ runtime: runtime({ navLayout: [{ screen: 'posts' }, { screen: 'settings' }] }) }),
+      createContentRoutesInternal({ runtime: runtime({ navLayout: [{ screen: 'posts' }, { screen: 'settings' }] }) }),
     ).not.toThrow();
   });
 
   it('skips validation entirely when navLayout is undeclared, the common case', () => {
-    expect(() => createContentRoutes({ runtime: runtime() })).not.toThrow();
+    expect(() => createContentRoutesInternal({ runtime: runtime() })).not.toThrow();
   });
 });

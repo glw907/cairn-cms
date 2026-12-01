@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { composeRuntime, DEFAULT_SITE_CONFIG_PATH } from '../../lib/content/compose.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { GithubDouble } from './_github-double.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
@@ -57,7 +57,7 @@ function routesFor(editor?: CairnAdapter['editor']) {
     manifestPath: MANIFEST_PATH,
     tidy: { enabled: true, model: 'claude-sonnet-5' },
   });
-  return { content: createContentRoutes({ runtime }), nav: createNavRoutes({ runtime }), path: rt.siteConfigPath };
+  return { content: createContentRoutesInternal({ runtime }), nav: createNavRoutes({ runtime }), path: rt.siteConfigPath };
 }
 
 function seed(path: string) {

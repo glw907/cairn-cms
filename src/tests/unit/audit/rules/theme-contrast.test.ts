@@ -7,7 +7,6 @@ import { loadImportChain } from '../../../../lib/audit/import-chain.js';
 import { nodePeers } from '../../../../lib/audit/peers.js';
 import { parseSheet } from '../../../../lib/audit/sheet.js';
 import {
-  CONTRAST_FLOOR,
   createThemeContrast,
   measureThemeContrast,
   themeContrast,
@@ -193,10 +192,6 @@ describe('theme-contrast: registration', () => {
     expect(createThemeContrast(REAL_PEERS).measured?.(ctx)).toEqual([
       { ruleId: 'theme-contrast', file: 'src/theme/theme.css', themes: ['acme', 'acme-night'] },
     ]);
-  });
-
-  it('measures at 4.5:1', () => {
-    expect(CONTRAST_FLOOR).toBe(4.5);
   });
 
   it('passes a clean two-block theme that takes the derived inks', () => {

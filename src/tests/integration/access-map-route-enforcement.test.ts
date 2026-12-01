@@ -2,12 +2,12 @@
 // engine's own routes, not just the sidebar: a restricted concept and a restricted fixed screen
 // each 403 a role the map does not name, admit the named role and owner, and an unrestricted
 // concept keeps today's any-editor-capability behavior. Mirrors nav-layout-composition.test.ts's
-// style: a real createContentRoutes over a custom role vocabulary, driven with a token provider
+// style: a real createContentRoutesInternal over a custom role vocabulary, driven with a token provider
 // that throws synchronously, so every backend touch is a caught rejection (a real network call
 // never happens) and the load functions degrade gracefully past the gate under test.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import { createGithubApp } from '../../lib/index.js';
@@ -106,7 +106,7 @@ describe('access map: engine route enforcement', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('403s a non-listed role on a restricted concept, on list load and save action', async () => {
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     expect(await statusOf(routes.listLoad(event('publisher', 'editor', { concept: 'pages' })))).toBe(403);
     expect(
       await statusOf(
@@ -116,25 +116,25 @@ describe('access map: engine route enforcement', () => {
   });
 
   it('admits the mapped role and owner on the restricted concept', async () => {
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     expect(await statusOf(routes.listLoad(event('webmaster', 'editor', { concept: 'pages' })))).not.toBe(403);
     expect(await statusOf(routes.listLoad(event('owner', 'owner', { concept: 'pages' })))).not.toBe(403);
   });
 
   it('keeps today\'s any-editor-capability behavior for an unrestricted concept', async () => {
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     expect(await statusOf(routes.listLoad(event('publisher', 'editor', { concept: 'posts' })))).not.toBe(403);
   });
 
   it('403s a non-listed role on each mapped fixed screen', async () => {
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     expect(await statusOf(routes.mediaLibraryLoad(event('publisher', 'editor')))).toBe(403);
     expect(await statusOf(routes.vocabularyLoad(event('publisher', 'editor')))).toBe(403);
     expect(await statusOf(routes.settingsLoad(event('publisher', 'editor')))).toBe(403);
   });
 
   it('owner passes every mapped fixed screen', async () => {
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     expect(await statusOf(routes.mediaLibraryLoad(event('owner', 'owner')))).not.toBe(403);
     expect(await statusOf(routes.vocabularyLoad(event('owner', 'owner')))).not.toBe(403);
     expect(await statusOf(routes.settingsLoad(event('owner', 'owner')))).not.toBe(403);

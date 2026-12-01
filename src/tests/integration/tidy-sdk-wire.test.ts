@@ -3,7 +3,7 @@
 // for one tidy action, so an SDK major that changes a header or a body field fails here.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
@@ -78,7 +78,7 @@ describe('tidy through the installed Anthropic SDK', () => {
         );
       }),
     );
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const res = (await withTestEnv({ ANTHROPIC_API_KEY: 'sk-test-key' }, () => routes.tidyAction(tidyEvent()))) as {
       corrected?: string;
       tokens?: { input: number; output: number };

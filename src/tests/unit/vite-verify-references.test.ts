@@ -9,7 +9,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { verifyManifestFromVite, buildManifestFromVite, readAdapterFacts } from '../../lib/vite/internal.js';
+import { verifyManifestFromVite, buildManifestFromVite, buildSiteFactsFromVite } from '../../lib/vite/internal.js';
 
 // The temp project's nested Vite must resolve `@glw907/cairn-cms` (and its subpaths), which the
 // generated virtual module imports. That package lives only in the repo's own node_modules (a
@@ -142,13 +142,13 @@ describe('a content fault reads as itself over a stale manifest', () => {
 
 // The type checker cannot parse the string-templated adapter-facts virtual module, so this end-to-end
 // read against a v2-shaped adapter (media group) is the net that the moved reads still resolve.
-describe('readAdapterFacts reads the v2 adapter groups', () => {
+describe('buildSiteFactsFromVite reads the v2 adapter groups', () => {
   it('derives mediaBucketBinding off cairn.media', async () => {
     const dir = tempProject({
       'vite.config.ts': PLUGIN_CONFIG,
       'src/lib/cairn.config.ts': ADAPTER,
     });
-    const facts = await readAdapterFacts(dir);
-    expect(facts?.mediaBucketBinding).toBe('MEDIA_BUCKET');
+    const facts = JSON.parse(await buildSiteFactsFromVite(OPTS, dir)) as { mediaBucketBinding?: string };
+    expect(facts.mediaBucketBinding).toBe('MEDIA_BUCKET');
   }, 30000);
 });

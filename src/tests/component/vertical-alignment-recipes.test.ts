@@ -20,7 +20,7 @@ import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import CairnTidySettings from '../../lib/admin/CairnTidySettings.svelte';
 import EditorToolbar from '../../lib/admin/EditorToolbar.svelte';
 import FieldRowHarness from './_FieldRowHarness.svelte';
-import { defaultTidyConventions } from '../../lib/nav/site-config.js';
+import { resolveTidyConventions } from '../../lib/nav/site-config.js';
 import type { SettingsData } from '../../lib/sveltekit/content-routes.js';
 
 /** One canvas context for every font measurement here, refused loudly rather than left nullable. */
@@ -115,7 +115,7 @@ function settingsData(over: Partial<SettingsData> = {}): SettingsData {
     keyStatus: 'valid',
     model: 'claude-sonnet-5',
     modelLabel: 'Claude Sonnet 5',
-    conventions: defaultTidyConventions(),
+    conventions: resolveTidyConventions(undefined),
     saved: false,
     ...over,
   };

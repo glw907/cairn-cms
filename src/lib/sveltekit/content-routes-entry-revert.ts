@@ -4,7 +4,7 @@
 // primitive, so all three stay module-internal.
 // createEntryRevertActions closes over the shared ContentRoutesContext
 // (content-routes-context.ts), which createContentRoutesInternal builds once and passes to every
-// sibling factory; the public createContentRoutes is a thin wrapper around that internal factory.
+// sibling factory.
 import { redirect, fail, type ActionFailure } from '@sveltejs/kit';
 import { parseMarkdown } from '../content/frontmatter.js';
 import { resolveTaxonomyField, coerceTags } from '../content/taxonomy.js';

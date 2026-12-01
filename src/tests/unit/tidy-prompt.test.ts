@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { buildTidyPrompt, defaultTidyConventions } from '../../lib/sveltekit/tidy-prompt.js';
-import type { TidyConventions } from '../../lib/nav/site-config.js';
+import { buildTidyPrompt } from '../../lib/sveltekit/tidy-prompt.js';
+import { resolveTidyConventions, type TidyConventions } from '../../lib/nav/site-config.js';
 
 // A conventions object with everything off (style and advanced default off; the objective Fixes
 // group stays on, governed by the always-on core). This is the resting default the screen ships.
-const NONE: TidyConventions = defaultTidyConventions();
+const NONE: TidyConventions = resolveTidyConventions(undefined);
 
 describe('buildTidyPrompt: the stable always-on core', () => {
   it('emits the role and the fix/leave-alone boundary regardless of conventions', () => {

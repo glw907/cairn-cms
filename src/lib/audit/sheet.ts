@@ -327,7 +327,7 @@ export function selectorClassNames(selector: string): string[] {
 }
 
 /** The class names a selector's `:not(...)` clauses exclude, the mirror image of `selectorClassNames`. */
-export function negatedClassNames(selector: string): string[] {
+function negatedClassNames(selector: string): string[] {
   const names: string[] = [];
   let bracket = 0;
   let i = 0;

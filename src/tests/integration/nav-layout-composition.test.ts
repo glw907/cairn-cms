@@ -3,11 +3,11 @@
 // spec section 7 promises: resolve arrangement -> engine capability -> ownerOnly -> declarative
 // roles -> navFilter. Every other stage is unit-tested in isolation (nav-layout-validate.test.ts,
 // nav-layout-resolve.test.ts, cairn-admin-shell-load.test.ts); this test drives the real
-// shellLoad through createContentRoutes so the composition itself, not just each stage alone,
+// shellLoad through createContentRoutesInternal so the composition itself, not just each stage alone,
 // is proven against a real request.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import { createGithubApp } from '../../lib/index.js';
@@ -99,7 +99,7 @@ describe('navLayout composition: capability, declarative roles, and navFilter ov
 
   it('composes every gate in order for an owner, a manager, a plain editor, and a none session', async () => {
     const rt = runtime();
-    const routes = createContentRoutes({
+    const routes = createContentRoutesInternal({
       runtime: rt,
       // The site's own dynamic filter runs last, over the already-gated items, dropping the
       // ungated Marker section for every session alike.
@@ -202,7 +202,7 @@ describe('navLayout composition: the sidebar derives from the runtime.access aut
   afterEach(() => vi.restoreAllMocks());
 
   it('hides the mapped-away concept door and site entry for a publisher, keeps them for webmaster and owner', async () => {
-    const routes = createContentRoutes({ runtime: accessRuntime() });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime() });
 
     const publisher = await routes.shellLoad(accessEvent('publisher', 'editor'));
     if (publisher.shell.public) throw new Error('expected authed shell');
@@ -237,7 +237,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
       { href: '/admin/posts', count: 3 },
       { href: '/admin/pages', count: 5, label: 'pending reviews' },
     ]);
-    const routes = createContentRoutes({ runtime: accessRuntime(), attention });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime(), attention });
 
     const publisher = await routes.shellLoad(accessEvent('publisher', 'editor'));
     if (publisher.shell.public) throw new Error('expected authed shell');
@@ -263,7 +263,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
       { href: '/admin/posts', count: -1 },
       { href: '/admin/nowhere', count: 4 },
     ]);
-    const routes = createContentRoutes({ runtime: accessRuntime(), attention });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime(), attention });
 
     const webmaster = await routes.shellLoad(accessEvent('webmaster', 'editor'));
     if (webmaster.shell.public) throw new Error('expected authed shell');
@@ -277,7 +277,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
       { href: '/admin/posts', count: 3, label: 'first' },
       { href: '/admin/posts', count: 9, label: 'second' },
     ]);
-    const routes = createContentRoutes({ runtime: accessRuntime(), attention });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime(), attention });
 
     const webmaster = await routes.shellLoad(accessEvent('webmaster', 'editor'));
     if (webmaster.shell.public) throw new Error('expected authed shell');
@@ -289,7 +289,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
       { href: '/admin/posts', count: 3, label: '' },
       { href: '/admin/pages', count: 2, label: '   ' },
     ]);
-    const routes = createContentRoutes({ runtime: accessRuntime(), attention });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime(), attention });
 
     const webmaster = await routes.shellLoad(accessEvent('webmaster', 'editor'));
     if (webmaster.shell.public) throw new Error('expected authed shell');
@@ -309,7 +309,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
         () => Promise.reject(new Error('async boom')),
       ]) {
         warn.mockClear();
-        const routes = createContentRoutes({ runtime: accessRuntime(), attention });
+        const routes = createContentRoutesInternal({ runtime: accessRuntime(), attention });
 
         const webmaster = await routes.shellLoad(accessEvent('webmaster', 'editor'));
         if (webmaster.shell.public) throw new Error('expected authed shell');
@@ -325,7 +325,7 @@ describe('shellLoad: the attention dep filters, drops, defaults, and calls once 
   });
 
   it('serializes an empty record when no attention dep is configured', async () => {
-    const routes = createContentRoutes({ runtime: accessRuntime() });
+    const routes = createContentRoutesInternal({ runtime: accessRuntime() });
 
     const webmaster = await routes.shellLoad(accessEvent('webmaster', 'editor'));
     if (webmaster.shell.public) throw new Error('expected authed shell');

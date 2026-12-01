@@ -9,7 +9,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest, verifyReferences, manifestEntryFromFile } from '../../lib/content/manifest.js';
 import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
@@ -93,7 +93,7 @@ function entry(
 /** Rename the target and either return the thrown redirect location or the fail() result. */
 async function rename(gh: GithubDouble, id: string, slug: string): Promise<{ location?: string; status?: number; error?: string }> {
   gh.install();
-  const routes = createContentRoutes({ runtime: runtime() });
+  const routes = createContentRoutesInternal({ runtime: runtime() });
   try {
     const result = (await routes.renameAction(renameEvent(id, slug))) as unknown as {
       status: number; data: { error: string };
@@ -182,7 +182,7 @@ describe('renameAction: reference repoint and cross-branch refusal (Task 12)', (
       if (url.includes('bad-branch.md')) return Promise.reject(new Error('boom'));
       return realFetch(input, init);
     }));
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const result = (await routes.renameAction(renameEvent('target', 'renamed'))) as unknown as { status: number };
     expect(result.status).toBe(503);
     expect(warn.mock.calls.map((c) => c[0])).toContainEqual(expect.objectContaining({ event: 'entry.reference_check_failed', editor: 'ed@t', concept: 'posts', id: 'target', action: 'rename' }));

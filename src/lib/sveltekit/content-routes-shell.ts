@@ -1,8 +1,7 @@
 // cairn-cms: the shared admin shell payload (shellLoad), the Help home (helpLoad), and the
 // role-aware admin-root landing (indexLoad). createShellActions closes over the shared
 // ContentRoutesContext (content-routes-context.ts), built once per createContentRoutesInternal
-// call and passed to every sibling factory; the public createContentRoutes is only a thin wrapper
-// around it.
+// call and passed to every sibling factory.
 import { redirect, error } from '@sveltejs/kit';
 import { deriveGettingStarted, type GettingStarted } from '../content/getting-started.js';
 import { markdownReference, type MarkdownReferenceRow } from '../admin/markdown-reference.js';

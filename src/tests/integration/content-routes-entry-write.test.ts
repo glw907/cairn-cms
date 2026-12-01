@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
@@ -64,7 +64,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('saveAction: a validation refusal names its field', () => {
   it('carries the refused field key in the envelope', async () => {
     double();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const result = (await routes.saveAction(saveEvent('this is far too long'))) as {
       status: number;
       data: { error: string; field?: string };
@@ -76,7 +76,7 @@ describe('saveAction: a validation refusal names its field', () => {
 
   it('saves a value that is within bounds after trimming', async () => {
     double();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     let thrown: unknown;
     try {
       await routes.saveAction(saveEvent('   abcdefghij   '));
@@ -108,7 +108,7 @@ describe('saveAction: the server decides what is prior', () => {
       },
     });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await routes.saveAction(newSaveEvent('New title')).catch(() => undefined);
     const saved = gh.read('cairn/posts/my-post', ENTRY_PATH) ?? '';
     expect(saved).toContain('legacy: kept');
@@ -125,7 +125,7 @@ describe('saveAction: the server decides what is prior', () => {
       }
       return real(input, init);
     }));
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const result = (await routes.saveAction(newSaveEvent('New title'))) as { status: number; data: { body: string } };
     expect(result.status).toBe(503);
     expect(result.data.body).toBe('Body text.');
@@ -146,7 +146,7 @@ describe('saveAction: the server decides what is prior', () => {
       }
       return real(input, init);
     }));
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await routes.saveAction(newSaveEvent('New title'));
     const records = warn.mock.calls.map((c) => c[0]).filter((r) => r?.event === 'entry.prior_read_failed');
     expect(records).toHaveLength(1);

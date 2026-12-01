@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   defineBlock,
-  emptyValues,
   previewValues,
   type BlockDef,
 } from '../../lib/render/registry.js';
@@ -82,7 +81,7 @@ describe('BlockDef picker fields', () => {
 });
 
 describe('previewValues', () => {
-  it('returns emptyValues output when the def declares no preview', () => {
+  it('returns the seeded base when the def declares no preview', () => {
     const def = defineBlock({
       name: 'plain',
       label: 'Plain',
@@ -91,7 +90,7 @@ describe('previewValues', () => {
       attributes: { tone: fields.text({ label: 'Tone', default: 'note' }) },
       slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
     });
-    expect(previewValues(def)).toEqual(emptyValues(def));
+    expect(previewValues(def)).toEqual({ attributes: { tone: 'note' }, slots: { body: '' } });
   });
 
   it('overlays the declared preview attributes and slots over the seeded base', () => {
@@ -136,7 +135,7 @@ describe('previewValues', () => {
     expect(previewValues(def).slots.items).toEqual(['One', 'Two']);
   });
 
-  it('does not mutate the emptyValues base', () => {
+  it('does not mutate the seeded base', () => {
     const def = defineBlock({
       name: 'callout',
       label: 'Callout',
@@ -146,6 +145,6 @@ describe('previewValues', () => {
       preview: { attributes: { tone: 'warning' } },
     });
     previewValues(def);
-    expect(emptyValues(def).attributes.tone).toBe('note');
+    expect(previewValues({ ...def, preview: undefined }).attributes.tone).toBe('note');
   });
 });

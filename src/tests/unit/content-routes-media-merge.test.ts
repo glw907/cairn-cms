@@ -6,7 +6,7 @@
 // today: no media.json is ever touched.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { formatManifest } from '../../lib/content/manifest.js';
 import {
   parseMediaManifest,
@@ -77,7 +77,7 @@ describe('saveToBranch media merge', () => {
   it('commits the body and a media.json with both rows in one branch commit', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
     const media = JSON.stringify([entry('0000000000000001', 'one'), entry('0000000000000002', 'two')]);
     const loc = await redirectedTo(routes.saveAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b', media })));
     expect(loc).toBe('/admin/posts/2026-05-hi?saved=1');
@@ -96,7 +96,7 @@ describe('saveToBranch media merge', () => {
   it('promotes both rows to main media.json in the publish commit', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
     const media = JSON.stringify([entry('0000000000000001', 'one'), entry('0000000000000002', 'two')]);
     const loc = await redirectedTo(routes.publishAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b', media })));
     expect(loc).toBe('/admin/posts/2026-05-hi?published=1');
@@ -113,7 +113,7 @@ describe('saveToBranch media merge', () => {
   it('merges each save onto the default-branch base, not the pending branch', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
 
     // First entry saves a row, on its own branch. Main stays empty (not published).
     await redirectedTo(
@@ -134,7 +134,7 @@ describe('saveToBranch media merge', () => {
   it('commits no media.json when media is disabled', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime({ enabled: false }) });
+    const routes = createContentRoutesInternal({ runtime: runtime({ enabled: false }) });
     const media = JSON.stringify([entry('0000000000000001', 'one')]);
     await redirectedTo(routes.saveAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b', media })));
     expect(gh.read('cairn/posts/2026-05-hi', MEDIA_PATH)).toBeNull();
@@ -144,7 +144,7 @@ describe('saveToBranch media merge', () => {
   it('produces a byte-identical media.json on a re-save of the same records (idempotent)', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
     const media = JSON.stringify([entry('0000000000000001', 'one'), entry('0000000000000002', 'two')]);
     await redirectedTo(routes.saveAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b', media })));
     const first = gh.read('cairn/posts/2026-05-hi', MEDIA_PATH);
@@ -157,7 +157,7 @@ describe('saveToBranch media merge', () => {
   it('drops malformed media JSON to no records and commits no media.json', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
     await redirectedTo(routes.saveAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b', media: 'not json {{{' })));
     expect(gh.read('cairn/posts/2026-05-hi', MEDIA_PATH)).toBeNull();
   });
@@ -165,7 +165,7 @@ describe('saveToBranch media merge', () => {
   it('commits no media.json when media is on but no records are posted', async () => {
     const gh = new GithubDouble({ main: { [MANIFEST_PATH]: seededManifest('2026-05-hi') } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(MEDIA_ON) });
+    const routes = createContentRoutesInternal({ runtime: runtime(MEDIA_ON) });
     await redirectedTo(routes.saveAction(saveEvent('2026-05-hi', { title: 'Hi', body: 'b' })));
     expect(gh.read('cairn/posts/2026-05-hi', MEDIA_PATH)).toBeNull();
   });

@@ -208,7 +208,7 @@ export function tidyClientErrorStatus(err: unknown): number | undefined {
 }
 
 /**
- * The config `createContentRoutes` takes: the composed runtime and the injectable dependencies
+ * The config `createCairnAdmin` builds its content routes from: the composed runtime and the injectable dependencies
  * of its actions.
  * @beta
  */
@@ -347,9 +347,7 @@ export interface ContentRoutesContext {
 }
 
 /**
- * Build the shared closure context for one createContentRoutesInternal call (the public
- *  createContentRoutes is a thin wrapper around it, so this runs once per createContentRoutes
- *  call too): validate a declared navLayout, resolve the tidy client and its deadline from the
+ * Build the shared closure context for one createContentRoutesInternal call: validate a declared navLayout, resolve the tidy client and its deadline from the
  *  injectable deps, and bind the backend/manifest/media-json/dictionary/commit-failure helpers
  *  over `config.runtime`. Every per-domain sibling factory takes the returned object as its one
  *  argument.

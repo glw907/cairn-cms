@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { h } from 'hastscript';
 import type { Root, Element, ElementContent } from 'hast';
-import { rehypeDispatch, isElement } from '../../lib/render/rehype-dispatch.js';
+import { rehypeDispatch } from '../../lib/render/rehype-dispatch.js';
 import { defineRegistry } from '../../lib/render/registry.js';
 import type { BlockContext } from '../../lib/render/registry.js';
 
@@ -10,7 +10,7 @@ import type { BlockContext } from '../../lib/render/registry.js';
 // fixture builds its own head from the stamped section.
 function fixtureHead(node: Element): { head: Element; rest: ElementContent[] } {
   const children = node.children as ElementContent[];
-  const i = children.findIndex((c) => isElement(c) && c.tagName === 'h2');
+  const i = children.findIndex((c) => c.type === 'element' && c.tagName === 'h2');
   const h2 = children[i] as Element;
   h2.properties = { ...h2.properties, className: ['card-title'] };
   const rest = children.filter((_, j) => j !== i);

@@ -139,14 +139,42 @@ function measure(audit, target, css) {
 }
 
 /**
+ * A row's verdict as the table prints it.
+ * @param {any} row
+ * @returns {string}
+ */
+function resultLabel(row) {
+  if (row.unmeasured) return `UNMEASURED (${row.unplaced ? `${row.unplaced} is ` : ''}${row.unmeasured})`;
+  return row.pass ? 'PASS' : 'FAIL';
+}
+
+/**
+ * A measurement as an aligned table: one row per pair per state.
+ * @param {any} measurement
+ * @returns {string}
+ */
+function formatContrastTable(measurement) {
+  const rows = measurement.schemes.flatMap((/** @type {any} */ scheme) => scheme.rows);
+  const pairWidth = Math.max(4, ...rows.map((/** @type {any} */ row) => `${row.fg} on ${row.ground}`.length));
+  const stateWidth = Math.max(5, ...rows.map((/** @type {any} */ row) => `${row.scheme} ${row.state}`.length));
+  const head = `${'SCHEME'.padEnd(stateWidth)}  ${'PAIR'.padEnd(pairWidth)}  ${'sRGB'.padStart(7)}  ${'P3'.padStart(7)}  RESULT`;
+  const body = rows.map((/** @type {any} */ row) => {
+    const result = resultLabel(row);
+    const srgb = row.srgb === undefined ? '-' : row.srgb.toFixed(2);
+    const p3 = row.p3 === undefined ? '-' : row.p3.toFixed(2);
+    return `${`${row.scheme} ${row.state}`.padEnd(stateWidth)}  ${`${row.fg} on ${row.ground}`.padEnd(pairWidth)}  ${srgb.padStart(7)}  ${p3.padStart(7)}  ${result}`;
+  });
+  return [head, ...body].join('\n');
+}
+
+/**
  * Report one theme case: a failing, unmeasured, or short scheme fails it.
  * @param {string} label
  * @param {any} measurement
  * @param {boolean} printTable
- * @param {(measurement: any) => string} formatContrastTable the packaged audit's table formatter
  * @returns {boolean} whether the case passed
  */
-function reportCase(label, measurement, printTable, formatContrastTable) {
+function reportCase(label, measurement, printTable) {
   if (printTable) {
     console.log('');
     console.log(formatContrastTable(measurement));
@@ -175,7 +203,7 @@ async function main() {
     console.error(`Re-skin fixture: FAIL (expected to rotate the accent in both the light and dark block, edited ${rotated.edits}).`);
     failed = true;
   }
-  if (!reportCase('Re-skin contrast (hue rotation)', measure(audit, TOKENS_CSS, rotated.rewritten), false, audit.formatContrastTable)) failed = true;
+  if (!reportCase('Re-skin contrast (hue rotation)', measure(audit, TOKENS_CSS, rotated.rewritten), false)) failed = true;
 
   // 2. The stripped inks.
   const stripped = stripInks(original);
@@ -185,11 +213,11 @@ async function main() {
     console.error(`Re-skin fixture: FAIL (expected four ink overrides in each of the two blocks, stripped ${stripped.edits}).`);
     failed = true;
   }
-  if (!reportCase('Re-skin contrast (stripped inks)', measure(audit, TOKENS_CSS, stripped.rewritten), true, audit.formatContrastTable)) failed = true;
+  if (!reportCase('Re-skin contrast (stripped inks)', measure(audit, TOKENS_CSS, stripped.rewritten), true)) failed = true;
 
   // 3. The fixture theme.
   console.log('');
-  if (!reportCase('Re-skin contrast (fixture theme)', measure(audit, THEME_CSS, readFileSync(FIXTURE_CSS, 'utf8')), false, audit.formatContrastTable)) failed = true;
+  if (!reportCase('Re-skin contrast (fixture theme)', measure(audit, THEME_CSS, readFileSync(FIXTURE_CSS, 'utf8')), false)) failed = true;
 
   // 4. Prove the prose surface has no second colour source.
   const proseViolations = checkProseSecondSource();

@@ -5,7 +5,7 @@
 // nav-layout-validate.test.ts's own direct-call and wired-at-construction split.
 import { describe, it, expect, vi } from 'vitest';
 import { validateAccessComposition } from '../../lib/sveltekit/admin-nav.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { runtime } from './_content-harness.js';
 import { log } from '../../lib/log/index.js';
 import type { AccessMap } from '../../lib/auth/access.js';
@@ -44,18 +44,18 @@ describe('validateAccessComposition: construction throws', () => {
 });
 
 describe('validateAccessComposition: wired at admin construction', () => {
-  it('throws building createContentRoutes from a runtime carrying a bad access map', () => {
-    expect(() => createContentRoutes({ runtime: runtime({ access: { bogus: ['owner'] } }) })).toThrow(
+  it('throws building createContentRoutesInternal from a runtime carrying a bad access map', () => {
+    expect(() => createContentRoutesInternal({ runtime: runtime({ access: { bogus: ['owner'] } }) })).toThrow(
       /access: "bogus" is neither a declared concept/,
     );
   });
 
-  it('does not throw building createContentRoutes from a runtime carrying a valid access map', () => {
-    expect(() => createContentRoutes({ runtime: runtime({ access: { posts: ['owner'], media: ['owner'] } }) })).not.toThrow();
+  it('does not throw building createContentRoutesInternal from a runtime carrying a valid access map', () => {
+    expect(() => createContentRoutesInternal({ runtime: runtime({ access: { posts: ['owner'], media: ['owner'] } }) })).not.toThrow();
   });
 
   it('skips validation entirely when access is undeclared, the common case', () => {
-    expect(() => createContentRoutes({ runtime: runtime() })).not.toThrow();
+    expect(() => createContentRoutesInternal({ runtime: runtime() })).not.toThrow();
   });
 });
 

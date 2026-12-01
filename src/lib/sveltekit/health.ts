@@ -41,7 +41,7 @@ export interface HealthData {
 type TokenCheck = { ok: boolean; detail?: GithubTokenCheckReason };
 
 /** A timer a live check races its mint against. `clear` releases it once the race is decided. */
-export interface CheckTimer {
+interface CheckTimer {
   readonly fired: Promise<void>;
   clear(): void;
 }

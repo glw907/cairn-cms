@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defineAccess, canReach, hasAccessRule, noRuleReason } from '../../lib/auth/access.js';
+import { defineAccess, canReach, hasAccessRule, resolveNoRuleReason } from '../../lib/auth/access.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import type { Editor } from '../../lib/auth/types.js';
 
@@ -70,7 +70,7 @@ describe('defineAccess validation', () => {
     expect(() => defineAccess(roles, { '/money': ['owner'] })).toThrow(/defineAccess/);
   });
 
-  it("throws on a screen-id key containing '(' or ')', the shape targetFromRouteId's fail-closed sentinel takes", () => {
+  it("throws on a screen-id key containing '(' or ')', the shape buildRouteTarget's fail-closed sentinel takes", () => {
     // '(unresolved route)' is what a null or all-groups route id resolves to (auth/access.ts); a
     // site that could spell this key would turn that fail-closed sentinel into an open door.
     expect(() => defineAccess(roles, { '(unresolved route)': ['owner'] })).toThrow(/defineAccess/);
@@ -198,7 +198,7 @@ describe('hasAccessRule', () => {
   });
 });
 
-describe('noRuleReason', () => {
+describe('resolveNoRuleReason', () => {
   const access = defineAccess(roles, {
     pages: ['webmaster'],
     '/admin/x': ['manager'],
@@ -211,10 +211,10 @@ describe('noRuleReason', () => {
     { name: 'a dynamic segment a deeper key shadows', target: '/admin/x/[id]', reason: 'shadowed' },
     { name: 'a dynamic segment with no deeper key beside it', target: '/admin/z/[id]', reason: 'no_rule' },
   ])('$name reads $reason', ({ target, reason }) => {
-    expect(noRuleReason(access, target)).toBe(reason);
+    expect(resolveNoRuleReason(access, target)).toBe(reason);
   });
 
   it('reads no_rule for an absent map', () => {
-    expect(noRuleReason(undefined, '/admin/x')).toBe('no_rule');
+    expect(resolveNoRuleReason(undefined, '/admin/x')).toBe('no_rule');
   });
 });

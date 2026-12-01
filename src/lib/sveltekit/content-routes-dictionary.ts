@@ -1,7 +1,6 @@
 // cairn-cms: the git-committed personal dictionary's add action. createDictionaryActions
 // closes over the shared ContentRoutesContext (content-routes-context.ts), built once per call by
-// createContentRoutesInternal; createContentRoutes is only a thin wrapper
-// around it.
+// createContentRoutesInternal.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError, isConflict } from '../github/types.js';
 import { log } from '../log/index.js';
@@ -32,12 +31,6 @@ export interface DictionaryAddFailure {
   error: string;
 }
 
-/**
- * The cap on a personal-dictionary word, matched by isValidDictionaryWord. A word is one line, so
- *  this bounds an abusive input; the real authority is the per-character validation, which rejects
- *  whitespace and control bytes so a body can never inject an extra line into the committed file.
- */
-const MAX_DICTIONARY_WORD = 64;
 /**
  * The cap on the words a single add request carries: an editor adds a handful at save time, never
  *  a flood. Past this the body is treated as abusive and the surplus is dropped.
@@ -109,8 +102,8 @@ export function createDictionaryActions(ctx: ContentRoutesContext) {
     // The edit view always carries the concept in its params (cairn-admin.ts's contentEvent), so
     // this gates the same as editLoad/saveAction on the entry's concept, closing the deny-at-
     // the-route gap a mapped-away concept would otherwise leave in this edit-screen action. A route
-    // that carries none (a hand-mount off the edit view) has no concept to gate on, so it answers
-    // 404 rather than skip the check.
+    // whose params carry no concept has nothing to gate on, so it answers 404 rather than skip the
+    // check.
     const conceptId = event.params.concept;
     if (!conceptId) throw error(404, 'Not found');
     requireEngineAccess(ctx.runtime.access, editor, conceptId);
@@ -128,7 +121,7 @@ export function createDictionaryActions(ctx: ContentRoutesContext) {
       ...(typeof payload.word === 'string' ? [payload.word] : []),
       ...(Array.isArray(payload.words) ? payload.words.filter((w): w is string => typeof w === 'string') : []),
     ];
-    const additions = [...new Set(raw.filter((w) => isValidDictionaryWord(w, MAX_DICTIONARY_WORD)))].slice(0, MAX_DICTIONARY_BATCH);
+    const additions = [...new Set(raw.filter((w) => isValidDictionaryWord(w)))].slice(0, MAX_DICTIONARY_BATCH);
     if (additions.length === 0) {
       return fail(400, { error: 'No valid word to add to the dictionary.' } satisfies DictionaryAddFailure);
     }

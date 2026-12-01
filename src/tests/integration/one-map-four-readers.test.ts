@@ -12,7 +12,7 @@ import { createAuthGuard, requireAccess, requireEngineAccess } from '../../lib/s
 import { createEditorRoutes } from '../../lib/sveltekit/editors-routes.js';
 import { createSectionAction } from '../../lib/sveltekit/section-action.js';
 import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
-import { sessionCookieName, csrfCookieName } from '../../lib/auth/crypto.js';
+import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/crypto.js';
 import { createSession } from '../../lib/auth/store.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
@@ -62,7 +62,7 @@ async function guardedEvent(role: 'owner' | 'steward', routeId: string, post = f
   // The store keeps only the id's digest, so the row goes in through createSession. Passing the
   // same id as the prior one replaces the row a second call for this role would otherwise collide with.
   await createSession(db, `sid-${role}`, email, Date.now() + 10_000, Date.now(), [`sid-${role}`]);
-  const jar = makeCookies({ [sessionCookieName(true)]: `sid-${role}`, ...(post ? { [csrfCookieName(true)]: 'MATCH' } : {}) });
+  const jar = makeCookies({ [buildSessionCookieName(true)]: `sid-${role}`, ...(post ? { [buildCsrfCookieName(true)]: 'MATCH' } : {}) });
   const url = `https://test.dev${routeId}`;
   const request = post
     ? new Request(url, {

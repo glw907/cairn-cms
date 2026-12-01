@@ -1,6 +1,6 @@
 <!--
 @component
-The Delete control and its modal. With no inbound links it is a plain confirm that posts to the
+The Delete modal, which the host opens through the exported open(). With no inbound links it is a plain confirm that posts to the
 ?/delete action. With inbound links it blocks: it names how many entries link to (or include) this
 one and lists them, each linking to its edit page, so the author clears those references first.
 Built on a native <dialog>, following the LinkPicker a11y conventions.
@@ -31,15 +31,12 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
     entryTitle?: string;
     /** True when the entry has unpublished edits, which the delete discards along with it. */
     pending?: boolean;
-    /** Render the built-in Delete trigger. False mounts only the dialog, for a host that supplies
-     *  its trigger and opens the dialog through the exported open(). */
-    trigger?: boolean;
     /** Called when the delete confirm submits, before the document navigates. The edit page uses
      *  it to stand down its leave guard while the POST is in flight. */
     onsubmitting?: () => void;
   }
 
-  let { conceptId, id, singular, inboundLinks, inboundKind = 'link', entryTitle, pending = false, trigger = true, onsubmitting }: Props = $props();
+  let { conceptId, id, singular, inboundLinks, inboundKind = 'link', entryTitle, pending = false, onsubmitting }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   const blocked = $derived(inboundLinks.length > 0);
@@ -64,7 +61,7 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
   let deleting = $state(false);
 
   /**
-   * Open the confirm. Exported so a `trigger={false}` host can drive the dialog itself. Pass the
+   * Open the confirm; the host's own Delete control calls it. Pass the
    * element that opened it so focus returns there on close (Safari does not focus a button on
    * click, so the active element alone is not enough); omitted, the active element is used.
    */
@@ -79,12 +76,6 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
 </script>
 
 <svelte:window onpageshow={() => (deleting = false)} />
-
-{#if trigger}
-  <button type="button" class="btn btn-sm btn-ghost text-error" aria-haspopup="dialog" onclick={(e) => open(e.currentTarget)}>
-    Delete
-  </button>
-{/if}
 
 <!-- No backdrop form: a destructive alertdialog does not light-dismiss, so a stray click outside
      cannot close it. Escape, the X, and Cancel still do. -->

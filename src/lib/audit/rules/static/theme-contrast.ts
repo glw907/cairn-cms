@@ -30,7 +30,7 @@ import type { Finding, StaticRule } from '../../types.js';
 const RULE_ID = 'theme-contrast';
 
 /** The WCAG AA floor for body-size text, applied in both gamuts. */
-export const CONTRAST_FLOOR = 4.5;
+const CONTRAST_FLOOR = 4.5;
 
 /** The WCAG floor for a non-text indicator such as the focus ring (SC 1.4.11). */
 const NON_TEXT_FLOOR = 3;
@@ -40,7 +40,7 @@ const ROLES_WITH_CONTENT = ['primary', 'secondary', 'accent', 'neutral', ...STAT
 const CODE_ROLES = ['ink', 'keyword', 'string', 'function', 'number', 'comment', 'punct'] as const;
 
 /** One pair the rule measures: a foreground property over a ground expression. */
-export interface ContrastPair {
+interface ContrastPair {
   /** The custom property painted as text. */
   fg: string;
   /** The ground as a CSS expression the resolver reads. */
@@ -54,7 +54,7 @@ export interface ContrastPair {
 }
 
 /** One status's callout tint, as the chain declares it. */
-export interface CalloutTint {
+interface CalloutTint {
   /** The mix the rule measures on, or the first mix it could not read. */
   expression: string;
   /** The status color's percentage in the mix, or 0 when the mix is not in the read form. */
@@ -138,7 +138,7 @@ function mixCalls(value: string): string[] {
  * A mix of a status color over `base-100` in another form, or any status mix painted as a
  * background, is a tint the rule cannot read, and it marks that status's tint unmeasured.
  */
-export function calloutTints(files: ChainFile[]): Map<string, CalloutTint> {
+function calloutTints(files: ChainFile[]): Map<string, CalloutTint> {
   const best = new Map<string, CalloutTint>();
   const unread = new Map<string, string>();
   for (const file of files) {
@@ -171,7 +171,7 @@ export function calloutTints(files: ChainFile[]): Map<string, CalloutTint> {
 }
 
 /** The pairs a scheme is measured on, given the chain's callout tints. */
-export function contrastPairs(tints: Map<string, CalloutTint>): ContrastPair[] {
+function contrastPairs(tints: Map<string, CalloutTint>): ContrastPair[] {
   const on = (fg: string, role: string): ContrastPair => ({ fg, ground: `var(--color-${role})`, groundLabel: `--color-${role}` });
   const pairs: ContrastPair[] = [
     on('--color-base-content', 'base-100'),
@@ -358,27 +358,6 @@ export function measureThemeContrast(
     });
   }
   return { schemes, findings };
-}
-
-/** A row's verdict as the table prints it. */
-function resultLabel(row: ContrastRow): string {
-  if (row.unmeasured) return `UNMEASURED (${row.unplaced ? `${row.unplaced} is ` : ''}${row.unmeasured})`;
-  return row.pass ? 'PASS' : 'FAIL';
-}
-
-/** A measurement as an aligned table: one row per pair per state, for a script's report. */
-export function formatContrastTable(measurement: ContrastMeasurement): string {
-  const rows = measurement.schemes.flatMap((scheme) => scheme.rows);
-  const pairWidth = Math.max(4, ...rows.map((row) => `${row.fg} on ${row.ground}`.length));
-  const stateWidth = Math.max(5, ...rows.map((row) => `${row.scheme} ${row.state}`.length));
-  const head = `${'SCHEME'.padEnd(stateWidth)}  ${'PAIR'.padEnd(pairWidth)}  ${'sRGB'.padStart(7)}  ${'P3'.padStart(7)}  RESULT`;
-  const body = rows.map((row) => {
-    const result = resultLabel(row);
-    const srgb = row.srgb === undefined ? '-' : row.srgb.toFixed(2);
-    const p3 = row.p3 === undefined ? '-' : row.p3.toFixed(2);
-    return `${`${row.scheme} ${row.state}`.padEnd(stateWidth)}  ${`${row.fg} on ${row.ground}`.padEnd(pairWidth)}  ${srgb.padStart(7)}  ${p3.padStart(7)}  ${result}`;
-  });
-  return [head, ...body].join('\n');
 }
 
 /**

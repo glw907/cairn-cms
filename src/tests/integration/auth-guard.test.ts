@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { seedEditor, makeCookies, expectRedirect } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession } from '../../lib/auth/store.js';
-import { sessionCookieName, csrfCookieName } from '../../lib/auth/crypto.js';
+import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/crypto.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
@@ -71,7 +71,7 @@ function formEvent(
   if (opts.origin !== undefined) headers.origin = opts.origin;
   if (opts.csrfHeader !== undefined) headers['x-cairn-csrf'] = opts.csrfHeader;
   const cookieMap: Record<string, string> = {};
-  if (opts.csrfCookie) cookieMap[csrfCookieName(true)] = opts.csrfCookie;
+  if (opts.csrfCookie) cookieMap[buildCsrfCookieName(true)] = opts.csrfCookie;
   return {
     url: new URL(url),
     request: new Request(url, { method: 'POST', headers, body }),
@@ -86,7 +86,7 @@ function formEvent(
 async function seedSession(email: string): Promise<ReturnType<typeof makeCookies>> {
   await seedEditor(email, 'Ed', 'owner');
   await createSession(db, 'sid-ok', email, Date.now() + 10_000, Date.now());
-  return makeCookies({ [sessionCookieName(true)]: 'sid-ok' });
+  return makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' });
 }
 
 describe('guard (scenario 6)', () => {
@@ -153,7 +153,7 @@ describe('capability resolution (a site-declared vocabulary)', () => {
       .bind('web@x.dev', 'Team', 'webmaster', Date.now())
       .run();
     await createSession(db, 'sid-web', 'web@x.dev', Date.now() + 10_000, Date.now());
-    const ev = event('/admin', makeCookies({ [sessionCookieName(true)]: 'sid-web' }));
+    const ev = event('/admin', makeCookies({ [buildSessionCookieName(true)]: 'sid-web' }));
     const res = await guard({ event: ev, resolve: async () => OK });
     expect(res).toBe(OK);
     expect(ev.locals.cairnEditor).toEqual({ email: 'web@x.dev', displayName: 'Team', role: 'webmaster', capability: 'editor' });
@@ -166,7 +166,7 @@ describe('capability resolution (a site-declared vocabulary)', () => {
       .bind('inst@x.dev', 'Inst', 'staff', Date.now())
       .run();
     await createSession(db, 'sid-inst', 'inst@x.dev', Date.now() + 10_000, Date.now());
-    const ev = event('/admin', makeCookies({ [sessionCookieName(true)]: 'sid-inst' }));
+    const ev = event('/admin', makeCookies({ [buildSessionCookieName(true)]: 'sid-inst' }));
     const res = await guard({ event: ev, resolve: async () => OK });
     expect(res).toBe(OK);
     expect(ev.locals.cairnEditor).toEqual({ email: 'inst@x.dev', displayName: 'Inst', role: 'staff', capability: 'none' });
@@ -182,7 +182,7 @@ describe('capability resolution (a site-declared vocabulary)', () => {
       .bind('orphan@x.dev', 'Orphan', 'retired-role', Date.now())
       .run();
     await createSession(db, 'sid-orphan', 'orphan@x.dev', Date.now() + 10_000, Date.now());
-    const ev = event('/admin', makeCookies({ [sessionCookieName(true)]: 'sid-orphan' }));
+    const ev = event('/admin', makeCookies({ [buildSessionCookieName(true)]: 'sid-orphan' }));
     const res = await guard({ event: ev, resolve: async () => OK });
     expect(res).toBe(OK);
     expect(ev.locals.cairnEditor).toEqual({ email: 'orphan@x.dev', displayName: 'Orphan', role: 'retired-role', capability: 'none' });
@@ -208,7 +208,7 @@ describe('a runtime that carries no vocabulary, against an editor whose role is 
       .bind('inst@x.dev', 'Inst', 'staff', Date.now())
       .run();
     await createSession(db, 'sid-unwired', 'inst@x.dev', Date.now() + 10_000, Date.now());
-    const ev = event('/admin', makeCookies({ [sessionCookieName(true)]: 'sid-unwired' }));
+    const ev = event('/admin', makeCookies({ [buildSessionCookieName(true)]: 'sid-unwired' }));
     const res = await unwiredGuard({ event: ev, resolve: async () => OK });
     expect(res).toBe(OK);
     expect(ev.locals.cairnEditor?.capability).toBe('none');
@@ -369,7 +369,7 @@ describe('CSRF (cairn owns the admin token, the framework owns the Origin check)
 
   it('passes an authenticated admin form POST with a valid token and no Origin', async () => {
     const cookies = await seedSession('own@x.dev');
-    cookies.jar.set(csrfCookieName(true), 'TOK');
+    cookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const url = 'https://test.dev/admin/posts/p1';
     const ev: CairnEvent = {
       url: new URL(url),
@@ -391,7 +391,7 @@ describe('CSRF (cairn owns the admin token, the framework owns the Origin check)
 
   it('passes an admin POST whose X-Cairn-CSRF header matches, with no form field (the upload path)', async () => {
     const cookies = await seedSession('own@x.dev');
-    cookies.jar.set(csrfCookieName(true), 'TOK');
+    cookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const url = 'https://test.dev/admin/posts/p1';
     const ev: CairnEvent = {
       url: new URL(url),
@@ -438,7 +438,7 @@ describe('CSRF (cairn owns the admin token, the framework owns the Origin check)
 
   it('refuses an untyped-body admin POST that carries no token, never resolving', async () => {
     const cookies = await seedSession('own@x.dev');
-    cookies.jar.set(csrfCookieName(true), 'TOK');
+    cookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const ev = rawAdminEvent(
       { method: 'POST', headers: { origin: 'https://partner.dev' }, body: new Blob([new Uint8Array([1, 2, 3])]) },
       cookies,
@@ -458,7 +458,7 @@ describe('CSRF (cairn owns the admin token, the framework owns the Origin check)
 
   it('refuses an admin POST in the binary remote-form content type that carries no token', async () => {
     const cookies = await seedSession('own@x.dev');
-    cookies.jar.set(csrfCookieName(true), 'TOK');
+    cookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const ev = rawAdminEvent(
       { method: 'POST', headers: { 'content-type': 'application/x-sveltekit-formdata' }, body: 'x' },
       cookies,
@@ -477,7 +477,7 @@ describe('CSRF (cairn owns the admin token, the framework owns the Origin check)
 
   it('passes an untyped-body admin POST whose X-Cairn-CSRF header matches, body intact', async () => {
     const cookies = await seedSession('own@x.dev');
-    cookies.jar.set(csrfCookieName(true), 'TOK');
+    cookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const ev = rawAdminEvent(
       { method: 'POST', headers: { 'x-cairn-csrf': 'TOK' }, body: new Blob([new Uint8Array([7, 8])]) },
       cookies,
@@ -710,7 +710,7 @@ describe('guard.refused CSRF discriminator (Task 3): detail, witness, hasSession
       }),
       params: {},
       route: { id: '/admin/[...path]' },
-      cookies: makeCookies({ [csrfCookieName(true)]: 'TOK' }),
+      cookies: makeCookies({ [buildCsrfCookieName(true)]: 'TOK' }),
       locals: {},
       setHeaders: () => {},
     };
@@ -736,7 +736,7 @@ describe('guard.refused CSRF discriminator (Task 3): detail, witness, hasSession
       }),
       params: {},
       route: { id: '/admin/[...path]' },
-      cookies: makeCookies({ [csrfCookieName(true)]: 'TOK' }),
+      cookies: makeCookies({ [buildCsrfCookieName(true)]: 'TOK' }),
       locals: {},
       setHeaders: () => {},
     };
@@ -751,7 +751,7 @@ describe('guard.refused CSRF discriminator (Task 3): detail, witness, hasSession
   it('reads hasSession=true when a session cookie is present alongside a failed CSRF check', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const sessionCookies = await seedSession('own@x.dev');
-    sessionCookies.jar.set(csrfCookieName(true), 'TOK');
+    sessionCookies.jar.set(buildCsrfCookieName(true), 'TOK');
     const url = 'https://test.dev/admin/posts/p1';
     const ev: CairnEvent = {
       url: new URL(url),

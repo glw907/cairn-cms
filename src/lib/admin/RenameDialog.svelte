@@ -1,6 +1,6 @@
 <!--
 @component
-The Change address control and its modal. The author edits the address slug; on submit the ?/rename action
+The Change address modal, which the host opens through the exported open(). The author edits the address slug; on submit the ?/rename action
 moves the entry and rewrites every inbound cairn link in one commit, so no internal link breaks. A
 dated post keeps its date; only the slug changes. A non-routable concept (routable={false}) renames
 a name rather than a URL, and its inbound edges are includes rather than links. Built on a native
@@ -28,15 +28,12 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
      *  change, and what repoints on rename is the includes that consume it, not links.
      */
     routable?: boolean;
-    /** Render the built-in Change address trigger. False mounts only the dialog, for a host that
-     *  supplies its trigger and opens the dialog through the exported open(). */
-    trigger?: boolean;
     /** Called when the rename form submits, before the document navigates. The edit page uses it
      *  to stand down its leave guard while the POST is in flight. */
     onsubmitting?: () => void;
   }
 
-  let { conceptId, id, singular, slug, routable = true, trigger = true, onsubmitting }: Props = $props();
+  let { conceptId, id, singular, slug, routable = true, onsubmitting }: Props = $props();
 
   // The entry's noun, for the title and the non-routable "Entries that include this X" copy.
   const noun = $derived(singular.toLowerCase());
@@ -47,7 +44,7 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
   // current slug each time the dialog opens without capturing only the initial prop value.
   let nextSlug = $state('');
 
-  /** Open the dialog with a fresh prefill. Exported so a `trigger={false}` host can drive it. */
+  /** Open the dialog with a fresh prefill. The host's own control calls it. */
   export function open() {
     nextSlug = slug;
     renaming = false;
@@ -70,12 +67,6 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
 </script>
 
 <svelte:window onpageshow={(e) => { if (e.persisted) renaming = false; }} />
-
-{#if trigger}
-  <button type="button" class="btn btn-sm btn-ghost" aria-haspopup="dialog" onclick={open}>
-    {routable ? 'Change address' : 'Rename'}
-  </button>
-{/if}
 
 <dialog class="modal" aria-labelledby="cairn-rename-dialog-title" bind:this={dialog}>
   <div class="modal-box">

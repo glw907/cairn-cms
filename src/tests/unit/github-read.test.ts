@@ -100,11 +100,27 @@ describe('readRaw', () => {
     expect(await readRaw(REPO, 'd/missing.md')).toBeNull();
   });
 
+  it('drains the 404 body so the connection frees at once', async () => {
+    const res = new Response('not found', { status: 404 });
+    const cancel = vi.spyOn(res.body!, 'cancel');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(res);
+    expect(await readRaw(REPO, 'd/missing.md')).toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('sends a bearer token when one is supplied', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('x', { status: 200 }));
     await readRaw(REPO, 'd/a.md', 'tok123');
     const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
     expect(headers.get('Authorization')).toBe('Bearer tok123');
+  });
+
+  it('sends the header even for an empty token, and goes anonymous only when none is passed', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('x', { status: 200 }));
+    await readRaw(REPO, 'd/a.md', '');
+    await readRaw(REPO, 'd/a.md');
+    const sent = fetchMock.mock.calls.map((c) => new Headers((c[1] as RequestInit).headers).has('Authorization'));
+    expect(sent).toEqual([true, false]);
   });
 });
 

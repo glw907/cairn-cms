@@ -88,7 +88,8 @@ export function sniffMediaType(bytes: Uint8Array): string | null {
 }
 
 /**
- * The bare file extension (no dot) for each sniffed media type the upload path stores. The ext is
+ * The media types the upload path stores, the common web image formats, each with the bare file
+ *  extension (no dot) it is stored under. A type absent here is refused with a 415. The ext is
  *  derived from the server-sniffed type, never the client filename, so the stored key and the
  *  delivery extension allow-list always agree. An unmappable type returns null (the upload 415s).
  */

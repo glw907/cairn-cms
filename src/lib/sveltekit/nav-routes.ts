@@ -1,7 +1,6 @@
 // The admin nav-editing routes: the load and save for each declared menu, one route per menu at
 // /admin/nav/<name>, which the admin catch-all calls. A factory closes
-// over the composed runtime, mirroring createContentRoutesInternal (the factory that actually does
-// that closing-over; the public createContentRoutes is a thin wrapper around it), so the read and
+// over the composed runtime, mirroring createContentRoutesInternal, so the read and
 // commit paths are unit-testable against a fetch double riding the event's locals.cairnBackend seam.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { log } from '../log/index.js';

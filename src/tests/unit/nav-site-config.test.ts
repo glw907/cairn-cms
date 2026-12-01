@@ -11,7 +11,6 @@ import {
   readVocabulary,
   setVocabulary,
   resolveTidyConventions,
-  defaultTidyConventions,
 } from '../../lib/nav/site-config.js';
 import { condition, CairnError } from '../../lib/diagnostics/index.js';
 
@@ -266,7 +265,7 @@ describe('setTidy', () => {
 
   it('resolves an empty `conventions:` key (null) to the defaults without throwing', () => {
     const parsed = parseSiteConfig('siteName: S\ntidy:\n  enabled: true\n  conventions:\n');
-    expect(resolveTidyConventions(parsed.tidy?.conventions)).toEqual(defaultTidyConventions());
+    expect(resolveTidyConventions(parsed.tidy?.conventions)).toEqual({ enDashRanges: false, smartQuotes: false, brandCaps: false });
   });
 
   it('throws when the root has no siteName', () => {

@@ -3,10 +3,10 @@
 // inbound-rewrite pass to `::include{fragment="<old>"}` occurrences, so a consuming entry's body and
 // its manifest `includes` row both carry the new id, with no second commit. The fixture drives the
 // REAL saveAction/publishAction/renameAction, so the include directive and the manifest's `includes`
-// row come from the engine's own extractIncludes/manifestEntryFromFile, never a hand-written entry.
+// row come from the engine's own readIncludes/manifestEntryFromFile, never a hand-written entry.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
@@ -61,7 +61,7 @@ async function redirectedTo(action: Promise<unknown>): Promise<string> {
 
 /** Rename the target and either return the thrown redirect location or the fail() result. */
 async function rename(
-  routes: ReturnType<typeof createContentRoutes>,
+  routes: ReturnType<typeof createContentRoutesInternal>,
   concept: string,
   id: string,
   slug: string,
@@ -85,10 +85,10 @@ describe('renameAction: fragment rename repoints ::include directives (Task 5)',
   it('rewrites a consuming entry body, re-upserts its manifest includes row, and moves the fragment', async () => {
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
 
     // Publish the fragment itself, then a post whose body includes it. manifestEntryFromFile's real
-    // extractIncludes computes the includes row from this body; nothing here hand-writes the manifest.
+    // readIncludes computes the includes row from this body; nothing here hand-writes the manifest.
     await redirectedTo(
       routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi there.' })),
     );
@@ -130,7 +130,7 @@ describe('renameAction: fragment rename repoints ::include directives (Task 5)',
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await redirectedTo(routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi.' })));
     await redirectedTo(
       routes.saveAction(
@@ -149,7 +149,7 @@ describe('renameAction: fragment rename repoints ::include directives (Task 5)',
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await redirectedTo(routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi.' })));
     await redirectedTo(
       routes.saveAction(
@@ -173,7 +173,7 @@ describe('renameAction: fragment rename repoints ::include directives (Task 5)',
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
 
     await redirectedTo(
       routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi there.' })),

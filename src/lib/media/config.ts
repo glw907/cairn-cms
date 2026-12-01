@@ -14,8 +14,6 @@ export type ResolvedMediaConfig = { enabled: false } | { enabled: true; bucketBi
 
 /** The maximum accepted upload size, 25 MB. */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-/** The upload MIME types the engine stores: the common web image formats. */
-export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
 
 /**
  * Validate a site's MediaConfig and resolve it into a ResolvedMediaConfig. An undefined block leaves

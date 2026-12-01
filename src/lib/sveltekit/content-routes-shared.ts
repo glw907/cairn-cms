@@ -71,9 +71,9 @@ export function conceptOf(runtime: CairnRuntime, params: Record<string, string>)
  * The shared preamble for a single-entry action addressed by the `[id]` route param:
  *  authenticate, resolve the concept, and validate the id. Confines the id to the slug rule
  *  before any commit path is built from it (the App token can write anywhere in the repo), so a
- *  malformed id is rejected before touching GitHub. Shared by save, publish, discard, the
- *  editor's delete, and rename; the concept list's delete reads its id from the posted form
- *  instead, a different shape left to validate inline.
+ *  malformed id is rejected before touching GitHub. Shared by the edit and history loads and by
+ *  save, publish, discard, the editor's delete, and rename; the concept list's delete reads its id
+ *  from the posted form instead, a different shape left to validate inline.
  */
 export function requireEntryFromParams(runtime: CairnRuntime, event: CairnEvent): { editor: Editor; concept: ConceptDescriptor; id: string } {
   const editor = requireEditor(event);
@@ -106,7 +106,7 @@ export function isMissingTableError(err: unknown): boolean {
  *  one. Publish deliberately never calls this: the ended page needs the row to outlive the branch,
  *  a stated coupling, not an oversight.
  */
-export async function clearPreviewTokens(event: CairnEvent, concept: ConceptDescriptor, id: string): Promise<void> {
+export async function clearPreviewTokens(concept: ConceptDescriptor, id: string): Promise<void> {
   try {
     const db = requireDb(env);
     await deletePreviewTokens(db, concept.id, id);

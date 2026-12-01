@@ -6,7 +6,6 @@ import type { Tree } from '@lezer/common';
 import {
   classifyProse,
   extractWords,
-  spellcheckRanges,
   arbitrateChecked,
   type SeqArbiter,
 } from '../../lib/admin/spellcheck.js';
@@ -25,7 +24,7 @@ function treeOf(doc: string): Tree {
 // Every absolute character range the classifier judges to be prose, as the substrings it keeps.
 // A range outside the prose set (code, a URL, frontmatter, directive machinery) never appears.
 function keptText(doc: string): string[] {
-  return spellcheckRanges(doc, treeOf(doc)).map((r) => doc.slice(r.from, r.to));
+  return classifyProse(doc, treeOf(doc), 0, doc.length).map((r) => doc.slice(r.from, r.to));
 }
 
 describe('classifyProse: the Lezer tree as the single skip authority', () => {
@@ -51,7 +50,7 @@ describe('classifyProse: the Lezer tree as the single skip authority', () => {
 
   it('keeps image alt text but not the image URL', () => {
     const doc = 'See ![alt words here](media:cat.0123456789abcdef) below.\n';
-    const ranges = spellcheckRanges(doc, treeOf(doc));
+    const ranges = classifyProse(doc, treeOf(doc), 0, doc.length);
     const words = ranges.flatMap((r) => extractWords(doc, r.from, r.to).map((w) => w.text));
     expect(words).toContain('alt');
     expect(words).toContain('words');
@@ -77,7 +76,7 @@ describe('classifyProse: the directive and media skips', () => {
     // ".wide" class are never flagged as prose.
     expect(text).not.toContain(':::');
     expect(text).not.toContain('wide');
-    const words = spellcheckRanges(doc, treeOf(doc)).flatMap((r) =>
+    const words = classifyProse(doc, treeOf(doc), 0, doc.length).flatMap((r) =>
       extractWords(doc, r.from, r.to).map((w) => w.text),
     );
     expect(words).not.toContain('figure');
@@ -85,7 +84,7 @@ describe('classifyProse: the directive and media skips', () => {
 
   it('skips a bare media: token in text so it is never split into "media" plus a hash', () => {
     const doc = 'A bare reference media:dog.fedcba9876543210 sits inline here.\n';
-    const words = spellcheckRanges(doc, treeOf(doc)).flatMap((r) =>
+    const words = classifyProse(doc, treeOf(doc), 0, doc.length).flatMap((r) =>
       extractWords(doc, r.from, r.to).map((w) => w.text),
     );
     expect(words).toContain('bare');
@@ -122,7 +121,7 @@ describe('the combined-skip agreement (the key contract)', () => {
     '```\n';
 
   it('skips frontmatter, directive machinery, media tokens, and code, keeps body prose', () => {
-    const words = spellcheckRanges(doc, treeOf(doc)).flatMap((r) =>
+    const words = classifyProse(doc, treeOf(doc), 0, doc.length).flatMap((r) =>
       extractWords(doc, r.from, r.to).map((w) => w.text),
     );
     // Body prose is kept.
@@ -151,7 +150,7 @@ describe('the combined-skip agreement (the key contract)', () => {
     // No kept prose range may overlap the frontmatter span, a directive fence line's machinery,
     // or a code node. Every kept character must lie strictly outside every skip region, which is
     // exactly the no-disagreement-at-a-boundary invariant.
-    const ranges = spellcheckRanges(doc, treeOf(doc));
+    const ranges = classifyProse(doc, treeOf(doc), 0, doc.length);
     const fmEnd = doc.indexOf('---\n\n') + 3;
     const fenceLine = doc.indexOf(':::figure{.wide}');
     const fenceEnd = fenceLine + ':::figure{.wide}'.length;
@@ -230,8 +229,7 @@ describe('arbitrateChecked: the latest-wins counter', () => {
   });
 });
 
-// classifyProse is the lower-level building block spellcheckRanges composes; assert it returns the
-// keep spans directly so Tasks 5/6/8 can build on the same primitive.
+// classifyProse over an explicit window returns the keep spans directly.
 describe('classifyProse returns keep spans for an explicit text window', () => {
   it('keeps only the prose inside a window over a code-fenced document', () => {
     const doc = 'Prose word one.\n\n```\nfencedword\n```\n\nProse word two.\n';

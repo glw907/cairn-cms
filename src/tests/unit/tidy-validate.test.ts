@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateTidy } from '../../lib/admin/tidy-validate.js';
+import { TIDY_REJECTION_MESSAGE, validateTidy } from '../../lib/admin/tidy-validate.js';
 import type { TidyValidation } from '../../lib/admin/tidy-validate.js';
 
 // A 16-character lowercase hex content-hash prefix, the canonical media: hash shape.
@@ -49,7 +49,7 @@ describe('validateTidy', () => {
     const corrected = `Look at this image: ![a cat](media:0123456789abcde0).`;
     const rejection = asRejection(validateTidy(original, corrected));
     expect(rejection.reason).toBe('media');
-    expect(rejection.message).toContain('changed more than the wording');
+    expect(TIDY_REJECTION_MESSAGE).toContain('changed more than the wording');
   });
 
   it('rejects a dropped media token', () => {

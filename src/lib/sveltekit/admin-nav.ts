@@ -14,11 +14,11 @@ import { canReach, hasAccessRule, type AccessMap } from '../auth/access.js';
 
 /**
  * The bundled Lucide icon names a navLayout site entry, or a navLayout engine ref's {@link
- *  NavLayoutEngineRef.icon} override, may use. Aligns with ADMIN_NAV_ICONS (a component-test
- *  pins the two against drift): stays an allowlist rather than the whole Lucide catalog, so the
+ *  NavLayoutEngineRef.icon} override, may use. Aligns with ADMIN_NAV_ICONS (its `Record<NavIcon, ...>`
+ *  type pins the two against drift): stays an allowlist rather than the whole Lucide catalog, so the
  *  bundle stays bounded.
  */
-export const ADMIN_NAV_ICON_NAMES = [
+const ADMIN_NAV_ICON_NAMES = [
   'anchor',
   'banknote',
   'bell',
@@ -50,7 +50,7 @@ export const ADMIN_NAV_ICON_NAMES = [
 
 /**
  * One of the bundled custom-nav icon names. A name outside this list, on a site entry or an engine
- *  reference's `icon`, throws when `createContentRoutes` or `createCairnAdmin` validates the
+ *  reference's `icon`, throws when `createCairnAdmin` validates the
  *  declared `navLayout`, not when the runtime composes.
  * @public
  */
@@ -173,7 +173,7 @@ export interface NavLayoutSection {
 
 /**
  * A site's whole declared sidebar: engine references, its entries, and sections, in declaration order.
- *  Validated when `createContentRoutes` or `createCairnAdmin` builds: a bad icon, a colliding or
+ *  Validated when `createCairnAdmin` builds: a bad icon, a colliding or
  *  duplicate href, an unknown or repeated screen, or a role the vocabulary does not declare throws.
  *  An engine screen the tree never references still renders, in the trailing `fallback` group, so
  *  declaring one site entry is enough to add one link. Absent, the default arrangement resolves

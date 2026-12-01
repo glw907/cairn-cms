@@ -34,9 +34,9 @@ async function open(
 }
 
 describe('EntryPicker', () => {
-  it('opens from the trigger and lists targets grouped with Pages first', async () => {
+  it('opens through open() and lists targets grouped with Pages first', async () => {
     const { screen } = await open();
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
     const text = dialog.textContent ?? '';
@@ -49,7 +49,7 @@ describe('EntryPicker', () => {
 
   it('filters by a case-insensitive title substring', async () => {
     const { screen } = await open();
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     await screen.getByRole('searchbox', { name: /search/i }).fill('wax');
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('Waxing Guide');
@@ -58,14 +58,14 @@ describe('EntryPicker', () => {
 
   it('fires choose with the picked target', async () => {
     const { screen, picked } = await open();
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     await screen.getByRole('button', { name: /About Us/ }).click();
     expect(picked).toEqual([targets[0]]);
   });
 
   it('narrows the list to conceptFilter', async () => {
     const { screen } = await open({ conceptFilter: 'posts' });
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('Waxing Guide');
     expect(text).not.toContain('About Us');
@@ -73,7 +73,7 @@ describe('EntryPicker', () => {
 
   it('renders a passed heading as the dialog title and focuses the search box on open', async () => {
     const { screen } = await open({ heading: 'Choose Author' });
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     // The passed heading becomes the dialog title.
     await expect.element(screen.getByRole('heading', { name: 'Choose Author' })).toBeInTheDocument();
     // open() moves focus from the dialog's first focusable (the Close button) to the search input,
@@ -84,7 +84,7 @@ describe('EntryPicker', () => {
 
   it('marks an already-selected row', async () => {
     const { screen } = await open({ selectedIds: ['about'] });
-    await screen.getByRole('button', { name: /link to page/i }).click();
+    screen.component.open();
     // A selected row exposes aria-disabled and a Selected badge, so the host can show what it holds.
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toContain('Selected');

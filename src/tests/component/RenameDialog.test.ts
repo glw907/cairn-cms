@@ -9,11 +9,11 @@ async function open(props: { conceptId: string; id: string; singular: string; sl
 describe('RenameDialog', () => {
   it('opens a dialog prefilled with the current slug and posts to ?/rename', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', slug: 'hi' });
-    await screen.getByRole('button', { name: /change address/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
     const input = dialog.querySelector<HTMLInputElement>('input[name="slug"]')!;
-    expect(input.value).toBe('hi');
+    await expect.poll(() => input.value).toBe('hi');
     const form = dialog.querySelector('form[action="?/rename"]');
     expect(form).not.toBeNull();
     // The mutation form carries the CSRF field the guard validates.
@@ -21,14 +21,14 @@ describe('RenameDialog', () => {
   });
   it('seeds focus into the slug input when the dialog opens', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', slug: 'hi' });
-    await screen.getByRole('button', { name: /change address/i }).click();
+    screen.component.open();
     const input = screen.container.querySelector<HTMLInputElement>('input[name="slug"]')!;
     await expect.poll(() => document.activeElement).toBe(input);
   });
 
   it('notes that links update automatically', async () => {
     const screen = await open({ conceptId: 'pages', id: 'home', singular: 'Page', slug: 'home' });
-    await screen.getByRole('button', { name: /change address/i }).click();
+    screen.component.open();
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toMatch(/links/i);
     expect(text).toMatch(/automatically|update/i);
@@ -39,7 +39,7 @@ describe('RenameDialog', () => {
   // would point the author at the wrong thing to check.
   it('renames a name, not a URL, for a non-routable concept', async () => {
     const screen = await open({ conceptId: 'fragments', id: 'welcome', singular: 'Fragment', slug: 'welcome', routable: false });
-    await screen.getByRole('button', { name: /^rename$/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
     const text = dialog.textContent ?? '';
@@ -56,7 +56,7 @@ describe('RenameDialog', () => {
     // provides (label "Posts", singular "Post"); the component must never lowercase a plural
     // itself.
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', slug: 'hi' });
-    await screen.getByRole('button', { name: /change address/i }).click();
+    screen.component.open();
     const dialog = screen.container.querySelector('dialog')!;
     const heading = dialog.querySelector('#cairn-rename-dialog-title')!;
     expect(heading.textContent).toBe("Change this post's address");
@@ -64,7 +64,7 @@ describe('RenameDialog', () => {
 
   it('disables the submit button after a submit and re-enables it only on a persisted pageshow', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', slug: 'hi' });
-    await screen.getByRole('button', { name: /change address/i }).click();
+    screen.component.open();
     const submit = screen.container.querySelector<HTMLButtonElement>('form[action="?/rename"] button[type="submit"]')!;
     expect(submit.disabled).toBe(false);
     const stop = (e: Event) => e.preventDefault();

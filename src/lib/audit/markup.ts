@@ -33,7 +33,7 @@ export interface ClassToken {
 }
 
 /** One attribute or `class:` directive an element or component node carries. */
-export interface ElementAttribute {
+interface ElementAttribute {
   /** The attribute name as written; a `class:` directive is recorded as `class:<name>`. */
   name: string;
   /**
@@ -61,7 +61,7 @@ export interface ElementAttribute {
  * a Svelte `style:` directive's value. An interpolation is never part of it, so a rule reads only
  * what the author wrote as a literal, and `start`/`end` land on that text in the source.
  */
-export interface StyleValue {
+interface StyleValue {
   /** `attribute` for a `style=` declaration, `directive` for a `style:` directive. */
   kind: 'attribute' | 'directive';
   /**

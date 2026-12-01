@@ -16,7 +16,7 @@ import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import { fenceScan, frontmatterSpan } from './markdown-directives.js';
 import { parseMediaToken } from '../media/reference.js';
-import { diffTokens, diffChanges } from './tidy-diff.js';
+import { diffTokens, diffChanges, TOKEN } from './tidy-diff.js';
 import type { Change } from './tidy-diff.js';
 
 /**
@@ -41,11 +41,12 @@ export const TIDY_REJECTION_MESSAGE =
 
 /**
  * The outcome of validating a tidy result. On success it carries the change set the review
- *  surface accepts and rejects against; on failure it carries the typed reason and the message.
+ *  surface accepts and rejects against; on failure it carries the typed reason, which the caller
+ *  maps to {@link TIDY_REJECTION_MESSAGE}.
  */
 export type TidyValidation =
   | { ok: true; changes: Change[] }
-  | { ok: false; reason: TidyRejectionReason; message: string };
+  | { ok: false; reason: TidyRejectionReason };
 
 // The divergence bound. The floor allows a fixed number of changed tokens regardless of fraction so
 // a legitimate heavy proofread of a SHORT input is not penalized: a short paragraph with a typo in
@@ -59,8 +60,8 @@ const DIVERGENCE_TOKEN_FLOOR = 60;
 const DIVERGENCE_FRACTION = 0.5;
 
 // Every `media:` token anywhere in the text, hash and slug forms alike. The validator scans the raw
-// text rather than going through extractMediaRefs for two reasons. First, a true MULTISET is the
-// invariant a backstop wants: extractMediaRefs dedups by hash, so a doubled token collapsing to one
+// text rather than going through readMediaRefs for two reasons. First, a true MULTISET is the
+// invariant a backstop wants: readMediaRefs dedups by hash, so a doubled token collapsing to one
 // would read as equal, and the validator must catch a dropped duplicate. Second, the raw scan covers
 // the whole text including frontmatter without threading the concept's NamedField[] to the call
 // site, which the validator otherwise has no reason to know. A token mangled inside a code fence is
@@ -149,7 +150,7 @@ function divergence(original: string, corrected: string): { changed: number; tot
   // Count tokens by splitting each run's text on the same word/non-word boundary the diff uses; a
   // run's token count is its number of word-or-nonword matches. The original's total is the equal
   // plus deleted token count.
-  const countTokens = (s: string) => (s.match(/[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g) ?? []).length;
+  const countTokens = (s: string) => (s.match(TOKEN) ?? []).length;
   let changed = 0;
   let total = 0;
   for (const run of runs) {
@@ -164,7 +165,7 @@ function divergence(original: string, corrected: string): { changed: number; tot
  * Validate a tidy result against the captured original. Runs the exact structural checks first (a
  * restructure or a token or code edit is a hard reject regardless of how little else changed), then
  * the length-aware divergence bound. On success returns the change set for the review
- * surface; on failure returns the typed reason and the one honest message.
+ * surface; on failure returns the typed reason.
  *
  * The checks, in order: the directive opener/closer sequence and depths, the ATX heading count and
  * levels, the fenced-code-block count (folded into the code-contents multiset), the byte-for-byte
@@ -175,12 +176,12 @@ function divergence(original: string, corrected: string): { changed: number; tot
 export function validateTidy(original: string, corrected: string): TidyValidation {
   // Directive structure: the opener/closer sequence and depths must match exactly.
   if (directiveSignature(original) !== directiveSignature(corrected)) {
-    return { ok: false, reason: 'structure', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'structure' };
   }
 
   // Headings: the same ATX headings at the same levels, in order.
   if (headingSignature(original) !== headingSignature(corrected)) {
-    return { ok: false, reason: 'structure', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'structure' };
   }
 
   // Frontmatter: byte-for-byte equal, via the same helper the spellcheck skip uses. A null span
@@ -191,25 +192,25 @@ export function validateTidy(original: string, corrected: string): TidyValidatio
   const fmTextOriginal = fmOriginal ? original.slice(fmOriginal.from, fmOriginal.to) : '';
   const fmTextCorrected = fmCorrected ? corrected.slice(fmCorrected.from, fmCorrected.to) : '';
   if (fmTextOriginal !== fmTextCorrected) {
-    return { ok: false, reason: 'frontmatter', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'frontmatter' };
   }
 
   // Media: the exact same multiset of hashes across the whole text.
   if (!multisetEqual(mediaHashes(original), mediaHashes(corrected))) {
-    return { ok: false, reason: 'media', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'media' };
   }
 
   // Code: every code span and fenced or indented block identical. The block count is folded in
   // here: a multiset of block-and-span values that differs in count or contents fails.
   if (!multisetEqual(codeContents(original), codeContents(corrected))) {
-    return { ok: false, reason: 'code', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'code' };
   }
 
   // Divergence: rejected only when the changed amount exceeds BOTH the absolute floor and the
   // fraction of the total. A short input rides the floor; a long input rides the fraction.
   const { changed, total } = divergence(original, corrected);
   if (changed > DIVERGENCE_TOKEN_FLOOR && changed > total * DIVERGENCE_FRACTION) {
-    return { ok: false, reason: 'divergence', message: TIDY_REJECTION_MESSAGE };
+    return { ok: false, reason: 'divergence' };
   }
 
   return { ok: true, changes: diffChanges(original, corrected) };

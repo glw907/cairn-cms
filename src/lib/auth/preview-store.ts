@@ -37,8 +37,8 @@ function toPreviewTokenRow(row: PreviewTokenCols): PreviewTokenRow {
  * `issueToken` and `createSession` already run for their tables). Unlike those two sibling
  * tables, this sweep fires only when a preview is minted, a rare, long-TTL event, so an expired
  * row here can linger longer than a stale magic-link token or session would before its table's
- * sweep clears it. That lag is cosmetic: expiry is enforced again at lookup in
- * findPreviewToken, so a lingering swept-eligible row is never returned as valid.
+ * sweep clears it. That lag is cosmetic: `loadPreview` checks the expiry of the row it looks up,
+ * so a lingering swept-eligible row never opens a preview.
  */
 export async function insertPreviewToken(db: D1Database, record: PreviewTokenRecord): Promise<void> {
   const now = Date.now();
@@ -53,25 +53,12 @@ export async function insertPreviewToken(db: D1Database, record: PreviewTokenRec
   ]);
 }
 
-/** Look a preview token up by its hash. An unknown or expired hash resolves to null. */
-export async function findPreviewToken(db: D1Database, tokenHash: string): Promise<PreviewTokenRow | null> {
-  const row = await db
-    .prepare('SELECT concept, entry_id, editor, expires_at FROM preview_tokens WHERE token_hash = ? AND expires_at > ?')
-    .bind(tokenHash, Date.now())
-    .first<PreviewTokenCols>();
-  return row ? toPreviewTokenRow(row) : null;
-}
-
 /**
- * Look a preview token up by its hash with no expiry predicate, for `loadPreview`'s distinct
- *  expired-versus-unknown refusal log: `findPreviewToken` already excludes an expired row (the
- *  ordinary validity check every other caller wants), so a miss there cannot by itself tell "this
- *  hash never existed" from "this hash expired". This reads the same row through the same key with
- *  the predicate removed, so a caller that already knows `findPreviewToken` missed can compare the
- *  returned row's `expiresAt` against the clock itself. `findPreviewToken` is unchanged and stays
- *  the sole authority for "is this token currently valid".
+ * Look a preview token up by its hash, whether or not it has expired. An unknown hash resolves to
+ * null. The caller compares the row's `expiresAt` against its clock, so one read can tell an
+ * expired token from one that never existed.
  */
-export async function findPreviewTokenAnyExpiry(db: D1Database, tokenHash: string): Promise<PreviewTokenRow | null> {
+export async function findPreviewToken(db: D1Database, tokenHash: string): Promise<PreviewTokenRow | null> {
   const row = await db
     .prepare('SELECT concept, entry_id, editor, expires_at FROM preview_tokens WHERE token_hash = ?')
     .bind(tokenHash)

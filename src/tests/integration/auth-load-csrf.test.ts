@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createAuthRoutes } from '../../lib/sveltekit/auth-routes.js';
 import type { MagicLinkLoginData } from '../../lib/sveltekit/auth-routes.js';
 import { makeRecordingCookies } from './_auth-harness.js';
-import { csrfCookieName } from '../../lib/auth/crypto.js';
+import { buildCsrfCookieName } from '../../lib/auth/crypto.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import { testEvent } from '../helpers/test-event.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
@@ -21,7 +21,7 @@ describe('auth loads issue a CSRF token', () => {
     // magic-link variant; the cast reflects that, not a widening of the declared return type.
     const data = routes.loginLoad(loadEvent('https://test.dev/admin/login', cookies)) as MagicLinkLoginData;
     expect(data.csrf).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(cookies.sets.find((s) => s.name === csrfCookieName(true))?.value).toBe(data.csrf);
+    expect(cookies.sets.find((s) => s.name === buildCsrfCookieName(true))?.value).toBe(data.csrf);
   });
 
   it('confirmLoad returns both the magic-link token and the csrf token', () => {
@@ -34,7 +34,7 @@ describe('auth loads issue a CSRF token', () => {
   it('with no PUBLIC_ORIGIN configured, falls back to the request protocol', () => {
     const cookies = makeRecordingCookies();
     withTestEnv({ PUBLIC_ORIGIN: undefined }, () => routes.loginLoad(loadEvent('https://test.dev/admin/login', cookies)));
-    expect(cookies.sets.find((s) => s.name === csrfCookieName(true))).toBeDefined();
+    expect(cookies.sets.find((s) => s.name === buildCsrfCookieName(true))).toBeDefined();
   });
 
   it('a configured PUBLIC_ORIGIN wins over the request protocol on a non-local host', () => {
@@ -42,6 +42,6 @@ describe('auth loads issue a CSRF token', () => {
     withTestEnv({ PUBLIC_ORIGIN: 'https://test.dev' }, () =>
       routes.loginLoad(loadEvent('http://test.dev/admin/login', cookies)),
     );
-    expect(cookies.sets.find((s) => s.name === csrfCookieName(true))).toBeDefined();
+    expect(cookies.sets.find((s) => s.name === buildCsrfCookieName(true))).toBeDefined();
   });
 });

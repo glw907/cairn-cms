@@ -1004,71 +1004,23 @@
       ) {
       --btn-border: color-mix(in oklab, var(--color-base-content) 22%, transparent);
       --btn-bg: var(--color-base-100);
-    }
 
-    /* The fill step's active copy, unguarded: a touch tap fires :active with no :hover at all, so
-       the pressed fill has to stay reachable outside any hover-capability gate. Split out of a
-       single :is(:hover, :active) selector so the hover copy below can carry the modality gate
-       without also gating this one. */
-    :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark'])
-      .btn:not(
-        .btn-primary,
-        .btn-secondary,
-        .btn-accent,
-        .btn-neutral,
-        .btn-info,
-        .btn-success,
-        .btn-warning,
-        .btn-error,
-        .btn-ghost,
-        .btn-soft,
-        .btn-outline,
-        .btn-dash,
-        .btn-link,
-        .btn-active,
-        [aria-pressed='true'],
-        [aria-checked='true'],
-        [aria-current]:not([aria-current='false'], [aria-current='']),
-        :checked:not(.filter [type='radio'].btn),
-        .btn-disabled,
-        :disabled,
-        [disabled],
-        [aria-disabled='true']
-      ):active {
-      --btn-bg: color-mix(in oklab, var(--color-base-content) 5%, var(--color-base-100));
-    }
-
-    /* The same fill step's hover copy, at the identical value: gated on @media (hover: hover)
-       because a touch device fires :hover on tap-and-hold with no release event, so an ungated
-       hover fill could strand on the last-tapped button. The active copy above stays outside the
-       guard, since a touch tap still needs its pressed fill. */
-    @media (hover: hover) {
-      :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark'])
-        .btn:not(
-          .btn-primary,
-          .btn-secondary,
-          .btn-accent,
-          .btn-neutral,
-          .btn-info,
-          .btn-success,
-          .btn-warning,
-          .btn-error,
-          .btn-ghost,
-          .btn-soft,
-          .btn-outline,
-          .btn-dash,
-          .btn-link,
-          .btn-active,
-          [aria-pressed='true'],
-          [aria-checked='true'],
-          [aria-current]:not([aria-current='false'], [aria-current='']),
-          :checked:not(.filter [type='radio'].btn),
-          .btn-disabled,
-          :disabled,
-          [disabled],
-          [aria-disabled='true']
-        ):hover {
+      /* The fill step's active copy, unguarded: a touch tap fires :active with no :hover at all, so
+         the pressed fill has to stay reachable outside any hover-capability gate. Split out of a
+         single :is(:hover, :active) selector so the hover copy below can carry the modality gate
+         without also gating this one. */
+      &:active {
         --btn-bg: color-mix(in oklab, var(--color-base-content) 5%, var(--color-base-100));
+      }
+
+      /* The same fill step's hover copy, at the identical value: gated on @media (hover: hover)
+         because a touch device fires :hover on tap-and-hold with no release event, so an ungated
+         hover fill could strand on the last-tapped button. The active copy above stays outside the
+         guard, since a touch tap still needs its pressed fill. */
+      @media (hover: hover) {
+        &:hover {
+          --btn-bg: color-mix(in oklab, var(--color-base-content) 5%, var(--color-base-100));
+        }
       }
     }
 
@@ -1219,138 +1171,70 @@
        so this unconditional rule holds them across focus-visible and active too, the same
        one-value-across-every-state pattern the plain hairline above uses; only hover gets its
        step, in the rule below. */
-    :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark'])
-      .btn:not(
-        .btn-primary,
-        .btn-secondary,
-        .btn-accent,
-        .btn-neutral,
-        .btn-info,
-        .btn-success,
-        .btn-warning,
-        .btn-error,
-        .btn-outline,
-        .btn-dash,
-        .btn-link,
-        .btn-disabled,
-        :disabled,
-        [disabled],
-        [aria-disabled='true']
-      ):is(
-        .btn-active,
-        [aria-pressed='true'],
-        [aria-checked='true'],
-        [aria-current]:not([aria-current='false'], [aria-current='']),
-        :checked:not(.filter [type='radio'].btn)
-      ) {
-      --btn-bg: color-mix(in oklab, var(--color-base-content) 7%, var(--color-base-100));
-      --btn-fg: var(--color-base-content);
-      font-weight: 600;
-    }
+    .btn:not(
+      .btn-primary,
+      .btn-secondary,
+      .btn-accent,
+      .btn-neutral,
+      .btn-info,
+      .btn-success,
+      .btn-warning,
+      .btn-error,
+      .btn-outline,
+      .btn-dash,
+      .btn-link,
+      .btn-disabled,
+      :disabled,
+      [disabled],
+      [aria-disabled='true']
+    ):is(
+      .btn-active,
+      [aria-pressed='true'],
+      [aria-checked='true'],
+      [aria-current]:not([aria-current='false'], [aria-current='']),
+      :checked:not(.filter [type='radio'].btn)
+    ) {
+      :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) & {
+        --btn-bg: color-mix(in oklab, var(--color-base-content) 7%, var(--color-base-100));
+        --btn-fg: var(--color-base-content);
+        font-weight: 600;
+      }
 
-    /* The selected segment's state hairline, light: seeded from the identical 55% base-content mix
-       segmented-control.ts's segmentTintClass already compiles to from ring-base-content/55. The
-       seed itself clears 3:1 against base-100 (3.579:1), but the pair table also measures the
-       hairline against a resting sibling's 22% edge composited on base-100 (the plain button
-       hairline), and there the 55% seed reads only 2.303:1, under the floor. Moved in lightness
-       only, deeper into base-content, to 65%, which clears both rows (4.873:1 against base-100,
-       3.136:1 against the resting sibling), and is still the same color-mix family the seed uses,
-       not a new formula (BtnActiveDarkGround.test.ts). */
-    :where([data-theme='cairn-admin'])
-      .btn:not(
-        .btn-primary,
-        .btn-secondary,
-        .btn-accent,
-        .btn-neutral,
-        .btn-info,
-        .btn-success,
-        .btn-warning,
-        .btn-error,
-        .btn-outline,
-        .btn-dash,
-        .btn-link,
-        .btn-disabled,
-        :disabled,
-        [disabled],
-        [aria-disabled='true']
-      ):is(
-        .btn-active,
-        [aria-pressed='true'],
-        [aria-checked='true'],
-        [aria-current]:not([aria-current='false'], [aria-current='']),
-        :checked:not(.filter [type='radio'].btn)
-      ) {
-      --btn-border: color-mix(in oklab, var(--color-base-content) 65%, transparent);
-    }
+      /* The selected segment's state hairline, light: seeded from the identical 55% base-content mix
+         segmented-control.ts's segmentTintClass already compiles to from ring-base-content/55. The
+         seed itself clears 3:1 against base-100 (3.579:1), but the pair table also measures the
+         hairline against a resting sibling's 22% edge composited on base-100 (the plain button
+         hairline), and there the 55% seed reads only 2.303:1, under the floor. Moved in lightness
+         only, deeper into base-content, to 65%, which clears both rows (4.873:1 against base-100,
+         3.136:1 against the resting sibling), and is still the same color-mix family the seed uses,
+         not a new formula (BtnActiveDarkGround.test.ts). */
+      :where([data-theme='cairn-admin']) & {
+        --btn-border: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+      }
 
-    /* The selected segment's state hairline, dark: seeded from the superseded rule's locked
-       oklch(57% 0.012 75), the same literal that rule carried. That seed clears 3:1 against
-       base-100 (3.661:1), but reads only 1.935:1 against a resting sibling's 22% edge
-       composited on base-100 (the plain button hairline), under the floor. Moved in lightness only,
-       to 70%, which clears both rows (6.115:1 against base-100, 3.233:1 against the resting
-       sibling), keeping the seed's hue and chroma (BtnActiveDarkGround.test.ts). */
-    :where([data-theme='cairn-admin-dark'])
-      .btn:not(
-        .btn-primary,
-        .btn-secondary,
-        .btn-accent,
-        .btn-neutral,
-        .btn-info,
-        .btn-success,
-        .btn-warning,
-        .btn-error,
-        .btn-outline,
-        .btn-dash,
-        .btn-link,
-        .btn-disabled,
-        :disabled,
-        [disabled],
-        [aria-disabled='true']
-      ):is(
-        .btn-active,
-        [aria-pressed='true'],
-        [aria-checked='true'],
-        [aria-current]:not([aria-current='false'], [aria-current='']),
-        :checked:not(.filter [type='radio'].btn)
-      ) {
-      --btn-border: oklch(70% 0.012 75);
-    }
+      /* The selected segment's state hairline, dark: seeded from the superseded rule's locked
+         oklch(57% 0.012 75), the same literal that rule carried. That seed clears 3:1 against
+         base-100 (3.661:1), but reads only 1.935:1 against a resting sibling's 22% edge
+         composited on base-100 (the plain button hairline), under the floor. Moved in lightness only,
+         to 70%, which clears both rows (6.115:1 against base-100, 3.233:1 against the resting
+         sibling), keeping the seed's hue and chroma (BtnActiveDarkGround.test.ts). */
+      :where([data-theme='cairn-admin-dark']) & {
+        --btn-border: oklch(70% 0.012 75);
+      }
 
-    /* The selected segment's hover step: the rest rule above carries no pseudo-class, so it
-       also beats daisyUI's layered :hover attempt at --btn-bg regardless of specificity,
-       leaving no visible hover feedback without a second, higher-specificity rule scoped to
-       :hover. :not(:active) keeps a held press, which still matches :hover, reading the resting
-       wash instead, the same guard the btn-neutral hover step above uses, so active holds the
-       rest value rather than a fourth, deeper step. @media (hover: hover) keeps the step itself
-       off a touch device, whose tap-and-hold fires :hover with no release event and could
-       otherwise strand this deeper wash on the last-tapped segment; :not(:active) still applies
-       inside the guard, since a mouse held down on a hover-capable device also matches :hover. */
-    @media (hover: hover) {
-      :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark'])
-        .btn:not(
-          .btn-primary,
-          .btn-secondary,
-          .btn-accent,
-          .btn-neutral,
-          .btn-info,
-          .btn-success,
-          .btn-warning,
-          .btn-error,
-          .btn-outline,
-          .btn-dash,
-          .btn-link,
-          .btn-disabled,
-          :disabled,
-          [disabled],
-          [aria-disabled='true']
-        ):is(
-          .btn-active,
-          [aria-pressed='true'],
-          [aria-checked='true'],
-          [aria-current]:not([aria-current='false'], [aria-current='']),
-          :checked:not(.filter [type='radio'].btn)
-        ):hover:not(:active) {
-        --btn-bg: color-mix(in oklab, var(--color-base-content) 12%, var(--color-base-100));
+      /* The selected segment's hover step: the rest rule above carries no pseudo-class, so it
+         also beats daisyUI's layered :hover attempt at --btn-bg regardless of specificity,
+         leaving no visible hover feedback without a second, higher-specificity rule scoped to
+         :hover. :not(:active) keeps a held press, which still matches :hover, reading the resting
+         wash instead, the same guard the btn-neutral hover step above uses, so active holds the
+         rest value rather than a fourth, deeper step. @media (hover: hover) keeps the step itself
+         off a touch device, whose tap-and-hold fires :hover with no release event and could
+         otherwise strand this deeper wash on the last-tapped segment; :not(:active) still applies
+         inside the guard, since a mouse held down on a hover-capable device also matches :hover. */
+      @media (hover: hover) {
+        :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) &:hover:not(:active) {
+          --btn-bg: color-mix(in oklab, var(--color-base-content) 12%, var(--color-base-100));
+        }
       }
     }
 

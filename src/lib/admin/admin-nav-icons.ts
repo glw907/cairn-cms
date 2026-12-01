@@ -1,7 +1,8 @@
 // The custom-nav icon allowlist mapped to its Lucide components, each a per-icon default import so
 // only these glyphs ship. The shell reads this map to render a developer's navLayout site entry, or
 // a navLayout engine ref's icon override; the content layer never imports it. The key set mirrors
-// ADMIN_NAV_ICON_NAMES in admin-nav.ts (a component test pins the two against drift).
+// ADMIN_NAV_ICON_NAMES in admin-nav.ts; the map's `Record<NavIcon, Component>` type makes the
+// type check reject a missing or extra key.
 import AnchorIcon from '@lucide/svelte/icons/anchor';
 import BanknoteIcon from '@lucide/svelte/icons/banknote';
 import BellIcon from '@lucide/svelte/icons/bell';

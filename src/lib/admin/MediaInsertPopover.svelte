@@ -16,16 +16,17 @@ placeholder and shows the card with a Retry; an opaque or status-0 response is a
 signal. The placeholder is a widget, never doc text, so a failed or expired upload leaves the source
 exactly as it was (open risk 2).
 
-The popover is headless by default (trigger=false): the host opens it through the exported open(). It
+The popover is headless: the host opens it through the exported open(). It
 moves focus in on open, traps Tab, and restores focus to the editor on close or Escape through
 editor.focus() (the selection is intact, since opening only blurred the editor). Below the
 narrow breakpoint it falls back to a full-height bottom sheet (the admin design system's modal-sizing
 rule). The CSRF token is read from the admin context.
 -->
 <script lang="ts">
-  import { getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { getContext } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
-  import MediaCaptureCard from './MediaCaptureCard.svelte';
+  import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from './MediaPicker.svelte';
   import {
     ingestFile,
@@ -43,14 +44,6 @@ rule). The CSRF token is read from the admin context.
   // `import type ... from`, so no static edge to the dynamically-imported editor-placeholder module
   // sits in this client component (the editor-boundary test bars that edge by a textual `from` scan).
   type ImagePlaceholderApi = import('./editor-placeholder.js').ImagePlaceholderApi;
-
-  /** The record the capture card emits, the same shape MediaCaptureCard.oncapture carries. */
-  interface CaptureRecord {
-    file: File;
-    displayName: string;
-    alt: string;
-    decorative: boolean;
-  }
 
   interface Props {
     /** The concept the entry belongs to (the upload action's route param). */
@@ -70,12 +63,9 @@ rule). The CSRF token is read from the admin context.
     /** Called with the server-owned record on a successful upload; the host appends it to its records
      *  state and merges it into the library so the source decoration resolves the new reference. */
     onuploaded: (record: MediaEntry) => void;
-    /** Render the built-in trigger button. False (the default) mounts headless; the host opens the
-     *  popover through the exported open(). */
-    trigger?: boolean;
   }
 
-  let { conceptId, id, library, editor, onuploaded, trigger = false }: Props = $props();
+  let { conceptId, id, library, editor, onuploaded }: Props = $props();
 
   // The CSRF token getter from the admin context (CairnAdminShell provides it). Undefined outside the
   // shell, where the empty token fails the guard's check, the intended fail-closed signal.
@@ -119,7 +109,7 @@ rule). The CSRF token is read from the admin context.
   $effect(() => {
     const kind = status.kind;
     if (kind !== 'failed' && kind !== 'expired' && kind !== 'reused') return;
-    void tick().then(() => {
+    void afterRender(() => {
       if (kind === 'failed') retryButton?.focus();
       else if (kind === 'expired') expiredCloseButton?.focus();
       else reusedDoneButton?.focus();
@@ -142,7 +132,7 @@ rule). The CSRF token is read from the admin context.
       view = 'chooser';
     }
     // Move focus into the panel once it renders.
-    void tick().then(() => panel?.focus());
+    void afterRender(() => panel?.focus());
   }
 
   function close() {
@@ -327,18 +317,6 @@ rule). The CSRF token is read from the admin context.
     return `left: ${left}px; top: ${top}px;`;
   });
 </script>
-
-{#if trigger}
-  <button
-    type="button"
-    class="btn btn-sm btn-ghost"
-    aria-haspopup="dialog"
-    aria-label="Insert image"
-    onclick={() => open('chooser')}
-  >
-    Insert image
-  </button>
-{/if}
 
 {#if view !== null || status.kind === 'failed' || status.kind === 'expired' || status.kind === 'reused'}
   <!-- The light-dismiss backdrop: a click outside closes a non-destructive popover. A real button so

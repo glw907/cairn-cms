@@ -8,7 +8,8 @@ import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { frontmatterFromForm, formValues, parseMarkdown } from '../content/frontmatter.js';
 import { initialValues } from '../content/fieldset.js';
-import { resolveTaxonomyField, coerceTags } from '../content/taxonomy.js';
+import { resolveTaxonomyField } from '../content/taxonomy.js';
+import { coerceStringList } from '../content/coerce.js';
 import { resolveAllowed, closeTaxonomyField, unlistedTags } from '../content/taxonomy-enforce.js';
 import { asString, entryIdentity } from '../content/identity.js';
 import { heldAddress, type AdvisoryNotice } from '../content/advisories.js';
@@ -18,7 +19,7 @@ import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type Ent
 import { log } from '../log/index.js';
 import { DEFAULT_DICTIONARY_FILE, DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
-import { keyKnownUnhealthy, tidyKeyPresent } from './tidy-key-health.js';
+import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
 import { parseMediaManifest } from '../media/manifest.js';
 import { mediaLibraryEntry } from '../media/library-entry.js';
 import type { MediaLibrary } from '../media/library-entry.js';
@@ -30,6 +31,7 @@ import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent, HistoryData, HistoryEntry } from './types.js';
 import {
   conceptOf,
+  requireEntryFromParams,
   invalidIdMessage,
   HISTORY_LIMIT,
   commitEditorName,
@@ -286,11 +288,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
 
   /** Open a file for editing. A `?new=1` miss yields a blank document; any other miss is a 404. */
   async function editLoad(event: CairnEvent): Promise<EditData> {
-    const editor = requireEditor(event);
-    const concept = conceptOf(runtime, event.params);
-    requireEngineAccess(runtime.access, editor, concept.id);
-    const id = event.params.id ?? '';
-    if (!isValidId(id)) throw error(400, 'Invalid entry id');
+    const { editor, concept, id } = requireEntryFromParams(runtime, event);
     const isNew = event.url.searchParams.get('new') === '1';
     const backend = ctx.resolveBackend(event);
     const datePrefix = concept.routing.dated ? concept.datePrefix : null;
@@ -467,7 +465,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
     let editFields = concept.fields;
     let orphanTags: string[] = [];
     if (vocabValues.length > 0 && taxField !== null) {
-      const priorTags = coerceTags(loadFrontmatter[taxField]);
+      const priorTags = coerceStringList(loadFrontmatter[taxField]);
       const allowed = resolveAllowed(vocabValues, priorTags);
       orphanTags = unlistedTags(vocabValues, priorTags);
       editFields = closeTaxonomyField(concept.fields, allowed);
@@ -508,7 +506,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
       // control also needs the key present, so a site with tidy on and no key hides the button
       // rather than offering a click that can only fail, and a key the cache knows is dead hides it too.
       tidy: {
-        enabled: (runtime.tidy?.enabled ?? false) && tidyKeyPresent() && !keyKnownUnhealthy(),
+        enabled: (runtime.tidy?.enabled ?? false) && hasTidyKey() && !isKeyKnownUnhealthy(),
         model: runtime.tidy?.model || DEFAULT_TIDY_MODEL,
         conventions: resolveTidyConventions(runtime.tidy?.conventions),
       },
@@ -524,11 +522,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
    * per-concept capability boundary; this route enforces nothing else.
    */
   async function historyLoad(event: CairnEvent): Promise<HistoryData> {
-    const editor = requireEditor(event);
-    const concept = conceptOf(runtime, event.params);
-    requireEngineAccess(runtime.access, editor, concept.id);
-    const id = event.params.id ?? '';
-    if (!isValidId(id)) throw error(400, 'Invalid entry id');
+    const { editor, concept, id } = requireEntryFromParams(runtime, event);
     const backend = ctx.resolveBackend(event);
     const path = `${concept.dir}/${filenameFromId(id)}`;
     const branch = pendingBranch(concept.id, id);

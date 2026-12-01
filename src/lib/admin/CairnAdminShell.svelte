@@ -23,7 +23,8 @@ a screen reader announces it once.
 @public
 -->
 <script lang="ts">
-  import { onMount, setContext, tick, untrack, type Component, type Snippet } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import type { AdminShellData } from '../sveltekit/content-routes.js';
   import CsrfField from './CsrfField.svelte';
@@ -638,7 +639,7 @@ a screen reader announces it once.
       attempts += 1;
       if (document.activeElement !== target && attempts < MAX_FOCUS_ATTEMPTS) requestAnimationFrame(focusIn);
     }
-    tick().then(focusIn);
+    void afterRender(focusIn);
     return () => {
       cancelled = true;
     };

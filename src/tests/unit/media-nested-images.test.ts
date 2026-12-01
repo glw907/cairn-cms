@@ -10,7 +10,7 @@ import { makeGithubBackend } from '../../lib/github/backend.js';
 import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
 import { manifestEntryFromFile, type Manifest } from '../../lib/content/manifest.js';
-import { extractMediaRefs } from '../../lib/content/media-refs.js';
+import { readMediaRefs } from '../../lib/content/media-refs.js';
 import { fillAltForHash, repointMediaRef } from '../../lib/content/media-rewrite.js';
 import type { FieldDescriptor } from '../../lib/content/fields.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
@@ -135,17 +135,17 @@ describe.each(SHAPES)('nested image shape: $name', (shape) => {
   });
 });
 
-describe('extractMediaRefs over nested shapes', () => {
+describe('readMediaRefs over nested shapes', () => {
   const gallery = concept({ gallery: fields.array({ item: img('Image'), label: 'Items' }) });
 
   it('keeps first-occurrence order across rows', () => {
     const fm = { gallery: [{ src: `media:a.${OTHER}` }, { src: `media:b.${HASH}` }, { src: `media:c.${OTHER}` }] };
-    expect(extractMediaRefs(fm, '', gallery.fields)).toEqual([OTHER, HASH]);
+    expect(readMediaRefs(fm, '', gallery.fields)).toEqual([OTHER, HASH]);
   });
 
   it('ignores a row that is not an image value', () => {
     const fm = { gallery: ['media:x.aaaa1111aaaa1111', null, { alt: 'no src' }] };
-    expect(extractMediaRefs(fm, '', gallery.fields)).toEqual([]);
+    expect(readMediaRefs(fm, '', gallery.fields)).toEqual([]);
   });
 });
 

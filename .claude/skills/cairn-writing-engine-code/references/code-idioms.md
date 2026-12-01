@@ -185,7 +185,7 @@ elsewhere (`check:comments`) and not restated here.
 - **`content-routes.ts` decomposes, bounded.** The 2,664-line factory body splits into
   per-domain internal modules (media actions, tidy, settings/vocabulary, dictionary, core
   content actions), each a function over one shared closure-context object, composed by
-  `createContentRoutes` whose public return is byte-identical (`check:surface` proves it).
+  `createContentRoutesInternal`, which `createCairnAdmin` drives.
   It is the most heavily tested area of the codebase (~25 test files), which is what makes
   this safe; the sweep runs the full gate immediately after this cluster, not on the
   every-second-cluster cadence.

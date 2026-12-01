@@ -47,10 +47,13 @@ export interface Change {
   replacement: string;
 }
 
-// A token is either a word (a run of word characters, apostrophes kept inside so "it's" is one token)
-// or a non-word run (whitespace and punctuation between words). Splitting at the word boundary gives
-// whole-word granularity: a homophone or typo fix lands on the word, not a single character.
-const TOKEN = /[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g;
+/**
+ * The word or non-word token boundary every tidy token count shares. A token is either a word (a
+ * run of word characters, apostrophes kept inside so "it's" is one token) or a non-word run
+ * (whitespace and punctuation between words). Splitting at the word boundary gives whole-word
+ * granularity: a homophone or typo fix lands on the word, not a single character.
+ */
+export const TOKEN = /[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g;
 
 interface Token {
   text: string;

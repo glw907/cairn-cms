@@ -9,10 +9,11 @@ import {
   contentTypeForExt,
   downloadUrl,
   resolveBucket,
-  seedMedia,
-} from './index.js';
-import type { MediaSeedArgs, SeedDeps, SeedItem } from './index.js';
-import { stripControlChars } from './assemble.js';
+  stripControlChars,
+  type MediaSeedArgs,
+  type SeedItem,
+} from './assemble.js';
+import { realDeps, seedMedia, type SeedDeps } from './run.js';
 import { readR2Buckets } from './wrangler-config.js';
 
 /** Narrows `parseArgs`' union return, since the `--help` shape never carries `headers`/`from`. */
@@ -375,19 +376,8 @@ describe('bin.ts readFileUnderCwd symlink escape', () => {
   });
 });
 
-describe('bin.ts realDeps.writeTempFile symlink escape', () => {
-  it('refuses to write through a symlink planted inside the run temp dir that resolves outside it', async () => {
-    vi.resetModules();
-    // --help short-circuits main() before it ever touches process.exitCode, so importing the
-    // module for its realDeps export never pollutes this test run's own exit code.
-    const originalArgv = process.argv;
-    process.argv = [process.execPath, 'bin.js', '--help'];
-    let realDeps: (typeof import('./bin.js'))['realDeps'];
-    try {
-      ({ realDeps } = await import('./bin.js'));
-    } finally {
-      process.argv = originalArgv;
-    }
+describe('realDeps.writeTempFile symlink escape', () => {
+  it('refuses to write through a symlink planted inside the run temp dir that resolves outside it', () => {
     const deps = realDeps(process.cwd());
     const probe = deps.writeTempFile('probe.txt', new Uint8Array([1]));
     const dir = dirname(probe);

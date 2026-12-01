@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   condition,
   allConditions,
-  REGISTRY,
   type CairnCondition,
 } from '../../lib/diagnostics/conditions.js';
 
@@ -218,12 +217,6 @@ describe('condition registry', () => {
   it('includes every Pass 3 id in allConditions()', () => {
     const ids = allConditions().map((c) => c.id);
     for (const id of PASS_3_IDS) expect(ids).toContain(id);
-  });
-
-  it('rejects replacing a registry entry (frozen registry)', () => {
-    expect(() => {
-      REGISTRY['edge.https-not-forced'] = { ...condition('edge.https-not-forced') };
-    }).toThrow(TypeError);
   });
 
   it('rejects mutating a field on a registry entry (frozen entries)', () => {

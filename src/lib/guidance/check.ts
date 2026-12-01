@@ -5,6 +5,7 @@
 import { posix } from 'node:path';
 import {
   CAIRN_DIR,
+  FRAGMENT_DEST,
   MANIFEST_DEST,
   flattenGuidanceTree,
   hashFileTree,
@@ -16,14 +17,14 @@ import {
 export type ReadFile = (relPath: string) => Promise<string | null>;
 
 /** The `@.claude/cairn/CLAUDE.md` import line the bake writes into a scaffolded site's CLAUDE.md. */
-export const IMPORT_LINE = '@.claude/cairn/CLAUDE.md';
+export const IMPORT_LINE = `@${FRAGMENT_DEST}`;
 
 /** One reported line's tree verdict; `stale` and `missing` are each a FIX. */
-export type TreeStatus = 'fresh' | 'stale' | 'missing';
-export type SourceExclusionStatus = 'excluded' | 'not-excluded';
+type TreeStatus = 'fresh' | 'stale' | 'missing';
+type SourceExclusionStatus = 'excluded' | 'not-excluded';
 
 /** Read the installed copy of every packaged destination, or null when none of them exist. */
-export async function readInstalledTree(
+async function readInstalledTree(
   readFile: ReadFile,
   destPaths: string[]
 ): Promise<Record<string, string> | null> {
@@ -140,7 +141,7 @@ export function judgeCheckCairnScript(packageJsonText: string | null): boolean {
 }
 
 /** One `.orig` line: every destination the packaged tree owns that carries a leftover `.orig`. */
-export async function findOrigFiles(readFile: ReadFile, destPaths: string[]): Promise<string[]> {
+async function findOrigFiles(readFile: ReadFile, destPaths: string[]): Promise<string[]> {
   const found: string[] = [];
   for (const destPath of destPaths) {
     if ((await readFile(`${destPath}.orig`)) !== null) found.push(`${destPath}.orig`);
@@ -149,7 +150,7 @@ export async function findOrigFiles(readFile: ReadFile, destPaths: string[]): Pr
 }
 
 /** One line of the printed report. */
-export interface ReportLine {
+interface ReportLine {
   /** True for a PASS line, false for a FIX line. */
   ok: boolean;
   detail: string;
@@ -158,10 +159,10 @@ export interface ReportLine {
 /** The full seven-line report, plus the removable list and the strict-relevant tree status. */
 export interface GuidanceCheckReport {
   tree: ReportLine & { status: TreeStatus; removable: string[] };
-  importLine: ReportLine & { present: boolean };
-  checkCairnScript: ReportLine & { present: boolean };
-  auditConfig: ReportLine & { present: boolean };
-  ciWorkflow: ReportLine & { present: boolean };
+  importLine: ReportLine;
+  checkCairnScript: ReportLine;
+  auditConfig: ReportLine;
+  ciWorkflow: ReportLine;
   sourceExclusion: ReportLine & { status: SourceExclusionStatus };
   orig: ReportLine & { paths: string[] };
 }
@@ -211,28 +212,24 @@ export async function runGuidanceCheck(
     },
     importLine: {
       ok: importPresent,
-      present: importPresent,
       detail: importPresent
         ? `CLAUDE.md imports ${IMPORT_LINE}`
         : `CLAUDE.md is missing the import line; add ${IMPORT_LINE}`,
     },
     checkCairnScript: {
       ok: checkCairnPresent,
-      present: checkCairnPresent,
       detail: checkCairnPresent
         ? 'package.json declares a check:cairn script'
         : withSnippet('package.json has no check:cairn script; see the snippet below', 'check-cairn.json', packaged.snippets),
     },
     auditConfig: {
       ok: auditConfigPresent,
-      present: auditConfigPresent,
       detail: auditConfigPresent
         ? 'cairn-audit.config.json is present'
         : withSnippet('cairn-audit.config.json is missing; see the snippet below', 'cairn-audit.config.json', packaged.snippets),
     },
     ciWorkflow: {
       ok: ciWorkflowPresent,
-      present: ciWorkflowPresent,
       detail: ciWorkflowPresent
         ? '.github/workflows/check.yml is present'
         : withSnippet('.github/workflows/check.yml is missing; see the snippet below', 'check.yml', packaged.snippets),
@@ -272,7 +269,7 @@ export function hasFixes(report: GuidanceCheckReport): boolean {
 }
 
 /** The recommendation block, never counted against the seven reports above. */
-export function formatRecommendations(): string {
+function formatRecommendations(): string {
   return [
     'Recommendations (not gated):',
     '  - Install the DaisyUI skill (the component reference for admin work).',

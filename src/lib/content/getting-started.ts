@@ -18,7 +18,7 @@ export interface GettingStarted {
  *  post (published or pending) completes the first step; publishing one completes the second; a page
  *  (published or pending) completes the third.
  */
-export function deriveGettingStarted(
+export function buildGettingStarted(
   manifest: Manifest,
   pending: { concept: string; id: string }[],
 ): GettingStarted {

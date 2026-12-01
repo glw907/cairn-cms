@@ -5,11 +5,11 @@
 // pending-branch saves or the revert cluster's branch-collision handling).
 // createEntryDestructiveActions closes over the shared ContentRoutesContext
 // (content-routes-context.ts), which createContentRoutesInternal builds once and passes to every
-// sibling factory; the public createContentRoutes is a thin wrapper around that internal factory.
+// sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { formatCairnToken, rewriteCairnLink } from '../content/links.js';
-import { rewriteIncludeDirective, extractIncludes } from '../content/includes.js';
+import { rewriteIncludeDirective, readIncludes } from '../content/includes.js';
 import { heldAddress } from '../content/advisories.js';
 import { buildCrossBranchIndex } from '../content/cross-branch-index.js';
 import type { Backend } from '../github/backend.js';
@@ -56,7 +56,7 @@ async function pendingIncluders(backend: Backend, concepts: ConceptDescriptor[],
     concepts,
     [],
     ({ concept, id, frontmatter, body }) =>
-      extractIncludes(body).map((fid) => ({
+      readIncludes(body).map((fid) => ({
         key: fid,
         entry: {
           concept: concept.id,
@@ -241,7 +241,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     if (onMain === null) {
       await backend.deleteBranch(pendingBranch(concept.id, id));
       log.info('entry.discarded', { concept: concept.id, id, editor: editor.email });
-      await clearPreviewTokens(event, concept, id);
+      await clearPreviewTokens(concept, id);
       throw redirect(303, `/admin/${concept.id}`);
     }
 
@@ -279,7 +279,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // that natural expiry. Deliberately run for both success exits above: both delete paths route
     // through deleteEntry, the sole delete-path caller of clearPreviewTokens, so the list-initiated
     // delete (listDeleteAction) cannot bypass it.
-    await clearPreviewTokens(event, concept, id);
+    await clearPreviewTokens(concept, id);
     throw redirect(303, `/admin/${concept.id}`);
   }
 
@@ -520,7 +520,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // Keyed to the OLD id: renaming refuses above while a pending branch exists, so a live preview
     // link for this entry (if any survived an earlier discard/publish's cleanup) would now
     // resolve to whatever NEW draft later reuses the old id, an id-reuse collision closed here.
-    await clearPreviewTokens(event, concept, id);
+    await clearPreviewTokens(concept, id);
     throw redirect(303, `/admin/${concept.id}/${newId}?renamed=1`);
   }
 

@@ -1,6 +1,6 @@
 <!--
 @component
-The Insert control and its modal. The picker lists each actionable component with its description and
+The Insert block modal, which the host opens through the exported open(). The picker lists each actionable component with its description and
 intended use. A component with a schema opens the guided ComponentForm; a template-only component
 inserts directly; a component with neither is not listed. Built on a native <dialog> for focus
 trapping and Escape, following the dropdown's a11y conventions used elsewhere in the admin.
@@ -54,7 +54,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 </script>
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { afterRender } from './after-render.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ComponentValues } from '../render/registry.js';
   import type { ResolvedPreview, SiteRender } from '../content/types.js';
@@ -81,14 +81,9 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     /** The adapter's resolved preview knob (stylesheets and container class), threaded to
      *  buildPreviewDoc so the preview frame links the site's CSS, the same as EditPage. */
     preview?: ResolvedPreview | null;
-    /** Disable the trigger; the host sets it while Preview shows. */
-    disabled?: boolean;
-    /** Render the built-in Insert block trigger. False mounts only the dialog, for a host that
-     *  supplies its trigger and opens the dialog through the exported open(). */
-    trigger?: boolean;
   }
 
-  let { registry, insert, update, icons, render, preview = null, disabled = false, trigger = true }: Props = $props();
+  let { registry, insert, update, icons, render, preview = null }: Props = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
   let picked = $state<BlockDef | null>(null);
@@ -203,7 +198,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     editRange = null;
   }
 
-  /** Open the picker. Exported so a `trigger={false}` host can drive the dialog itself. */
+  /** Open the picker; the host's toolbar button calls it. */
   export function open() {
     picked = null;
     query = '';
@@ -212,7 +207,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     // Focus the search box on open when it shows, so an editor with a large catalog types straight
     // into the filter. The dialog's focus trap already lands focus on the first row otherwise.
     if (showSearch) {
-      void tick().then(() => searchInput?.focus());
+      void afterRender(() => searchInput?.focus());
     }
   }
   /** Re-open a placed component into the same guided form. Skips the catalog: seeds the form from
@@ -315,10 +310,6 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 {#snippet configureForm(def: BlockDef)}
   <ComponentForm {def} {icons} onInsert={onSubmit} initial={editValues ?? undefined} submitLabel={editing ? 'Update' : 'Insert'} bind:values={formValues} bind:incomplete={formIncomplete} />
 {/snippet}
-
-{#if trigger && defs.length > 0}
-  <button type="button" class="btn btn-sm btn-ghost" aria-haspopup="dialog" aria-label="Insert block" {disabled} onclick={open}>Insert block</button>
-{/if}
 
 {#if defs.length > 0}
   <dialog class="modal" aria-labelledby="cairn-insert-dialog-title" bind:this={dialog} onclose={onClose} oncancel={onCancel}>

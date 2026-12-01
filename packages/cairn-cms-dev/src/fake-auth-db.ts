@@ -68,7 +68,7 @@ export function createFakeAuthDb(): FakeAuthDb {
     [...editors.values()].filter((e) => ownerRoles.includes(e.role)).length;
 
   // Preview tokens, keyed by their hash (the store never sees the plaintext): mintPreview's
-  // insert, loadPreview's two lookups (with and without the expiry predicate), and the
+  // insert, loadPreview's lookup by hash (the expiry check runs in loadPreview), and the
   // revoke/lifecycle-cleanup deletes by entry or by editor.
   const previewTokens = new Map<string, PreviewTokenRow>();
 
@@ -123,12 +123,9 @@ export function createFakeAuthDb(): FakeAuthDb {
       return { ...none, row: editors.has(String(args[0])) ? { one: 1 } : null };
     }
 
-    // deleteEditor's generalized guarded delete (ownerRoles.length > 0): a non-owner row is
-    // removed unconditionally (`role NOT IN (...)`), an owner-capability row only when another
-    // owner-capability row remains (the COUNT(*) subquery), bound
-    // (email, ...ownerRoles, ...ownerRoles). Checked before the plain editor delete below because
-    // its SQL contains that statement's substring too; the `role NOT IN (` marker distinguishes
-    // the guarded shape.
+    // deleteEditor's guarded delete: a non-owner row is removed unconditionally
+    // (`role NOT IN (...)`), an owner-capability row only when another owner-capability row
+    // remains (the COUNT(*) subquery), bound (email, ...ownerRoles, ...ownerRoles).
     if (sql.startsWith('DELETE FROM editor') && sql.includes('role NOT IN (')) {
       const email = String(args[0]);
       const rest = args.slice(1).map(String);
@@ -143,15 +140,10 @@ export function createFakeAuthDb(): FakeAuthDb {
       return none;
     }
 
-    // deleteEditor's ownerRoles-empty path: the unguarded editor row delete.
-    if (sql.includes('DELETE FROM editor WHERE email = ?')) {
-      return { ...none, changes: editors.delete(String(args[0])) ? 1 : 0 };
-    }
-
-    // setEditorRole's generalized guarded update (ownerRoles.length > 0): the same non-owner /
-    // last-owner split as the guarded delete above, plus a third escape (`? = 1`, the
-    // caller-computed flag for "the new role is itself owner-capability") since a same-capability
-    // role change is never a demotion. Bound (role, email, ...ownerRoles, flag, ...ownerRoles).
+    // setEditorRole's guarded update: the same non-owner / last-owner split as the guarded delete
+    // above, plus a third escape (`? = 1`, the caller-computed flag for "the new role is itself
+    // owner-capability") since a same-capability role change is never a demotion. Bound
+    // (role, email, ...ownerRoles, flag, ...ownerRoles).
     if (sql.startsWith('UPDATE editor SET role = ?') && sql.includes('role NOT IN (')) {
       const role = String(args[0]);
       const email = String(args[1]);
@@ -166,14 +158,6 @@ export function createFakeAuthDb(): FakeAuthDb {
         return { ...none, changes: 1 };
       }
       return none;
-    }
-
-    // setEditorRole's ownerRoles-empty path: the unguarded role update (args: role, email).
-    if (sql.includes('UPDATE editor SET role = ? WHERE email = ?')) {
-      const target = editors.get(String(args[1]));
-      if (!target) return none;
-      target.role = args[0] as Role;
-      return { ...none, changes: 1 };
     }
 
     // deleteSession (logout): the fixture hook injects locals.cairnEditor directly, so no session
@@ -202,17 +186,8 @@ export function createFakeAuthDb(): FakeAuthDb {
       return { ...none, changes: 1 };
     }
 
-    // findPreviewToken: the expiry-checked lookup. Checked before findPreviewTokenAnyExpiry below,
-    // since this statement's SQL is a superset of that one's (the `AND expires_at > ?` marker
-    // distinguishes them; matching order matters, exactly like the guarded editor delete above).
-    if (sql.includes('FROM preview_tokens WHERE token_hash = ?') && sql.includes('AND expires_at > ?')) {
-      const row = previewTokens.get(String(args[0]));
-      const now = Number(args[1]);
-      return { ...none, row: row && row.expires_at > now ? row : null };
-    }
-
-    // findPreviewTokenAnyExpiry: the same lookup with no expiry predicate, loadPreview's
-    // expired-versus-unknown distinguisher.
+    // findPreviewToken: the lookup by hash with no expiry predicate; loadPreview checks the
+    // returned row's expiry against its clock.
     if (sql.includes('FROM preview_tokens WHERE token_hash = ?')) {
       return { ...none, row: previewTokens.get(String(args[0])) ?? null };
     }

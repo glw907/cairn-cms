@@ -29,20 +29,19 @@ orphan face is a calm confirm. Both post to `?/mediaDelete`. A `form` carrying a
 `MediaDeleteFailure` re-opens the in-use face on its fresh breaking list.
 
 Its actions are wired only by `createCairnAdmin`, through the wide, unexported
-`createContentRoutesInternal` object. No public route factory carries them: the public
-`createContentRoutes` returns only the narrow `ContentRoutes` view a site hand-mounts, and the ten
-media-janitorial actions this screen posts to (`?/mediaUpdate`, `?/mediaDelete`,
-`?/mediaBulkDelete`, `?/mediaOrphanScan`, `?/mediaOrphanPurge`, `?/mediaReplacePreview`,
-`?/mediaReplace`, `?/mediaAltPreview`, `?/mediaAltPropagate`, `?/mediaLibraryUpload`) sit outside
-that narrow view. Mounting this component on a hand-wired route leaves every one of those posts
-unhandled.
+`createContentRoutesInternal` object. No public route factory carries the ten media-janitorial
+actions this screen posts to (`?/mediaUpdate`, `?/mediaDelete`, `?/mediaBulkDelete`,
+`?/mediaOrphanScan`, `?/mediaOrphanPurge`, `?/mediaReplacePreview`, `?/mediaReplace`,
+`?/mediaAltPreview`, `?/mediaAltPropagate`, `?/mediaLibraryUpload`). Mounting this component on a
+hand-wired route leaves every one of those posts unhandled.
 
 It is node-safe by construction: it types assets with MediaLibraryEntry from the shared node-safe
 projection and pulls in no editor module (the editor-boundary test bars a @codemirror leak).
 @beta
 -->
 <script lang="ts">
-  import { flushSync, getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { flushSync, getContext } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaLibraryData, ContentFormFailure } from '../sveltekit/content-routes.js';
   import type { UsageEntry } from '../media/usage.js';
@@ -58,7 +57,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   import MediaReplaceDialog from './MediaReplaceDialog.svelte';
   import MediaAltFillDialog from './MediaAltFillDialog.svelte';
   import MediaUploadDialog from './MediaUploadDialog.svelte';
-  import { usageCount as usageCountOf, needsAlt as needsAltOf, usageEntries as usageEntriesOf, publishedRows as publishedRowsOf, branchRows as branchRowsOf, branchNameOf } from './media-library-helpers.js';
+  import { usageCount as usageCountOf, needsAlt, usageEntries as usageEntriesOf, publishedRows as publishedRowsOf, branchRows as branchRowsOf, branchNameOf } from './media-library-helpers.js';
   import {
     SearchIcon,
     UploadIcon,
@@ -120,7 +119,6 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   function usageCount(hash: string): number {
     return usageCountOf(data.usage, hash);
   }
-  const needsAlt = needsAltOf;
 
   // --- the live count line and the triage counts, over the FULL loaded set ---
   const usedCount = $derived(data.assets.filter((a) => usageCount(a.hash) > 0).length);
@@ -232,8 +230,8 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   // MediaUploadDialog's openUpload/onPageDragover/onPageDrop are its variant of the same shape.
   let bulkDeleteDialog = $state<{ open: (hashes: string[], origin?: HTMLElement | null) => void } | null>(null);
   let orphanTools = $state<{ open: (origin?: HTMLElement | null) => void } | null>(null);
-  let replaceDialogRef = $state<{ open: (asset: MediaLibraryEntry, origin?: HTMLElement | null) => void; close: () => void } | null>(null);
-  let altFillDialogRef = $state<{ open: (asset: MediaLibraryEntry, origin?: HTMLElement | null) => void; close: () => void } | null>(null);
+  let replaceDialogRef = $state<{ open: (asset: MediaLibraryEntry, origin?: HTMLElement | null) => void } | null>(null);
+  let altFillDialogRef = $state<{ open: (asset: MediaLibraryEntry, origin?: HTMLElement | null) => void } | null>(null);
   let uploadDialogRef = $state<{
     openUpload: (origin?: HTMLElement | null) => void;
     onPageDragover: (e: DragEvent) => void;
@@ -381,9 +379,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   // success, so a present `form` is always a failure to re-surface.
   //
   // The dialog is always mounted and its body reads breakingRows/deleteInUse reactively, so set the
-  // state then call showModal() directly. tick() (NOT flushSync, which Svelte's flush_sync_in_effect
-  // guard rejects inside an effect on a newer 5.x) flushes the new `selected` before showModal so the
-  // dialog body renders the fresh asset.
+  // state then call showModal() directly. afterRender (NOT flushSync, which Svelte's
+  // flush_sync_in_effect guard rejects inside an effect on a newer 5.x) flushes the new `selected`
+  // before showModal so the dialog body renders the fresh asset.
   $effect(() => {
     if (!form || !form.hash) return;
     const target = data.assets.find((a) => a.hash === form!.hash);
@@ -394,7 +392,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         deleteOnly = true;
         selected = target;
         confirmSlugInput = '';
-        void tick().then(() => deleteDialog?.showModal());
+        void afterRender(() => deleteDialog?.showModal());
       }
     } else if (!selected) {
       // A hash-bearing failure that is not an in-use block: re-select the asset and open the
@@ -776,7 +774,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                 <span class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-selector border border-[var(--cairn-card-border)] bg-base-100/90 px-2 py-0.5 type-chip font-semibold tracking-small-semibold cairn-text-warning">No references</span>
               {/if}
               {#if brokenHashes.has(asset.hash)}
-                <span data-cairn-broken class="flex flex-col items-center gap-1 text-subtle">
+                <span class="flex flex-col items-center gap-1 text-subtle">
                   <ImageOffIcon class="h-7 w-7" aria-hidden="true" />
                   <span class="type-chip">Image missing</span>
                 </span>
@@ -859,7 +857,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                 <button type="button" class="flex w-full items-center gap-3 text-left" onclick={(e) => openAsset(asset, e.currentTarget)}>
                   <span class="relative flex h-10 w-14 flex-none items-center justify-center overflow-hidden rounded-box border border-[var(--cairn-card-border)] bg-base-200/60">
                     {#if brokenHashes.has(asset.hash)}
-                      <ImageOffIcon data-cairn-broken class="h-4 w-4 text-subtle" aria-hidden="true" />
+                      <ImageOffIcon class="h-4 w-4 text-subtle" aria-hidden="true" />
                     {:else}
                       <img src={thumbSrc(asset)} alt="" aria-hidden="true" class="h-full w-full object-cover" onerror={() => markBroken(asset.hash)} />
                     {/if}
@@ -987,7 +985,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
       <!-- The large preview, object-fit contain on the quiet mat, with the broken-image affordance. -->
       <div class="flex aspect-[16/10] shrink-0 items-center justify-center overflow-hidden rounded-box border border-[var(--cairn-card-border)] bg-base-200/60">
         {#if brokenHashes.has(asset.hash)}
-          <span data-cairn-broken class="flex flex-col items-center gap-1 text-subtle">
+          <span class="flex flex-col items-center gap-1 text-subtle">
             <ImageOffIcon class="h-8 w-8" aria-hidden="true" />
             <span class="type-meta">Image missing</span>
           </span>
@@ -1120,7 +1118,6 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         <span class="{headerLabel} mb-1">Actions</span>
         <button
           type="button"
-          data-cairn-replace-open
           class="flex w-full items-center gap-2.5 rounded-field px-2 py-1.5 text-left type-meta font-medium text-base-content hover:bg-base-content/[0.06]"
           aria-haspopup="dialog"
           onclick={(e) => replaceDialogRef?.open(asset, e.currentTarget)}
@@ -1130,7 +1127,6 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         </button>
         <button
           type="button"
-          data-cairn-pushalt-open
           class="flex w-full items-center gap-2.5 rounded-field px-2 py-1.5 text-left type-meta font-medium text-base-content hover:bg-base-content/[0.06]"
           aria-haspopup="dialog"
           onclick={(e) => altFillDialogRef?.open(asset, e.currentTarget)}

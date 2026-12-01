@@ -1,7 +1,6 @@
 // cairn-cms: the public preview link's mint and revoke actions, which hand a
 // pending draft to a reader who is not an editor. createPreviewActions closes over the shared ContentRoutesContext
-// (content-routes-context.ts), built once per call by createContentRoutesInternal;
-// createContentRoutes is only a thin wrapper around it.
+// (content-routes-context.ts), built once per call by createContentRoutesInternal.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { requireOrigin } from '../env.js';
 import { mintPreview, revokePreview, type PreviewMintOutcome, type PreviewRevokeOutcome } from './preview.js';

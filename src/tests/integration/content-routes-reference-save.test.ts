@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
@@ -86,7 +86,7 @@ function entry(concept: string, id: string, draft: boolean) {
  *  save and reading the thrown redirect's location. Throws if the action did not redirect. */
 async function savedRefs(gh: GithubDouble, author: string): Promise<string[]> {
   gh.install();
-  const routes = createContentRoutes({ runtime: runtime() });
+  const routes = createContentRoutesInternal({ runtime: runtime() });
   try {
     await routes.saveAction(saveEvent(author));
   } catch (e) {

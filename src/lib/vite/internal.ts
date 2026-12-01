@@ -615,9 +615,7 @@ export const result = JSON.stringify(facts);
 
 /**
  * Validate the JSON an evaluated `adapterFactsSource` module exports into the typed
- *  {@link AdapterFacts} shape, dropping any field of the wrong runtime type. Shared by
- *  {@link readAdapterFacts} and {@link buildSiteFactsFromVite}, so the two callers never
- *  re-derive the same field-by-field validation.
+ *  {@link AdapterFacts} shape, dropping any field of the wrong runtime type.
  */
 function parseAdapterFacts(raw: string): AdapterFacts {
   const parsed = JSON.parse(raw) as Record<string, unknown>;
@@ -630,33 +628,6 @@ function parseAdapterFacts(raw: string): AdapterFacts {
     facts.aiPosture = parsed.aiPosture;
   }
   return facts;
-}
-
-/**
- * Read the media bucket binding, role vocabulary, and AI posture off the consumer's adapter by
- *  evaluating a tiny virtual module through the consumer's Vite resolution, the same
- *  machinery the cairn-manifest bin uses. Kept as an `internal.js`-only entry point for tooling
- *  built directly against this module; the site-facts write path (`buildSiteFactsFromVite`)
- *  shares its evaluation machinery but calls it independently. Derivation is best-effort: any
- *  failure (no Vite config, no cairnManifest plugin, a config module that throws) returns null.
- *  This runs only on the bin path, never in a Worker.
- */
-export async function readAdapterFacts(cwd: string = process.cwd()): Promise<AdapterFacts | null> {
-  try {
-    const { loadConfigFromFile } = await import('vite');
-    const loaded = await loadConfigFromFile(
-      { command: 'build', mode: 'production' },
-      undefined,
-      cwd,
-      'silent',
-    );
-    if (!loaded) return null;
-    const opts = findCairnOptions(loaded.config.plugins);
-    if (!opts) return null;
-    return parseAdapterFacts(await evalVirtual(adapterFactsSource(opts), cwd));
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -679,8 +650,6 @@ export function formatSiteFacts(facts: AdapterFacts): string {
 /**
  * Derive the current `site-facts.json` contents from the consumer's adapter, evaluated through the
  *  build's Vite resolution: the running dev server when one is given, a nested server otherwise.
- *  Shares `adapterFactsSource` and its validation with {@link readAdapterFacts}; never re-derives
- *  the three fields independently.
  */
 export async function buildSiteFactsFromVite(
   opts: CairnManifestOptions,
@@ -700,15 +669,6 @@ export async function buildSiteFactsFromVite(
  */
 export function siteFactsAbsentWarning(path: string): string {
   return `cairn-cms: ${path} is missing. Run \`npx cairn-manifest\` to create it.`;
-}
-
-/**
- * Build the build-log warning `checkSiteFacts` reports once when it could not derive the facts from
- *  the adapter, so the committed file at `path` went unchecked. `reason` is the derivation's error
- *  message.
- */
-export function siteFactsSkippedWarning(path: string, reason: string): string {
-  return `cairn-cms: the ${path} check was skipped: the site facts could not be derived from the adapter (${reason}).`;
 }
 
 /**
@@ -747,7 +707,10 @@ export async function checkSiteFacts(
     expected = await buildSiteFactsFromVite(opts, root, server);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    return { status: 'skipped', message: siteFactsSkippedWarning(relPath, reason) };
+    return {
+      status: 'skipped',
+      message: `cairn-cms: the ${relPath} check was skipped: the site facts could not be derived from the adapter (${reason}).`,
+    };
   }
   if (expected === committed) return { status: 'ok' };
   return {

@@ -7,15 +7,11 @@
 import { readRaw, listMarkdown, commitFiles, fetchCommitLog } from './repo.js';
 import type { FileChange } from './repo.js';
 import { branchHeadSha, createBranch as createBranchRef, deleteBranch, listBranches } from './branches.js';
-import { appCredentials } from './credentials.js';
 import { cachedInstallationToken } from './signing.js';
 import { CommitConflictError } from './types.js';
-import type { BackendCommit, CommitAuthor, RepoFile } from './types.js';
+import type { AppCredentials, BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
+import { CairnError } from '../diagnostics/index.js';
 import type { CairnEnv } from '../env.js';
-
-// The history row this seam answers with lives with the other GitHub data types; re-exported here
-// so `Backend` and its row keep one import site for a consumer.
-export type { BackendCommit } from './types.js';
 
 /**
  * A live, connected content store pinned to a default branch. The GitHub implementation already
@@ -115,22 +111,13 @@ export function isGithubApp(provider: BackendProvider): provider is GithubAppPro
   return provider.kind === 'github-app';
 }
 
-/** The non-secret GitHub App identity an adapter carries in source; the private key stays a Worker secret. */
-interface GithubAppConfig {
-  owner: string;
-  repo: string;
-  branch: string;
-  appId: string;
-  installationId: string;
-}
-
 /**
  * The live GitHub Backend over the existing repo.ts and branches.ts transports. The token getter
  * is injected rather than the env: connect() wires the production getter that mints and caches the
  * installation token, and a unit test wires a literal so the in-memory fetch double intercepts the
  * same GitHub URLs. Not barrel-exported; it is the internal test seam imported by path.
  */
-export function makeGithubBackend(config: GithubAppConfig, getToken: () => string | Promise<string>): Backend {
+export function makeGithubBackend(config: RepoRef, getToken: () => string | Promise<string>): Backend {
   return {
     defaultBranch: config.branch,
     async readFile(path, ref) {
@@ -164,6 +151,24 @@ export function makeGithubBackend(config: GithubAppConfig, getToken: () => strin
       await deleteBranch(config, name, await getToken());
     },
   };
+}
+
+/**
+ * Join the GitHub App's identity with the Worker's private-key secret into the signer's input.
+ * Throws a CairnError naming `github.app-unreachable` when the secret is unset, so a misconfigured
+ * Worker fails by name on first token use rather than with a deep TypeError in the signer.
+ */
+function appCredentials(
+  identity: { appId: string; installationId: string; repo: string },
+  env: CairnEnv,
+): AppCredentials {
+  const privateKeyB64 = env.GITHUB_APP_PRIVATE_KEY_B64;
+  if (!privateKeyB64) {
+    throw new CairnError('github.app-unreachable', {
+      message: 'GITHUB_APP_PRIVATE_KEY_B64 is not configured',
+    });
+  }
+  return { appId: identity.appId, installationId: identity.installationId, repo: identity.repo, privateKeyB64 };
 }
 
 /**

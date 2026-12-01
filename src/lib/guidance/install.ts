@@ -64,7 +64,7 @@ export function resolveInstalledVersion(): string {
 }
 
 /** The result of walking one real directory: its regular files, and any entry refused by name. */
-export interface WalkResult {
+interface WalkResult {
   files: Record<string, string>;
   /** Relative paths refused because they are not a regular file (a symlink, a device, ...). */
   refused: string[];
@@ -104,7 +104,7 @@ export async function walkPackagedTree(root: string): Promise<WalkResult> {
 }
 
 /** Every directory under `skills/` the package ships, plus the entries its walk refused. */
-export interface PackagedSkills {
+interface PackagedSkills {
   skills: Record<string, Record<string, string>>;
   /** Refused entries, each prefixed with the packaged path it was found under. */
   refused: string[];
@@ -131,20 +131,14 @@ export async function readPackagedSkills(): Promise<PackagedSkills> {
 }
 
 /** The packaged review agent markdown files, keyed by filename under `claude/agents/`. */
-export async function readPackagedAgents(): Promise<WalkResult> {
+async function readPackagedAgents(): Promise<WalkResult> {
   const walked = await walkPackagedTree(resolveSourceRoot('claude/agents'));
   return { files: walked.files, refused: walked.refused.map((p) => `claude/agents/${p}`) };
 }
 
 /** The packaged `CLAUDE.md` fragment's content, or null when the package ships none yet. */
-export async function readPackagedFragment(): Promise<string | null> {
-  const root = resolveSourceRoot('claude');
-  try {
-    return await readFile(join(root, 'CLAUDE.md'), 'utf8');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw err;
-  }
+async function readPackagedFragment(): Promise<string | null> {
+  return readIfExists(join(resolveSourceRoot('claude'), 'CLAUDE.md'));
 }
 
 /**
@@ -335,8 +329,6 @@ async function resolveWritableDest(
 export interface InstallReport {
   /** Destinations written this run (new, or refreshed because their content changed). */
   written: string[];
-  /** Destinations that already matched the packaged content; nothing written. */
-  unchanged: string[];
   /** `<dest>.orig` paths written this run, preserving what an edit had diverged from. */
   origWritten: string[];
   /** `<dest>.orig` paths already present, left untouched. */
@@ -393,7 +385,6 @@ export async function installGuidance(
   const tree = flattenGuidanceTree(source);
   const report: InstallReport = {
     written: [],
-    unchanged: [],
     origWritten: [],
     origPresent: [],
     refused: [],
@@ -424,7 +415,6 @@ export async function installGuidance(
     const existing = await readIfExists(destAbs);
     if (existing === content) {
       writtenPaths.add(destRelPath);
-      report.unchanged.push(destRelPath);
       continue;
     }
     if (dryRun) {

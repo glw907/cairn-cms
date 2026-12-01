@@ -1,0 +1,42 @@
+{"id": "content-1-18", "outcome": "applied"}
+{"id": "content-1-19", "outcome": "applied"}
+{"id": "content-1-20", "outcome": "applied"}
+{"id": "content-1-21", "outcome": "applied"}
+{"id": "audit-1-86", "outcome": "applied"}
+{"id": "audit-1-87", "outcome": "applied"}
+{"id": "audit-2-20", "outcome": "applied"}
+{"id": "audit-2-22", "outcome": "applied"}
+{"id": "vite-1-15", "outcome": "declined", "reason": "Moving resolveViteRoot into internal.ts leaves it an export that only manifest-bin-root.test.ts imports, and a finding that leaves an export only a test imports is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "content-2-06", "outcome": "declined", "reason": "Moving unreachable into frontmatter.ts leaves it an export that only content-unreachable.test.ts imports, and a finding that leaves an export only a test imports is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "delivery-1-07", "outcome": "declined", "reason": "escapeHtml turns an apostrophe into &#39;, which escapeXml leaves alone, so the swap changes a feed's bytes, and a finding whose change alters a feed is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "render-1-06", "outcome": "applied"}
+{"id": "render-1-07", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-03", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-06", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-08", "outcome": "applied"}
+{"id": "content-1-10", "outcome": "applied"}
+{"id": "content-1-11", "outcome": "applied"}
+{"id": "content-1-12", "outcome": "applied"}
+{"id": "content-1-13", "outcome": "applied"}
+{"id": "content-1-14", "outcome": "applied"}
+{"id": "content-1-15", "outcome": "applied"}
+{"id": "content-2-01", "outcome": "applied"}
+{"id": "content-2-02", "outcome": "applied"}
+{"id": "content-2-03", "outcome": "applied"}
+{"id": "content-2-04", "outcome": "applied"}
+{"id": "content-2-05", "outcome": "applied"}
+{"id": "media-1-07", "outcome": "applied"}
+{"id": "delivery-1-04", "outcome": "applied"}
+{"id": "reproductions-1-05", "outcome": "applied"}
+{"id": "sveltekit-2-04", "outcome": "applied"}
+{"id": "sveltekit-2-03", "outcome": "applied"}
+{"id": "sveltekit-2-06", "outcome": "applied"}
+{"id": "sveltekit-2-07", "outcome": "applied"}
+{"id": "sveltekit-4-04", "outcome": "applied"}
+{"id": "delivery-1-06", "outcome": "applied"}
+{"id": "media-1-02", "outcome": "applied"}
+{"id": "media-1-04", "outcome": "applied"}
+{"id": "media-1-05", "outcome": "applied"}
+{"id": "media-1-06", "outcome": "applied"}
+{"id": "content-2-07", "outcome": "applied"}
+{"id":"media-1-03","outcome":"applied","retired":["src/tests/unit/media-store.test.ts: r2Store passes an onlyIf etag match through, yielding the body-less 304 shape","src/tests/unit/media-store.test.ts: r2Store passes a range through, yielding the partial-body 206 shape"]}

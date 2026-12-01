@@ -9,6 +9,8 @@
 // `revert`, `revert-layer`) are not literals: each names no color choice a palette could have
 // supplied instead, and none is in the named-color set below.
 
+import { utilityBase } from './rules/static/utility.js';
+
 /** The literal forms this core recognizes. */
 export type ColorForm =
   | 'hex'
@@ -221,15 +223,7 @@ const ARBITRARY_UTILITY = /^-?([a-z][a-z0-9-]*)-\[([^\]]+)\](?:\/.+)?$/;
 
 /** The utility itself: the class token with its variant prefixes and important marker removed. */
 function utilityOf(token: string): string {
-  let depth = 0;
-  let cut = 0;
-  for (let i = 0; i < token.length; i++) {
-    const ch = token[i];
-    if (ch === '[' || ch === '(') depth++;
-    else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1);
-    else if (ch === ':' && depth === 0) cut = i + 1;
-  }
-  return token.slice(cut).replace(/^!|!$/g, '');
+  return utilityBase(token).replace(/^!|!$/g, '');
 }
 
 /**

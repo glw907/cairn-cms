@@ -9,7 +9,7 @@ import type { ContentSummary, ContentEntry } from './content-index.js';
 import type { SiteResolver, TypedSiteResolver } from './site-resolver.js';
 import { buildSeoMeta } from './seo.js';
 import type { SeoMeta } from './seo.js';
-import { readSeoFields, resolveImageUrl } from './seo-fields.js';
+import { isNoindex, readSeoFields, resolveImageUrl } from './seo-fields.js';
 import { createLinkResolver, createFragmentResolver } from './site-resolver.js';
 import type { CairnAdapter, ConceptConfig, SiteRender } from '../content/types.js';
 import type { InferFieldset } from '../content/fieldset.js';
@@ -62,7 +62,7 @@ export interface PublicRoutesConfig<S extends SiteResolver = SiteResolver> {
 }
 
 /** One entry's data under concept id `C`, with frontmatter of type `F`. */
-export interface ConceptEntryData<C extends string = string, F = Record<string, unknown>> {
+interface ConceptEntryData<C extends string = string, F = Record<string, unknown>> {
   /** The concept id the entry belongs to, for a template that renders more than one concept. */
   concept: C;
   /** The raw entry, frontmatter and body, for a field this projection does not surface. */
@@ -150,9 +150,8 @@ function deriveHeroImage(
  *  is the first caller to pass these: the marking link and fragment resolvers built from
  *  a pending branch's manifest, and a request-time media resolver built from that branch's
  *  `media.json`. The hero derivation consumes `resolveMedia` from here too, not only the body render.
- * @beta
  */
-export interface EntryDataOverrides {
+interface EntryDataOverrides {
   /** Substitutes `createLinkResolver(config.site)`. */
   resolveLink?: LinkResolve;
   /** Substitutes `createFragmentResolver(config.site)`. */
@@ -254,14 +253,9 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
     return site.paths();
   }
 
-  /** Whether an entry's frontmatter `robots` field asks search engines not to index it. */
-  function isNoindex(frontmatter: Record<string, unknown>): boolean {
-    return readSeoFields(frontmatter).robots?.includes('noindex') ?? false;
-  }
-
   /**
    * Prerender enumeration for the raw-markdown twin, one `.md`-suffixed `{ path }` per entry whose
-   *  frontmatter `robots` field does not carry `noindex` (read through {@link readSeoFields}). A page
+   *  frontmatter `robots` field does not carry `noindex` (read through {@link isNoindex}). A page
    *  that asks not to be indexed does not acquire a machine-readable twin either, so the two surfaces
    *  cannot disagree.
    */

@@ -1,7 +1,6 @@
 // cairn-cms: the concept list load, listLoad, and its GitHub-backed row summarizers. createListActions
 // closes over the shared ContentRoutesContext (content-routes-context.ts), built once per
-// createContentRoutesInternal call and passed to every sibling factory; the public
-// createContentRoutes is only a thin wrapper around it.
+// createContentRoutesInternal call and passed to every sibling factory.
 import { asString } from '../content/identity.js';
 import { buildExcerpt } from '../content/excerpt.js';
 import { filenameFromId } from '../content/ids.js';

@@ -3,11 +3,11 @@
 // Remove the include first."), and proceeds when nothing includes it, mirroring the body-link gate's
 // degrade-to-allow posture on an absent manifest (the build's include-resolver backstop covers the
 // dangling case). The fixture drives the REAL saveAction/publishAction, so the manifest's `includes`
-// row comes from the engine's own extractIncludes, never a hand-written entry: extraction-to-guard
+// row comes from the engine's own readIncludes, never a hand-written entry: extraction-to-guard
 // runs end to end.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { GithubDouble } from '../unit/_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from '../unit/_content-harness.js';
@@ -57,7 +57,7 @@ async function redirectedTo(action: Promise<unknown>): Promise<string> {
 
 /** Delete the target and either return the thrown redirect location or the fail() result. */
 async function del(
-  routes: ReturnType<typeof createContentRoutes>,
+  routes: ReturnType<typeof createContentRoutesInternal>,
   concept: string,
   id: string,
 ): Promise<{ location?: string; status?: number; data?: { error: string; inboundLinks?: { id: string }[]; inboundKind?: string } }> {
@@ -81,10 +81,10 @@ describe('deleteEntry: fragments inclusion guard (Task 4)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
 
     // Publish the fragment itself, then a post whose body includes it. manifestEntryFromFile's real
-    // extractIncludes computes the includes row from this body; nothing here hand-writes the manifest.
+    // readIncludes computes the includes row from this body; nothing here hand-writes the manifest.
     await redirectedTo(
       routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi there.' })),
     );
@@ -115,7 +115,7 @@ describe('deleteEntry: fragments inclusion guard (Task 4)', () => {
   it('proceeds when nothing includes the fragment', async () => {
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await redirectedTo(
       routes.publishAction(saveEvent('fragments', 'lonely', { title: 'Lonely', body: 'No one needs me.' })),
     );
@@ -131,7 +131,7 @@ describe('deleteEntry: fragments inclusion guard (Task 4)', () => {
     // since the build's include-resolver backstop catches a real dangling reference.
     const gh = new GithubDouble({ main: { 'src/content/fragments/orphan.md': '---\ntitle: Orphan\n---\nbody' } });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const out = await del(routes, 'fragments', 'orphan');
     expect(out.location).toBe('/admin/fragments');
     expect(gh.read('main', 'src/content/fragments/orphan.md')).toBeNull();
@@ -143,7 +143,7 @@ describe('deleteEntry: the pending-branch include gate (#137)', () => {
   async function pendingIncluder() {
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     await redirectedTo(routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi.' })));
     await redirectedTo(
       routes.saveAction(
@@ -188,7 +188,7 @@ describe('saveAction/publishAction: the write-path round trip for includes (Task
   it('saves the include directive to the pending branch, then publishes an includes row to main', async () => {
     const gh = new GithubDouble({ main: {} });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime() });
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const form = { title: 'Hi', date: '2026-05-01', body: 'See.\n\n::include{fragment="welcome"}' };
     // The save guard needs the fragment to exist, so publish it first.
     await redirectedTo(routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi.' })));
@@ -202,7 +202,7 @@ describe('saveAction/publishAction: the write-path round trip for includes (Task
     expect(gh.read('main', MANIFEST_PATH)).not.toContain('2026-05-hi');
 
     // publishAction re-holds the same body (publish-what-you-see) and lands the manifest row on
-    // main with its includes computed by the engine's own extractIncludes, not a hand-written entry.
+    // main with its includes computed by the engine's own readIncludes, not a hand-written entry.
     await redirectedTo(routes.publishAction(saveEvent('posts', '2026-05-hi', form)));
     const manifestRaw = gh.read('main', MANIFEST_PATH);
     expect(manifestRaw).not.toBeNull();

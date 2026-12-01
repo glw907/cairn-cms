@@ -177,11 +177,11 @@ export function cairnDirectivePlugin() {
       decorations: DecorationSet;
       scan: FenceScan;
       constructor(view: EditorView) {
-        this.scan = fenceScan(docLines(view));
+        this.scan = fenceScan(docLines(view.state));
         this.decorations = buildDirectiveDecorations(view, this.scan);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged) this.scan = fenceScan(docLines(update.view));
+        if (update.docChanged) this.scan = fenceScan(docLines(update.state));
         // A selection change rebuilds too, so the caret-block emphasis follows the cursor; the
         // fence scan stays cached, keeping a caret move at viewport cost.
         if (update.docChanged || update.viewportChanged || update.selectionSet)

@@ -8,6 +8,7 @@ import { isValidId } from './ids.js';
 import { referenceIdFromValue, referenceIdsFromValue } from './frontmatter.js';
 import type { NamedField } from './types.js';
 import {
+  splitBom,
   splitFrontmatter,
   fmLines,
   frontmatterKeyRange,
@@ -65,9 +66,6 @@ export function extractReferenceEdges(
   return edges;
 }
 
-/** A UTF-8 byte-order mark; a content file may carry one as a leading byte we must preserve. */
-const BOM = '﻿';
-
 /**
  * Whether `id` would not reparse as a YAML string, so the rewriter must single-quote it. The
  *  predicate is the YAML parse: an unquoted `true`/`false`/`null`, a number, a hex/octal
@@ -120,8 +118,7 @@ export function rewriteFrontmatterReference(
 
   // A leading BOM is held as a fixed prefix so the frontmatter regex (anchored at `---`) matches and
   // the byte is restored on output.
-  const hasBom = source.startsWith(BOM);
-  const text = hasBom ? source.slice(BOM.length) : source;
+  const { bom, text } = splitBom(source);
 
   const { fmBlock } = splitFrontmatter(text);
   if (fmBlock === '') return source;
@@ -165,5 +162,5 @@ export function rewriteFrontmatterReference(
   for (const e of [...edits].sort((a, b) => b.start - a.start)) {
     out = out.slice(0, e.start) + replacement + out.slice(e.end);
   }
-  return hasBom ? BOM + out : out;
+  return bom + out;
 }

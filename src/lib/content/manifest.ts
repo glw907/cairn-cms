@@ -6,11 +6,12 @@
 import { parseMarkdown } from './frontmatter.js';
 import { buildExcerpt } from './excerpt.js';
 import { entryIdentity, asString } from './identity.js';
-import { extractCairnLinks, type CairnRef, type LinkResolve } from './links.js';
-import { declaresNestedImage, extractMediaRefs } from './media-refs.js';
+import { readCairnLinks, type CairnRef, type LinkResolve } from './links.js';
+import { declaresNestedImage, readMediaRefs } from './media-refs.js';
 import { extractReferenceEdges, type ReferenceEdge } from './references.js';
-import { extractIncludes } from './includes.js';
-import { resolveTaxonomyField, coerceTags } from './taxonomy.js';
+import { readIncludes } from './includes.js';
+import { resolveTaxonomyField } from './taxonomy.js';
+import { coerceStringList } from './coerce.js';
 import type { CairnAdapter, ConceptDescriptor } from './types.js';
 import type { MarkedFragmentResolve } from '../render/resolve-include.js';
 
@@ -122,17 +123,17 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
   const { id, date, permalink } = entryIdentity(descriptor, file.path, frontmatter);
   // Set mediaRefs only when non-empty, so an image-free entry's row stays byte-identical to before
   // (matching the optional-spread for date and excerpt).
-  const mediaRefs = extractMediaRefs(frontmatter, body, descriptor.fields);
+  const mediaRefs = readMediaRefs(frontmatter, body, descriptor.fields);
   // Set references only when non-empty, mirroring mediaRefs, so a reference-free entry's row stays
   // byte-identical to a manifest committed before this field.
   const references = extractReferenceEdges(frontmatter, descriptor.fields);
   // Project the marked taxonomy field's tags with scalar coercion, so a lone topics: svelte
   // projects ['svelte']. A concept with no taxonomy field carries no tags key.
   const taxField = resolveTaxonomyField(descriptor.fields);
-  const tags = taxField ? coerceTags(frontmatter[taxField]) : [];
+  const tags = taxField ? coerceStringList(frontmatter[taxField]) : [];
   // Set includes only when non-empty, mirroring mediaRefs/references/tags, so a body with no
   // ::include directive stays byte-identical to a manifest committed before this field.
-  const includes = extractIncludes(body);
+  const includes = readIncludes(body);
   return {
     id,
     concept: descriptor.id,
@@ -143,7 +144,7 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
     // (matching serialize's optional-spread) and the in-memory and serialized shapes agree.
     excerpt: buildExcerpt(body, { description: asString(frontmatter.description) }) || undefined,
     draft: frontmatter.draft === true,
-    links: extractCairnLinks(body),
+    links: readCairnLinks(body),
     ...(mediaRefs.length ? { mediaRefs } : {}),
     ...(references.length ? { references } : {}),
     ...(tags.length ? { tags } : {}),
@@ -194,6 +195,16 @@ export function formatManifest(manifest: Manifest): string {
 /** The next step appended to every malformed-manifest error. */
 const REGEN = " The manifest is generated: run npx cairn-manifest, and don't edit it by hand.";
 
+/** Throw the regenerate error when an entry's optional list field holds a non-string element. */
+function assertStringElements(e: Record<string, unknown>, key: 'mediaRefs' | 'tags' | 'includes'): void {
+  if (e[key] === undefined) return;
+  for (const element of e[key] as unknown[]) {
+    if (typeof element !== 'string') {
+      throw new Error(`cairn: content manifest ${key} element ${JSON.stringify(element)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
+    }
+  }
+}
+
 /**
  * Parse a committed manifest. Throws on malformed JSON, a wrong version, or a malformed entry, so
  *  every reader (the save guard, the delete path, the preview) sees a well-formed graph or a clear
@@ -232,16 +243,10 @@ export function parseManifest(raw: string): Manifest {
     if (!ok) {
       throw new Error(`cairn: content manifest entry ${JSON.stringify(e)} is malformed.${REGEN}`);
     }
-    // mediaRefs is additive and optional: an entry without it parses (the field reads as absent),
-    // so a manifest committed before this field still builds. When present, validate each element
-    // is a string, mirroring the link-element validation, so a hand-edited file fails loudly.
-    if (e.mediaRefs !== undefined) {
-      for (const hash of e.mediaRefs as unknown[]) {
-        if (typeof hash !== 'string') {
-          throw new Error(`cairn: content manifest mediaRefs element ${JSON.stringify(hash)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
-        }
-      }
-    }
+    // mediaRefs, tags, and includes are additive and optional: an entry without one parses (the field
+    // reads as absent), so a manifest committed before the field still builds. When present, each
+    // element must be a string, so a hand-edited file fails loudly.
+    assertStringElements(e, 'mediaRefs');
     // references is additive and optional: an entry without it parses (the field reads as absent), so
     // a manifest committed before this field still builds. When present, validate each edge's shape,
     // mirroring the link-element validation, so a hand-edited file fails loudly rather than dropping a
@@ -254,26 +259,8 @@ export function parseManifest(raw: string): Manifest {
         }
       }
     }
-    // tags is additive and optional: an entry without it parses (the field reads as absent), so a
-    // manifest committed before this field still builds. When present, validate each element is a
-    // string, mirroring the mediaRefs-element validation, so a hand-edited file fails loudly.
-    if (e.tags !== undefined) {
-      for (const tag of e.tags as unknown[]) {
-        if (typeof tag !== 'string') {
-          throw new Error(`cairn: content manifest tags element ${JSON.stringify(tag)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
-        }
-      }
-    }
-    // includes is additive and optional: an entry without it parses (the field reads as absent), so
-    // a manifest committed before this field still builds. When present, validate each element is a
-    // string, mirroring the tags-element validation, so a hand-edited file fails loudly.
-    if (e.includes !== undefined) {
-      for (const id of e.includes as unknown[]) {
-        if (typeof id !== 'string') {
-          throw new Error(`cairn: content manifest includes element ${JSON.stringify(id)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
-        }
-      }
-    }
+    assertStringElements(e, 'tags');
+    assertStringElements(e, 'includes');
     // Validate each link element's shape, not just that links is an array. inboundLinks and the
     // delete guard read l.concept and l.id, so a string, null, or id-less element would read as
     // undefined and silently drop a real inbound linker. Reject it here instead.
@@ -346,6 +333,9 @@ function predatesMediaRefs(committed: Manifest): boolean {
   return committed.entries.every((e) => e.mediaRefs === undefined);
 }
 
+/** The per-entry fields verifyManifest drops from the built entry when the committed one predates them. */
+const ADDITIVE_KEYS = ['references', 'tags', 'includes'] as const;
+
 /**
  * Throw if the committed manifest drifts from what the corpus says. The canonical serialized form
  *  is the fast-path equality guard, so semantic equality never spuriously fails. On a mismatch the
@@ -390,31 +380,19 @@ export function verifyManifest(built: Manifest, committedRaw: string, adapter?: 
         const { mediaRefs: _dropped, ...rest } = entry;
         entry = rest;
       }
-      // references is additive: a site whose committed manifest predates the field must still build,
-      // even when its content carries reference edges. Drop the built entry's references only when the
-      // committed counterpart omits the key, so an un-regenerated site matches while a regenerated one
-      // (committed carries references) still detects real drift in that field.
-      if (entry.references && c && c.references === undefined) {
-        const { references: _dropped, ...rest } = entry;
-        entry = rest;
+      // references, tags, and includes are additive: a site whose committed manifest predates one
+      // must still build, even when its content carries values for it. Drop the built entry's key
+      // only when the committed counterpart omits it, so an un-regenerated site matches while a
+      // regenerated one (committed carries the key) still detects real drift in that field.
+      if (c) {
+        for (const key of ADDITIVE_KEYS) {
+          if (entry[key] && c[key] === undefined) {
+            const { [key]: _dropped, ...rest } = entry;
+            entry = rest;
+          }
+        }
       }
-      // tags is additive: a site whose committed manifest predates the field must still build, even
-      // when its content carries tag values. Drop the built entry's tags only when the committed
-      // counterpart omits the key, so an un-regenerated site matches while a regenerated one
-      // (committed carries tags) still detects real drift in that field.
-      if (entry.tags && c && c.tags === undefined) {
-        const { tags: _dropped, ...rest } = entry;
-        entry = rest;
-      }
-      // includes is additive: a site whose committed manifest predates the field must still build,
-      // even when its content carries include directives. Drop the built entry's includes only when
-      // the committed counterpart omits the key, so an un-regenerated site matches while a
-      // regenerated one (committed carries includes) still detects real drift in that field.
-      if (entry.includes && c && c.includes === undefined) {
-        const { includes: _dropped, ...rest } = entry;
-        entry = rest;
-      }
-      // publishedAt normalizes in the OPPOSITE direction to the four drops above. Those exist for a
+      // publishedAt normalizes in the OPPOSITE direction to the drops above. Those exist for a
       // field the corpus can produce and an old committed file lacks, so they drop the built key.
       // This one is manifest-owned: the publish action writes it and no content file carries it, so
       // the corpus-built entry NEVER has it and every committed stamp would otherwise read as drift

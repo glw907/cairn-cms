@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
-import { createContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
@@ -87,7 +87,7 @@ describe('renameAction', () => {
       ['src/content/.cairn/index.json', manifest],
     ]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const { location } = await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
     expect(location).toBe('/admin/posts/2026-05-01-new?renamed=1');
     const tree = treeOf(calls);
@@ -112,7 +112,7 @@ describe('renameAction', () => {
       ['src/content/pages/home.md', '---\ntitle: Home\n---\nsee [hi](cairn:posts/2026-05-01-hi)'],
     ]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const { location } = await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
     expect(location).toBe('/admin/posts/2026-05-01-new?renamed=1');
     const tree = treeOf(calls);
@@ -135,7 +135,7 @@ describe('renameAction', () => {
       ['src/content/.cairn/index.json', manifest],
     ]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
     const tree = treeOf(calls);
     const moved = tree.find((t) => t.path === 'src/content/posts/2026-05-01-new.md')!;
@@ -157,7 +157,7 @@ describe('renameAction', () => {
       ['src/content/pages/home.md', '---\ntitle: Home\n---\nsee [hi](cairn:posts/2026-05-01-hi)'],
     ]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
 
     // The rename removes the old key and adds a new one, so the renamed row's stamp is carried
@@ -174,7 +174,7 @@ describe('renameAction', () => {
       ['src/content/.cairn/index.json', JSON.stringify({ version: 1, entries: [] })],
     ]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const result = (await routes.renameAction(renameEvent('2026-05-01-hi', 'new'))) as unknown as {
       status: number; data: { error: string };
     };
@@ -211,7 +211,7 @@ describe('renameAction', () => {
     it('refuses with no commit and logs the holder', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const calls = setup(false, '');
-      const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+      const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
       const result = (await routes.renameAction(renameEvent('2026-05-01-hi', 'new'))) as unknown as {
         status: number; data: { error: string };
       };
@@ -226,14 +226,14 @@ describe('renameAction', () => {
 
     it('proceeds when the holder is a draft', async () => {
       const calls = setup(true, '');
-      const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+      const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
       await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
       expect(committed(calls)).toBe(true);
     });
 
     it('proceeds when the renamed entry is a draft', async () => {
       const calls = setup(false, 'draft: true\n');
-      const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+      const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
       await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
       expect(committed(calls)).toBe(true);
     });
@@ -242,7 +242,7 @@ describe('renameAction', () => {
   it('rejects a no-op slug with no commit', async () => {
     const files = new Map<string, string | null>([['src/content/.cairn/index.json', JSON.stringify({ version: 1, entries: [] })]]);
     const calls = renameFetch(files);
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const result = (await routes.renameAction(renameEvent('2026-05-01-hi', 'hi'))) as unknown as {
       status: number; data: { error: string };
     };
@@ -265,7 +265,7 @@ describe('renameAction with a pending branch', () => {
     });
     gh.createBranch('cairn/posts/2026-05-01-hi', 'main');
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const result = (await routes.renameAction(renameEvent('2026-05-01-hi', 'new'))) as unknown as {
       status: number; data: { error: string };
     };
@@ -279,7 +279,7 @@ describe('renameAction with a pending branch', () => {
       main: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody', [MANIFEST_PATH]: manifest },
     });
     gh.install();
-    const routes = createContentRoutes({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
     const { location } = await expectRedirect(() => routes.renameAction(renameEvent('2026-05-01-hi', 'new')));
     expect(location).toBe('/admin/posts/2026-05-01-new?renamed=1');
     expect(gh.read('main', 'src/content/posts/2026-05-01-new.md')).toContain('title: Hi');

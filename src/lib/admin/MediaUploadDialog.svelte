@@ -19,7 +19,8 @@ the dialog closes and the host navigates to the flash-carrying URL so the loader
 the new asset appears.
 -->
 <script lang="ts">
-  import { getContext, tick } from 'svelte';
+  import { afterRender } from './after-render.js';
+  import { getContext } from 'svelte';
   import { deserialize } from '$app/forms';
   import { goto } from '$app/navigation';
   import {
@@ -34,7 +35,7 @@ the new asset appears.
   import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
-  import MediaCaptureCard from './MediaCaptureCard.svelte';
+  import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import { UploadIcon, XIcon, TriangleAlertIcon } from './admin-icons.js';
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host
@@ -46,14 +47,6 @@ the new asset appears.
   // upload into, so it targets the library-scoped action rather than the entry-scoped ?/upload.
   const LIBRARY_UPLOAD_URL = '?/mediaLibraryUpload';
   const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again to upload the image.';
-
-  /** The record MediaCaptureCard emits on submit; matches its local (unexported) shape. */
-  interface CaptureRecord {
-    file: File;
-    displayName: string;
-    alt: string;
-    decorative: boolean;
-  }
 
   let uploadFileInput = $state<HTMLInputElement | null>(null);
   let uploadDialog = $state<HTMLDialogElement | null>(null);
@@ -74,7 +67,7 @@ the new asset appears.
     uploadOrigin = resolveDialogOrigin(origin);
     uploadCaptureFile = file;
     uploadStatus = { kind: 'idle' };
-    void tick().then(() => {
+    void afterRender(() => {
       uploadDialog?.showModal();
       uploadCancelButton?.focus();
     });

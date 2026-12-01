@@ -39,6 +39,7 @@ import {
   openerTitleAttr,
   type ContainerRange,
 } from './markdown-directives.js';
+import { docLines } from './editor-doc-lines.js';
 
 // One chevron glyph; CSS rotates it (down open, right folded) and reveals it on gutter hover. The
 // gutter is the fixed-x home, so the chevron no longer encodes depth by position.
@@ -63,8 +64,8 @@ function chevronSvg(): SVGSVGElement {
  * How the fold system resolves a directive name to the component's human identity. The site's
  * component registry carries a palette `label` and an optional `use` line per component; a site
  * passes both lookups through {@link cairnFolding} so the folded pill and the gutter control name
- * a block by what it is, not its raw directive slug. Both default to returning undefined (the raw
- * name stands in), so a caller that passes nothing keeps today's unlabeled behavior.
+ * a block by what it is, not its raw directive slug. A lookup left out, or one returning
+ * undefined, lets the raw name stand in.
  */
 export interface FoldLabelSource {
   /**
@@ -204,12 +205,6 @@ function caretFoldRange(view: EditorView): ContainerRange | null {
   const inner = caretContainerRange(scan, caretLine);
   if (!inner) return null;
   return ranges.find((r) => r.fromLine === inner.fromLine && r.toLine === inner.toLine) ?? null;
-}
-
-function docLines(state: EditorState): string[] {
-  const lines: string[] = [];
-  for (let n = 1; n <= state.doc.lines; n++) lines.push(state.doc.line(n).text);
-  return lines;
 }
 
 // The scan and its paired ranges, memoized per state so the gutter's per-line lookups stay linear
@@ -522,9 +517,9 @@ export function foldContainersOnLoad(view: EditorView): void {
  * Session-local and never persisted: the fold state lives in CodeMirror's foldState field, which
  * this never serializes. `labels` resolves a folded block's directive name against the site's
  * component registry, so the pill and the gutter control read the component's human identity
- * rather than its raw directive slug; absent, both fall back to the raw name.
+ * rather than its raw directive slug.
  */
-export function cairnFolding(labels: FoldLabelSource = {}): Extension {
+export function cairnFolding(labels: FoldLabelSource): Extension {
   return [
     codeFolding({
       preparePlaceholder: (state, range) => preparePlaceholder(state, range, labels),

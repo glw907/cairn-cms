@@ -1,13 +1,13 @@
 // Task 11: the tidy Worker action, the first remote model call in the library and the highest blast
 // radius on the server side (untrusted content, the API key). These tests drive tidyAction directly
-// through createContentRoutes against the workerd pool, with the Anthropic client INJECTED so no
+// through createContentRoutesInternal against the workerd pool, with the Anthropic client INJECTED so no
 // network call ever happens and no real key is needed. The injection seam is ContentRoutesConfig.tidy.client:
 // a factory the action calls with the resolved key, returning the narrow engine-owned TidyClient
 // whose `tidy` method the test stubs. The default factory (unset here) builds the real SDK client.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
-import { createContentRoutes, type TidyClient } from '../../lib/sveltekit/content-routes.js';
-import { keyKnownUnhealthy, markKeyUnhealthy, resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
+import { createContentRoutesInternal, type TidyClient } from '../../lib/sveltekit/content-routes.js';
+import { isKeyKnownUnhealthy, markKeyUnhealthy, resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
 import { supportsEffort } from '../../lib/sveltekit/content-routes-tidy.js';
 import { log } from '../../lib/log/index.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
@@ -82,10 +82,10 @@ const WITH_KEY = { ANTHROPIC_API_KEY: 'sk-test-key' };
 
 /** Run the tidy action on `event` with `bindings` layered over the Worker env. */
 function runTidy(
-  routes: ReturnType<typeof createContentRoutes>,
+  routes: ReturnType<typeof createContentRoutesInternal>,
   event: CairnEvent,
   bindings: Record<string, unknown> = WITH_KEY,
-): ReturnType<ReturnType<typeof createContentRoutes>['tidyAction']> {
+): ReturnType<ReturnType<typeof createContentRoutesInternal>['tidyAction']> {
   return withTestEnv(bindings, () => routes.tidyAction(event));
 }
 
@@ -128,7 +128,7 @@ type TidyResult = { status?: number; data?: { error?: string } } & {
 describe('tidy action: the remote model-call boundary (Task 11)', () => {
   it('returns { corrected, model, tokens } on a stubbed success and commits nothing', async () => {
     const tidy = vi.fn<TidyClient['tidy']>(async () => cannedResult('the cat'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidy) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidy) } });
     const res = (await runTidy(routes, tidyEvent({ text: 'teh cat' }))) as TidyResult;
 
     expect(res.corrected).toBe('the cat');
@@ -144,7 +144,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
   });
 
   it('sends no effort tier to a model without effort tiers (claude-haiku-4-5) and still succeeds', async () => {
-    const routes = createContentRoutes({
+    const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, model: 'claude-haiku-4-5', conventions: {} } }),
       tidy: { client: strictAnthropic(() => 'the cat') },
     });
@@ -158,7 +158,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('sends effort: "low" to a model with effort tiers (claude-sonnet-5)', async () => {
     const tidy = vi.fn<TidyClient['tidy']>(async () => cannedResult('the cat'));
-    const routes = createContentRoutes({
+    const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, model: 'claude-sonnet-5', conventions: {} } }),
       tidy: { client: fakeAnthropic(tidy) },
     });
@@ -169,7 +169,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('refuses fail(403) on a bad CSRF header, before the session read and any model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent({ csrf: 'wrong' }))) as TidyResult;
 
     expect(res.status).toBe(403);
@@ -178,7 +178,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('throws (loud jar) rather than fail(403) when an untyped caller passes no cookie jar at all (Task 6)', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const event = tidyEvent() as unknown as { cookies: unknown };
     event.cookies = undefined;
     await expect(routes.tidyAction(event as never)).rejects.toThrow(/cookie jar/i); // idioms-allow: as-never  simulates an untyped caller passing no cookie jar
@@ -188,7 +188,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
   it('answers 404 when the route carries no concept param, for an editor the map denies, with no model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
     const denied: Editor = { email: 'w@b.test', displayName: 'W', role: 'webmaster', capability: 'editor' };
-    const routes = createContentRoutes({
+    const routes = createContentRoutesInternal({
       runtime: runtime({ roles: { owner: 'owner', webmaster: 'editor', publisher: 'editor' }, access: { media: ['publisher'] } }),
       tidy: { client: fakeAnthropic(tidyFn) },
     });
@@ -198,7 +198,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('surfaces a missing session as the guard redirect (no model call)', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     // requireSession throws a redirect; the action does not catch it (the manual-redirect 303 the
     // client reads as status-0). Assert it throws and the model was never called.
     await expect(runTidy(routes, tidyEvent({ hasEditor: false }))).rejects.toMatchObject({ status: 303 });
@@ -207,7 +207,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('refuses fail(503) when tidy is disabled, before any model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime({ tidy: { enabled: false } }), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime({ tidy: { enabled: false } }), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
     expect(res.status).toBe(503);
@@ -216,7 +216,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('refuses fail(503) when the API key is missing, before any model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent(), { ANTHROPIC_API_KEY: undefined })) as TidyResult;
 
     expect(res.status).toBe(503);
@@ -225,7 +225,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('refuses fail(413) when the text is too large, before the model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const huge = 'a '.repeat(20000); // well past the cap
     const res = (await runTidy(routes, tidyEvent({ text: huge }))) as TidyResult;
 
@@ -249,7 +249,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
       });
     }) as unknown as TidyClient['tidy'];
     // A short deadline so the test does not wait the real 30s.
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn), timeoutMs: 20 } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn), timeoutMs: 20 } });
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
     // The action reached the call with a real signal in the options argument, and the deadline mapped
@@ -262,7 +262,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
     const tidyFn = vi.fn(async () => {
       throw new Error('overloaded');
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
     expect(res.status).toBe(502);
@@ -274,7 +274,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
       refused: true,
       tokens: { input: 5, output: 0 },
     }));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
     expect(res.status).toBe(422);
@@ -282,7 +282,7 @@ describe('tidy action: the remote model-call boundary (Task 11)', () => {
 
   it('refuses fail(400) on a malformed body, before the model call', async () => {
     const tidyFn = vi.fn(async () => cannedResult('x'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent({ rawBody: 'not json' }))) as TidyResult;
 
     expect(res.status).toBe(400);
@@ -295,7 +295,7 @@ describe('tidy action: error voice (save-500-honest-errors, Task 4)', () => {
     const tidyFn = vi.fn(async () => {
       throw Object.assign(new Error('invalid x-api-key'), { status: 401 });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const warn = vi.spyOn(log, 'warn');
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
@@ -311,7 +311,7 @@ describe('tidy action: error voice (save-500-honest-errors, Task 4)', () => {
     const tidyFn = vi.fn(async () => {
       throw Object.assign(new Error('forbidden'), { status: 403 });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
     expect(res.status).toBe(503);
@@ -327,7 +327,7 @@ describe('tidy action: error voice (save-500-honest-errors, Task 4)', () => {
         });
       });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn), timeoutMs: 20 } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn), timeoutMs: 20 } });
     const warn = vi.spyOn(log, 'warn');
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
@@ -339,7 +339,7 @@ describe('tidy action: error voice (save-500-honest-errors, Task 4)', () => {
     const tidyFn = vi.fn(async () => {
       throw Object.assign(new Error("output_config.effort: is not supported for model 'claude-haiku-4-5'"), { status: 400 });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({
+    const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, model: 'claude-haiku-4-5', conventions: {} } }),
       tidy: { client: fakeAnthropic(tidyFn) },
     });
@@ -351,14 +351,14 @@ describe('tidy action: error voice (save-500-honest-errors, Task 4)', () => {
     expect(res.data?.error).not.toMatch(/try again/i);
     expect(warn).toHaveBeenCalledWith('tidy.failed', expect.objectContaining({ reason: 'invalid_request' }));
     // Not a key problem: the key-health cache stays untouched.
-    expect(keyKnownUnhealthy()).toBe(false);
+    expect(isKeyKnownUnhealthy()).toBe(false);
   });
 
   it('a plain model error logs reason model (retryable)', async () => {
     const tidyFn = vi.fn(async () => {
       throw new Error('overloaded');
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const warn = vi.spyOn(log, 'warn');
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
@@ -393,7 +393,7 @@ describe('tidy action: the optional @anthropic-ai/sdk peer (cleanup pass, Task 3
     sdkAbsent();
     // No injected client, so the action resolves the default factory: the path a real site takes.
     // The short deadline bounds the call regardless of how the resolution fails.
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { timeoutMs: 200 } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { timeoutMs: 200 } });
     const warn = vi.spyOn(log, 'warn');
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
@@ -407,16 +407,16 @@ describe('tidy action: the optional @anthropic-ai/sdk peer (cleanup pass, Task 3
 
   it('never marks the key unhealthy when the SDK is absent (the key was never tried)', async () => {
     sdkAbsent();
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { timeoutMs: 200 } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { timeoutMs: 200 } });
     await runTidy(routes, tidyEvent());
 
-    expect(keyKnownUnhealthy()).toBe(false);
+    expect(isKeyKnownUnhealthy()).toBe(false);
   });
 
   it('an injected client still succeeds unchanged with the SDK absent', async () => {
     sdkAbsent();
     const tidyFn = vi.fn<TidyClient['tidy']>(async () => cannedResult('the cat'));
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     const res = (await runTidy(routes, tidyEvent({ text: 'teh cat' }))) as TidyResult;
 
     expect(res.corrected).toBe('the cat');
@@ -444,8 +444,8 @@ describe('tidy action: a reply cut off at the output cap', () => {
     }));
     vi.doMock('@anthropic-ai/sdk', () => ({ default: class { messages = { create }; } }));
     markKeyUnhealthy();
-    expect(keyKnownUnhealthy()).toBe(true);
-    const routes = createContentRoutes({ runtime: runtime() });
+    expect(isKeyKnownUnhealthy()).toBe(true);
+    const routes = createContentRoutesInternal({ runtime: runtime() });
     const warn = vi.spyOn(log, 'warn');
     const res = (await runTidy(routes, tidyEvent())) as TidyResult;
 
@@ -454,7 +454,7 @@ describe('tidy action: a reply cut off at the output cap', () => {
     expect(res.data?.error).toBe('This is too long to tidy at once. Select a passage and tidy that instead.');
     expect(res).not.toHaveProperty('corrected');
     expect(warn).toHaveBeenCalledWith('tidy.failed', expect.objectContaining({ reason: 'truncated' }));
-    expect(keyKnownUnhealthy()).toBe(false);
+    expect(isKeyKnownUnhealthy()).toBe(false);
   });
 });
 
@@ -463,40 +463,40 @@ describe('tidy action: key health cache (save-500-honest-errors, Task 5)', () =>
     const tidyFn = vi.fn(async () => {
       throw Object.assign(new Error('invalid x-api-key'), { status: 401 });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     await runTidy(routes, tidyEvent());
-    expect(keyKnownUnhealthy()).toBe(true);
+    expect(isKeyKnownUnhealthy()).toBe(true);
   });
 
   it('marks the key unhealthy on a 403 too', async () => {
     const tidyFn = vi.fn(async () => {
       throw Object.assign(new Error('forbidden'), { status: 403 });
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     await runTidy(routes, tidyEvent());
-    expect(keyKnownUnhealthy()).toBe(true);
+    expect(isKeyKnownUnhealthy()).toBe(true);
   });
 
   it('never marks the key unhealthy on a retryable failure (timeout or plain model error)', async () => {
     const tidyFn = vi.fn(async () => {
       throw new Error('overloaded');
     }) as unknown as TidyClient['tidy'];
-    const routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(tidyFn) } });
     await runTidy(routes, tidyEvent());
-    expect(keyKnownUnhealthy()).toBe(false);
+    expect(isKeyKnownUnhealthy()).toBe(false);
   });
 
   it('a successful call clears a prior unhealthy mark', async () => {
     const failingFn = vi.fn(async () => {
       throw Object.assign(new Error('invalid x-api-key'), { status: 401 });
     }) as unknown as TidyClient['tidy'];
-    let routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(failingFn) } });
+    let routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(failingFn) } });
     await runTidy(routes, tidyEvent());
-    expect(keyKnownUnhealthy()).toBe(true);
+    expect(isKeyKnownUnhealthy()).toBe(true);
 
     const succeedingFn = vi.fn(async () => cannedResult('fixed'));
-    routes = createContentRoutes({ runtime: runtime(), tidy: { client: fakeAnthropic(succeedingFn) } });
+    routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeAnthropic(succeedingFn) } });
     await runTidy(routes, tidyEvent());
-    expect(keyKnownUnhealthy()).toBe(false);
+    expect(isKeyKnownUnhealthy()).toBe(false);
   });
 });

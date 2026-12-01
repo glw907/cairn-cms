@@ -12,7 +12,7 @@
 // Extended by the 4b conformance pass, Task 1, with a compile-only proof of `UsageEntry`'s
 // reference recovery expression, `NonNullable<ContentFormFailure['usage']>[number]`.
 import { describe, it, expect } from 'vitest';
-import type { ContentFormFailure, ContentRoutes } from '../../lib/sveltekit/content-routes.js';
+import type { ContentFormFailure, createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 import type { ActionFailure } from '@sveltejs/kit';
 import type { EntryRef } from '../../lib/content/manifest.js';
@@ -73,10 +73,10 @@ function typeOnlyArmAssignability(): void {
 }
 void typeOnlyArmAssignability;
 
-// The eight re-typed core actions declare ActionFailure<ContentFormFailure> on ContentRoutes,
-// the public hand-mount contract; mutual assignability against the declared union proves neither
+// The eight re-typed core actions declare ActionFailure<ContentFormFailure> on the object
+// createContentRoutesInternal returns; mutual assignability against the declared union proves neither
 // side widened past the other (the same shape check factory-contracts.test.ts uses).
-function typeOnlyCoreActionContracts(routes: ContentRoutes): void {
+function typeOnlyCoreActionContracts(routes: ReturnType<typeof createContentRoutesInternal>): void {
   const create: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure>> = routes.createAction;
   const save: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure>> = routes.saveAction;
   const publish: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure>> = routes.publishAction;

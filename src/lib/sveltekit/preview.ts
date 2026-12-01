@@ -10,7 +10,6 @@ import { generateToken, hashToken } from '../auth/crypto.js';
 import {
   insertPreviewToken,
   findPreviewToken,
-  findPreviewTokenAnyExpiry,
   deletePreviewTokens,
   type PreviewTokenRow,
 } from '../auth/preview-store.js';
@@ -427,17 +426,8 @@ export async function loadPreview<S extends SiteResolver>(
     if (isMissingTableError(err)) rejectPreview('table_missing');
     throw err;
   }
-  if (row === null) {
-    let reason: 'unknown' | 'expired' = 'unknown';
-    try {
-      const anyRow = await findPreviewTokenAnyExpiry(db, tokenHash);
-      if (anyRow !== null && anyRow.expiresAt <= Date.now()) reason = 'expired';
-    } catch (err) {
-      if (isMissingTableError(err)) rejectPreview('table_missing');
-      throw err;
-    }
-    rejectPreview(reason);
-  }
+  if (row === null) rejectPreview('unknown');
+  if (row.expiresAt <= Date.now()) rejectPreview('expired');
 
   const concept = findConcept(runtime.concepts, row.concept);
   if (!concept || !isValidId(row.entryId)) {

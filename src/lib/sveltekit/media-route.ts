@@ -10,15 +10,12 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { requireBucket } from '../env.js';
 import { CairnError } from '../diagnostics/index.js';
-import { r2Key } from '../media/naming.js';
+import { HASH_RE, r2Key } from '../media/naming.js';
 import { log } from '../log/index.js';
 import type { DeliveryObject, DeliveryObjectBody } from '../media/delivery-bucket.js';
 import type { CairnRuntime } from '../content/types.js';
 import { deriveOnlyIf, deriveRange } from './media-conditional.js';
 import { env } from './workers-env.js';
-
-/** A 16-character lowercase hex content-hash prefix, validated before any R2 lookup. */
-const HASH_RE = /^[0-9a-f]{16}$/;
 
 /**
  * The closed delivery extension allow-list. A filename ext outside this set is a 404 with no R2

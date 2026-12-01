@@ -6,18 +6,18 @@
 import type { NamedField, SiteRender } from '../../content/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
-import type { ListData } from '../../sveltekit/content-routes-list.js';
+import type { EntrySummary, ListData } from '../../sveltekit/content-routes-list.js';
 import { fixtureConcept, fixtureEntries, fixtureSiteName, fixtureTidyReview } from '../fixtures.js';
 
 /** The entry every `EditPage` story opens: the first fixture post, the one `fixtureDeskPathname` names. */
-export const ENTRY = fixtureEntries[0]!;
+export const ENTRY: EntrySummary = fixtureEntries[0]!;
 
 /**
  * How long a settle waits for a surface CodeMirror builds. The editor arrives through dynamic
  * imports in `onMount`, and the first one on a page pays the cold start, so this is sized like the
  * engine's editor component tests rather than like a render tick.
  */
-export const SETTLE_TIMEOUT_MS = 20_000;
+const SETTLE_TIMEOUT_MS = 20_000;
 
 /**
  * Wait for a selector to appear under the mounted root, the observable condition a settle or a pose
@@ -89,7 +89,7 @@ export const fixtureRegistry: BlockRegistry = defineRegistry({
 });
 
 /** The concept's frontmatter form: the title, the Hidden toggle, and the three Details fields. */
-export const fixtureFields: NamedField[] = [
+const fixtureFields: NamedField[] = [
   { name: 'title', label: 'Title', type: 'text', required: true },
   { name: 'draft', label: 'Hidden', type: 'boolean' },
   { name: 'date', label: 'Date', type: 'date', required: true },
@@ -105,7 +105,7 @@ export const fixtureFields: NamedField[] = [
  * rows is the screen and its tabs, never an illustrated preview, so the omission costs the stories
  * nothing.
  */
-export const FIXTURE_BODY = [
+const FIXTURE_BODY = [
   'The east entrance is twenty minutes off the highway, and the last mile of it is gravel.',
   '',
   '## Before you go',
@@ -130,7 +130,7 @@ export const FIXTURE_BODY = [
  * @param input - the preview call's body and entry context; only the body is read here
  * @returns the html the preview frame renders
  */
-export const fixtureRender: SiteRender = async (input) => {
+const fixtureRender: SiteRender = async (input) => {
   const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const blocks = input.body
     .split('\n\n')

@@ -16,15 +16,14 @@
 import type { ConceptDescriptor } from './types.js';
 import type { Backend } from '../github/backend.js';
 import type { Manifest } from './manifest.js';
-import { buildCrossBranchIndex, type CrossBranchIndexOptions, type CrossBranchRow } from './cross-branch-index.js';
+import {
+  buildCrossBranchIndex,
+  type CrossBranchIndexOptions,
+  type UsageOrigin,
+  type CrossBranchRow,
+} from './cross-branch-index.js';
 import { extractReferenceEdges } from './references.js';
 import { asString } from './identity.js';
-
-/**
- * Where a reference lives: the published corpus on main, or a named open edit branch. Re-declared here
- *  (rather than imported from media/usage.ts) so the content layer does not depend on the media layer.
- */
-type UsageOrigin = { kind: 'published' } | { kind: 'branch'; branch: string };
 
 /** One entry that references a target, in a shape the rename and delete gates name and group by. */
 interface ReferenceUsageEntry {
@@ -49,14 +48,6 @@ interface ReferenceUsageEntry {
 export type ReferenceIndex = Map<string, ReferenceUsageEntry[]>;
 
 /**
- * Build options. `branches` lets a caller that already listed the open cairn/* branches pass them in so
- *  the index does not list them a second time. `strict` flips the per-branch read from degrade-and-skip
- *  to fail-closed: a delete or rename gate must not treat a transient branch-read failure as an absent
- *  reference, so it rethrows instead.
- */
-export type BuildReferenceOptions = CrossBranchIndexOptions;
-
-/**
  * Build the pair-keyed reference index over main (from the manifest's per-entry references) plus every
  * open cairn/* branch (parsed from its edited markdown), via the shared cross-branch builder (A2).
  *
@@ -70,7 +61,7 @@ export async function buildReferenceIndex(
   backend: Backend,
   concepts: ConceptDescriptor[],
   manifest: Manifest,
-  opts: BuildReferenceOptions = {},
+  opts: CrossBranchIndexOptions = {},
 ): Promise<ReferenceIndex> {
   // The main arm: the manifest already carries each entry's reference edges, so this is a pure reverse
   // map with no per-file read. The KEY is the edge's TARGET (concept, id); the ROW is the source entry.

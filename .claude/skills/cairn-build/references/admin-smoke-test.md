@@ -195,9 +195,9 @@ delete. Never point the purge at a real asset.
    CSRF="<paste the token>"
    CSRF_CK="Cookie: cairn_session=smoke-owner; cairn_csrf=$CSRF"
    ```
-   The guard checks the token two ways (`validateCsrfHeader` then, only if that misses,
-   `validateCsrfToken`): a `X-Cairn-CSRF` request header compared straight against the cookie, or
-   (with no valid header) a cloned form body's `csrf` field. The Media Library component itself
+   The guard checks the token two ways: `csrfHeaderVerdict` compares an `X-Cairn-CSRF` request
+   header straight against the cookie, and only when no header was sent, `csrfTokenVerdict` reads
+   the `csrf` field from a cloned form body. The Media Library component itself
    always uses the header (`src/lib/admin/CairnMediaLibrary.svelte`'s `applyBulkDelete`,
    `runOrphanScan`, and `applyOrphanPurge` each set `'X-Cairn-CSRF': csrf?.() ?? ''` and post a
    plain `FormData` with no `csrf` field), so the recipes below match that transport, not the

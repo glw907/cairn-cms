@@ -442,7 +442,7 @@ describe('CairnMediaLibrary empty and broken states', () => {
     // Dispatch the element-local error event the onerror handler listens for. No bubbling, so it
     // does not surface as a window-level unhandled error (which would fail the process).
     img.dispatchEvent(new Event('error'));
-    await expect.poll(() => brokenTile.querySelector('[data-cairn-broken]')).not.toBeNull();
+    await expect.poll(() => brokenTile.textContent ?? '').toContain('Image missing');
     expect(brokenTile.textContent ?? '').toContain('old-pylon');
   });
 });
@@ -458,6 +458,12 @@ function mixedUsage(): MediaUsageInfo {
       { concept: 'pages', id: 'about-the-trails', title: 'About the trails', origin: { kind: 'branch', branch: 'cairn/pages/about-the-trails' } },
     ],
   };
+}
+
+// A slide-over action button by its visible label. A text match rather than getByRole, because an
+// open modal dialog makes the panel inert and drops the button from the accessibility tree.
+function actionButton(screen: Awaited<ReturnType<typeof render>>, label: string): HTMLButtonElement {
+  return [...screen.container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label)!;
 }
 
 /** Open the first asset's slide-over by activating its tile with Enter, and return the region. */
@@ -794,7 +800,7 @@ function stubPreviewFetch(body: string) {
 // dialog to open on the upload step.
 async function openReplace(screen: Awaited<ReturnType<typeof render>>, name: RegExp) {
   await openSlideOver(screen, name);
-  const replaceButton = screen.container.querySelector<HTMLButtonElement>('[data-cairn-replace-open]')!;
+  const replaceButton = actionButton(screen, 'Replace image');
   replaceButton.click();
   const dialog = screen.container.querySelector('[data-testid="cairn-replace-dialog"]') as HTMLDialogElement;
   await expect.poll(() => dialog.open).toBe(true);
@@ -853,8 +859,8 @@ describe('CairnMediaLibrary Replace entry point and dialog', () => {
     const screen = await render(CairnMediaLibrary, { data: fixture() });
     const panel = await openSlideOver(screen, /first-light/);
     // The Replace and Push-alt entry points carry aria-haspopup="dialog" beside the Delete control.
-    const replace = panel.querySelector('[data-cairn-replace-open]') as HTMLButtonElement;
-    expect(replace).not.toBeNull();
+    const replace = screen.getByRole('button', { name: 'Replace image' }).element() as HTMLButtonElement;
+    expect(panel.contains(replace)).toBe(true);
     expect(replace.getAttribute('aria-haspopup')).toBe('dialog');
     expect(replace.textContent ?? '').toMatch(/replace image/i);
     expect(panel.textContent ?? '').toMatch(/apply default alt to entries/i);
@@ -882,7 +888,7 @@ describe('CairnMediaLibrary Replace entry point and dialog', () => {
   it('closing the dialog restores focus to the Replace entry point', async () => {
     const screen = await render(CairnMediaLibrary, { data: fixture() });
     const dialog = await openReplace(screen, /first-light/);
-    const opener = screen.container.querySelector<HTMLButtonElement>('[data-cairn-replace-open]')!;
+    const opener = actionButton(screen, 'Replace image');
     // Cancel the dialog; focus returns to the entry-point button.
     const cancel = [...dialog.querySelectorAll('button')].find((b) => /^cancel$/i.test(b.textContent?.trim() ?? ''))!;
     cancel.click();
@@ -1150,7 +1156,7 @@ const ALT_PLAN: MediaAltPreviewPlan = {
 // for the dialog to open. Mirrors openReplace.
 async function openPushAlt(screen: Awaited<ReturnType<typeof render>>, name: RegExp) {
   await openSlideOver(screen, name);
-  const button = screen.container.querySelector<HTMLButtonElement>('[data-cairn-pushalt-open]')!;
+  const button = actionButton(screen, 'Apply default alt to entries');
   button.click();
   const dialog = screen.container.querySelector('[data-testid="cairn-alt-dialog"]') as HTMLDialogElement;
   await expect.poll(() => dialog.open).toBe(true);
@@ -1184,7 +1190,7 @@ describe('CairnMediaLibrary Push-alt dialog', () => {
     stubPreviewFetch(successBody(ALT_PLAN));
     const screen = await render(CairnMediaLibrary, { data: fixture() });
     const dialog = await openPushAlt(screen, /first-light/);
-    const opener = screen.container.querySelector<HTMLButtonElement>('[data-cairn-pushalt-open]')!;
+    const opener = actionButton(screen, 'Apply default alt to entries');
     const cancel = [...dialog.querySelectorAll('button')].find((b) => /^cancel$/i.test(b.textContent?.trim() ?? ''))!;
     cancel.click();
     await expect.poll(() => dialog.open).toBe(false);
@@ -1487,7 +1493,7 @@ describe('CairnMediaLibrary preview in-flight guard', () => {
 
     // Reopen for a second asset; its preview resolves immediately to the second plan.
     await openSlideOver(screen, /meadow-fence/);
-    screen.container.querySelector<HTMLButtonElement>('[data-cairn-pushalt-open]')!.click();
+    actionButton(screen, 'Apply default alt to entries').click();
     await expect.poll(() => dialog.open).toBe(true);
     await expect.poll(() => dialog.textContent ?? '').toContain('The second asset entry');
 

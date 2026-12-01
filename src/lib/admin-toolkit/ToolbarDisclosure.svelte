@@ -105,7 +105,8 @@ not an affordance of their own an AT user should be told about, so they attach i
 </script>
 
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte';
+  import { afterRender } from '../admin/after-render.js';
+  import type { Snippet } from 'svelte';
 
   interface Props {
     /** Whether the panel is currently open. Controlled by the caller; see this component's
@@ -205,7 +206,7 @@ not an affordance of their own an AT user should be told about, so they attach i
   // `'menu'` facet reopened after a prior selection moved the checked option away from index 0):
   // without it, `button`/`[href]`/etc. match unconditionally regardless of `tabindex`, and the
   // first DOM match can be an element that is not actually reachable by a real Tab keypress.
-  // `cancelled` guards a stale `tick()` resolution (a close/reopen within the same tick) from
+  // `cancelled` guards a stale `afterRender` callback (a close/reopen within the same tick) from
   // stealing focus after the fact; the panel is resolved by `id` WITHIN `containerEl` rather than
   // `document.getElementById`, so a duplicate id anywhere else in the document can never steal
   // this lookup. `skipMountFocus` (computed only on this effect's very first run) leaves an
@@ -218,7 +219,7 @@ not an affordance of their own an AT user should be told about, so they attach i
     isFirstFocusEffectRun = false;
     if (!open || skipMountFocus) return;
     let cancelled = false;
-    tick().then(() => {
+    void afterRender(() => {
       if (cancelled) return;
       const panelEl = containerEl?.querySelector<HTMLElement>(`[id="${panelId}"]`);
       panelEl

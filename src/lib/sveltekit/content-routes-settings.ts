@@ -1,8 +1,7 @@
 // cairn-cms: the tidy settings screen and the tag-vocabulary admin screen, both of which
 // read-modify-commit the same committed site-config YAML. createSettingsActions closes over the
 // shared ContentRoutesContext (content-routes-context.ts). createContentRoutesInternal builds
-// that context once per call and passes it to every sibling factory; the public
-// createContentRoutes is only a thin wrapper around it.
+// that context once per call and passes it to every sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { log } from '../log/index.js';
 import {
@@ -21,8 +20,8 @@ import type { SiteConfig, TidyConventions, VocabularyEntry } from '../nav/site-c
 import { emptyManifest, parseManifest } from '../content/manifest.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
-import { probeTidyKey, type TidyKeyProbeResult } from './tidy-key-probe.js';
-import { cachedProbeResult, tidyKeyPresent } from './tidy-key-health.js';
+import { probeTidyKey } from './tidy-key-probe.js';
+import { readCachedProbeResult, hasTidyKey, type TidyKeyProbeResult } from './tidy-key-health.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
@@ -61,7 +60,7 @@ export interface SettingsData {
    *  `tidyEnabled` and the key is present; a probe result also updates the shared key-health cache
    *  that gates `editLoad`'s Tidy control. Bounded by the same deadline as a tidy call and cached
    *  for a TTL window (save-500-hardening), so a run of settings navigations costs at most one
-   *  live probe (`tidy-key-health.ts`'s `cachedProbeResult`).
+   *  live probe (`tidy-key-health.ts`'s `readCachedProbeResult`).
    */
   keyStatus: TidyKeyProbeResult | 'missing';
   /** The model id (a developer-tier fact, read-only on the screen). */
@@ -189,14 +188,6 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
   const { runtime } = ctx;
 
   /**
-   * The repo-relative site-config path the settings save reads and commits: the same committed
-   *  YAML the nav editor edits, named once by the runtime.
-   */
-  function siteConfigPath(): string {
-    return runtime.siteConfigPath;
-  }
-
-  /**
    * Load the two-tier tidy settings. The developer tier (enabled, key, model) is
    *  read-only; the editor tier is the resolved conventions block. The visibility gate is truthful: the
    *  `enabled` flag is true only when `tidy.enabled` is set, the key is present, AND the key is not
@@ -215,7 +206,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
    *  a network hiccup or a dev client with no probe surface) never closes it: the gate fails open on an
    *  unproven state, closing only on a confirmed rejection.
    *
-   *  The probe itself is bounded and cached (save-500-hardening): it consults `cachedProbeResult`
+   *  The probe itself is bounded and cached (save-500-hardening): it consults `readCachedProbeResult`
    *  first and reuses a fresh verdict, so a run of settings navigations spends at most one live
    *  round trip within the TTL window; only a stale-or-absent record calls `probeTidyKey`, which is
    *  itself bounded by `ctx.tidyTimeoutMs`, the same deadline a tidy call gets, rather than the
@@ -226,11 +217,11 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     requireEngineAccess(runtime.access, editor, 'settings');
     const tidy = runtime.tidy;
     const tidyEnabled = tidy?.enabled === true;
-    const keyPresent = tidyKeyPresent();
+    const keyPresent = hasTidyKey();
     const model = tidy?.model || DEFAULT_TIDY_MODEL;
     let keyStatus: SettingsData['keyStatus'] = keyPresent ? 'unknown' : 'missing';
     if (tidyEnabled && keyPresent) {
-      const cached = cachedProbeResult();
+      const cached = readCachedProbeResult();
       if (cached !== null) {
         keyStatus = cached;
       } else {
@@ -244,8 +235,8 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       let raw: string | null = null;
       try {
         const backend = ctx.resolveBackend(event);
-        raw = await backend.readFile(siteConfigPath(), backend.defaultBranch);
-        if (raw === null) log.warn('config.missing', { scope: 'settings', path: siteConfigPath() });
+        raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
+        if (raw === null) log.warn('config.missing', { scope: 'settings', path: runtime.siteConfigPath });
         const committed = raw === null ? undefined : parseSiteConfig(raw).tidy?.conventions;
         // An absent file logs config.missing above; an absent or empty block keeps the deployed values
         // silently. Anything else is validated, so a hand-edited bad value (including a non-object)
@@ -300,7 +291,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       return fail(400, { error: message } satisfies SettingsSaveFailure);
     }
 
-    const path = siteConfigPath();
+    const path = runtime.siteConfigPath;
     const backend = ctx.resolveBackend(event);
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The settings write lands on the default branch and triggers a deploy, so it is
@@ -347,8 +338,8 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     let vocabulary: VocabularyEntry[] = [];
     let raw: string | null = null;
     try {
-      raw = await backend.readFile(siteConfigPath(), backend.defaultBranch);
-      if (raw === null) log.warn('config.missing', { scope: 'vocabulary', path: siteConfigPath() });
+      raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
+      if (raw === null) log.warn('config.missing', { scope: 'vocabulary', path: runtime.siteConfigPath });
     } catch {
       // An unreadable config degrades to an empty vocabulary; a save refuses until the file exists.
       raw = null;
@@ -421,7 +412,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       return fail(400, { error: message } satisfies VocabularySaveFailure);
     }
 
-    const path = siteConfigPath();
+    const path = runtime.siteConfigPath;
     const backend = ctx.resolveBackend(event);
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The vocabulary write lands on the default branch and triggers a deploy, so it is

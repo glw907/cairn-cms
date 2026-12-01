@@ -3,7 +3,6 @@ import {
   parseMediaManifest,
   readCommittedManifest,
   parseMediaEntries,
-  findByHash,
   upsertMediaEntry,
   removeMediaEntry,
   serializeMediaManifest,
@@ -105,17 +104,6 @@ describe('parseMediaEntries', () => {
   });
   it('rejects a non-finite bytes value', () => {
     expect(parseMediaEntries([{ ...ENTRY_A, bytes: Infinity }])).toEqual([]);
-  });
-});
-
-describe('findByHash', () => {
-  it('returns the entry on a hit', () => {
-    const manifest: MediaManifest = { [ENTRY_A.hash]: ENTRY_A };
-    expect(findByHash(manifest, ENTRY_A.hash)).toBe(ENTRY_A);
-  });
-  it('returns undefined on a miss', () => {
-    const manifest: MediaManifest = { [ENTRY_A.hash]: ENTRY_A };
-    expect(findByHash(manifest, ENTRY_B.hash)).toBeUndefined();
   });
 });
 

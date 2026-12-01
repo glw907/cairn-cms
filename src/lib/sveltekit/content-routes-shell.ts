@@ -1,10 +1,9 @@
 // cairn-cms: the shared admin shell payload (shellLoad), the Help home (helpLoad), and the
 // role-aware admin-root landing (indexLoad). createShellActions closes over the shared
 // ContentRoutesContext (content-routes-context.ts), built once per createContentRoutesInternal
-// call and passed to every sibling factory; the public createContentRoutes is only a thin wrapper
-// around it.
+// call and passed to every sibling factory.
 import { redirect, error } from '@sveltejs/kit';
-import { deriveGettingStarted, type GettingStarted } from '../content/getting-started.js';
+import { buildGettingStarted, type GettingStarted } from '../content/getting-started.js';
 import { markdownReference, type MarkdownReferenceRow } from '../admin/markdown-reference.js';
 import { PENDING_PREFIX } from '../content/pending.js';
 import { emptyManifest, type Manifest } from '../content/manifest.js';
@@ -13,7 +12,7 @@ import { requireSession, requireEditor, isPublicAdminPath } from './guard.js';
 import { canReach } from '../auth/access.js';
 import { resolveNavLayout, type ResolvedNavLayout, type ResolvedLayoutChild } from './admin-nav.js';
 import { resolveRefusalCode, type RefusalCode } from './refusal-codes.js';
-import { roleHome, type Capability } from '../auth/roles.js';
+import { resolveRoleHome, type Capability } from '../auth/roles.js';
 import { issueCsrfToken } from './csrf.js';
 import { pendingEntryOf, manifestRow } from './content-routes-shared.js';
 import type { ContentRoutesContext, AttentionItem } from './content-routes-context.js';
@@ -297,7 +296,7 @@ export function createShellActions(ctx: ContentRoutesContext) {
       log.warn('github.unreachable', { scope: 'help', error: String(err) });
     }
     return {
-      gettingStarted: deriveGettingStarted(manifest, pending),
+      gettingStarted: buildGettingStarted(manifest, pending),
       reference: markdownReference,
       supportContact: runtime.supportContact,
     };
@@ -327,7 +326,7 @@ export function createShellActions(ctx: ContentRoutesContext) {
   function indexLoad(event: CairnEvent): { view: 'welcome'; page: WelcomeData } {
     const editor = requireSession(event);
     const bounced = resolveRefusalCode(event.url.searchParams.get('error'));
-    const home = roleHome(runtime.roles, editor.role);
+    const home = resolveRoleHome(runtime.roles, editor.role);
     if (home) {
       throw redirect(303, withRefusalCode(home, bounced));
     }

@@ -54,7 +54,8 @@ export interface FakeR2Bucket {
   /**
    * Dev-only: seed an object's bytes under an R2 object key, so the Media Library lists a committed
    * asset whose thumbnail resolves and whose orphan delete removes real bytes. Not part of the real
-   * R2 surface; the showcase calls it once at startup from hooks.server.ts.
+   * R2 surface; the showcase calls it once at startup from hooks.server.ts. The bytes are a
+   * thumbnail-sized solid-color PNG, colored from the key so distinct assets read as distinct tiles.
    */
   seedObject(key: string): void;
 }
@@ -221,16 +222,6 @@ function makeSeedPng(key: string): Uint8Array {
 export function createFakeR2(): FakeR2Bucket {
   const store = new Map<string, StoredObject>();
 
-  /**
-   * Seed one object's bytes under an R2 object key, so the Media Library lists a committed asset
-   * whose thumbnail resolves through the /media route. The bytes are a valid, thumbnail-sized,
-   * solid-color PNG a browser can decode, colored deterministically from the key so distinct
-   * assets read as distinct tiles; the content type matches the seeded media.json row.
-   */
-  function seed(key: string): void {
-    store.set(key, { bytes: makeSeedPng(key), contentType: 'image/png' });
-  }
-
   /** Build the returned object for a stored entry, optionally with its body and a served range. */
   function objectFor(key: string, obj: StoredObject, withBody: boolean, range?: { offset?: number; length?: number }): FakeR2Object {
     const etag = makeEtag(key, obj.bytes.length);
@@ -311,7 +302,7 @@ export function createFakeR2(): FakeR2Bucket {
     },
 
     seedObject(key) {
-      seed(key);
+      store.set(key, { bytes: makeSeedPng(key), contentType: 'image/png' });
     },
   };
 }

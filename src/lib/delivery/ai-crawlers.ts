@@ -26,8 +26,6 @@ interface AiCrawler {
   token: string;
   /** The organization that operates the crawler. */
   operator: string;
-  /** Always `'training'` today; the table carries no other category. */
-  category: 'training';
   /** The operator's documentation of this token. Always an `https:` URL. */
   citation: string;
   /** A qualification the operator's page does not itself state; omitted when none applies. */
@@ -39,19 +37,16 @@ export const AI_CRAWLERS: readonly AiCrawler[] = [
   {
     token: 'Amazonbot',
     operator: 'Amazon',
-    category: 'training',
     citation: 'https://developer.amazon.com/amazonbot',
   },
   {
     token: 'Applebot-Extended',
     operator: 'Apple',
-    category: 'training',
     citation: 'https://support.apple.com/en-us/119829',
   },
   {
     token: 'CCBot',
     operator: 'Common Crawl',
-    category: 'training',
     citation: 'https://commoncrawl.org/ccbot',
     note:
       "Common Crawl's own pages describe an open web-archive corpus for research and do not " +
@@ -62,25 +57,21 @@ export const AI_CRAWLERS: readonly AiCrawler[] = [
   {
     token: 'ClaudeBot',
     operator: 'Anthropic',
-    category: 'training',
     citation: 'https://support.claude.com/en/articles/8896518',
   },
   {
     token: 'Google-Extended',
     operator: 'Google',
-    category: 'training',
     citation: 'https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers',
   },
   {
     token: 'GPTBot',
     operator: 'OpenAI',
-    category: 'training',
     citation: 'https://developers.openai.com/api/docs/bots',
   },
   {
     token: 'meta-externalagent',
     operator: 'Meta',
-    category: 'training',
     citation: 'https://developers.facebook.com/docs/sharing/webmasters/crawler',
   },
 ];

@@ -12,7 +12,7 @@ destroys and recreates the instance; that remount, not an explicit reset, is wha
 entry's minted link from surviving onto another entry's panel.
 -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { afterRender } from './after-render.js';
   import { postFormAction, type ActionOutcome } from './client-action.js';
 
   interface Props {
@@ -100,7 +100,7 @@ entry's minted link from surviving onto another entry's panel.
       revokeError = null;
       // Focus the URL field once it renders, so a keyboard or screen-reader author lands on the
       // result without hunting for it.
-      void tick().then(() => shareUrlInput?.focus());
+      void afterRender(() => shareUrlInput?.focus());
     } catch {
       shareError = MINT_FAILED;
     } finally {

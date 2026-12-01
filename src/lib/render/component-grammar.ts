@@ -8,6 +8,7 @@ import remarkDirective from 'remark-directive';
 import remarkStringify from 'remark-stringify';
 import type { Root, RootContent } from 'mdast';
 import { previewValues } from './registry.js';
+import { isDirectiveLabel } from './remark-directives.js';
 import type { BlockDef, ComponentValues, SlotDef } from './registry.js';
 
 const COLON = ':';
@@ -104,9 +105,9 @@ function childrenToText(children: RootContent[]): string {
   return String(toMd.stringify(root)).trim();
 }
 
-// Parse the markdown and find the component's opening container directive. The single seam both
-// parseComponent and parseRawAttributeKeys (and the combined validator helper) build on, so one
-// parse derives both the form values and the raw attribute keys.
+// Parse the markdown and find the component's opening container directive. The single seam
+// parseComponent, componentRoundTripSafety, and parseComponentWithRawKeys build on, so one parse
+// derives both the form values and the raw attribute keys.
 function findComponentRoot(markdown: string, def: BlockDef): (RootContent & DirectiveNode) | undefined {
   const tree = unified().use(remarkParse).use(remarkDirective).parse(markdown) as Root;
   return tree.children.find(
@@ -151,7 +152,8 @@ function valuesFromRoot(root: (RootContent & DirectiveNode) | undefined, def: Bl
   return values;
 }
 
-// The raw attribute keys on an already-found component root.
+// The raw attribute keys on an already-found component root, read from the parsed tree, so they
+// are quote-aware where a regex over the source would not be.
 function rawKeysFromRoot(root: (RootContent & DirectiveNode) | undefined): string[] {
   return Object.keys(root?.attributes ?? {});
 }
@@ -163,14 +165,6 @@ function rawKeysFromRoot(root: (RootContent & DirectiveNode) | undefined): strin
  */
 export async function parseComponent(markdown: string, def: BlockDef): Promise<ComponentValues> {
   return valuesFromRoot(findComponentRoot(markdown, def), def);
-}
-
-/**
- * The raw attribute keys present on the component's opening directive, read from the parsed tree
- *  (quote-aware, unlike a regex over the source). Used by validation to flag unknown keys.
- */
-function parseRawAttributeKeys(markdown: string, def: BlockDef): string[] {
-  return rawKeysFromRoot(findComponentRoot(markdown, def));
 }
 
 /**
@@ -199,7 +193,7 @@ export async function componentRoundTripSafety(markdown: string, def: BlockDef):
   if (!root) return { safe: false, reason: 'not-a-component' };
 
   const declaredKeys = new Set(Object.keys(def.attributes ?? {}));
-  for (const key of parseRawAttributeKeys(markdown, def)) {
+  for (const key of rawKeysFromRoot(root)) {
     if (!declaredKeys.has(key)) return { safe: false, reason: 'unknown-attribute' };
   }
 
@@ -212,7 +206,7 @@ export async function componentRoundTripSafety(markdown: string, def: BlockDef):
 
   // The values are plain strings, booleans, and string arrays in declared (object-key) order, so a
   // stable JSON.stringify is a sufficient deep-equal.
-  const v1 = await parseComponent(markdown, def);
+  const v1 = valuesFromRoot(root, def);
   const v2 = await parseComponent(serializeComponent(def, v1), def);
   if (JSON.stringify(v1) !== JSON.stringify(v2)) return { safe: false, reason: 'not-idempotent' };
 
@@ -221,8 +215,8 @@ export async function componentRoundTripSafety(markdown: string, def: BlockDef):
 
 /**
  * Parse the component once and derive both the guided-form values and the raw attribute keys.
- *  Validation needs both, so this seam spares it the double parse that calling
- *  {@link parseComponent} and {@link parseRawAttributeKeys} separately would cost.
+ *  Validation needs both, so this seam spares it the double parse that reading the values and
+ *  the keys separately would cost.
  */
 export async function parseComponentWithRawKeys(
   markdown: string,
@@ -243,19 +237,10 @@ function emptyComponentValues(def: BlockDef): ComponentValues {
   return { attributes, slots };
 }
 
-// mdast-util-directive carries the `[label]` as a paragraph whose `data.directiveLabel` is set.
-function isDirectiveLabel(node: RootContent): boolean {
-  return Boolean((node as { data?: { directiveLabel?: boolean } }).data?.directiveLabel);
-}
-
 function readLabel(root: DirectiveNode): string | undefined {
   for (const child of root.children) {
-    const p = child as {
-      type: string;
-      data?: { directiveLabel?: boolean };
-      children?: RootContent[];
-    };
-    if (p.type !== 'paragraph' || !p.data?.directiveLabel) continue;
+    const p = child as { type: string; children?: RootContent[] };
+    if (p.type !== 'paragraph' || !isDirectiveLabel(p)) continue;
     const kids = p.children ?? [];
     // When every label child is a plain text node, join the raw `.value`s. That keeps the pure-text
     // path identical to before, so a literal `[` or `]` in the title is not re-escaped by the

@@ -1,7 +1,6 @@
 // cairn-cms: the tidy (LLM copy-edit) action. createTidyActions closes over the shared
 // ContentRoutesContext (content-routes-context.ts), built once per call by
-// createContentRoutesInternal (the public createContentRoutes is a thin wrapper around it),
-// reusing the context's resolved Anthropic client and request deadline.
+// createContentRoutesInternal, reusing the context's resolved Anthropic client and request deadline.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import { log } from '../log/index.js';
@@ -125,8 +124,8 @@ export function createTidyActions(ctx: ContentRoutesContext) {
     // The edit view always carries the concept in its params (cairn-admin.ts's contentEvent), so
     // this gates the same as editLoad/saveAction on the entry's concept, closing the deny-at-
     // the-route gap a mapped-away concept would otherwise leave in this edit-screen action. A route
-    // that carries none (a hand-mount off the edit view) has no concept to gate on, so it answers
-    // 404 rather than skip the check.
+    // whose params carry no concept has nothing to gate on, so it answers 404 rather than skip the
+    // check.
     const conceptId = event.params.concept;
     if (!conceptId) throw error(404, 'Not found');
     requireEngineAccess(ctx.runtime.access, editor, conceptId);

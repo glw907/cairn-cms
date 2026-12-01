@@ -174,6 +174,19 @@ async function seedExpiredToken(concept = 'posts', entryId = ID): Promise<string
   return token;
 }
 
+/** Seed a token row through raw SQL at an exact expiry, bypassing insertPreviewToken's sweep. */
+async function seedTokenExpiringAt(expiresAt: number): Promise<string> {
+  const token = generateToken();
+  await db
+    .prepare(
+      `INSERT INTO preview_tokens (token_hash, concept, entry_id, editor, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(await hashToken(token), 'posts', ID, 'ed@t', expiresAt, expiresAt - 60_000)
+    .run();
+  return token;
+}
+
 beforeEach(async () => {
   await db.batch([db.prepare('DELETE FROM preview_tokens')]);
 });
@@ -270,6 +283,27 @@ describe('loadPreview: the row-verification chain', () => {
     const { event } = loadEvent(token);
     const captured = await records(() => expectNotFound(() => loadPreview(event, { runtime: runtime(), publicRoutes: publicConfig() })));
     expect(captured.find((r) => r.event === 'preview.refused')).toMatchObject({ reason: 'expired' });
+  });
+
+  it('refuses a row expiring at this instant as expired and serves one expiring later', async () => {
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    const gh = freshGithub({
+      branch: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody' },
+      main: { [MANIFEST_PATH]: manifestWith([row()]) },
+    });
+    gh.install();
+    // A raw bind of a numeric expires_at at the clock's exact value pins the boundary: a row is
+    // live only while expires_at is strictly after now.
+    const atNow = await seedTokenExpiringAt(now);
+    const future = await seedTokenExpiringAt(now + 60_000);
+
+    const captured = await records(() =>
+      expectNotFound(() => loadPreview(loadEvent(atNow).event, { runtime: runtime(), publicRoutes: publicConfig() })),
+    );
+    expect(captured.find((r) => r.event === 'preview.refused')).toMatchObject({ reason: 'expired' });
+    const data = (await loadPreview(loadEvent(future).event, { runtime: runtime(), publicRoutes: publicConfig() })) as PreviewData;
+    expect(data.preview.state).toBe('draft');
   });
 
   it('answers 404 with reason row_invalid for a row naming a concept the runtime no longer declares', async () => {

@@ -211,8 +211,7 @@ test('the guarded setEditorRole and deleteEditor shapes go through with an empty
 const INSERT_PREVIEW_TOKEN =
   'INSERT INTO preview_tokens (token_hash, concept, entry_id, editor, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)';
 const SWEEP_EXPIRED = 'DELETE FROM preview_tokens WHERE expires_at <= ?';
-const FIND_PREVIEW_TOKEN = 'SELECT concept, entry_id, editor, expires_at FROM preview_tokens WHERE token_hash = ? AND expires_at > ?';
-const FIND_PREVIEW_TOKEN_ANY_EXPIRY = 'SELECT concept, entry_id, editor, expires_at FROM preview_tokens WHERE token_hash = ?';
+const FIND_PREVIEW_TOKEN = 'SELECT concept, entry_id, editor, expires_at FROM preview_tokens WHERE token_hash = ?';
 const DELETE_BY_ENTRY = 'DELETE FROM preview_tokens WHERE concept = ? AND entry_id = ?';
 const DELETE_BY_EDITOR = 'DELETE FROM preview_tokens WHERE editor = ?';
 
@@ -234,34 +233,32 @@ test('insertPreviewToken then findPreviewToken round-trips a minted row', async 
 
   const row = await db
     .prepare(FIND_PREVIEW_TOKEN)
-    .bind('hash-1', Date.now())
+    .bind('hash-1')
     .first<{ concept: string; entry_id: string; editor: string; expires_at: number }>();
 
   expect(row).toMatchObject({ concept: 'posts', entry_id: '2026-01-01-hi', editor: 'ed@t' });
 });
 
-test('an unknown hash misses both findPreviewToken and findPreviewTokenAnyExpiry', async () => {
+test('an unknown hash misses findPreviewToken, before and after another hash is minted', async () => {
   const db = createFakeAuthDb();
 
-  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('nope', Date.now()).first()).toBeNull();
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('nope').first()).toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('nope').first()).toBeNull();
+  await mintToken(db, 'hash-1', { concept: 'posts', entryId: '2026-01-01-hi', editor: 'ed@t', expiresAt: Date.now() + 60_000 });
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('nope').first()).toBeNull();
 });
 
-test('findPreviewToken excludes an expired row that findPreviewTokenAnyExpiry still returns', async () => {
+test('findPreviewToken returns an expired row whose expiry tells the caller it lapsed', async () => {
   const db = createFakeAuthDb();
-  // Insert directly (bypassing the insert-time sweep) so an already-expired row can exist for the
-  // lookup-time expiry check to exclude, mirroring loadPreview's expired-vs-unknown distinguisher.
+  // Insert directly (bypassing the insert-time sweep) so an already-expired row can exist for
+  // loadPreview's clock check to refuse as expired rather than unknown.
   await db
     .prepare(INSERT_PREVIEW_TOKEN)
     .bind('hash-expired', 'posts', '2026-01-01-hi', 'ed@t', Date.now() - 1000, Date.now() - 2000)
     .run();
 
-  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-expired', Date.now()).first()).toBeNull();
-  const anyExpiry = await db
-    .prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY)
-    .bind('hash-expired')
-    .first<{ expires_at: number }>();
-  expect(anyExpiry).not.toBeNull();
+  const row = await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-expired').first<{ expires_at: number }>();
+  expect(row).not.toBeNull();
+  expect(row?.expires_at).toBeLessThanOrEqual(Date.now());
 });
 
 test('insertPreviewToken sweeps expired rows in the same batch', async () => {
@@ -273,8 +270,8 @@ test('insertPreviewToken sweeps expired rows in the same batch', async () => {
 
   await mintToken(db, 'hash-new', { concept: 'posts', entryId: '2026-01-02-hi', editor: 'ed@t', expiresAt: Date.now() + 60_000 });
 
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-old').first()).toBeNull();
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-new').first()).not.toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-old').first()).toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-new').first()).not.toBeNull();
 });
 
 test('deletePreviewTokens removes every row for one entry, and only that entry', async () => {
@@ -286,9 +283,9 @@ test('deletePreviewTokens removes every row for one entry, and only that entry',
   const res = await db.prepare(DELETE_BY_ENTRY).bind('posts', 'target').run();
 
   expect(res.meta.changes).toBe(2);
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-a').first()).toBeNull();
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-b').first()).toBeNull();
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-c').first()).not.toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-a').first()).toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-b').first()).toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-c').first()).not.toBeNull();
 });
 
 test("the editor-removal cascade's delete clears every row that editor minted, across entries", async () => {
@@ -300,7 +297,7 @@ test("the editor-removal cascade's delete clears every row that editor minted, a
   const res = await db.prepare(DELETE_BY_EDITOR).bind('gone@t').run();
 
   expect(res.meta.changes).toBe(2);
-  expect(await db.prepare(FIND_PREVIEW_TOKEN_ANY_EXPIRY).bind('hash-c').first()).not.toBeNull();
+  expect(await db.prepare(FIND_PREVIEW_TOKEN).bind('hash-c').first()).not.toBeNull();
 });
 
 // Mirrors the exact SQL src/lib/auth/store.ts's deleteSession builds. The dispatch table throws on

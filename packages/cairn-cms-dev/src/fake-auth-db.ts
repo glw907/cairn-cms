@@ -186,17 +186,8 @@ export function createFakeAuthDb(): FakeAuthDb {
       return { ...none, changes: 1 };
     }
 
-    // findPreviewToken: the expiry-checked lookup. Checked before findPreviewTokenAnyExpiry below,
-    // since this statement's SQL is a superset of that one's (the `AND expires_at > ?` marker
-    // distinguishes them; matching order matters, exactly like the guarded editor delete above).
-    if (sql.includes('FROM preview_tokens WHERE token_hash = ?') && sql.includes('AND expires_at > ?')) {
-      const row = previewTokens.get(String(args[0]));
-      const now = Number(args[1]);
-      return { ...none, row: row && row.expires_at > now ? row : null };
-    }
-
-    // findPreviewTokenAnyExpiry: the same lookup with no expiry predicate, loadPreview's
-    // expired-versus-unknown distinguisher.
+    // findPreviewToken: the lookup by hash with no expiry predicate; loadPreview checks the
+    // returned row's expiry against its clock.
     if (sql.includes('FROM preview_tokens WHERE token_hash = ?')) {
       return { ...none, row: previewTokens.get(String(args[0])) ?? null };
     }

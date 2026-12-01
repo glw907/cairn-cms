@@ -78,7 +78,7 @@
     "test:node-projects": "vitest run --project unit --project unit-dist-spawn --project integration",
     "test": "npm run test:node-projects && npm run test:component",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.include='src/lib/**/*.ts' --coverage.reportOnFailure --coverage.reportsDirectory=node_modules/.cache/coverage",
+    "test:coverage": "vitest run --coverage",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:component": "node scripts/test/contained.mjs vitest run --project component",

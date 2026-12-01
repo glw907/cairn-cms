@@ -9,4 +9,4 @@ const eslint = new ESLint({ cwd: ROOT });
 const results = await eslint.lintFiles(LINT_TARGETS);
 const report = await (await eslint.loadFormatter('stylish')).format(results);
 if (report) console.log(report);
-process.exitCode = results.some((result) => result.errorCount > 0) ? 1 : 0;
+if (results.some((result) => result.errorCount > 0)) process.exitCode = 1;

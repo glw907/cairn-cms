@@ -72,6 +72,14 @@ export default defineConfig({
     // inline project extend this root `test` block, so the flag reaches every project below; each
     // still repeats it so a project reads the same if it moves to its own config file.
     unstubGlobals: true,
+    // Read only when a run passes --coverage (npm run test:coverage). Reports land under the
+    // ignored node_modules cache, and a run with a failing test still reports.
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/**/*.ts'],
+      reportOnFailure: true,
+      reportsDirectory: 'node_modules/.cache/coverage',
+    },
     projects: [
       {
         resolve: {

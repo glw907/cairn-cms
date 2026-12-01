@@ -294,6 +294,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#604** Require a nonce hash in `issueToken` `#improvement` `#cairn-cms` *(2026-12-01)*
+  `issueToken` in `src/lib/auth/store.ts` still types its nonce as `string | null`, and a `null` writes an unbound row that `consumeToken` confirms from any browser holding the link (`nonce_hash IS NULL OR nonce_hash = ?`). The one engine caller, `src/lib/sveltekit/auth-routes.ts:296`, always passes a hash, so nothing writes such a row today. Narrow the parameter to `string`, update the test call sites that pass `null`, and consider dropping the `IS NULL` arm once no row can carry it. Pre-existing; found by the security review of the `delete-signin` task (pull request 277).
+  Placement: on touch `src/lib/auth/store.ts`.
 - [ ] **#603** Refuse a preview row whose expiry is not a number `#improvement` `#cairn-cms` *(2026-12-01)*
   `loadPreview` in `src/lib/sveltekit/preview.ts` rejects with `row.expiresAt <= Date.now()`, which is false for NaN, so a row whose `expires_at` holds non-numeric text (a hand-edited or bad migration) is served. The old SQL `expires_at > ?` passed such a row too, so this is not a regression. Write the check as a positive validity test, `!(row.expiresAt > Date.now())`, with a test for a NaN row. `findPreviewToken` in `src/lib/auth/preview-store.ts` no longer filters expired rows either, so a future caller that reads its name as "valid token" would fail open; a name that says it returns any row would close that. Found by the security review of the `delete-signin` task (pull request 277).
   Placement: on touch `src/lib/sveltekit/preview.ts`.

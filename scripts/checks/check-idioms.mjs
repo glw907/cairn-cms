@@ -143,12 +143,13 @@ export function selfIdentityCandidates(stem) {
 }
 
 // Extracts a string or template literal, quote characters included, that opens a console.log or
-// console.error call or follows `(`, `[`, `,`, `=>`, `return`, or `throw`: every place a gate
-// prints, returns, pushes, maps, or throws a message. Group 1 is the lead, which tells a console
+// console.error call or follows `(`, `[`, `,`, `?`, `:`, `+`, `=>`, `return`, or `throw`: every
+// place a gate prints, returns, pushes, maps, or throws a message, a ternary branch or object
+// value that holds one, and a piece concatenated onto one. Group 1 is the lead, which tells a console
 // line from a problem string. Group 2 is the literal, whose static leading text (the part before
 // any `${...}` hole) is where a self-identity prefix lives in this codebase.
 const STRING_ARG =
-  /(console\.(?:log|error)\(|[([,]|=>|\breturn\b|\bthrow\b)\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
+  /(console\.(?:log|error)\(|[([,?:+]|=>|\breturn\b|\bthrow\b)\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
 
 // A check's name and a colon at the head of a message, after an optional escaped newline. The
 // name is `check-` or `check:` and a lowercase slug.

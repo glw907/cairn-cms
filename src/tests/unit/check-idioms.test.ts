@@ -100,6 +100,16 @@ describe('findNamedProblemLines', () => {
     expect(findNamedProblemLines(source)).toEqual([1, 2, 3, 4, 6]);
   });
 
+  it('flags a named string in a ternary branch, an object value, or a concatenation', () => {
+    const source = [
+      "const line = ok ? 'check-foo: clean' : 'fine';",
+      "const line = ok ? 'fine' : 'check-foo: broken';",
+      "return { error: 'check:foo: cannot read' };",
+      "return '\\n' + 'check-foo: stale';",
+    ].join('\n');
+    expect(findNamedProblemLines(source)).toEqual([1, 2, 3, 4]);
+  });
+
   it('passes a console line that names its check and a problem with no name', () => {
     const source = [
       "console.log('check-foo: OK');",

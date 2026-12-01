@@ -121,7 +121,7 @@ The `/delivery` entry point adds `buildICalendarResponse`, with its input types 
 
 A new site's starter content is a standard set of pages and posts in place of the showcase's trail demo. This asks nothing of a site that already exists. A site you start after this lands replaces the sample content with its own, as [Make a scaffolded site yours](./skills/cairn-extending-a-site/references/make-it-yours.md) lists.
 
-A site whose `.github/workflows/deploy.yml` came from an earlier template adds `--force` to its migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag applies pending migrations without wrangler's confirmation prompt and needs wrangler 4.165.0 or later. A workflow without it keeps working while wrangler skips the prompt in CI.
+A site whose `.github/workflows/deploy.yml` came from an earlier template needs no change, because a workflow without `--force` keeps working while wrangler skips its confirmation prompt in CI. To match a new site, add the flag to the migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag needs wrangler 4.165.0 or later.
 
 A script that reads `cairn` output from a pipe, a file, or `--json` needs no change: those bytes are what
 they were, apart from one sentence in `cairn --help` that names `CAIRN_PLAIN`, one actor name that `cairn help agents` no longer lists, and one newline that

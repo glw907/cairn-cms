@@ -16,7 +16,6 @@ import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
 import { LOG_CALL } from './utility.js';
 
-
 // The header's past-tense-or-adjective closing segments this rule recognizes as grammar
 // conforming when the last segment does not simply end in "ed": the state adjectives among
 // CAIRN_LOG_EVENTS's members that name a detected condition rather than an occurrence.

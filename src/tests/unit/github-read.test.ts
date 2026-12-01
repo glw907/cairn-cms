@@ -114,6 +114,14 @@ describe('readRaw', () => {
     const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
     expect(headers.get('Authorization')).toBe('Bearer tok123');
   });
+
+  it('sends the header even for an empty token, and goes anonymous only when none is passed', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('x', { status: 200 }));
+    await readRaw(REPO, 'd/a.md', '');
+    await readRaw(REPO, 'd/a.md');
+    const sent = fetchMock.mock.calls.map((c) => new Headers((c[1] as RequestInit).headers).has('Authorization'));
+    expect(sent).toEqual([true, false]);
+  });
 });
 
 describe('repo failure text', () => {

@@ -27,7 +27,6 @@ describe('hashToken', () => {
 describe('generateToken', () => {
   it('returns url-safe strings with no padding', () => {
     expect(generateToken()).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(generateToken()).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
   it('does not repeat across calls', () => {

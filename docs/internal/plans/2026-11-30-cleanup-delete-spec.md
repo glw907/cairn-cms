@@ -19,14 +19,14 @@ one sign-in removal, `validateCsrfToken` (`cleanup-audit-rulings`).
 Goals:
 
 - Each of the 236 findings is applied, or declined with a reason in its task's outcome file.
-- The dead-code baseline falls from 218 entries to 98 when `delete-exports` merges, and to 94
+- The dead-code baseline falls from 218 entries to 96 when `delete-exports` merges, and to 92
   when `delete-signin` does. A further decline that names an entry leaves it listed.
 - `createContentRoutes` and `validateCsrfToken` are gone, and their tests run against the
   functions that stay.
 - Backlog items #582, #570, #569, #567, #310, and #306 are built.
 
 Non-goals: no public export changes, no finding from another round is applied, no version is
-bumped, and no test is deleted outside the research file's list. The 91 baseline entries the audit
+bumped, and no test is deleted outside the research file's list. The 89 baseline entries the audit
 ruled a keep stay there (#599).
 
 The spec fails, even with green checks, if a rename leaves an alias, if a test is loosened or
@@ -123,13 +123,11 @@ because no public behavior changes.
 
 ### Remove the dead exports and prune the baseline
 
-```text
-Name: delete-exports
-Tier: ask
-Files: `src/lib/**`, `packages/cairn-cms-dev/**`, `src/tests/**`, `scripts/checks/dead-code-baseline.json`, `.claude/skills/cairn-writing-engine-code/references/code-idioms.md`, `vitest.config.ts`, `ROADMAP.md`, `docs/internal/record/**`
-Parent: none
-Launch: Opus at medium
-```
+Name: delete-exports  
+Tier: ask  
+Files: `src/lib/**`, `packages/cairn-cms-dev/**`, `src/tests/**`, `scripts/checks/dead-code-baseline.json`, `.claude/skills/cairn-writing-engine-code/references/code-idioms.md`, `vitest.config.ts`, `ROADMAP.md`, `docs/internal/record/**`  
+Parent: none  
+Launch: Opus at medium  
 
 Minutes: 150, time clause 300. Risk class: `runner`.
 
@@ -154,13 +152,11 @@ the wrapper, `code-idioms.md:188` and `vitest.config.ts:179` among them. Drop th
 
 ### Tidy the check and build scripts
 
-```text
-Name: delete-tooling
-Tier: ask
-Files: `scripts/**`, `eslint.config.js`, `package.json`, `package-lock.json`, `src/tests/unit/**`, `CHANGELOG.md`, `MIGRATION-NOTES.md`, `BACKLOG.md`, `BACKLOG-ARCHIVE.md`
-Parent: none
-Launch: Opus at medium
-```
+Name: delete-tooling  
+Tier: ask  
+Files: `scripts/**`, `eslint.config.js`, `package.json`, `package-lock.json`, `src/tests/unit/**`, `CHANGELOG.md`, `MIGRATION-NOTES.md`, `BACKLOG.md`, `BACKLOG-ARCHIVE.md`  
+Parent: none  
+Launch: Opus at medium  
 
 Minutes: 180, time clause 360. Risk class: `runner`.
 
@@ -197,13 +193,11 @@ Build six backlog items, one commit each. Move five to `BACKLOG-ARCHIVE.md` and 
 
 ### Simplify the admin components
 
-```text
-Name: delete-admin
-Tier: show
-Files: `src/lib/admin/[!Cc]*`, `src/lib/admin/[Cc][!s]*`, `src/lib/admin-toolkit/**`, `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `docs/internal/record/**`
-Parent: none
-Launch: Opus at medium
-```
+Name: delete-admin  
+Tier: show  
+Files: `src/lib/admin/[!Cc]*`, `src/lib/admin/[Cc][!s]*`, `src/lib/admin-toolkit/**`, `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `docs/internal/record/**`  
+Parent: none  
+Launch: Opus at medium  
 
 Minutes: 120, time clause 240. `standards:svelte-reviewer` and `standards:daisyui-a11y-reviewer`
 also read it.
@@ -230,13 +224,11 @@ and `csrf-context.ts`. No rendered page may change, so the task regenerates no b
 
 ### Remove the sign-in leftovers
 
-```text
-Name: delete-signin
-Tier: ask
-Files: `src/lib/auth/**`, `src/lib/github/**`, `src/lib/sveltekit/**`, `src/tests/**`, `migrations/**`, `examples/showcase/migrations/**`, `templates/waymark/**`, `scripts/checks/dead-code-baseline.json`, `.claude/skills/cairn-build/references/admin-smoke-test.md`, `docs/internal/record/**`, `BACKLOG.md`, `BACKLOG-ARCHIVE.md`
-Parent: delete-exports
-Launch: Opus at high
-```
+Name: delete-signin  
+Tier: ask  
+Files: `src/lib/auth/**`, `src/lib/github/**`, `src/lib/sveltekit/**`, `src/tests/**`, `migrations/**`, `examples/showcase/migrations/**`, `templates/waymark/**`, `scripts/checks/dead-code-baseline.json`, `.claude/skills/cairn-build/references/admin-smoke-test.md`, `docs/internal/record/**`, `BACKLOG.md`, `BACKLOG-ARCHIVE.md`  
+Parent: delete-exports  
+Launch: Opus at high  
 
 Minutes: 150, time clause 300. Risk class: `auth-data`, so
 `standards:web-auth-security-reviewer` also reads it and the live admin smoke runs.
@@ -265,13 +257,11 @@ wrapper, and give `csrfTokenVerdict`'s docstring the reason for the body clone. 
 
 ### Simplify the engine modules
 
-```text
-Name: delete-engine
-Tier: show
-Files: `src/lib/audit/**`, `src/lib/content/**`, `src/lib/delivery/**`, `src/lib/media/**`, `src/lib/render/**`, `src/lib/reproductions/**`, `src/lib/vite/**`, `src/lib/sveltekit/content-routes-*.ts`, `src/lib/sveltekit/tidy-*.ts`, `src/lib/sveltekit/media-*.ts`, `src/lib/admin/markdown-format.ts`, `src/lib/admin/tidy-validate.ts`, `packages/cairn-cms-dev/**`, `src/tests/**`, `docs/internal/record/**`
-Parent: delete-exports
-Launch: Opus at medium
-```
+Name: delete-engine  
+Tier: show  
+Files: `src/lib/audit/**`, `src/lib/content/**`, `src/lib/delivery/**`, `src/lib/media/**`, `src/lib/render/**`, `src/lib/reproductions/**`, `src/lib/vite/**`, `src/lib/sveltekit/content-routes-*.ts`, `src/lib/sveltekit/tidy-*.ts`, `src/lib/sveltekit/media-*.ts`, `src/lib/admin/markdown-format.ts`, `src/lib/admin/tidy-validate.ts`, `packages/cairn-cms-dev/**`, `src/tests/**`, `docs/internal/record/**`  
+Parent: delete-exports  
+Launch: Opus at medium  
 
 Minutes: 120, time clause 240.
 
@@ -302,7 +292,7 @@ for `delete-tooling`. #570, #569, and #310 are reworded to what the code shows t
 for their tasks. #303 moves to `## Won't do`: the two audit wrappers already share their logic and
 must keep separate scopes, so a fold saves about 50 lines.
 
-Two items are filed under `## Unplaced`. #599 moves the 91 kept baseline entries to `knip.jsonc`
+Two items are filed under `## Unplaced`. #599 moves the 89 kept baseline entries to `knip.jsonc`
 rules. #600 asks you to rule on the findings these tasks decline.
 
 #578 is reworded, and the prune runs in your session at approval. That session runs
@@ -319,7 +309,7 @@ lists them for a later ruling.
 
 - `audit-2-01`, `delivery-1-07`, `vite-1-15`, and `content-2-06` are held for the reasons their
   tasks give, and #600 carries them. Overrule one at approval and its task applies it.
-- The 91 kept entries stay in the baseline, though decision record 0001 moves each to a
+- The 89 kept entries stay in the baseline, though decision record 0001 moves each to a
   `knip.jsonc` rule. The audit gave that move to no round, and #599 holds it.
 - #582 is built as decided, though its title asks whether to pass `--force`.
 - The measured list is all 29 `test-only` findings, since 15 reshapes delete a case or an

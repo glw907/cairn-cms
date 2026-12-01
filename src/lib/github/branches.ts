@@ -2,35 +2,13 @@
 // branch is created lazily at first save, listed by the `cairn/` prefix to derive pending
 // state, and deleted by publish and discard. All three are covered by the App's contents
 // permission; no PRs are involved.
+import { GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './http.js';
 import { BranchExistsError } from './types.js';
 import type { RepoRef } from './types.js';
 
-const API = 'https://api.github.com';
-
-/**
- * The owner-facing next step appended to a GitHub failure. Conditional so it holds for every
- * status: a one-off failure needs nothing, a repeating one points at the install, then GitHub.
- */
-export const GITHUB_NEXT_STEP =
-  "If this keeps happening, check the GitHub App's install on the repo, then GitHub's status page. A 403 or 429 can be a rate limit.";
-
-function headers(token: string): Record<string, string> {
-  return {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'cairn-cms',
-    'X-GitHub-Api-Version': '2022-11-28',
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
-}
-
-function gitUrl(repo: RepoRef, suffix: string): string {
-  return `${API}/repos/${repo.owner}/${repo.repo}/git/${suffix}`;
-}
-
 /** The head commit sha of a branch, or null when the branch does not exist. */
 export async function branchHeadSha(repo: RepoRef, branch: string, token: string): Promise<string | null> {
-  const res = await fetch(gitUrl(repo, `ref/heads/${encodeURIComponent(branch)}`), { headers: headers(token) });
+  const res = await fetch(gitUrl(repo, `ref/heads/${encodeURIComponent(branch)}`), { headers: githubHeaders(token) });
   // The 404 probe is a hot path (every editLoad); drain the body so the connection frees
   // immediately instead of pinning one of workerd's six until GC.
   if (res.status === 404) {
@@ -50,7 +28,7 @@ export async function branchHeadSha(repo: RepoRef, branch: string, token: string
 export async function createBranch(repo: RepoRef, branch: string, fromSha: string, token: string): Promise<void> {
   const res = await fetch(gitUrl(repo, 'refs'), {
     method: 'POST',
-    headers: headers(token),
+    headers: githubHeaders(token, { json: true }),
     body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: fromSha }),
   });
   if (res.status === 422) {
@@ -68,7 +46,7 @@ export async function createBranch(repo: RepoRef, branch: string, fromSha: strin
 export async function deleteBranch(repo: RepoRef, branch: string, token: string): Promise<void> {
   const res = await fetch(gitUrl(repo, `refs/heads/${encodeURIComponent(branch)}`), {
     method: 'DELETE',
-    headers: headers(token),
+    headers: githubHeaders(token),
   });
   if (!res.ok && res.status !== 404) {
     throw new Error(`GitHub branch delete ${branch} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
@@ -95,7 +73,7 @@ export async function listBranches(repo: RepoRef, prefix: string, token: string)
   const names: string[] = [];
   let url: string | null = `${gitUrl(repo, `matching-refs/heads/${prefix}`)}?per_page=100`;
   while (url) {
-    const res: Response = await fetch(url, { headers: headers(token) });
+    const res: Response = await fetch(url, { headers: githubHeaders(token) });
     if (!res.ok) throw new Error(`GitHub matching-refs ${prefix} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
     const refs = (await res.json()) as { ref: string }[];
     names.push(...refs.map((r) => r.ref.replace(/^refs\/heads\//, '')));

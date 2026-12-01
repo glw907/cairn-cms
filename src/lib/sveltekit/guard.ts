@@ -4,7 +4,7 @@
 import { redirect, error } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { resolveSession, findEditor } from '../auth/store.js';
-import { sessionCookieName } from '../auth/crypto.js';
+import { buildSessionCookieName } from '../auth/crypto.js';
 import { isUnsafeFormRequest, csrfHeaderVerdict, csrfTokenVerdict, csrfSecure } from './csrf.js';
 import { applySecurityHeaders } from './admin-response.js';
 import { renderConditionResponse, REASON_CONDITION, IDENTITY_UNKNOWN_CONDITION } from './condition-response.js';
@@ -13,7 +13,7 @@ import { localNoRuleMessage } from '../dev-flag.js';
 import { env } from './workers-env.js';
 import { isBuilding } from './building.js';
 import { resolveCapability, DEFAULT_ROLES } from '../auth/roles.js';
-import { canReach, hasAccessRule, noRuleReason, targetFromRouteId } from '../auth/access.js';
+import { canReach, hasAccessRule, resolveNoRuleReason, buildRouteTarget } from '../auth/access.js';
 import {
   CAIRN_DEV_BACKEND_FLAG,
   CAIRN_DEV_BACKEND_MESSAGE,
@@ -309,7 +309,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
         // The name derives through csrfSecure, the same call the CSRF pair uses: a
         // coherence change here, since an http, non-local admin request never reaches this
         // point at all (the https-help-page check above already refused it).
-        const hasSession = event.cookies.get(sessionCookieName(csrfSecure(event))) !== undefined;
+        const hasSession = event.cookies.get(buildSessionCookieName(csrfSecure(event))) !== undefined;
         log.warn('guard.refused', {
           reason: 'csrf',
           path: pathname,
@@ -387,7 +387,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
       // Same csrfSecure derivation as the hasSession read above: unreachable to differ
       // from the bare protocol check on a guarded admin path, since the https-help-page check
       // above already refused every http, non-local request before this line runs.
-      const id = event.cookies.get(sessionCookieName(csrfSecure(event)));
+      const id = event.cookies.get(buildSessionCookieName(csrfSecure(event)));
       const editor = id ? await resolveSession(env.AUTH_DB, id, Date.now()) : null;
       if (!editor) throw redirect(303, '/admin/login');
       // Resolve capability once per request, here, so every downstream load/action reads it off
@@ -521,7 +521,7 @@ export function requireEngineAccess(access: AccessMap | undefined, editor: Edito
  * dynamic or rest parameter (`[id]`, `[...rest]`) also 403s every session, owner included, when
  * the map holds a key deeper than the parameter: the deeper key's literal text can never equal
  * the parameter's, so it can never be reached, and admitting through the shallower key instead
- * would silently make the deeper rule dead code (see `matchHrefKey`, `auth/access.ts`). A site
+ * would silently make the deeper rule dead code (see `resolveHrefMatch`, `auth/access.ts`). A site
  * relying on such a route must declare `target` explicitly, the same warning
  * `SectionActionOptions.target` carries for its POST half.
  *
@@ -532,11 +532,11 @@ export function requireEngineAccess(access: AccessMap | undefined, editor: Edito
  */
 export function requireAccess(event: CairnEvent, target?: string): Editor {
   const editor = requireSession(event);
-  const resolvedTarget = target ?? targetFromRouteId(event.route.id);
+  const resolvedTarget = target ?? buildRouteTarget(event.route.id);
   const access = event.locals.cairnAccess;
   const ruled = hasAccessRule(access, resolvedTarget);
   if (!ruled || !canReach(access, editor, resolvedTarget)) {
-    const reason: AccessRefusedReason = ruled ? 'role' : noRuleReason(access, resolvedTarget);
+    const reason: AccessRefusedReason = ruled ? 'role' : resolveNoRuleReason(access, resolvedTarget);
     log.warn('auth.access.refused', { email: editor.email, role: editor.role, target: resolvedTarget, reason });
     throw error(403, localNoRuleMessage(reason, resolvedTarget, event.locals.cairnBackend) ?? 'Access denied');
   }

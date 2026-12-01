@@ -110,7 +110,7 @@ export function resolveCapability(roles: RolesDeclaration | undefined, role: str
  * The `/admin` landing route declared for a role, or `undefined` when the role declares none or is
  * absent from the vocabulary.
  */
-export function roleHome(roles: RolesDeclaration | undefined, role: string): string | undefined {
+export function resolveRoleHome(roles: RolesDeclaration | undefined, role: string): string | undefined {
   const vocabulary: RolesDeclaration = roles ?? DEFAULT_ROLES;
   if (!Object.hasOwn(vocabulary, role)) {
     return undefined;

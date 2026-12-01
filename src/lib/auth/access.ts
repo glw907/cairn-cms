@@ -8,7 +8,7 @@
 // (createCairnAdmin) has, so that check lands with the composition task. hasAccessRule backs
 // requireAccess's fail-closed contract: a target the map has no key for route-gates as a
 // misconfiguration, distinct from canReach's unmapped-target reading used for nav visibility.
-// targetFromRouteId is the shared default-target derivation both authorization call sites use,
+// buildRouteTarget is the shared default-target derivation both authorization call sites use,
 // requireAccess (guard.ts) and createSectionAction (section-action.ts), so the load and action
 // halves of one route's authorization story never disagree on what they are checking.
 // validateAccessRoles is composeRuntime's check that every role a rule names is declared in the
@@ -67,7 +67,7 @@ function validateKeyShape(key: string): void {
  * plausible screen id (non-empty, no `/`) nor a well-formed `/admin`-prefixed path (no query, hash,
  * trailing slash, or the bare `/admin` root) all throw an actionable `defineAccess:`-prefixed
  * error. `roles` may be `undefined`, resolving the map's role names against the same implicit
- * owner/editor vocabulary `resolveCapability`, `roleHome`, and `resolveOwnerLevelRoles` fall back
+ * owner/editor vocabulary `resolveCapability`, `resolveRoleHome`, and `resolveOwnerLevelRoles` fall back
  * to for a site that declares none of its own. Concept-id existence and engine-route collision are
  * validated later, at composition, once the real concept list and engine-route table are
  * available.
@@ -95,8 +95,9 @@ export function defineAccess<const A extends AccessMap>(roles: RolesDeclaration 
 }
 
 /**
- * The map key that governs `target`, by deepest path-segment prefix, or `undefined` if none match
- * or the match is ambiguous.
+ * The map key that governs `target`, by deepest path-segment prefix (`undefined` when none matches
+ * or the match is refused as ambiguous), and whether a refusal was the shadow rule, so a caller that
+ * must tell "no rule" from "a rule the dynamic segment hides" can.
  *
  * A route id's dynamic segment (`[id]`, `[...rest]`) is a literal string, never a resolved value,
  * so it can never equal a deeper map key's literal next segment (`/admin/money/payroll` can
@@ -109,15 +110,6 @@ export function defineAccess<const A extends AccessMap>(roles: RolesDeclaration 
  * strictly deeper than that prefix, the match refuses outright (`undefined`) rather than falling
  * back: the site must declare an explicit `target` for a route this ambiguous, the same way
  * `SectionActionOptions.target`'s doc already asks for a route with a rest parameter.
- */
-function matchHrefKey(access: AccessMap, target: string): string | undefined {
-  return resolveHrefMatch(access, target).key;
-}
-
-/**
- * The shared body of {@link matchHrefKey}: the matched key (`undefined` when none matches or the
- * match is refused as shadowed), and whether a refusal was the shadow rule, so a caller that must
- * tell "no rule" from "a rule the dynamic segment hides" can.
  */
 function resolveHrefMatch(access: AccessMap, target: string): { key: string | undefined; shadowed: boolean } {
   let best: string | undefined;
@@ -160,7 +152,7 @@ function resolveHrefMatch(access: AccessMap, target: string): { key: string | un
  * `navFilter`-free visibility. When the matched prefix's next segment is a route id's dynamic
  * parameter (`[id]`, `[...rest]`) and the map holds a key deeper than that prefix, the deeper key
  * can never be reached (a dynamic segment's literal text never equals a concrete key's), so
- * the match refuses rather than falling back to the shallower rule ({@link matchHrefKey}); here
+ * the match refuses rather than falling back to the shallower rule ({@link resolveHrefMatch}); here
  * that reads as an unmatched target, the same permissive admit as no rule at all, since this
  * function's unmatched-target floor is nav visibility, not enforcement. Fail-closed route
  * enforcement for an unmatched or ambiguous target is `requireAccess`'s job, via
@@ -179,7 +171,7 @@ function resolveHrefMatch(access: AccessMap, target: string): { key: string | un
 export function canReach(access: AccessMap | undefined, editor: Editor, target: string): boolean {
   if (editor.capability === 'none') {
     if (!access || !isHrefKey(target)) return false;
-    const key = matchHrefKey(access, target);
+    const key = resolveHrefMatch(access, target).key;
     return key !== undefined && access[key].includes(editor.role);
   }
   if (editor.capability === 'owner') {
@@ -192,7 +184,7 @@ export function canReach(access: AccessMap | undefined, editor: Editor, target: 
     return true;
   }
   if (isHrefKey(target)) {
-    const key = matchHrefKey(access, target);
+    const key = resolveHrefMatch(access, target).key;
     return key === undefined ? true : access[key].includes(editor.role);
   }
   const admitted = Object.hasOwn(access, target) ? access[target] : undefined;
@@ -210,17 +202,17 @@ export function hasAccessRule(access: AccessMap | undefined, target: string): bo
     return false;
   }
   if (isHrefKey(target)) {
-    return matchHrefKey(access, target) !== undefined;
+    return resolveHrefMatch(access, target).key !== undefined;
   }
   return Object.hasOwn(access, target);
 }
 
 /**
  * Why `target` has no rule: `'shadowed'` when a dynamic segment's deeper-key ambiguity refused the
- * match ({@link matchHrefKey}), `'no_rule'` otherwise. Meaningful when {@link hasAccessRule} is
+ * match ({@link resolveHrefMatch}), `'no_rule'` otherwise. Meaningful when {@link hasAccessRule} is
  * false; it backs the `reason` field of every `auth.access.refused` record.
  */
-export function noRuleReason(access: AccessMap | undefined, target: string): 'no_rule' | 'shadowed' {
+export function resolveNoRuleReason(access: AccessMap | undefined, target: string): 'no_rule' | 'shadowed' {
   if (!access || !isHrefKey(target)) return 'no_rule';
   return resolveHrefMatch(access, target).shadowed ? 'shadowed' : 'no_rule';
 }
@@ -253,7 +245,7 @@ const ROUTE_GROUP_SEGMENT = /\/\([^/]+\)(?=\/|$)/g;
  * declares its target through `SectionActionOptions.target` or `requireAccess`'s
  * parameter, never by importing this helper directly.
  */
-export function targetFromRouteId(routeId: string | null): string {
+export function buildRouteTarget(routeId: string | null): string {
   if (routeId === null) return UNRESOLVED_ROUTE_TARGET;
   const stripped = routeId.replace(ROUTE_GROUP_SEGMENT, '');
   return stripped === '' ? UNRESOLVED_ROUTE_TARGET : stripped;

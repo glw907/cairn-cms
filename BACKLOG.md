@@ -57,9 +57,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#567** Three lists name the linted scripts, and they already disagree `#improvement` `#cairn-cms` `#tooling` *(2026-11-20)* *(swept 2026-11-30)*
   `eslint.config.js:46-54` (`SCRIPT_FILES`), `scripts/checks/check-comments.sh:10`, and the `lint` script in `package.json:67` each list the `scripts/` files by hand. `lint` names `scripts/checks/fast-lane.mjs`, which the other two omit, and leaves out `shared.mjs`, which they include. Keep one list: export `SCRIPT_FILES` and have `check-comments.sh` and `lint` lint exactly those files, or add a check that fails when the three differ. Found by `checks-2` (PR #262).
   Placement: milestone delete.
-- [ ] **#310** Remove the last mentions of the removed owner-guard helpers `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
-  Two places still name `removeOwnerIfNotLast` or `demoteOwnerIfNotLast`. Four fixture lines in `src/tests/unit/check-self-use.test.ts` do, and the delete spec's `delete-tooling` rewords them. So does the comment in the three `0003_preview.sql` copies (`migrations/`, `examples/showcase/migrations/`, `templates/waymark/migrations/`), which `delete-signin` fixes because migrations are a sign-in path. `delete-signin` closes the item.
-  Placement: milestone delete.
 - [ ] **#306** Write the coverage command the cleanup round measured `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
   The coverage command needs `src/lib/**/*.ts`, `--coverage.reportOnFailure`, pinned vitest and browser packages, and positional filters rather than `--exclude`. Record it where the next measure finds it.
   Placement: milestone delete.
@@ -297,6 +294,15 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#604** Require a nonce hash in `issueToken` `#improvement` `#cairn-cms` *(2026-12-01)*
+  `issueToken` in `src/lib/auth/store.ts` still types its nonce as `string | null`, and a `null` writes an unbound row that `consumeToken` confirms from any browser holding the link (`nonce_hash IS NULL OR nonce_hash = ?`). The one engine caller, `src/lib/sveltekit/auth-routes.ts:296`, always passes a hash, so nothing writes such a row today. Narrow the parameter to `string`, update the test call sites that pass `null`, and consider dropping the `IS NULL` arm once no row can carry it. Pre-existing; found by the security review of the `delete-signin` task (pull request 277).
+  Placement: on touch `src/lib/auth/store.ts`.
+- [ ] **#603** Refuse a preview row whose expiry is not a number `#improvement` `#cairn-cms` *(2026-12-01)*
+  `loadPreview` in `src/lib/sveltekit/preview.ts` rejects with `row.expiresAt <= Date.now()`, which is false for NaN, so a row whose `expires_at` holds non-numeric text (a hand-edited or bad migration) is served. The old SQL `expires_at > ?` passed such a row too, so this is not a regression. Write the check as a positive validity test, `!(row.expiresAt > Date.now())`, with a test for a NaN row. `findPreviewToken` in `src/lib/auth/preview-store.ts` no longer filters expired rows either, so a future caller that reads its name as "valid token" would fail open; a name that says it returns any row would close that. Found by the security review of the `delete-signin` task (pull request 277).
+  Placement: on touch `src/lib/sveltekit/preview.ts`.
+- [ ] **#602** Refuse to cache an empty installation token `#improvement` `#cairn-cms` *(2026-12-01)*
+  `createInstallationTokenCache` in `src/lib/github/signing.ts` caches whatever `mint` returns, an empty string included, for 55 minutes. If the token endpoint ever answered 200 with no token, every call in that window would send an empty bearer and fail on auth. Reject an empty or non-string token before caching, with a test. Pre-existing; found by the security review of the `delete-signin` task (pull request 277).
+  Placement: on touch `src/lib/github/signing.ts`.
 - [ ] **#581** Take prettier-plugin-svelte 4.2.0 with a showcase reformat `#improvement` `#cairn-cms` *(2026-11-29)* *(swept 2026-11-30)*
   prettier-plugin-svelte is pinned at exactly 4.1.1 in `examples/showcase/package.json` and the template, because 4.2.0 fails the showcase `format:check` on `src/routes/admin/theme-kit/+page.svelte`, `src/theme/components/SiteFooter.svelte`, and `SiteHeader.svelte`. It moves an inline element's content, such as `<span>{siteName}</span>`, onto its own lines, which can add rendered whitespace. Left alone, the pin falls behind every later release. Run `npm run format` in the showcase on 4.2.0, re-emit the template, check the header and footer for a whitespace change, and let CI's width matrix confirm no baseline moved. Found by the `deps-sweep` task (pull request 268).
   Placement: trigger the next dependency sweep.

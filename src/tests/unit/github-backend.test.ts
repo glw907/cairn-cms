@@ -33,7 +33,7 @@ describe('createGithubApp provider', () => {
     expect(backend.defaultBranch).toBe('main');
   });
 
-  it('throws the appCredentials CairnError on first token use when the key secret is unset', async () => {
+  it('throws the missing-secret CairnError on first token use when the key secret is unset', async () => {
     const gh = new GithubDouble({ main: {} });
     gh.install();
     const backend = createGithubApp(CONFIG).connect({});

@@ -11,9 +11,9 @@
 // and requiring an audit emit for a mutating action, which the engine has no other hook for.
 import { error, isActionFailure, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { DEV } from 'esm-env';
-import { csrfCookieName } from '../auth/crypto.js';
+import { buildCsrfCookieName } from '../auth/crypto.js';
 import { csrfHeaderVerdict, csrfFieldVerdict, csrfSecure } from './csrf.js';
-import { canReach, hasAccessRule, noRuleReason } from '../auth/access.js';
+import { canReach, hasAccessRule, resolveNoRuleReason } from '../auth/access.js';
 import { log } from '../log/index.js';
 import type { AccessMap } from '../auth/access.js';
 import type { AccessRefusedReason } from '../log/events.js';
@@ -132,7 +132,7 @@ export function authorizeAdminTarget(
   editor: Editor,
   opts: { target: string; ownerOnly?: boolean },
 ): AdminTargetAuthorization {
-  if (!hasAccessRule(access, opts.target)) return { outcome: 'no-rule', reason: noRuleReason(access, opts.target) };
+  if (!hasAccessRule(access, opts.target)) return { outcome: 'no-rule', reason: resolveNoRuleReason(access, opts.target) };
   if (!canReach(access, editor, opts.target)) return { outcome: 'not-admitted' };
   if (opts.ownerOnly && editor.capability !== 'owner') return { outcome: 'not-owner' };
   return { outcome: 'allowed' };
@@ -212,7 +212,7 @@ export function createAdminAction<T>(
     const headerSent = event.request.headers.get('x-cairn-csrf') !== null;
     const verdict = headerSent
       ? csrfHeaderVerdict(event)
-      : csrfFieldVerdict(event.cookies.get(csrfCookieName(csrfSecure(event))), form);
+      : csrfFieldVerdict(event.cookies.get(buildCsrfCookieName(csrfSecure(event))), form);
     if (!verdict.ok) {
       // The admin guard already validates this double-submit pair on every unsafe /admin/** POST
       // before the route runs, so a mismatch reaching here is defense-in-depth catching what

@@ -88,7 +88,7 @@ describe('request hardening (Unit 4)', () => {
     const { issueToken } = await import('../../lib/auth/store.js');
     const { hashToken, generateToken } = await import('../../lib/auth/crypto.js');
     const old = Date.now() - 61_000; // older than the 60s cooldown, still inside the 10-min TTL
-    await issueToken(db, 'ed@x.dev', await hashToken(generateToken()), old + 600_000, old);
+    await issueToken(db, 'ed@x.dev', await hashToken(generateToken()), old + 600_000, old, null);
     const { routes, sent } = routesWithSink();
     await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
     expect(sent).toHaveLength(1);
@@ -299,7 +299,7 @@ describe('login nonce cookie (same-browser binding)', () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const { issueToken } = await import('../../lib/auth/store.js');
     const now = Date.now();
-    await issueToken(db, 'ed@x.dev', 'a-recovery-token-hash', now + 600_000, now);
+    await issueToken(db, 'ed@x.dev', 'a-recovery-token-hash', now + 600_000, now, null);
     const { routes } = routesWithSink();
 
     const infoSpy = vi.spyOn(console, 'log').mockImplementation(() => {});

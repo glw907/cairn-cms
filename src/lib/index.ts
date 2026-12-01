@@ -105,11 +105,11 @@ export type { MediaResolve } from './render/resolve-media.js';
 export type { ReferenceEdge } from './content/references.js';
 
 // GitHub read-and-commit backend.
-export type { RepoFile, CommitAuthor } from './github/types.js';
+export type { RepoFile, CommitAuthor, BackendCommit } from './github/types.js';
 export { CommitConflictError, BranchExistsError } from './github/types.js';
 // The Backend seam: the store interface and its default GitHub provider.
 export { createGithubApp } from './github/backend.js';
-export type { Backend, BackendProvider, GithubAppProvider, BackendCommit } from './github/backend.js';
+export type { Backend, BackendProvider, GithubAppProvider } from './github/backend.js';
 export type { FileChange } from './github/repo.js';
 
 // Nav tree and site-config helpers.

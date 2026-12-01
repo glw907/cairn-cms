@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { seedEditor, makeCookies } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession, resolveSession } from '../../lib/auth/store.js';
-import { sessionCookieName } from '../../lib/auth/crypto.js';
+import { buildSessionCookieName } from '../../lib/auth/crypto.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
@@ -282,7 +282,7 @@ describe('guard identity branch: an existing session cookie is inert', () => {
   it('refuses a valid pre-existing session plus an identity refusal, calling resolveSession zero times, hasSession untouched', async () => {
     await seedEditor('own@x.dev', 'Ed', 'owner');
     await createSession(db, 'sid-ok', 'own@x.dev', Date.now() + 10_000, Date.now());
-    const cookies = makeCookies({ [sessionCookieName(true)]: 'sid-ok' });
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' });
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const prepareSpy = vi.spyOn(db, 'prepare');
     const guard = guardWith(async () => refused('missing'));

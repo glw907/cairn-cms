@@ -2,7 +2,7 @@ import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { seedEditor, makeEvent, makeCookies, makeRecordingCookies, countRows, expectRedirect } from './_auth-harness.js';
 import { createAuthRoutes } from '../../lib/sveltekit/auth-routes.js';
-import { generateToken, hashToken, sessionCookieName, csrfCookieName, buildCookieName } from '../../lib/auth/crypto.js';
+import { generateToken, hashToken, buildSessionCookieName, buildCsrfCookieName, buildCookieName } from '../../lib/auth/crypto.js';
 import { issueToken, createSession, resolveSession } from '../../lib/auth/store.js';
 import { testEvent } from '../helpers/test-event.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
@@ -56,7 +56,7 @@ describe('confirm POST (scenarios 1, 3, 4)', () => {
       routes.confirmAction(makeEvent({ url: 'https://test.dev/admin/auth/confirm', form: { token }, cookies })),
     );
     expect(redirect).toEqual({ status: 303, location: '/admin' });
-    expect(cookies.get(sessionCookieName(true))).toBeTruthy();
+    expect(cookies.get(buildSessionCookieName(true))).toBeTruthy();
     expect(await countRows('session')).toBe(1);
     expect(await countRows('magic_token')).toBe(0);
   });
@@ -106,9 +106,9 @@ describe('one session row per browser', () => {
     const token = generateToken();
     const now = Date.now();
     await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now, await hashToken(PENDING_NONCE));
-    const cookies = makeCookies({ ...pendingSeed(), [sessionCookieName(true)]: 'sid-this-browser' });
+    const cookies = makeCookies({ ...pendingSeed(), [buildSessionCookieName(true)]: 'sid-this-browser' });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token }, cookies })));
-    const fresh = cookies.get(sessionCookieName(true));
+    const fresh = cookies.get(buildSessionCookieName(true));
     expect(fresh).toBeTruthy();
     expect(fresh).not.toBe('sid-this-browser');
     expect(await rowExists('sid-this-browser')).toBe(false);
@@ -123,7 +123,7 @@ describe('one session row per browser', () => {
     const token = generateToken();
     const now = Date.now();
     await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now, await hashToken(PENDING_NONCE));
-    const cookies = makeCookies({ ...pendingSeed(), [sessionCookieName(false)]: 'sid-bare-form' });
+    const cookies = makeCookies({ ...pendingSeed(), [buildSessionCookieName(false)]: 'sid-bare-form' });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token }, cookies })));
     expect(await rowExists('sid-bare-form')).toBe(false);
     expect(await countRows('session')).toBe(1);
@@ -139,8 +139,8 @@ describe('one session row per browser', () => {
     await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now, await hashToken(PENDING_NONCE));
     const cookies = makeCookies({
       ...pendingSeed(),
-      [sessionCookieName(true)]: 'sid-secure-form',
-      [sessionCookieName(false)]: 'sid-bare-form',
+      [buildSessionCookieName(true)]: 'sid-secure-form',
+      [buildSessionCookieName(false)]: 'sid-bare-form',
     });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token }, cookies })));
     expect(await rowExists('sid-secure-form')).toBe(false);
@@ -155,8 +155,8 @@ describe('one session row per browser', () => {
     await createSession(db, 'sid-bare-form', 'ed@x.dev', Date.now() + 10_000, Date.now());
     const cookies = makeCookies({
       ...pendingSeed(),
-      [sessionCookieName(true)]: 'sid-secure-form',
-      [sessionCookieName(false)]: 'sid-bare-form',
+      [buildSessionCookieName(true)]: 'sid-secure-form',
+      [buildSessionCookieName(false)]: 'sid-bare-form',
     });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token: 'bogus' }, cookies })));
     expect(await rowExists('sid-secure-form')).toBe(true);
@@ -166,7 +166,7 @@ describe('one session row per browser', () => {
   it('a failed confirm with a session cookie leaves that row', async () => {
     await liveToken('ed@x.dev');
     await createSession(db, 'sid-this-browser', 'ed@x.dev', Date.now() + 10_000, Date.now());
-    const cookies = makeCookies({ ...pendingSeed(), [sessionCookieName(true)]: 'sid-this-browser' });
+    const cookies = makeCookies({ ...pendingSeed(), [buildSessionCookieName(true)]: 'sid-this-browser' });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token: 'bogus' }, cookies })));
     expect(await rowExists('sid-this-browser')).toBe(true);
   });
@@ -175,7 +175,7 @@ describe('one session row per browser', () => {
     const token = await liveToken('ed@x.dev');
     const cookies = makeCookies(pendingSeed());
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token }, cookies })));
-    const id = cookies.get(sessionCookieName(true)) as string;
+    const id = cookies.get(buildSessionCookieName(true)) as string;
     expect(await rowExists(id)).toBe(true);
     await expectRedirect(() =>
       routes.logoutAction(makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies })),
@@ -224,26 +224,26 @@ describe('session cookie prefix and attributes (Unit 1)', () => {
 describe('CSRF token rotation at successful login', () => {
   it('mints a new CSRF value, so a pre-login token cannot carry into the session', async () => {
     const token = await liveToken('ed@x.dev');
-    const cookies = makeRecordingCookies({ ...pendingSeed(), [csrfCookieName(true)]: 'PRE-LOGIN-VALUE' });
+    const cookies = makeRecordingCookies({ ...pendingSeed(), [buildCsrfCookieName(true)]: 'PRE-LOGIN-VALUE' });
     await expectRedirect(() =>
       routes.confirmAction(makeEvent({ url: 'https://test.dev/admin/auth/confirm', form: { token }, cookies })),
     );
-    const csrfSets = cookies.sets.filter((s) => s.name === csrfCookieName(true));
+    const csrfSets = cookies.sets.filter((s) => s.name === buildCsrfCookieName(true));
     expect(csrfSets).toHaveLength(1);
     expect(csrfSets[0].value).not.toBe('PRE-LOGIN-VALUE');
     expect(csrfSets[0].value).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(csrfSets[0].opts).toMatchObject({ path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
-    expect(cookies.get(csrfCookieName(true))).toBe(csrfSets[0].value);
+    expect(cookies.get(buildCsrfCookieName(true))).toBe(csrfSets[0].value);
   });
 
   it('leaves no CSRF cookie behind when the token is invalid, since no session was created', async () => {
-    const cookies = makeRecordingCookies({ ...pendingSeed(), [csrfCookieName(true)]: 'PRE-LOGIN-VALUE' });
+    const cookies = makeRecordingCookies({ ...pendingSeed(), [buildCsrfCookieName(true)]: 'PRE-LOGIN-VALUE' });
     await expectRedirect(() =>
       routes.confirmAction(makeEvent({ url: 'https://test.dev/admin/auth/confirm', form: { token: 'bogus' }, cookies })),
     );
     expect(cookies.sets).toHaveLength(0);
     expect(cookies.deletes).toHaveLength(0);
-    expect(cookies.get(csrfCookieName(true))).toBe('PRE-LOGIN-VALUE');
+    expect(cookies.get(buildCsrfCookieName(true))).toBe('PRE-LOGIN-VALUE');
   });
 });
 
@@ -278,7 +278,7 @@ describe('same-browser binding (login-CSRF)', () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const token = generateToken();
     const now = Date.now();
-    await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now);
+    await issueToken(db, 'ed@x.dev', await hashToken(token), now + 10_000, now, null);
     expect(await db.prepare('SELECT nonce_hash FROM magic_token').first<{ nonce_hash: string | null }>()).toEqual({
       nonce_hash: null,
     });
@@ -380,7 +380,7 @@ describe('confirm and logout logging', () => {
   it('logs nothing when the presented session id names no row, so the record means a real deletion', async () => {
     // A stale cookie surviving its own row expiry: the delete matches nothing, so there is no
     // destruction to record.
-    const cookies = makeCookies({ [sessionCookieName(true)]: 'sid-already-gone' });
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: 'sid-already-gone' });
     const logoutEvent = makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies });
     const infoSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     await expectRedirect(() => routes.logoutAction(logoutEvent));
@@ -394,7 +394,7 @@ describe('confirm and logout logging', () => {
     // the delete still removes it, it just must not emit the destroyed record.
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     await createSession(db, 'sid-expired', 'ed@x.dev', Date.now() - 1_000, Date.now() - 20_000);
-    const cookies = makeCookies({ [sessionCookieName(true)]: 'sid-expired' });
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: 'sid-expired' });
     const logoutEvent = makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies });
     const infoSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     await expectRedirect(() => routes.logoutAction(logoutEvent));
@@ -406,15 +406,15 @@ describe('confirm and logout logging', () => {
 
   it('deletes the CSRF cookie alongside the session cookie, so a persistent token cannot survive sign-out', async () => {
     const token = await liveToken('ed@x.dev');
-    const cookies = makeCookies({ ...pendingSeed(), [csrfCookieName(true)]: 'a-live-csrf-token' });
+    const cookies = makeCookies({ ...pendingSeed(), [buildCsrfCookieName(true)]: 'a-live-csrf-token' });
     await expectRedirect(() => routes.confirmAction(makeEvent({ url: confirmUrl, form: { token }, cookies })));
     // Confirm rotated the seeded value; what matters here is that a live CSRF cookie exists to
     // survive sign-out, not which value it holds.
-    expect(cookies.get(csrfCookieName(true))).toBeTruthy();
+    expect(cookies.get(buildCsrfCookieName(true))).toBeTruthy();
     const logoutEvent = makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies });
     await expectRedirect(() => routes.logoutAction(logoutEvent));
-    expect(cookies.get(sessionCookieName(true))).toBeUndefined();
-    expect(cookies.get(csrfCookieName(true))).toBeUndefined();
+    expect(cookies.get(buildSessionCookieName(true))).toBeUndefined();
+    expect(cookies.get(buildCsrfCookieName(true))).toBeUndefined();
   });
 
   it('deletes both cookie-name forms for both cookies, each with its matching secure (Task 6, N-1)', async () => {
@@ -425,8 +425,8 @@ describe('confirm and logout logging', () => {
     // between login and logout cannot strand a browser cookie under the name the current
     // derivation no longer produces.
     const cookies = makeRecordingCookies({
-      [sessionCookieName(false)]: 'a-session-id',
-      [csrfCookieName(false)]: 'a-live-csrf-token',
+      [buildSessionCookieName(false)]: 'a-session-id',
+      [buildCsrfCookieName(false)]: 'a-live-csrf-token',
     });
     await expectRedirect(() =>
       routes.logoutAction(makeEvent({ url: 'http://127.0.0.1:8788/admin/auth/logout', form: {}, cookies })),
@@ -450,7 +450,7 @@ describe('confirm and logout logging', () => {
     await seedEditor('ed4@x.dev', 'Ed', 'editor');
     const sessionId = 'a-host-prefixed-session';
     await createSession(env.AUTH_DB, sessionId, 'ed4@x.dev', Date.now() + 10_000, Date.now());
-    const cookies = makeRecordingCookies({ [sessionCookieName(true)]: sessionId });
+    const cookies = makeRecordingCookies({ [buildSessionCookieName(true)]: sessionId });
     const logoutEvent = testEvent({
       url: 'http://admin.example/admin/auth/logout',
       method: 'POST',
@@ -460,8 +460,8 @@ describe('confirm and logout logging', () => {
       locals: { cairnEditor: null },
     });
     await expectRedirect(() => withTestEnv({ PUBLIC_ORIGIN: undefined }, () => routes.logoutAction(logoutEvent)));
-    expect(cookies.get(sessionCookieName(true))).toBeUndefined();
-    expect(cookies.get(sessionCookieName(false))).toBeUndefined();
+    expect(cookies.get(buildSessionCookieName(true))).toBeUndefined();
+    expect(cookies.get(buildSessionCookieName(false))).toBeUndefined();
     expect(await countRows('session')).toBe(0);
   });
 

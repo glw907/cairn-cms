@@ -1,7 +1,7 @@
 // SvelteKit's Origin check runs on every route ahead of any handle; cairn adds the admin's
 // double-submit token on top. These helpers back the guard's token check and the loads that
 // issue the token.
-import { csrfCookieName, generateCsrfToken, compareTokens, SESSION_TTL_MS } from '../auth/crypto.js';
+import { buildCsrfCookieName, generateToken, compareTokens, SESSION_TTL_MS } from '../auth/crypto.js';
 import { isLocalHost, readPublicOrigin } from '../dev-flag.js';
 import { env } from './workers-env.js';
 import type { CairnEvent, CookieJar } from './types.js';
@@ -33,11 +33,11 @@ const FORM_CONTENT_TYPES = new Set([
 /**
  * Decide the Secure bit for one request's cairn-owned cookies, the single source every writer and
  * reader is meant to route through: the CSRF pair ({@link issueCsrfToken},
- * {@link validateCsrfHeader}, {@link validateCsrfToken}, `admin-action.ts`'s inline
+ * {@link validateCsrfHeader}, {@link csrfTokenVerdict}, `admin-action.ts`'s inline
  * defense-in-depth check) and the session cookie's four call sites (`guard.ts`'s two reads,
  * `auth-routes.ts`'s `confirmAction` and `logoutAction`), which used to derive `secure` from the
  * bare `event.url.protocol` and now route through this same function, so the two cookies can no
- * longer disagree on one request. Feed the result to `csrfCookieName`/`sessionCookieName` for the
+ * longer disagree on one request. Feed the result to `buildCsrfCookieName`/`buildSessionCookieName` for the
  * matching cookie name.
  *
  * The rule is monotonic: no configuration can downgrade a request the browser already made over
@@ -108,10 +108,10 @@ export function isUnsafeFormRequest(request: Request): boolean {
  */
 export function issueCsrfToken(event: { url: URL; cookies: CookieJar }): string {
   const secure = csrfSecure(event);
-  const name = csrfCookieName(secure);
+  const name = buildCsrfCookieName(secure);
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
   const existing = event.cookies.get(name);
-  const token = existing ?? generateCsrfToken();
+  const token = existing ?? generateToken();
   event.cookies.set(name, token, { path: '/', httpOnly: true, secure, sameSite: 'lax', maxAge });
   return token;
 }
@@ -123,7 +123,7 @@ export function issueCsrfToken(event: { url: URL; cookies: CookieJar }): string 
  * all), `mismatch` (the witness was sent but does not match the cookie), or `unparseable-body`
  * (the field witness's body could not be read as form data at all).
  */
-export type CsrfRejectionDetail = 'no-cookie' | 'no-witness' | 'mismatch' | 'unparseable-body';
+type CsrfRejectionDetail = 'no-cookie' | 'no-witness' | 'mismatch' | 'unparseable-body';
 
 /** A discriminated CSRF check outcome: whether it passed, and when it did not, {@link CsrfRejectionDetail}. */
 export interface CsrfVerdict {
@@ -144,7 +144,7 @@ function verdictFromWitness(cookie: string | undefined, submitted: string | unde
  * `validateCsrfHeader`'s docstring for the header's security rationale.
  */
 export function csrfHeaderVerdict(event: { url: URL; request: Request; cookies: CookieJar }): CsrfVerdict {
-  const cookie = event.cookies.get(csrfCookieName(csrfSecure(event)));
+  const cookie = event.cookies.get(buildCsrfCookieName(csrfSecure(event)));
   const header = event.request.headers.get('x-cairn-csrf');
   return verdictFromWitness(cookie, header ?? undefined);
 }
@@ -160,11 +160,13 @@ export function csrfFieldVerdict(cookie: string | undefined, form: FormData): Cs
 }
 
 /**
- * The field-witness verdict {@link validateCsrfToken} boolean-wraps, reading the token from a body
- * clone. See `validateCsrfToken`'s docstring for why a clone, not a direct read.
+ * Check the double-submit token on an admin form POST, reading the `csrf` field from a clone of the
+ * request body. The guard runs this before the route's action, and a request body can be read only
+ * once: reading the original here would leave the action with a spent body, so the clone keeps the
+ * original readable for it.
  */
 export async function csrfTokenVerdict(event: CairnEvent): Promise<CsrfVerdict> {
-  const cookie = event.cookies.get(csrfCookieName(csrfSecure(event)));
+  const cookie = event.cookies.get(buildCsrfCookieName(csrfSecure(event)));
   if (!cookie) return { ok: false, detail: 'no-cookie' };
   let form: FormData;
   try {
@@ -190,13 +192,4 @@ export async function csrfTokenVerdict(event: CairnEvent): Promise<CsrfVerdict> 
  */
 export function validateCsrfHeader(event: { url: URL; request: Request; cookies: CookieJar }): boolean {
   return csrfHeaderVerdict(event).ok;
-}
-
-/**
- * Validate the double-submit token on an admin form POST, reading the field from a body clone. A
- * boolean wrapper over {@link csrfTokenVerdict}, kept boolean for the same reason
- * {@link validateCsrfHeader} is.
- */
-export async function validateCsrfToken(event: CairnEvent): Promise<boolean> {
-  return (await csrfTokenVerdict(event)).ok;
 }

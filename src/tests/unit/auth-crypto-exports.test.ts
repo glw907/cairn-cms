@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as authCrypto from '../../lib/auth-crypto/index.js';
 
-// generateCsrfToken and generateSessionId are demoted (retires pass, batch 1b): both bodies were
-// byte-identical to generateToken under a second name; still exported from `auth/crypto.ts` for
-// internal use (`sveltekit/csrf.ts`, `sveltekit/auth-routes.ts`).
+// generateCsrfToken and generateSessionId were byte-identical to generateToken under a second
+// name. The engine now calls generateToken for both, and the barrel must not bring either back.
 const DEMOTED = ['generateCsrfToken', 'generateSessionId'];
 
 describe('auth-crypto exports', () => {

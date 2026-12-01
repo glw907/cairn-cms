@@ -383,7 +383,7 @@ describe('shellLoad', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const routes = createContentRoutesInternal({ runtime: runtime() });
     const failingBackend = makeGithubBackend(REPO, async () => {
-      // The real missing-secret failure from appCredentials; the message names the env var
+      // The real missing-secret failure from connect; the message names the env var
       // and never carries PEM material, which the redaction assertion below pins.
       throw new Error('GITHUB_APP_PRIVATE_KEY_B64 is not configured');
     });

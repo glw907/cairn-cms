@@ -5,7 +5,7 @@
 // and `SEND_COOLDOWN_MS` (a TTL is a site's ruling), the engine's
 // cookie-name functions (they are internal, and colliding with them is the two-stores blur the
 // `cairn_` namespace reservation warns against), and every auth-flow and store function; audience
-// semantics, the store schema, and the two-stores-never-blur rule stay site-owned. `generateSessionId`
-// and `generateCsrfToken` are demoted: both bodies are byte-identical to `generateToken` under a
-// second name; a site wanting a reading name at the call site writes a one-line local alias.
+// semantics, the store schema, and the two-stores-never-blur rule stay site-owned. The engine draws
+// its session ids and CSRF tokens from `generateToken` too; a site wanting a reading name at the
+// call site writes a one-line local alias.
 export { generateToken, hashToken, compareTokens, buildCookieName } from '../auth/crypto.js';

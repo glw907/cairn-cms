@@ -70,22 +70,14 @@ describe('preview token round trip', () => {
   });
 });
 
-describe('expiry boundary (raw write, so a column-type mismatch is observable)', () => {
-  it('excludes expires_at <= now and includes expires_at > now', async () => {
+describe('expiry (raw write, so a column-type mismatch is observable)', () => {
+  it('returns a lapsed row with its numeric expiresAt, leaving the clock check to the caller', async () => {
     const now = Date.now();
-    // A raw bind of a numeric expires_at: if the column were TEXT, this comparison would never
-    // resolve the way a numeric bind expects, and both assertions below would fail together.
+    // A raw bind of a numeric expires_at: if the column were TEXT, the row would come back with a
+    // string, and the caller's numeric clock comparison would misjudge it.
     await rawInsert({ tokenHash: 'hash-at-now', concept: 'posts', entryId: 'e1', editor: 'ed@x.dev', expiresAt: now });
-    await rawInsert({
-      tokenHash: 'hash-future',
-      concept: 'posts',
-      entryId: 'e1',
-      editor: 'ed@x.dev',
-      expiresAt: now + 60_000,
-    });
 
-    expect(await findPreviewToken(db, 'hash-at-now')).toBeNull();
-    expect(await findPreviewToken(db, 'hash-future')).not.toBeNull();
+    expect(await findPreviewToken(db, 'hash-at-now')).toMatchObject({ expiresAt: now });
   });
 });
 

@@ -29,7 +29,7 @@ import {
   ADMIN_DENIAL_DETAIL,
   DENIED_MESSAGE,
 } from './admin-action.js';
-import { targetFromRouteId } from '../auth/access.js';
+import { buildRouteTarget } from '../auth/access.js';
 import { log } from '../log/index.js';
 import { localNoRuleMessage } from '../dev-flag.js';
 import { resolveRateLimit } from '../cloudflare/rate-limit.js';
@@ -263,10 +263,10 @@ export function createSectionAction<Env, Db>(
       // null route id (only an unmatched request, an unreachable case here, does), but the
       // fallback stays a fixed non-matching constant, never the pathname, so a null id fails
       // closed rather than reintroducing the attacker-chosen value this derivation removes.
-      // The derived id drops its route-group segments (targetFromRouteId), the one place a route
+      // The derived id drops its route-group segments (buildRouteTarget), the one place a route
       // id and its URL disagree on a correctly configured site; an explicit opts.target is the
       // caller's exact string and is never normalized.
-      const target = opts.target ?? targetFromRouteId(event.route.id);
+      const target = opts.target ?? buildRouteTarget(event.route.id);
 
       /** Seeds `action`/`entity` from `opts` unless the caller overrides either. */
       function sectionAudit(record: SectionActionAudit): void {

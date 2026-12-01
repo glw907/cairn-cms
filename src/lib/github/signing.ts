@@ -3,9 +3,9 @@
 // brittle key conversion. GitHub issues PKCS#1 private keys and Web Crypto's importKey
 // takes only PKCS#8, so the key is wrapped in-process. No octokit: it is heavy and pulls
 // Node built-ins the Worker bundle should not carry.
+import { API, githubHeaders } from './http.js';
 import type { AppCredentials } from './types.js';
 
-const API = 'https://api.github.com';
 const encoder = new TextEncoder();
 
 /** Encode bytes as unpadded base64url (RFC 4648 §5), the JWT wire format. */
@@ -86,13 +86,7 @@ export async function installationToken(creds: AppCredentials, signal?: AbortSig
   const jwt = await appJwt(creds.appId, atob(creds.privateKeyB64));
   const res = await fetch(`${API}/app/installations/${creds.installationId}/access_tokens`, {
     method: 'POST',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${jwt}`,
-      'User-Agent': 'cairn-cms',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'Content-Type': 'application/json',
-    },
+    headers: githubHeaders(jwt, { json: true }),
     // Contents write alone covers every engine route: each is a contents route on GitHub's
     // permissions page (trees, commits, refs, contents), and the engine never commits under
     // .github/workflows, since each tree builds on its parent's tree from the save's own changes.
@@ -107,6 +101,9 @@ interface CachedToken {
   token: string;
   expiresAt: number;
 }
+
+/** How long a minted installation token is reused: five minutes under GitHub's one-hour lifetime. */
+const TOKEN_TTL_MS = 55 * 60 * 1000;
 
 /**
  * Build an installation-token cache. A module-global instance memoizes the minted token per
@@ -130,7 +127,6 @@ interface CachedToken {
 export function createInstallationTokenCache(
   mint: (creds: AppCredentials) => Promise<string> = installationToken,
   now: () => number = () => Date.now(),
-  ttlMs = 55 * 60 * 1000,
 ): (creds: AppCredentials) => Promise<string> {
   const cache = new Map<string, CachedToken>();
   return async function get(creds: AppCredentials): Promise<string> {
@@ -138,7 +134,7 @@ export function createInstallationTokenCache(
     const hit = cache.get(key);
     if (hit && hit.expiresAt > now()) return hit.token;
     const token = await mint(creds);
-    cache.set(key, { token, expiresAt: now() + ttlMs });
+    cache.set(key, { token, expiresAt: now() + TOKEN_TTL_MS });
     return token;
   };
 }

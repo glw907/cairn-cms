@@ -5,7 +5,7 @@
 -- is epoch milliseconds, matching `magic_token` and `session`: SQLite compares across type
 -- classes by class, so a TEXT expires_at column would never sweep and never expire against a
 -- numeric bind. `concept`/`entry_id` name the draft the token shares; `editor` is the minting
--- editor's email, for the removal cascade in deleteEditor and removeOwnerIfNotLast.
+-- editor's email, for the removal cascade in deleteEditor.
 CREATE TABLE preview_tokens (
   token_hash TEXT PRIMARY KEY,
   concept TEXT NOT NULL,

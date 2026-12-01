@@ -5,9 +5,8 @@ import { createAuthRoutes } from '../../lib/sveltekit/auth-routes.js';
 import { issueToken, createSession } from '../../lib/auth/store.js';
 import {
   generateToken,
-  generateSessionId,
   hashToken,
-  sessionCookieName,
+  buildSessionCookieName,
   TOKEN_TTL_MS,
   SESSION_TTL_MS,
 } from '../../lib/auth/crypto.js';
@@ -48,7 +47,7 @@ describe('log redaction', () => {
     // Pin the token by issuing it directly, then confirm with the same value.
     const token = generateToken();
     const now = Date.now();
-    await issueToken(db, 'ed@x.dev', await hashToken(token), now + TOKEN_TTL_MS, now);
+    await issueToken(db, 'ed@x.dev', await hashToken(token), now + TOKEN_TTL_MS, now, null);
     const captured = await records(() =>
       routes().confirmAction(
         makeEvent({ url: 'https://test.dev/admin/auth/confirm', form: { token }, cookies: makeCookies() }),
@@ -84,10 +83,10 @@ describe('log redaction', () => {
 
   it('never logs the raw session id at logout', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
-    const id = generateSessionId();
+    const id = generateToken();
     const now = Date.now();
     await createSession(db, id, 'ed@x.dev', now + SESSION_TTL_MS, now);
-    const cookies = makeCookies({ [sessionCookieName(true)]: id });
+    const cookies = makeCookies({ [buildSessionCookieName(true)]: id });
     const captured = await records(() =>
       routes().logoutAction(makeEvent({ url: 'https://test.dev/admin/auth/logout', form: {}, cookies })),
     );

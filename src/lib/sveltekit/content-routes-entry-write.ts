@@ -620,7 +620,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // id still names the same, still-live entry and the ended page (loadPreview's branch-gone,
     // main-exists path) is the correct answer for an outstanding link, never a bare 404 implying the
     // link never existed.
-    await clearPreviewTokens(event, concept, id);
+    await clearPreviewTokens(concept, id);
     throw redirect(303, `/admin/${concept.id}`);
   }
 

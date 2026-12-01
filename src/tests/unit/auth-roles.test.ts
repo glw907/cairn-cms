@@ -2,7 +2,7 @@ import { describe, it, expect, expectTypeOf } from 'vitest';
 import {
   defineRoles,
   resolveCapability,
-  roleHome,
+  resolveRoleHome,
   resolveOwnerLevelRoles,
   DEFAULT_ROLES,
 } from '../../lib/auth/roles.js';
@@ -102,19 +102,19 @@ describe('resolveCapability', () => {
   });
 });
 
-describe('roleHome', () => {
+describe('resolveRoleHome', () => {
   const custom = defineRoles({
     owner: 'owner',
     staff: { capability: 'none', home: '/admin/staff' },
   });
 
   it('returns the declared home for an object-form role', () => {
-    expect(roleHome(custom, 'staff')).toBe('/admin/staff');
+    expect(resolveRoleHome(custom, 'staff')).toBe('/admin/staff');
   });
 
   it('returns undefined for a bare-capability role and an unknown role', () => {
-    expect(roleHome(custom, 'owner')).toBeUndefined();
-    expect(roleHome(custom, 'ghost')).toBeUndefined();
+    expect(resolveRoleHome(custom, 'owner')).toBeUndefined();
+    expect(resolveRoleHome(custom, 'ghost')).toBeUndefined();
   });
 });
 

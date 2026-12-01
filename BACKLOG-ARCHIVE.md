@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#567** Three lists name the linted scripts, and they already disagree `#improvement` `#cairn-cms` `#tooling` *(2026-11-20 → 2026-11-30)*
+  `eslint.config.js:46-54` (`SCRIPT_FILES`), `scripts/checks/check-comments.sh:10`, and the `lint` script in `package.json:67` each list the `scripts/` files by hand. `lint` names `scripts/checks/fast-lane.mjs`, which the other two omit, and leaves out `shared.mjs`, which they include. Keep one list: export `SCRIPT_FILES` and have `check-comments.sh` and `lint` lint exactly those files, or add a check that fails when the three differ. Found by `checks-2` (PR #262). Placement: milestone delete.
+  Done: `SCRIPT_FILES` in `eslint.config.js` is the one list, now holding `fast-lane.mjs` and `shared.mjs`. `npm run lint` and `check-comments.sh` both run `scripts/checks/lint.mjs`, which lints the config's exported `LINT_TARGETS`.
 - [x] **#569** Some converted checks print an old self-name line above the new verdict line `#improvement` `#cairn-cms` `#tooling` *(2026-11-20 → 2026-11-30)*
   `scripts/checks/shared.mjs:25` prints `<name>: OK` or `<name>: FAIL` for every check. 55 returned, pushed, or thrown strings in 30 `scripts/checks/check-*.mjs` files still open with a check's name, so a failed run prints the name twice. `check-audit-pack.mjs:252`, `check-public-scope.mjs:122`, and `check-custom-surface.mjs:215` put a `FAIL` word in a problem line. The one-self-name rule (`CONSOLE_STRING_ARG`, `check-idioms.mjs:146`) reads only `console` calls, so it does not see a returned problem string. Found by `checks-2` (PR #262). Placement: milestone delete.
   Done: No `scripts/checks/check-*.mjs` problem string opens with a check name or carries a `FAIL` word. `check-idioms` rule 3 now reads every returned, pushed, mapped, or thrown string through `findNamedProblemLines`, so a new one fails the gate.

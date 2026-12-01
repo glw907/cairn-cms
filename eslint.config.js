@@ -45,13 +45,21 @@ const COMMENT_GLOBS = [
 // would sweep in every older script that was never written to this standard.
 const SCRIPT_FILES = [
   'scripts/checks/close-prebuilt.mjs',
+  'scripts/checks/fast-lane.mjs',
   'scripts/checks/gate-tier.mjs',
+  'scripts/checks/lint.mjs',
   'scripts/checks/registry.mjs',
   'scripts/checks/run.mjs',
   'scripts/checks/shared.mjs',
   'scripts/ci/retries-notice.mjs',
   'scripts/ci/vitest-retry-reporter.mjs',
 ];
+
+/**
+ * Every path `npm run lint` and `check:comments` lint, through `scripts/checks/lint.mjs`. The
+ * script list above is the only place a linted script is named.
+ */
+export const LINT_TARGETS = ['src/lib', 'examples/showcase/src', 'examples/showcase/e2e', ...SCRIPT_FILES];
 
 export default [
   { files: COMMENT_GLOBS, ...jsdoc.configs['flat/recommended-typescript-error'] },

@@ -23,8 +23,8 @@ import {
 import { RangeSetBuilder, type Extension, type Range } from '@codemirror/state';
 import { parseMediaToken } from '../media/reference.js';
 import { publicPath } from '../media/naming.js';
-import { DEFAULT_MEDIA_BASE } from '../media/naming.js';
 import { fenceScan, figureRoleAtLine } from './markdown-directives.js';
+import { docLines } from './editor-doc-lines.js';
 // The decoration reads MediaLibrary/MediaLibraryEntry (the shared node-safe projection) for the
 // thumbnail path, the display name, and the alt-empty test.
 import type { MediaLibrary, MediaLibraryEntry } from '../media/library-entry.js';
@@ -187,7 +187,7 @@ function matchesInLine(text: string, lineFrom: number, library: MediaLibrary): M
  *  {@link FenceScan.inCode} gate (editor-include.ts).
  */
 function visibleMatches(view: EditorView, library: MediaLibrary): MediaImageMatch[] {
-  const lines = view.state.doc.toString().split('\n');
+  const lines = docLines(view.state);
   const scan = fenceScan(lines);
   const out: MediaImageMatch[] = [];
   for (const { from, to } of view.visibleRanges) {
@@ -206,36 +206,23 @@ function visibleMatches(view: EditorView, library: MediaLibrary): MediaImageMatc
 }
 
 /**
- * Replace decorations for each visible media image's reference token: the chip widget over the URL
- *  token, the alt left untouched. The same spans seed the atomic-range set.
+ * The chip decorations and the atomic ranges for the visible media reference tokens, from one scan
+ *  of the same matches so the two sets can never disagree. `decorations` puts the chip widget over
+ *  each URL token and leaves the alt untouched; `atomic` makes each token one unit, so a stray
+ *  keystroke replaces the whole reference rather than corrupting a hex digit.
  */
-function buildMediaDecorations(
+function buildMediaSets(
   view: EditorView,
   library: MediaLibrary,
   mediaBase: string,
-): DecorationSet {
-  const builder = new RangeSetBuilder<Decoration>();
+): { decorations: DecorationSet; atomic: DecorationSet } {
+  const chips = new RangeSetBuilder<Decoration>();
+  const atomicRanges: Range<Decoration>[] = [];
   for (const match of visibleMatches(view, library)) {
-    builder.add(
-      match.from,
-      match.to,
-      Decoration.replace({ widget: new MediaChipWidget(match, mediaBase) }),
-    );
+    chips.add(match.from, match.to, Decoration.replace({ widget: new MediaChipWidget(match, mediaBase) }));
+    atomicRanges.push(Decoration.replace({}).range(match.from, match.to));
   }
-  return builder.finish();
-}
-
-/**
- * The atomic ranges for the visible media reference tokens: a caret or selection edit treats each
- *  token as one unit, so a stray keystroke replaces the whole reference rather than corrupting a hex
- *  digit. Built from the same matches the decorations use, so the two never disagree.
- */
-function buildAtomicRanges(view: EditorView, library: MediaLibrary): DecorationSet {
-  const ranges: Range<Decoration>[] = [];
-  for (const match of visibleMatches(view, library)) {
-    ranges.push(Decoration.replace({}).range(match.from, match.to));
-  }
-  return Decoration.set(ranges, true);
+  return { decorations: chips.finish(), atomic: Decoration.set(atomicRanges, true) };
 }
 
 /**
@@ -247,28 +234,25 @@ function buildAtomicRanges(view: EditorView, library: MediaLibrary): DecorationS
  * library. An empty library is valid: nothing decorates.
  *
  * This module is a CodeMirror extension, not a component, so it cannot read the media base from
- * Svelte context: MarkdownEditor reads that context and hands the resolved base in here. Omitted,
- * the base is the same `/media` default `publicPath` carries, so an editor mounted outside any
- * provider decorates exactly as it did before the base became injectable.
+ * Svelte context: MarkdownEditor reads that context and hands the resolved base in here.
  */
-export function cairnMediaDecorations(
-  library: MediaLibrary,
-  mediaBase = DEFAULT_MEDIA_BASE,
-): Extension {
+export function cairnMediaDecorations(library: MediaLibrary, mediaBase: string): Extension {
   const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       atomic: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = buildMediaDecorations(view, library, mediaBase);
-        this.atomic = buildAtomicRanges(view, library);
+        const sets = buildMediaSets(view, library, mediaBase);
+        this.decorations = sets.decorations;
+        this.atomic = sets.atomic;
       }
       update(update: ViewUpdate) {
         // A doc edit changes the tokens; a viewport change brings new lines into view. A caret move
         // alone changes neither, so it is not a rebuild trigger here.
         if (update.docChanged || update.viewportChanged) {
-          this.decorations = buildMediaDecorations(update.view, library, mediaBase);
-          this.atomic = buildAtomicRanges(update.view, library);
+          const sets = buildMediaSets(update.view, library, mediaBase);
+          this.decorations = sets.decorations;
+          this.atomic = sets.atomic;
         }
       }
     },

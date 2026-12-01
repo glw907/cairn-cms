@@ -1,7 +1,7 @@
 // cairn-cms: the spellcheck lint source and the single skip authority. The markdown-aware skip
 // classifier and the word extractor are pure, so they unit-test without a DOM or a Worker; the
-// linter() wiring at the bottom is the only side that touches CodeMirror, loaded the lazy way
-// link-completion.ts loads it so CodeMirror never lands in a consumer's server bundle.
+// linter() wiring at the bottom is the only side that touches CodeMirror, through modules the
+// caller hands in, so CodeMirror never lands in a consumer's server bundle.
 //
 // The skip authority precedence: the Lezer syntax tree is the single authority for
 // node-kind skips (code, links/URLs, HTML, emphasis/strong markers). The deterministic
@@ -152,8 +152,8 @@ function skipRanges(text: string, tree: Tree): Range[] {
 
 /**
  * The keep spans inside one text window [from, to): the window with every skip range subtracted.
- * This is the lower-level primitive {@link spellcheckRanges} composes over the whole document, and
- * the one the lint source runs over `view.visibleRanges` plus a margin. The skip authority and its
+ * The lint source runs it over `view.visibleRanges` plus a margin, and a window of the whole text
+ * gives the whole document's prose. The skip authority and its
  * precedence live in {@link skipRanges}.
  */
 export function classifyProse(text: string, tree: Tree, from: number, to: number): Range[] {
@@ -168,14 +168,6 @@ export function classifyProse(text: string, tree: Tree, from: number, to: number
   }
   if (cursor < to) out.push({ from: cursor, to });
   return out;
-}
-
-/**
- * The prose ranges worth checking across the whole document. The lint source narrows this to the
- *  visible window; the unit test reads the whole-document set.
- */
-export function spellcheckRanges(text: string, tree: Tree): Range[] {
-  return classifyProse(text, tree, 0, text.length);
 }
 
 // A word boundary that keeps intra-word apostrophes and hyphens (so "it's" and "well-known" stay
@@ -346,14 +338,9 @@ export function buildObjectiveDiagnostic(error: ObjectiveError): Diagnostic {
 // Only this half touches CodeMirror, and it never value-imports an @codemirror/* package at module
 // scope: EditPage imports the component .ts helpers statically, so a static value import here would
 // pull CodeMirror into a consumer's server bundle (the editor-boundary test enforces this). The
-// modules resolve lazily inside the source, the same boundary link-completion.ts keeps. The Worker
+// editor passes its already-loaded modules in through the options. The Worker
 // construction sits behind a small injectable seam so the lint logic can be exercised without a real
 // Worker; production passes the seam that builds the spike's `new Worker(...)`.
-
-let lintMod: typeof import('@codemirror/lint') | null = null;
-let langMod: typeof import('@codemirror/language') | null = null;
-let viewMod: typeof import('@codemirror/view') | null = null;
-let stateMod: typeof import('@codemirror/state') | null = null;
 
 /**
  * The narrow Worker surface the lint source drives: it posts check, suggest, addWord, and ignoreWord
@@ -441,13 +428,6 @@ export interface SpellcheckOptions {
    */
   dictionaryFile?: string;
   /**
-   * Override the resolved wasm and dictionary URLs the source posts in `init`. The real resolution
-   *  uses {@link resolveWasmUrl}/{@link resolveDictionaryUrl} (module-relative `import.meta.url`); a
-   *  component test that injects a fake Worker can pass canned URLs so it never touches the asset
-   *  resolver.
-   */
-  assetUrls?: { wasmUrl: string; dictionaryUrl: string };
-  /**
    * Treat the Worker as ready without waiting for a `ready` message. The production path is strict
    *  (it posts `init` and waits for `ready` before painting); a fake Worker in a test that does not
    *  answer `ready` can set this so a lint run is not held back. Defaults to false.
@@ -458,14 +438,13 @@ export interface SpellcheckOptions {
    *  component loads `@codemirror/view`/`@codemirror/language` for its extensions, so passing them
    *  here keeps the lint source on the SAME module instances; a second dynamic import can resolve to a
    *  separate copy (the test bundler's dedup quirk), and CodeMirror's instanceof checks then reject the
-   *  extension. When omitted, the source imports them itself (the standalone path). `@codemirror/lint`
-   *  is loaded here when not supplied, since the editor does not otherwise need it.
+   *  extension.
    */
-  modules?: {
-    lint?: typeof import('@codemirror/lint');
-    language?: typeof import('@codemirror/language');
-    view?: typeof import('@codemirror/view');
-    state?: typeof import('@codemirror/state');
+  modules: {
+    lint: typeof import('@codemirror/lint');
+    language: typeof import('@codemirror/language');
+    view: typeof import('@codemirror/view');
+    state: typeof import('@codemirror/state');
   };
 }
 
@@ -540,15 +519,10 @@ function lockedUnderlineTheme(EditorViewMod: typeof import('@codemirror/view').E
  * spans (doubled words, double spaces, repeated punctuation), and the locked amber underline theme,
  * so a single on/off toggle gates both surfaces by reconfiguring this one extension.
  */
-export async function cairnSpellcheck(options: SpellcheckOptions = {}): Promise<Extension> {
-  // Reuse the caller's already-loaded modules when supplied (the editor passes its view/language
-  // copies so the lint extension lands on the same instances), else lazily value-import them. The lazy
-  // imports keep CodeMirror off the server bundle (the boundary the editor relies on) and match how
-  // link-completion.ts resolves @codemirror/language inside its source.
-  lintMod = options.modules?.lint ?? lintMod ?? (await import('@codemirror/lint'));
-  langMod = options.modules?.language ?? langMod ?? (await import('@codemirror/language'));
-  viewMod = options.modules?.view ?? viewMod ?? (await import('@codemirror/view'));
-  stateMod = options.modules?.state ?? stateMod ?? (await import('@codemirror/state'));
+export async function cairnSpellcheck(options: SpellcheckOptions): Promise<Extension> {
+  // The caller's already-loaded modules, so the lint extension lands on the same instances. Taking
+  // them from the caller keeps every CodeMirror value import out of this module.
+  const { lint: lintMod, language: langMod, view: viewMod, state: stateMod } = options.modules;
   const { linter, forceLinting } = lintMod;
   const { syntaxTree } = langMod;
   const { EditorView } = viewMod;
@@ -567,10 +541,9 @@ export async function cairnSpellcheck(options: SpellcheckOptions = {}): Promise<
   // The committed site dictionary words, seeded into the Worker's personal layer at init.
   const siteWords = options.siteWords ?? [];
   const arbiter = arbitrateChecked();
-  // The wasm and dictionary URLs the Worker fetches, resolved module-relative unless the caller
-  // overrides them (a test injecting a fake Worker passes canned URLs). The dictionary filename
-  // defaults to US English; the wasm filename is fixed.
-  const assetUrls = options.assetUrls ?? {
+  // The wasm and dictionary URLs the Worker fetches, resolved module-relative. The dictionary
+  // filename defaults to US English; the wasm filename is fixed.
+  const assetUrls = {
     wasmUrl: resolveWasmUrl(),
     dictionaryUrl: resolveDictionaryUrl(options.dictionaryFile ?? 'dictionary-en-us.txt'),
   };
@@ -772,7 +745,7 @@ export async function cairnSpellcheck(options: SpellcheckOptions = {}): Promise<
     objectiveSource,
     lockedUnderlineTheme(EditorView),
     // The recipe popover: cairn's DOM through the public showTooltip facet, replacing the built-in
-    // lint tooltip (suppressed above via tooltipFilter). The module handles are non-null at the return.
-    cairnSuggestionPopover({ view: viewMod!, state: stateMod!, lint: lintMod! }),
+    // lint tooltip (suppressed above via tooltipFilter).
+    cairnSuggestionPopover({ view: viewMod, state: stateMod, lint: lintMod }),
   ];
 }

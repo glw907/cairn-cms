@@ -104,7 +104,7 @@ count line's text carries `font-variant-numeric: tabular-nums`, so a changing co
 reflows its neighboring characters.
 @public
 -->
-<script module lang="ts">
+<script lang="ts">
   import {
     computeAppliedFilters,
     computeCountLine,
@@ -114,12 +114,6 @@ reflows its neighboring characters.
     type ListToolbarFilterOption,
   } from './list-toolbar.js';
   import type { ItemLabel } from './format.js';
-
-  export { computeFacetLabel };
-  export type { ListToolbarAction, ListToolbarFilter, ListToolbarFilterOption };
-</script>
-
-<script lang="ts">
   import type { Snippet } from 'svelte';
   import { CheckIcon, SearchIcon } from '../admin/admin-icons.js';
   import ToolbarDisclosure from './ToolbarDisclosure.svelte';
@@ -166,9 +160,9 @@ reflows its neighboring characters.
 
   const promotedFilters = $derived(filters.filter((filter) => filter.promoted !== false));
   const overflowFilters = $derived(filters.filter((filter) => filter.promoted === false));
-  const appliedPills = $derived(computeAppliedFilters(filters));
+  const appliedLabels = $derived(computeAppliedFilters(filters));
   const countLine = $derived(
-    computeCountLine(count, itemLabel, appliedPills.map((pill) => pill.label)),
+    computeCountLine(count, itemLabel, appliedLabels),
   );
 
   // The overflow disclosure's open state, and single-open-at-a-time for the `'menu'` facets

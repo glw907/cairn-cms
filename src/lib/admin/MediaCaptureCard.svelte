@@ -17,12 +17,9 @@ also resolves alt to the empty string. The committed reference keys off an empty
 needs-alt signal, so the emitted record uses an empty alt string for both the decorative and the
 left-blank cases, and a separate decorative flag distinguishes them for the host.
 -->
-<script lang="ts">
-  import { untrack } from 'svelte';
-  import { proposedNameFor } from './client-ingest.js';
-
+<script module lang="ts">
   /** The record the card emits to its host on insert. */
-  interface CaptureRecord {
+  export interface CaptureRecord {
     /** The image bytes the author is placing. */
     file: File;
     /** The editable display name, the proposed stem or the author's edit. */
@@ -34,6 +31,11 @@ left-blank cases, and a separate decorative flag distinguishes them for the host
      *  a left-blank one. The committed alt is empty either way. */
     decorative: boolean;
   }
+</script>
+
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { proposedNameFor } from './client-ingest.js';
 
   interface Props {
     /** The image to capture; the card previews it from a local object URL. */

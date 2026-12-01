@@ -101,7 +101,6 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
     choose={chooseMany}
     conceptFilter={concept}
     selectedIds={ids}
-    trigger={false}
     heading={`Choose ${field.label}`}
     searchLabel={`Search ${concept}`}
     emptyText={`No ${concept} to choose.`}
@@ -121,7 +120,6 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
     {targets}
     choose={chooseSingle}
     conceptFilter={concept}
-    trigger={false}
     heading={`Choose ${field.label}`}
     searchLabel={`Search ${concept}`}
     emptyText={`No ${concept} to choose.`}

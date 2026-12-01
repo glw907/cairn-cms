@@ -6,7 +6,7 @@ Pages first then Posts then any other concept, each post showing its date and ea
 fires choose() with the picked target. It knows nothing about cairn: tokens or the editor cursor; the
 host decides what a chosen target means. An optional conceptFilter narrows the list to one concept,
 and selectedIds marks rows the host already holds. Built on a native <dialog>, following the component
-dialog's a11y conventions.
+dialog's a11y conventions. It renders no trigger: the host opens it through the exported open().
 -->
 <script lang="ts">
   import type { LinkTarget } from '../content/manifest.js';
@@ -26,9 +26,6 @@ dialog's a11y conventions.
     conceptFilter?: string;
     /** Ids the host already holds; matching rows render as already-selected and do not re-fire choose. */
     selectedIds?: string[];
-    /** Render the built-in trigger button. False mounts only the dialog, for a host that supplies its
-     *  trigger and opens the dialog through the exported open(). */
-    trigger?: boolean;
     /** The dialog title. Defaults to the editor link control's wording; a reference field passes a
      *  concept-appropriate heading. */
     heading?: string;
@@ -48,7 +45,6 @@ dialog's a11y conventions.
     choose,
     conceptFilter,
     selectedIds = [],
-    trigger = true,
     heading: dialogHeading = 'Link to a page',
     searchLabel = 'Search pages and posts',
     emptyText = 'No pages or posts to link to.',
@@ -90,7 +86,7 @@ dialog's a11y conventions.
     return selectedIds.includes(target.id);
   }
 
-  /** Open the picker programmatically, for a host that drives it without the trigger. */
+  /** Open the picker; the host's own control calls it. */
   export function open() {
     query = '';
     dialog?.showModal();
@@ -108,12 +104,6 @@ dialog's a11y conventions.
     close();
   }
 </script>
-
-{#if trigger}
-  <button type="button" class="btn btn-sm btn-ghost" aria-haspopup="dialog" aria-label="Link to page" onclick={open}>
-    Link to page
-  </button>
-{/if}
 
 <dialog class="modal" aria-labelledby={titleId} bind:this={dialog}>
   <div class="modal-box">

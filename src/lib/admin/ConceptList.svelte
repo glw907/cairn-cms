@@ -200,11 +200,9 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   );
 
   const pageCount = $derived(Math.max(1, Math.ceil(sorted.length / pageSize)));
-  // Clamp the page when filtering shrinks the result set below the current page.
-  $effect(() => {
-    if (page > pageCount) page = pageCount;
-  });
-  const pageRows = $derived(sorted.slice((page - 1) * pageSize, page * pageSize));
+  // The page shown, clamped when the result set shrinks below the requested page.
+  const currentPage = $derived(Math.min(page, pageCount));
+  const pageRows = $derived(sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize));
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) sortAsc = !sortAsc;
@@ -519,7 +517,6 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   </div>
   <DeleteDialog
     bind:this={deleteDialog}
-    trigger={false}
     conceptId={data.conceptId}
     id={deleteTarget?.id ?? ''}
     singular={data.singular ?? data.label}
@@ -530,7 +527,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   />
   <div class="mb-4">
     <Pagination
-      page={page}
+      page={currentPage}
       pageCount={pageCount}
       onPageChange={(next) => (page = next)}
       totalItems={sorted.length}

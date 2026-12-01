@@ -10,11 +10,11 @@ button) for when usage cannot be fully verified.
 
 The host opens it through the exported `open(asset, origin)`, pinning the asset at that moment so
 a background re-render never swaps it mid-review, and the click origin so focus restores there on
-close. `close()` is exposed for a host-driven dismissal; the dialog also closes itself on Cancel
-and on the native `cancel` event (Escape). `onapplied` fires just before the apply form's
-full-page POST to `?/mediaReplace` navigates away.
+close. The dialog closes itself on Cancel and on the native `cancel` event (Escape). The apply
+form's full-page POST to `?/mediaReplace` navigates away.
 -->
 <script lang="ts">
+  import { afterRender } from './after-render.js';
   import { getContext, tick } from 'svelte';
   import { deserialize } from '$app/forms';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
@@ -65,12 +65,9 @@ full-page POST to `?/mediaReplace` navigates away.
     formatBytes: (bytes: number) => string;
     /** The shared section-heading class, the same token the host's headings use. */
     headerLabel: string;
-    /** Called just before the apply form's full-page POST navigates away. Deliberately unwired by
-     *  the host today; the prop stays for a future host that needs the pre-navigate signal. */
-    onapplied?: () => void;
   }
 
-  let { brokenHashes, markBroken, thumbSrc, dimensions, formatBytes, headerLabel, onapplied }: Props = $props();
+  let { brokenHashes, markBroken, thumbSrc, dimensions, formatBytes, headerLabel }: Props = $props();
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host.
   const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
@@ -104,6 +101,11 @@ full-page POST to `?/mediaReplace` navigates away.
   let replaceRecord = $state<MediaEntry | null>(null);
   // The resolved preview plan (the review step) or the fail-closed failure (the blocked step).
   let replacePlan = $state<MediaReplacePreviewPlan | null>(null);
+  // Every plan write goes through here, so a second preview never opens with the list expanded.
+  function setReplacePlan(plan: MediaReplacePreviewPlan | null) {
+    replacePlan = plan;
+    replaceShowAll = false;
+  }
   let replaceFailure = $state<MediaReplaceFailure | null>(null);
   // The typed-slug confirm gate, echoing the delete dialog's type-to-confirm.
   let replaceConfirmInput = $state('');
@@ -121,11 +123,11 @@ full-page POST to `?/mediaReplace` navigates away.
     replaceStep = 'upload';
     replaceUpload = { kind: 'idle' };
     replaceRecord = null;
-    replacePlan = null;
+    setReplacePlan(null);
     replaceFailure = null;
     replaceConfirmInput = '';
     // Show the dialog after the step state flushes, then move focus to Cancel.
-    void tick().then(() => {
+    void afterRender(() => {
       replaceDialog?.showModal();
       replaceCancelButton?.focus();
     });
@@ -134,16 +136,12 @@ full-page POST to `?/mediaReplace` navigates away.
     replaceDialog?.close();
     replaceAsset = null;
     replaceRecord = null;
-    replacePlan = null;
+    setReplacePlan(null);
     replaceFailure = null;
     replaceConfirmInput = '';
     replaceUpload = { kind: 'idle' };
     // Restore focus to the entry-point button (the alertdialog focus-restore recipe).
     replaceOrigin = refocusDialogOrigin(replaceOrigin);
-  }
-  /** Close the dialog exactly as Cancel or Escape would. */
-  export function close() {
-    closeReplaceDialog();
   }
   // Escape (the dialog's cancel event) must not abandon an in-flight upload: while the new file is
   // being ingested and sent the close is suppressed, matching MediaBulkDeleteDialog's onBulkCancel and
@@ -251,13 +249,14 @@ full-page POST to `?/mediaReplace` navigates away.
     // flight, so a stale response is ignored rather than clobbering the live state.
     if (replacePreviewGuard.isStale(token)) return;
     if (outcome.ok) {
-      replacePlan = outcome.data;
+      setReplacePlan(outcome.data);
       replaceFailure = null;
       replaceConfirmInput = '';
       replaceStep = 'review';
       // The upload step's Cancel (the prior focus holder) unmounts with the step flip, so focus is
       // moved explicitly to the new step's title rather than dropping to <body>.
-      void tick().then(() => replaceTitle?.focus());
+      await tick();
+      replaceTitle?.focus();
     } else {
       // The fail-closed landing: an unverifiable usage read, an unreachable preview, or an unparseable
       // body all route to the blocked step. A parsed failure carries the branch-naming error when the
@@ -266,9 +265,10 @@ full-page POST to `?/mediaReplace` navigates away.
       // A bare 'csrf' is the guard's diagnostic code, not copy for an editor, so it is stored as the
       // empty error and the blocked step's generic line stands in (as the tidy and share panels do).
       replaceFailure = failure ? { ...failure, error: failure.error === 'csrf' ? '' : failure.error } : { error: '', hash, usage: [], foundIn: 0 };
-      replacePlan = null;
+      setReplacePlan(null);
       replaceStep = 'blocked';
-      void tick().then(() => replaceTitle?.focus());
+      await tick();
+      replaceTitle?.focus();
     }
   }
 
@@ -286,16 +286,11 @@ full-page POST to `?/mediaReplace` navigates away.
   // The affected-entry list element, so "Show all" can move focus to the first newly revealed row (the
   // one just past the cap) instead of dropping to <body> when the expander button unmounts.
   let replaceEntriesList = $state<HTMLElement | null>(null);
-  $effect(() => {
-    // Reset the reveal whenever a fresh plan arrives, so a second preview never opens pre-expanded.
-    void replacePlan;
-    replaceShowAll = false;
-  });
   // Reveal the capped rows, then move focus to the first newly revealed row (the rev.2 contract). The
   // expander unmounts on the flag flip, so without this focus falls to <body>.
   function showAllReplaceEntries() {
     replaceShowAll = true;
-    void tick().then(() => (replaceEntriesList?.children[REPLACE_ROW_CAP] as HTMLElement | undefined)?.focus());
+    void afterRender(() => (replaceEntriesList?.children[REPLACE_ROW_CAP] as HTMLElement | undefined)?.focus());
   }
   const replaceEntries = $derived(replacePlan?.entries ?? []);
   const replaceVisibleEntries = $derived(
@@ -555,7 +550,7 @@ full-page POST to `?/mediaReplace` navigates away.
           </div>
         </div>
 
-        <form method="POST" action="?/mediaReplace" onsubmit={() => onapplied?.()} class="mt-4 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
+        <form method="POST" action="?/mediaReplace" class="mt-4 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
           <CsrfField />
           <input type="hidden" name="oldHash" value={asset.hash} />
           <input type="hidden" name="newHash" value={replaceRecord?.hash ?? ''} />

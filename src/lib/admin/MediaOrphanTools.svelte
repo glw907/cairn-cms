@@ -14,6 +14,7 @@ state. The host opens it through the exported `open(origin)`, passing the click 
 restores there on close.
 -->
 <script lang="ts">
+  import { afterRender } from './after-render.js';
   import { getContext, tick } from 'svelte';
   import { refreshAll } from '$app/navigation';
   import type { MediaOrphanScanResult } from '../media/orphan-scan.js';
@@ -96,7 +97,7 @@ restores there on close.
     orphanPurgeResult = null;
     orphanPurgeError = '';
     orphanPurgeBusy = false;
-    void tick().then(() => {
+    void afterRender(() => {
       orphanDialog?.showModal();
       orphanTitle?.focus();
     });
@@ -149,14 +150,16 @@ restores there on close.
       orphanPhase = 'result';
       // Each phase renders its h2, so the prior one's focus does not carry over; move focus
       // explicitly so a screen reader is carried to the new surface (the delete summary's recipe).
-      void tick().then(() => orphanTitle?.focus());
+      await tick();
+      orphanTitle?.focus();
     } else {
       // A network throw and a parsed failure both block the scan; a network throw carries no data, so
       // orphanBlockedError falls back to '' and the surface shows its framing with no server message.
       const failure = outcome.data as MediaBulkFailure | undefined;
       orphanBlockedError = failure?.error ?? '';
       orphanPhase = 'blocked';
-      void tick().then(() => orphanTitle?.focus());
+      await tick();
+      orphanTitle?.focus();
     }
   }
 
@@ -181,13 +184,13 @@ restores there on close.
     orphanConfirmInput = '';
     orphanPurgeError = '';
     orphanPurging = true;
-    void tick().then(() => orphanTitle?.focus());
+    void afterRender(() => orphanTitle?.focus());
   }
   function cancelOrphanPurge() {
     orphanPurging = false;
     orphanConfirmInput = '';
     orphanPurgeError = '';
-    void tick().then(() => orphanTitle?.focus());
+    void afterRender(() => orphanTitle?.focus());
   }
 
   // The purge: POST ?/mediaOrphanPurge with each selected key as a repeated `key` field plus `confirm` set to
@@ -211,7 +214,8 @@ restores there on close.
     if (outcome.ok) {
       orphanPurgeResult = outcome.data;
       orphanPurging = false;
-      void tick().then(() => orphanTitle?.focus());
+      await tick();
+      orphanTitle?.focus();
     } else {
       const failure = outcome.data as MediaBulkFailure | undefined;
       orphanPurgeError = failure?.error ?? 'The purge could not be completed. Please try again.';

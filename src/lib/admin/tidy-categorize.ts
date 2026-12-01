@@ -10,7 +10,7 @@
 // that reworded more than one token) carry the review-this treatment and are never swept until the
 // author confirms each. The category alone decides the rank, so the surface and the bulk action agree.
 
-import type { Change } from './tidy-diff.js';
+import { TOKEN, type Change } from './tidy-diff.js';
 import type { TidyConventions } from '../nav/site-config.js';
 
 /**
@@ -56,8 +56,6 @@ export type NormalizationKey =
   | 'timeFormat'
   | 'smartQuotes';
 
-// The token boundary the diff uses, so a change's word/non-word token count here matches the diff's.
-const TOKEN = /[A-Za-z0-9_]+(?:['’][A-Za-z0-9_]+)*|[^A-Za-z0-9_]+/g;
 // The en-dash and em-dash code points, named here so the comments below never type the literal glyph
 // (the prose-guard rejects a literal dash even in a comment). Used by the punctuation conventions.
 const EN_DASH = '–';

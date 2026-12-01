@@ -22,15 +22,15 @@ describe('computeAppliedFilters', () => {
     expect(computeAppliedFilters([statusFilter()])).toEqual([]);
   });
 
-  it('produces a pill for a filter away from its default, labeled from the matching option', () => {
+  it('produces a label for a filter away from its default, labeled from the matching option', () => {
     expect(computeAppliedFilters([statusFilter({ value: 'pending' })])).toEqual([
-      { id: 'status', label: 'Pending' },
+      'Pending',
     ]);
   });
 
-  it('the applied/removed round-trip: setting back to the default value clears the pill again', () => {
+  it('the applied/removed round-trip: setting back to the default value clears the label again', () => {
     const applied = computeAppliedFilters([statusFilter({ value: 'waitlisted' })]);
-    expect(applied).toEqual([{ id: 'status', label: 'Waitlisted' }]);
+    expect(applied).toEqual(['Waitlisted']);
 
     const removed = computeAppliedFilters([statusFilter({ value: 'all' })]);
     expect(removed).toEqual([]);
@@ -47,17 +47,17 @@ describe('computeAppliedFilters', () => {
     });
     expect(computeAppliedFilters([filter])).toEqual([]);
     expect(computeAppliedFilters([{ ...filter, value: 'archived' }])).toEqual([
-      { id: 'status', label: 'Archived' },
+      'Archived',
     ]);
   });
 
   it('falls back to the raw value when no option matches it', () => {
     expect(computeAppliedFilters([statusFilter({ value: 'stale-value' })])).toEqual([
-      { id: 'status', label: 'stale-value' },
+      'stale-value',
     ]);
   });
 
-  it('produces one pill per applied filter, in the filters array order', () => {
+  it('produces one label per applied filter, in the filters array order', () => {
     const venue = statusFilter({
       id: 'venue',
       label: 'Venue',
@@ -68,8 +68,8 @@ describe('computeAppliedFilters', () => {
       ],
     });
     expect(computeAppliedFilters([statusFilter({ value: 'pending' }), venue])).toEqual([
-      { id: 'status', label: 'Pending' },
-      { id: 'venue', label: 'Main hall' },
+      'Pending',
+      'Main hall',
     ]);
   });
 });

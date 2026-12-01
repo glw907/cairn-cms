@@ -26,12 +26,8 @@ export {
 } from './StatusChip.svelte';
 export { default as Pagination } from './Pagination.svelte';
 export { default as AdminTable, type AdminTableDensity } from './AdminTable.svelte';
-export {
-  default as ListToolbar,
-  type ListToolbarAction,
-  type ListToolbarFilter,
-  type ListToolbarFilterOption,
-} from './ListToolbar.svelte';
+export { default as ListToolbar } from './ListToolbar.svelte';
+export type { ListToolbarAction, ListToolbarFilter, ListToolbarFilterOption } from './list-toolbar.js';
 export {
   default as ToolbarDisclosure,
   type ToolbarDisclosureAriaHaspopup,

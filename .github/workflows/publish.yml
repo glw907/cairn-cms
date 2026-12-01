@@ -7,10 +7,10 @@ name: Publish to npm
 # (repo: glw907/cairn-cms, workflow: publish.yml, environment: npm-publish).
 #
 # Release flow: bump "version" in the two manifests, then publish a GitHub Release. Only a
-# published release or a snapshot dispatch (below) publishes: `ci-green` waits for the tagged commit's `test` (and, for a stable,
-# `e2e`) check runs, `build` packs two tarballs with no publish credential in reach, and each
-# publish job uploads one tarball with `--ignore-scripts`, so no lifecycle script runs where the
-# OIDC token is. A candidate publishes to `gate`, which no tester's install command reads. A
+# published release or a snapshot dispatch (below) publishes: `ci-green` waits for the tagged
+# commit's `test`, `theme-tests`, and `theme-catalog` (and, for a stable, `e2e`) check runs,
+# `build` packs two tarballs with no publish credential in reach, and each publish job uploads
+# one tarball with `--ignore-scripts`, so no lifecycle script runs where the OIDC token is. A candidate publishes to `gate`, which no tester's install command reads. A
 # candidate that passed the release gate moves to `next` through a dispatch on the candidate's
 # tag ref: `gh workflow run publish.yml --ref v<V> -f promote=<V>`.
 # The `verdict` job reads the gate's record first, and `promote` needs it.
@@ -20,7 +20,7 @@ name: Publish to npm
 # no tag, no CHANGELOG heading. The build job stamps that version into both manifests in the
 # runner's checkout, so the template inside the tarball pins it, and the snapshot goes to `gate`
 # and nowhere else. An rc is cut only for a real release candidate (the cairn-releasing skill).
-# A snapshot waits for `test` and `e2e` on main's head.
+# A snapshot waits for `test`, `theme-tests`, `theme-catalog`, and `e2e` on main's head.
 # The `npm-publish` environment must allow the `main` branch beside its tag policies.
 
 on:
@@ -81,10 +81,10 @@ jobs:
           CI_GREEN_POLL: 30
         run: |
           set -o pipefail
-          NAMES="test"
+          NAMES="test theme-tests theme-catalog"
           case "$GITHUB_REF_NAME" in
             *-*) ;;
-            *) NAMES="test e2e" ;;
+            *) NAMES="test theme-tests theme-catalog e2e" ;;
           esac
           while :; do
             waiting=0

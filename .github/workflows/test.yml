@@ -8,9 +8,10 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # 35 minutes held until the theme garden's two steps joined the job (2026-11-09): the first run of
-    # `npm run test:theme` was cancelled at the limit, so the job now has 45.
-    timeout-minutes: 45
+    # The theme checks run in the two jobs below, in parallel with this one. Each cap is the job's
+    # slowest measured or projected run plus 12 minutes for a stalled install and its one retry,
+    # rounded up to 5.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -124,15 +125,6 @@ jobs:
       - run: npm --prefix examples/showcase run check:cairn
       - run: npm --prefix examples/showcase run test:unit
       - run: npm --prefix examples/showcase run format:check
-      # The theme garden's gate. Both steps run on every push and pull request, with no `if:`, because
-      # publish.yml's ci-green waits on this job's check run for every release, so a catalog theme that
-      # fails the check cannot cut. They need the showcase install (the viewer builds a copy of it), the
-      # packaged audit, and the Chromium the component project installed above.
-      - run: npm run test:theme
-      - run: npm run check:theme -- --catalog
-      # The hosted catalog's scripts. Their tests build Waymark's demo, so they also need the
-      # showcase install, the packaged engine, and Chromium.
-      - run: npm run test:catalog
       # A theme or set that changed must raise its manifest version, or its release path, which is
       # written once, would hold different bytes. The range is the pull request's base, or the
       # push's previous head; a push that creates a branch has no previous head, so it skips.
@@ -161,5 +153,81 @@ jobs:
       # .vale/styles, so this runs offline against the exact rules committed to the repo.
       - run: npm run check:docs-gate
       - run: npm run check:comments
+      - if: failure() || cancelled()
+        uses: ./.github/actions/install-diagnostics
+
+  # The theme garden's tests. They run on every push and pull request, with no `if:`, because
+  # publish.yml's ci-green waits on this job's check run for every release. They need the showcase
+  # install (the viewer builds a copy of it), the packaged audit, and Chromium.
+  theme-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A theme test reads an earlier commit through `git show` and skips in a shallow clone.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/showcase/package-lock.json
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci
+          clean: node_modules
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npx playwright install --with-deps chromium
+      - run: npm run package
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci --prefix examples/showcase
+          clean: examples/showcase/node_modules
+      - run: npm run test:theme
+      - if: failure() || cancelled()
+        uses: ./.github/actions/install-diagnostics
+
+  # The theme check over the catalog, then the hosted catalog's scripts. Like `theme-tests`, it
+  # runs with no `if:`, and every release waits on its check run, so a catalog theme that fails the
+  # check cannot cut. The catalog tests build Waymark's demo, so this job also needs the showcase
+  # install, the packaged engine, and Chromium.
+  theme-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A theme test reads an earlier commit through `git show` and skips in a shallow clone.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/showcase/package-lock.json
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci
+          clean: node_modules
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npx playwright install --with-deps chromium
+      - run: npm run package
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci --prefix examples/showcase
+          clean: examples/showcase/node_modules
+      - run: npm run check:theme -- --catalog
+      - run: npm run test:catalog
       - if: failure() || cancelled()
         uses: ./.github/actions/install-diagnostics

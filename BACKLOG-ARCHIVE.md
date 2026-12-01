@@ -2,6 +2,10 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#601** Bring the CI test job back under its 45-minute cap `#bug` `#cairn-cms` *(2026-11-30 → 2026-12-01)*
+  The `test` workflow (`.github/workflows/test.yml:13`, `timeout-minutes: 45`) is cancelled during its `npm run check:theme -- --catalog` step. That happened on `main` at `18c17a8e8` and `b4d3fe4e9` (2026-12-01 UTC) and on pull request 276 (run 46587895003). The last green `main` runs took 40 to 45 minutes, so the job has grown past the cap. While this stays open, every pull request's `test` check is red, and no task can show `gh pr checks` exiting 0. Fix candidates: split the catalog leg into its own job, or speed it up, rather than raising the cap blindly. Found by the `delete-tooling` task (pull request 276).
+  Placement: now.
+  Done: `.github/workflows/test.yml` runs the theme steps in two jobs beside `test`: `theme-tests` (`npm run test:theme`, cap 35) and `theme-catalog` (`npm run check:theme -- --catalog` then `npm run test:catalog`, cap 40). `test` drops to a cap of 25, and `publish.yml`'s `ci-green` waits on all three check runs.
 - [x] **#306** Write the coverage command the cleanup round measured `#improvement` `#cairn-cms` *(2026-11-02 → 2026-11-30)*
   The coverage command needs `src/lib/**/*.ts`, `--coverage.reportOnFailure`, pinned vitest and browser packages, and positional filters rather than `--exclude`. Record it where the next measure finds it. Placement: milestone delete.
   Done: `npm run test:coverage` runs vitest with the v8 provider over `src/lib/**/*.ts`, reports on failure, and takes positional filters after `--` (for example `-- --project unit src/tests/unit/csrf.test.ts`). `@vitest/coverage-v8` takes the same `^5.1.2` range as vitest. Reports land in `node_modules/.cache/coverage`.

@@ -397,32 +397,50 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     }
     const done = (id: number, conclusion: string) => ({ id, status: 'completed', conclusion });
     const going = (id: number) => ({ id, status: 'in_progress', conclusion: null });
+    // The two theme jobs green, for a test about another check run.
+    const themes = { 'theme-tests': [[done(3, 'success')]], 'theme-catalog': [[done(4, 'success')]] };
 
     it('passes a candidate once test goes from in progress to success', () => {
-      const r = run('v1.0.0-rc.1', { test: [[going(1)], [done(1, 'success')]] });
+      const r = run('v1.0.0-rc.1', { test: [[going(1)], [done(1, 'success')]], ...themes });
       expect(r.status, r.out).toBe(0);
     });
 
     it('fails when test concludes in failure', () => {
-      const r = run('v1.0.0-rc.1', { test: [[done(1, 'failure')]] });
+      const r = run('v1.0.0-rc.1', { test: [[done(1, 'failure')]], ...themes });
       expect(r.status).not.toBe(0);
       expect(r.out).toContain("'test' concluded 'failure'");
     });
 
-    it('requires e2e for a stable and passes when both are green', () => {
-      expect(run('v1.0.0', { test: [[done(1, 'success')]] }, 2).status).not.toBe(0);
-      const r = run('v1.0.0', { test: [[done(1, 'success')]], e2e: [[done(2, 'success')]] });
+    it('fails when theme-catalog concludes in failure, though test passed', () => {
+      const r = run('v1.0.0-rc.1', {
+        test: [[done(1, 'success')]],
+        'theme-tests': [[done(3, 'success')]],
+        'theme-catalog': [[done(4, 'failure')]]
+      });
+      expect(r.status).not.toBe(0);
+      expect(r.out).toContain("'theme-catalog' concluded 'failure'");
+    });
+
+    it('fails at its deadline while theme-tests has no check run', () => {
+      const r = run('v1.0.0-rc.1', { test: [[done(1, 'success')]], 'theme-catalog': [[done(4, 'success')]] }, 2);
+      expect(r.status).not.toBe(0);
+      expect(r.out).toContain('were not green');
+    });
+
+    it('requires e2e for a stable and passes when all are green', () => {
+      expect(run('v1.0.0', { test: [[done(1, 'success')]], ...themes }, 2).status).not.toBe(0);
+      const r = run('v1.0.0', { test: [[done(1, 'success')]], ...themes, e2e: [[done(2, 'success')]] });
       expect(r.status, r.out).toBe(0);
     });
 
     it('judges a rerun by its newest run, not the failed one before it', () => {
-      const r = run('v1.0.0-rc.1', { test: [[done(1, 'failure'), done(5, 'success')]] });
+      const r = run('v1.0.0-rc.1', { test: [[done(1, 'failure'), done(5, 'success')]], ...themes });
       expect(r.status, r.out).toBe(0);
-      expect(run('v1.0.0-rc.1', { test: [[done(5, 'failure'), done(1, 'success')]] }).status).not.toBe(0);
+      expect(run('v1.0.0-rc.1', { test: [[done(5, 'failure'), done(1, 'success')]], ...themes }).status).not.toBe(0);
     });
 
     it('fails at its deadline while a check is still running', () => {
-      const r = run('v1.0.0-rc.1', { test: [[going(1)]] }, 2);
+      const r = run('v1.0.0-rc.1', { test: [[going(1)]], ...themes }, 2);
       expect(r.status).not.toBe(0);
       expect(r.out).toContain('were not green');
     });
@@ -559,35 +577,52 @@ describe('publish.yml gates a candidate before it reaches next', () => {
   });
 });
 
-describe('the theme check runs in the test job every release waits on', () => {
-  const steps = loadWorkflow('test.yml').jobs?.test?.steps ?? [];
-  const at = (run: string) => steps.findIndex((step) => step.run === run);
-  const showcaseInstall = steps.findIndex((step) => step.with?.command === 'npm ci --prefix examples/showcase');
+describe('the theme checks run in their own jobs, which every release waits on', () => {
+  const jobs = loadWorkflow('test.yml').jobs ?? {};
+  const stepsOf = (job: string) => jobs[job]?.steps ?? [];
+  const showcaseInstall = (job: string) =>
+    stepsOf(job).findIndex((step) => step.with?.command === 'npm ci --prefix examples/showcase');
 
-  it.each(['npm run test:theme', 'npm run check:theme -- --catalog'])('runs %s with no condition, after the showcase install', (run) => {
-    expect(showcaseInstall).toBeGreaterThanOrEqual(0);
-    expect(at(run), run).toBeGreaterThan(showcaseInstall);
-    expect(steps[at(run)]).not.toHaveProperty('if');
+  it.each([
+    ['theme-tests', 'npm run test:theme'],
+    ['theme-catalog', 'npm run check:theme -- --catalog'],
+    ['theme-catalog', 'npm run test:catalog']
+  ])('runs in %s: %s, with no condition, after that job\'s showcase install', (job, run) => {
+    const steps = stepsOf(job);
+    const at = steps.findIndex((step) => step.run === run);
+    expect(showcaseInstall(job), job).toBeGreaterThanOrEqual(0);
+    expect(at, run).toBeGreaterThan(showcaseInstall(job));
+    expect(steps[at]).not.toHaveProperty('if');
   });
 
-  it('runs the catalog tests and the version-rise check over the event range, on a full history', () => {
-    const checkout = steps.find((step) => (step.uses ?? '').startsWith('actions/checkout'));
-    expect(checkout?.with?.['fetch-depth']).toBe(0);
-    expect(at('npm run test:catalog')).toBeGreaterThan(showcaseInstall);
-    expect(steps[at('npm run test:catalog')]).not.toHaveProperty('if');
-    const rise = steps[at('node scripts/catalog/version-rise.mjs --range "$BASE..HEAD"')] as Step & { env?: Record<string, string> };
+  it('runs no theme step in the test job', () => {
+    const runs = stepsOf('test').map((step) => step.run ?? '');
+    expect(runs.filter((run) => /test:theme|check:theme|test:catalog/.test(run))).toEqual([]);
+  });
+
+  it('clones the full history in every job', () => {
+    for (const job of Object.keys(jobs)) {
+      const checkout = stepsOf(job).find((step) => (step.uses ?? '').startsWith('actions/checkout'));
+      expect(checkout?.with?.['fetch-depth'], job).toBe(0);
+    }
+  });
+
+  it('runs the version-rise check in the test job over the event range', () => {
+    const rise = stepsOf('test').find((step) => step.run === 'node scripts/catalog/version-rise.mjs --range "$BASE..HEAD"') as
+      | (Step & { env?: Record<string, string> })
+      | undefined;
     expect(rise, 'the version-rise step').toBeDefined();
-    expect(rise.env?.BASE).toBe(
+    expect(rise?.env?.BASE).toBe(
       "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}"
     );
     // A push that creates a branch carries an all-zeros `before`, which names no commit.
-    expect(rise.if).toBe("github.event.before != '0000000000000000000000000000000000000000'");
+    expect(rise?.if).toBe("github.event.before != '0000000000000000000000000000000000000000'");
   });
 
-  it('keeps ci-green waiting on the test check run for a candidate and a stable', () => {
+  it('keeps ci-green waiting on the three test.yml check runs for a candidate and a stable', () => {
     const run = loadWorkflow('publish.yml').jobs?.['ci-green']?.steps?.map((step) => step.run ?? '').join('\n') ?? '';
-    expect(run).toContain('NAMES="test"');
-    expect(run).toContain('NAMES="test e2e"');
+    expect(run).toContain('NAMES="test theme-tests theme-catalog"');
+    expect(run).toContain('NAMES="test theme-tests theme-catalog e2e"');
   });
 });
 

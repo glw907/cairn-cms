@@ -616,8 +616,8 @@ describe('TIER_GATES', () => {
   });
 });
 
-// The full tier runs every check the CI `test` job runs that a local gate can run. The list is
-// pinned against test.yml's own steps: a `run:` step (or a bounded-install `command:`) added to CI
+// The full tier runs every check the CI test workflow's jobs run that a local gate can run. The
+// list is pinned against test.yml's own steps, in every job: a `run:` step (or a bounded-install `command:`) added to CI
 // that the full gate neither runs nor names below fails this test.
 //
 // A CI command the full gate runs under another spelling names its stand-in tokens here; each
@@ -662,27 +662,23 @@ const CI_NOT_LOCAL: Record<string, string> = {
 };
 
 /**
- * Every `run:` step of the CI `test` job in a workflow file's text: a one-line `run: <cmd>` as
- * the command, a block `run: |` as `name:<step name>` (the block body is shell, not one command).
+ * Every `run:` step of every job in a workflow file's text: a one-line `run: <cmd>` as the
+ * command, a block `run: |` as `name:<step name>` (the block body is shell, not one command).
  * A bounded-install step's `command: <cmd>` input reads as that command, the same as a `run:`.
- * Steps of any other job are not read, and a step's name never carries over to the next step.
+ * A step's name never carries over to the next step or the next job.
  * @param text - The workflow file's contents.
- * @returns The `test` job's run steps, in file order.
+ * @returns The run steps of every job, in file order.
  */
 function ciStepsOf(text: string): string[] {
   const steps: string[] = [];
-  let inTestJob = false;
   let stepIndent: number | null = null;
   let name = '';
   for (const line of text.split('\n')) {
-    const job = line.match(/^ {2}([A-Za-z0-9_-]+):\s*$/);
-    if (job) {
-      inTestJob = job[1] === 'test';
+    if (/^ {2}[A-Za-z0-9_-]+:\s*$/.test(line)) {
       stepIndent = null;
       name = '';
       continue;
     }
-    if (!inTestJob) continue;
     const item = line.match(/^(\s*)- /);
     if (item) {
       stepIndent ??= item[1].length;
@@ -698,8 +694,8 @@ function ciStepsOf(text: string): string[] {
 }
 
 /**
- * Every `run:` step of the CI `test` job.
- * @returns The `test` job's run steps of `.github/workflows/test.yml`.
+ * Every `run:` step of the CI test workflow.
+ * @returns The run steps of every job in `.github/workflows/test.yml`.
  */
 function ciSteps(): string[] {
   return ciStepsOf(readFileSync(resolve(process.cwd(), '.github/workflows/test.yml'), 'utf8'));
@@ -722,12 +718,12 @@ describe('the CI step parser', () => {
     '      - run: npm run only-in-later-job',
   ].join('\n');
 
-  it('reads only the test job, so a second job adds no step', () => {
-    expect(ciStepsOf(workflow)).not.toContain('npm run only-in-later-job');
+  it('reads every job, so a step in a later job is pinned too', () => {
+    expect(ciStepsOf(workflow)).toContain('npm run only-in-later-job');
   });
 
   it('keys an unnamed block step by an empty name, never the previous step\'s name', () => {
-    expect(ciStepsOf(workflow)).toEqual(['name:Named block', 'name:', 'npm run check']);
+    expect(ciStepsOf(workflow)).toEqual(['name:Named block', 'name:', 'npm run check', 'npm run only-in-later-job']);
   });
 });
 
@@ -738,7 +734,7 @@ describe('the full tier against CI', () => {
     expect(ciSteps().length).toBeGreaterThan(20);
   });
 
-  it('runs every check the CI test job runs, or names why a local gate cannot', () => {
+  it('runs every check the CI test workflow runs, or names why a local gate cannot', () => {
     const missing = ciSteps().filter((step) => {
       if (gateCommands.has(step) || step in CI_NOT_LOCAL) return false;
       const stand = CI_EQUIVALENTS[step];

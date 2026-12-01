@@ -319,7 +319,7 @@ variable, and pass that variable to both calls.
 
 ## The full gate tier mirrors `test.yml`, and a tree-grepping helper skips generated directories
 
-`scripts/checks/gate-tier.mjs` pins its `full` tier against the steps of `test.yml`'s test job, so the
+`scripts/checks/gate-tier.mjs` pins its `full` tier against the steps of every `test.yml` job, so the
 local full gate runs every check CI runs, `check:dev-package` included. A test helper that greps the
 tree must exclude `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` at the walk itself:
 every `wrangler dev` run leaves a bundle under `examples/showcase/.wrangler/tmp`, and a corpus test

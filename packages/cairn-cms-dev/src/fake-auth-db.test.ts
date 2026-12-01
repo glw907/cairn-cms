@@ -192,7 +192,8 @@ test('the guarded setEditorRole and deleteEditor shapes go through with an empty
 
   const updated = await db
     .prepare(generalizedUpdateSql([]))
-    .bind('owner', 'writer@showcase.test', 1)
+    // setEditorRole binds 0 here: no role is owner-level when the list is empty.
+    .bind('owner', 'writer@showcase.test', 0)
     .run();
   expect(updated.meta.changes).toBe(1);
   const row = await db.prepare(FIND_EDITOR).bind('writer@showcase.test').first<{ role: string }>();
@@ -205,8 +206,8 @@ test('the guarded setEditorRole and deleteEditor shapes go through with an empty
 });
 
 // The preview_tokens dispatch (src/lib/auth/preview-store.ts's exact SQL), the preview pass's
-// addition to this fixture: mintPreview's insert (and its expiry sweep), loadPreview's two
-// lookups, and the revoke/lifecycle-cleanup deletes by entry or by editor.
+// addition to this fixture: mintPreview's insert (and its expiry sweep), loadPreview's lookup,
+// and the revoke/lifecycle-cleanup deletes by entry or by editor.
 
 const INSERT_PREVIEW_TOKEN =
   'INSERT INTO preview_tokens (token_hash, concept, entry_id, editor, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)';

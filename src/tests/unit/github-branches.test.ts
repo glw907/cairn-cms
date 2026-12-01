@@ -5,7 +5,10 @@ import { BranchExistsError } from '../../lib/github/types.js';
 import type { RepoRef } from '../../lib/github/types.js';
 
 const repo: RepoRef = { owner: 'o', repo: 'r', branch: 'main' };
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('branches transport', () => {
   it('reads a branch head and returns null for a missing branch', async () => {
@@ -13,6 +16,14 @@ describe('branches transport', () => {
     gh.install();
     expect(await branchHeadSha(repo, 'main', 't')).toBe(gh.headSha('main'));
     expect(await branchHeadSha(repo, 'cairn/posts/x', 't')).toBeNull();
+  });
+
+  it('never goes anonymous on an empty token, so a broken mint fails on auth, not as a missing branch', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await branchHeadSha(repo, 'main', '');
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.headers).toHaveProperty('Authorization');
   });
 
   it('creates a branch from a source sha and lists it by prefix', async () => {

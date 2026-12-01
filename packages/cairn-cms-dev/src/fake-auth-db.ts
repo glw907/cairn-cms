@@ -68,7 +68,7 @@ export function createFakeAuthDb(): FakeAuthDb {
     [...editors.values()].filter((e) => ownerRoles.includes(e.role)).length;
 
   // Preview tokens, keyed by their hash (the store never sees the plaintext): mintPreview's
-  // insert, loadPreview's two lookups (with and without the expiry predicate), and the
+  // insert, loadPreview's lookup by hash (the expiry check runs in loadPreview), and the
   // revoke/lifecycle-cleanup deletes by entry or by editor.
   const previewTokens = new Map<string, PreviewTokenRow>();
 

@@ -13,8 +13,10 @@ export const GITHUB_NEXT_STEP =
   "If this keeps happening, check the GitHub App's install on the repo, then GitHub's status page. A 403 or 429 can be a rate limit.";
 
 /**
- * The headers every GitHub API call sends: the pinned API version and a `User-Agent`, plus a bearer
- * token when one is supplied, and a JSON `Content-Type` for a call that sends a JSON body.
+ * The headers every GitHub API call sends: the pinned API version and a `User-Agent`, plus a JSON
+ * `Content-Type` for a call that sends a JSON body. Any token passed, even an empty one, goes out
+ * as a bearer token, so a broken mint fails on auth instead of reading as anonymous. Only an
+ * omitted token makes an anonymous call.
  */
 export function githubHeaders(
   token?: string,
@@ -25,7 +27,7 @@ export function githubHeaders(
     'User-Agent': 'cairn-cms',
     'X-GitHub-Api-Version': '2022-11-28',
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token !== undefined) headers.Authorization = `Bearer ${token}`;
   if (json) headers['Content-Type'] = 'application/json';
   return headers;
 }

@@ -93,8 +93,8 @@ const SCRIPTS_GATE = `${DOCS_GATE} && npm run check && npm run test:node-project
 const ADMIN_VISUAL_GATE = `${SCRIPTS_GATE} && npm --prefix examples/showcase run test:e2e -- admin-visual.spec.ts`;
 // The full group's rows in its order: the steps of every CI `test.yml` job that no lower tier runs,
 // so the full tier proves everything CI would. The install and bake steps a local gate cannot run
-// are left out, and the gate-tier test pins this list against test.yml. With no range, the version-rise row
-// compares the merge base with origin/main, where CI passes the event's range.
+// are left out, and the gate-tier test pins this list against test.yml. With no range, the
+// version-rise row compares the merge base with origin/main, where CI passes the event's range.
 const FULL_CHECKS = groupRows('full')
   .map((row) => [`npm run ${row.name}`, ...(row.groupArgs?.full ? ['--', ...row.groupArgs.full] : [])].join(' '))
   .join(' && ');

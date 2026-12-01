@@ -579,50 +579,56 @@ describe('publish.yml gates a candidate before it reaches next', () => {
 
 describe('the theme checks run in their own jobs, which every release waits on', () => {
   const jobs = loadWorkflow('test.yml').jobs ?? {};
-  const stepsOf = (job: string) => jobs[job]?.steps ?? [];
-  const showcaseInstall = (job: string) =>
-    stepsOf(job).findIndex((step) => step.with?.command === 'npm ci --prefix examples/showcase');
+  const jobSteps = (job: string) => jobs[job]?.steps ?? [];
 
   it.each([
     ['theme-tests', 'npm run test:theme'],
     ['theme-catalog', 'npm run check:theme -- --catalog'],
     ['theme-catalog', 'npm run test:catalog']
   ])('runs in %s: %s, with no condition, after that job\'s showcase install', (job, run) => {
-    const steps = stepsOf(job);
+    const steps = jobSteps(job);
+    const install = steps.findIndex((step) => step.with?.command === 'npm ci --prefix examples/showcase');
     const at = steps.findIndex((step) => step.run === run);
-    expect(showcaseInstall(job), job).toBeGreaterThanOrEqual(0);
-    expect(at, run).toBeGreaterThan(showcaseInstall(job));
+    expect(install, job).toBeGreaterThanOrEqual(0);
+    expect(at, run).toBeGreaterThan(install);
     expect(steps[at]).not.toHaveProperty('if');
   });
 
   it('runs no theme step in the test job', () => {
-    const runs = stepsOf('test').map((step) => step.run ?? '');
+    const runs = jobSteps('test').map((step) => step.run ?? '');
     expect(runs.filter((run) => /test:theme|check:theme|test:catalog/.test(run))).toEqual([]);
   });
 
   it('clones the full history in every job', () => {
     for (const job of Object.keys(jobs)) {
-      const checkout = stepsOf(job).find((step) => (step.uses ?? '').startsWith('actions/checkout'));
+      const checkout = jobSteps(job).find((step) => (step.uses ?? '').startsWith('actions/checkout'));
       expect(checkout?.with?.['fetch-depth'], job).toBe(0);
     }
   });
 
   it('runs the version-rise check in the test job over the event range', () => {
-    const rise = stepsOf('test').find((step) => step.run === 'node scripts/catalog/version-rise.mjs --range "$BASE..HEAD"') as
-      | (Step & { env?: Record<string, string> })
-      | undefined;
+    const rise = jobSteps('test').find(
+      (step) => step.run === 'node scripts/catalog/version-rise.mjs --range "$BASE..HEAD"'
+    ) as Step & { env?: Record<string, string> };
     expect(rise, 'the version-rise step').toBeDefined();
-    expect(rise?.env?.BASE).toBe(
+    expect(rise.env?.BASE).toBe(
       "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}"
     );
     // A push that creates a branch carries an all-zeros `before`, which names no commit.
-    expect(rise?.if).toBe("github.event.before != '0000000000000000000000000000000000000000'");
+    expect(rise.if).toBe("github.event.before != '0000000000000000000000000000000000000000'");
   });
 
   it('keeps ci-green waiting on the three test.yml check runs for a candidate and a stable', () => {
     const run = loadWorkflow('publish.yml').jobs?.['ci-green']?.steps?.map((step) => step.run ?? '').join('\n') ?? '';
     expect(run).toContain('NAMES="test theme-tests theme-catalog"');
     expect(run).toContain('NAMES="test theme-tests theme-catalog e2e"');
+  });
+
+  it('names every test.yml job in both ci-green lists, so a renamed job cannot leave a release waiting', () => {
+    const run = loadWorkflow('publish.yml').jobs?.['ci-green']?.steps?.map((step) => step.run ?? '').join('\n') ?? '';
+    const lists = [...run.matchAll(/NAMES="([^"]*)"/g)].map((match) => match[1].split(' '));
+    expect(lists).toHaveLength(2);
+    for (const names of lists) expect(names).toEqual(expect.arrayContaining(Object.keys(jobs)));
   });
 });
 

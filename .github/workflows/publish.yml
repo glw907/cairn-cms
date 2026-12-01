@@ -10,9 +10,10 @@ name: Publish to npm
 # published release or a snapshot dispatch (below) publishes: `ci-green` waits for the tagged
 # commit's `test`, `theme-tests`, and `theme-catalog` (and, for a stable, `e2e`) check runs,
 # `build` packs two tarballs with no publish credential in reach, and each publish job uploads
-# one tarball with `--ignore-scripts`, so no lifecycle script runs where the OIDC token is. A candidate publishes to `gate`, which no tester's install command reads. A
-# candidate that passed the release gate moves to `next` through a dispatch on the candidate's
-# tag ref: `gh workflow run publish.yml --ref v<V> -f promote=<V>`.
+# one tarball with `--ignore-scripts`, so no lifecycle script runs where the OIDC token is. A
+# candidate publishes to `gate`, which no tester's install command reads. A candidate that passed
+# the release gate moves to `next` through a dispatch on the candidate's tag ref:
+# `gh workflow run publish.yml --ref v<V> -f promote=<V>`.
 # The `verdict` job reads the gate's record first, and `promote` needs it.
 
 # A dev snapshot is a test build made to prove something, such as a proving round. It is

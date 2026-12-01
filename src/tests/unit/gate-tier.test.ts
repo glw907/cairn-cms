@@ -617,8 +617,8 @@ describe('TIER_GATES', () => {
 });
 
 // The full tier runs every check the CI test workflow's jobs run that a local gate can run. The
-// list is pinned against test.yml's own steps, in every job: a `run:` step (or a bounded-install `command:`) added to CI
-// that the full gate neither runs nor names below fails this test.
+// list is pinned against the steps of every test.yml job: a `run:` step (or a bounded-install
+// `command:`) added to CI that the full gate neither runs nor names below fails this test.
 //
 // A CI command the full gate runs under another spelling names its stand-in tokens here; each
 // stand-in must be a whole `&&`-separated command of the full gate.

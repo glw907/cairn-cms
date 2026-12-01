@@ -142,14 +142,14 @@ export function selfIdentityCandidates(stem) {
   return [stem, `check:${bare}`, bare];
 }
 
-// Extracts a string or template literal, quote characters included, that opens a console.log or
-// console.error call or follows `(`, `[`, `,`, `?`, `:`, `+`, `=>`, `return`, or `throw`: every
-// place a gate prints, returns, pushes, maps, or throws a message, a ternary branch or object
-// value that holds one, and a piece concatenated onto one. Group 1 is the lead, which tells a console
-// line from a problem string. Group 2 is the literal, whose static leading text (the part before
+// Extracts a string or template literal, quote characters included, that opens a console call or
+// follows `(`, `[`, `,`, `?`, `:`, `+`, an assignment `=`, `=>`, `return`, or `throw`: every place a
+// gate prints, returns, pushes, maps, assigns, or throws a message, a ternary branch or object
+// value that holds one, and a piece concatenated onto one. A comparison operator is not a lead.
+// Group 1 is the lead, which tells a console line from a problem string. Group 2 is the literal, whose static leading text (the part before
 // any `${...}` hole) is where a self-identity prefix lives in this codebase.
 const STRING_ARG =
-  /(console\.(?:log|error)\(|[([,?:+]|=>|\breturn\b|\bthrow\b)\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
+  /(console\.\w+\(|[([,?:+]|(?<![=!<>])=(?![=>])|=>|\breturn\b|\bthrow\b)\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
 
 // A check's name and a colon at the head of a message, after an optional escaped newline. The
 // name is `check-` or `check:` and a lowercase slug.
@@ -180,6 +180,16 @@ export function selfIdentityVariantsUsed(stem, source) {
 }
 
 /**
+ * `source` with each comment line blanked, so a stray quote or paren in prose cannot start a
+ * literal the scan then reads across lines. Line numbers are kept.
+ * @param {string} source
+ * @returns {string}
+ */
+function withoutCommentLines(source) {
+  return source.replace(/^[ \t]*(?:\/\/|\/\*|\*).*$/gm, '');
+}
+
+/**
  * Every 1-based line number in `source` where a returned, pushed, mapped, or thrown string opens
  * with a check's name (rule 3). A console line may still name its check.
  * @param {string} source
@@ -188,7 +198,7 @@ export function selfIdentityVariantsUsed(stem, source) {
 export function findNamedProblemLines(source) {
   /** @type {number[]} */
   const hits = [];
-  for (const m of source.matchAll(STRING_ARG)) {
+  for (const m of withoutCommentLines(source).matchAll(STRING_ARG)) {
     if (m[1].startsWith('console') || !NAMED_PROBLEM_LEADER.test(m[2].slice(1))) continue;
     const literalStart = (m.index ?? 0) + m[0].length - m[2].length;
     hits.push(source.slice(0, literalStart).split('\n').length);

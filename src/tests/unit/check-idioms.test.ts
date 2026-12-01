@@ -110,6 +110,18 @@ describe('findNamedProblemLines', () => {
     expect(findNamedProblemLines(source)).toEqual([1, 2, 3, 4]);
   });
 
+  it('flags an assigned named string and passes a comparison, a console.warn, and a comment', () => {
+    const source = [
+      "message = 'check-foo: stale';",
+      "if (line === 'check-foo: stale') return;",
+      "console.warn('check-foo: slow run');",
+      "// a stray (' in prose",
+      "return 'fine';",
+      "/* (' again */",
+    ].join('\n');
+    expect(findNamedProblemLines(source)).toEqual([1]);
+  });
+
   it('passes a console line that names its check and a problem with no name', () => {
     const source = [
       "console.log('check-foo: OK');",

@@ -14,8 +14,8 @@ import {
   formatViolations,
 } from '../../../scripts/checks/check-self-use.mjs';
 
-// analyzeExport resolves each declaring file relative to the real repo ROOT (the same
-// two-levels-up resolution check-self-use.mjs's own repoRoot() applies), so an auth-path
+// analyzeExport resolves each declaring file relative to the real repo ROOT (the root that
+// check-self-use.mjs finds through repoRoot()), so an auth-path
 // scenario needs a real path under it, not an arbitrary absolute-looking string.
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const authFile = (rel: string) => resolve(ROOT, rel);

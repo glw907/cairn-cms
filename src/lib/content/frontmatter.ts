@@ -24,9 +24,9 @@ export function isClosedMultiselect(field: {
   return field.type === 'multiselect' && !!field.options && !field.creatable;
 }
 
-// Decode one field addressed by `name`, for NESTED use (object leaves, array rows). Returns undefined
-// when empty so the caller omits the key; this nested contract differs from the top-level arms, which
-// preserve '' / [] for back-compat. Recurses one level for an object item.
+// Decode one field addressed by `name`. Returns undefined when empty so the caller omits the key.
+// Object leaves, array rows, and the top-level image and object arms read through it; the other
+// top-level arms preserve '' / [] for back-compat. Recurses one level for an object item.
 function decodeField(name: string, field: FieldDescriptor, form: FormData): unknown {
   switch (field.type) {
     case 'boolean':
@@ -38,6 +38,10 @@ function decodeField(name: string, field: FieldDescriptor, form: FormData): unkn
       return list.length > 0 ? list : undefined;
     }
     case 'image': {
+      // The hero submits three sub-fields under one key. An empty src means no hero, so the key is
+      // omitted. Alt is stored verbatim (it is not markdown, so no escaping). A blank caption is
+      // dropped so committed frontmatter stays minimal. An explicit decorative choice persists so a
+      // reload tells it apart from a left-blank alt.
       const src = String(form.get(`${name}.src`) ?? '').trim();
       if (src === '') return undefined;
       const value: ImageValue = { src, alt: String(form.get(`${name}.alt`) ?? '') };
@@ -125,23 +129,10 @@ export function frontmatterFromForm(
           ];
         }
         break;
-      case 'image': {
-        // The hero submits three sub-fields under one key. An empty src means no hero, so omit the
-        // whole key. Alt is stored verbatim (it is not markdown, so no escaping). A blank caption
-        // is dropped so committed frontmatter stays minimal.
-        const src = String(form.get(`${field.name}.src`) ?? '').trim();
-        if (src === '') break;
-        const value: ImageValue = {
-          src,
-          alt: String(form.get(`${field.name}.alt`) ?? ''),
-        };
-        const caption = String(form.get(`${field.name}.caption`) ?? '').trim();
-        if (caption !== '') value.caption = caption;
-        // An explicit decorative choice persists so a reload tells it apart from a left-blank alt.
-        // The key is dropped otherwise to keep committed frontmatter minimal.
-        const decorative = String(form.get(`${field.name}.decorative`) ?? '');
-        if (decorative === 'true') value.decorative = true;
-        data[field.name] = value;
+      case 'image':
+      case 'object': {
+        const value = decodeField(field.name, field, form);
+        if (value !== undefined) data[field.name] = value;
         break;
       }
       case 'reference': {
@@ -161,11 +152,6 @@ export function frontmatterFromForm(
         }
         const rows = decodeRows(field.name, field.item, form);
         if (rows.length > 0) data[field.name] = rows;
-        break;
-      }
-      case 'object': {
-        const obj = decodeField(field.name, field, form);
-        if (obj !== undefined) data[field.name] = obj;
         break;
       }
       // text, textarea, number, select, url, date, icon: every top-level type
@@ -263,15 +249,6 @@ function oneLeafFormValue(field: FieldDescriptor, value: unknown): unknown {
   return formValues([{ ...field, name: '_' } as NamedField], { _: value })._;
 }
 
-/**
- * Coerce a raw multiselect value to the string[] the editor's tag/checkbox inputs read, via the
- *  shared scalar-or-array coercer: a lone non-empty scalar (a single tag a YAML scalar carries) is
- *  one element rather than dropping to [].
- */
-function multiselectFormValue(value: unknown): string[] {
-  return coerceStringList(value);
-}
-
 /** Coerce parsed frontmatter to the form-ready values the editor inputs expect, one rule per field type. */
 export function formValues(
   fields: NamedField[],
@@ -288,7 +265,8 @@ export function formValues(
         out[field.name] = value === true;
         break;
       case 'multiselect':
-        out[field.name] = multiselectFormValue(value);
+        // A lone non-empty scalar (a single tag a YAML scalar carries) is one element, not [].
+        out[field.name] = coerceStringList(value);
         break;
       // A hero is a nested object; the plain-string arm below would corrupt it to
       // '[object Object]'. Hand the stored object back as-is so the editor reads

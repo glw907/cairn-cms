@@ -72,7 +72,7 @@ export const fixtureEditor: Editor = {
  * One fixture entry: a real admin route's `EntrySummary` row, plus the concept it belongs to and,
  *  for the one entry `publish/history-list` renders, its publish history.
  */
-export interface FixtureEntry extends EntrySummary {
+interface FixtureEntry extends EntrySummary {
   /** The concept id this entry belongs to. Every entry in this fixture set carries `fixtureConcept.id`. */
   concept: string;
   /** This entry's `CairnHistory` data, present only on the entry `publish/history-list` mounts. */

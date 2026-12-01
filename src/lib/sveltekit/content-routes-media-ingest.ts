@@ -19,7 +19,6 @@ import {
   MAX_ALT,
   MAX_DISPLAY_NAME,
   MAX_ORIGINAL_FILENAME,
-  MAX_DIMENSION,
   safeDecode,
   basename,
   sanitizeField,

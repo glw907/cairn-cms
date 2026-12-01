@@ -1,6 +1,7 @@
 // cairn-cms: a scalar-or-array frontmatter value coerced to a string list. A closed taxonomy
-// field (taxonomy.ts) and an open multiselect form value (frontmatter.ts) both read a stored
-// value the same way, so one shared coercer keeps the two decode paths from drifting apart.
+// field and an open multiselect form value both read a stored value the same way, so one shared
+// coercer keeps the decode paths from drifting apart. A lone `topics: svelte` reads as `['svelte']`
+// rather than dropping, which the tag-usage index relies on for its delete-safety gate.
 
 /**
  * Coerce a raw multi-valued frontmatter value to a string array. An array maps each element to a

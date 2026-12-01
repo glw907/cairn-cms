@@ -8,7 +8,8 @@ import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { frontmatterFromForm, formValues, parseMarkdown } from '../content/frontmatter.js';
 import { initialValues } from '../content/fieldset.js';
-import { resolveTaxonomyField, coerceTags } from '../content/taxonomy.js';
+import { resolveTaxonomyField } from '../content/taxonomy.js';
+import { coerceStringList } from '../content/coerce.js';
 import { resolveAllowed, closeTaxonomyField, unlistedTags } from '../content/taxonomy-enforce.js';
 import { asString, entryIdentity } from '../content/identity.js';
 import { heldAddress, type AdvisoryNotice } from '../content/advisories.js';
@@ -467,7 +468,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
     let editFields = concept.fields;
     let orphanTags: string[] = [];
     if (vocabValues.length > 0 && taxField !== null) {
-      const priorTags = coerceTags(loadFrontmatter[taxField]);
+      const priorTags = coerceStringList(loadFrontmatter[taxField]);
       const allowed = resolveAllowed(vocabValues, priorTags);
       orphanTags = unlistedTags(vocabValues, priorTags);
       editFields = closeTaxonomyField(concept.fields, allowed);

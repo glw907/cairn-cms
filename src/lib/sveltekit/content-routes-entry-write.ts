@@ -14,7 +14,8 @@ import { readIncludes, hasIdlessInclude } from '../content/includes.js';
 import { extractReferenceEdges } from '../content/references.js';
 import { buildReferenceIndex } from '../content/reference-index.js';
 import { frontmatterFromForm, parseMarkdown, serializeMarkdown } from '../content/frontmatter.js';
-import { resolveTaxonomyField, coerceTags } from '../content/taxonomy.js';
+import { resolveTaxonomyField } from '../content/taxonomy.js';
+import { coerceStringList } from '../content/coerce.js';
 import { resolveAllowed, closeTaxonomyField, enforceTaxonomy } from '../content/taxonomy-enforce.js';
 import { asDate, entryIdentity } from '../content/identity.js';
 import { permalinkUsesDateToken } from '../content/url-policy.js';
@@ -195,7 +196,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     if (vocabValues.length === 0 || taxField === null) {
       decoded = frontmatterFromForm(concept.fields, form);
     } else {
-      allowed = resolveAllowed(vocabValues, coerceTags(priorData[taxField]));
+      allowed = resolveAllowed(vocabValues, coerceStringList(priorData[taxField]));
       decoded = frontmatterFromForm(closeTaxonomyField(concept.fields, allowed), form);
     }
 
@@ -225,7 +226,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     }
 
     if (allowed !== null && taxField !== null) {
-      const tagError = enforceTaxonomy(coerceTags(decoded[taxField]), allowed);
+      const tagError = enforceTaxonomy(coerceStringList(decoded[taxField]), allowed);
       if (tagError) {
         return fail(400, saveRefusal(tagError, body));
       }

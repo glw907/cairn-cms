@@ -10,7 +10,7 @@ import type { CairnAdapter, ConceptDescriptor } from '../content/types.js';
 const CONTENT_ROOT = 'src/content';
 
 /** One concept's descriptor paired with its share of the site's raw files. */
-export interface ConceptFiles {
+interface ConceptFiles {
   descriptor: ConceptDescriptor;
   files: Record<string, string>;
 }

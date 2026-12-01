@@ -25,13 +25,11 @@ import type { Manifest } from '../content/manifest.js';
 import {
   buildCrossBranchIndex,
   type CrossBranchIndexOptions,
+  type CrossBranchOrigin,
   type CrossBranchRow,
 } from '../content/cross-branch-index.js';
 import { readMediaRefs } from '../content/media-refs.js';
 import { asString } from '../content/identity.js';
-
-/** Where a reference lives: the published corpus on main, or a named open edit branch. */
-type UsageOrigin = { kind: 'published' } | { kind: 'branch'; branch: string };
 
 /** One entry that references an asset, in a shape the screen links and groups by. */
 export interface UsageEntry {
@@ -44,7 +42,7 @@ export interface UsageEntry {
   /** The public permalink, present for a published entry (carried from the manifest). */
   permalink?: string;
   /** Published vs the cairn/* branch the edit lives on. */
-  origin: UsageOrigin;
+  origin: CrossBranchOrigin;
 }
 
 /**
@@ -52,14 +50,6 @@ export interface UsageEntry {
  *  found" (see the raw-HTML caveat above), never a proven orphan.
  */
 export type UsageIndex = Map<string, UsageEntry[]>;
-
-/**
- * Build options. `branches` lets a caller that already listed the open cairn/* branches pass them
- *  in so the index does not list them a second time (the load path lists once for the media-union).
- *  `strict` flips the per-branch read from degrade-and-skip to fail-closed: a delete gate must not
- *  treat a transient branch-read failure as an absent reference, so it rethrows instead.
- */
-export type BuildUsageOptions = CrossBranchIndexOptions;
 
 /**
  * Build the hash-keyed usage index over main (from the manifest's per-entry mediaRefs) plus every
@@ -76,7 +66,7 @@ export async function buildUsageIndex(
   backend: Backend,
   concepts: ConceptDescriptor[],
   manifest: Manifest,
-  opts: BuildUsageOptions = {},
+  opts: CrossBranchIndexOptions = {},
 ): Promise<UsageIndex> {
   // The main arm: the manifest already carries each entry's mediaRefs, so this is a pure reverse
   // map with no per-file read.

@@ -7,6 +7,7 @@ import type { ValidationIssue, ValidationResult } from './types.js';
 import { isCalendarDate, referenceIdsFromValue } from './frontmatter.js';
 import { compilePattern, dateBoundsError, patternError, stringLengthError } from './field-rules.js';
 import { isValidId } from './ids.js';
+import { coerceStringList } from './coerce.js';
 import { log } from '../log/index.js';
 
 /** Accept any URL using http or https with a non-empty rest, mirroring the conservative form check. */
@@ -221,11 +222,7 @@ function validateField(
   // to [] and reading as "required" while present. An empty string or a non-string-non-array stays the
   // empty list.
   if (field.type === 'multiselect') {
-    let raw: string[];
-    if (Array.isArray(value)) raw = value.map(String);
-    else if (typeof value === 'string' && value.trim() !== '') raw = [value.trim()];
-    else raw = [];
-    const list = raw.map((v) => v.trim()).filter((v) => v !== '');
+    const list = coerceStringList(value).map((v) => v.trim()).filter((v) => v !== '');
     if (field.required && list.length === 0) {
       return { issues: [{ path, message: `${label} is required` }] };
     }

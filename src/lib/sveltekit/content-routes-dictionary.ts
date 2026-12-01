@@ -32,12 +32,6 @@ export interface DictionaryAddFailure {
 }
 
 /**
- * The cap on a personal-dictionary word, matched by isValidDictionaryWord. A word is one line, so
- *  this bounds an abusive input; the real authority is the per-character validation, which rejects
- *  whitespace and control bytes so a body can never inject an extra line into the committed file.
- */
-const MAX_DICTIONARY_WORD = 64;
-/**
  * The cap on the words a single add request carries: an editor adds a handful at save time, never
  *  a flood. Past this the body is treated as abusive and the surplus is dropped.
  */
@@ -127,7 +121,7 @@ export function createDictionaryActions(ctx: ContentRoutesContext) {
       ...(typeof payload.word === 'string' ? [payload.word] : []),
       ...(Array.isArray(payload.words) ? payload.words.filter((w): w is string => typeof w === 'string') : []),
     ];
-    const additions = [...new Set(raw.filter((w) => isValidDictionaryWord(w, MAX_DICTIONARY_WORD)))].slice(0, MAX_DICTIONARY_BATCH);
+    const additions = [...new Set(raw.filter((w) => isValidDictionaryWord(w)))].slice(0, MAX_DICTIONARY_BATCH);
     if (additions.length === 0) {
       return fail(400, { error: 'No valid word to add to the dictionary.' } satisfies DictionaryAddFailure);
     }

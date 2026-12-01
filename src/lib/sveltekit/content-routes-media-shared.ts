@@ -27,7 +27,7 @@ export const MAX_DISPLAY_NAME = 120;
 /** The cap, in characters, on the stored original filename. */
 export const MAX_ORIGINAL_FILENAME = 120;
 /** The largest pixel dimension kept; anything larger is treated as bogus and clamped to null. */
-export const MAX_DIMENSION = 60000;
+const MAX_DIMENSION = 60000;
 
 /**
  * Decode a percent-encoded header value, yielding `''` on a malformed sequence or an absent header,

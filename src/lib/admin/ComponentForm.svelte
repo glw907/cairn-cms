@@ -187,6 +187,13 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     }
   }
 
+  // A slot is filled when its string is non-empty or its repeatable list has a non-empty item. The
+  // incomplete state and the required-empty errors both read this one rule.
+  function slotFilled(name: string): boolean {
+    const v = working.slots[name];
+    return Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
+  }
+
   // A required attribute is unmet only for a text/select/icon field left empty; a boolean is always
   // met (its false is a real choice). A required slot is unmet when its string is empty or its
   // repeatable list has no non-empty item. This drives the asterisk-marked fields, the disabled
@@ -200,9 +207,7 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     }
     for (const slot of def.slots ?? []) {
       if (!slot.required) continue;
-      const v = working.slots[slot.name];
-      const filled = Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
-      if (!filled) return true;
+      if (!slotFilled(slot.name)) return true;
     }
     return false;
   });
@@ -235,9 +240,7 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     }
     for (const slot of def.slots ?? []) {
       if (!slot.required) continue;
-      const v = working.slots[slot.name];
-      const filled = Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
-      if (touched[slot.name] && !filled) out[slot.name] = `${slot.label} is required.`;
+      if (touched[slot.name] && !slotFilled(slot.name)) out[slot.name] = `${slot.label} is required.`;
     }
     return { ...out, ...submitErrors };
   });

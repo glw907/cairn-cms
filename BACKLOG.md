@@ -48,9 +48,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#310** Remove the last mentions of the removed owner-guard helpers `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
   One place still names `removeOwnerIfNotLast` or `demoteOwnerIfNotLast`, now that the `src/tests/unit/check-self-use.test.ts` fixtures name `deleteEditor` instead. It is the comment in the three `0003_preview.sql` copies (`migrations/`, `examples/showcase/migrations/`, `templates/waymark/migrations/`), which `delete-signin` fixes because migrations are a sign-in path. `delete-signin` closes the item.
   Placement: milestone delete.
-- [ ] **#306** Write the coverage command the cleanup round measured `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
-  The coverage command needs `src/lib/**/*.ts`, `--coverage.reportOnFailure`, pinned vitest and browser packages, and positional filters rather than `--exclude`. Record it where the next measure finds it.
-  Placement: milestone delete.
 
 ### surface
 

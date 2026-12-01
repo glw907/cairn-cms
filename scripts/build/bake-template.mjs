@@ -8,6 +8,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from './emit-template.mjs';
 import { stripLayIn } from './strip-lay-in.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
 export { stripLayIn };
 
@@ -79,7 +80,6 @@ const DEV_SHIM = `// scripts/dev.mjs: start the dev server with the local admin'
 // without a manual rebuild.
 import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
-import { repoRoot } from '../repo-root.mjs';
 
 const windows = platform() === 'win32';
 const npx = windows ? 'npx.cmd' : 'npx';

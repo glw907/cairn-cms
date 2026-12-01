@@ -4,7 +4,7 @@
 // the authenticated rate limit and unlocks private repos; ecnordic's repo is public, 907's
 // is not.
 import { idFromFilename } from '../content/ids.js';
-import { API, GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './branches.js';
+import { API, GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './http.js';
 import { CommitConflictError } from './types.js';
 import type { BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
 
@@ -68,7 +68,7 @@ export function contentsUrl(repo: RepoRef, path: string): string {
  * approaches it.
  */
 export async function readRaw(repo: RepoRef, path: string, token?: string): Promise<string | null> {
-  const res = await fetch(contentsUrl(repo, path), { headers: githubHeaders(token, 'application/vnd.github.raw') });
+  const res = await fetch(contentsUrl(repo, path), { headers: githubHeaders(token, { accept: 'application/vnd.github.raw' }) });
   if (res.status === 404) {
     await res.body?.cancel();
     return null;
@@ -200,7 +200,7 @@ async function commitOnTree(
 
   const treeRes = await fetch(gitUrl(repo, 'trees'), {
     method: 'POST',
-    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+    headers: githubHeaders(token, { json: true }),
     body: JSON.stringify({ base_tree: baseTree, tree }),
   });
   if (!treeRes.ok) {
@@ -215,7 +215,7 @@ async function commitOnTree(
 
   const commitRes = await fetch(gitUrl(repo, 'commits'), {
     method: 'POST',
-    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+    headers: githubHeaders(token, { json: true }),
     body: JSON.stringify({ message: opts.message, tree: newTree, parents: [parent], author: opts.author }),
   });
   if (!commitRes.ok) throw new Error(`GitHub commit create failed: ${commitRes.status}. ${GITHUB_NEXT_STEP} ${await commitRes.text()}`);
@@ -223,7 +223,7 @@ async function commitOnTree(
 
   const refRes = await fetch(gitUrl(repo, `refs/heads/${encodeURIComponent(repo.branch)}`), {
     method: 'PATCH',
-    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+    headers: githubHeaders(token, { json: true }),
     body: JSON.stringify({ sha: newCommit, force: false }),
   });
   if (refRes.ok) return { sha: newCommit };

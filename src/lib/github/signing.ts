@@ -3,7 +3,7 @@
 // brittle key conversion. GitHub issues PKCS#1 private keys and Web Crypto's importKey
 // takes only PKCS#8, so the key is wrapped in-process. No octokit: it is heavy and pulls
 // Node built-ins the Worker bundle should not carry.
-import { API, githubHeaders } from './branches.js';
+import { API, githubHeaders } from './http.js';
 import type { AppCredentials } from './types.js';
 
 const encoder = new TextEncoder();
@@ -86,7 +86,7 @@ export async function installationToken(creds: AppCredentials, signal?: AbortSig
   const jwt = await appJwt(creds.appId, atob(creds.privateKeyB64));
   const res = await fetch(`${API}/app/installations/${creds.installationId}/access_tokens`, {
     method: 'POST',
-    headers: { ...githubHeaders(jwt), 'Content-Type': 'application/json' },
+    headers: githubHeaders(jwt, { json: true }),
     // Contents write alone covers every engine route: each is a contents route on GitHub's
     // permissions page (trees, commits, refs, contents), and the engine never commits under
     // .github/workflows, since each tree builds on its parent's tree from the save's own changes.

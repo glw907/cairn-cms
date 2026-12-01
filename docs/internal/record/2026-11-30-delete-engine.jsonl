@@ -11,3 +11,6 @@
 {"id": "delivery-1-07", "outcome": "declined", "reason": "escapeHtml turns an apostrophe into &#39;, which escapeXml leaves alone, so the swap changes a feed's bytes, and a finding whose change alters a feed is declined (spec, When it goes wrong; task delete-engine)."}
 {"id": "render-1-06", "outcome": "applied"}
 {"id": "render-1-07", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-03", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-06", "outcome": "applied"}
+{"id": "cairn-cms-dev-1-08", "outcome": "applied"}

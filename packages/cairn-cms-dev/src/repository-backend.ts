@@ -3,21 +3,11 @@
 // second, so the dev admin lists the developer's real entries; a commit writes only the overlay, so
 // nothing reaches disk and a restart drops every edit. The fixtures backend in fake-github.ts keeps
 // the seeded in-memory repo this mode replaces for a real site.
-import type { Backend, BackendCommit, CommitAuthor, FileChange, RepoFile } from '@glw907/cairn-cms';
-import { BranchExistsError, CommitConflictError } from '@glw907/cairn-cms';
+import type { Backend, FileChange, RepoFile } from '@glw907/cairn-cms';
+import { branchMethods, guardCommit, logCommit, readAtCommit, type BranchState } from './branch-log.js';
 
 /** One branch's writes: a path to its new content, or to `null` for a delete or a rename's old path. */
 type Overlay = Map<string, string | null>;
-
-/** A commit kept for `listCommits` and for a read at a past commit's sha. */
-interface LoggedCommit {
-  branch: string;
-  paths: string[];
-  ref: string;
-  author: CommitAuthor;
-  date: string;
-  contentByPath: Record<string, string | null>;
-}
 
 /** The disk error codes that mean the path holds no readable file. */
 const ABSENT = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
@@ -31,11 +21,14 @@ const ABSENT = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
  * @returns a {@link Backend} marked `ephemeral`, with `main` as its default branch.
  */
 export function createRepositoryBackend(root: string): Backend {
-  const branches = new Map<string, Overlay>([['main', new Map()]]);
   let seq = 0;
   const nextSha = () => `repo-sha-${++seq}`;
-  const heads = new Map<string, string>([['main', nextSha()]]);
-  const log: LoggedCommit[] = [];
+  const state: BranchState<string | null> = {
+    branches: new Map<string, Overlay>([['main', new Map()]]),
+    heads: new Map([['main', nextSha()]]),
+    log: [],
+    nextSha,
+  };
 
   /** Resolve a repo path against the root, refusing one that escapes it. */
   async function onDisk(path: string): Promise<string> {
@@ -74,15 +67,14 @@ export function createRepositoryBackend(root: string): Backend {
     ephemeral: true,
 
     async readFile(path, ref) {
-      const overlay = branches.get(ref);
+      const overlay = state.branches.get(ref);
       if (overlay) return overlay.has(path) ? (overlay.get(path) ?? null) : diskRead(path);
       // `ref` may name a recorded commit sha rather than a live branch (a revert's target read).
-      const historical = log.find((entry) => entry.ref === ref && entry.paths.includes(path));
-      return historical ? (historical.contentByPath[path] ?? null) : null;
+      return readAtCommit(state, path, ref);
     },
 
     async readEntries(dir, ref): Promise<RepoFile[]> {
-      const overlay = branches.get(ref);
+      const overlay = state.branches.get(ref);
       if (!overlay) return [];
       const clean = dir.replace(/^\/+|\/+$/g, '');
       const prefix = `${clean}/`;
@@ -99,60 +91,14 @@ export function createRepositoryBackend(root: string): Backend {
         .sort((a, b) => b.id.localeCompare(a.id));
     },
 
-    async branchHead(branch) {
-      return heads.get(branch) ?? null;
-    },
-
-    async listBranches(prefix) {
-      return [...branches.keys()].filter((name) => name.startsWith(prefix)).sort();
-    },
+    ...branchMethods(state),
 
     async commit(branch, changes: FileChange[], author, _message, expectedHead) {
-      if (changes.length === 0) throw new Error('commitFiles: no changes to commit');
-      if (expectedHead !== undefined && heads.get(branch) !== expectedHead) {
-        throw new CommitConflictError(`${branch} (head moved)`);
-      }
-      const overlay = branches.get(branch) ?? new Map<string, string | null>();
-      branches.set(branch, overlay);
-      const contentByPath: Record<string, string | null> = {};
-      for (const change of changes) {
-        overlay.set(change.path, change.content);
-        contentByPath[change.path] = change.content;
-      }
-      const sha = nextSha();
-      heads.set(branch, sha);
-      log.push({
-        branch,
-        paths: changes.map((change) => change.path),
-        ref: sha,
-        author,
-        date: new Date().toISOString(),
-        contentByPath,
-      });
-      return sha;
-    },
-
-    async listCommits(path, ref, limit): Promise<BackendCommit[]> {
-      return log
-        .filter((entry) => entry.branch === ref && entry.paths.includes(path))
-        .reverse()
-        .slice(0, limit + 1)
-        .map((entry) => ({ ref: entry.ref, author: entry.author, date: entry.date }));
-    },
-
-    async createBranch(name, fromBranch) {
-      if (branches.has(name)) throw new BranchExistsError(name);
-      const source = branches.get(fromBranch);
-      if (!source) throw new CommitConflictError(`${fromBranch} (unreadable source)`);
-      branches.set(name, new Map(source));
-      const sha = nextSha();
-      heads.set(name, sha);
-      return sha;
-    },
-
-    async deleteBranch(name) {
-      branches.delete(name);
-      heads.delete(name);
+      guardCommit(state, branch, changes, expectedHead);
+      const overlay = state.branches.get(branch) ?? new Map<string, string | null>();
+      state.branches.set(branch, overlay);
+      for (const change of changes) overlay.set(change.path, change.content);
+      return logCommit(state, branch, changes, author);
     },
   };
 }

@@ -12,7 +12,7 @@ import { isNoindex } from './seo-fields.js';
  * Project the `routable` concepts into sitemap URLs, in each concept's order. `loc` is the
  *  origin-anchored permalink; `lastmod` is the entry's `updated` date when present, else its `date`.
  *  An embedded (non-routable) concept never appears, and neither does an entry whose frontmatter
- *  `robots` field carries `noindex` (read through `readSeoFields`, so only where the concept's
+ *  `robots` field carries `noindex` (read through `isNoindex`, so only where the concept's
  *  fieldset declares `robots`).
  *
  *  `extraRoutes` carries the site's bespoke, non-concept pages (an about page, a tag index) as

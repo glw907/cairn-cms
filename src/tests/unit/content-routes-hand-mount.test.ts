@@ -1,7 +1,7 @@
-// cairn-cms: the compile-only hand-mount fixture for the content routes
+// cairn-cms: the compile-only assignability fixture for the content routes
 // `createContentRoutesInternal` returns. It pins two things about every load and action a route
-// mounts: that the member is PRESENT, and that it is ASSIGNABLE into the route slot a site would
-// assign it into. Each load goes into kit's own `ServerLoad`, which constrains
+// mounts: that the member is PRESENT, and that it is ASSIGNABLE into the kit route slot
+// `createCairnAdmin` assigns it into. Each load goes into kit's own `ServerLoad`, which constrains
 // both the event parameter and the `OutputData` a load may return; each action goes into kit's own
 // `Actions` record. That is the whole claim. This file declares no generated `$app/types`, so
 // nothing here instantiates a route's real `RouteParams`, `ParentData`, or `RouteId`: it stands in
@@ -23,7 +23,7 @@ import type { Actions, RequestEvent, ServerLoad, ServerLoadEvent } from '@svelte
 // ("No test suite found in file"), so this block is what lets the fixtures below live in a file the
 // test run also collects. It asserts only that the factory is present and callable; the
 // assignability claims are the compile-only blocks after it.
-describe('content-routes hand-mount compile fixtures', () => {
+describe('content-routes assignability compile fixtures', () => {
   it('exposes the content-routes factory', () => {
     expect(typeof createContentRoutesInternal).toBe('function');
   });
@@ -58,8 +58,8 @@ function typeOnlyNarrowLoadsMount(routes: InternalRoutes): void {
 void typeOnlyNarrowLoadsMount;
 
 // Every core action except `listDeleteAction`, wired into kit's own `Actions` record:
-// the exact assignment a site writes as `export const actions = { … }`. The keys are the names the
-// view components actually post to, so this doubles as the hand-mount vocabulary. `listDeleteAction`
+// the shape of a route's `export const actions = { … }`. The keys are the names the view
+// components actually post to, so this doubles as the action vocabulary. `listDeleteAction`
 // is absent here because it shares the one `delete` name: the engine serves a single `?/delete`
 // (`ConceptList.svelte`, `DeleteDialog.svelte`, and the composer's own `delete` in
 // `cairn-admin.ts`), routed to `deleteAction` from an entry route and to `listDeleteAction` from a

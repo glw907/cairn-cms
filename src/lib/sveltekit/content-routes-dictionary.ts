@@ -108,8 +108,8 @@ export function createDictionaryActions(ctx: ContentRoutesContext) {
     // The edit view always carries the concept in its params (cairn-admin.ts's contentEvent), so
     // this gates the same as editLoad/saveAction on the entry's concept, closing the deny-at-
     // the-route gap a mapped-away concept would otherwise leave in this edit-screen action. A route
-    // that carries none (a hand-mount off the edit view) has no concept to gate on, so it answers
-    // 404 rather than skip the check.
+    // whose params carry no concept has nothing to gate on, so it answers 404 rather than skip the
+    // check.
     const conceptId = event.params.concept;
     if (!conceptId) throw error(404, 'Not found');
     requireEngineAccess(ctx.runtime.access, editor, conceptId);

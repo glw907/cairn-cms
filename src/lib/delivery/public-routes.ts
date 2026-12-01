@@ -255,7 +255,7 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
 
   /**
    * Prerender enumeration for the raw-markdown twin, one `.md`-suffixed `{ path }` per entry whose
-   *  frontmatter `robots` field does not carry `noindex` (read through {@link readSeoFields}). A page
+   *  frontmatter `robots` field does not carry `noindex` (read through {@link isNoindex}). A page
    *  that asks not to be indexed does not acquire a machine-readable twin either, so the two surfaces
    *  cannot disagree.
    */

@@ -119,7 +119,7 @@ async function main() {
       }
     }
     const code = publicScopeExitCode(runs);
-    return code === 0 ? [] : ['\nA variant above left a finding, scanned no file, or measured no scheme or one short of its pairs.'];
+    return code === 0 ? [] : ['\nA variant above left a finding, scanned no file, or measured a scheme count other than the one it expects.'];
   } catch (err) {
     return [err instanceof Error ? err.message : String(err)];
   }

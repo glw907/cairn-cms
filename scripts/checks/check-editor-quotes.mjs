@@ -283,7 +283,7 @@ export function editorQuotesReport(root) {
 function main() {
   const { ok, lines } = editorQuotesReport(ROOT);
   if (!ok) return lines;
-  for (const line of lines) console.log(line);
+  for (const line of lines) console.log(`check-editor-quotes: ${line}`);
   return [];
 }
 

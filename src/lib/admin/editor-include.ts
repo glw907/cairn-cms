@@ -101,7 +101,7 @@ function resolveTitle(titles: FragmentTitles, fragmentId: string): string | null
  *  "malformed token stays plain source" precedent.
  */
 function visibleMatches(view: EditorView, titles: FragmentTitles): IncludeMatch[] {
-  const lines = docLines(view);
+  const lines = docLines(view.state);
   const scan = fenceScan(lines);
   const out: IncludeMatch[] = [];
   for (const { from, to } of view.visibleRanges) {

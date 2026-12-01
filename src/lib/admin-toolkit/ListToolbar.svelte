@@ -114,9 +114,6 @@ reflows its neighboring characters.
     type ListToolbarFilterOption,
   } from './list-toolbar.js';
   import type { ItemLabel } from './format.js';
-
-  export { computeFacetLabel };
-  export type { ListToolbarAction, ListToolbarFilter, ListToolbarFilterOption };
 </script>
 
 <script lang="ts">
@@ -166,9 +163,9 @@ reflows its neighboring characters.
 
   const promotedFilters = $derived(filters.filter((filter) => filter.promoted !== false));
   const overflowFilters = $derived(filters.filter((filter) => filter.promoted === false));
-  const appliedPills = $derived(computeAppliedFilters(filters));
+  const appliedLabels = $derived(computeAppliedFilters(filters));
   const countLine = $derived(
-    computeCountLine(count, itemLabel, appliedPills.map((pill) => pill.label)),
+    computeCountLine(count, itemLabel, appliedLabels),
   );
 
   // The overflow disclosure's open state, and single-open-at-a-time for the `'menu'` facets

@@ -75,28 +75,22 @@ export interface ListToolbarAction {
   onClick: () => void;
 }
 
-/** One rendered applied-filter pill. */
-export interface AppliedFilterPill {
-  id: string;
-  label: string;
-}
-
 /**
- * Every filter currently away from its default value, in the order given, as a pill. A
- * filter's pill label reads from the matching option's `label` (falling back to the raw
+ * The label of every filter currently away from its default value, in the order given. A
+ * filter's label reads from the matching option's `label` (falling back to the raw
  * `value` if the options list doesn't carry a match, so a stale or externally-set value never
- * renders a blank pill). Exported so the round-trip (a filter applied, then removed) is unit
+ * renders a blank label). Exported so the round-trip (a filter applied, then removed) is unit
  * tested against this pure function directly, the same way `Pagination`'s windowing math is.
  */
-export function computeAppliedFilters(filters: ListToolbarFilter[]): AppliedFilterPill[] {
-  const pills: AppliedFilterPill[] = [];
+export function computeAppliedFilters(filters: ListToolbarFilter[]): string[] {
+  const labels: string[] = [];
   for (const filter of filters) {
     const defaultValue = filter.defaultValue ?? 'all';
     if (filter.value === defaultValue) continue;
     const option = filter.options.find((candidate) => candidate.value === filter.value);
-    pills.push({ id: filter.id, label: option?.label ?? filter.value });
+    labels.push(option?.label ?? filter.value);
   }
-  return pills;
+  return labels;
 }
 
 /**

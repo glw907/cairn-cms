@@ -68,11 +68,11 @@ export function focusMode(): Extension {
       decorations: DecorationSet;
       lines: string[];
       constructor(view: EditorView) {
-        this.lines = docLines(view);
+        this.lines = docLines(view.state);
         this.decorations = buildFocusDecorations(view, this.lines);
       }
       update(update: ViewUpdate) {
-        if (update.docChanged) this.lines = docLines(update.view);
+        if (update.docChanged) this.lines = docLines(update.state);
         if (update.docChanged || update.viewportChanged || update.selectionSet)
           this.decorations = buildFocusDecorations(update.view, this.lines);
       }

@@ -19,7 +19,7 @@ import type { Manifest } from './manifest.js';
 import {
   buildCrossBranchIndex,
   type CrossBranchIndexOptions,
-  type CrossBranchOrigin,
+  type UsageOrigin,
   type CrossBranchRow,
 } from './cross-branch-index.js';
 import { extractReferenceEdges } from './references.js';
@@ -38,7 +38,7 @@ interface ReferenceUsageEntry {
   /** The frontmatter field the edge was declared on. */
   field: string;
   /** Published vs the cairn/* branch the edit lives on. */
-  origin: CrossBranchOrigin;
+  origin: UsageOrigin;
 }
 
 /**

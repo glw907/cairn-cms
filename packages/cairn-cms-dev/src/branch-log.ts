@@ -11,7 +11,7 @@ import { BranchExistsError, CommitConflictError } from '@glw907/cairn-cms';
  * replay a past commit when `ref` names a recorded sha rather than a live branch (a revert's target
  * read), as the GitHub contents API's `?ref=<sha>` form does.
  */
-export interface LoggedCommit {
+interface LoggedCommit {
   branch: string;
   paths: string[];
   ref: string;

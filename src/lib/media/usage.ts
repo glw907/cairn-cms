@@ -25,7 +25,7 @@ import type { Manifest } from '../content/manifest.js';
 import {
   buildCrossBranchIndex,
   type CrossBranchIndexOptions,
-  type CrossBranchOrigin,
+  type UsageOrigin,
   type CrossBranchRow,
 } from '../content/cross-branch-index.js';
 import { readMediaRefs } from '../content/media-refs.js';
@@ -42,7 +42,7 @@ export interface UsageEntry {
   /** The public permalink, present for a published entry (carried from the manifest). */
   permalink?: string;
   /** Published vs the cairn/* branch the edit lives on. */
-  origin: CrossBranchOrigin;
+  origin: UsageOrigin;
 }
 
 /**

@@ -44,6 +44,17 @@ const noDimsManifest: MediaManifest = {
 
 const { render } = createRenderer();
 
+describe('the manifest lookup by hash', () => {
+  it('resolves a hash with a manifest row to its entry', () => {
+    const resolve = createMediaResolver(media, manifest);
+    expect(resolve({ slug: null, hash: 'a1b2c3d4e5f6a7b8' })).toBe('/media/blue-running-shoes.a1b2c3d4e5f6a7b8.webp');
+  });
+  it('resolves a hash with no manifest row to undefined', () => {
+    const resolve = createMediaResolver(media, manifest);
+    expect(resolve({ slug: null, hash: 'b2c3d4e5f6a7b8a1' })).toBeUndefined();
+  });
+});
+
 describe('cairn media resolution', () => {
   it('rewrites a media token to the canonical delivery path', async () => {
     const resolveMedia = createMediaResolver(media, manifest);

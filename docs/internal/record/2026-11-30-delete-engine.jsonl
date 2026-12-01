@@ -29,3 +29,14 @@
 {"id": "delivery-1-04", "outcome": "applied"}
 {"id": "reproductions-1-05", "outcome": "applied"}
 {"id": "sveltekit-2-04", "outcome": "applied"}
+{"id": "sveltekit-2-03", "outcome": "applied"}
+{"id": "sveltekit-2-06", "outcome": "applied"}
+{"id": "sveltekit-2-07", "outcome": "applied"}
+{"id": "sveltekit-4-04", "outcome": "applied"}
+{"id": "delivery-1-06", "outcome": "applied"}
+{"id": "media-1-02", "outcome": "applied"}
+{"id": "media-1-04", "outcome": "applied"}
+{"id": "media-1-05", "outcome": "applied"}
+{"id": "media-1-06", "outcome": "applied"}
+{"id": "content-2-07", "outcome": "applied"}
+{"id":"media-1-03","outcome":"applied","retired":["r2Store passes an onlyIf etag match through, yielding the body-less 304 shape","r2Store passes a range through, yielding the partial-body 206 shape"]}

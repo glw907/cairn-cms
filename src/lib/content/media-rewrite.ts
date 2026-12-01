@@ -27,6 +27,7 @@ import { parseMediaToken } from '../media/reference.js';
 import { escapeLinkText } from './links.js';
 import {
   type FmLine,
+  splitBom,
   splitFrontmatter,
   fmLines,
   frontmatterKeyRange,
@@ -80,9 +81,6 @@ function dropOverlappingEdits<T extends { start: number; end: number }>(edits: T
  *  destination ends the candidate.
  */
 const MEDIA_TOKEN_SCAN = /media:[A-Za-z0-9._-]+/g;
-
-/** A leading byte order mark, held aside so every offset indexes the text after it. */
-const BOM = '﻿';
 
 /**
  * Parse a doc with the figure-aware pipeline, so the body arm agrees with what remarkFigure renders
@@ -322,8 +320,7 @@ function bodyEdits(body: string, blockLength: number, oldHash: string): Edit[] {
  */
 export function repointMediaRef(source: string, oldHash: string, newToken: string): RepointResult {
   // Every offset below indexes the text without its BOM, so the BOM is held aside and restored.
-  const hasBom = source.startsWith(BOM);
-  const markdown = hasBom ? source.slice(BOM.length) : source;
+  const { bom, text: markdown } = splitBom(source);
   const { fmBlock, body } = splitFrontmatter(markdown);
 
   const heroEdits = frontmatterEdits(markdown, fmBlock, oldHash);
@@ -346,7 +343,7 @@ export function repointMediaRef(source: string, oldHash: string, newToken: strin
     out = out.slice(0, e.start) + newToken + out.slice(e.end);
   }
 
-  return { markdown: hasBom ? BOM + out : out, placements };
+  return { markdown: bom + out, placements };
 }
 
 /**
@@ -575,8 +572,7 @@ export function fillAltForHash(
   defaultAlt: string,
   opts: { overwrite: boolean },
 ): AltFillResult {
-  const hasBom = source.startsWith(BOM);
-  const markdown = hasBom ? source.slice(BOM.length) : source;
+  const { bom, text: markdown } = splitBom(source);
   const { fmBlock, body } = splitFrontmatter(markdown);
   const heroEditList = heroAltEdits(markdown, fmBlock, hash, defaultAlt, opts.overwrite);
   const bodyEditList = bodyAltEdits(body, fmBlock.length, hash, defaultAlt, opts.overwrite);
@@ -596,5 +592,5 @@ export function fillAltForHash(
     out = out.slice(0, e.start) + e.text + out.slice(e.end);
   }
 
-  return { markdown: hasBom ? BOM + out : out, placements };
+  return { markdown: bom + out, placements };
 }

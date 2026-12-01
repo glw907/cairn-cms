@@ -20,8 +20,8 @@ import type { SiteConfig, TidyConventions, VocabularyEntry } from '../nav/site-c
 import { emptyManifest, parseManifest } from '../content/manifest.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
-import { probeTidyKey, type TidyKeyProbeResult } from './tidy-key-probe.js';
-import { readCachedProbeResult, hasTidyKey } from './tidy-key-health.js';
+import { probeTidyKey } from './tidy-key-probe.js';
+import { readCachedProbeResult, hasTidyKey, type TidyKeyProbeResult } from './tidy-key-health.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
@@ -188,14 +188,6 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
   const { runtime } = ctx;
 
   /**
-   * The repo-relative site-config path the settings save reads and commits: the same committed
-   *  YAML the nav editor edits, named once by the runtime.
-   */
-  function siteConfigPath(): string {
-    return runtime.siteConfigPath;
-  }
-
-  /**
    * Load the two-tier tidy settings. The developer tier (enabled, key, model) is
    *  read-only; the editor tier is the resolved conventions block. The visibility gate is truthful: the
    *  `enabled` flag is true only when `tidy.enabled` is set, the key is present, AND the key is not
@@ -243,8 +235,8 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       let raw: string | null = null;
       try {
         const backend = ctx.resolveBackend(event);
-        raw = await backend.readFile(siteConfigPath(), backend.defaultBranch);
-        if (raw === null) log.warn('config.missing', { scope: 'settings', path: siteConfigPath() });
+        raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
+        if (raw === null) log.warn('config.missing', { scope: 'settings', path: runtime.siteConfigPath });
         const committed = raw === null ? undefined : parseSiteConfig(raw).tidy?.conventions;
         // An absent file logs config.missing above; an absent or empty block keeps the deployed values
         // silently. Anything else is validated, so a hand-edited bad value (including a non-object)
@@ -299,7 +291,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       return fail(400, { error: message } satisfies SettingsSaveFailure);
     }
 
-    const path = siteConfigPath();
+    const path = runtime.siteConfigPath;
     const backend = ctx.resolveBackend(event);
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The settings write lands on the default branch and triggers a deploy, so it is
@@ -346,8 +338,8 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     let vocabulary: VocabularyEntry[] = [];
     let raw: string | null = null;
     try {
-      raw = await backend.readFile(siteConfigPath(), backend.defaultBranch);
-      if (raw === null) log.warn('config.missing', { scope: 'vocabulary', path: siteConfigPath() });
+      raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
+      if (raw === null) log.warn('config.missing', { scope: 'vocabulary', path: runtime.siteConfigPath });
     } catch {
       // An unreadable config degrades to an empty vocabulary; a save refuses until the file exists.
       raw = null;
@@ -420,7 +412,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       return fail(400, { error: message } satisfies VocabularySaveFailure);
     }
 
-    const path = siteConfigPath();
+    const path = runtime.siteConfigPath;
     const backend = ctx.resolveBackend(event);
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The vocabulary write lands on the default branch and triggers a deploy, so it is

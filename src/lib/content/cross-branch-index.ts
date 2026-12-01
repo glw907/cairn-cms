@@ -52,7 +52,7 @@ export interface CrossBranchIndexOptions {
 }
 
 /** Where an indexed row lives: the published corpus on main, or a named open edit branch. */
-export type CrossBranchOrigin = { kind: 'published' } | { kind: 'branch'; branch: string };
+export type UsageOrigin = { kind: 'published' } | { kind: 'branch'; branch: string };
 
 /** Append a row under its key, creating the bucket on first use. Shared by every cross-branch index. */
 function push<TEntry>(index: Map<string, TEntry[]>, key: string, entry: TEntry): void {

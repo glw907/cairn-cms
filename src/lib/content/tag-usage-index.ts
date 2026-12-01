@@ -19,7 +19,7 @@ import type { Manifest } from './manifest.js';
 import {
   buildCrossBranchIndex,
   type CrossBranchIndexOptions,
-  type CrossBranchOrigin,
+  type UsageOrigin,
   type CrossBranchRow,
 } from './cross-branch-index.js';
 import { resolveTaxonomyField } from './taxonomy.js';
@@ -32,7 +32,7 @@ interface TagUsageEntry {
   /** The tagged entry's id (its filename stem). */
   id: string;
   /** Published vs the cairn/* branch the edit lives on. */
-  origin: CrossBranchOrigin;
+  origin: UsageOrigin;
 }
 
 /**

@@ -3,13 +3,11 @@
 // on-disk write/read pair. Kept as one seam so a site owns its serialization contract
 // (quoting, key order) without the save endpoint reaching for a YAML library directly.
 import { parse, stringify } from 'yaml';
-import { splitFrontmatter } from './frontmatter-region.js';
+import { splitBom, splitFrontmatter } from './frontmatter-region.js';
 import type { ImageValue, NamedField } from './types.js';
 import type { FieldDescriptor } from './fields.js';
 import { coerceStringList } from './coerce.js';
 import { unreachable } from './unreachable.js';
-
-const BOM = '\uFEFF';
 
 /**
  * True when a multiselect field is a closed checkbox group: it declares an options vocabulary and is
@@ -346,7 +344,7 @@ export function parseMarkdown(source: string): {
   frontmatter: Record<string, unknown>;
   body: string;
 } {
-  const text = source.startsWith(BOM) ? source.slice(BOM.length) : source;
+  const { text } = splitBom(source);
   const { fmBlock, body } = splitFrontmatter(text);
   if (fmBlock === '') return { frontmatter: {}, body };
   const yaml = fmBlock.replace(/^---[ \t]*\r?\n/, '').replace(/---\r?\n?$/, '');

@@ -239,12 +239,8 @@ function emptyComponentValues(def: BlockDef): ComponentValues {
 
 function readLabel(root: DirectiveNode): string | undefined {
   for (const child of root.children) {
-    const p = child as {
-      type: string;
-      data?: { directiveLabel?: boolean };
-      children?: RootContent[];
-    };
-    if (p.type !== 'paragraph' || !p.data?.directiveLabel) continue;
+    const p = child as { type: string; children?: RootContent[] };
+    if (p.type !== 'paragraph' || !isDirectiveLabel(p)) continue;
     const kids = p.children ?? [];
     // When every label child is a plain text node, join the raw `.value`s. That keeps the pure-text
     // path identical to before, so a literal `[` or `]` in the title is not re-escaped by the

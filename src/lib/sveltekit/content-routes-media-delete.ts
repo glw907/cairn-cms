@@ -4,7 +4,7 @@
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError } from '../github/types.js';
 import { log } from '../log/index.js';
-import { r2Key } from '../media/naming.js';
+import { HASH_RE, r2Key } from '../media/naming.js';
 import { r2Store } from '../media/store.js';
 import { parseMediaManifest, removeMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { buildUsageIndex } from '../media/usage.js';
@@ -16,7 +16,7 @@ import type { BulkDeleteSkippedAsset } from '../media/bulk-delete-plan.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
-import { MEDIA_HASH_RE, resolveMediaBucket, MANIFEST_CONFLICT_MESSAGE, distinctEntryCount } from './content-routes-media-shared.js';
+import { resolveMediaBucket, MANIFEST_CONFLICT_MESSAGE, distinctEntryCount } from './content-routes-media-shared.js';
 
 /**
  * A refused media delete: `fail(404)` for an asset not committed on the default branch, or
@@ -123,7 +123,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
 
     const form = await event.request.formData();
     const hash = String(form.get('hash') ?? '');
-    if (!MEDIA_HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
+    if (!HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
 
     // Read the head BEFORE any read of media.json or the content manifest, so this expectedHead is
     // at-or-before every byte the usage gate and the commit rely on.
@@ -262,7 +262,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
         }
       }
     }
-    const selected = raw.filter((h) => MEDIA_HASH_RE.test(h));
+    const selected = raw.filter((h) => HASH_RE.test(h));
 
     // Read the head BEFORE any read of media.json or the content manifest, so this expectedHead is
     // at-or-before every byte the usage gate and the commit rely on.

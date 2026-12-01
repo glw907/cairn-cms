@@ -19,7 +19,7 @@
 import { REDACTED_LOG_KEYS, normalizeKey } from '../../../log/create.js';
 import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
-import { LOG_CALL } from './log-event-grammar.js';
+import { LOG_CALL } from './utility.js';
 
 const REDACTED = new Set(REDACTED_LOG_KEYS.map(normalizeKey));
 

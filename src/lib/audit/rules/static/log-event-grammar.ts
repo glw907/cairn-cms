@@ -14,9 +14,8 @@
 import { CAIRN_LOG_EVENTS } from '../../../log/events-list.js';
 import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
+import { LOG_CALL } from './utility.js';
 
-/** Matches the `<ident>.info(`, `.warn(`, or `.error(` head of a call that log-secret-field also reads. */
-export const LOG_CALL = /[A-Za-z_$][\w$]*\.(?:info|warn|error)\(/g;
 
 // The header's past-tense-or-adjective closing segments this rule recognizes as grammar
 // conforming when the last segment does not simply end in "ed": the state adjectives among

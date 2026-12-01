@@ -19,13 +19,13 @@ const HEADER = '# cairn personal dictionary: one word per line, sorted, kept in 
 // inbound words through this before a merge.
 const WORD_RE = /^[^\s\p{Cc}]+$/u;
 
-/** The longest word a dictionary line may hold. */
+/** The longest word a dictionary line may hold, a cap that bounds an abusive input. */
 const MAX_WORD = 64;
 
 /**
- * True when a word is a single valid dictionary line: non-empty, at most 64 characters, with no
- *  whitespace or control characters. The length cap bounds an abusive input. A leading "#" is rejected: parseDictionary re-reads such a line as a
- *  comment, so committing it would silently drop the word on the next read. The action uses this to
+ * True when a word is a single valid dictionary line: non-empty, at most `MAX_WORD` characters,
+ *  with no whitespace or control characters. A leading "#" is rejected: parseDictionary re-reads
+ *  such a line as a comment, so committing it would silently drop the word on the next read. The action uses this to
  *  reject untrusted input before the merge, so a newline or a control byte can never inject an extra
  *  line into the committed file.
  */

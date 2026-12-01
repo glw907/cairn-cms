@@ -2,8 +2,8 @@
 // into wrangler's local R2 simulator, under the same content-addressed key the media route
 // reads. Every side effect (network, filesystem, the wrangler subprocess) goes through the
 // injected SeedDeps, so this stays testable without a network or a real wrangler install;
-// realDeps builds the real ones for the bin. A per-item failure is caught and counted, never abandoning the rest
-// of the run.
+// realDeps builds the real ones for the bin. A per-item failure is caught and counted, never
+// abandoning the rest of the run.
 import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';

@@ -7,6 +7,7 @@ import { CommitConflictError, isConflict } from '../github/types.js';
 import { log } from '../log/index.js';
 import { parseMediaEntries, parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import type { MediaEntry } from '../media/manifest.js';
+import { HASH_RE } from '../media/naming.js';
 import type { UsageEntry } from '../media/usage.js';
 import { manifestEntryFromFile, formatManifest, upsertEntry, type Manifest } from '../content/manifest.js';
 import { findConcept } from '../content/concepts.js';
@@ -21,7 +22,6 @@ import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import {
   MEDIA_SLUG_RE,
-  MEDIA_HASH_RE,
   MAX_ALT,
   MAX_DISPLAY_NAME,
   sanitizeField,
@@ -184,7 +184,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
 
     const form = await event.request.formData();
     const hash = String(form.get('hash') ?? '');
-    if (!MEDIA_HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
+    if (!HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
 
     // Read the head BEFORE media.json, so this expectedHead is at-or-before the bytes the commit
     // sends; a concurrent upload or edit fails the update closed rather than being overwritten.
@@ -263,7 +263,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const oldHash = String(payload.oldHash ?? '');
     const newHash = String(payload.newHash ?? '');
     const slug = String(payload.slug ?? '');
-    if (!MEDIA_HASH_RE.test(oldHash) || !MEDIA_HASH_RE.test(newHash)) {
+    if (!HASH_RE.test(oldHash) || !HASH_RE.test(newHash)) {
       return fail(400, { error: 'Invalid media hash.', hash: oldHash, usage: [], foundIn: 0 } satisfies MediaReplaceFailure);
     }
 
@@ -333,7 +333,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const form = await event.request.formData();
     const oldHash = String(form.get('oldHash') ?? '');
     const newHash = String(form.get('newHash') ?? '');
-    if (!MEDIA_HASH_RE.test(oldHash) || !MEDIA_HASH_RE.test(newHash)) throw error(400, 'Invalid media hash');
+    if (!HASH_RE.test(oldHash) || !HASH_RE.test(newHash)) throw error(400, 'Invalid media hash');
     const confirmSlug = String(form.get('confirmSlug') ?? '');
 
     // The new asset's optimistic record rides the post (the same untrusted-record contract as save).
@@ -478,7 +478,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
       return fail(400, { error: 'Could not read the request.' } satisfies MediaAltPropagateFailure);
     }
     const hash = String(payload.hash ?? '');
-    if (!MEDIA_HASH_RE.test(hash)) {
+    if (!HASH_RE.test(hash)) {
       return fail(400, { error: 'Invalid media hash.' } satisfies MediaAltPropagateFailure);
     }
 
@@ -550,7 +550,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
 
     const form = await event.request.formData();
     const hash = String(form.get('hash') ?? '');
-    if (!MEDIA_HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
+    if (!HASH_RE.test(hash)) throw error(400, 'Invalid media hash');
     // The opt-in to also overwrite customized alts; absent (the default) leaves custom alts alone.
     const overwrite = form.get('overwrite') === 'on' || form.get('overwrite') === 'true';
 

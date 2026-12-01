@@ -69,9 +69,8 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
 
   /**
    * Ingest an uploaded image: the editor's upload action, and the shared store-and-derive body the
-   * Media Library's direct-upload action calls. The body is the raw
-   * file bytes, read once; the human metadata travels in percent-encoded `X-Cairn-*` request
-   * headers. The server owns every committed field and trusts no client value: it sniffs the real
+   * Media Library's direct-upload action calls. The body is the raw file bytes, read once; the human
+   * metadata travels in percent-encoded `X-Cairn-*` request headers. The server owns every committed field and trusts no client value: it sniffs the real
    * type, screens the engine deny-list, re-hashes, re-derives the ext and slug, caps and sanitizes
    * the human fields, and clamps the advisory dimensions. It stores put-first to R2 with
    * content-addressed dedup (no second put for identical bytes, no compensating delete) and commits
@@ -83,11 +82,13 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
    * below is a belt-and-suspenders for a direct or un-guarded call, not the primary path.
    *
    * Wire contract: this is a SvelteKit form action, so for a JSON request SvelteKit serializes the
-   * result into a JSON envelope `{ type, status, location, data }`. Under SvelteKit 3 a `fail(status, ...)`
-   * sets both the envelope's `status` field and the HTTP response status, so a `fail(413)` is an
-   * HTTP 413 whose body is still the envelope; a client deserializes the body whatever the status
-   * and branches on its `type` and `data`. Success returns a plain `UploadResult` (a 200 envelope). The action logs `media.upload_failed` on a refusal and
-   * `media.uploaded` on success.
+   * result into a JSON envelope `{ type, status, location, data }`. Under SvelteKit 3 a
+   * `fail(status, ...)` sets both the envelope's `status` field and the HTTP response status, so a
+   * `fail(413)` is an HTTP 413 whose body is still the envelope; a client deserializes the body
+   * whatever the status and branches on its `type` and `data`. Success returns a plain
+   * `UploadResult` (a 200 envelope).
+   *
+   * The action logs `media.upload_failed` on a refusal and `media.uploaded` on success.
    */
   async function uploadAction(event: CairnEvent): Promise<ActionFailure<MediaUploadFailure> | UploadResult> {
     // Read the editor up front for log attribution; the gate at step 4 enforces its presence. The
@@ -142,10 +143,9 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
     // 6. Server re-derivation: trust nothing the client declared.
     const declaredType = event.request.headers.get('content-type') ?? undefined;
     const sniffed = sniffMediaType(bytes);
-    const ext = sniffed === null ? null : extForMediaType(sniffed);
-    if (isDeniedUpload(bytes, declaredType) || sniffed === null || ext === null) {
-      return refuse(415, 'unsupported_type');
-    }
+    if (isDeniedUpload(bytes, declaredType) || sniffed === null) return refuse(415, 'unsupported_type');
+    const ext = extForMediaType(sniffed);
+    if (ext === null) return refuse(415, 'unsupported_type');
 
     const full = await hashBytes(bytes);
     const hash = shortHash(full);

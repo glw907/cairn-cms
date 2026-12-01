@@ -13,8 +13,6 @@ import { env } from './workers-env.js';
 
 /** A media slug is the same lowercase-alphanumeric-with-hyphens grammar the reference token uses. */
 export const MEDIA_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** A 16-hex content-hash prefix, the immutable asset key. */
-export const MEDIA_HASH_RE = /^[0-9a-f]{16}$/;
 
 /**
  * The cap, in characters, on the stored alt text. The human fields are display copy, not content,

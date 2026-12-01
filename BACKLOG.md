@@ -294,6 +294,21 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#609** Stop `ConceptList` leaving its raw `page` above `pageCount` `#improvement` `#cairn-cms` *(2026-12-01)*
+  After the clamp became derived, `src/lib/admin/ConceptList.svelte` keeps the raw `page` above `pageCount` when the list shrinks, so a later grow shows the old page again. It renders the right page today. Found by pull request 274's three reviewers.
+  Placement: on touch `src/lib/admin/ConceptList.svelte`.
+- [ ] **#608** Count nested rules in `check-custom-surface` `#bug` `#cairn-cms` *(2026-12-01)*
+  `scripts/checks/check-custom-surface.mjs` undercounts rules nested inside another rule: the count moved from 32 to 30 when pull request 274 removed no rule. The check passes while its number drifts. Found by pull request 274's reviewer.
+  Placement: on touch `scripts/checks/check-custom-surface.mjs`.
+- [ ] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01)*
+  The `standing-unverdicted` note on `UsageOrigin` still cites `src/lib/media/usage.ts:34`, but pull request 278 moved the type the three indexes share. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file.
+  Placement: on touch `scripts/checks/check-surface-leaks.json`.
+- [ ] **#606** Fix the stale `ContentRoutes` citation at `engine-rulings.md:84` `#bug` `#cairn-cms` *(2026-12-01)*
+  `docs/internal/engine-rulings.md:84` cites the foundations-B `ContentRoutes` precedent, a symbol pull request 275 unexported. Left as written because the file was outside that task's Files line.
+  Placement: on touch `docs/internal/engine-rulings.md`.
+- [ ] **#605** Add `--force` to the `d1 migrations apply` step in the Workers Builds recipe `#bug` `#cairn-cms` *(2026-12-01)*
+  `docs/admin/deploys.md:94` runs `npx wrangler d1 migrations apply AUTH_DB --remote` without `--force`, the flag #582 adds to the starter deploy workflow. A site that copies this recipe stops at the prompt in a non-interactive build. Found out of scope by pull request 276.
+  Placement: on touch `docs/admin/deploys.md`.
 - [ ] **#604** Require a nonce hash in `issueToken` `#improvement` `#cairn-cms` *(2026-12-01)*
   `issueToken` in `src/lib/auth/store.ts` still types its nonce as `string | null`, and a `null` writes an unbound row that `consumeToken` confirms from any browser holding the link (`nonce_hash IS NULL OR nonce_hash = ?`). The one engine caller, `src/lib/sveltekit/auth-routes.ts:296`, always passes a hash, so nothing writes such a row today. Narrow the parameter to `string`, update the test call sites that pass `null`, and consider dropping the `IS NULL` arm once no row can carry it. Pre-existing; found by the security review of the `delete-signin` task (pull request 277).
   Placement: on touch `src/lib/auth/store.ts`.

@@ -316,3 +316,24 @@ lists them for a later ruling.
   assertion too.
 - `delete-exports` is Ask because it prunes a file under `scripts/checks/` and edits a skill line.
 - `repoRoot` walks up to the package file, because a wrong depth argument would fail silently.
+
+## Planning misses
+
+Each is a point where the spec's own text or its checks were wrong or silent, found while the chain ran.
+
+- `[baseline]` The spec set the baseline target at 98 entries. It was 96: two keep-ruled entries left on
+  `--prune` once findings in `delete-exports` removed their cause. The spec counted entries
+  and never traced which findings own them.
+- `[file-list]` Two pairs of tasks shared a path. `delete-signin` and `delete-engine` both own
+  `packages/cairn-cms-dev/**` and `tidy-validate.ts`, and `delete-tooling` and `delete-exports` both edit
+  `scripts/**`. The spec's `Files:` lines were written one task at a time and never intersected.
+- `[file-list]` `delete-signin`'s `Files:` line omitted the fake D1, `src/lib/index.ts`, and
+  `src/lib/auth-crypto/index.ts`, which its findings' evidence names. The tasks edited them anyway.
+- `[sequence]` `delete-tooling` held the stop order's first slot because #310's archive line credits it. The
+  spec said to merge it first and never made it the first task a tick launches.
+- `[ci-budget]` The spec didn't check CI's headroom. The `test` job runs at 39 to 45 minutes against a
+  45-minute cap, so the last PR could not show a passing check (#601).
+- `[commit-shape]` The spec asked for one commit per finding. `delete-tooling` took 15 commits and four fix
+  rounds because later findings changed earlier ones.
+- `[spec-form]` The spec was approved at `Status: proposed`, and its task metadata sat inside code fences. The
+  tick stops on the first and `claude-show-merge` reads past the second, so both blocked the chain at launch.

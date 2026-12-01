@@ -41,7 +41,6 @@ import type { AccessRefusedReason } from '../log/events.js';
 import type { ActionFailure } from '@sveltejs/kit';
 import type { RateLimitLike } from '../cloudflare/rate-limit.js';
 
-
 /**
  * Site-fixed configuration for one `createSectionAction` factory: only what the engine cannot know.
  * @public

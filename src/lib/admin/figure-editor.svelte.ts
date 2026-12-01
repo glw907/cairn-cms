@@ -186,6 +186,3 @@ export function createFigureEditor(params: FigureEditorParams) {
     },
   };
 }
-
-/** The controller `createFigureEditor` returns. */
-type FigureEditor = ReturnType<typeof createFigureEditor>;

@@ -42,27 +42,27 @@ describe('isAuthOnlyPath', () => {
 
 describe('blankReexportBlocks', () => {
   it('blanks a single-line re-export naming the target', () => {
-    const text = "export { removeOwnerIfNotLast } from '../auth/store.js';\n";
-    expect(blankReexportBlocks(text)).not.toContain('removeOwnerIfNotLast');
+    const text = "export { deleteEditor } from '../auth/store.js';\n";
+    expect(blankReexportBlocks(text)).not.toContain('deleteEditor');
   });
 
   it('blanks a multi-line re-export block, preserving line count', () => {
     const text = [
       'export {',
       '  listEditors,',
-      '  removeOwnerIfNotLast,',
+      '  deleteEditor,',
       "} from '../auth/store.js';",
-      'export type { OwnerGuardOutcome } from \'../auth/store.js\';',
+      'export type { DeleteEditorOutcome } from \'../auth/store.js\';',
     ].join('\n');
     const blanked = blankReexportBlocks(text);
-    expect(blanked).not.toContain('removeOwnerIfNotLast');
-    expect(blanked).not.toContain('OwnerGuardOutcome');
+    expect(blanked).not.toContain('deleteEditor');
+    expect(blanked).not.toContain('DeleteEditorOutcome');
     expect(blanked.split('\n')).toHaveLength(text.split('\n').length);
   });
 
   it('leaves a real (non-re-export) mention untouched', () => {
-    const text = 'const x: OwnerGuardOutcome = run();';
-    expect(blankReexportBlocks(text)).toContain('OwnerGuardOutcome');
+    const text = 'const x: DeleteEditorOutcome = run();';
+    expect(blankReexportBlocks(text)).toContain('DeleteEditorOutcome');
   });
 });
 

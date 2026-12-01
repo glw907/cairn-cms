@@ -6,3 +6,8 @@
 {"id": "audit-1-87", "outcome": "applied"}
 {"id": "audit-2-20", "outcome": "applied"}
 {"id": "audit-2-22", "outcome": "applied"}
+{"id": "vite-1-15", "outcome": "declined", "reason": "Moving resolveViteRoot into internal.ts leaves it an export that only manifest-bin-root.test.ts imports, and a finding that leaves an export only a test imports is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "content-2-06", "outcome": "declined", "reason": "Moving unreachable into frontmatter.ts leaves it an export that only content-unreachable.test.ts imports, and a finding that leaves an export only a test imports is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "delivery-1-07", "outcome": "declined", "reason": "escapeHtml turns an apostrophe into &#39;, which escapeXml leaves alone, so the swap changes a feed's bytes, and a finding whose change alters a feed is declined (spec, When it goes wrong; task delete-engine)."}
+{"id": "render-1-06", "outcome": "applied"}
+{"id": "render-1-07", "outcome": "applied"}

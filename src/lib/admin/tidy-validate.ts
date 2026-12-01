@@ -60,8 +60,8 @@ const DIVERGENCE_TOKEN_FLOOR = 60;
 const DIVERGENCE_FRACTION = 0.5;
 
 // Every `media:` token anywhere in the text, hash and slug forms alike. The validator scans the raw
-// text rather than going through extractMediaRefs for two reasons. First, a true MULTISET is the
-// invariant a backstop wants: extractMediaRefs dedups by hash, so a doubled token collapsing to one
+// text rather than going through readMediaRefs for two reasons. First, a true MULTISET is the
+// invariant a backstop wants: readMediaRefs dedups by hash, so a doubled token collapsing to one
 // would read as equal, and the validator must catch a dropped duplicate. Second, the raw scan covers
 // the whole text including frontmatter without threading the concept's NamedField[] to the call
 // site, which the validator otherwise has no reason to know. A token mangled inside a code fence is

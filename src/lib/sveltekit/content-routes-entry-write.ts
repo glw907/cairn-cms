@@ -9,8 +9,8 @@
 // sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
-import { extractCairnLinks, formatCairnToken } from '../content/links.js';
-import { extractIncludes, hasIdlessInclude } from '../content/includes.js';
+import { readCairnLinks, formatCairnToken } from '../content/links.js';
+import { readIncludes, hasIdlessInclude } from '../content/includes.js';
 import { extractReferenceEdges } from '../content/references.js';
 import { buildReferenceIndex } from '../content/reference-index.js';
 import { frontmatterFromForm, parseMarkdown, serializeMarkdown } from '../content/frontmatter.js';
@@ -208,9 +208,9 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // A fragment can never include another fragment (the engine resolves an include only one
     // pass deep; see resolve-include.ts). Keyed on the concept being the fragments concept, not on
     // routability in general, since routability describes URL behavior and this is a fragments-only
-    // nesting rule. The check runs extractIncludes, the same extraction the manifest builds its
+    // nesting rule. The check runs readIncludes, the same extraction the manifest builds its
     // includes row from, so the refusal and the where-used index agree on what counts as an include.
-    if (concept.id === FRAGMENTS_CONCEPT_ID && extractIncludes(body).length > 0) {
+    if (concept.id === FRAGMENTS_CONCEPT_ID && readIncludes(body).length > 0) {
       return fail(400, saveRefusal("A fragment can't include another fragment.", body));
     }
 
@@ -276,7 +276,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     const byKey = new Map(upserted.entries.map((e) => [`${e.concept}/${e.id}`, e]));
     const absent: string[] = [];
     const draftLinks: string[] = [];
-    for (const ref of extractCairnLinks(body)) {
+    for (const ref of readCairnLinks(body)) {
       // A self-link is valid by construction (the upserted manifest holds this very entry), so
       // skip it before classifying. Mirrors inboundLinks's self-exclusion.
       if (ref.concept === concept.id && ref.id === id) continue;
@@ -296,11 +296,11 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // Include guard: an include must name a fragment with a row in the upserted manifest. A draft
     // fragment row passes (the build's fragments.byId holds drafts). A site with no fragments concept
     // has no rows, so its include refuses, matching the build's throw. An include with no id is
-    // refused too, since extractIncludes skips it and the build's resolver does not.
+    // refused too, since readIncludes skips it and the build's resolver does not.
     if (hasIdlessInclude(body)) {
       return fail(400, saveRefusal('An include is missing its fragment. Pick a fragment or remove the include.', body));
     }
-    const unknownFragments = extractIncludes(body).filter((fid) => !byKey.has(`${FRAGMENTS_CONCEPT_ID}/${fid}`));
+    const unknownFragments = readIncludes(body).filter((fid) => !byKey.has(`${FRAGMENTS_CONCEPT_ID}/${fid}`));
     if (unknownFragments.length) {
       return fail(400, saveRefusal(`This entry includes a fragment that does not exist: ${unknownFragments.join(', ')}.`, body));
     }

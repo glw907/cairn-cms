@@ -6,10 +6,10 @@
 import { parseMarkdown } from './frontmatter.js';
 import { buildExcerpt } from './excerpt.js';
 import { entryIdentity, asString } from './identity.js';
-import { extractCairnLinks, type CairnRef, type LinkResolve } from './links.js';
-import { declaresNestedImage, extractMediaRefs } from './media-refs.js';
+import { readCairnLinks, type CairnRef, type LinkResolve } from './links.js';
+import { declaresNestedImage, readMediaRefs } from './media-refs.js';
 import { extractReferenceEdges, type ReferenceEdge } from './references.js';
-import { extractIncludes } from './includes.js';
+import { readIncludes } from './includes.js';
 import { resolveTaxonomyField, coerceTags } from './taxonomy.js';
 import type { CairnAdapter, ConceptDescriptor } from './types.js';
 import type { MarkedFragmentResolve } from '../render/resolve-include.js';
@@ -122,7 +122,7 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
   const { id, date, permalink } = entryIdentity(descriptor, file.path, frontmatter);
   // Set mediaRefs only when non-empty, so an image-free entry's row stays byte-identical to before
   // (matching the optional-spread for date and excerpt).
-  const mediaRefs = extractMediaRefs(frontmatter, body, descriptor.fields);
+  const mediaRefs = readMediaRefs(frontmatter, body, descriptor.fields);
   // Set references only when non-empty, mirroring mediaRefs, so a reference-free entry's row stays
   // byte-identical to a manifest committed before this field.
   const references = extractReferenceEdges(frontmatter, descriptor.fields);
@@ -132,7 +132,7 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
   const tags = taxField ? coerceTags(frontmatter[taxField]) : [];
   // Set includes only when non-empty, mirroring mediaRefs/references/tags, so a body with no
   // ::include directive stays byte-identical to a manifest committed before this field.
-  const includes = extractIncludes(body);
+  const includes = readIncludes(body);
   return {
     id,
     concept: descriptor.id,
@@ -143,7 +143,7 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
     // (matching serialize's optional-spread) and the in-memory and serialized shapes agree.
     excerpt: buildExcerpt(body, { description: asString(frontmatter.description) }) || undefined,
     draft: frontmatter.draft === true,
-    links: extractCairnLinks(body),
+    links: readCairnLinks(body),
     ...(mediaRefs.length ? { mediaRefs } : {}),
     ...(references.length ? { references } : {}),
     ...(tags.length ? { tags } : {}),

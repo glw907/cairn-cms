@@ -9,7 +9,7 @@
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { formatCairnToken, rewriteCairnLink } from '../content/links.js';
-import { rewriteIncludeDirective, extractIncludes } from '../content/includes.js';
+import { rewriteIncludeDirective, readIncludes } from '../content/includes.js';
 import { heldAddress } from '../content/advisories.js';
 import { buildCrossBranchIndex } from '../content/cross-branch-index.js';
 import type { Backend } from '../github/backend.js';
@@ -56,7 +56,7 @@ async function pendingIncluders(backend: Backend, concepts: ConceptDescriptor[],
     concepts,
     [],
     ({ concept, id, frontmatter, body }) =>
-      extractIncludes(body).map((fid) => ({
+      readIncludes(body).map((fid) => ({
         key: fid,
         entry: {
           concept: concept.id,

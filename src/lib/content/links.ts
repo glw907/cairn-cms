@@ -54,7 +54,7 @@ export function escapeLinkText(text: string): string {
  * The cairn links a markdown body points at, in first-occurrence order, deduped by concept/id.
  *  Parses the body as mdast, so a token inside a code span or fence is never matched.
  */
-export function extractCairnLinks(body: string): CairnRef[] {
+export function readCairnLinks(body: string): CairnRef[] {
   const tree = unified().use(remarkParse).use(remarkGfm).parse(body);
   const seen = new Set<string>();
   const refs: CairnRef[] = [];
@@ -72,7 +72,7 @@ export function extractCairnLinks(body: string): CairnRef[] {
 /**
  * Rewrite every cairn: link whose href is exactly `oldHref` so its href becomes `newHref`, keeping
  * the display text and any link title byte-for-byte. Rename calls this to repoint a renamed entry's
- * inbound tokens. Parsed with the same remark pipeline as extractCairnLinks, so a token inside a code
+ * inbound tokens. Parsed with the same remark pipeline as readCairnLinks, so a token inside a code
  * span is not a link node and is never touched. Each matching node's source span is rewritten from
  * last to first, replacing only the `](oldHref` run so the label and title stay exact.
  */

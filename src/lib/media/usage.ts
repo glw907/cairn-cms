@@ -27,7 +27,7 @@ import {
   type CrossBranchIndexOptions,
   type CrossBranchRow,
 } from '../content/cross-branch-index.js';
-import { extractMediaRefs } from '../content/media-refs.js';
+import { readMediaRefs } from '../content/media-refs.js';
 import { asString } from '../content/identity.js';
 
 /** Where a reference lives: the published corpus on main, or a named open edit branch. */
@@ -99,7 +99,7 @@ export async function buildUsageIndex(
     mainRows,
     ({ concept, id, branch, frontmatter, body }): CrossBranchRow<UsageEntry>[] => {
       const title = asString(frontmatter.title) ?? id;
-      return extractMediaRefs(frontmatter, body, concept.fields).map((hash) => ({
+      return readMediaRefs(frontmatter, body, concept.fields).map((hash) => ({
         key: hash,
         entry: { concept: concept.id, id, title, origin: { kind: 'branch', branch } },
       }));

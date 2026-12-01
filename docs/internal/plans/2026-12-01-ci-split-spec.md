@@ -1,6 +1,6 @@
 # Approve the CI split: two jobs for the theme checks
 
-Status: proposed
+Status: approved (Geoff, 2026-12-01)
 
 The `test` job reached its 45-minute cap on 12 of its last 31 attempts, each time in a theme step.
 One task moves the three theme steps into two parallel jobs. Evidence is in
@@ -126,4 +126,5 @@ since `durable-gotchas.md:632` covers the third. #610 is filed under `## Unplace
 - The version-rise step stays in `test`, which already holds its history and its pins.
 - The task launches after pull request 276 merges, so #601 is on `main` when it starts.
 - The workflow edit lands on the branch and is quoted under `## Before merge`, because only the
-  pull request's run proves the split. PR #269 edited `test.yml` the same way.
+  pull request's run proves the split. PR #269 edited `test.yml` the same way, and Geoff confirmed
+  this reading of `docs/STATUS.md:35` (2026-12-01).

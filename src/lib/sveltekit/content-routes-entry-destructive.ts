@@ -241,7 +241,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     if (onMain === null) {
       await backend.deleteBranch(pendingBranch(concept.id, id));
       log.info('entry.discarded', { concept: concept.id, id, editor: editor.email });
-      await clearPreviewTokens(event, concept, id);
+      await clearPreviewTokens(concept, id);
       throw redirect(303, `/admin/${concept.id}`);
     }
 
@@ -279,7 +279,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // that natural expiry. Deliberately run for both success exits above: both delete paths route
     // through deleteEntry, the sole delete-path caller of clearPreviewTokens, so the list-initiated
     // delete (listDeleteAction) cannot bypass it.
-    await clearPreviewTokens(event, concept, id);
+    await clearPreviewTokens(concept, id);
     throw redirect(303, `/admin/${concept.id}`);
   }
 
@@ -520,7 +520,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // Keyed to the OLD id: renaming refuses above while a pending branch exists, so a live preview
     // link for this entry (if any survived an earlier discard/publish's cleanup) would now
     // resolve to whatever NEW draft later reuses the old id, an id-reuse collision closed here.
-    await clearPreviewTokens(event, concept, id);
+    await clearPreviewTokens(concept, id);
     throw redirect(303, `/admin/${concept.id}/${newId}?renamed=1`);
   }
 

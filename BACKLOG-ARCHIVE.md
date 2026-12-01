@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#582** Decide whether the starter deploy workflow passes `--force` to `d1 migrations apply` `#improvement` `#cairn-cms` *(2026-11-29 → 2026-11-30)*
+  wrangler 4.165.0 added `--force` to `d1 migrations apply` for a non-interactive run. `scripts/build/setup-overlay/.github/workflows/deploy.yml:29` runs `npx wrangler d1 migrations apply AUTH_DB --remote` in CI with no flag, so it relies on wrangler skipping the confirmation in a non-interactive shell. If that behavior changes, a site's deploy stalls or fails on the prompt. Found by the `deps-sweep` task's survey (pull request 268). Placement: milestone delete.
+  Done: the starter deploy workflow passes `--force` to `d1 migrations apply` (`scripts/build/setup-overlay/.github/workflows/deploy.yml:29`), and `MIGRATION-NOTES.md` tells a site that copied the old workflow to add it.
 - [x] **#583** Weigh daisyUI 5.8's `--join-r` and icon-less alert fix against two hand-rolled overrides `#improvement` `#cairn-cms` *(2026-11-29 → 2026-11-30)*
   daisyUI 5.8.0 added `--join-r`, which sets a join's radius from the main element, and fixed the layout of an alert with no icon. `src/lib/admin/EditorToolbar.svelte:278` squares the Write and Preview corners by hand, and `src/lib/admin/ConceptList.svelte:382` overrides the narrow alert grid by hand. Both render correctly today. A swap could move radii or the alert layout, so it is judged at 320 and 390 with the width-matrix baselines. Carried from the 2026-11-13 sweep and listed again by the `deps-sweep` task (pull request 268). Placement: the cleanup audit.
   Done: the cleanup audit weighed both overrides against daisyUI 5.8.3 and kept both (ledger `admin-4-01` and `admin-2-01`, `docs/internal/record/2026-11-29-cleanup-ledger.jsonl`).

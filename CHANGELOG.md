@@ -4,6 +4,10 @@
 
 - **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
 
+- **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.
+
+  Consumers must: nothing.
+
 - **A site keeps its deploy facts in `cairn-site.json`, and the build checks it.** The record sits at the site's root and holds the kind, features, theme options, optional AI posture, the engine version, and the deploy values: public origin, sign-in sender, and the GitHub App's identity. `cairn.config.ts` imports it. The record's rules are `schema/cairn-site-1.schema.json`, and a site's build stops on a missing, unparseable, or rule-breaking record with one line that names the file and, for a broken rule, the field. A new page, `docs/admin/site-record.md`, lists every field.
 
 - **`editor.nav` takes a list of menus, and the admin edits each one at `/admin/nav/<menuName>`.** Each listed menu gets its own sidebar entry, in list order, and saves under its own key in `site.config.yaml`, so saving one menu leaves the others alone. The save's commit message names the menu, and the tab title reads its label. Bare `/admin/nav` now answers 404, and so does a menu name the list doesn't declare. A `navLayout` entry `{ screen: 'nav' }` places every declared menu, and takes no `label` when the list holds two or more. `CairnRuntime.navMenu` becomes `navMenus`, a list that is empty when no menu is declared. `defineAdapter` throws at build for the old single-object form, for a repeated `menuName`, and for more than 8 menus. The showcase, and so the template, lists `primary` and the Pennant `actions` menu.

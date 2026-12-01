@@ -7,7 +7,7 @@ describe('installation token cache (Unit 3)', () => {
   it('mints once and reuses the token within the TTL', async () => {
     const mint = vi.fn(async () => 'ghs_token');
     let t = 1000;
-    const get = createInstallationTokenCache(mint, () => t, 55 * 60 * 1000);
+    const get = createInstallationTokenCache(mint, () => t);
     expect(await get(creds)).toBe('ghs_token');
     t += 60 * 1000; // one minute later, inside the TTL
     expect(await get(creds)).toBe('ghs_token');
@@ -18,7 +18,7 @@ describe('installation token cache (Unit 3)', () => {
     let n = 0;
     const mint = vi.fn(async () => `ghs_${n++}`);
     let t = 1000;
-    const get = createInstallationTokenCache(mint, () => t, 55 * 60 * 1000);
+    const get = createInstallationTokenCache(mint, () => t);
     expect(await get(creds)).toBe('ghs_0');
     t += 56 * 60 * 1000; // past the 55-minute TTL
     expect(await get(creds)).toBe('ghs_1');

@@ -100,6 +100,14 @@ describe('readRaw', () => {
     expect(await readRaw(REPO, 'd/missing.md')).toBeNull();
   });
 
+  it('drains the 404 body so the connection frees at once', async () => {
+    const res = new Response('not found', { status: 404 });
+    const cancel = vi.spyOn(res.body!, 'cancel');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(res);
+    expect(await readRaw(REPO, 'd/missing.md')).toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('sends a bearer token when one is supplied', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('x', { status: 200 }));
     await readRaw(REPO, 'd/a.md', 'tok123');

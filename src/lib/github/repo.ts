@@ -4,22 +4,9 @@
 // the authenticated rate limit and unlocks private repos; ecnordic's repo is public, 907's
 // is not.
 import { idFromFilename } from '../content/ids.js';
-import { GITHUB_NEXT_STEP } from './branches.js';
+import { API, GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './branches.js';
 import { CommitConflictError } from './types.js';
 import type { BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
-
-const API = 'https://api.github.com';
-
-/** Standard GitHub API headers, with a bearer token when one is supplied. */
-function ghHeaders(accept: string, token?: string): Record<string, string> {
-  const headers: Record<string, string> = {
-    Accept: accept,
-    'User-Agent': 'cairn-cms',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
 
 /** The recursive Git Trees API URL for the configured branch. */
 export function treeUrl(repo: RepoRef): string {
@@ -62,7 +49,7 @@ export function markdownFilesIn(dir: string, tree: TreeEntry[]): RepoFile[] {
  * until one approaches it.
  */
 export async function listMarkdown(repo: RepoRef, dir: string, token?: string): Promise<RepoFile[]> {
-  const res = await fetch(treeUrl(repo), { headers: ghHeaders('application/vnd.github+json', token) });
+  const res = await fetch(treeUrl(repo), { headers: githubHeaders(token) });
   if (!res.ok) throw new Error(`GitHub tree ${repo.branch} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
   const body = (await res.json()) as { tree: TreeEntry[]; truncated: boolean };
   if (body.truncated) throw new Error(`GitHub tree ${repo.branch} is truncated; ${dir} exceeds the listing cap`);
@@ -81,8 +68,11 @@ export function contentsUrl(repo: RepoRef, path: string): string {
  * approaches it.
  */
 export async function readRaw(repo: RepoRef, path: string, token?: string): Promise<string | null> {
-  const res = await fetch(contentsUrl(repo, path), { headers: ghHeaders('application/vnd.github.raw', token) });
-  if (res.status === 404) return null;
+  const res = await fetch(contentsUrl(repo, path), { headers: githubHeaders(token, 'application/vnd.github.raw') });
+  if (res.status === 404) {
+    await res.body?.cancel();
+    return null;
+  }
   if (!res.ok) throw new Error(`GitHub read ${path} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
   return res.text();
 }
@@ -130,7 +120,7 @@ export async function fetchCommitLog(
   token?: string,
 ): Promise<BackendCommit[]> {
   const res = await fetch(commitsUrl(repo, path, ref, limit), {
-    headers: ghHeaders('application/vnd.github+json', token),
+    headers: githubHeaders(token),
   });
   if (res.status === 404) {
     await res.body?.cancel();
@@ -163,15 +153,10 @@ interface TreeChange {
   sha?: null;
 }
 
-/** A Git Data API URL under the repo's `git/` namespace. */
-function gitUrl(repo: RepoRef, suffix: string): string {
-  return `${API}/repos/${repo.owner}/${repo.repo}/git/${suffix}`;
-}
-
 /** The branch head commit sha, through the Git Data API single-ref read. */
 async function headCommitSha(repo: RepoRef, token: string): Promise<string> {
   const res = await fetch(gitUrl(repo, `ref/heads/${encodeURIComponent(repo.branch)}`), {
-    headers: ghHeaders('application/vnd.github+json', token),
+    headers: githubHeaders(token),
   });
   if (!res.ok) throw new Error(`GitHub ref ${repo.branch} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
   return ((await res.json()) as { object: { sha: string } }).object.sha;
@@ -180,7 +165,7 @@ async function headCommitSha(repo: RepoRef, token: string): Promise<string> {
 /** The base tree sha of a commit. */
 async function commitTreeSha(repo: RepoRef, commitSha: string, token: string): Promise<string> {
   const res = await fetch(gitUrl(repo, `commits/${commitSha}`), {
-    headers: ghHeaders('application/vnd.github+json', token),
+    headers: githubHeaders(token),
   });
   if (!res.ok) throw new Error(`GitHub commit ${commitSha} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
   return ((await res.json()) as { tree: { sha: string } }).tree.sha;
@@ -215,7 +200,7 @@ async function commitOnTree(
 
   const treeRes = await fetch(gitUrl(repo, 'trees'), {
     method: 'POST',
-    headers: { ...ghHeaders('application/vnd.github+json', token), 'Content-Type': 'application/json' },
+    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
     body: JSON.stringify({ base_tree: baseTree, tree }),
   });
   if (!treeRes.ok) {
@@ -230,7 +215,7 @@ async function commitOnTree(
 
   const commitRes = await fetch(gitUrl(repo, 'commits'), {
     method: 'POST',
-    headers: { ...ghHeaders('application/vnd.github+json', token), 'Content-Type': 'application/json' },
+    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: opts.message, tree: newTree, parents: [parent], author: opts.author }),
   });
   if (!commitRes.ok) throw new Error(`GitHub commit create failed: ${commitRes.status}. ${GITHUB_NEXT_STEP} ${await commitRes.text()}`);
@@ -238,7 +223,7 @@ async function commitOnTree(
 
   const refRes = await fetch(gitUrl(repo, `refs/heads/${encodeURIComponent(repo.branch)}`), {
     method: 'PATCH',
-    headers: { ...ghHeaders('application/vnd.github+json', token), 'Content-Type': 'application/json' },
+    headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
     body: JSON.stringify({ sha: newCommit, force: false }),
   });
   if (refRes.ok) return { sha: newCommit };

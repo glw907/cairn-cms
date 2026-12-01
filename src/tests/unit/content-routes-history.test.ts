@@ -9,7 +9,8 @@ import { defineAccess } from '../../lib/auth/access.js';
 import { runtime, postsConcept, contentEvent } from './_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';
 import type { CairnRuntime } from '../../lib/content/types.js';
-import type { Backend, BackendCommit } from '../../lib/github/backend.js';
+import type { Backend } from '../../lib/github/backend.js';
+import type { BackendCommit } from '../../lib/github/types.js';
 
 /** One recorded commit, distinguishable by index: a unique sha, author, and date. */
 function commitAt(i: number, overrides: Partial<BackendCommit> = {}): BackendCommit {

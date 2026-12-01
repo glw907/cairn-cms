@@ -22,3 +22,6 @@
 {"id": "github-1-10", "outcome": "applied"}
 {"id": "github-1-11", "outcome": "declined", "reason": "branchHeadSha appends the response body to its non-OK error, and commitFiles' error reaches the commit.failed log record's error field through logCommitFailed, so the swap alters a log record."}
 {"id": "github-1-15", "outcome": "applied"}
+{"id": "github-1-12", "outcome": "applied"}
+{"id": "github-1-13", "outcome": "applied"}
+{"id": "github-1-14", "outcome": "applied"}

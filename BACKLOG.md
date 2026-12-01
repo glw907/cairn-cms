@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#601** Bring the CI test job back under its 45-minute cap `#bug` `#cairn-cms` *(2026-11-30)*
+  The `test` workflow (`.github/workflows/test.yml:13`, `timeout-minutes: 45`) is cancelled during its `npm run check:theme -- --catalog` step. That happened on `main` at `18c17a8e8` and `b4d3fe4e9` (2026-12-01 UTC) and on pull request 276 (run 46587895003). The last green `main` runs took 40 to 45 minutes, so the job has grown past the cap. While this stays open, every pull request's `test` check is red, and no task can show `gh pr checks` exiting 0. Fix candidates: split the catalog leg into its own job, or speed it up, rather than raising the cap blindly. Found by the `delete-tooling` task (pull request 276).
+  Placement: now.
+
 - [ ] **#580** Make `EmailSender` accept workers-types 5.20261124.1's `SendEmail` `#bug` `#cairn-cms` *(2026-11-29)* *(swept 2026-11-30)*
   From `@cloudflare/workers-types` 5.20261124.1, `EmailMessage.raw` is required, so `MagicLinkMessage` (`src/lib/email.ts:21`) matches no overload of `SendEmail.send`. The builder overload needs `name: string` on every address, and `EmailRecipient` (`src/lib/auth/types.ts:27`) makes `name` optional on `cc` and `bcc` (`email.ts:27-28`). `src/tests/types/generated-env-satisfies.ts:10` fails with TS1360, and a site on the newest types fails the `satisfies CairnPlatformBindings` check that `platform-bindings.ts` documents. The repo pins workers-types at 5.20261123.1 and wrangler at 4.168.0 (whose peer admits it) until this is fixed. Fix candidates: narrow `EmailSender.send` to a type both overloads satisfy, or require `name` on a recipient object. Then lift both pins together to the newest and confirm `npm run check`. Lifting wrangler also collapses the second `miniflare` tree (with its own `sharp` and `ws`) that the root lockfile now carries beside `@cloudflare/vitest-plugin`'s copy. Found by the `deps-sweep` task's first CI run (pull request 268).
   Placement: now.

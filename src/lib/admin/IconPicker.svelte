@@ -9,7 +9,7 @@ IconSet path data, matching the renderer's 256-unit viewBox.
 -->
 <script lang="ts">
   import { afterRender } from './after-render.js';
-    import type { IconSet } from '../render/glyph.js';
+  import type { IconSet } from '../render/glyph.js';
 
   interface Props {
     /** The site's glyph name to SVG path-data map. */

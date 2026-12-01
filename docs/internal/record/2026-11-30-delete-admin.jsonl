@@ -13,7 +13,7 @@
 {"id": "admin-4-02", "outcome": "applied"}
 {"id": "admin-4-03", "outcome": "applied"}
 {"id": "admin-4-04", "outcome": "applied"}
-{"id": "admin-2-02", "outcome": "applied"}
+{"id": "admin-2-02", "outcome": "applied", "retired": ["src/tests/component/ComponentInsertDialog.test.ts: lists actionable components with descriptions and omits inert ones"]}
 {"id": "admin-2-03", "outcome": "applied"}
 {"id": "admin-2-04", "outcome": "applied"}
 {"id": "admin-2-05", "outcome": "applied"}

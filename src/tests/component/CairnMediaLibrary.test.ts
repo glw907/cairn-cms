@@ -460,13 +460,13 @@ function mixedUsage(): MediaUsageInfo {
   };
 }
 
-/** Open the first asset's slide-over by activating its tile with Enter, and return the region. */
 // A slide-over action button by its visible label. A text match rather than getByRole, because an
 // open modal dialog makes the panel inert and drops the button from the accessibility tree.
 function actionButton(screen: Awaited<ReturnType<typeof render>>, label: string): HTMLButtonElement {
   return [...screen.container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label)!;
 }
 
+/** Open the first asset's slide-over by activating its tile with Enter, and return the region. */
 async function openSlideOver(screen: Awaited<ReturnType<typeof render>>, name: RegExp) {
   const option = [...screen.container.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => name.test(o.textContent ?? ''))!;
   option.focus();

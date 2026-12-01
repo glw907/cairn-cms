@@ -13,7 +13,7 @@ entry's minted link from surviving onto another entry's panel.
 -->
 <script lang="ts">
   import { afterRender } from './after-render.js';
-    import { postFormAction, type ActionOutcome } from './client-action.js';
+  import { postFormAction, type ActionOutcome } from './client-action.js';
 
   interface Props {
     /** The entry's concept id, for the action URL. */

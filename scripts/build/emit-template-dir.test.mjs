@@ -13,6 +13,7 @@ import {
   TEMPLATE_DIR,
 } from './emit-template-dir.mjs';
 import { walk } from '../walk-files.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
 // Published specs, so a compose under test never depends on what the monorepo's versions
 // happen to be.
@@ -30,7 +31,7 @@ async function tempDir(t) {
 }
 
 test('the template lands outside the workspace glob, so it keeps its install', async () => {
-  const rootPackageJson = path.resolve(import.meta.dirname, '../../package.json');
+  const rootPackageJson = path.join(repoRoot(import.meta.url), 'package.json');
   const rootPkg = JSON.parse(await readFile(rootPackageJson, 'utf8'));
   // Cloudflare treats the subdirectory as the root of the repo it creates and requires the app be
   // fully isolated within it. A `packages/*` member would be hoisted to the root lockfile instead.
@@ -218,7 +219,7 @@ test('no script in a composed tree names the lay-in, which exists only in cairn-
 });
 
 test('the showcase tracks no file under src/theme, since the lay-in generates it', () => {
-  const repo = path.resolve(import.meta.dirname, '../..');
+  const repo = repoRoot(import.meta.url);
   const tracked = execFileSync('git', ['ls-files', 'examples/showcase/src/theme'], { cwd: repo, encoding: 'utf8' });
   assert.equal(tracked.trim(), '');
 });

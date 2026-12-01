@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { packEngineTemplate } from './pack-engine-template.mjs';
 import { parsePackFilePaths } from '../checks/check-package-files.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = repoRoot(import.meta.url);
 
 test('the engine tarball lists the template catalog and the composed Waymark tree', async () => {
   await packEngineTemplate();

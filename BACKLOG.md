@@ -12,6 +12,10 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#601** Bring the CI test job back under its 45-minute cap `#bug` `#cairn-cms` *(2026-11-30)*
+  The `test` workflow (`.github/workflows/test.yml:13`, `timeout-minutes: 45`) is cancelled during its `npm run check:theme -- --catalog` step. That happened on `main` at `18c17a8e8` and `b4d3fe4e9` (2026-12-01 UTC) and on pull request 276 (run 46587895003). The last green `main` runs took 40 to 45 minutes, so the job has grown past the cap. While this stays open, every pull request's `test` check is red, and no task can show `gh pr checks` exiting 0. Fix candidates: split the catalog leg into its own job, or speed it up, rather than raising the cap blindly. Found by the `delete-tooling` task (pull request 276).
+  Placement: now.
+
 - [ ] **#580** Make `EmailSender` accept workers-types 5.20261124.1's `SendEmail` `#bug` `#cairn-cms` *(2026-11-29)* *(swept 2026-11-30)*
   From `@cloudflare/workers-types` 5.20261124.1, `EmailMessage.raw` is required, so `MagicLinkMessage` (`src/lib/email.ts:21`) matches no overload of `SendEmail.send`. The builder overload needs `name: string` on every address, and `EmailRecipient` (`src/lib/auth/types.ts:27`) makes `name` optional on `cc` and `bcc` (`email.ts:27-28`). `src/tests/types/generated-env-satisfies.ts:10` fails with TS1360, and a site on the newest types fails the `satisfies CairnPlatformBindings` check that `platform-bindings.ts` documents. The repo pins workers-types at 5.20261123.1 and wrangler at 4.168.0 (whose peer admits it) until this is fixed. Fix candidates: narrow `EmailSender.send` to a type both overloads satisfy, or require `name` on a recipient object. Then lift both pins together to the newest and confirm `npm run check`. Lifting wrangler also collapses the second `miniflare` tree (with its own `sharp` and `ws`) that the root lockfile now carries beside `@cloudflare/vitest-plugin`'s copy. Found by the `deps-sweep` task's first CI run (pull request 268).
   Placement: now.
@@ -42,23 +46,8 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### delete
 
-- [ ] **#582** Decide whether the starter deploy workflow passes `--force` to `d1 migrations apply` `#improvement` `#cairn-cms` *(2026-11-29)* *(swept 2026-11-30)*
-  wrangler 4.165.0 added `--force` to `d1 migrations apply` for a non-interactive run. `scripts/build/setup-overlay/.github/workflows/deploy.yml:29` runs `npx wrangler d1 migrations apply AUTH_DB --remote` in CI with no flag, so it relies on wrangler skipping the confirmation in a non-interactive shell. If that behavior changes, a site's deploy stalls or fails on the prompt. Found by the `deps-sweep` task's survey (pull request 268).
-  Placement: milestone delete.
 - [ ] **#578** Prune the leftover local and remote branches and the stash `#improvement` `#cairn-cms` *(2026-11-23)* *(swept 2026-11-30)*
   The delete spec prunes the 55 remote branches that `docs/internal/plans/2026-11-30-cleanup-delete-branches.py --proven` shows are on `main`, and records each tip in `~/.local/state/cairn-removed-worktrees/deleted-branches.txt`. What is left holds commits `origin/main` lacks, and Geoff rules on each. Remote, with the count of such commits: `cairn-tool-a-probe2` 1, `docs-2b-close-handoff` 1, `docs-final-5` 1, `docs-final-capture` 1, `docs-reset-2a` 19, `docs-reset-2a-audiences` 7, `draft-docs-plans` 3, `pass-d-phase-1` 5, `pass-d-phase-3` 10, `reviewed-pages` 7, `theme-b-plan` 5, `wayfinder-retheme-lab` 4, `wayfinder-review-fixtures` 2, `worktree-status-close-overnight` 1. Local: 11 `worktree-agent-*` branches (`a1564d8d2fe9d4d05`, `a1de51606a6b77ba7`, `a46caef05561ae211`, `a715dbae1a4d19b50`, `a77053bc8cf143a04`, `a80bcad226f68c0bf`, `a943e5950e64668fd`, `ac366357df99afbeb`, `ae4c12c022fb9ae00`, `ae6c1cb02f56181a6`, `af671d59d784abdfd`), `ev1` to `ev4`, and `rc-0.98.1-rc.2`. `git stash list` holds `foundation3-task3-wip`. Rerun the script for today's list. Found by the reshape's step 9.
-  Placement: milestone delete.
-- [ ] **#570** 34 scripts still compute their repo root inline `#improvement` `#cairn-cms` `#tooling` *(2026-11-20)* *(swept 2026-11-30)*
-  `scripts/repo-root.mjs` exports `repoRoot`, and 28 files import it. 38 lines in 34 other files still build the root with `resolve`, `join`, or `new URL` and a `'../..'` literal: 31 under `scripts/build` and `scripts/theme` (16 of them in `.test.mjs` files), 6 under `scripts/release`, and `scripts/lab/reskin-fixture.mjs:32`. `repoRoot` climbs two levels, so it does not fit `scripts/theme/conformance/manifest.mjs:15` and `scripts/theme/viewer/fixture.mjs:13`, which sit three levels deep. `scripts/catalog/` holds no inline root. Found by `checks-2` (PR #262).
-  Placement: milestone delete.
-- [ ] **#569** Some converted checks print an old self-name line above the new verdict line `#improvement` `#cairn-cms` `#tooling` *(2026-11-20)* *(swept 2026-11-30)*
-  `scripts/checks/shared.mjs:25` prints `<name>: OK` or `<name>: FAIL` for every check. 55 returned, pushed, or thrown strings in 30 `scripts/checks/check-*.mjs` files still open with a check's name, so a failed run prints the name twice. `check-audit-pack.mjs:252`, `check-public-scope.mjs:122`, and `check-custom-surface.mjs:215` put a `FAIL` word in a problem line. The one-self-name rule (`CONSOLE_STRING_ARG`, `check-idioms.mjs:146`) reads only `console` calls, so it does not see a returned problem string. Found by `checks-2` (PR #262).
-  Placement: milestone delete.
-- [ ] **#567** Three lists name the linted scripts, and they already disagree `#improvement` `#cairn-cms` `#tooling` *(2026-11-20)* *(swept 2026-11-30)*
-  `eslint.config.js:46-54` (`SCRIPT_FILES`), `scripts/checks/check-comments.sh:10`, and the `lint` script in `package.json:67` each list the `scripts/` files by hand. `lint` names `scripts/checks/fast-lane.mjs`, which the other two omit, and leaves out `shared.mjs`, which they include. Keep one list: export `SCRIPT_FILES` and have `check-comments.sh` and `lint` lint exactly those files, or add a check that fails when the three differ. Found by `checks-2` (PR #262).
-  Placement: milestone delete.
-- [ ] **#306** Write the coverage command the cleanup round measured `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
-  The coverage command needs `src/lib/**/*.ts`, `--coverage.reportOnFailure`, pinned vitest and browser packages, and positional filters rather than `--exclude`. Record it where the next measure finds it.
   Placement: milestone delete.
 
 ### surface

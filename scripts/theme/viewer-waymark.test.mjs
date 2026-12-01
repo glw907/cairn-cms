@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import path from 'node:path';
 import { runHeadless } from './viewer.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const DRAFT_TITLE = 'A draft that stays hidden';
 const NOT_FOUND = '/viewer-missing-page';
 

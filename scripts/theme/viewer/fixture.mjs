@@ -3,14 +3,14 @@
 import { cpSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repoRoot } from '../../repo-root.mjs';
 
 /**
  * Copy the options fixture into a fresh temporary directory.
  * @returns {{ dir: string, root: string }} the theme copy's directory, and the scratch parent to remove
  */
 export function copyOptionsFixture() {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+  const root = repoRoot(import.meta.url);
   const parent = mkdtempSync(path.join(tmpdir(), 'cairn-viewer-fixture-'));
   const dir = path.join(parent, 'options-theme');
   cpSync(path.join(root, 'scripts/theme/fixtures/options-theme'), dir, { recursive: true });

@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repoRoot } from '../repo-root.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = repoRoot(import.meta.url);
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), 'utf8'));
 
 test('the site declares exactly the vendor marketplaces, their plugins, and the Svelte server', () => {

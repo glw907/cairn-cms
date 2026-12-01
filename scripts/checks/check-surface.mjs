@@ -352,7 +352,7 @@ function main() {
   const duplicates = findHomeViolations(model);
   if (duplicates.length) {
     return [
-      'check-surface: the one-path rule failed.',
+      'The one-path rule failed.',
       formatHomeViolations(duplicates),
       '\nEvery public name imports from one subpath. Drop the export from all but one barrel.',
     ];
@@ -363,7 +363,7 @@ function main() {
     return [];
   }
   if (!existsSync(snapshotPath)) {
-    return [`check-surface: missing ${SNAPSHOT}; run "npm run check:surface -- --update" to generate it`];
+    return [`missing ${SNAPSHOT}; run "npm run check:surface -- --update" to generate it`];
   }
   // The file is written with a trailing newline; compare against the same form.
   const committed = readFileSync(snapshotPath, 'utf8');
@@ -373,7 +373,7 @@ function main() {
     return [];
   }
   return [
-    'check-surface: the public surface drifted from the committed snapshot.',
+    'The public surface drifted from the committed snapshot.',
     formatDrift(result.drift),
     `\nIf this change is intended, run "npm run check:surface -- --update" and commit ${SNAPSHOT}.`,
   ];

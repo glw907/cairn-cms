@@ -9,11 +9,12 @@
 // Interface: `node scripts/release/withdraw.mjs <version> [--promote-run <id>]`. Exit 0 or 1; the
 // last line is `Next:`.
 import { spawnSync } from 'node:child_process';
-import { resolve, dirname } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PACKAGES } from '../checks/check-stable-source.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 const PRERELEASE = /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/;
 
 /** @typedef {(cmd: string, args: string[]) => { status: number | null, stdout: string }} Runner */

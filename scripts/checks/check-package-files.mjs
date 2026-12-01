@@ -77,7 +77,7 @@ export function requiredDocsPaths(root) {
         .map((name) => `${SCHEMA_DIR}/${name}`)
     : [];
   if (schemas.length === 0) {
-    throw new Error(`check-package-files: ${SCHEMA_DIR}/ holds no *.schema.json; the published schemas live there`);
+    throw new Error(`${SCHEMA_DIR}/ holds no *.schema.json; the published schemas live there`);
   }
   const required = [MIGRATION_NOTES_PATH, ...schemas];
   for (const [dir, index] of Object.entries(ARM_INDEX_PATHS)) {
@@ -436,50 +436,48 @@ function main() {
 
   const migrationsResult = checkPackageFiles(files);
   if (!migrationsResult.ok) {
-    return [`check-package-files: ${migrationsResult.error}`];
+    return [migrationsResult.error];
   }
 
   const docsResult = checkDocsPacked(files, requiredDocsPaths(ROOT));
   if (!docsResult.ok) {
-    return [`check-package-files: ${docsResult.error}`];
+    return [docsResult.error];
   }
 
   const skillResult = checkSkillPacked(files);
   if (!skillResult.ok) {
-    return [`check-package-files: ${skillResult.error}`];
+    return [skillResult.error];
   }
 
   const claudeTreeResult = checkClaudeTreePacked(files);
   if (!claudeTreeResult.ok) {
-    return [`check-package-files: ${claudeTreeResult.error}`];
+    return [claudeTreeResult.error];
   }
 
   const templateResult = checkTemplatePacked(files);
   if (!templateResult.ok) {
-    return [`check-package-files: ${templateResult.error}`];
+    return [templateResult.error];
   }
 
   const reachable = reachableRuleBasenames(ROOT);
   const reachabilityResult = checkRuleReachability(files, reachable.static);
   if (!reachabilityResult.ok) {
-    return [`check-package-files: ${reachabilityResult.error}`];
+    return [reachabilityResult.error];
   }
 
   // The only check here that reads the exports map rather than the packed file list.
   const packageJson = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
   const workerResult = checkWorkerCondition(packageJson.exports);
   if (!workerResult.ok) {
-    return [`check-package-files: ${workerResult.error}`];
+    return [workerResult.error];
   }
 
   const apiSurfaceResult = checkApiSurfacePacked(files);
   if (!apiSurfaceResult.ok) {
-    return [`check-package-files: ${apiSurfaceResult.error}`];
+    return [apiSurfaceResult.error];
   }
 
-  console.log(
-    `check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated`
-  );
+  console.log(`check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated`);
   return [];
 }
 

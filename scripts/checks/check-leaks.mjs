@@ -564,7 +564,7 @@ function main() {
   const errors = findings.filter((entry) => entry.severity === 'error');
   const warnings = findings.length - errors.length;
   for (const line of formatFindings(findings, argv.includes('--warnings'))) console.log(line);
-  if (errors.length > 0) return [`check:leaks: ${errors.length} error(s), ${warnings} warning(s) across ${scanned} file(s)`];
+  if (errors.length > 0) return [`${errors.length} error(s), ${warnings} warning(s) across ${scanned} file(s)`];
   console.log(`check-leaks: ${scanned} file(s), ${warnings} warning(s)`);
   return [];
 }

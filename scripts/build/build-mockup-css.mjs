@@ -10,12 +10,13 @@
 // A mockup must never hand-author CSS against the design tokens: author it in utility classes so the
 // screenshot renders what ships and the Svelte port is a transcription, not a re-derivation.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { buildAdminCss } from './build-admin-css.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const repoRoot = new URL('../../', import.meta.url);
-const designDir = fileURLToPath(new URL('.mockups', repoRoot));
-const fontsSrc = fileURLToPath(new URL('dist/admin/fonts', repoRoot));
+const ROOT = repoRoot(import.meta.url);
+const designDir = join(ROOT, '.mockups');
+const fontsSrc = join(ROOT, 'dist/admin/fonts');
 
 // The glob is relative to the input CSS (scripts/build/), the base buildAdminCss resolves @source against.
 const css = await buildAdminCss({ extraSources: ['../../.mockups/*.html'] });

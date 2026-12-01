@@ -8,8 +8,9 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { copyOptionsFixture } from './viewer/fixture.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const VIEWER = path.join(REPO, 'scripts/theme/viewer.mjs');
 
 /**

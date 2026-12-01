@@ -10,7 +10,9 @@
 //      helper) never has the process killed out from under it.
 //   3. A gate under scripts/checks names itself one way in its console output. A mismatch
 //      (part of the file saying `check:foo`, another part saying `foo`, or `check-foo`) is the
-//      exact drift a 2026-09 sweep found in check-chassis-boundary.mjs.
+//      exact drift a 2026-09 sweep found in check-chassis-boundary.mjs. A string the gate
+//      returns, pushes, maps, or throws never opens with a check's name, since `runCheck` prints
+//      the name on its verdict line and a failed run would print it twice.
 //   4. A planning path (`docs/specs/`, `docs/plans/`, `docs/research/`, `docs/archive/`) is
 //      banned in src/lib: those directories are planning-and-spec scaffolding the npm tarball
 //      never ships, so a comment pointing there sends a package consumer to a 404, not a citation.
@@ -140,10 +142,18 @@ export function selfIdentityCandidates(stem) {
   return [stem, `check:${bare}`, bare];
 }
 
-// Extracts a console.log/console.error call's first string or template-literal argument, quote
-// characters included, so the caller can strip them and read the static leading text (the part
-// before any `${...}` hole, which is always where a self-identity prefix lives in this codebase).
-const CONSOLE_STRING_ARG = /console\.(?:log|error)\(\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
+// Extracts a string or template literal, quote characters included, that opens a console call or
+// follows `(`, `[`, `,`, `?`, `:`, `+`, an assignment `=`, `=>`, `return`, or `throw`: every place a
+// gate prints, returns, pushes, maps, assigns, or throws a message, a ternary branch or object
+// value that holds one, and a piece concatenated onto one. A comparison operator is not a lead.
+// Group 1 is the lead, which tells a console line from a problem string. Group 2 is the literal, whose static leading text (the part before
+// any `${...}` hole) is where a self-identity prefix lives in this codebase.
+const STRING_ARG =
+  /(console\.\w+\(|[([,?:+]|(?<![=!<>])=(?![=>])|=>|\breturn\b|\bthrow\b)\s*(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g;
+
+// A check's name and a colon at the head of a message, after an optional escaped newline. The
+// name is `check-` or `check:` and a lowercase slug.
+const NAMED_PROBLEM_LEADER = /^(?:\\n)?check[-:][\w-]+: /;
 
 // A self-identity prefix: an identifier (letters, digits, hyphens, at most one internal colon for
 // the `check:name` form) at the very start of a console message, followed by `: `.
@@ -161,12 +171,39 @@ const SELF_IDENTITY_LEADER = /^([a-zA-Z][\w-]*(?::[\w-]+)?):\s/;
 export function selfIdentityVariantsUsed(stem, source) {
   const candidates = new Set(selfIdentityCandidates(stem));
   const found = new Set();
-  for (const m of source.matchAll(CONSOLE_STRING_ARG)) {
-    const inner = m[1].slice(1, -1);
-    const leader = SELF_IDENTITY_LEADER.exec(inner);
+  for (const m of source.matchAll(STRING_ARG)) {
+    if (!m[1].startsWith('console')) continue;
+    const leader = SELF_IDENTITY_LEADER.exec(m[2].slice(1, -1));
     if (leader && candidates.has(leader[1])) found.add(leader[1]);
   }
   return [...found];
+}
+
+/**
+ * `source` with each comment line blanked, so a stray quote or paren in prose cannot start a
+ * literal the scan then reads across lines. Line numbers are kept.
+ * @param {string} source
+ * @returns {string}
+ */
+function withoutCommentLines(source) {
+  return source.replace(/^[ \t]*(?:\/\/|\/\*|\*).*$/gm, '');
+}
+
+/**
+ * Every 1-based line number in `source` where a returned, pushed, mapped, or thrown string opens
+ * with a check's name (rule 3). A console line may still name its check.
+ * @param {string} source
+ * @returns {number[]}
+ */
+export function findNamedProblemLines(source) {
+  /** @type {number[]} */
+  const hits = [];
+  for (const m of withoutCommentLines(source).matchAll(STRING_ARG)) {
+    if (m[1].startsWith('console') || !NAMED_PROBLEM_LEADER.test(m[2].slice(1))) continue;
+    const literalStart = (m.index ?? 0) + m[0].length - m[2].length;
+    hits.push(source.slice(0, literalStart).split('\n').length);
+  }
+  return hits;
 }
 
 // The three comment-register rules (4-6) walk `.ts`, `.svelte`, AND `.css`: a scoped CSS override
@@ -380,6 +417,7 @@ export function findAsNeverLines(source) {
  *   tabs: string[],
  *   exit: string[],
  *   identity: string[],
+ *   namedProblems: string[],
  *   planningPaths: string[],
  *   processReferences: string[],
  *   hostnames: string[],
@@ -399,7 +437,7 @@ function relPath(file) {
 }
 
 /**
- * Scan the real tree for all eight rules. Exported so the unit test can assert the gate is born
+ * Scan the real tree for every rule. Exported so the unit test can assert the gate is born
  * green without shelling out.
  * @returns {IdiomViolations}
  */
@@ -409,6 +447,7 @@ export function scanIdioms() {
     tabs: [],
     exit: [],
     identity: [],
+    namedProblems: [],
     planningPaths: [],
     processReferences: [],
     hostnames: [],
@@ -435,6 +474,7 @@ export function scanIdioms() {
     for (const line of findProcessExitLines(source)) violations.exit.push(`${rel}:${line}`);
     const variants = selfIdentityVariantsUsed(basename(file, '.mjs'), source);
     if (variants.length > 1) violations.identity.push(`${rel}: mixes ${variants.join(', ')}`);
+    for (const line of findNamedProblemLines(source)) violations.namedProblems.push(`${rel}:${line}`);
   }
 
   const commentScopeFiles = walk(resolve(ROOT, 'src/lib'), (n) => COMMENT_SCOPE_PATTERN.test(n));
@@ -461,12 +501,13 @@ export function scanIdioms() {
 }
 
 // Each category's report heading, in report order: the count and the indented hit list around it
-// are identical in shape across all eight, so only the wording differs.
+// are identical in shape across every category, so only the wording differs.
 /** @type {[keyof IdiomViolations, string][]} */
 const VIOLATION_HEADINGS = [
   ['tabs', 'leading-tab indentation hit(s) (repo convention is 2-space)'],
   ['exit', 'direct process.exit call(s) in scripts/checks (use process.exitCode plus a flow guard)'],
   ['identity', 'self-identity spelling mismatch(es)'],
+  ['namedProblems', 'problem string(s) that open with a check name (runCheck already prints it on the verdict line)'],
   ['planningPaths', 'planning path reference(s) in src/lib (the npm tarball never ships docs/specs, docs/plans, docs/research, or docs/archive)'],
   ['processReferences', 'pass-scoped process reference(s) in src/lib (keep the rationale, drop the session label)'],
   ['hostnames', 'unrecognized hostname literal(s) in src/lib (add a real public host to HOSTNAME_ALLOWED_HOSTS, or generalize a consumer-site mention)'],
@@ -484,7 +525,7 @@ export function formatViolations(violations) {
   for (const [key, heading] of VIOLATION_HEADINGS) {
     const hits = violations[key];
     if (hits.length === 0) continue;
-    lines.push(`check-idioms: ${hits.length} ${heading}:`);
+    lines.push(`${hits.length} ${heading}:`);
     for (const hit of hits) lines.push(`  ${hit}`);
   }
   return lines.join('\n');
@@ -494,9 +535,7 @@ function main() {
   const violations = scanIdioms();
   const total = Object.values(violations).reduce((n, hits) => n + hits.length, 0);
   if (total === 0) {
-    console.log(
-      'check-idioms: 2-space indentation, no direct process.exit calls in scripts/checks, one self-identity spelling per gate, no planning paths, pass-scoped references, or consumer hostnames in src/lib, no unescaped as-never casts in src/tests, no files in the retired planning folder',
-    );
+    console.log('check-idioms: 2-space indentation, no direct process.exit calls in scripts/checks, one self-identity spelling per gate and none in a problem string, no planning paths, pass-scoped references, or consumer hostnames in src/lib, no unescaped as-never casts in src/tests, no files in the retired planning folder');
     return [];
   }
   return [formatViolations(violations)];

@@ -8,7 +8,6 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { emitTemplate, STARTER_OVERLAY_DIR } from './emit-template.mjs';
 import {
   EXPECTED_STARTER_ROUTES,
@@ -19,8 +18,9 @@ import {
   externalImageSources,
   markdownFilesUnder,
 } from './starter-content.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 const showcaseContent = markdownFilesUnder(SHOWCASE_CONTENT_DIR);
 const overlayContent = markdownFilesUnder(OVERLAY_CONTENT_DIR);
 
@@ -51,14 +51,14 @@ async function assertNoShowcaseContent(dir, label) {
 
 test('no showcase content is in the starter overlay or the committed template', async () => {
   await assertNoShowcaseContent(OVERLAY_CONTENT_DIR, 'the overlay');
-  await assertNoShowcaseContent(path.join(repoRoot, 'templates', 'waymark', 'src', 'content'), 'templates/waymark');
+  await assertNoShowcaseContent(path.join(ROOT, 'templates', 'waymark', 'src', 'content'), 'templates/waymark');
 });
 
 test('an emitted template carries the overlay content and none of the showcase content', async () => {
   const to = await mkdtemp(path.join(tmpdir(), 'cairn-starter-emit-'));
   try {
     await emitTemplate({
-      from: path.join(repoRoot, 'examples', 'showcase'),
+      from: path.join(ROOT, 'examples', 'showcase'),
       to,
       engineSpec: '^1.0.0',
       devSpec: '^1.0.0',

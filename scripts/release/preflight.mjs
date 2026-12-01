@@ -8,13 +8,14 @@
 // is `Next:`.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PACKAGES } from '../checks/check-stable-source.mjs';
 import { missingInstalls } from '../checks/close-prebuilt.mjs';
 import { unreleasedWindow } from '../checks/check-consumers-must.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 
 /** @typedef {(cmd: string, args: string[]) => { status: number | null, stdout: string }} Runner */
 

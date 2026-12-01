@@ -9,11 +9,12 @@
 // line is `Next:`.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVersion } from '../checks/check-version.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const MANIFESTS = ['package.json', 'packages/cairn-cms-dev/package.json'];
 const TEMPLATE_FILES = ['templates/waymark/package.json', 'templates/waymark/.claude/cairn/VERSION'];

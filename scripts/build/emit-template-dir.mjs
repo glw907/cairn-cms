@@ -21,9 +21,10 @@ import { bake } from './bake-template.mjs';
 import { regenerateWorkerTypes } from './emit-template.mjs';
 import { layIn } from '../theme/lay-in.mjs';
 import { walk } from '../walk-files.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
 const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(scriptsDir, '../..');
+const ROOT = repoRoot(import.meta.url);
 
 /** The overlay skeleton kept beside the bake, versioned with the tool. */
 export const OVERLAY_DIR = path.join(scriptsDir, 'template-repo');
@@ -84,7 +85,7 @@ const SECRET_NAMES_ARGS = ['--env-file=.dev.vars.example'];
 export async function composeTemplate({ engineSpec, devSpec, overlayDir = OVERLAY_DIR, theme = 'waymark' }) {
   const scratch = await mkdtemp(path.join(tmpdir(), 'cairn-waymark-'));
   await bake({ to: scratch, engineSpec, devSpec });
-  layIn(path.join(repoRoot, 'themes', theme), scratch);
+  layIn(path.join(ROOT, 'themes', theme), scratch);
   await applyOverlay(scratch, overlayDir);
   await regenerateWorkerTypes(scratch, SECRET_NAMES_ARGS);
   return scratch;
@@ -202,14 +203,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     },
   });
 
-  const enginePackage = JSON.parse(await readFile(path.join(repoRoot, 'package.json'), 'utf8'));
+  const enginePackage = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8'));
   // Both specs default to the engine's version, the substitution the bake's callers already
   // make: the two packages publish in lockstep, so one number governs both.
   const defaultSpec = `^${enginePackage.version}`;
   const engineSpec = values['engine-spec'] ?? defaultSpec;
   const devSpec = values['dev-spec'] ?? defaultSpec;
 
-  const destination = path.join(repoRoot, TEMPLATE_DIR);
+  const destination = path.join(ROOT, TEMPLATE_DIR);
   const scratch = await composeTemplate({ engineSpec, devSpec });
 
   try {

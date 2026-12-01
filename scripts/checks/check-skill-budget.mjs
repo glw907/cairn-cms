@@ -299,10 +299,10 @@ async function main() {
     if (result.ok) {
       console.log(`check-skill-budget: ${result.path} within budget (${result.tokens}/${result.budget} estimated tokens)`);
     } else {
-      problems.push(`check-skill-budget: ${result.path}: ${result.error}`);
+      problems.push(`${result.path}: ${result.error}`);
     }
   }
-  for (const problem of checkSkillForm(root)) problems.push(`check-skill-budget: ${problem}`);
+  problems.push(...checkSkillForm(root));
   if (!ok || problems.length > 0) return problems;
 
   if (!results.some((r) => shouldCheckTierMap(r.path))) {
@@ -316,7 +316,7 @@ async function main() {
 
   const text = readFileSync(resolve(root, ADMIN_SCREENS_PATH), 'utf8');
   const tierMapResult = checkTierMap(parseTierMap(text), await actualTierMap(root));
-  if (!tierMapResult.ok) return [`check-skill-budget: ${tierMapResult.error}`];
+  if (!tierMapResult.ok) return [tierMapResult.error];
   console.log('check-skill-budget: tier map matches the rule registries');
   return [];
 }

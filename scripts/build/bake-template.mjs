@@ -5,15 +5,14 @@
 // emit a dependency spec no registry can install, an unpublished 0.0.0 most of all.
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from './emit-template.mjs';
 import { stripLayIn } from './strip-lay-in.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
 export { stripLayIn };
 
-const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(scriptsDir, '../..');
+const ROOT = repoRoot(import.meta.url);
 
 // The showcase carries a test-harness (Playwright) and a design-lab tool that a scaffolded site
 // never needs; the emitted package.json still lists their scripts and devDependencies because
@@ -187,7 +186,7 @@ Imports use the aliases in \`package.json\`: \`#site/*\`, \`#theme/*\`, \`#chass
 
 /**
  * Read the guidance source straight from the monorepo's `skills/` and `claude/` trees at
- * `repoRoot`, never through the installed-package resolution install.ts's readers use at
+ * the repo root, never through the installed-package resolution install.ts's readers use at
  * runtime: the bake carries no dependency on @glw907/cairn-cms, so nothing here can resolve
  * "installed". The version stamped is parsed out of the resolved engine spec (the caret
  * stripped), not the repo's package.json version, since an overridden engineSpec should
@@ -198,7 +197,7 @@ Imports use the aliases in \`package.json\`: \`#site/*\`, \`#theme/*\`, \`#chass
  */
 async function readMonorepoGuidanceSource(engineSpec) {
   const { walkPackagedTree } = await loadGuidanceInstall();
-  const skillsRoot = path.join(repoRoot, 'skills');
+  const skillsRoot = path.join(ROOT, 'skills');
   const skills = {};
   const refused = [];
   for (const entry of await readdir(skillsRoot, { withFileTypes: true })) {
@@ -207,14 +206,14 @@ async function readMonorepoGuidanceSource(engineSpec) {
     skills[entry.name] = walked.files;
     refused.push(...walked.refused.map((rel) => `skills/${entry.name}/${rel}`));
   }
-  const agentsWalk = await walkPackagedTree(path.join(repoRoot, 'claude', 'agents'));
+  const agentsWalk = await walkPackagedTree(path.join(ROOT, 'claude', 'agents'));
   refused.push(...agentsWalk.refused.map((rel) => `claude/agents/${rel}`));
   // The source here is the monorepo itself, so an entry the walk refuses is a repo bug (a stray
   // symlink or device node under a tree meant to be plain markdown), not a hostile package.
   if (refused.length > 0) {
     throw new Error(`bake: refused non-regular guidance entries: ${refused.join(', ')}`);
   }
-  const fragment = await readFile(path.join(repoRoot, 'claude', 'CLAUDE.md'), 'utf8');
+  const fragment = await readFile(path.join(ROOT, 'claude', 'CLAUDE.md'), 'utf8');
   const version = engineSpec.replace(/^[\^~>=<\s]+/, '');
   return { skills, agents: agentsWalk.files, fragment, version, snippets: {}, refused };
 }
@@ -247,8 +246,8 @@ async function writeGuidance(emitted, engineSpec) {
   await writeFile(path.join(emitted, 'CLAUDE.md'), TEMPLATE_CLAUDE_MD);
 }
 
-const ENGINE_PACKAGE_JSON = path.join(repoRoot, 'package.json');
-const DEV_PACKAGE_JSON = path.join(repoRoot, 'packages', 'cairn-cms-dev', 'package.json');
+const ENGINE_PACKAGE_JSON = path.join(ROOT, 'package.json');
+const DEV_PACKAGE_JSON = path.join(ROOT, 'packages', 'cairn-cms-dev', 'package.json');
 
 /**
  * Resolve a dependency spec from a package's version, so the baked template tracks what the
@@ -305,7 +304,7 @@ export async function bake({ to, engineSpec, devSpec }) {
   assertInstallableSpec('@glw907/cairn-cms', resolvedEngineSpec);
   assertInstallableSpec('@glw907/cairn-cms-dev', resolvedDevSpec);
   const emitted = await emitTemplate({
-    from: path.join(repoRoot, 'examples', 'showcase'),
+    from: path.join(ROOT, 'examples', 'showcase'),
     to,
     engineSpec: resolvedEngineSpec,
     devSpec: resolvedDevSpec,

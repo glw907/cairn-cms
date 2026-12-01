@@ -7,8 +7,9 @@ import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { startInteractive } from './viewer/interactive.mjs';
 import { copyOptionsFixture } from './viewer/fixture.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 
 test('the check action runs on the loaded theme and answers a document that matches the schema', { timeout: 800_000 }, async () => {
   const fixture = copyOptionsFixture();

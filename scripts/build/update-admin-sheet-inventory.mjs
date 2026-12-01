@@ -13,12 +13,14 @@
 // snapshot test's `-u` regenerates silently as a side effect of running the suite, which is exactly
 // the silent-drift failure mode this gate exists to close.
 import { writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { buildAdminCss } from './build-admin-css.mjs';
 import { parseSheet } from '../../dist/audit/index.js';
+import { repoRoot } from '../repo-root.mjs';
 
-const FIXTURE_PATH = fileURLToPath(
-  new URL('../../src/tests/unit/fixtures/admin-sheet-inventory.txt', import.meta.url),
+const FIXTURE_PATH = join(
+  repoRoot(import.meta.url),
+  'src/tests/unit/fixtures/admin-sheet-inventory.txt',
 );
 
 const sheet = parseSheet(await buildAdminCss());

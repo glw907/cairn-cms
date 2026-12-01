@@ -103,7 +103,7 @@ export function filesInScope(root = ROOT) {
     const abs = join(root, path);
     if (!existsSync(abs)) {
       if (optional) continue;
-      throw new Error(`check-symbols: scope entry ${path} does not exist`);
+      throw new Error(`scope entry ${path} does not exist`);
     }
     if (statSync(abs).isDirectory()) out.push(...walkMarkdown(abs));
     else out.push(abs);

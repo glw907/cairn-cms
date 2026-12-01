@@ -5,8 +5,10 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { generateThemeNames, COOKIE_NAME } from './theme-names.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const SHOWCASE = path.resolve(import.meta.dirname, '../../examples/showcase');
+const ROOT = repoRoot(import.meta.url);
+const SHOWCASE = path.join(ROOT, 'examples/showcase');
 const WAYMARK = { light: 'cairn', dark: 'cairn-dark' };
 
 /** A scratch site holding the showcase's committed app.html, ready for a generator run. */
@@ -76,12 +78,12 @@ test("Waymark's names leave the committed app.html byte-identical", async () => 
 });
 
 test("Waymark's manifest names the two themes the generator is fed", async () => {
-  const manifest = JSON.parse(await readFile(path.join(SHOWCASE, '../../themes/waymark/cairn-theme.json'), 'utf8'));
+  const manifest = JSON.parse(await readFile(path.join(ROOT, 'themes/waymark/cairn-theme.json'), 'utf8'));
   assert.deepEqual(manifest.colorModes, WAYMARK);
 });
 
 test("Waymark's names match the two daisyUI theme blocks in its built tokens sheet", async () => {
-  const css = (await readFile(path.join(SHOWCASE, '../../themes/waymark/tokens/tokens.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = (await readFile(path.join(ROOT, 'themes/waymark/tokens/tokens.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
   const names = [...css.matchAll(/@plugin\s+"daisyui\/theme"\s*\{[^}]*?\bname:\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(names.sort(), [WAYMARK.light, WAYMARK.dark].sort());
 });

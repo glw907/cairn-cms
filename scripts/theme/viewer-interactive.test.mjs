@@ -8,8 +8,9 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startInteractive } from './viewer/interactive.mjs';
 import { copyOptionsFixture } from './viewer/fixture.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const WAIT_MS = 180_000;
 
 /** The permalinks the conformance set serves, from its committed manifest. */

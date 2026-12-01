@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import path from 'node:path';
 import { runHeadless } from './viewer.mjs';
 import { copyOptionsFixture } from './viewer/fixture.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test('headless mode writes eight PNGs, the accent changes them, and the dark runs end with the dark mode sheet', { timeout: 800_000 }, async () => {

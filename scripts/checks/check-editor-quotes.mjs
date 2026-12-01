@@ -248,32 +248,32 @@ export function hasQuotesToCheck(markdown) {
 export function editorQuotesReport(root) {
   const editorsAbs = join(root, EDITORS_DIR);
   if (!existsSync(editorsAbs) || walk(editorsAbs, (name) => name.endsWith('.md')).length === 0) {
-    return { ok: true, lines: [`check-editor-quotes: skipped (${EDITORS_DIR} holds no page, so ${DOC} has no page to pin)`] };
+    return { ok: true, lines: [`skipped (${EDITORS_DIR} holds no page, so ${DOC} has no page to pin)`] };
   }
   const docAbs = join(root, DOC);
   if (!existsSync(docAbs)) {
     return {
       ok: false,
-      lines: [`check-editor-quotes: ${EDITORS_DIR} holds pages but ${DOC} does not exist; restore the page or repoint this gate at the page that now quotes the editor's messages`],
+      lines: [`${EDITORS_DIR} holds pages but ${DOC} does not exist; restore the page or repoint this gate at the page that now quotes the editor's messages`],
     };
   }
   const markdown = readFileSync(docAbs, 'utf8');
   if (!hasQuotesToCheck(markdown)) {
     return {
       ok: false,
-      lines: [`check-editor-quotes: 0 bolded quotes found in ${DOC}; the page this gate pins is expected to carry at least one`],
+      lines: [`0 bolded quotes found in ${DOC}; the page this gate pins is expected to carry at least one`],
     };
   }
   const files = walk(join(root, 'src/lib'), (name) => name.endsWith('.svelte') || name.endsWith('.ts'));
   const candidates = files.flatMap(candidatesForFile);
   const stranded = findStrandedQuotes(markdown, candidates);
   if (stranded.length === 0) {
-    return { ok: true, lines: [`check-editor-quotes: ${extractDocQuotes(markdown).length} quotes grounded`] };
+    return { ok: true, lines: [`${extractDocQuotes(markdown).length} quotes grounded`] };
   }
   return {
     ok: false,
     lines: [
-      `check-editor-quotes: ${stranded.length} stranded quote(s) in ${DOC}\n`,
+      `${stranded.length} stranded quote(s) in ${DOC}\n`,
       ...stranded.map((quote) => `  "${quote}"`),
       '\nNo shipped string under src/lib grounds this quote. Update the doc to match the component, or the component broke a promised message.',
     ],
@@ -283,7 +283,7 @@ export function editorQuotesReport(root) {
 function main() {
   const { ok, lines } = editorQuotesReport(ROOT);
   if (!ok) return lines;
-  for (const line of lines) console.log(line);
+  for (const line of lines) console.log(`check-editor-quotes: ${line}`);
   return [];
 }
 

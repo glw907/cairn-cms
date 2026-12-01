@@ -5,8 +5,9 @@ import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, lstatSync, readlinkSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const LAY_IN = path.join(REPO, 'scripts/theme/lay-in.mjs');
 const WAYMARK = path.join(REPO, 'themes/waymark');
 

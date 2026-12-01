@@ -26,10 +26,10 @@
 // engine and daisyUI, so the showcase's node_modules must be installed. Exits non-zero if either
 // theme case drops or leaves unmeasured a pair, or prose holds a second colour source.
 import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 const THEME_CSS = resolve(ROOT, 'examples/showcase/src/theme/theme.css');
 const TOKENS_CSS = resolve(ROOT, 'examples/showcase/src/theme/tokens/tokens.css');
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');

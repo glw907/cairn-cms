@@ -169,7 +169,7 @@ function main() {
     ['version match', checkVersion()],
     ['dist-only exports and files', checkDist()],
   ];
-  return steps.filter(([, ok]) => !ok).map(([step]) => `check-dev-package: ${step} failed`);
+  return steps.filter(([, ok]) => !ok).map(([step]) => `${step} failed`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

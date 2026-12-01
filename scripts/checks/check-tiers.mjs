@@ -89,7 +89,7 @@ function main() {
       .join(', ');
     console.log(`check-tiers: ${entries.length} exports: ${summary}`);
   }
-  return failures.map((failure) => `check:tiers: ${failure}`);
+  return failures;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await runCheck('check-tiers', main);

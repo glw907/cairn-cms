@@ -66,9 +66,7 @@ export function gatingLines(report) {
 function main() {
   const probe = spawnSync("tellgrader", ["--help"], { encoding: "utf8" });
   if (probe.error) {
-    console.log(
-      "check-tellgrader: skipped, tellgrader is not installed (workstation tool)",
-    );
+    console.log("check-tellgrader: skipped, tellgrader is not installed (workstation tool)");
     return [];
   }
   const pages =
@@ -84,7 +82,7 @@ function main() {
     if (run.status === 0) continue;
     if (run.status !== 2) {
       return [
-        `check:tellgrader: tellgrader failed on ${page}: ${run.stderr.trim()}`,
+        `tellgrader failed on ${page}: ${run.stderr.trim()}`,
       ];
     }
     failures.push(...gatingLines(JSON.parse(run.stdout)));

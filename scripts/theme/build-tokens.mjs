@@ -42,12 +42,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { repoRoot } from '../repo-root.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SCHEMA_DIR = path.join(HERE, '../../schema');
+const SCHEMA_DIR = path.join(repoRoot(import.meta.url), 'schema');
 
 // WATCH: cairn.pub publishes this schema at this URL in the cairn.pub rebuild; until then the check
 // validates against the bundled schema/cairn-theme-1.schema.json and never fetches.

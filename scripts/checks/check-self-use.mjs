@@ -213,12 +213,12 @@ function loadAllowlist() {
   try {
     raw = readFileSync(ALLOWLIST_PATH, 'utf8');
   } catch (err) {
-    throw new Error(`check-self-use: could not read ${relative(ROOT, ALLOWLIST_PATH)}: ${err instanceof Error ? err.message : err}`);
+    throw new Error(`could not read ${relative(ROOT, ALLOWLIST_PATH)}: ${err instanceof Error ? err.message : err}`);
   }
   try {
     return JSON.parse(raw);
   } catch (err) {
-    throw new Error(`check-self-use: ${relative(ROOT, ALLOWLIST_PATH)} is not valid JSON: ${err instanceof Error ? err.message : err}`);
+    throw new Error(`${relative(ROOT, ALLOWLIST_PATH)} is not valid JSON: ${err instanceof Error ? err.message : err}`);
   }
 }
 
@@ -264,7 +264,7 @@ export function formatViolations({ unlisted, unreasoned }) {
   const lines = [];
   if (unlisted.length) {
     lines.push(
-      'check-self-use: the following public exports have zero call sites in src/lib outside their',
+      'The following public exports have zero call sites in src/lib outside their',
       'own module and zero showcase call sites, and carry no allowlist entry. Remedy order: (1) add',
       'a reasoned entry to scripts/checks/check-self-use-allowlist.json, citing the ledger KEEP row',
       'if one exists; (2) failing that, give it a real showcase call site (refused for auth/security',
@@ -280,7 +280,7 @@ export function formatViolations({ unlisted, unreasoned }) {
   if (unreasoned.length) {
     if (lines.length) lines.push('');
     lines.push(
-      'check-self-use: the following allowlist entries carry no reason (an empty reason is treated',
+      'The following allowlist entries carry no reason (an empty reason is treated',
       'as absent coverage, but the entry is now its own violation rather than a silent drop). Add a',
       'non-empty reason to each:',
     );

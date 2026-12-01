@@ -276,9 +276,7 @@ async function main() {
   if (adminHasPages) {
     console.log(`check-readiness: ${conditions.length} conditions, ${shipped.anchors.length} shipped anchors anchored in ${DOC}`);
   } else {
-    console.log(
-      `check-readiness: list mode (${ADMIN_DIR} holds no page; ${conditions.length} conditions' docsAnchors all on the ${shipped.anchors.length}-entry ${SHIPPED_ANCHORS_PATH})`
-    );
+    console.log(`check-readiness: list mode (${ADMIN_DIR} holds no page; ${conditions.length} conditions' docsAnchors all on the ${shipped.anchors.length}-entry ${SHIPPED_ANCHORS_PATH})`);
   }
   return [];
 }

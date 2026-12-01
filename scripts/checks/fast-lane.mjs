@@ -17,7 +17,6 @@ const LAY_IN = 'npm run theme:lay-in';
 
 /**
  * Turn the classifier's result into the legs to run.
- *
  * @param {{ status: number | null, stdout: string }} result The classifier's exit status and stdout.
  * @returns {{ lines: string[] } | { error: string }} The legs, or why there are none.
  */
@@ -30,8 +29,8 @@ export function fastLaneLines({ status, stdout }) {
 
 /**
  * Run the classifier for a range and capture its stdout.
- * @param {string} range
- * @returns {{ status: number | null, stdout: string }}
+ * @param {string} range A git range, such as `origin/main..HEAD`.
+ * @returns {{ status: number | null, stdout: string }} The classifier's exit status and stdout.
  */
 function classifyRange(range) {
   const run = spawnSync(process.execPath, [CLASSIFIER, '--fast', '--range', range], {
@@ -43,8 +42,8 @@ function classifyRange(range) {
 
 /**
  * Run one leg through bash with the terminal attached, returning its exit status.
- * @param {string} line
- * @returns {number}
+ * @param {string} line One classifier line, a shell command that runs one or more legs.
+ * @returns {number} The line's exit status, or 1 when it was killed by a signal.
  */
 function runLeg(line) {
   console.error(`fast-lane: ${line}`);
@@ -53,7 +52,6 @@ function runLeg(line) {
 
 /**
  * Run the fast lane for a range.
- *
  * @param {string} range A git range, such as `origin/main..HEAD`.
  * @param {{ classify?: typeof classifyRange, run?: typeof runLeg }} [deps] Test seams.
  * @returns {number} Zero when every line passed, otherwise the first failing line's exit code or 1.

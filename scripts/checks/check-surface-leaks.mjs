@@ -360,7 +360,7 @@ export function formatLeakViolations({ unrecorded, stale, unreasoned }) {
   const lines = [];
   if (unrecorded.length) {
     lines.push(
-      'check-surface-leaks: the following F-1 closure leaks are UNRECORDED. Add an entry to',
+      'The following F-1 closure leaks are UNRECORDED. Add an entry to',
       `${relative(ROOT, REGISTRY_PATH)} naming the leak, its surfacing model, and exactly one`,
       "reason kind ('sanctioned-by' a ledger slug or move-record row, or 'standing-unverdicted'",
       'with a one-line citation).',
@@ -370,13 +370,13 @@ export function formatLeakViolations({ unrecorded, stale, unreasoned }) {
   }
   if (stale.length) {
     if (lines.length) lines.push('');
-    lines.push('check-surface-leaks: the following registry entries are STALE (the derivation no');
+    lines.push('The following registry entries are STALE (the derivation no');
     lines.push('longer produces them; remove the entry, the leak is resolved):');
     for (const s of stale) lines.push(`  - ${s.name} at ${s.subpath}`);
   }
   if (unreasoned.length) {
     if (lines.length) lines.push('');
-    lines.push('check-surface-leaks: the following registry entries carry no reason, or both kinds');
+    lines.push('The following registry entries carry no reason, or both kinds');
     lines.push('at once (exactly one of sanctioned-by / standing-unverdicted is required):');
     for (const e of unreasoned) lines.push(`  ~ ${e.name} at ${e.subpath}`);
   }
@@ -394,12 +394,12 @@ function loadRegistry() {
   try {
     raw = readFileSync(REGISTRY_PATH, 'utf8');
   } catch (err) {
-    throw new Error(`check-surface-leaks: could not read ${relative(ROOT, REGISTRY_PATH)}: ${err instanceof Error ? err.message : err}`);
+    throw new Error(`could not read ${relative(ROOT, REGISTRY_PATH)}: ${err instanceof Error ? err.message : err}`);
   }
   try {
     return JSON.parse(raw).leaks ?? [];
   } catch (err) {
-    throw new Error(`check-surface-leaks: ${relative(ROOT, REGISTRY_PATH)} is not valid JSON: ${err instanceof Error ? err.message : err}`);
+    throw new Error(`${relative(ROOT, REGISTRY_PATH)} is not valid JSON: ${err instanceof Error ? err.message : err}`);
   }
 }
 

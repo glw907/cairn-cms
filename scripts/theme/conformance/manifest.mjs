@@ -11,9 +11,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { repoRoot } from '../../repo-root.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const showcase = path.join(repoRoot, 'examples', 'showcase');
+const ROOT = repoRoot(import.meta.url);
+const showcase = path.join(ROOT, 'examples', 'showcase');
 const SKIPPED = ['node_modules', '.svelte-kit', 'src/content'];
 
 /**
@@ -34,7 +35,7 @@ export async function buildManifest(contentDir) {
       filter: (src) => path.relative(contentDir, src) !== '.cairn',
     });
     await mkdir(path.join(scratch, 'src', 'content', '.cairn'), { recursive: true });
-    await promisify(execFile)(process.execPath, [path.join(repoRoot, 'dist', 'vite', 'bin.js')], { cwd: scratch });
+    await promisify(execFile)(process.execPath, [path.join(ROOT, 'dist', 'vite', 'bin.js')], { cwd: scratch });
     const written = path.join(scratch, 'src', 'content', '.cairn');
     return {
       'index.json': await readFile(path.join(written, 'index.json'), 'utf8'),

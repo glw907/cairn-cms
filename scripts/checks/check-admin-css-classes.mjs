@@ -40,7 +40,7 @@ async function main() {
     console.log(formatReport(report));
     return [];
   } catch (err) {
-    return [`check-admin-css-classes: ${err instanceof Error ? err.message : String(err)}`];
+    return [err instanceof Error ? err.message : String(err)];
   }
 }
 

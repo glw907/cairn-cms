@@ -6,6 +6,16 @@
 // the boundary, the CRLF handling, and the colon-anchored key scan.
 
 /**
+ * Hold a leading UTF-8 byte order mark aside. `text` is the source without it, so the `---`
+ *  anchored frontmatter scan matches and every offset indexes the text; a byte-preserving rewriter
+ *  restores the mark by prepending `bom` to its output. `bom` is empty when the source has none.
+ */
+export function splitBom(source: string): { bom: string; text: string } {
+  const bom = source.startsWith('\uFEFF') ? '\uFEFF' : '';
+  return { bom, text: source.slice(bom.length) };
+}
+
+/**
  * The split of fmBlock into its lines, each with its block-relative start and end offsets (the end
  *  is the index of the trailing newline, or the block length for the last line). Block offsets are
  *  already absolute since the frontmatter leads the document.

@@ -3,7 +3,12 @@
 // used to be anchored at the start of the WHOLE token, so a responsive or state variant hid a
 // utility the compiled sheet resolves identically to its unprefixed form. The admin already writes
 // ~100 variant-prefixed tokens, so this is the idiom, not an edge case.
+// The module also holds the helpers more than one rule family shares, such as the log-call pattern.
+import type { ParsedComponent } from '../../markup.js';
 import type { StaticRuleContext } from '../../types.js';
+
+/** Matches the `<ident>.info(`, `.warn(`, or `.error(` head of a log call, the span the log rules scan. */
+export const LOG_CALL = /[A-Za-z_$][\w$]*\.(?:info|warn|error)\(/g;
 
 /**
  * The utility a class token names, with its variant prefixes removed. Only a colon outside brackets
@@ -38,4 +43,23 @@ export function compiledValues(
     .declarations(token)
     .filter((decl) => property(decl.property))
     .map((decl) => decl.value);
+}
+
+/**
+ * The class tokens written on one element, grouped by the element's start offset. A rule that
+ * passes `normalize` (`utilityBase`, say) reads each token through it, so a variant-prefixed class
+ * groups under its base.
+ */
+export function classesByElement(
+  file: ParsedComponent,
+  normalize?: (token: string) => string
+): Map<number, Set<string>> {
+  const map = new Map<number, Set<string>>();
+  for (const token of file.classTokens) {
+    const value = normalize ? normalize(token.value) : token.value;
+    const set = map.get(token.elementStart);
+    if (set) set.add(value);
+    else map.set(token.elementStart, new Set([value]));
+  }
+  return map;
 }

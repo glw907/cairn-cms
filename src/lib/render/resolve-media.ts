@@ -6,7 +6,7 @@
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { parseMediaToken, type MediaRef } from '../media/reference.js';
-import { findByHash, type MediaManifest } from '../media/manifest.js';
+import type { MediaManifest } from '../media/manifest.js';
 import { publicPath } from '../media/naming.js';
 import { normalizeMedia } from '../media/config.js';
 import type { MediaConfig } from '../content/types.js';
@@ -79,7 +79,7 @@ export function createMediaResolver(
   const resolved = normalizeMedia(media);
   const resolve: MediaResolveWithDetail = (ref: MediaRef): string | undefined => {
     if (!resolved.enabled) return undefined;
-    const entry = findByHash(manifest, ref.hash);
+    const entry = manifest[ref.hash];
     if (!entry) {
       if (opts.strict) throw new Error(`cairn: media asset "${ref.hash}" not found in the manifest`);
       // A real miss: media is on but the hash has no manifest row, the broken-reference case. The
@@ -94,7 +94,7 @@ export function createMediaResolver(
   // `(ref) => string | undefined`.
   resolve.imageDetail = (ref: MediaRef): MediaImageDetail | undefined => {
     if (!resolved.enabled) return undefined;
-    const entry = findByHash(manifest, ref.hash);
+    const entry = manifest[ref.hash];
     if (!entry) return undefined;
     const detail: MediaImageDetail = {};
     if (entry.width !== null) detail.width = entry.width;

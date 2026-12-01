@@ -1,9 +1,13 @@
 // cairn-media-seed's sync loop: download each manifest row from the deployed site and write it
 // into wrangler's local R2 simulator, under the same content-addressed key the media route
 // reads. Every side effect (network, filesystem, the wrangler subprocess) goes through the
-// injected SeedDeps, so this stays testable without a network or a real wrangler install; the
-// bin wires the real ones. A per-item failure is caught and counted, never abandoning the rest
-// of the run.
+// injected SeedDeps, so this stays testable without a network or a real wrangler install;
+// realDeps builds the real ones for the bin. A per-item failure is caught and counted, never
+// abandoning the rest of the run.
+import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname, basename, sep } from 'node:path';
 import { r2Key } from '@glw907/cairn-cms/internal';
 import { contentTypeForExt, downloadUrl } from './assemble.js';
 import type { SeedItem } from './assemble.js';
@@ -73,4 +77,77 @@ export async function seedMedia(
 
   deps.cleanup();
   return { total: items.length, ok, failed: failures.length, failures };
+}
+
+/** Whether `candidate` is `boundary` itself or lives under it, comparing two already-resolved paths. */
+function isWithin(candidate: string, boundary: string): boolean {
+  return candidate === boundary || candidate.startsWith(boundary + sep);
+}
+
+/**
+ * `path`'s real, symlink-resolved location. `path` need not exist yet (a temp file about to be
+ *  written, a manifest that may be absent): the nearest existing ancestor is realpath'd, and any
+ *  not-yet-existing trailing segments are reattached unresolved, since nothing can symlink from a
+ *  path that does not exist. Lets a containment check see through a symlink planted anywhere
+ *  between the nominal path and its real location, not only through a literal `..` segment.
+ */
+function realpathNearestAncestor(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    const parent = dirname(path);
+    if (parent === path) return path;
+    return join(realpathNearestAncestor(parent), basename(path));
+  }
+}
+
+/**
+ * Throw unless `path` lives under `boundary`, both nominally and after symlink resolution.
+ *  `join()` and `resolve()` do not contain, so a segment carrying enough `..` walks the nominal
+ *  path outside; the textual check catches that. A symlink planted under the boundary (or under
+ *  one of its ancestors) can still resolve outside at I/O time, so the real location is checked
+ *  too. `boundary` must exist.
+ */
+export function assertContained(path: string, boundary: string, refusal: string): void {
+  if (!isWithin(path, boundary) || !isWithin(realpathNearestAncestor(path), realpathSync(boundary))) {
+    throw new Error(`cairn-media-seed: refusing to ${refusal}`);
+  }
+}
+
+/** The real filesystem and subprocess deps: a fresh temp dir per run, and the local wrangler CLI. */
+export function realDeps(cwd: string): SeedDeps {
+  const dir = mkdtempSync(join(tmpdir(), 'cairn-media-seed-'));
+  return {
+    fetch: globalThis.fetch,
+    writeTempFile(name, bytes) {
+      const file = join(dir, name);
+      // normalizeManifest already screens the hash/ext a name is built from; this is defense in
+      // depth for a caller that does not.
+      assertContained(file, dir, `write outside the temp directory: ${name}`);
+      writeFileSync(file, bytes);
+      return file;
+    },
+    cleanup() {
+      rmSync(dir, { recursive: true, force: true });
+    },
+    putObject(bucket, key, filePath, contentType) {
+      execFileSync(
+        'npx',
+        [
+          'wrangler',
+          'r2',
+          'object',
+          'put',
+          `${bucket}/${key}`,
+          '--file',
+          filePath,
+          '--local',
+          '--content-type',
+          contentType,
+        ],
+        { cwd, stdio: 'pipe' }
+      );
+    },
+  };
 }

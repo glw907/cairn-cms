@@ -3,7 +3,7 @@
 // Remove the include first."), and proceeds when nothing includes it, mirroring the body-link gate's
 // degrade-to-allow posture on an absent manifest (the build's include-resolver backstop covers the
 // dangling case). The fixture drives the REAL saveAction/publishAction, so the manifest's `includes`
-// row comes from the engine's own extractIncludes, never a hand-written entry: extraction-to-guard
+// row comes from the engine's own readIncludes, never a hand-written entry: extraction-to-guard
 // runs end to end.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { GithubDouble } from '../unit/_github-double.js';
@@ -84,7 +84,7 @@ describe('deleteEntry: fragments inclusion guard (Task 4)', () => {
     const routes = createContentRoutesInternal({ runtime: runtime() });
 
     // Publish the fragment itself, then a post whose body includes it. manifestEntryFromFile's real
-    // extractIncludes computes the includes row from this body; nothing here hand-writes the manifest.
+    // readIncludes computes the includes row from this body; nothing here hand-writes the manifest.
     await redirectedTo(
       routes.publishAction(saveEvent('fragments', 'welcome', { title: 'Welcome', body: 'Hi there.' })),
     );
@@ -202,7 +202,7 @@ describe('saveAction/publishAction: the write-path round trip for includes (Task
     expect(gh.read('main', MANIFEST_PATH)).not.toContain('2026-05-hi');
 
     // publishAction re-holds the same body (publish-what-you-see) and lands the manifest row on
-    // main with its includes computed by the engine's own extractIncludes, not a hand-written entry.
+    // main with its includes computed by the engine's own readIncludes, not a hand-written entry.
     await redirectedTo(routes.publishAction(saveEvent('posts', '2026-05-hi', form)));
     const manifestRaw = gh.read('main', MANIFEST_PATH);
     expect(manifestRaw).not.toBeNull();

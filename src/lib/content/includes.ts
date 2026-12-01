@@ -1,6 +1,6 @@
 // cairn-cms: the ::include directive extractor. A body's include ids are the main side of the
-// fragments where-used index that inboundIncludes reads, mirroring extractCairnLinks/inboundLinks.
-// The pipeline adds remark-directive, unlike extractCairnLinks's bare remark-parse + remark-gfm:
+// fragments where-used index that inboundIncludes reads, mirroring readCairnLinks/inboundLinks.
+// The pipeline adds remark-directive, unlike readCairnLinks's bare remark-parse + remark-gfm:
 // without it a leaf directive parses as literal text, leaving no node to visit. This module reads
 // the grammar for the content graph; the render pipeline resolves the same directive separately
 // (resolve-include.ts).
@@ -28,13 +28,13 @@ function includeAttrs(body: string): (string | null | undefined)[] {
  *  never matched. Only a `leafDirective` named `include` counts: a container or text directive of
  *  the same name contributes nothing, as does a missing or empty `fragment` attribute.
  */
-export function extractIncludes(body: string): string[] {
+export function readIncludes(body: string): string[] {
   return [...new Set(includeAttrs(body).filter((id): id is string => !!id))];
 }
 
 /**
  * Whether the body holds an `::include` leaf directive with a missing or empty `fragment`
- *  attribute. extractIncludes skips such a directive (the manifest depends on that), so the save
+ *  attribute. readIncludes skips such a directive (the manifest depends on that), so the save
  *  guard asks this separately: the build's resolver throws on it.
  */
 export function hasIdlessInclude(body: string): boolean {
@@ -54,12 +54,12 @@ const FRAGMENT_ATTR = /\bfragment\s*=\s*(?:"[^"]*"|'[^']*'|[^\s}]+)/;
  * `newId`, keeping the rest of the directive (any other attribute, its spacing) byte-for-byte.
  * Rename calls this to repoint an inbound include when its target fragment moves, mirroring
  * rewriteCairnLink for body `cairn:` links. Parsed with the same directive-aware pipeline as
- * extractIncludes, so a token inside a code span is never a directive node and is never touched.
+ * readIncludes, so a token inside a code span is never a directive node and is never touched.
  * Each matching node's source span is rewritten from last to first, replacing only the `fragment`
  * attribute run so any other attribute stays exact.
  *
  * The rewrite normalizes the attribute to the double-quoted form, since matching only that form
- * would silently no-op on a hand-typed bare or single-quoted attribute that extractIncludes
+ * would silently no-op on a hand-typed bare or single-quoted attribute that readIncludes
  * accepts. A silent no-op here strands the body on the old id while the manifest row re-derives
  * from that same body, so the rename would land a dangling include and break the next build.
  */

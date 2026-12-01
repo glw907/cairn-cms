@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeMedia, MAX_UPLOAD_BYTES, ALLOWED_TYPES } from '../../lib/media/config.js';
+import { normalizeMedia, MAX_UPLOAD_BYTES } from '../../lib/media/config.js';
+import { extForMediaType } from '../../lib/media/sniff.js';
 import type { MediaConfig } from '../../lib/content/types.js';
 
 describe('normalizeMedia', () => {
@@ -20,6 +21,8 @@ describe('normalizeMedia', () => {
 
   it('fixes the upload cap at 25 MB and the stored types at the five web image types', () => {
     expect(MAX_UPLOAD_BYTES).toBe(25 * 1024 * 1024);
-    expect(ALLOWED_TYPES).toEqual(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+    const stored = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    expect(stored.map(extForMediaType)).toEqual(['jpg', 'png', 'webp', 'gif', 'avif']);
+    expect(extForMediaType('image/heic')).toBeNull();
   });
 });

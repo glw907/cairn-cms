@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractIncludes, hasIdlessInclude, rewriteIncludeDirective } from '../../lib/content/includes.js';
+import { readIncludes, hasIdlessInclude, rewriteIncludeDirective } from '../../lib/content/includes.js';
 
 describe('hasIdlessInclude', () => {
   it.each(['::include', '::include{}', '::include{fragment=""}'])('is true for %s', (body) => {
@@ -12,9 +12,9 @@ describe('hasIdlessInclude', () => {
   });
 });
 
-describe('extractIncludes', () => {
+describe('readIncludes', () => {
   it('collects a fragment id from a leaf include directive', () => {
-    expect(extractIncludes('See this.\n\n::include{fragment="callout"}\n\nMore text.')).toEqual([
+    expect(readIncludes('See this.\n\n::include{fragment="callout"}\n\nMore text.')).toEqual([
       'callout',
     ]);
   });
@@ -26,31 +26,31 @@ describe('extractIncludes', () => {
       '',
       '::include{fragment="a"}',
     ].join('\n');
-    expect(extractIncludes(body)).toEqual(['a', 'b']);
+    expect(readIncludes(body)).toEqual(['a', 'b']);
   });
   it('ignores a container directive of the same name shape', () => {
     const body = ':::include\nfragment="callout"\n:::';
-    expect(extractIncludes(body)).toEqual([]);
+    expect(readIncludes(body)).toEqual([]);
   });
   it('ignores a text directive named include', () => {
     const body = 'inline :include[x]{fragment="callout"} text';
-    expect(extractIncludes(body)).toEqual([]);
+    expect(readIncludes(body)).toEqual([]);
   });
   it('ignores a directive with a missing fragment attribute', () => {
-    expect(extractIncludes('::include')).toEqual([]);
+    expect(readIncludes('::include')).toEqual([]);
   });
   it('ignores a directive with an empty fragment attribute', () => {
-    expect(extractIncludes('::include{fragment=""}')).toEqual([]);
+    expect(readIncludes('::include{fragment=""}')).toEqual([]);
   });
   it('ignores an include token inside a code span or fence', () => {
     const body = 'Inline `::include{fragment="x"}` and\n\n```\n::include{fragment="y"}\n```\n';
-    expect(extractIncludes(body)).toEqual([]);
+    expect(readIncludes(body)).toEqual([]);
   });
   it('ignores an unrelated leaf directive', () => {
-    expect(extractIncludes('::figure{src="x.png"}')).toEqual([]);
+    expect(readIncludes('::figure{src="x.png"}')).toEqual([]);
   });
   it('returns an empty array for a body with no directives', () => {
-    expect(extractIncludes('Just prose.')).toEqual([]);
+    expect(readIncludes('Just prose.')).toEqual([]);
   });
 });
 
@@ -74,7 +74,7 @@ describe('rewriteIncludeDirective', () => {
     expect(rewriteIncludeDirective(doc, 'welcome', 'new-welcome')).toBe(doc);
   });
   // The editor is raw markdown, so an author can hand-type any attribute form the grammar takes,
-  // and extractIncludes accepts all of them. A rewrite that matched only the double-quoted form
+  // and readIncludes accepts all of them. A rewrite that matched only the double-quoted form
   // would no-op silently here: the body would keep the old id, the re-derived manifest row would
   // agree with it, and the rename would land a dangling include that breaks the next build.
   it('rewrites a bare (unquoted) fragment attribute, normalizing it to the quoted form', () => {

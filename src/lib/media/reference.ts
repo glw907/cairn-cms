@@ -4,6 +4,7 @@
 // 16-character lowercase hex content-hash prefix that identifies the bytes, and the slug is a
 // cosmetic display name. The bare `media:<hash>` form (no slug) is also valid. This module owns
 // the grammar; it mirrors the cairn: link codec in ../content/links.ts.
+import { HASH_RE } from './naming.js';
 
 /**
  * A resolved reference to a media asset by its content-hash prefix, with an optional display slug.
@@ -13,9 +14,6 @@ export interface MediaRef {
   slug: string | null;
   hash: string;
 }
-
-/** A 16-character lowercase hex content-hash prefix. */
-const HASH_RE = /^[0-9a-f]{16}$/;
 
 /**
  * The slug grammar from the slugify transform: lowercase alphanumerics joined by single

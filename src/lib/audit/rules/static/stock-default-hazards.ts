@@ -7,7 +7,7 @@
 // OTHER attributes or classes an element carries, not on one class token in isolation, so this
 // rule groups `classTokens` by their owning element (`elementStart`) and reads each element's
 // `attributes` off its `SourceNode`. Every arm here is error tier.
-import { utilityBase } from './utility.js';
+import { classesByElement, utilityBase } from './utility.js';
 import type { ClassToken, ParsedComponent, SourceNode } from '../../markup.js';
 import type { Finding, StaticRule } from '../../types.js';
 
@@ -69,26 +69,6 @@ const SHADOW_NONE_MESSAGE =
   'class "shadow-none" on a "btn" cancels a stock shadow the theme\'s depth token already ' +
   'zeroes (https://github.com/glw907/cairn-cms/blob/main/.claude/skills/cairn-following-admin-design/references/admin-design-system.md, "Component recipes"); there is nothing to add ' +
   'in its place';
-
-/**
- * The class tokens written on one element, grouped by the element's start offset. With
- * `normalize` set to `utilityBase`, the three retired-patch arms below read each token's base, so
- * a variant-prefixed patch is caught the way `type-scale` and `gap-scale` already catch one,
- * unlike the five WATCH-noted arms above, which read the raw token.
- */
-function classesByElement(
-  file: ParsedComponent,
-  normalize?: (token: string) => string
-): Map<number, Set<string>> {
-  const map = new Map<number, Set<string>>();
-  for (const token of file.classTokens) {
-    const value = normalize ? normalize(token.value) : token.value;
-    const set = map.get(token.elementStart);
-    if (set) set.add(value);
-    else map.set(token.elementStart, new Set([value]));
-  }
-  return map;
-}
 
 /** The first class token on an element whose `utilityBase()` is one of the given bases. */
 function tokenWithBase(
@@ -154,6 +134,8 @@ export const stockDefaultHazards: StaticRule = {
       }
 
       const byElement = classesByElement(file);
+      // The three retired-patch arms read each token's base, so a variant-prefixed patch is caught
+      // the way `type-scale` and `gap-scale` catch one. The five WATCH-noted arms read the raw token.
       const byElementBase = classesByElement(file, utilityBase);
       for (const [elementStart, classes] of byElement) {
         const node = nodeAt(file, elementStart);

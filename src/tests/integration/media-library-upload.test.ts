@@ -1,8 +1,8 @@
-// Task 2: mediaLibraryUpload, the Library-direct upload action. It calls ingestAndStore (the shared
-// store-and-derive body the editor upload also uses) to put the bytes to R2 and derive the
+// Task 2: mediaLibraryUpload, the Library-direct upload action. It calls uploadAction (the editor
+// upload, whose store-and-derive body it shares) to put the bytes to R2 and derive the
 // MediaEntry, then commits the row straight to main: read media.json, upsert the row, one
 // backend.commit. A hash already present in the manifest short-circuits to a no-op success (the
-// idempotent-reupload contract). The action inherits ingestAndStore's gates (media-on,
+// idempotent-reupload contract). The action inherits uploadAction's gates (media-on,
 // Content-Length, CSRF, session) unchanged, so those refusals commit nothing.
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -159,7 +159,7 @@ describe('mediaLibraryUpload (Task 2)', () => {
     };
     const gh = new GithubDouble({ main: { [MEDIA_PATH]: mediaManifest(existingRow) } });
     gh.install();
-    // Pre-put the bytes too, so ingestAndStore's dedup reuses rather than puts (irrelevant to the
+    // Pre-put the bytes too, so uploadAction's dedup reuses rather than puts (irrelevant to the
     // commit assertion, but keeps the scenario realistic).
     const routes = createContentRoutesInternal({ runtime: runtime() });
     const before = gh.read('main', MEDIA_PATH);

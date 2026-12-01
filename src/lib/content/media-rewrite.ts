@@ -13,7 +13,7 @@
 //
 // The body arm parses with the same figure-aware pipeline the render and Edit-block transforms use
 // (remark-parse + gfm + directive), so a `media:` token inside a code span or fence is not an image
-// node and is correctly never matched, matching extractMediaRefs. It also lets the arm classify an
+// node and is correctly never matched, matching readMediaRefs. It also lets the arm classify an
 // image inside a `:::figure` as a 'figure' placement.
 import { parseMarkdown } from './frontmatter.js';
 import { unified } from 'unified';
@@ -27,6 +27,7 @@ import { parseMediaToken } from '../media/reference.js';
 import { escapeLinkText } from './links.js';
 import {
   type FmLine,
+  splitBom,
   splitFrontmatter,
   fmLines,
   frontmatterKeyRange,
@@ -80,9 +81,6 @@ function dropOverlappingEdits<T extends { start: number; end: number }>(edits: T
  *  destination ends the candidate.
  */
 const MEDIA_TOKEN_SCAN = /media:[A-Za-z0-9._-]+/g;
-
-/** A leading byte order mark, held aside so every offset indexes the text after it. */
-const BOM = '﻿';
 
 /**
  * Parse a doc with the figure-aware pipeline, so the body arm agrees with what remarkFigure renders
@@ -188,7 +186,7 @@ function isImageOf(value: unknown, hash: string): value is Record<string, unknow
 /**
  * The top-level frontmatter keys whose value holds an image whose `src` parses to `hash`, in source
  *  order. A key is a hero when its value is an image (an object carrying a string `src`, the same
- *  shape extractMediaRefs reads, so a token in a plain-text value is never treated as a reference). A
+ *  shape readMediaRefs reads, so a token in a plain-text value is never treated as a reference). A
  *  key is nested when an image sits one level inside it, in the four shapes `defineFieldset` admits:
  *  an object holding an image, an array of images, or an array of objects holding an image. The
  *  bucket-classifying data comes from the frontmatter parser (which handles every quoting form); the byte edit
@@ -221,7 +219,7 @@ function imageFieldKeys(data: Record<string, unknown>, hash: string): ImageKeyHi
  *  located structurally within that key's block, so an asset that appears in several rows of an array
  *  is repointed everywhere. A `media:` token sitting in a plain-text value (a `title:` or
  *  `description:`) is on no `src:` line, so it is left untouched, keeping the byte-exact contract and
- *  agreeing with extractMediaRefs. A flow-style image has no `src:` line and is skipped.
+ *  agreeing with readMediaRefs. A flow-style image has no `src:` line and is skipped.
  */
 function frontmatterEdits(markdown: string, fmBlock: string, oldHash: string): Edit[] {
   if (fmBlock === '') return [];
@@ -269,7 +267,7 @@ interface MatchedBodyImage {
 /**
  * Find every body image whose url parses to `hash`, in source order, with absolute offsets. Parses
  *  with the figure-aware pipeline, so a `media:` token inside a code span or fence is not an image
- *  node and is correctly skipped, matching extractMediaRefs.
+ *  node and is correctly skipped, matching readMediaRefs.
  */
 function matchedBodyImages(body: string, blockLength: number, hash: string): MatchedBodyImage[] {
   const tree = parseFigureDoc(body);
@@ -313,7 +311,7 @@ function bodyEdits(body: string, blockLength: number, oldHash: string): Edit[] {
  * rewritten markdown plus a per-placement diff. Only an image-field `src:` line is rewritten in the
  * frontmatter: the image-like keys are read via parseMarkdown and each key's `src:` line is located
  * structurally within its block, so a `media:` token that merely appears in a plain-text value (a
- * `title:` or `description:`) is left untouched, matching extractMediaRefs. Body and figure images are
+ * `title:` or `description:`) is left untouched, matching readMediaRefs. Body and figure images are
  * matched by mdast offset over the body slice. The output is byte-for-byte identical to the input
  * apart from the replaced token substrings, so the rest of the entry (alt text, captions, the
  * `:::figure` fences, every other frontmatter key) is preserved exactly. A non-matching hash returns
@@ -322,8 +320,7 @@ function bodyEdits(body: string, blockLength: number, oldHash: string): Edit[] {
  */
 export function repointMediaRef(source: string, oldHash: string, newToken: string): RepointResult {
   // Every offset below indexes the text without its BOM, so the BOM is held aside and restored.
-  const hasBom = source.startsWith(BOM);
-  const markdown = hasBom ? source.slice(BOM.length) : source;
+  const { bom, text: markdown } = splitBom(source);
   const { fmBlock, body } = splitFrontmatter(markdown);
 
   const heroEdits = frontmatterEdits(markdown, fmBlock, oldHash);
@@ -346,7 +343,7 @@ export function repointMediaRef(source: string, oldHash: string, newToken: strin
     out = out.slice(0, e.start) + newToken + out.slice(e.end);
   }
 
-  return { markdown: hasBom ? BOM + out : out, placements };
+  return { markdown: bom + out, placements };
 }
 
 /**
@@ -575,8 +572,7 @@ export function fillAltForHash(
   defaultAlt: string,
   opts: { overwrite: boolean },
 ): AltFillResult {
-  const hasBom = source.startsWith(BOM);
-  const markdown = hasBom ? source.slice(BOM.length) : source;
+  const { bom, text: markdown } = splitBom(source);
   const { fmBlock, body } = splitFrontmatter(markdown);
   const heroEditList = heroAltEdits(markdown, fmBlock, hash, defaultAlt, opts.overwrite);
   const bodyEditList = bodyAltEdits(body, fmBlock.length, hash, defaultAlt, opts.overwrite);
@@ -596,5 +592,5 @@ export function fillAltForHash(
     out = out.slice(0, e.start) + e.text + out.slice(e.end);
   }
 
-  return { markdown: hasBom ? BOM + out : out, placements };
+  return { markdown: bom + out, placements };
 }

@@ -243,7 +243,7 @@ function linkText(node: Link): string {
 /**
  * Unwrap every cairn: link whose href is exactly `href`, replacing it with its plain display text.
  * The save guard's one-click fix calls this to drop a broken link while keeping the words. The
- * document is parsed with the same remark pipeline extractCairnLinks uses, so the two agree on what
+ * document is parsed with the same remark pipeline readCairnLinks uses, so the two agree on what
  * a link is. Each matching link node is located by its source offsets and spliced out from last to
  * first, which leaves the rest of the document exact and unescapes the display text. A token inside
  * a code span or fence is not a link node, so it is never touched, and a link with a different url

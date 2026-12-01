@@ -1,7 +1,7 @@
 // cairn-cms: the media-reference extractor. Given one entry's parsed frontmatter and body, it
 // returns the deduped content hashes the entry references. This is the main side of the media
 // where-used index: manifestEntryFromFile records the result per entry, and the usage-index
-// builder runs it directly over each open branch's edited markdown. It mirrors extractCairnLinks
+// builder runs it directly over each open branch's edited markdown. It mirrors readCairnLinks
 // (the same remark pipeline, the same first-occurrence dedup) but visits image nodes and the
 // frontmatter hero rather than link nodes.
 //
@@ -74,7 +74,7 @@ export function declaresNestedImage(fields: Iterable<FieldDescriptor>): boolean 
  *  the manifest build. The body is parsed as mdast, so a `media:` token inside a code span or fence
  *  is never matched.
  */
-export function extractMediaRefs(
+export function readMediaRefs(
   frontmatter: Record<string, unknown>,
   body: string,
   fields: NamedField[],

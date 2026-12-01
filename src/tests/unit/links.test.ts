@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCairnToken, extractCairnLinks, formatCairnToken, escapeLinkText, rewriteCairnLink } from '../../lib/content/links.js';
+import { parseCairnToken, readCairnLinks, formatCairnToken, escapeLinkText, rewriteCairnLink } from '../../lib/content/links.js';
 
 describe('parseCairnToken', () => {
   it('parses a concept and a dated id', () => {
@@ -23,24 +23,24 @@ describe('parseCairnToken', () => {
   });
 });
 
-describe('extractCairnLinks', () => {
+describe('readCairnLinks', () => {
   it('collects cairn links in document order, deduped', () => {
     const body = [
       'See [the guide](cairn:posts/2026-01-04-waxing-guide) and [about](cairn:pages/about).',
       'Again [the guide](cairn:posts/2026-01-04-waxing-guide).',
       'And an [external](https://example.com).',
     ].join('\n\n');
-    expect(extractCairnLinks(body)).toEqual([
+    expect(readCairnLinks(body)).toEqual([
       { concept: 'posts', id: '2026-01-04-waxing-guide' },
       { concept: 'pages', id: 'about' },
     ]);
   });
   it('ignores a cairn token inside a code span or fence', () => {
     const body = 'Inline `cairn:posts/x` and\n\n```\ncairn:posts/y\n```\n';
-    expect(extractCairnLinks(body)).toEqual([]);
+    expect(readCairnLinks(body)).toEqual([]);
   });
   it('returns an empty array for a body with no links', () => {
-    expect(extractCairnLinks('Just prose.')).toEqual([]);
+    expect(readCairnLinks('Just prose.')).toEqual([]);
   });
 });
 

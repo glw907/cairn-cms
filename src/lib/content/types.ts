@@ -15,7 +15,6 @@ import type { BackendProvider } from '../github/backend.js';
 import type { DatePrefix } from './ids.js';
 import type { BehaviorTable, Fieldset } from './fieldset.js';
 import type { FieldDescriptor } from './fields.js';
-import type { LinkResolve } from './links.js';
 import type { RolesDeclaration } from '../auth/roles.js';
 import type { AccessMap } from '../auth/access.js';
 // A type-only import: it erases at compile, so it does not breach the content-must-not-import-sveltekit

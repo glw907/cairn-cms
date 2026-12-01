@@ -3,6 +3,7 @@
 // the dedup lookup: an ingest checks the content-hash prefix here before storing, so the same bytes
 // are never stored twice. It mirrors the content manifest in ../content/manifest.ts, keyed by the
 // 16-hex content-hash prefix rather than concept and id.
+import { HASH_RE } from './naming.js';
 
 /**
  * One stored asset's row: its content hash, its human layer, and its byte and pixel facts. The
@@ -82,7 +83,7 @@ function validateMediaEntry(value: unknown): MediaEntry | undefined {
   const e = value as Record<string, unknown>;
   const isString = (v: unknown): v is string => typeof v === 'string';
   const isNumOrNull = (v: unknown): v is number | null => v === null || typeof v === 'number';
-  if (typeof e.hash !== 'string' || !/^[0-9a-f]{16}$/.test(e.hash)) return undefined;
+  if (typeof e.hash !== 'string' || !HASH_RE.test(e.hash)) return undefined;
   if (!isString(e.sha256)) return undefined;
   if (!isString(e.slug) || !isString(e.displayName) || !isString(e.originalFilename)) return undefined;
   if (!isString(e.alt) || !isString(e.ext) || !isString(e.contentType)) return undefined;
@@ -129,14 +130,6 @@ export function parseMediaEntries(value: unknown): MediaEntry[] {
     if (entry) entries.push(entry);
   }
   return entries;
-}
-
-/**
- * The dedup lookup: the entry stored under the content-hash prefix, or undefined when no bytes with
- *  that hash are stored yet.
- */
-export function findByHash(manifest: MediaManifest, hash: string): MediaEntry | undefined {
-  return manifest[hash];
 }
 
 /**

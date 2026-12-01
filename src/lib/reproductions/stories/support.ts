@@ -6,11 +6,11 @@
 import type { NamedField, SiteRender } from '../../content/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
-import type { ListData } from '../../sveltekit/content-routes-list.js';
+import type { EntrySummary, ListData } from '../../sveltekit/content-routes-list.js';
 import { fixtureConcept, fixtureEntries, fixtureSiteName, fixtureTidyReview } from '../fixtures.js';
 
 /** The entry every `EditPage` story opens: the first fixture post, the one `fixtureDeskPathname` names. */
-export const ENTRY = fixtureEntries[0]!;
+export const ENTRY: EntrySummary = fixtureEntries[0]!;
 
 /**
  * How long a settle waits for a surface CodeMirror builds. The editor arrives through dynamic

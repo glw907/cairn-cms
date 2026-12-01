@@ -7,8 +7,8 @@ import type { ContainerDirective, LeafDirective, TextDirective } from 'mdast-uti
 import { visit } from 'unist-util-visit';
 import { dataAttrProp, type BlockRegistry } from './registry.js';
 
-// mdast-util-directive carries the `[label]` as a paragraph whose `data.directiveLabel` is set.
-function isDirectiveLabel(node: unknown): boolean {
+/** Whether a node is the `[label]` paragraph mdast-util-directive marks with `data.directiveLabel`. */
+export function isDirectiveLabel(node: unknown): boolean {
   return Boolean((node as { data?: { directiveLabel?: boolean } }).data?.directiveLabel);
 }
 

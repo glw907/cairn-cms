@@ -3,7 +3,7 @@
 // ContentRoutesContext (content-routes-context.ts), built once per createContentRoutesInternal
 // call and passed to every sibling factory.
 import { redirect, error } from '@sveltejs/kit';
-import { deriveGettingStarted, type GettingStarted } from '../content/getting-started.js';
+import { buildGettingStarted, type GettingStarted } from '../content/getting-started.js';
 import { markdownReference, type MarkdownReferenceRow } from '../admin/markdown-reference.js';
 import { PENDING_PREFIX } from '../content/pending.js';
 import { emptyManifest, type Manifest } from '../content/manifest.js';
@@ -296,7 +296,7 @@ export function createShellActions(ctx: ContentRoutesContext) {
       log.warn('github.unreachable', { scope: 'help', error: String(err) });
     }
     return {
-      gettingStarted: deriveGettingStarted(manifest, pending),
+      gettingStarted: buildGettingStarted(manifest, pending),
       reference: markdownReference,
       supportContact: runtime.supportContact,
     };

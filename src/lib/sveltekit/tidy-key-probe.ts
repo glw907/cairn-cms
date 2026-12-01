@@ -6,8 +6,6 @@
 import { markKeyHealthy, markKeyUnhealthy, recordProbeResult, type TidyKeyProbeResult } from './tidy-key-health.js';
 import { tidyClientErrorStatus, type TidyClient } from './content-routes-context.js';
 
-export type { TidyKeyProbeResult } from './tidy-key-health.js';
-
 /**
  * Actively verify a resolved Anthropic key with a zero-token `models.list` call: a 401/403
  *  confirms the key is invalid and marks the shared key-health cache unhealthy, the same state a

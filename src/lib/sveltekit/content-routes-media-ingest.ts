@@ -8,7 +8,7 @@ import { sniffMediaType, isDeniedUpload, extForMediaType } from '../media/sniff.
 import { hashBytes, shortHash, slugifyFilename, r2Key } from '../media/naming.js';
 import { formatMediaToken } from '../media/reference.js';
 import { r2Store } from '../media/store.js';
-import { MAX_UPLOAD_BYTES, ALLOWED_TYPES } from '../media/config.js';
+import { MAX_UPLOAD_BYTES } from '../media/config.js';
 import { parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import type { MediaEntry } from '../media/manifest.js';
 import { validateCsrfHeader } from './csrf.js';
@@ -19,7 +19,6 @@ import {
   MAX_ALT,
   MAX_DISPLAY_NAME,
   MAX_ORIGINAL_FILENAME,
-  MAX_DIMENSION,
   safeDecode,
   basename,
   sanitizeField,
@@ -69,10 +68,9 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
   const { runtime } = ctx;
 
   /**
-   * Ingest an uploaded image: the shared store-and-derive body for the upload endpoint (spec piece
-   * 2, decisions 1 to 3) and, later, the Media Library's direct-upload action. The body is the raw
-   * file bytes, read once; the human metadata travels in percent-encoded `X-Cairn-*` request
-   * headers. The server owns every committed field and trusts no client value: it sniffs the real
+   * Ingest an uploaded image: the editor's upload action, and the shared store-and-derive body the
+   * Media Library's direct-upload action calls. The body is the raw file bytes, read once; the human
+   * metadata travels in percent-encoded `X-Cairn-*` request headers. The server owns every committed field and trusts no client value: it sniffs the real
    * type, screens the engine deny-list, re-hashes, re-derives the ext and slug, caps and sanitizes
    * the human fields, and clamps the advisory dimensions. It stores put-first to R2 with
    * content-addressed dedup (no second put for identical bytes, no compensating delete) and commits
@@ -82,8 +80,17 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
    * unauthenticated admin POST is redirected 303 by the guard before this action runs (an opaque,
    * status-0 response under the client's `redirect: 'manual'`), so the `fail(401, 'session_expired')`
    * below is a belt-and-suspenders for a direct or un-guarded call, not the primary path.
+   *
+   * Wire contract: this is a SvelteKit form action, so for a JSON request SvelteKit serializes the
+   * result into a JSON envelope `{ type, status, location, data }`. Under SvelteKit 3 a
+   * `fail(status, ...)` sets both the envelope's `status` field and the HTTP response status, so a
+   * `fail(413)` is an HTTP 413 whose body is still the envelope; a client deserializes the body
+   * whatever the status and branches on its `type` and `data`. Success returns a plain
+   * `UploadResult` (a 200 envelope).
+   *
+   * The action logs `media.upload_failed` on a refusal and `media.uploaded` on success.
    */
-  async function ingestAndStore(event: CairnEvent): Promise<ActionFailure<MediaUploadFailure> | UploadResult> {
+  async function uploadAction(event: CairnEvent): Promise<ActionFailure<MediaUploadFailure> | UploadResult> {
     // Read the editor up front for log attribution; the gate at step 4 enforces its presence. The
     // pre-session gates (1 to 3) may log with an undefined editor email, which is fine.
     const editor = event.locals.cairnEditor ?? null;
@@ -136,9 +143,7 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
     // 6. Server re-derivation: trust nothing the client declared.
     const declaredType = event.request.headers.get('content-type') ?? undefined;
     const sniffed = sniffMediaType(bytes);
-    if (isDeniedUpload(bytes, declaredType) || sniffed === null || !ALLOWED_TYPES.includes(sniffed)) {
-      return refuse(415, 'unsupported_type');
-    }
+    if (isDeniedUpload(bytes, declaredType) || sniffed === null) return refuse(415, 'unsupported_type');
     const ext = extForMediaType(sniffed);
     if (ext === null) return refuse(415, 'unsupported_type');
 
@@ -208,31 +213,19 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
   }
 
   /**
-   * Wire contract: this is a SvelteKit form action, so for a JSON request SvelteKit serializes the
-   * result into a JSON envelope `{ type, status, location, data }`. Under SvelteKit 3 a `fail(status, ...)`
-   * sets both the envelope's `status` field and the HTTP response status, so a `fail(413)` is an
-   * HTTP 413 whose body is still the envelope; a client deserializes the body whatever the status
-   * and branches on its `type` and `data`. Success returns a plain `UploadResult` (a 200 envelope). The action logs `media.upload_failed` on a refusal and
-   * `media.uploaded` on success. Delegates to `ingestAndStore`, the shared store-and-derive body.
-   */
-  async function uploadAction(event: CairnEvent): Promise<ActionFailure<MediaUploadFailure> | UploadResult> {
-    return ingestAndStore(event);
-  }
-
-  /**
-   * Upload straight into the Library: store the bytes and derive the record via `ingestAndStore`
+   * Upload straight into the Library: store the bytes and derive the record via `uploadAction`
    *  (the editor upload's shared body), then commit the row to `main` in the same step, since a
    *  Library-direct upload has no entry and no Save to ride. The client posts only the file; the
-   *  server derives and commits every field, trusting nothing client-posted (`ingestAndStore`'s
+   *  server derives and commits every field, trusting nothing client-posted (`uploadAction`'s
    *  contract). A hash already present in the manifest is an idempotent no-op: the asset (and its
    *  row) already exist, so the upload commits nothing and still returns the success envelope.
    *  Mirrors the safe-delete/rename commit shape: a conflict answers with a `fail(409)` envelope,
    *  which this action's client reads as JSON rather than following.
    */
   async function mediaLibraryUploadAction(event: CairnEvent): Promise<ActionFailure<MediaUploadFailure> | UploadResult> {
-    const result = await ingestAndStore(event);
+    const result = await uploadAction(event);
     if (!('record' in result)) return result;
-    const editor = event.locals.cairnEditor!; // ingestAndStore already refused a missing session.
+    const editor = event.locals.cairnEditor!; // uploadAction already refused a missing session.
     const backend = ctx.resolveBackend(event);
 
     // Read the head BEFORE the manifest, so this expectedHead is at-or-before the bytes the commit

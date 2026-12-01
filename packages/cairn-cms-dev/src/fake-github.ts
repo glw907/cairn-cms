@@ -11,8 +11,8 @@
 // The store, the lastCommit recorder, and the committedFile/seed accessors are module-level
 // process singletons. createDevBackend returns a thin facade over that one shared store, so a
 // commit on one request is visible to the recorder route on the next.
-import type { Backend, BackendCommit, FileChange, RepoFile, CommitAuthor } from '@glw907/cairn-cms';
-import { BranchExistsError, CommitConflictError } from '@glw907/cairn-cms';
+import type { Backend, FileChange, RepoFile, CommitAuthor } from '@glw907/cairn-cms';
+import { branchMethods, guardCommit, logCommit, readAtCommit, type BranchState } from './branch-log.js';
 
 /** The shape the E2E reads from /test/last-commit. */
 export interface RecordedCommit {
@@ -47,25 +47,8 @@ const branches = new Map<string, Tree>([
 ]);
 const heads = new Map<string, string>([['main', nextSha()]]);
 
-/**
- * One committed change, recorded so listCommits can answer a path-filtered history query without
- * a new fixture format: every real backend.commit() call appends here, and the fake's history read
- * filters by branch and touched path, newest first, the same shape the real GitHub commits API's
- * path filter returns. `contentByPath` additionally lets `readFile` replay a past commit's
- * content when `ref` names a recorded sha rather than a live branch (a revert's target read),
- * mirroring the real GitHub contents API's `?ref=<sha>` form.
- */
-interface RecordedCommitLogEntry {
-  branch: string;
-  paths: string[];
-  ref: string;
-  author: CommitAuthor;
-  date: string;
-  /** Each changed path's new content at this commit, `null` for a delete. */
-  contentByPath: Record<string, string | null>;
-}
-
-const commitLog: RecordedCommitLogEntry[] = [];
+/** The fixtures repo's branch, head, and commit-log state, shared by every seed and the backend. */
+const state: BranchState<string> = { branches, heads, log: [], nextSha };
 
 /** Read back the last commit the fake recorded, or null before any commit lands. */
 export function lastRecordedCommit(): RecordedCommit | null {
@@ -734,8 +717,7 @@ export function createDevBackend(): Backend {
       if (tree) return tree.get(path) ?? null;
       // `ref` may name a recorded commit sha rather than a live branch (a revert's target read at
       // a past commit, not the branch head); replay that commit's change to the path.
-      const historical = commitLog.find((entry) => entry.ref === ref && entry.paths.includes(path));
-      return historical ? (historical.contentByPath[path] ?? null) : null;
+      return readAtCommit(state, path, ref);
     },
 
     async readEntries(dir: string, ref: string): Promise<RepoFile[]> {
@@ -754,13 +736,7 @@ export function createDevBackend(): Backend {
         .sort((a, b) => b.id.localeCompare(a.id));
     },
 
-    async branchHead(branch: string): Promise<string | null> {
-      return heads.get(branch) ?? null;
-    },
-
-    async listBranches(prefix: string): Promise<string[]> {
-      return [...branches.keys()].filter((name) => name.startsWith(prefix)).sort();
-    },
+    ...branchMethods(state),
 
     async commit(
       branch: string,
@@ -769,34 +745,14 @@ export function createDevBackend(): Backend {
       _message: string,
       expectedHead?: string,
     ): Promise<string> {
-      // Mirror the real commitFiles: an empty change set is a programming error, not a no-op.
-      if (changes.length === 0) throw new Error('commitFiles: no changes to commit');
-
-      // expectedHead is the fail-closed guard the entry and publish paths use: a single attempt
-      // that throws a CommitConflictError-named error (the engine's isConflict matches it) when
-      // the branch head moved since the caller read it.
-      if (expectedHead !== undefined && heads.get(branch) !== expectedHead) {
-        throw new CommitConflictError(`${branch} (head moved)`);
-      }
-
+      guardCommit(state, branch, changes, expectedHead);
       const tree = branches.get(branch) ?? new Map<string, string>();
       branches.set(branch, tree);
       for (const change of changes) {
         if (change.content === null) tree.delete(change.path);
         else tree.set(change.path, change.content);
       }
-      const sha = nextSha();
-      heads.set(branch, sha);
-      const contentByPath: Record<string, string | null> = {};
-      for (const change of changes) contentByPath[change.path] = change.content;
-      commitLog.push({
-        branch,
-        paths: changes.map((c) => c.path),
-        ref: sha,
-        author,
-        date: new Date().toISOString(),
-        contentByPath,
-      });
+      const sha = logCommit(state, branch, changes, author);
 
       // Record the content file (the .md entry, not the manifest) so the E2E recorder route can
       // assert the author and the landing branch. The committer is left null: cairn never sets it,
@@ -808,33 +764,6 @@ export function createDevBackend(): Backend {
         lastCommit = { path: fileEntry.path, branch, author, committer: null, content: fileEntry.content };
       }
       return sha;
-    },
-
-    async listCommits(path: string, ref: string, limit: number): Promise<BackendCommit[]> {
-      // filter() already copies, so reverse() rewrites that copy, never the shared commitLog.
-      return commitLog
-        .filter((entry) => entry.branch === ref && entry.paths.includes(path))
-        .reverse()
-        .slice(0, limit + 1)
-        .map((entry) => ({ ref: entry.ref, author: entry.author, date: entry.date }));
-    },
-
-    async createBranch(name: string, fromBranch: string): Promise<string> {
-      // A real ref-create POST is create-only: an existing name of the same branch answers 422,
-      // which the live backend maps to BranchExistsError. Mirror that here rather than silently
-      // overwriting, which would let a revert or a raced save destroy another editor's draft.
-      if (branches.has(name)) throw new BranchExistsError(name);
-      const source = branches.get(fromBranch);
-      if (!source) throw new CommitConflictError(`${fromBranch} (unreadable source)`);
-      branches.set(name, new Map(source));
-      const sha = nextSha();
-      heads.set(name, sha);
-      return sha;
-    },
-
-    async deleteBranch(name: string): Promise<void> {
-      branches.delete(name);
-      heads.delete(name);
     },
   };
 }

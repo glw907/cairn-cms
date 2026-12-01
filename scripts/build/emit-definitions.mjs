@@ -6,8 +6,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 
 /**
  * The schemas that carry a generated list, and the `$defs` entries each one gets. A new schema

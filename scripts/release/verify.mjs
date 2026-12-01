@@ -11,11 +11,12 @@
 // `next` no longer holds it. Exit 0 or 1; the last line is `Next:`.
 import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
-import { resolve, dirname } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PACKAGES, RULES } from '../checks/check-stable-source.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 const REGISTRY = 'https://registry.npmjs.org';
 const HASHES_FILE = 'guidance-hashes.json';
 

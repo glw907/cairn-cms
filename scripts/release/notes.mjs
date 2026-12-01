@@ -7,11 +7,12 @@
 // Interface: `node scripts/release/notes.mjs <version> [--out <path>]`. The default file is
 // `node_modules/.release-notes.md`. Exit 0 or 1; the last line is `Next:`.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LINE } from '../checks/check-consumers-must.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 
 /** The place the session writes the summary paragraph. */
 export const SUMMARY_MARKER = '<!-- summary: replace this line with one paragraph -->';

@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#570** 34 scripts still compute their repo root inline `#improvement` `#cairn-cms` `#tooling` *(2026-11-20 → 2026-11-30)*
+  `scripts/repo-root.mjs` exports `repoRoot`, and 28 files import it. 38 lines in 34 other files still build the root with `resolve`, `join`, or `new URL` and a `'../..'` literal: 31 under `scripts/build` and `scripts/theme` (16 of them in `.test.mjs` files), 6 under `scripts/release`, and `scripts/lab/reskin-fixture.mjs:32`. `repoRoot` climbs two levels, so it does not fit `scripts/theme/conformance/manifest.mjs:15` and `scripts/theme/viewer/fixture.mjs:13`, which sit three levels deep. `scripts/catalog/` holds no inline root. Found by `checks-2` (PR #262). Placement: milestone delete.
+  Done: `scripts/repo-root.mjs` walks up to the package.json named `@glw907/cairn-cms`, so a script at any depth calls it, and the 38 inline computations in 34 files now call it. `src/tests/unit/repo-root.test.ts` covers the walk.
 - [x] **#582** Decide whether the starter deploy workflow passes `--force` to `d1 migrations apply` `#improvement` `#cairn-cms` *(2026-11-29 → 2026-11-30)*
   wrangler 4.165.0 added `--force` to `d1 migrations apply` for a non-interactive run. `scripts/build/setup-overlay/.github/workflows/deploy.yml:29` runs `npx wrangler d1 migrations apply AUTH_DB --remote` in CI with no flag, so it relies on wrangler skipping the confirmation in a non-interactive shell. If that behavior changes, a site's deploy stalls or fails on the prompt. Found by the `deps-sweep` task's survey (pull request 268). Placement: milestone delete.
   Done: the starter deploy workflow passes `--force` to `d1 migrations apply` (`scripts/build/setup-overlay/.github/workflows/deploy.yml:29`), and `MIGRATION-NOTES.md` tells a site that copied the old workflow to add it.

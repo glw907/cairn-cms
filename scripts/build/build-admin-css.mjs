@@ -7,13 +7,15 @@ import tailwind from '@tailwindcss/postcss';
 import prefixSelector from 'postcss-prefix-selector';
 import { transform, Features } from 'lightningcss';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { listDaisyuiClasses } from './daisyui-classes.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const repoRoot = new URL('../../', import.meta.url);
-const inputPath = fileURLToPath(new URL('scripts/build/admin-css.input.css', repoRoot));
-const outDir = fileURLToPath(new URL('dist/admin', repoRoot));
-const outPath = fileURLToPath(new URL('dist/admin/cairn-admin.css', repoRoot));
+const ROOT = repoRoot(import.meta.url);
+const inputPath = join(ROOT, 'scripts/build/admin-css.input.css');
+const outDir = join(ROOT, 'dist/admin');
+const outPath = join(ROOT, 'dist/admin/cairn-admin.css');
 
 // Both admin theme roots, kept low-specificity with :where so the host can always override and the
 // scoped utilities never outrank a host rule on equal class names.

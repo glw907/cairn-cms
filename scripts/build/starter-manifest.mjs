@@ -9,12 +9,12 @@ import { execFile } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { STARTER_OVERLAY_DIR } from './emit-template.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const showcase = path.join(repoRoot, 'examples', 'showcase');
+const ROOT = repoRoot(import.meta.url);
+const showcase = path.join(ROOT, 'examples', 'showcase');
 const SKIPPED = ['node_modules', '.svelte-kit', 'src/content'];
 
 const scratch = await mkdtemp(path.join(tmpdir(), 'cairn-starter-manifest-'));
@@ -30,7 +30,7 @@ try {
     filter: (src) => path.relative(overlayContent, src) !== '.cairn',
   });
   await mkdir(path.join(scratch, 'src', 'content', '.cairn'), { recursive: true });
-  const { stdout } = await promisify(execFile)(process.execPath, [path.join(repoRoot, 'dist', 'vite', 'bin.js')], {
+  const { stdout } = await promisify(execFile)(process.execPath, [path.join(ROOT, 'dist', 'vite', 'bin.js')], {
     cwd: scratch,
   });
   process.stdout.write(stdout);

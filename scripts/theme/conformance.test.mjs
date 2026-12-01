@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildManifest } from './conformance/manifest.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const REPO = path.resolve(import.meta.dirname, '../..');
+const REPO = repoRoot(import.meta.url);
 const SET = path.join(REPO, 'scripts/theme/conformance');
 const CONTENT = path.join(SET, 'src/content');
 const STATIC = path.join(SET, 'static');

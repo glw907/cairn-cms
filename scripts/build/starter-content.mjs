@@ -2,14 +2,14 @@
 // so a test can show each check failing on a fixture as well as passing on the real overlay.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { walk } from '../walk-files.mjs';
 import { STARTER_OVERLAY_DIR } from './emit-template.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = repoRoot(import.meta.url);
 
 /** The showcase's own content directory, which the starter overlay replaces in an emitted template. */
-export const SHOWCASE_CONTENT_DIR = path.join(repoRoot, 'examples', 'showcase', 'src', 'content');
+export const SHOWCASE_CONTENT_DIR = path.join(ROOT, 'examples', 'showcase', 'src', 'content');
 
 /**
  * The routes a new site's starter content serves, each prerendered by the template's build.
@@ -88,11 +88,11 @@ export function directiveCounts(markdown, names) {
  * @returns {Promise<string[]>} the names, in source order
  */
 export async function engineDirectiveNames() {
-  const registry = await readFile(path.join(repoRoot, 'src', 'lib', 'render', 'registry.ts'), 'utf8');
+  const registry = await readFile(path.join(ROOT, 'src', 'lib', 'render', 'registry.ts'), 'utf8');
   const reserved = /RESERVED_DIRECTIVE_NAMES\s*=\s*new Set\(\[([^\]]*)\]\)/.exec(registry)?.[1];
   const builtIns = [...(reserved ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
   const classes = await readFile(
-    path.join(repoRoot, 'examples', 'showcase', 'src', 'chassis', 'directives', 'classes.json'),
+    path.join(ROOT, 'examples', 'showcase', 'src', 'chassis', 'directives', 'classes.json'),
     'utf8',
   );
   const registered = Object.keys(JSON.parse(classes));

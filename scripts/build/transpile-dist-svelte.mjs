@@ -20,10 +20,10 @@
 import { preprocess } from 'svelte/compiler';
 import { transform } from 'esbuild';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { repoRoot } from '../repo-root.mjs';
 
-const distDir = fileURLToPath(new URL('../../dist', import.meta.url));
+const distDir = join(repoRoot(import.meta.url), 'dist');
 
 /**
  * @param {string} dir a directory to walk

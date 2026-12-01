@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { walk } from '../walk-files.mjs';
+import { repoRoot } from '../repo-root.mjs';
 
 const EXCLUDE_START = 'cairn-template:exclude-start';
 const EXCLUDE_END = 'cairn-template:exclude-end';
@@ -167,7 +168,7 @@ async function regenerateManifest(from, to, exclude) {
 }
 
 /** The repo root's installed wrangler, the one version every regeneration uses. */
-const WRANGLER_BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../node_modules/.bin/wrangler');
+const WRANGLER_BIN = path.join(repoRoot(import.meta.url), 'node_modules/.bin/wrangler');
 
 /** The file `wrangler types` writes the Worker `Env` into, at a site's root. */
 const WORKER_TYPES_FILE = 'worker-configuration.d.ts';
@@ -275,7 +276,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error('usage: emit-template.mjs <to> <engineSpec> <devSpec> [name]');
     process.exit(1);
   }
-  const from = path.join(path.dirname(new URL(import.meta.url).pathname), '../..', 'examples', 'showcase');
+  const from = path.join(repoRoot(import.meta.url), 'examples', 'showcase');
   await emitTemplate({ from, to, engineSpec, devSpec, name, starterOverlay: STARTER_OVERLAY_DIR });
   console.log(`emitted template to ${to}`);
 }

@@ -1,6 +1,6 @@
 # Approve the cleanup's second part: the audit's deletions and the tooling backlog
 
-Status: proposed
+Status: approved
 
 The audit of 2026-11-29 recorded 434 findings in its ledger and marked 236 for deletion. This
 spec applies those in four tasks, and a fifth task builds six tooling items from the backlog.

@@ -16,7 +16,7 @@ records lock its choices. Its first spec, `docs/internal/plans/2026-11-29-cleanu
 merged: dependencies are current (adapter 9 and SDK 1.x taken), `check:dead-code` gates dead internal code, and the
 audit's ledger and summary are in `docs/internal/record/`. Geoff accepted all seven proposed rulings on 2026-11-30
 (`cleanup-audit-rulings` in the rulings ledger). The full backlog sweep is done, and `BACKLOG.md` groups open items by
-when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The next step is the delete spec of 236 findings, then the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
+when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The delete spec (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md`, 236 findings in five tasks) is approved and merged (#273), and a chain builds it: Geoff's session arms `/loop 15m Run one chain tick for docs/internal/plans/2026-11-30-cleanup-delete-spec.md, by building-from-specs "Chains".` After the chain, the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
 stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.
@@ -47,7 +47,7 @@ What a session needs to know:
 ## Open decisions and watches
 
 - `BACKLOG.md` lists open items, each with a `Placement` line; `## Won't do` holds Geoff's rulings. A full sweep
-  is due (#571, 54 of 182 open items unswept in 90 days) and runs before the delete spec.
+  ran on 2026-11-30 (#571).
 - Docs: the human gate design is approved and unbuilt; the boundary-test verdicts are at the `pre-agent-first` tag.
 - Routines: sveltejs/kit#17368 merged, so its routine (`trig_01KPzLTU7rzLMQUp2y6bjZtm`) is due for deletion at
   claude.ai/code/routines (an agent cannot); held majors (`trig_01UCoKqxRXVwAfMdnF913E4v`); remote functions

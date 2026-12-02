@@ -171,6 +171,20 @@ describe('analyzeExport', () => {
     expect(result.hasCallers).toBe(false);
   });
 
+  // A story mounts a component to draw a docs figure, which shows the component renders and not
+  // that anything in the engine uses it.
+  it('fails a component that only a story mentions', () => {
+    const componentFile = authFile('src/lib/admin-toolkit/Widget.svelte');
+    const storyFile = authFile('src/lib/reproductions/stories/editor.ts');
+    const texts = new Map([
+      [componentFile, '<div></div>'],
+      [storyFile, "import Widget from '../../admin-toolkit/Widget.svelte'; mount(Widget);"],
+    ]);
+    const result = analyzeExport('Widget', [componentFile, storyFile], [], texts, new Map([['Widget', new Set([componentFile])]]));
+    expect(result.engineCallSites).toEqual([]);
+    expect(result.hasCallers).toBe(false);
+  });
+
   it('counts a real in-engine call site for an auth-path export', () => {
     const texts = new Map([
       [secretFile, 'export const SecretThing = 1;'],

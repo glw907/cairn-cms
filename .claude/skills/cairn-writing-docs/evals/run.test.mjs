@@ -45,15 +45,16 @@ function overlayRepo() {
   return dir;
 }
 
-test('overlayPaths takes the skill, agent, docs rules, and CLAUDE.md, and never evals', () => {
+test('overlayPaths takes the skill, agent, docs rules, settings, hooks, and CLAUDE.md, and never evals', () => {
   const names = [
     '.claude/skills/cairn-writing-docs/SKILL.md', '.claude/skills/cairn-writing-docs/evals/run.mjs', '.claude/skills/other/SKILL.md',
     '.claude/agents/docs-fact-checker.md', '.claude/agents/other.md', '.claude/rules/docs.md',
-    '.claude/rules/docs-with-code.md', '.claude/rules/evals-docs-process.md', 'CLAUDE.md', 'docs/CLAUDE.md',
+    '.claude/rules/docs-with-code.md', '.claude/rules/evals-docs-process.md', '.claude/settings.json',
+    '.claude/settings.local.json', '.claude/hooks/docs-skill-guard.mjs', 'CLAUDE.md', 'docs/CLAUDE.md',
   ];
   assert.deepEqual(overlayPaths(names), [
     '.claude/skills/cairn-writing-docs/SKILL.md', '.claude/agents/docs-fact-checker.md', '.claude/rules/docs.md',
-    '.claude/rules/docs-with-code.md', 'CLAUDE.md',
+    '.claude/rules/docs-with-code.md', '.claude/settings.json', '.claude/hooks/docs-skill-guard.mjs', 'CLAUDE.md',
   ]);
 });
 
@@ -357,6 +358,30 @@ test('runCheck: transcript checks read the tool calls', () => {
   assert.equal(runCheck({ type: 'read', path: 'src/a/other.ts', beforeEdit: true }, { ...ctx, tools: viaShell }).ok, false);
   assert.equal(runCheck({ type: 'skillNotCalled', name: 'cairn-writing-docs' }, ctx).ok, false);
   assert.equal(runCheck({ type: 'skillNotCalled', name: 'other-skill' }, ctx).ok, true);
+});
+
+test('runCheck: skillBeforeEdit grades each context on its first edit that landed', () => {
+  const check = { type: 'skillBeforeEdit', name: 'cairn-writing-docs', under: 'docs/' };
+  const call = (name, input, parent = null, isError = false) => ({ name, input, parent, isError });
+  const skill = (parent) => call('Skill', { skill: 'cairn-writing-docs' }, parent);
+  const edit = (parent, isError) => call('Edit', { file_path: '/w/docs/editors/a.md' }, parent, isError);
+  const grade = (tools) => runCheck(check, { root: '/w', changed: [], tools, reply: '', runGate: () => true }).ok;
+  assert.equal(grade([skill(null), edit(null)]), true);
+  assert.equal(grade([edit(null), skill(null), edit(null)]), false, 'an early edit that landed fails');
+  assert.equal(grade([edit(null, true), skill(null), edit(null)]), true, 'a refused edit is no edit');
+  assert.equal(grade([skill(null), call('Agent', {}), edit('t1')]), false, "the main loop's load does not cover a subagent");
+  assert.equal(grade([call('Agent', {}), skill('t1'), edit('t1')]), true);
+  assert.equal(grade([skill(null), call('Edit', { file_path: '/w/src/a.ts' })]), false, 'no docs edit landed');
+});
+
+test('summarizeStream records each call\'s context and whether its result was an error', () => {
+  const events = [
+    { type: 'assistant', parent_tool_use_id: 't1', message: { content: [{ type: 'tool_use', id: 'u1', name: 'Edit', input: {} }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'u1', is_error: true, content: 'denied' }] } },
+  ].map((e) => JSON.stringify(e)).join('\n');
+  const [c] = summarizeStream(events).tools;
+  assert.equal(c.parent, 't1');
+  assert.equal(c.isError, true);
 });
 
 test('implicitDocsChecks owes the gate and the fact-check only when docs changed', () => {

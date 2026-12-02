@@ -53,6 +53,8 @@ beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'docs-guard-'));
   site = join(root, 'repo');
   mkdirSync(join(site, '.git'), { recursive: true });
+  mkdirSync(join(site, '.claude/skills/cairn-writing-docs'), { recursive: true });
+  writeFileSync(join(site, '.claude/skills/cairn-writing-docs/SKILL.md'), '# skill\n');
   sessions = join(root, 'sessions');
   mkdirSync(sessions);
 });
@@ -87,6 +89,13 @@ describe('docs-skill-guard', () => {
     expect(denied(edit('docs/admin/setup.md', t, { agent_id: 'a1', agent_type: 'general-purpose' }))).toBe(true);
     transcript('parent', [load('cairn-writing-docs')], 'a2');
     expect(edit('docs/admin/setup.md', t, { agent_id: 'a2' })).toBeNull();
+  });
+
+  it('stands aside in a checkout that has no cairn-writing-docs skill to load', () => {
+    const bare = join(root, 'bare');
+    mkdirSync(join(bare, '.git'), { recursive: true });
+    const t = transcript('bare', []);
+    expect(run({ tool_name: 'Edit', tool_input: { file_path: join(bare, 'docs/admin/setup.md') }, transcript_path: t, cwd: bare })).toBeNull();
   });
 
   it('fails closed on a missing transcript or unreadable input', () => {

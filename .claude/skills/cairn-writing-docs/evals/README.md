@@ -1,7 +1,8 @@
 # cairn-writing-docs evals
 
 The cases and runner that measure the docs process: the `cairn-writing-docs` skill, the `docs-fact-checker`
-agent, the docs path rules, and `CLAUDE.md`. Only `SKILL.md` loads into a session, so this directory
+agent, the docs path rules, the project settings and hooks (the docs skill guard among them), and
+`CLAUDE.md`. Only `SKILL.md` loads into a session, so this directory
 costs no context.
 
 Run a suite as a background command, since it takes far longer than ten minutes:

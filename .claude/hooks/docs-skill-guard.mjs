@@ -48,13 +48,14 @@ function repoRoot(dir) {
   }
 }
 
-/** Returns the guarded folder `filePath` sits in, relative to its repo, or null when it is unguarded. */
+/** Returns the guarded folder `filePath` sits in and its repo root, or null when it is unguarded. */
 function guardedFolder(filePath, cwd) {
   const absolute = isAbsolute(filePath) ? filePath : resolve(cwd ?? process.cwd(), filePath);
   const root = repoRoot(dirname(absolute));
   if (root === null) return null;
   const rel = relative(root, absolute).split(sep).join('/');
-  return GUARDED.find((folder) => rel.startsWith(folder)) ?? null;
+  const folder = GUARDED.find((prefix) => rel.startsWith(prefix));
+  return folder === undefined ? null : { folder, root };
 }
 
 /** Returns the transcript of the context making the call: the subagent's when `agent_id` is set. */
@@ -92,8 +93,12 @@ function decide(input) {
   if (input.tool_name !== 'Edit' && input.tool_name !== 'Write') return null;
   const filePath = input.tool_input?.file_path;
   if (typeof filePath !== 'string' || filePath === '') return null;
-  const folder = guardedFolder(filePath, input.cwd);
-  if (folder === null) return null;
+  const guarded = guardedFolder(filePath, input.cwd);
+  if (guarded === null) return null;
+  // A checkout with no such skill gives a session nothing to load, so the guard stands aside. The
+  // docs evals' control arm runs that way on purpose.
+  if (!existsSync(join(guarded.root, '.claude', 'skills', SKILL, 'SKILL.md'))) return null;
+  const { folder } = guarded;
   const transcript = contextTranscript(input);
   const fix = `Load the \`${SKILL}\` skill with the Skill tool in this context, then make the edit again.`;
   if (transcript === null || !existsSync(transcript) || !statSync(transcript).isFile()) {

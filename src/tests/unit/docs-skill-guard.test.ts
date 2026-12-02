@@ -75,6 +75,19 @@ describe('docs-skill-guard', () => {
     expect(run({ tool_name: 'Write', tool_input: { file_path: join(site, 'docs/admin/new.md') }, transcript_path: t, cwd: site })).toBeNull();
   });
 
+  it('denies a relative or unnormalized path and a checkout whose .git is a file', () => {
+    const t = transcript('paths', []);
+    const at = (file_path: string, cwd = site) => run({ tool_name: 'Edit', tool_input: { file_path }, transcript_path: t, cwd });
+    expect(denied(at('docs/editors/a.md'))).toBe(true);
+    expect(denied(at(`${site}/docs//editors/a.md`))).toBe(true);
+    expect(denied(at(`${site}/docs/./admin/a.md`))).toBe(true);
+    const tree = join(root, 'worktree');
+    mkdirSync(join(tree, '.claude/skills/cairn-writing-docs'), { recursive: true });
+    writeFileSync(join(tree, '.git'), 'gitdir: /elsewhere\n');
+    writeFileSync(join(tree, '.claude/skills/cairn-writing-docs/SKILL.md'), '# skill\n');
+    expect(denied(at(join(tree, 'docs/admin/a.md'), tree))).toBe(true);
+  });
+
   it('stays silent off the guarded folders and on other tools', () => {
     const t = transcript('quiet', []);
     expect(edit('docs/internal/plan.md', t)).toBeNull();

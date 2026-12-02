@@ -20,7 +20,7 @@
 // The hook fails closed: an unreadable transcript or any exception denies with the cause, and
 // settings.json sets `onFailure: "block"` for a crash before this code runs.
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 const SKILL = 'cairn-writing-docs';
 const GUARDED = ['docs/editors/', 'docs/admin/'];
@@ -48,7 +48,8 @@ function repoRoot(dir) {
 
 /** Returns the guarded folder `filePath` sits in and its repo root, or null when it is unguarded. */
 function guardedFolder(filePath, cwd) {
-  const absolute = isAbsolute(filePath) ? filePath : resolve(cwd ?? process.cwd(), filePath);
+  // resolve normalizes an absolute path too, so `docs//editors/` and `docs/./editors/` are caught.
+  const absolute = resolve(cwd ?? process.cwd(), filePath);
   // Most edits are nowhere near the docs, so a plain substring test skips the walk to the repo root.
   const slashed = absolute.split(sep).join('/');
   if (!GUARDED.some((prefix) => slashed.includes(`/${prefix}`))) return null;

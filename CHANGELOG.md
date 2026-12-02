@@ -52,7 +52,7 @@
 
   Consumers must: type a `handle` with SvelteKit's `Handle` where code imported the removed `HandleInput`.
 
-- **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the media actions' results and failures. Each stays unnamed, because a site forwards those results to `CairnAdmin` without naming them. The public surface is unchanged, and a site has nothing to do.
+- **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the results and failures of the nine media actions that `CairnAdminRoutes` leaves out of its `Pick`. The walk reaches them only through that `Pick`'s type argument, and each stays unnamed. The public surface is unchanged, and a site has nothing to do.
 
 - **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
 

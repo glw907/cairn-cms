@@ -193,7 +193,6 @@ export function editPageProps(): Record<string, unknown> {
     // Non-null with no stylesheets: the frame links nothing (a docs page fetches no site CSS), and
     // the "preview shows unstyled markup" hint an unset knob renders stays off a reader's screen.
     preview: { stylesheets: [] },
-    spellcheckDictionary: 'dictionary-en-us.txt',
     siteDictionary: [],
     tidy: { enabled: true, model: 'claude-sonnet-5-5', conventions: fixtureTidyReview.conventions },
     advisories: [],

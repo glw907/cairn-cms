@@ -15,10 +15,10 @@ Tidy's settings live in two places. Put each setting in its own place:
 | Setting | Where |
 |---|---|
 | On/off, model, house conventions | `tidy` block of the committed site config (`src/site/site.config.yaml` on a scaffold) |
-| Call deadline, custom client | `tidy` block of the `createCairnAdmin` call in the server module (`src/chassis/cairn.server.ts` on a scaffold) |
+| Custom client | `tidyClient` on the `createCairnAdmin` call in the server module (`src/chassis/cairn.server.ts` on a scaffold) |
 | API key | Worker secret `ANTHROPIC_API_KEY` |
 
-The site config has no timeout key. Never put `timeoutMs` in the YAML.
+The call deadline is fixed at 30 seconds. Neither the site config nor `createCairnAdmin` sets it.
 
 1. Install the optional peer the tidy call imports: `npm install @anthropic-ai/sdk`. Without it,
    every call refuses with `Run npm install @anthropic-ai/sdk.` and logs `tidy.failed`
@@ -34,17 +34,14 @@ The site config has no timeout key. Never put `timeoutMs` in the YAML.
 
    The default model is `claude-sonnet-5-5`. The parser does not check the id; a model Anthropic
    rejects surfaces on the first call as `tidy.failed` `reason: invalid_request`.
-3. For a longer deadline (default 30 seconds), add `timeoutMs` to the server module's existing
-   `tidy` block. On a scaffold, keep the dev-gated `client` entry beside it.
+3. To route the call through a gateway, pass `tidyClient`, a factory `({ apiKey }) => TidyClient`
+   whose `tidy(request, options)` resolves `{ corrected, refused, tokens: { input, output } }`.
+   On a scaffold, the server module already passes a dev-gated `tidyClient`; replace it.
 
-   <!-- snippet-check-skip: continues the scaffold's server module, which declares runtime and the dev-gated client -->
+   <!-- snippet-check-skip: continues the scaffold's server module, which declares runtime and the client -->
    ```ts
-   export const admin = createCairnAdmin({ runtime, tidy: { client, timeoutMs: 60_000 } });
+   export const admin = createCairnAdmin({ runtime, tidyClient });
    ```
-
-   A site with no `tidy` block passes `tidy: { timeoutMs: 60_000 }`. A gateway passes
-   `tidy: { client }`, a factory `({ apiKey }) => TidyClient` whose `tidy(request, options)`
-   resolves `{ corrected, refused, tokens: { input, output } }`.
 4. Tell the developer to bind the key themselves; never write a key into the repo, `vars`, or a
    committed `.dev.vars`:
 
@@ -75,7 +72,7 @@ so a draft that shows no button on a site with `enabled: true` points at the key
 | Mentions `npm install @anthropic-ai/sdk` | SDK not installed | Install, deploy |
 | Tells the editor to contact the developer | Key rejected (`auth`); Tidy hides for 10 minutes | Bind a working key |
 | Names the model and `tidy.model` | Model id rejected | Set a supported model |
-| `Tidy could not finish. Try again.` | `timeout`, `abort`, or `model` | Retry; raise `timeoutMs` for repeated timeouts |
+| `Tidy could not finish. Try again.` | `timeout`, `abort`, or `model` | Retry; tidy a shorter selection for repeated timeouts |
 | `...changed more than the wording, so it was discarded...` | Structural check discarded the result | None; text unchanged |
 
 A save of the conventions answers 404 `Site config not found` when `src/site/site.config.yaml`

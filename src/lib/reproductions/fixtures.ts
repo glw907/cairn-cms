@@ -273,8 +273,8 @@ export const fixtureNavLayout: ResolvedNavLayout = {
     {
       label: 'Team',
       children: [
-        { label: 'Events', iconName: 'calendar', href: '/admin/team/events', ownerOnly: false },
-        { label: 'Members', iconName: 'users', href: '/admin/team/members', ownerOnly: false },
+        { label: 'Events', iconName: 'calendar', href: '/admin/team/events' },
+        { label: 'Members', iconName: 'users', href: '/admin/team/members' },
       ],
     },
     { screen: 'media', label: 'Library', href: '/admin/media' },

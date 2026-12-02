@@ -47,6 +47,7 @@ export function runtime(overrides: Partial<CairnRuntime> = {}): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
     siteConfigPath: 'src/lib/site.config.yaml',

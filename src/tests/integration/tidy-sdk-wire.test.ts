@@ -1,4 +1,4 @@
-// The default tidy client is private, so this test builds the routes with no `tidy.client` and
+// The default tidy client is private, so this test builds the routes with no `tidyClient` and
 // stubs the global `fetch` the installed Anthropic SDK calls. It pins what the SDK puts on the wire
 // for one tidy action, so an SDK major that changes a header or a body field fails here.
 import { describe, it, expect, vi, afterEach } from 'vitest';

@@ -42,7 +42,7 @@ describe('resolveNavLayout: arrangement', () => {
     // fixture concepts here declare no `routing`, so it resolves false for both.
     expect(resolved.items).toEqual([
       { screen: 'settings', label: 'Settings', href: '/admin/settings' },
-      { label: 'Loose', iconName: 'wrench', href: '/admin/loose', ownerOnly: false },
+      { label: 'Loose', iconName: 'wrench', href: '/admin/loose' },
       { label: 'Sec1', children: [{ screen: 'media', label: 'Library', href: '/admin/media' }] },
       { screen: 'posts', label: 'Posts', href: '/admin/posts', dated: false },
     ]);
@@ -145,7 +145,7 @@ describe('resolveNavLayout: capability gates', () => {
       { label: 'Sec1', children: [{ screen: 'media' }] },
     ];
     const resolved = resolveNavLayout(opts({ layout, capability: 'none' }));
-    expect(resolved.items).toEqual([{ label: 'Loose', iconName: 'wrench', href: '/admin/loose', ownerOnly: false }]);
+    expect(resolved.items).toEqual([{ label: 'Loose', iconName: 'wrench', href: '/admin/loose' }]);
     expect(resolved.fallback).toEqual([]);
   });
 
@@ -161,57 +161,14 @@ describe('resolveNavLayout: capability gates', () => {
   });
 });
 
-describe('resolveNavLayout: ownerOnly', () => {
-  it('drops an ownerOnly site entry inside the tree for a non-owner capability', () => {
-    const layout: NavLayout = [{ label: 'X', icon: 'wrench', href: '/admin/x', ownerOnly: true }];
-    const editorResolved = resolveNavLayout(opts({ layout, capability: 'editor', role: 'editor' }));
+describe('resolveNavLayout: an owner-only site entry', () => {
+  it('hides an owner-only link from an editor under the access map alone', () => {
+    const access = { '/admin/x': ['owner'] } as unknown as AccessMap;
+    const layout: NavLayout = [{ label: 'X', icon: 'wrench', href: '/admin/x' }];
+    const editorResolved = resolveNavLayout(opts({ layout, access, capability: 'editor', role: 'editor' }));
     expect(editorResolved.items).toEqual([]);
-    const ownerResolved = resolveNavLayout(opts({ layout, capability: 'owner', role: 'owner' }));
-    expect(ownerResolved.items).toEqual([
-      { label: 'X', iconName: 'wrench', href: '/admin/x', ownerOnly: true },
-    ]);
-  });
-});
-
-describe('resolveNavLayout: roles', () => {
-  it('renders a roles-gated entry only for a matching role, capability irrelevant', () => {
-    const layout = [
-      { label: 'Signups', icon: 'inbox', href: '/admin/signups', roles: ['manager'] },
-    ] as unknown as NavLayout;
-    const matching = resolveNavLayout(opts({ layout, capability: 'editor', role: 'manager' }));
-    expect(matching.items).toEqual([
-      { label: 'Signups', iconName: 'inbox', href: '/admin/signups', ownerOnly: false },
-    ]);
-    const nonMatching = resolveNavLayout(opts({ layout, capability: 'owner', role: 'owner' }));
-    expect(nonMatching.items).toEqual([]);
-  });
-
-  it('gates every child at once when a section carries roles', () => {
-    const layout = [
-      {
-        label: 'Team',
-        roles: ['manager'],
-        children: [{ screen: 'editors' }, { label: 'Signups', icon: 'inbox', href: '/admin/signups' }],
-      },
-    ] as unknown as NavLayout;
-    const nonMatching = resolveNavLayout(opts({ layout, capability: 'owner', role: 'owner' }));
-    expect(nonMatching.items).toEqual([]);
-    // The referenced editors screen never leaks into fallback even though the section is hidden
-    // for this role.
-    expect(nonMatching.fallback).not.toContainEqual(expect.objectContaining({ screen: 'editors' }));
-  });
-
-  it('never widens access: an engine ref in a roles-granted section still obeys the capability gate', () => {
-    const layout = [
-      {
-        label: 'Team',
-        roles: ['manager'],
-        children: [{ screen: 'editors' }],
-      },
-    ] as unknown as NavLayout;
-    // manager matches the section's roles, but editor capability still gates the editors screen.
-    const resolved = resolveNavLayout(opts({ layout, capability: 'editor', role: 'manager' }));
-    expect(resolved.items).toEqual([]);
+    const ownerResolved = resolveNavLayout(opts({ layout, access, capability: 'owner', role: 'owner' }));
+    expect(ownerResolved.items).toEqual([{ label: 'X', iconName: 'wrench', href: '/admin/x' }]);
   });
 });
 
@@ -272,12 +229,12 @@ describe('resolveNavLayout: the access map gates a site entry', () => {
 
     const included = resolveNavLayout(opts({ layout, access, capability: 'editor', role: 'webmaster' }));
     expect(included.items).toEqual([
-      { label: 'Money', iconName: 'wrench', href: '/admin/money', ownerOnly: false },
+      { label: 'Money', iconName: 'wrench', href: '/admin/money' },
     ]);
 
     const owner = resolveNavLayout(opts({ layout, access, capability: 'owner', role: 'owner' }));
     expect(owner.items).toEqual([
-      { label: 'Money', iconName: 'wrench', href: '/admin/money', ownerOnly: false },
+      { label: 'Money', iconName: 'wrench', href: '/admin/money' },
     ]);
   });
 
@@ -288,7 +245,7 @@ describe('resolveNavLayout: the access map gates a site entry', () => {
     ] as unknown as NavLayout;
     const resolved = resolveNavLayout(opts({ layout, access, capability: 'editor', role: 'publisher' }));
     expect(resolved.items).toEqual([
-      { label: 'Other', iconName: 'wrench', href: '/admin/other', ownerOnly: false },
+      { label: 'Other', iconName: 'wrench', href: '/admin/other' },
     ]);
   });
 });
@@ -305,25 +262,6 @@ describe('resolveNavLayout: fallback screens obey the map', () => {
       opts({ layout, access: PAGES_RESTRICTED, capability: 'editor', role: 'webmaster', navMenus: [] }),
     );
     expect(included.fallback).toContainEqual(expect.objectContaining({ screen: 'pages' }));
-  });
-});
-
-describe('resolveNavLayout: declarative roles and the access map both narrow', () => {
-  it('renders only when both a declarative roles section and the access map admit', () => {
-    // pages is gated two ways at once: the access map admits webmaster and publisher, but the
-    // section's own declarative roles admits only publisher. Both must admit.
-    const access = { pages: ['webmaster', 'publisher'] } as unknown as AccessMap;
-    const layout = [
-      { label: 'Content', roles: ['publisher'], children: [{ screen: 'pages' }] },
-    ] as unknown as NavLayout;
-    // webmaster passes the map but fails the section's declarative roles gate.
-    const webmaster = resolveNavLayout(opts({ layout, access, capability: 'editor', role: 'webmaster' }));
-    expect(webmaster.items).toEqual([]);
-    // publisher passes both.
-    const publisher = resolveNavLayout(opts({ layout, access, capability: 'editor', role: 'publisher' }));
-    expect(publisher.items).toEqual([
-      { label: 'Content', children: [{ screen: 'pages', label: 'Pages', href: '/admin/pages', dated: false }] },
-    ]);
   });
 });
 

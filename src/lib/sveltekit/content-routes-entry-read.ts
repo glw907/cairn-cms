@@ -17,7 +17,7 @@ import { isValidId, slugify, filenameFromId, composeDatedId, slugFromId } from '
 import { pendingBranch } from '../content/pending.js';
 import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type EntryRef } from '../content/manifest.js';
 import { log } from '../log/index.js';
-import { DEFAULT_DICTIONARY_FILE, DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
+import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
 import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
 import { parseMediaManifest } from '../media/manifest.js';
@@ -128,13 +128,6 @@ export interface EditData {
    *  leaves the frame rendering unstyled markup behind a hint.
    */
   preview: ResolvedPreview | null;
-  /**
-   * The spellcheck dictionary file (US English), resolved
-   *  once at compose. The editor resolves it to a real asset URL on the main thread and hands that URL
-   *  to the spellcheck Worker's `init`, the same way `mediaLibrary` is threaded in. Just the filename,
-   *  e.g. "dictionary-en-us.txt".
-   */
-  spellcheckDictionary: string;
   /**
    * The committed personal-dictionary words for the site: the durable, shared, reviewable
    *  layer the editor seeds the spellcheck Worker's personal set from, the way `mediaLibrary` is handed
@@ -493,9 +486,6 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
       published,
       publishActions: resolvePublishActions(ctx.publishActions, { concept: concept.id, id }),
       preview: resolvePreview(runtime.preview, concept.id),
-      // composeRuntime always sets this to the default dictionary; default a hand-built
-      // runtime that omits it to the US English dictionary so the editor always has a real filename.
-      spellcheckDictionary: runtime.spellcheckDictionary ?? DEFAULT_DICTIONARY_FILE,
       // The committed personal-dictionary words, normalized to the canonical sorted, deduplicated set
       // so the editor seeds the Worker's personal layer with a clean list. A missing or unreadable file
       // is an empty list (the base-dictionary fallback).

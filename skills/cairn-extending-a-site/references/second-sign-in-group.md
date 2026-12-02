@@ -35,7 +35,8 @@ capability and an access map (`references/admin-access.md`).
 3. Build the screen at `home`. Its `load` calls `requireSession(event)` and answers `error(403)` when
    `editor.role !== 'staff'`; each form action checks the role again, since an action runs without
    its page's `load`.
-4. Optional sidebar link: a `navLayout` entry with `roles: ['staff']` on the adapter's `editor` group.
+4. Optional sidebar link: a `navLayout` site entry for `home` on the adapter's `editor` group, plus
+   an access-map rule for that `href` naming `staff`, so the link shows only to staff and owners.
 5. Deploy: copy `node_modules/@glw907/cairn-cms/migrations/0001_roles.sql` into `migrations/` if absent
    (it rebuilds `editor` with four columns; add any custom columns to your copy), apply with
    `npx wrangler d1 migrations apply <auth-db> --remote`, run `npx cairn-manifest`, run `cairn doctor`

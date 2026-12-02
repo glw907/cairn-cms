@@ -6,7 +6,7 @@
 - [Declare roles and the access map](#declare-roles-and-the-access-map)
 - [Declare the sidebar](#declare-the-sidebar)
 - [Narrow by role](#narrow-by-role)
-- [navFilter and attention](#navfilter-and-attention)
+- [Attention badges](#attention-badges)
 - [Errors and verification](#errors-and-verification)
 
 ## Two separate systems
@@ -18,25 +18,20 @@ never refuses a route. Use the map to deny; use the layout to arrange.
 | Mechanism | Hides the link | Refuses the route | Owner bypass |
 |---|---|---|---|
 | Access-map rule plus `requireAccess` in the route's `load` and every action through `createSectionAction` | yes, for roles the rule leaves out | yes (a form action runs without the `load`, so the wrapper must gate it) | yes: the owner reaches every ruled route |
-| `roles` on a section or site entry | yes, for roles not listed | no | **no**: an owner whose role is not listed loses the link |
-| `ownerOnly` on a site entry | yes, for non-owners | no | yes |
 | `hidden: true` on an engine reference | yes, for everyone | no | n/a |
-| `navFilter` | what it drops | no | what the function decides |
 
-Two traps follow from this table:
+A site entry whose `href` matches a rule shows only to the roles the rule admits and to an owner,
+and a section whose children all drop out does not render. An owner-only link is a rule of
+`['owner']` on its `href`.
 
-- **A `roles` list that leaves out `owner` hides the link from owners.** Either list `owner`, or
-  put no `roles` on the section and let the access-map rule hide the entry: a site entry whose
-  `href` matches a rule shows only to the roles the rule admits and to an owner, and a section
-  whose children all drop out does not render.
-- **`requireAccess` is fail-closed.** With no rule for the route, or no `access` member at all,
-  it refuses every session with a 403, the owner included. The sidebar is the opposite: an entry
-  whose `href` matches no rule stays visible to every session. A link can show while its route
-  refuses. Under the dev backend the 403 for a missing rule reads `No access rule for <target>. Add it to the adapter's access map.`; a deployed site's stays generic.
+**`requireAccess` is fail-closed.** With no rule for the route, or no `access` member at all, it
+refuses every session with a 403, the owner included. The sidebar is the opposite: an entry whose
+`href` matches no rule stays visible to every session. A link can show while its route refuses.
+Under the dev backend the 403 for a missing rule reads `No access rule for <target>. Add it to the adapter's access map.`; a deployed site's stays generic.
 
 For a role-limited screen, the access map alone does both jobs: one rule, `requireAccess` in the
-route's `load` and every form action wrapped in `createSectionAction` (an action runs without the
-`load`, so the load's check never guards it), and a site entry with no `roles`.
+route's `load`, and every form action wrapped in `createSectionAction` (an action runs without the
+`load`, so the load's check never guards it).
 
 ## Declare roles and the access map
 
@@ -88,8 +83,8 @@ build and the dev server's start.** Regenerate it with the scaffold's `cairn:man
 | Node | Required | Optional |
 |---|---|---|
 | Engine reference | `screen`: a concept id, `media`, `vocabulary`, `nav`, `settings`, `editors`, or `help` | `label`, `icon`, `hidden` |
-| Site entry | `label`, `icon`, `href` | `roles`, `ownerOnly` |
-| Section | `label`, `children` | `roles`, `collapsed` |
+| Site entry | `label`, `icon`, `href` | none |
+| Section | `label`, `children` | `collapsed` |
 
 ```ts
 import { defineAdapter } from '@glw907/cairn-cms';
@@ -119,7 +114,7 @@ export const cairn = defineAdapter({
 - Listing a screen is the only way a custom route gets a link. The route renders with or without
   one.
 - An engine screen the layout never names still renders, after a divider, in a trailing group.
-  To take one out, reference it with `hidden: true`. `navFilter` never sees that group.
+  To take one out, reference it with `hidden: true`.
 - `icon` is a `NavIcon` name; the type lists the allowed names.
 - `editors` stays out of a non-owner's sidebar wherever it is placed, and `nav` needs the
   adapter's `editor.nav`, a list of menus. `screen: 'nav'` places every declared menu in list
@@ -135,22 +130,20 @@ export const cairn = defineAdapter({
 
 ## Narrow by role
 
-- An engine reference takes no `roles`. To narrow one engine screen, place it in a section whose
-  `roles` names the roles that see it; a screen in a section a role cannot see also stays out of
-  that role's trailing group.
-- A site entry's `roles` is independent of its section's. Both only narrow; neither widens.
-- Every role name in a `roles` list must be declared, or server start throws.
+The access map is the only way to narrow the sidebar by role. Layout nodes carry no role list.
 
-## navFilter and attention
+- A site entry follows the rule for its `href`, as above.
+- An engine screen follows the rule for its id (`media`, `settings`, or a concept id). A screen a
+  role cannot reach stays out of its sidebar, the trailing group included.
+- A section shows while any of its children shows.
 
-Pass both to `createCairnAdmin` in `src/chassis/cairn.server.ts`.
+## Attention badges
 
-- `navFilter(items, { editor, event })` runs on every request after the built-in gates and
-  returns the top-level items to keep. **A throw from it fails every admin page**: catch inside
-  it and return `items` unchanged.
+Pass `attention` to `createCairnAdmin` in `src/chassis/cairn.server.ts`.
+
 - `attention({ editor, event })` returns `AttentionItem[]` (`href`, `count`, optional `label`,
-  default "pending items"). It runs on every shell load, client-side navigations included, after
-  `navFilter`, so keep it fast. A throw renders no badges and logs `admin.attention_failed`.
+  default "pending items"). It runs on every shell load, client-side navigations included, so
+  keep it fast. A throw renders no badges and logs `admin.attention_failed`.
   The engine drops an item whose `count` is zero or less, whose `href` matches no entry the
   session sees, or that repeats an earlier `href`.
 - The shell caps a badge at `99+`, shows a collapsed section's header with the sum of its
@@ -180,7 +173,7 @@ view, or two entries sharing an `href`; an unknown screen id, or a screen refere
 (a `hidden` reference counts); `nav` while `editor.nav` declares no menu; a `nav` entry with a
 `label` while `editor.nav` declares two or more menus (`screen "nav" places 2 or more menus, so it
 takes no label`); a site `href` under `/admin/nav/`; a blank relabel; a blank or duplicate
-section label; empty `children` or a nested section; an undeclared role name. A `defineAccess:`
+section label; empty `children` or a nested section. A `defineAccess:`
 or `access:` error names the bad key or role.
 
 Verify on a preview build or the deployed site, since the dev backend always signs in an owner:

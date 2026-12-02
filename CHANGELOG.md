@@ -2,6 +2,24 @@
 
 <!-- release-size: minor -->
 
+- **The access map alone narrows the admin sidebar.** The `roles` and `ownerOnly` members of a `navLayout` site entry and the `roles` member of a section are removed, and so is `createCairnAdmin`'s `navFilter` option. A site entry shows to the roles the access-map rule for its `href` admits and to an owner, an engine screen follows the rule for its id, and a section shows while any child shows. `hidden` on an engine reference stays, and `ownerOnly` on `createSectionAction` stays as the server gate it was.
+
+  Consumers must: replace each removed `roles` or `ownerOnly` member in `navLayout` with an access-map rule for the entry's `href`, and move any removed `navFilter` logic into access-map rules.
+
+- **`createCairnAdmin` takes `tidyClient`, and the tidy deadline is fixed at 30 seconds.** The `tidy` option, which held `client` and `timeoutMs`, is replaced by `tidyClient`, the same factory the removed `tidy.client` took. No option sets the deadline now. The site config's `tidy` block is unchanged.
+
+  Consumers must: replace `tidy: { client }` with `tidyClient` in the `createCairnAdmin` call, and delete any removed `timeoutMs`.
+
+- **The spellcheck dictionary settings are removed from the editor's props.** `EditData`'s removed `spellcheckDictionary` member and `MarkdownEditor`'s removed `spellcheckDictionary` prop named a word list the editor always loads from the asset the package ships. `CairnRuntime.dictionaryPath` is now required, and `composeRuntime` sets it, so a site that composes its runtime sees no change.
+
+  Consumers must: drop any removed `spellcheckDictionary` prop, and set `dictionaryPath` on a `CairnRuntime` built without `composeRuntime`.
+
+- **`/sveltekit` no longer exports `ContentRoutesConfig` or `HandleInput`.** Both types are removed from the public surface: `CairnAdminConfig` declares its members directly, and no public function took `HandleInput`. A site config key the engine does not read now fails with the same unknown-key message for every key; the removed special messages for the adapter keys (`backend`, `rendering`, `email`, `media`, and `editor`) and the old per-concept `content` block are gone, and so is `createCairnAdmin`'s removed check for a `preview` key.
+
+  Consumers must: import `CairnAdminConfig` where code imported the removed `ContentRoutesConfig`.
+
+  Consumers must: type a `handle` with SvelteKit's `Handle` where code imported the removed `HandleInput`.
+
 - **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
 
 - **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.

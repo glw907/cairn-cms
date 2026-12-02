@@ -2,6 +2,18 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#161** Tidy has two `tidy` blocks in two files that hold different things: A breaking rename for a naming nit whose only cost was page wording. *(2026-10-31 → 2026-12-02)*
+  Was under `## Won't do`.
+  Done: Geoff picked '`tidyClient`' (Geoff, 2026-11-17). `createCairnAdmin`'s `tidy` block is replaced by `tidyClient`, and the deadline is fixed, so only the site config has a `tidy` block.
+- [x] **#130** `ownerOnly` names opposite behaviors on the two seams a custom admin screen touches: on...: The type states the difference at hover and the action gate stands regardless. A breaking rename for a caveat. *(2026-10-31 → 2026-12-02)*
+  Was under `## Won't do`.
+  Done: Geoff picked 'The access map alone' (Geoff, 2026-11-17). The `ownerOnly` sidebar flag is removed, so `ownerOnly` names only the section-action gate.
+- [x] **#112** Two seams named `preview` configure unrelated things: `createCairnAdmin`'s (and `createContentRoutes`'s)...: They sit on different objects with different types, so nothing behaves wrongly. A breaking rename is not earned by a page's caveat. *(2026-10-31 → 2026-12-02)*
+  Was under `## Won't do`.
+  Done: #112 needs no answer, because the option it wanted renamed has since been removed. (Geoff, 2026-11-17) `createCairnAdmin` has no `preview` option or guard left.
+- [x] **#102** The admin sidebar has four ways to hide a link, none of which authorizes: `hidden` on an engine reference,...: Each hide key is a one-line option and the real gate is the access map. The case for keeping it is one vocabulary, but unifying adds surface for no behavior. *(2026-10-31 → 2026-12-02)*
+  Was under `## Won't do`.
+  Done: Geoff picked 'The access map alone' (Geoff, 2026-11-17). The `roles` and `ownerOnly` sidebar flags and `navFilter` are removed; the access map hides a link, and `hidden` stays.
 - [x] **#613** Refuse a docs page edit until the editing context has loaded `cairn-writing-docs` `#improvement` `#cairn-cms` `#docs-process` *(2026-12-01 → 2026-12-01)*
   In 14 of the 25 docs-editing sessions the 2026-12 docs cycle read (PR #279), a context edited a page under `docs/editors/` or `docs/admin/` before it loaded the skill: 8 subagents, often with a brief that named the skill, and 6 main loops. The path rule in `.claude/rules/docs.md` and briefs that name the skill have both failed, and LangChain's "Evaluating Skills" found that prompting for a skill reaches only about 70% invocation. Add a PreToolUse hook on Edit and Write under those two folders that refuses the edit until the calling context has loaded the skill, with a refusal that tells it to load the skill. It goes through `claude-infra`. First confirm that a hook can see a subagent's own skill loads, not only the main loop's. Geoff accepted it on 2026-12-01 (history.md 2026-12, row 1, with row 2 folded in).
   Done: `.claude/hooks/docs-skill-guard.mjs` on branch `docs-skill-guard`, measured by the `fold-finding` eval case.

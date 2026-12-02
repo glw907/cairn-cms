@@ -101,10 +101,10 @@ describe('composeRuntime manifestPath', () => {
   });
 });
 
-describe('composeRuntime spellcheckDictionary', () => {
-  it('is the US English dictionary, the one that ships', () => {
+describe('composeRuntime dictionaryPath', () => {
+  it('sets the personal dictionary under the .cairn content root', () => {
     const runtime = composeRuntime({ adapter: adapter(), siteConfig: testSiteConfig });
-    expect(runtime.spellcheckDictionary).toBe('dictionary-en-us.txt');
+    expect(runtime.dictionaryPath).toBe('src/content/.cairn/dictionary.txt');
   });
 });
 

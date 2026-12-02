@@ -80,7 +80,7 @@ export const load = admin.shellLoad;
 - The layout pair is what puts a custom screen inside the shell: every `/admin/**` route renders
   as its children.
 - `createCairnAdmin` takes one config with a required `runtime`. The magic-link email takes
-  its site name and sender from the runtime, so most sites add only `tidy`, `navFilter`, or
+  its site name and sender from the runtime, so most sites add only `tidyClient` or
   `attention`.
 
 ## The root layout must be chrome-free

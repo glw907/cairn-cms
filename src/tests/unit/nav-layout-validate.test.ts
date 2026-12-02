@@ -8,7 +8,6 @@ function ctx(overrides: Partial<Parameters<typeof validateNavLayout>[1]> = {}) {
   return {
     conceptIds: ['posts', 'pages'],
     navMenuCount: 0,
-    roleNames: ['owner', 'editor'],
     ...overrides,
   };
 }
@@ -85,20 +84,6 @@ describe('validateNavLayout: construction throws', () => {
     expect(() => validateNavLayout(layout, ctx())).toThrow(/icon/);
   });
 
-  it('rejects a roles name outside the declared vocabulary, on a top-level entry', () => {
-    const layout: NavLayout = [
-      { label: 'Signups', icon: 'inbox', href: '/admin/signups', roles: ['webmaster'] },
-    ];
-    expect(() => validateNavLayout(layout, ctx())).toThrow(/role "webmaster".*outside the declared vocabulary/);
-  });
-
-  it('rejects a roles name outside the declared vocabulary, on a section', () => {
-    const layout: NavLayout = [
-      { label: 'Programs', roles: ['webmaster'], children: [{ screen: 'editors' }] },
-    ];
-    expect(() => validateNavLayout(layout, ctx())).toThrow(/role "webmaster".*outside the declared vocabulary/);
-  });
-
   it('rejects a blank or whitespace-only section label', () => {
     const blank = [{ label: '', children: [{ screen: 'settings' }] }] as NavLayout;
     expect(() => validateNavLayout(blank, ctx())).toThrow(/navLayout: a section label cannot be blank/);
@@ -169,13 +154,12 @@ describe('validateNavLayout: a section-embedded entry validates the same way a t
 });
 
 describe('validateNavLayout: a valid tree', () => {
-  it('validates without throwing: a relabel, a hidden ref, a roles-gated section mixing engine and site nodes, and a loose entry', () => {
+  it('validates without throwing: a relabel, a hidden ref, a section mixing engine and site nodes, and a loose entry', () => {
     const layout: NavLayout = [
       { screen: 'settings', label: 'Site settings' },
       { screen: 'help', hidden: true },
       {
         label: 'Programs',
-        roles: ['owner'],
         children: [{ screen: 'editors' }, { label: 'Signups', icon: 'inbox', href: '/admin/signups' }],
       },
       { label: 'Standalone', icon: 'wrench', href: '/admin/tools' },

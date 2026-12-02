@@ -80,6 +80,7 @@ function runtime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: MANIFEST_PATH,
     mediaManifestPath: MEDIA_PATH,
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: MEDIA_ON,
     vocabulary: [],
     siteConfigPath: 'src/lib/site.config.yaml',

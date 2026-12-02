@@ -377,25 +377,13 @@ export function resolveWasmUrl(): string {
 }
 
 /**
- * Each shipped dictionary, mapped to a resolver that builds its asset URL with a LITERAL
- *  `new URL(..., import.meta.url)`. The literal path is load-bearing. A templated `new URL` makes Vite
- *  and rolldown treat the directory as a glob and parse every sibling module to build it, including the
- *  `.svelte` components that still carry `lang="ts"` in `dist`, and the glob parser chokes on the TS
- *  syntax and breaks the consumer build. Add one line per new shipped dictionary.
+ * The base dictionary's asset URL, resolved module-relative. The literal path is load-bearing. A
+ *  templated `new URL` makes Vite and rolldown treat the directory as a glob and parse every sibling
+ *  module to build it, including the `.svelte` components that still carry `lang="ts"` in `dist`,
+ *  and the glob parser chokes on the TS syntax and breaks the consumer build.
  */
-const DICTIONARY_URLS: Record<string, () => string> = {
-  'dictionary-en-us.txt': () =>
-    new URL('./spellcheck-assets/dictionary-en-us.txt', import.meta.url).href,
-};
-
-/**
- * The real dictionary asset URL for a dictionary filename, resolved module-relative. The caller
- *  passes the composed filename (default `dictionary-en-us.txt`). An unmapped name falls back to
- *  the default rather than pointing at an asset that does not ship.
- */
-export function resolveDictionaryUrl(dictionaryFile: string): string {
-  const resolve = DICTIONARY_URLS[dictionaryFile] ?? DICTIONARY_URLS['dictionary-en-us.txt'];
-  return resolve();
+function resolveDictionaryAssetUrl(): string {
+  return new URL('./spellcheck-assets/dictionary-en-us.txt', import.meta.url).href;
 }
 
 /** How far past the visible viewport to lint, so a small scroll does not re-lint from scratch. */
@@ -422,11 +410,6 @@ export interface SpellcheckOptions {
    *  another editor committed answers correct from the first lint. Empty by default (base dictionary only).
    */
   siteWords?: ReadonlyArray<string>;
-  /**
-   * The dictionary filename, e.g. "dictionary-en-us.txt". The source resolves it to
-   *  a real asset URL and posts it in the Worker's `init`. Defaults to US English.
-   */
-  dictionaryFile?: string;
   /**
    * Treat the Worker as ready without waiting for a `ready` message. The production path is strict
    *  (it posts `init` and waits for `ready` before painting); a fake Worker in a test that does not
@@ -541,11 +524,11 @@ export async function cairnSpellcheck(options: SpellcheckOptions): Promise<Exten
   // The committed site dictionary words, seeded into the Worker's personal layer at init.
   const siteWords = options.siteWords ?? [];
   const arbiter = arbitrateChecked();
-  // The wasm and dictionary URLs the Worker fetches, resolved module-relative. The dictionary
-  // filename defaults to US English; the wasm filename is fixed.
+  // The wasm and dictionary URLs the Worker fetches, resolved module-relative. US English is the
+  // one dictionary that ships.
   const assetUrls = {
     wasmUrl: resolveWasmUrl(),
-    dictionaryUrl: resolveDictionaryUrl(options.dictionaryFile ?? 'dictionary-en-us.txt'),
+    dictionaryUrl: resolveDictionaryAssetUrl(),
   };
 
   let worker: SpellWorker | null = null;

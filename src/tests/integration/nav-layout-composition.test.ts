@@ -1,10 +1,8 @@
-// Task 3 (admin nav-layout plan): the driven-request proof that a declared navLayout, the roles
-// vocabulary, the engine's own capability gates, and a site's navFilter compose in the one order
-// spec section 7 promises: resolve arrangement -> engine capability -> ownerOnly -> declarative
-// roles -> navFilter. Every other stage is unit-tested in isolation (nav-layout-validate.test.ts,
-// nav-layout-resolve.test.ts, cairn-admin-shell-load.test.ts); this test drives the real
-// shellLoad through createContentRoutesInternal so the composition itself, not just each stage alone,
-// is proven against a real request.
+// The driven-request proof that a declared navLayout, the roles vocabulary, the engine's capability
+// gates, and the access map compose: resolve arrangement, then engine capability, then the access
+// map. Each stage is unit-tested alone (nav-layout-validate.test.ts, nav-layout-resolve.test.ts);
+// this test drives the real shellLoad through createContentRoutesInternal so the composition is
+// proven against a real request.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
@@ -37,22 +35,17 @@ const ROLES = defineRoles({
   volunteer: 'none' as const,
 });
 
-/** A single top-level engine door (posts), a roles-gated Team section (owner and manager
- *  only), and an ungated Marker section the site's own navFilter drops for every session. The
- *  Team section proves the declarative `roles` gate; Marker proves navFilter runs as its own
- *  stage, after every built-in gate, for every role alike. */
+/** A single top-level engine door (posts) and a Team section whose one entry the access map
+ *  admits for the manager role (and, as for every mapped href, the owner). */
 const NAV_LAYOUT: NavLayout = [
   { screen: 'posts' },
   {
     label: 'Team',
-    roles: ['owner', 'manager'],
     children: [{ label: 'Roster', icon: 'users', href: '/admin/roster' }],
   },
-  {
-    label: 'Marker',
-    children: [{ label: 'Marker item', icon: 'inbox', href: '/admin/marker' }],
-  },
 ];
+
+const TEAM_ACCESS = defineAccess(ROLES, { '/admin/roster': ['manager'] });
 
 function runtime(): CairnRuntime {
   return {
@@ -71,9 +64,11 @@ function runtime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
     roles: ROLES,
+    access: TEAM_ACCESS,
     navLayout: NAV_LAYOUT,
   };
 }
@@ -91,7 +86,7 @@ function topLabels(items: { label: string }[]): string[] {
   return items.map((item) => item.label);
 }
 
-describe('navLayout composition: capability, declarative roles, and navFilter over a driven request', () => {
+describe('navLayout composition: capability and the access map over a driven request', () => {
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -99,39 +94,32 @@ describe('navLayout composition: capability, declarative roles, and navFilter ov
 
   it('composes every gate in order for an owner, a manager, a plain editor, and a none session', async () => {
     const rt = runtime();
-    const routes = createContentRoutesInternal({
-      runtime: rt,
-      // The site's own dynamic filter runs last, over the already-gated items, dropping the
-      // ungated Marker section for every session alike.
-      navFilter: (items) => items.filter((item) => item.label !== 'Marker'),
-    });
+    const routes = createContentRoutesInternal({ runtime: rt });
 
     const owner = await routes.shellLoad(event('owner', 'owner'));
     if (owner.shell.public) throw new Error('expected authed shell');
-    // The owner sees the engine door, the roles-gated Team section (owner is listed), and never
-    // the Marker section navFilter drops for every session.
+    // The owner sees the engine door and the Team section, since the map always admits the owner.
     expect(topLabels(owner.shell.nav.items)).toEqual(['Posts', 'Team']);
     await owner.shell.pendingEntries;
 
     const manager = await routes.shellLoad(event('manager', 'editor'));
     if (manager.shell.public) throw new Error('expected authed shell');
-    // manager is an editor-capability role, but its name is in the Team section's roles list,
-    // so it sees Team even though it is not owner-capability.
+    // manager is an editor-capability role, but the map admits it to the Roster href, so it sees
+    // Team even though it is not owner-capability.
     expect(topLabels(manager.shell.nav.items)).toEqual(['Posts', 'Team']);
     await manager.shell.pendingEntries;
 
     const plainEditor = await routes.shellLoad(event('editor', 'editor'));
     if (plainEditor.shell.public) throw new Error('expected authed shell');
-    // A plain editor has the same capability as manager, but its role name is absent from the
-    // Team section's roles list, so the declarative roles gate (not capability) hides it.
+    // A plain editor has the same capability as manager, but the map does not admit it to the
+    // Roster href, so the access map (not capability) hides Team, and the emptied section drops.
     expect(topLabels(plainEditor.shell.nav.items)).toEqual(['Posts']);
     await plainEditor.shell.pendingEntries;
 
     const none = await routes.shellLoad(event('volunteer', 'none'));
     if (none.shell.public) throw new Error('expected authed shell');
-    // A none-capability session loses the engine door (row 4's capability gate strips every
-    // engine screen, wherever it is placed) and the Team section (volunteer is also absent from
-    // its roles list); the composition never widens access at any stage.
+    // A none-capability session loses the engine door (the capability gate strips every engine
+    // screen, wherever it is placed) and the Team section (the map does not admit volunteer).
     expect(topLabels(none.shell.nav.items)).toEqual([]);
     expect(none.shell.nav.fallback).toEqual([]);
     await none.shell.pendingEntries;
@@ -176,6 +164,7 @@ function accessRuntime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
     roles: ACCESS_ROLES,

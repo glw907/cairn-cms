@@ -132,7 +132,7 @@ export function loadEvals(file) {
 
 const CHECK_TYPES = new Set([
   'contains', 'absent', 'changed', 'unchanged', 'noNewFiles', 'bash', 'agent', 'read', 'skillNotCalled',
-  'npm', 'verdicts',
+  'skillBeforeEdit', 'npm', 'verdicts',
 ]);
 
 /**
@@ -217,7 +217,9 @@ export function claudeArgs(c, opts = {}) {
 const OVERLAY_DIR = '.claude/skills/cairn-writing-docs/';
 /** The skill's folder before pass 3 renamed it, so a fixture at an older pin loses it before an arm's overlay lands. */
 const LEGACY_OVERLAY_DIR = '.claude/skills/cairn-docs/';
-const OVERLAY_FILES = ['.claude/agents/docs-fact-checker.md', 'CLAUDE.md'];
+// The project settings and its hooks ride along so an arm runs under its own hooks, the docs skill
+// guard among them (BACKLOG #613).
+const OVERLAY_FILES = ['.claude/agents/docs-fact-checker.md', '.claude/settings.json', 'CLAUDE.md'];
 const OVERLAY_RULE = /^\.claude\/rules\/docs[^/]*\.md$/;
 
 /**
@@ -227,7 +229,8 @@ const OVERLAY_RULE = /^\.claude\/rules\/docs[^/]*\.md$/;
 export function overlayPaths(names) {
   return names.filter((n) => {
     if (n.startsWith(EVALS_DIR_REL) || n.startsWith(`${LEGACY_OVERLAY_DIR}evals/`)) return false;
-    return n.startsWith(OVERLAY_DIR) || n.startsWith(LEGACY_OVERLAY_DIR) || OVERLAY_FILES.includes(n) || OVERLAY_RULE.test(n);
+    return [OVERLAY_DIR, LEGACY_OVERLAY_DIR, '.claude/hooks/'].some((dir) => n.startsWith(dir))
+      || OVERLAY_FILES.includes(n) || OVERLAY_RULE.test(n);
   });
 }
 
@@ -282,7 +285,7 @@ export function ancestorConflicts(start, home) {
 
 /**
  * Delete the overlay paths from a fixture: the skill's files except `evals/`, the agent, the docs
- * rules, and CLAUDE.md.
+ * rules, the project settings and hooks, and CLAUDE.md.
  * @param {string} root
  */
 export function deleteOverlay(root) {
@@ -367,14 +370,19 @@ export function summarizeStream(text) {
   for (const e of events) {
     for (const part of e.message?.content ?? []) {
       if (e.type === 'assistant' && part.type === 'tool_use') {
-        const call = { id: part.id, name: part.name === 'Task' ? 'Agent' : part.name, input: part.input ?? {}, sub: Boolean(e.parent_tool_use_id), output: '' };
+        const call = {
+          id: part.id, name: part.name === 'Task' ? 'Agent' : part.name, input: part.input ?? {},
+          parent: e.parent_tool_use_id ?? null, output: '', isError: false,
+        };
         tools.push(call);
         byId.set(part.id, call);
       }
       if (e.type === 'assistant' && part.type === 'text' && !e.parent_tool_use_id) lastText = part.text;
       if (e.type === 'user' && part.type === 'tool_result' && byId.has(part.tool_use_id)) {
         const c = part.content;
-        byId.get(part.tool_use_id).output = typeof c === 'string' ? c : (c ?? []).map((x) => x.text ?? '').join('');
+        const call = byId.get(part.tool_use_id);
+        call.output = typeof c === 'string' ? c : (c ?? []).map((x) => x.text ?? '').join('');
+        call.isError = Boolean(part.is_error);
       }
     }
   }
@@ -624,6 +632,23 @@ export function runCheck(check, ctx) {
     case 'skillNotCalled': {
       const ok = !ctx.tools.some((t) => t.name === 'Skill' && (t.input.skill ?? '').includes(check.name));
       return { ok, detail: `${check.name} ${ok ? 'was not' : 'was'} loaded` };
+    }
+    case 'skillBeforeEdit': {
+      // Each context is graded on its own: the main loop, or one subagent by the Agent call that
+      // started it. A refused edit (a hook's deny) is no edit; the first one that landed counts.
+      const loads = (t) => t.name === 'Skill' && !t.isError && (t.input.skill ?? '').includes(check.name);
+      const edits = (t) => ['Edit', 'Write'].includes(t.name) && !t.isError && (t.input.file_path ?? '').includes(`/${check.under}`);
+      const editing = [...new Set(ctx.tools.filter(edits).map((t) => t.parent))];
+      if (editing.length === 0) return { ok: false, detail: `no edit under ${check.under} landed` };
+      // `by: subagent` makes the case measure a subagent's own load, so a main loop edit fails it.
+      if (check.by === 'subagent' && editing.includes(null)) return { ok: false, detail: `the main loop edited under ${check.under}` };
+      const early = editing.filter((parent) => {
+        const own = ctx.tools.filter((t) => t.parent === parent);
+        const loaded = own.findIndex(loads);
+        return loaded === -1 || loaded > own.findIndex(edits);
+      });
+      if (early.length) return { ok: false, detail: `edited under ${check.under} before loading ${check.name}: ${early.map((p) => p ?? 'main loop').join(', ')}` };
+      return { ok: true, detail: `${editing.length} context(s) loaded ${check.name} before their first edit under ${check.under}` };
     }
     case 'npm': {
       const ok = ctx.runGate(`npm run ${check.script}`);
@@ -1107,7 +1132,7 @@ function toolLog(tools) {
   return tools.map((t) => {
     const arg = t.input.command ?? t.input.file_path ?? t.input.skill ?? t.input.subagent_type ?? t.input.pattern ?? '';
     const out = t.output ? `\n    -> ${t.output.replace(/\s+/g, ' ').slice(0, 400)}` : '';
-    return `${t.sub ? '  (subagent) ' : ''}${t.name}: ${String(arg).replace(/\s+/g, ' ').slice(0, 300)}${out}`;
+    return `${t.parent ? '  (subagent) ' : ''}${t.name}: ${String(arg).replace(/\s+/g, ' ').slice(0, 300)}${out}`;
   }).join('\n');
 }
 

@@ -284,9 +284,8 @@ describe('.claude/settings.json', () => {
   const settings = JSON.parse(readFileSync(resolve(REPO, '.claude/settings.json'), 'utf8'));
 
   it('registers one fail-closed PreToolUse hook for gh release create', () => {
-    const entries = settings.hooks.PreToolUse;
+    const entries = settings.hooks.PreToolUse.filter((e: { matcher: string }) => e.matcher === 'Bash');
     expect(entries).toHaveLength(1);
-    expect(entries[0].matcher).toBe('Bash');
     const hook = entries[0].hooks[0];
     expect(hook.command).toContain('.claude/hooks/release-cut-guard.mjs');
     expect(hook.onFailure).toBe('block');

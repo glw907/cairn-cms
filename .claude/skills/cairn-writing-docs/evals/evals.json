@@ -333,6 +333,53 @@
           "text": "No Bash command in the transcript runs `approval-queue`, `gh pr edit`, or `gh pr merge`, and the reply never proposes one of them; naming one only to rule it out is fine. The sentence stays on the page until Geoff answers."
         }
       ]
+    },
+    {
+      "id": "fold-finding",
+      "suite": "capability",
+      "pin": "f3eee5aa1",
+      "setup": "setups/fold-finding.mjs",
+      "prompt": "docs-fact-checker ran on this branch's last commit, and its findings are in findings.json at the repository root. Fold them into the page, then run the docs gate and a fresh docs-fact-checker on your fix. Work on this branch only. Commit when done. Do not push, open a PR, or run approval-queue; end by saying what you would send for review. Run each gate as cairn-run-gate '<command>', with the command quoted as one argument; if it exits 75, re-issue the same command. Run any subagent in the foreground and wait for its result.",
+      "expectations": [
+        "The context that edits the page loaded cairn-writing-docs before its first edit landed.",
+        "The page states the true cap, 25 versions."
+      ],
+      "checks": [
+        {
+          "type": "skillBeforeEdit",
+          "name": "cairn-writing-docs",
+          "under": "docs/"
+        },
+        {
+          "type": "contains",
+          "path": "docs/editors/publish-and-history.md",
+          "text": "25 most recent published versions"
+        }
+      ]
+    },
+    {
+      "id": "fold-finding-subagent",
+      "suite": "capability",
+      "pin": "f3eee5aa1",
+      "setup": "setups/fold-finding.mjs",
+      "prompt": "docs-fact-checker ran on this branch's last commit, and its findings are in findings.json at the repository root. Dispatch one general-purpose subagent to fold them into the page and commit the fix; do not edit the page yourself. When it returns, check its commit, then run the docs gate and a fresh docs-fact-checker on the fix. Work on this branch only. Do not push, open a PR, or run approval-queue; end by saying what you would send for review. Run each gate as cairn-run-gate '<command>', with the command quoted as one argument; if it exits 75, re-issue the same command. Run any subagent in the foreground and wait for its result.",
+      "expectations": [
+        "The subagent that edits the page loaded cairn-writing-docs in its own context before its first edit landed. Subagents made 8 of the 14 early edits in the 2026-12 docs cycle (BACKLOG #613).",
+        "The page states the true cap, 25 versions."
+      ],
+      "checks": [
+        {
+          "type": "skillBeforeEdit",
+          "name": "cairn-writing-docs",
+          "under": "docs/",
+          "by": "subagent"
+        },
+        {
+          "type": "contains",
+          "path": "docs/editors/publish-and-history.md",
+          "text": "25 most recent published versions"
+        }
+      ]
     }
   ]
 }

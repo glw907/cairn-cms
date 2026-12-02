@@ -387,6 +387,11 @@ describe('findStaleRemovedNames', () => {
     expect(findStaleRemovedNames(text, removed)).toEqual([]);
   });
 
+  it('fails a removed name in a fence that no paragraph introduces', () => {
+    const text = ['## Unreleased', '', '```ts', "const props = { themeOverride: 'dark' };", '```'].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([{ line: 4, token: 'themeOverride' }]);
+  });
+
   it('passes a removed name in an item that names it on a Consumers must line', () => {
     const text = [
       '## Unreleased',

@@ -42,7 +42,10 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, execSync } from 'node:child_process';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
 import { ALLOWLIST } from './check-symbols-allowlist.mjs';
+import { LINE } from './check-consumers-must.mjs';
 import { TOOL_CHECK_IDS, RETIRED_TOOL_CHECK_IDS } from './tool-check-ids.mjs';
 import { ROOT, runCheck } from './shared.mjs';
 
@@ -488,71 +491,71 @@ const UNRELEASED_FILES = ['CHANGELOG.md', 'MIGRATION-NOTES.md'];
  * @returns {Set<string>}
  */
 export function removedSurfaceNames(releasedText, currentText) {
-  const namesOf = (/** @type {string} */ text) => new Set([...parseSurfaceNames(text).values()].flatMap((s) => [...s]));
-  const current = namesOf(currentText);
-  return new Set([...namesOf(releasedText)].filter((name) => !current.has(name)).sort());
+  const namesOf = (/** @type {string} */ text) => [...parseSurfaceNames(text).values()].flatMap((s) => [...s]);
+  const current = new Set(namesOf(currentText));
+  return new Set(namesOf(releasedText).filter((name) => !current.has(name)));
 }
 
-// A line that opens a list item, with the marker's indent as group 1.
-const LIST_MARKER = /^(\s*)(?:[-*+]|\d+[.)])\s/;
-// A line that opens or closes a fence, with the fence character as group 1.
-const FENCE = /^\s*(`{3,}|~{3,})/;
 // The words that make an item or paragraph a removal note.
 const REMOVAL_NOTE = /\b(?:remov|renam|replac)/i;
-const CONSUMERS_MUST = /^\s*Consumers must:/m;
 
 /**
  * Split the `## Unreleased` section of a changelog-shaped text into its list items and
- * paragraphs. A list item runs through its indented continuation lines, blank lines, and nested
- * items. A fence at the top level joins the paragraph that introduces it, such as the "Before:"
- * line above an example of the old form, and an HTML comment line between them is skipped.
+ * paragraphs, each as its source lines. A fenced block counts as part of the paragraph that
+ * introduces it, such as the "Before:" line above an example of the old form, even with an HTML
+ * comment between them. The section ends at the next heading of level two or above.
  * @param {string} text
- * @returns {{ lines: { line: number, text: string, fenced: boolean }[] }[]}
+ * @returns {{ line: number, text: string, fenced: boolean }[][]}
  */
 function unreleasedBlocks(text) {
   const all = text.split('\n');
-  const start = all.findIndex((l) => /^## Unreleased\s*$/.test(l));
+  const tree = unified().use(remarkParse).parse(text);
+  const start = tree.children.findIndex(
+    (node) => node.type === 'heading' && node.depth === 2 && /^## Unreleased\b/.test(all[lineOf(node, 'start') - 1]),
+  );
   if (start === -1) return [];
-  /** @type {{ lines: { line: number, text: string, fenced: boolean }[], item: number | null }[]} */
+  /** @type {{ line: number, text: string, fenced: boolean }[][]} */
   const blocks = [];
-  /** @type {(typeof blocks)[number] | null} */
-  let current = null;
-  let fence = /** @type {string | null} */ (null);
-  let blank = false;
-  for (let i = start + 1; i < all.length; i++) {
-    const text = all[i];
-    if (!fence && /^## /.test(text)) break;
-    const line = { line: i + 1, text, fenced: fence !== null };
-    const fenceMark = text.match(FENCE);
-    if (fence) {
-      current?.lines.push(line);
-      if (fenceMark && fenceMark[1][0] === fence) fence = null;
+  /** @type {{ line: number, text: string, fenced: boolean }[] | null} */
+  let paragraph = null;
+  for (const node of tree.children.slice(start + 1)) {
+    if (node.type === 'heading' && node.depth <= 2) break;
+    if (node.type === 'html') continue;
+    if (node.type === 'code' && paragraph) {
+      paragraph.push(...linesOf(node, all));
       continue;
     }
-    if (text.trim() === '') {
-      blank = true;
-      continue;
-    }
-    const indent = text.length - text.trimStart().length;
-    const marker = text.match(LIST_MARKER);
-    const inItem = current?.item != null && (indent > current.item || (!blank && !marker && !/^#/.test(text)));
-    if (fenceMark) {
-      fence = fenceMark[1][0];
-      // A fence inside an item stays in it; a top-level fence joins the block before it.
-      if (!current) current = { lines: [], item: null };
-      line.fenced = true;
-      current.lines.push(line);
-    } else if (/^\s*<!--.*-->\s*$/.test(text)) {
-      // A comment line between a paragraph and its fence keeps them one block.
-    } else if (inItem || (current && current.item === null && !blank && !marker && !/^#/.test(text))) {
-      current?.lines.push(line);
-    } else {
-      current = { lines: [line], item: marker ? marker[1].length : null };
-      blocks.push(current);
-    }
-    blank = false;
+    const nodes = node.type === 'list' ? node.children : [node];
+    for (const block of nodes) blocks.push(linesOf(block, all));
+    paragraph = node.type === 'paragraph' ? blocks[blocks.length - 1] : null;
   }
   return blocks;
+}
+
+/**
+ * @param {import('mdast').Nodes} node
+ * @param {'start' | 'end'} edge
+ */
+const lineOf = (node, edge) => node.position?.[edge].line ?? 0;
+
+/**
+ * The source lines a node spans, each marked fenced when a fenced or indented code block holds it.
+ * @param {import('mdast').Nodes} node
+ * @param {string[]} all the file's lines
+ */
+function linesOf(node, all) {
+  /** @type {Set<number>} */
+  const fenced = new Set();
+  const walk = (/** @type {import('mdast').Nodes} */ n) => {
+    if (n.type === 'code') for (let l = lineOf(n, 'start'); l <= lineOf(n, 'end'); l++) fenced.add(l);
+    if ('children' in n) n.children.forEach(walk);
+  };
+  walk(node);
+  const lines = [];
+  for (let line = lineOf(node, 'start'); line <= lineOf(node, 'end'); line++) {
+    lines.push({ line, text: all[line - 1], fenced: fenced.has(line) });
+  }
+  return lines;
 }
 
 /**
@@ -574,9 +577,9 @@ export function findStaleRemovedNames(text, removed) {
   /** @type {SymbolCandidate[]} */
   const out = [];
   for (const block of unreleasedBlocks(text)) {
-    const whole = block.lines.map((l) => l.text).join('\n');
-    if (REMOVAL_NOTE.test(whole) || CONSUMERS_MUST.test(whole)) continue;
-    for (const { line, text: lineText, fenced } of block.lines) {
+    const consumersMust = block.some((l) => LINE.test(l.text.trimStart()));
+    if (consumersMust || block.some((l) => REMOVAL_NOTE.test(l.text))) continue;
+    for (const { line, text: lineText, fenced } of block) {
       const spans = fenced ? [lineText] : [...lineText.matchAll(/``(.*?)``|`([^`]+)`/g)].map((m) => m[1] ?? m[2]);
       for (const { name, pattern } of names) {
         if (spans.some((span) => pattern.test(span))) out.push({ line, token: name });

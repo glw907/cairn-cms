@@ -258,17 +258,15 @@ export function parseSurface(text) {
 
 const PRINTER = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
 
-// Rewrite a parsed type so every union, at any depth, lists its members in sorted printed order.
-// Members are canonicalized before they are sorted, so a union nested in a union member sorts too.
 /**
+ * Rewrite a parsed type so every union, at any depth, lists its members in sorted printed order.
+ * Members are canonicalized before they are sorted, so a union nested in a union member sorts too.
  * @param {import('typescript').Node} node
  * @param {import('typescript').SourceFile} source
  * @returns {import('typescript').Node}
  */
 function sortUnions(node, source) {
-  /** @type {import('typescript').Visitor} */
-  const visit = (child) => sortUnions(child, source);
-  const walked = ts.visitEachChild(node, visit, undefined);
+  const walked = ts.visitEachChild(node, (child) => sortUnions(child, source), undefined);
   if (!ts.isUnionTypeNode(walked)) return walked;
   const members = walked.types
     .map((member) => ({ member, key: PRINTER.printNode(ts.EmitHint.Unspecified, member, source) }))
@@ -278,14 +276,16 @@ function sortUnions(node, source) {
 }
 
 /**
- * Parse one rendered shape as a TypeScript type. `typeToString` writes a member name that is not an
- * identifier, such as `aria-expanded`, without quotes, so such a name is quoted first; the quoted
+ * Parse one rendered shape as a TypeScript type. `renderInterface` writes a member name that is not
+ * an identifier, such as `aria-expanded`, without quotes, so such a name is quoted first; the quoted
  * text is only ever compared, never written back.
  * @param {string} shape a shape as the snapshot records it
  * @returns {{ type: import('typescript').TypeNode, source: import('typescript').SourceFile } | null}
  *   null when the shape does not parse as one type
  */
 export function parseShape(shape) {
+  // WATCH: once renderInterface quotes a non-identifier name (ts.isIdentifierText) in a snapshot
+  // regeneration, this quoting has nothing left to do and can go.
   const quoted = shape.replace(/([{;]\s*)([A-Za-z_$][\w$]*(?:-[\w$]+)+)(\??:)/g, '$1"$2"$3');
   const source = ts.createSourceFile('shape.ts', `type __Shape = ${quoted};`, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
   // `parseDiagnostics` is the parser's own error list; TypeScript keeps it off the public typings.

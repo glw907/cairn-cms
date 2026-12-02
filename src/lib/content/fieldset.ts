@@ -8,61 +8,37 @@ import { isCalendarDate, referenceIdsFromValue } from './frontmatter.js';
 import { compilePattern, dateBoundsError, patternError, stringLengthError } from './field-rules.js';
 import { isValidId } from './ids.js';
 import { coerceStringList } from './coerce.js';
-import { log } from '../log/index.js';
 
 /** Accept any URL using http or https with a non-empty rest, mirroring the conservative form check. */
 const URL_RE = /^https?:\/\/\S+$/;
 
 /**
- * Function-valued behavior a field descriptor cannot carry as plain data, keyed by field name. A
- *  `validate` runs cross-field after per-field coercion.
- *  Resident in the app bundle, never in the `load` payload.
- * @public
- */
-export interface FieldBehavior {
-  /** A cross-field validator: returns an error string, or null when valid. `siblings` is the raw input record. */
-  validate?(value: unknown, siblings: Record<string, unknown>): string | null;
-}
-
-/**
- * The behavior table co-bundled with a fieldset, keyed by field name. Empty for a behavior-free fieldset.
- * @public
- */
-export type BehaviorTable = Record<string, FieldBehavior>;
-
-/**
- * Options for `defineFieldset`. `refine` runs after the per-field coercion and constraints pass, for
- *  cross-field and body-dependent checks. It is validation-only: it returns field-keyed errors to
- *  merge, or nothing, and never transforms the data. Server-only, since it may carry closures.
+ * Options for `defineFieldset`. Server-only, since `validate` may carry closures.
  */
 export interface FieldsetConfig {
   /**
-   * A cross-field or body-dependent check: returns field-keyed error messages, or nothing to pass.
-   *  Synchronous by design: it runs inline in the save action's request path on every save, so a
-   *  check needing external data pre-fetches it and reads it inside the callback instead of awaiting.
+   * A cross-field or body-dependent check over the normalized data. It runs only after every
+   *  per-field check passes, and returns an error message for each field it refuses, keyed by field
+   *  name, or nothing to pass. It never transforms the data. A throw is not caught: it propagates out
+   *  of the validator, so a save fails and the build fails. Synchronous by design: it runs inline in
+   *  the save action's request path on every save, so a check needing external data pre-fetches it
+   *  and reads it inside the callback instead of awaiting.
    */
-  refine?: (data: Record<string, unknown>, body: string) => Record<string, string> | undefined;
-  /** Function-valued per-field behavior, keyed by field name. Each key must name a declared field. */
-  behavior?: BehaviorTable;
+  validate?: (data: Record<string, unknown>, body: string) => Record<string, string> | undefined;
 }
 
 /**
- * A concept's fieldset: the plain-data descriptors, the co-bundled behavior table, and the
- *  server-derived validator.
+ * A concept's fieldset: the plain-data descriptors and the server-derived validator.
  * @public
  */
 export interface Fieldset<R extends Record<string, FieldDescriptor> = Record<string, FieldDescriptor>> {
   /** The declared descriptors as plain serializable data, for the editor form. */
   readonly fields: R;
-  /** Function-valued behavior keyed by field name; empty for a scalar-only fieldset. */
-  readonly behavior: BehaviorTable;
   /**
-   * Validate raw frontmatter, returning field-keyed errors or the normalized data. `owner` names
-   *  the schema this call validates against (a concept id, a component's directive name) and only
-   *  reaches the diagnostic log: a field name repeats across schemas by design, so
-   *  `content.field_behavior_failed` cannot say which one threw without it. Never a value.
+   * Validate raw frontmatter, returning field-keyed errors or the normalized data. Runs the
+   *  configured `validate` hook last, and lets its throw propagate.
    */
-  validate(frontmatter: Record<string, unknown>, body: string, owner?: string): ValidationResult;
+  validate(frontmatter: Record<string, unknown>, body: string): ValidationResult;
 }
 
 /**
@@ -473,13 +449,12 @@ function checkContainerNesting(record: Record<string, FieldDescriptor>): void {
  * The validator reads a parsed value as well as a form string (a numeric `number`, a lone scalar
  * on a `multiselect`), recurses one level into an `object` and an
  * `array`, and on failure returns the flat `errors` map keyed by top-level field plus `issues` located
- * by multi-segment path. `config.refine` runs only after every per-field rule passes. A leaf declared
+ * by multi-segment path. `config.validate` runs only after every per-field rule passes. A leaf declared
  * `required: true` is a required key in the inferred type.
  * @throws When a `text` or `textarea` `pattern` is malformed, so it fails here and not on a later
  * save; when containers nest deeper than one level, an `array` item is another `array`, a
  * `reference` or an `seo` image sits inside a container, a field key contains a dot, more than one
- * top-level image sets `seo` or more than one multiselect sets `taxonomy`, or `config.behavior`
- * names an undeclared field, or a bound is contradictory (`min` above `max`, a `length` outside
+ * top-level image sets `seo` or more than one multiselect sets `taxonomy`, or a bound is contradictory (`min` above `max`, a `length` outside
  * them, or a date bound that is not a calendar date).
  */
 export function defineFieldset<const R extends Record<string, FieldDescriptor>>(
@@ -490,9 +465,6 @@ export function defineFieldset<const R extends Record<string, FieldDescriptor>>(
   checkTaxonomyMarker(record);
   checkContainerNesting(record);
   checkBounds(record);
-  for (const key of Object.keys(config.behavior ?? {})) {
-    if (!(key in record)) throw new Error(`cairn: behavior names "${key}", which is not a declared field; declared fields: ${Object.keys(record).join(", ")}.`);
-  }
   // Compile each text/textarea pattern once at construction, so a malformed pattern fails loudly here
   // (mirroring v1's compilePatterns) rather than on every save. Keyed by the structural path
   // ('faq.code', 'address.zip') so a nested leaf's compiled pattern is found regardless of row index,
@@ -512,28 +484,13 @@ export function defineFieldset<const R extends Record<string, FieldDescriptor>>(
     }
   };
   compilePatternsIn(record, []);
-  const validate = (frontmatter: Record<string, unknown>, body: string, owner?: string): ValidationResult => {
+  const validate = (frontmatter: Record<string, unknown>, body: string): ValidationResult => {
     const data: Record<string, unknown> = {};
     const issues: ValidationIssue[] = [];
     for (const [key, field] of Object.entries(record)) {
       const outcome = validateField([key], field, frontmatter[key], patterns);
       issues.push(...outcome.issues);
       if ('value' in outcome) data[key] = outcome.value;
-      if (outcome.issues.length === 0 && config.behavior?.[key]?.validate) {
-        let message: string | null = null;
-        try {
-          message = config.behavior[key].validate!('value' in outcome ? outcome.value : undefined, frontmatter);
-        } catch (err) {
-          // A developer's cross-field validate() is a bug, not an author fault; log and treat the field
-          // as valid rather than breaking the save (E7: server code speaks through the log chokepoint).
-          log.warn('content.field_behavior_failed', {
-            field: key,
-            ...(owner !== undefined ? { owner } : {}),
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
-        if (typeof message === 'string') issues.push({ path: [key], message });
-      }
     }
     if (issues.length > 0) {
       // Back-compat: derive the flat errors map from the located issues, keying each top-level field by
@@ -545,13 +502,15 @@ export function defineFieldset<const R extends Record<string, FieldDescriptor>>(
       }
       return { ok: false, errors, issues };
     }
-    const refined = config.refine?.(data, body);
-    if (refined && Object.keys(refined).length > 0) {
-      return { ok: false, errors: refined, issues: Object.entries(refined).map(([k, m]) => ({ path: [k], message: m })) };
+    // The site's hook runs last and uncaught: a throw is a site bug, so the save and the build fail
+    // rather than let an unchecked entry through.
+    const refused = config.validate?.(data, body);
+    if (refused && Object.keys(refused).length > 0) {
+      return { ok: false, errors: refused, issues: Object.entries(refused).map(([k, m]) => ({ path: [k], message: m })) };
     }
     return { ok: true, data };
   };
-  return { fields: record, behavior: config.behavior ?? {}, validate };
+  return { fields: record, validate };
 }
 
 /**

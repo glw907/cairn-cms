@@ -17,8 +17,8 @@ const adapter = {
 
 /**
  * Descriptors with `validate` nulled out and the schema reduced to its descriptors. Both are fresh
- * per normalize call (one binds the concept id as the field-behavior owner label, and the other is
- * built there), so the two paths agree in behavior under different function identities.
+ * per normalize call (each is a closure built there), so the two paths agree in behavior under
+ * different function identities.
  */
 const structural = (cs: ConceptDescriptor[]) => cs.map((c) => ({ ...c, validate: null, schema: c.schema.fields }));
 

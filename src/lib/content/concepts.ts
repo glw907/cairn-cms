@@ -81,7 +81,7 @@ export function resolveRouting(routing: ConceptConfig['routing'], id: string): R
  * unrecognized; when a `text` or `textarea` `pattern` is malformed; when containers nest deeper than
  * one level, an `array` item is another `array`, a `reference` or an `seo` image sits inside a
  * container, or a field key contains a dot; when more than one top-level image sets `seo` or more
- * than one multiselect sets `taxonomy`; or when `behavior` names an undeclared field.
+ * than one multiselect sets `taxonomy`.
  * @public
  */
 export function defineConcept<const C extends ConceptConfig>(
@@ -92,7 +92,7 @@ export function defineConcept<const C extends ConceptConfig>(
 ): C {
   const id = concept.label ?? concept.dir;
   validateDir(id, concept.dir);
-  defineFieldset(concept.fields, { refine: concept.refine, behavior: concept.behavior });
+  defineFieldset(concept.fields, { validate: concept.validate });
   validateUrlPolicy(
     id,
     { permalink: concept.permalink, datePrefix: concept.datePrefix },
@@ -203,7 +203,7 @@ export function normalizeConcepts(
         `cairn: concept id "${id}" names an engine view under /admin; choose another id (reserved: ${[...RESERVED_VIEW_IDS].join(', ')})`,
       );
     }
-    const fs = defineFieldset(config.fields, { refine: config.refine, behavior: config.behavior });
+    const fs = defineFieldset(config.fields, { validate: config.validate });
     const summaryFields = config.summaryFields ?? [];
     const declared = new Set(Object.keys(fs.fields));
     const undeclared = summaryFields.find((key) => !declared.has(key));
@@ -253,14 +253,12 @@ export function normalizeConcepts(
       fields,
       schema: fs,
       summaryFields,
-      // The concept id is the owner label a field-behavior diagnostic needs, and the fieldset
-      // carries no id of its own.
       validate: (frontmatter, body) => {
-        const result = fs.validate(frontmatter, body, id);
+        const result = fs.validate(frontmatter, body);
         // The engine reads `draft` as a flag whatever kind the concept declares it as (or none), so a
         // non-boolean one is refused unless a declared boolean field already checked it.
         if (!result.ok || fs.fields.draft?.type === 'boolean') return result;
-        const draft = DRAFT_FLAG.validate(frontmatter, body, id);
+        const draft = DRAFT_FLAG.validate(frontmatter, body);
         return draft.ok ? result : draft;
       },
     });

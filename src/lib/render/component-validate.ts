@@ -12,17 +12,15 @@ export type ComponentValidation = { ok: true } | { ok: false; errors: Record<str
 /**
  * Validate a serialized component directive against its definition: the attributes through the same
  *  `defineFieldset` validator a concept field uses (coercion, constraints, required, select domain,
- *  pattern, and any per-attribute `behavior.validate`), then the two component-only checks, an
+ *  pattern, and the block's `validate` hook), then the two component-only checks, an
  *  unknown attribute key and an unfilled required slot.
  */
 export async function validateComponent(markdown: string, def: BlockDef | RegisteredBlock): Promise<ComponentValidation> {
   const { values, rawKeys } = await parseComponentWithRawKeys(markdown, def);
   const errors: Record<string, string> = {};
 
-  const schema = 'attributeSchema' in def ? def.attributeSchema : defineFieldset(def.attributes ?? {}, { behavior: def.behavior });
-  // The directive name is this path's owner label: a component's attribute schema has no concept,
-  // so it is the only thing that can name the schema in a field-behavior diagnostic.
-  const result = schema.validate(values.attributes, '', def.name);
+  const schema = 'attributeSchema' in def ? def.attributeSchema : defineFieldset(def.attributes ?? {}, { validate: def.validate });
+  const result = schema.validate(values.attributes, '');
   if (!result.ok) Object.assign(errors, result.errors);
 
   const declared = new Set(Object.keys(def.attributes ?? {}));

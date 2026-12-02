@@ -96,10 +96,9 @@ describe('composeRuntime URL policy', () => {
   it('derives the same concepts as the delivery path', () => {
     const runtime = composeRuntime({ adapter: testAdapter, siteConfig: testSiteConfig });
     const delivered = buildSiteDescriptors(testAdapter);
-    // `validate` and the schema are fresh per normalize call (one binds the concept id as the
-    // field-behavior owner label, and the other is built there), so the two paths agree in behavior
-    // under different function identities: compare the data structurally, then the validator by
-    // what it answers.
+    // `validate` and the schema are fresh per normalize call (each is a closure built there), so
+    // the two paths agree in behavior under different function identities: compare the data
+    // structurally, then the validator by what it answers.
     const structural = (cs: ConceptDescriptor[]) => cs.map((c) => ({ ...c, validate: null, schema: c.schema.fields }));
     expect(structural(runtime.concepts)).toEqual(structural(delivered));
     expect(runtime.concepts.map((c) => c.validate({}, ''))).toEqual(delivered.map((c) => c.validate({}, '')));

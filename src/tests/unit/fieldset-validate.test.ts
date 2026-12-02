@@ -227,8 +227,8 @@ describe('fieldset.validate nested containers', () => {
   });
 });
 
-// The refine cross-field path, ported from the v1 defineFields suite.
-describe('fieldset refine', () => {
+// The validate cross-field path, ported from the v1 defineFields suite.
+describe('fieldset validate cross-field rule', () => {
   const fs = defineFieldset(
     {
       title: fields.text({ label: 'Title', required: true }),
@@ -236,7 +236,7 @@ describe('fieldset refine', () => {
       updated: fields.date({ label: 'Updated' }),
     },
     {
-      refine: (data) => {
+      validate: (data) => {
         const date = data.date as string | undefined;
         const updated = data.updated as string | undefined;
         if (updated && date && updated < date) return { updated: 'Updated cannot precede the date' };
@@ -245,14 +245,34 @@ describe('fieldset refine', () => {
     },
   );
 
-  it('returns a refine error when the cross-field rule fails', () => {
+  it('returns a validate error when the cross-field rule fails', () => {
     const r = fs.validate({ title: 'x', date: '2026-02-01', updated: '2026-01-01' }, '');
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.updated).toMatch(/cannot precede/);
   });
 
-  it('passes when refine returns nothing', () => {
+  it('passes when validate returns nothing', () => {
     expect(fs.validate({ title: 'x', date: '2026-02-01', updated: '2026-02-02' }, '').ok).toBe(true);
+  });
+});
+
+describe('fieldset validate hook', () => {
+  it('skips validate when a per-field check fails', () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const fs = defineFieldset(
+      { title: fields.text({ label: 'Title', required: true, max: 10 }) },
+      {
+        validate: (data) => {
+          seen.push(data);
+          return undefined;
+        },
+      },
+    );
+    const refused = fs.validate({ title: 'far too long for the field' }, '');
+    expect(refused.ok).toBe(false);
+    expect(seen).toEqual([]);
+    expect(fs.validate({ title: 'Short' }, 'Body.').ok).toBe(true);
+    expect(seen).toEqual([{ title: 'Short' }]);
   });
 });
 

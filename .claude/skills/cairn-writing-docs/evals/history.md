@@ -41,7 +41,7 @@ them.
   docs, so the doc comment in `content-routes.ts` still says "25 most recent publishes".
 - **Rows:**
   - `A context edits an editor or admin page before it loads cairn-writing-docs` (14 of 25
-    docs-editing sessions, none since 2026-11-16): **now**, outcome: Geoff's call. In 8 a subagent
+    docs-editing sessions, none since 2026-11-16): **now**, outcome: BACKLOG #613 (Geoff, 2026-12-01). In 8 a subagent
     edited the page with no skill load, though its brief often named the skill (bf32a76e, 25c70c2c,
     e8eccfe6, a7c2623c, 60f8ec07, ae0e3d79, 3d50a697, 41d1b191). In 6 the main loop edited first,
     usually to fold a fact-check finding (e263785d, 9a8398b9, 33ef0207, c7018620, 0f7503ff,
@@ -49,10 +49,10 @@ them.
     Recommended: a PreToolUse hook on Edit and Write under `docs/editors/` and `docs/admin/` that
     refuses the edit until the calling context has loaded the skill, built through `claude-infra`.
   - `Guidance change: a prompt to load a skill reaches about 70% invocation` (LangChain, "Evaluating
-    Skills"): **now, folded into row 1**, outcome: Geoff's call. A brief that names the skill is
+    Skills"): **now, folded into row 1**, outcome: the reason #613 gives for a hook (Geoff, 2026-12-01). A brief that names the skill is
     such a prompt, and the subagent cases in row 1 ignored it.
   - `A code-only change shows no docs search before it decides no page changes` (5 of 9 code-only
-    sessions: d58ab965, 48504a8c, 67d0fbaa, 88bc674d, e32d91d4): **drop**, outcome: Geoff's call.
+    sessions: d58ab965, 48504a8c, 67d0fbaa, 88bc674d, e32d91d4): **drop**, outcome: dropped (Geoff, 2026-12-01), since two cycles found no stale page.
     2026-11 deferred it until a page was found stale. None was: the two new sessions were internal
     deletions whose spec checks grep the docs, and main shows no reference to a removed name.
 

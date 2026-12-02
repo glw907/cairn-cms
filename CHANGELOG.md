@@ -18,6 +18,10 @@
 
   Consumers must: stop querying the removed `content.field_behavior_failed` log event, since a throwing hook now fails the save.
 
+  Consumers must: drop the removed third `owner` argument from each direct `Fieldset.validate` call.
+
+  Consumers must: type each hook inline where code named the removed `BehaviorTable` or `FieldBehavior` types.
+
 - **The spellcheck dictionary settings are removed from the editor's props.** `EditData`'s removed `spellcheckDictionary` member and `MarkdownEditor`'s removed `spellcheckDictionary` prop named a word list the editor always loads from the asset the package ships. `CairnRuntime.dictionaryPath` is now required, and `composeRuntime` sets it, so a site that composes its runtime sees no change.
 
   Consumers must: drop any removed `spellcheckDictionary` prop, and set `dictionaryPath` on a `CairnRuntime` built without `composeRuntime`.

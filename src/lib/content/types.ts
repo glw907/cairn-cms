@@ -105,8 +105,8 @@ export interface ConceptConfig<R extends Record<string, FieldDescriptor> = Recor
    *  runs only after every per-field check passes, and returns an error message for each field it
    *  refuses, keyed by field name, or nothing to pass. The save refuses with the message on the
    *  named field. It never transforms the data, and is server-only, since it may carry closures. A
-   *  throw is not caught: the save fails with a server error and commits nothing, and the site's
-   *  build fails. Synchronous by design: it runs inline in the save action's request path on every
+   *  throw is not caught: the save fails with a server error and commits nothing, the site's
+   *  build fails, and a preview of the entry fails with a server error. Synchronous by design: it runs inline in the save action's request path on every
    *  save, so a check needing external data pre-fetches it and reads it inside the callback instead
    *  of awaiting.
    */

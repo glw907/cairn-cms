@@ -8,8 +8,7 @@ first pass. General contract: a trigger control that opens a floating panel, wit
 focus to the trigger, a pointerdown outside the trigger-plus-panel closing without moving focus,
 and focus leaving the trigger-plus-panel (a Tab out) closing without moving focus either.
 
-Fully controlled, the same convention `ExpandableRow` (`expanded`/`onToggle`) and `Pagination`
-(`page`/`onPageChange`) already establish: `open` and `onOpenChange` are props, not internal
+Fully controlled, the same convention `Pagination` (`page`/`onPageChange`) already establishes: `open` and `onOpenChange` are props, not internal
 `$state`. This component never decides whether it is allowed to be open; it only reports when it
 wants to change. A caller coordinating several disclosures (`ListToolbar`'s single-open-at-a-
 time `openFacetId`) derives each instance's `open` from its shared state, and this

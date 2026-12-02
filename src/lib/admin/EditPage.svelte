@@ -110,16 +110,6 @@ island.
      *  inbound linkers, or a rename refusal, each carrying the shared `error` summary. */
     form?: ContentFormFailure | null;
     /**
-     * Whether the Share preview group renders in the Details panel. Defaults to `true`: a site
-     *  built on `createCairnAdmin`'s actions record always carries both keys. A site holding the feature back (before applying
-     *  `migrations/0003_preview.sql`, say) passes `false` to keep the affordance off the edit
-     *  screen until it is ready, rather than showing a control whose every use fails. Presentational
-     *  only: `false` hides the group but leaves the `previewMint`/`previewRevoke` actions mounted
-     *  with their full entry-scoped authorization, so it is never an access control. Restrict a
-     *  role from minting a preview link in the access map.
-     */
-    previewMint?: boolean;
-    /**
      * The spellcheck posture a mounting context owns, for a host that renders the editing surface
      *  outside a real editing session (the reproductions seam mounts several on one page). Present,
      *  it wins over the stored per-browser preference and the footer toggle, so `false` opens an
@@ -129,7 +119,7 @@ island.
     spellcheckOverride?: boolean;
   }
 
-  let { data, registry, render, icons, form, previewMint = true, spellcheckOverride }: Props = $props();
+  let { data, registry, render, icons, form, spellcheckOverride }: Props = $props();
 
   // The entry this surface is editing (declared here, above every other reader, so a
   // `.svelte.ts` module created anywhere below can close over a `getEntryKey` getter without
@@ -2541,7 +2531,7 @@ island.
           </button>
         </div>
       </fieldset>
-      <ShareLinkPanel conceptId={data.conceptId} entryId={data.id} {csrf} {previewMint} />
+      <ShareLinkPanel conceptId={data.conceptId} entryId={data.id} {csrf} />
       {#if data.conceptId === FRAGMENTS_CONCEPT_ID}
         <!-- The where-used surface (spec section on reuse): a fragment's edit screen names its
              consumers, the same data.inboundLinks the delete guard blocks on, so an author sees the

@@ -252,19 +252,14 @@ paragraph empty so the failure is announced.
 
 ## Row detail on demand
 
-Fetch a row's detail when its panel opens, not in the list `load`, which reruns on every visit.
+Load a row's detail on its own route, not in the list `load`, which reruns on every visit.
 
-1. Add the detail endpoint as a nested route that returns JSON, and call `requireAccess` in it.
-   The screen's key covers it, unless the route's next segment is a parameter (`[id]`) and the
-   map also holds a deeper key under the screen: then it resolves to no rule and refuses every
-   session until you pass the governing key as `requireAccess`'s second argument.
-2. Render each row as an `ExpandableRow` inside `AdminTable`. It holds no expand state: keep the
-   open row's id in state and pass `expanded` and `onToggle`. Its `colspan` counts the trailing
-   trigger cell; add a `<th scope="col">` for that cell with its text in an `sr-only` span.
-3. Wrap an interactive summary cell's content in an element carrying `data-cairn-inert-cell` so a
-   click inside it does not toggle the row.
-4. Cache only a successful parse: check `response.ok` and call `response.json()` inside `try`, so
-   a failed fetch caches nothing and the next open retries.
+1. Add the detail route under the screen, such as `/admin/signups/[id]`, lay it out as
+   `exemplar-detail.md` shows, and call `requireAccess` in its `load`. The screen's key covers
+   it, unless the map also holds a deeper key under the screen: then the `[id]` segment resolves
+   to no rule and refuses every session until you pass the governing key as `requireAccess`'s
+   second argument.
+2. Link each row's subject cell to that route, so the list stays one table of plain rows.
 
 ## A fetch-style action
 

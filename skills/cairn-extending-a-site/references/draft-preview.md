@@ -17,7 +17,6 @@ subsystem. They never interact.
    built from it, never the request host; a mint without it throws).
 2. Copy `node_modules/@glw907/cairn-cms/migrations/0003_preview.sql` into the `migrations_dir` and apply
    it `--remote` and `--local`. Until then every mint answers `The preview_tokens table is missing.`
-   To hide the group instead, pass `previewMint={false}` to `CairnAdmin`.
 3. Mount the route inside the entry pages' layout group (`src/routes/(site)/preview/[token]/`), so
    the site's stylesheets and chrome apply. The directory must be `preview/[token]`.
 

@@ -50,13 +50,9 @@ its `siteName` from the shell payload on `page.data.shell`. No styling or wrappe
      *  carries all three, so the palette cannot be dropped while the preview stays wired.
      */
     rendering?: CairnAdapter['rendering'];
-    /** Whether the edit view's Share preview group renders; forwarded to `EditPage`. It only hides
-     *  the group and leaves the preview actions mounted. Defaults to `true` there when left unset. Presentational
-     *  only: see `EditPage`'s `previewMint`. */
-    previewMint?: boolean;
   }
 
-  let { data, form = null, rendering, previewMint }: Props = $props();
+  let { data, form = null, rendering }: Props = $props();
 
   // The edit view reads a registry; the adapter carries the plain block list.
   const registry = $derived(rendering?.blocks ? defineRegistry({ blocks: rendering.blocks }) : undefined);
@@ -95,7 +91,6 @@ its `siteName` from the shell payload on `page.data.shell`. No styling or wrappe
     {registry}
     icons={rendering?.icons}
     form={form as ContentFormFailure | null}
-    {previewMint}
   />
 {:else if data.view === 'history'}
   <!-- Only revertAction's wrapped result (a RevertOutcome refusal, or viewAction's generic

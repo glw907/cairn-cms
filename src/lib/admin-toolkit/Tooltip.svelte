@@ -83,8 +83,6 @@ control can receive no pointer events, so a reason that must reach a mouse user 
      *  caller passes "nothing to say right now" without a second, conditionally-rendered copy of
      *  the whole trigger. */
     text: string;
-    /** An id for the bubble element. Omit to use `$props.id()`'s generated id. */
-    id?: string;
     /** Renders the trigger control (a button or a link) unchanged; this component adds only
      *  `aria-describedby` and an `anchor-name` to its rendered root element. Exactly one element,
      *  never bare text and never two siblings: the first element is the trigger this component
@@ -94,10 +92,10 @@ control can receive no pointer events, so a reason that must reach a mouse user 
     children: Snippet;
   }
 
-  let { text, id, children }: Props = $props();
+  let { text, children }: Props = $props();
 
   const generatedId = $props.id();
-  const bubbleId = $derived(id ?? `${generatedId}-tooltip`);
+  const bubbleId = `${generatedId}-tooltip`;
   // A dashed-ident anchor name unique to this instance. Non-ident characters in the generated id
   // are collapsed, since an anchor name is a CSS identifier while an element id is not.
   const anchorName = $derived(`--cairn-tooltip-${generatedId.replace(/[^a-zA-Z0-9_-]/g, '-')}`);
@@ -201,9 +199,9 @@ control can receive no pointer events, so a reason that must reach a mouse user 
   // Writes aria-describedby and the anchor name on the trigger's rendered root element, never
   // on this component's wrapper: the wrapper renders no box of its own, so it can be neither the
   // element that receives focus nor an anchor (a boxless element cannot anchor anything). Re-runs
-  // whenever the trigger, the text, the bubble id, or the anchor name changes, and cleans up on
-  // unmount so a later Tooltip reusing the same DOM node never inherits a stale value. A no-op
-  // while `text` is empty (see the prop's doc comment).
+  // whenever the trigger or the text changes, and cleans up on unmount so a later Tooltip reusing
+  // the same DOM node never inherits a stale value. A no-op while `text` is empty (see the prop's
+  // doc comment).
   //
   // The same effect watches the trigger's `aria-expanded`: a trigger that opens a menu of its
   // own must not leave a bubble hanging over that menu, and watching the attribute catches the

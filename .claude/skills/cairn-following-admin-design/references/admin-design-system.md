@@ -902,8 +902,7 @@ alongside the component recipes above and below it.
   primary ring onto every field regardless of variant would need its own unlayered override (the
   same later-layer-wins mechanic the Truthfulness note already documents as otherwise unfixable) for
   a purely cosmetic unification with no accessibility gain, since `base-content` already clears a
-  higher-margin ring than a primary tint would on either theme. Report-and-change-nothing, the same
-  posture `ExpandableRow`'s trigger-target bullet models.
+  higher-margin ring than a primary tint would on either theme. Report-and-change-nothing.
 - **Container fold affordance:** a directive container folds from the rail band. One chevron replaces
   the container's innermost rail bar on the opener row (down while the caret is inside, right while
   folded, fading in on rail-band hover), and the whole 28px gutter band on that row is the click target.

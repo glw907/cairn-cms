@@ -10,6 +10,14 @@
 
   Consumers must: replace `tidy: { client }` with `tidyClient` in the `createCairnAdmin` call, and delete any removed `timeoutMs`.
 
+- **One `validate` hook replaces `refine` and `behavior`.** A concept, a field set, and a block definition each take `validate`. A concept's hook gets the normalized front matter and the body, and a block's gets its attribute values. Each runs after every field check passes and returns an error message for each field it refuses, keyed by field name. A throw is not caught: a concept's hook throwing fails the save with a server error and commits nothing, and fails the build. The removed `behavior` member took a per-field `validate(value, siblings)` and logged a throw, then let the save through. The removed `BehaviorTable` and `FieldBehavior` types go with it, as do the removed `content.field_behavior_failed` log event and `Fieldset.behavior`. `Fieldset.validate` no longer takes an `owner` argument.
+
+  Consumers must: rename the removed `refine` member to `validate` on each concept and field set.
+
+  Consumers must: replace each removed `behavior` member with a `validate` hook that returns `{ [field]: message }` where the old validator returned a message.
+
+  Consumers must: stop querying the removed `content.field_behavior_failed` log event, since a throwing hook now fails the save.
+
 - **The spellcheck dictionary settings are removed from the editor's props.** `EditData`'s removed `spellcheckDictionary` member and `MarkdownEditor`'s removed `spellcheckDictionary` prop named a word list the editor always loads from the asset the package ships. `CairnRuntime.dictionaryPath` is now required, and `composeRuntime` sets it, so a site that composes its runtime sees no change.
 
   Consumers must: drop any removed `spellcheckDictionary` prop, and set `dictionaryPath` on a `CairnRuntime` built without `composeRuntime`.

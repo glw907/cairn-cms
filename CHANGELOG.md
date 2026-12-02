@@ -14,9 +14,11 @@
 
   Consumers must: drop any removed `spellcheckDictionary` prop, and set `dictionaryPath` on a `CairnRuntime` built without `composeRuntime`.
 
-- **`/sveltekit` no longer exports `ContentRoutesConfig` or `HandleInput`.** Both types are removed from the public surface: `CairnAdminConfig` declares its members directly, and no public function took `HandleInput`. A site config key the engine does not read now fails with the same unknown-key message for every key; the removed special messages for `backend`, `rendering`, and the old per-concept `content` block are gone, and so is `createCairnAdmin`'s removed check for a `preview` key.
+- **`/sveltekit` no longer exports `ContentRoutesConfig` or `HandleInput`.** Both types are removed from the public surface: `CairnAdminConfig` declares its members directly, and no public function took `HandleInput`. A site config key the engine does not read now fails with the same unknown-key message for every key; the removed special messages for the adapter keys (`backend`, `rendering`, `email`, `media`, and `editor`) and the old per-concept `content` block are gone, and so is `createCairnAdmin`'s removed check for a `preview` key.
 
   Consumers must: import `CairnAdminConfig` where code imported the removed `ContentRoutesConfig`.
+
+  Consumers must: type a `handle` with SvelteKit's `Handle` where code imported the removed `HandleInput`.
 
 - **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
 

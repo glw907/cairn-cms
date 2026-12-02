@@ -419,13 +419,18 @@ describe('content actions', () => {
     });
 
     // Fake the clock so the test does not wait the real 30s deadline: wait until the client holds
-    // its signal (the deadline timer is armed), then advance past it.
+    // its signal (the deadline timer is armed), confirm it is unaborted at 29.999s, then advance
+    // onto the 30s deadline.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     let res: { status?: number };
     try {
       const pending = admin.actions.tidy(event) as Promise<{ status?: number }>;
-      await vi.waitFor(() => expect(sawSignal).toBeInstanceOf(AbortSignal));
-      await vi.advanceTimersByTimeAsync(30_000);
+      // vi.waitFor would advance the fake clock on each check, so flush pending work at time zero.
+      for (let i = 0; i < 1000 && !(sawSignal instanceof AbortSignal); i++) await vi.advanceTimersByTimeAsync(0);
+      expect(sawSignal instanceof AbortSignal).toBe(true);
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(sawSignal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
       res = await pending;
     } finally {
       vi.useRealTimers();

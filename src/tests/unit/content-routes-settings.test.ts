@@ -409,13 +409,18 @@ describe('settingsLoad: probe bound + cached (save-500-hardening)', () => {
     const hanging = hangingTidyClient();
     const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: hanging.factory });
     // Fake the clock so the test does not wait the real 30s deadline: wait until the probe holds
-    // its signal (the deadline timer is armed), then advance past it.
+    // its signal (the deadline timer is armed), confirm it is unaborted at 29.999s, then advance
+    // onto the 30s deadline.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     let data: Awaited<ReturnType<typeof routes.settingsLoad>>;
     try {
       const pending = routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
-      await vi.waitFor(() => expect(hanging.sawSignal()).toBeInstanceOf(AbortSignal));
-      await vi.advanceTimersByTimeAsync(30_000);
+      // vi.waitFor would advance the fake clock on each check, so flush pending work at time zero.
+      for (let i = 0; i < 1000 && !(hanging.sawSignal() instanceof AbortSignal); i++) await vi.advanceTimersByTimeAsync(0);
+      expect(hanging.sawSignal() instanceof AbortSignal).toBe(true);
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(hanging.sawSignal()?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
       data = await pending;
     } finally {
       vi.useRealTimers();

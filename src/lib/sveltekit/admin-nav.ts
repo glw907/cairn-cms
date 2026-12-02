@@ -648,7 +648,7 @@ function resolveDefaultLayout(opts: ResolveNavLayoutOptions): ResolvedNavLayout 
 /**
  * Resolve one request's whole sidebar: a declared navLayout arranges and filters as written; an
  *  undeclared one synthesizes today's default arrangement through the same primitives, so the two
- *  paths can never drift (locked call 6). Every engine screen is gated by the current capability
+ *  paths can never drift. Every engine screen is gated by the current capability
  *  and the access map; a site entry is gated by the access map when its href carries a rule; a
  *  section disappears once its children resolve empty.
  */

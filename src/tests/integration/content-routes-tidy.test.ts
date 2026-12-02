@@ -17,14 +17,22 @@ import { withTestEnv } from '../helpers/with-test-env.js';
 
 /**
  * Run a call that should hit the 30s tidy deadline, on a fake clock: wait until the hanging
- *  client has been called (so the deadline timer is armed), then advance past the deadline.
+ *  client has been called (so the deadline timer is armed), check the call is still pending a
+ *  millisecond short of 30s, then advance onto the deadline.
  */
 async function pastTidyDeadline<T>(run: () => Promise<T>, client: TidyClient['tidy']): Promise<T> {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   try {
-    const pending = run();
-    await vi.waitFor(() => expect(client).toHaveBeenCalled());
-    await vi.advanceTimersByTimeAsync(30_000);
+    let settled = false;
+    const pending = run().finally(() => {
+      settled = true;
+    });
+    // vi.waitFor would advance the fake clock on each check, so flush pending work at time zero.
+    for (let i = 0; i < 1000 && !(vi.mocked(client).mock.calls.length > 0); i++) await vi.advanceTimersByTimeAsync(0);
+    expect(vi.mocked(client).mock.calls.length > 0).toBe(true);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     return await pending;
   } finally {
     vi.useRealTimers();

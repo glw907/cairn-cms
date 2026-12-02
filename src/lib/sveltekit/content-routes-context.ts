@@ -34,7 +34,7 @@ export type TidyEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
  * The narrow, engine-owned client contract the tidy action calls: correct a text under a system
  *  prompt, and probe a key's health. A site implements it to route tidy through its own gateway
  *  (a proxy, a logging layer, or another provider's endpoint) and passes the factory as
- *  `createCairnAdmin`'s `tidy.client`; a test injects a fake the same way, with no SDK-mimicking
+ *  `createCairnAdmin`'s `tidyClient`; a test injects a fake the same way, with no SDK-mimicking
  *  wire body to construct. No `@anthropic-ai/sdk` type reaches this interface, so a vendor field
  *  rename is not a cairn break. The default factory ({@link lazyAnthropicClient}) adapts this
  *  contract onto the SDK client internally.
@@ -131,7 +131,7 @@ export class TidySdkMissingError extends Error {
  *  correction. Distinct from every other failure because the call reached Anthropic and the key
  *  worked; the tidy action answers it with the too-long refusal. Engine-internal, like
  *  {@link TidySdkMissingError}: only the default client constructs one, so a gateway supplied
- *  through `tidy.client` owns its own truncation handling.
+ *  through `tidyClient` owns its own truncation handling.
  */
 export class TidyTruncatedError extends Error {
   constructor() {

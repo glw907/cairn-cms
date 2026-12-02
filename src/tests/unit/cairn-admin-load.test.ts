@@ -26,6 +26,7 @@ function runtime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
   };

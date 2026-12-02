@@ -440,13 +440,11 @@ export interface CairnRuntime {
   mediaManifestPath: string;
   /**
    * The repo-relative path to the committed personal dictionary file (one word per line, sorted),
-   *  defaulted in composeRuntime to src/content/.cairn/dictionary.txt: the same `.cairn/` content root
-   *  the manifests use. The edit load reads it and threads its words onto EditData; the
-   *  dictionaryAdd action reads, merges, and commits it. Optional on the runtime so a hand-built
-   *  runtime need not set it; composeRuntime always fills it, and the edit load and the action default
-   *  a missing value to the same content-root path.
+   *  set in composeRuntime under the same `.cairn/` content root the manifests use. The edit load
+   *  reads it and threads its words onto EditData; the dictionaryAdd action reads, merges, and
+   *  commits it.
    */
-  dictionaryPath?: string;
+  dictionaryPath: string;
   /**
    * The adapter's media config resolved once at compose: `{ enabled: false }` for a no-media site,
    *  otherwise `{ enabled: true, bucketBinding }` for the upload, storage, delivery, and resolver paths.
@@ -473,15 +471,6 @@ export interface CairnRuntime {
   publishActions?: PublishActionEntry[];
   /** The live site's content styling for the preview frame; passed through from the adapter. */
   preview?: PreviewConfig;
-  /**
-   * The editor's spellcheck dictionary file, set once at compose to the US English dictionary,
-   *  the one that ships. The edit load threads it onto EditData and the
-   *  editor resolves it to a real asset URL on the main thread, so the Worker receives the URL and
-   *  never reads config. Just the filename, e.g. "dictionary-en-us.txt". Optional on the runtime so a
-   *  hand-built runtime need not set it; composeRuntime always fills it, and the edit load defaults a
-   *  missing value to the US English dictionary.
-   */
-  spellcheckDictionary?: string;
   /**
    * The editor tidy (LLM copy-edit) settings, passed through from the site config. Optional on the
    *  runtime so a hand-built runtime need not set it; composeRuntime threads it from

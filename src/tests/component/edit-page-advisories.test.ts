@@ -36,7 +36,6 @@ function postProps(over = {}) {
       published: true,
       publishActions: [],
       preview: null,
-      spellcheckDictionary: 'dictionary-en-us.txt',
       siteDictionary: [],
       tidy: { enabled: false, model: 'claude-sonnet-4-6', conventions: { enDashRanges: false, smartQuotes: false, brandCaps: false } },
       advisories: [] as AdvisoryNotice[],

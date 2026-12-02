@@ -3,13 +3,12 @@
 import type { CairnAdapter, CairnRuntime } from './types.js';
 import { normalizeConcepts } from './concepts.js';
 import { normalizeMedia } from '../media/config.js';
-import { DEFAULT_DICTIONARY_FILE, readVocabulary, type SiteConfig } from '../nav/site-config.js';
+import { readVocabulary, type SiteConfig } from '../nav/site-config.js';
 import { validateAccessRoles } from '../auth/access.js';
 
 // The internal artifact paths the adapter does not carry. They share the `.cairn/` content root the
 // manifests use, so `composeRuntime` defaults them by convention rather than reading them off config.
-// The personal dictionary sits beside the manifests, so the spec's `content/.cairn/dictionary.txt`
-// resolves the same configurable way the manifest paths do.
+// The personal dictionary sits beside the manifests and resolves the same way the manifest paths do.
 const CONTENT_MANIFEST_PATH = 'src/content/.cairn/index.json';
 const MEDIA_MANIFEST_PATH = 'src/content/.cairn/media.json';
 const DICTIONARY_PATH = 'src/content/.cairn/dictionary.txt';
@@ -63,8 +62,6 @@ export function composeRuntime({ adapter, siteConfig }: ComposeInput): CairnRunt
     media: normalizeMedia(adapter.media),
     mediaManifestPath: MEDIA_MANIFEST_PATH,
     dictionaryPath: DICTIONARY_PATH,
-    // The editor resolves this filename to a real asset URL on the main thread.
-    spellcheckDictionary: DEFAULT_DICTIONARY_FILE,
     // The tidy block passes through from the site config; the tidy action reads enabled/model at call
     // time and builds its prompt from conventions. Absent means tidy is off.
     tidy: siteConfig.tidy,

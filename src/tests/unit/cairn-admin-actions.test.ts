@@ -28,6 +28,7 @@ function runtime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
   };
@@ -347,12 +348,12 @@ describe('content actions', () => {
     expect(gh.read('main', 'src/content/posts/2026-05-01-hi.md')).toBe(raw);
   });
 
-  // Gap closer (Task 16, reshaped by surface-pruning Task 6): createCairnAdmin must forward
-  // `deps.tidy` to the content routes so the tidy action calls the injected client, not the real
+  // createCairnAdmin must forward
+  // `tidyClient` to the content routes so the tidy action calls the injected client, not the real
   // SDK. The tidy action reads the CSRF header, the ANTHROPIC_API_KEY from the Worker env, and
   // `runtime.tidy.enabled`, so a forwarded factory that is invoked proves the dep crossed the
   // composition boundary.
-  it('forwards deps.tidy.client to the tidy action', async () => {
+  it('forwards tidyClient to the tidy action', async () => {
     const tidyFn = vi.fn(async () => ({
       corrected: 'the trail',
       refused: false,
@@ -360,7 +361,7 @@ describe('content actions', () => {
     }));
     const anthropic = vi.fn(() => ({ tidy: tidyFn }));
     const tidyRuntime = { ...runtime(), tidy: { enabled: true, model: 'claude-test', conventions: {} } } as CairnRuntime;
-    const admin = createCairnAdmin({ runtime: tidyRuntime, ...deps, tidy: { client: anthropic } });
+    const admin = createCairnAdmin({ runtime: tidyRuntime, ...deps, tidyClient: anthropic });
 
     // A CSRF-valid raw POST: the token rides the X-Cairn-CSRF header and the __Host-cairn_csrf cookie.
     const csrf = 'csrf-token-value-0123456789abcdef';
@@ -384,7 +385,7 @@ describe('content actions', () => {
     expect(res.corrected).toBe('the trail');
   });
 
-  it('forwards deps.tidy.timeoutMs to the tidy action, mapping a deadline overrun to fail(502)', async () => {
+  it('bounds the tidy action by its deadline, mapping an overrun to fail(502)', async () => {
     let sawSignal: AbortSignal | undefined;
     const tidyFn = vi.fn((_request: unknown, options?: { signal?: AbortSignal }) => {
       sawSignal = options?.signal;
@@ -400,8 +401,7 @@ describe('content actions', () => {
       apiKey: string;
     }) => TidyClient;
     const tidyRuntime = { ...runtime(), tidy: { enabled: true, model: 'claude-test', conventions: {} } } as CairnRuntime;
-    // A short deadline so the test does not wait the real 30s default.
-    const admin = createCairnAdmin({ runtime: tidyRuntime, ...deps, tidy: { client: anthropic, timeoutMs: 20 } });
+    const admin = createCairnAdmin({ runtime: tidyRuntime, ...deps, tidyClient: anthropic });
 
     const csrf = 'csrf-token-value-0123456789abcdef';
     setFakeEnv({ ANTHROPIC_API_KEY: 'sk-test-key' });
@@ -418,8 +418,18 @@ describe('content actions', () => {
       },
     });
 
-    const res = (await admin.actions.tidy(event)) as { status?: number };
-    expect(sawSignal).toBeInstanceOf(AbortSignal);
+    // Fake the clock so the test does not wait the real 30s deadline: wait until the client holds
+    // its signal (the deadline timer is armed), then advance past it.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let res: { status?: number };
+    try {
+      const pending = admin.actions.tidy(event) as Promise<{ status?: number }>;
+      await vi.waitFor(() => expect(sawSignal).toBeInstanceOf(AbortSignal));
+      await vi.advanceTimersByTimeAsync(30_000);
+      res = await pending;
+    } finally {
+      vi.useRealTimers();
+    }
     expect(res.status).toBe(502);
   });
 });
@@ -701,7 +711,7 @@ describe('settings view', () => {
       tidy: async () => { throw new Error('unused'); },
       models: { list: async () => ({ data: [] }) },
     }));
-    const admin = createCairnAdmin({ runtime: tidyRuntime(), ...deps, tidy: { client: anthropic } });
+    const admin = createCairnAdmin({ runtime: tidyRuntime(), ...deps, tidyClient: anthropic });
     const event = actionEvent('/admin/settings', { env: { ANTHROPIC_API_KEY: 'sk-test' } });
     const data = (await admin.load({ ...event, setHeaders: () => {} })) as {
       view: string;

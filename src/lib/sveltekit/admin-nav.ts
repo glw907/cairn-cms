@@ -70,21 +70,16 @@ export interface NavLayoutEntry {
    *  throws at validation, naming the built-in view.
    */
   href: string;
-  /** Hides the link from a non-owner; cosmetic only, so the route must still gate server-side. */
-  ownerOnly?: boolean;
-  /** Renders only when the signed-in editor's role is in this list; absent renders for every role. */
-  roles?: string[];
 }
 
 /**
- * A validated site entry the shell renders: the icon name resolved, ownerOnly defaulted.
+ * A validated site entry the shell renders, with its icon name resolved.
  * @public
  */
 export interface ResolvedNavEntry {
   label: string;
   iconName: NavIcon;
   href: string;
-  ownerOnly: boolean;
 }
 
 /**
@@ -151,8 +146,8 @@ export interface NavLayoutEngineRef {
 
 /**
  * One named group inside a navLayout tree, holding a mix of site entries and engine references (no
- *  nesting; grouping stays exactly one level deep). `roles` gates every child at once, composing
- *  with the capability gates each child already carries.
+ *  nesting; grouping stays exactly one level deep). Each child is gated on its own, and a group
+ *  whose children all resolve hidden disappears.
  * @public
  */
 export interface NavLayoutSection {
@@ -160,8 +155,6 @@ export interface NavLayoutSection {
   label: string;
   /** The group's site entries and engine references, in display order, one level deep. */
   children: (NavLayoutEntry | NavLayoutEngineRef)[];
-  /** Renders the group only when the signed-in editor's role is in this list; absent renders for every role. */
-  roles?: string[];
   /**
    * Whether this group starts collapsed for a visitor with no persisted nav-collapse cookie;
    *  absent (or false) renders open, today's behavior. Once any header is touched, the
@@ -174,7 +167,7 @@ export interface NavLayoutSection {
 /**
  * A site's whole declared sidebar: engine references, its entries, and sections, in declaration order.
  *  Validated when `createCairnAdmin` builds: a bad icon, a colliding or
- *  duplicate href, an unknown or repeated screen, or a role the vocabulary does not declare throws.
+ *  duplicate href, or an unknown or repeated screen throws.
  *  An engine screen the tree never references still renders, in the trailing `fallback` group, so
  *  declaring one site entry is enough to add one link. Absent, the default arrangement resolves
  *  through the same resolver. Nav placement is never authorization: a hidden door's route stays
@@ -231,22 +224,20 @@ function isNavLayoutEngineRef(node: NavLayoutEntry | NavLayoutEngineRef): node i
  *  child; two site entries, top-level or inside a section, never share an href anywhere in the tree
  *  (a duplicate would resolve to two links pointing at the same route, and the shell's key-safety
  *  fallback would otherwise be the only thing standing between that and a silent last-write-wins
- *  render); a `roles` list, on an entry or a section, names only a role the site's vocabulary
- *  actually declares. A site entry embedded in the tree is validated the same way (the bundled icon
+ *  render). A site entry embedded in the tree is validated the same way (the bundled icon
  *  allowlist, the built-in href collision) wherever it sits, top-level or inside a section, reusing
  *  {@link validateEntry} so the two never drift.
  * @param layout - The raw config.
  *
  * The second parameter carries context this validation needs but does not itself derive: the
- *  site's concept ids (for the engine screen-id set and the embedded-entry href collision check),
- *  how many menus `editor.nav` declares, and the declared role vocabulary's names.
+ *  site's concept ids (for the engine screen-id set and the embedded-entry href collision check)
+ *  and how many menus `editor.nav` declares.
  */
 export function validateNavLayout(
   layout: NavLayout,
   ctx: {
     conceptIds: string[];
     navMenuCount: number;
-    roleNames: string[];
   },
 ): void {
   const knownScreens = new Set<string>([...ctx.conceptIds, ...ENGINE_SCREEN_IDS]);
@@ -263,17 +254,6 @@ export function validateNavLayout(
       throw new Error(`navLayout: href "${href}" is used by more than one entry (${where} duplicates an earlier one); give each entry a unique href`);
     }
     seenEntryHrefs.add(href);
-  }
-
-  function checkRoles(roles: string[] | undefined, where: string): void {
-    if (!roles) return;
-    for (const name of roles) {
-      if (!ctx.roleNames.includes(name)) {
-        throw new Error(
-          `navLayout: ${where} names role "${name}", outside the declared vocabulary (${ctx.roleNames.join(', ')})`,
-        );
-      }
-    }
   }
 
   function checkEngineRef(ref: NavLayoutEngineRef): void {
@@ -312,7 +292,6 @@ export function validateNavLayout(
       if (node.children.length === 0) {
         throw new Error(`navLayout: section "${node.label}" has no children`);
       }
-      checkRoles(node.roles, `section "${node.label}"`);
       for (const child of node.children) {
         if (isNavLayoutSection(child)) {
           throw new Error(`navLayout: section "${node.label}" cannot contain a nested section`);
@@ -322,7 +301,6 @@ export function validateNavLayout(
         } else {
           validateEntry(child, stubConcepts);
           checkHref(child.href, `an entry in section "${node.label}"`);
-          checkRoles(child.roles, `an entry in section "${node.label}"`);
         }
       }
     } else if (isNavLayoutEngineRef(node)) {
@@ -330,7 +308,6 @@ export function validateNavLayout(
     } else {
       validateEntry(node, stubConcepts);
       checkHref(node.href, 'a top-level entry');
-      checkRoles(node.roles, 'a top-level entry');
     }
   }
 }
@@ -486,10 +463,8 @@ interface ResolveNavLayoutOptions {
    */
   access?: AccessMap;
   /**
-   * The signed-in editor whose capability gates every engine screen (row 4 of the design table)
-   *  and whose role is matched against a node's declarative `roles` list and against the access
-   *  map. Replaces the former loose `capability`/`role` pair so the resolver reads the same
-   *  authority ({@link canReach}) the guard and the route gates do.
+   * The signed-in editor whose capability and role are checked against the access map through
+   *  {@link canReach}, the same authority the guard and the route gates read.
    */
   editor: Editor;
 }
@@ -563,11 +538,6 @@ function engineEntry(
   };
 }
 
-/** True when a resolved site entry stays visible: `ownerOnly` gates on capability alone. */
-function ownerOnlyVisible(entry: { ownerOnly?: boolean }, opts: ResolveNavLayoutOptions): boolean {
-  return !entry.ownerOnly || opts.editor.capability === 'owner';
-}
-
 /**
  * Whether a site entry's href passes the access map's narrowing. Unlike an engine screen, a
  *  site entry is gated by the map only when its href actually carries a matching rule ({@link
@@ -600,25 +570,16 @@ function engineScreenOrder(opts: ResolveNavLayoutOptions): string[] {
   return [...opts.concepts.map((c) => c.id), ...utilityScreenOrder(opts), 'help'];
 }
 
-/** Resolve one navLayout site entry (embedded in the tree), dropping its declarative `roles` field. */
+/** Resolve one navLayout site entry (embedded in the tree) into the shape the shell renders. */
 function resolvedLayoutEntry(entry: NavLayoutEntry): ResolvedNavEntry {
-  return { label: entry.label, iconName: entry.icon, href: entry.href, ownerOnly: entry.ownerOnly ?? false };
-}
-
-/**
- * Whether a node's declarative `roles` list admits the current request's role. Absent `roles`
- *  always admits.
- */
-function roleMatches(roles: string[] | undefined, role: string): boolean {
-  return !roles || roles.includes(role);
+  return { label: entry.label, iconName: entry.icon, href: entry.href };
 }
 
 /**
  * Arrange and filter a declared navLayout tree. Walks the tree in declaration order, resolving each
  *  engine reference against the current request's capability (dropping it, but still marking it
- *  referenced, when gated out or `hidden`) and each site entry against `ownerOnly` and its
- *  declarative `roles`; a section additionally gates every child at once by its `roles` and
- *  disappears once its children are empty (whether from filtering or from a gated-out section). The
+ *  referenced, when gated out or `hidden`) and each site entry against the access map; a section
+ *  disappears once its children resolve empty. The
  *  trailing `fallback` is every engine screen the tree never referenced, in engine order, still
  *  subject to the same capability gate.
  */
@@ -631,8 +592,6 @@ function resolveDeclaredLayout(layout: NavLayout, opts: ResolveNavLayoutOptions)
       if (node.hidden || !engineVisible(node.screen, opts)) return [];
       return engineEntries(node.screen, opts, node.label, node.icon);
     }
-    if (!ownerOnlyVisible(node, opts)) return [];
-    if (!roleMatches(node.roles, opts.editor.role)) return [];
     if (!hrefReachable(node.href, opts)) return [];
     return [resolvedLayoutEntry(node)];
   }
@@ -640,15 +599,6 @@ function resolveDeclaredLayout(layout: NavLayout, opts: ResolveNavLayoutOptions)
   const items: ResolvedLayoutNode[] = [];
   for (const node of layout) {
     if (isNavLayoutSection(node)) {
-      if (!roleMatches(node.roles, opts.editor.role)) {
-        // The section itself is gated out for this role, but its engine references still count as
-        // "referenced": a screen tucked inside a roles-gated section must not leak into fallback
-        // just because this editor cannot see the section that names it.
-        for (const child of node.children) {
-          if (isNavLayoutEngineRef(child)) referenced.add(child.screen);
-        }
-        continue;
-      }
       const children: ResolvedLayoutChild[] = [];
       for (const child of node.children) {
         children.push(...resolveChild(child));
@@ -699,10 +649,8 @@ function resolveDefaultLayout(opts: ResolveNavLayoutOptions): ResolvedNavLayout 
  * Resolve one request's whole sidebar: a declared navLayout arranges and filters as written; an
  *  undeclared one synthesizes today's default arrangement through the same primitives, so the two
  *  paths can never drift (locked call 6). Every engine screen is gated by the current capability
- *  (row 4 of the design table); a site entry additionally gates on `ownerOnly` and its declarative
- *  `roles`; a section gates all its children at once by its `roles` and disappears once its
- *  children resolve empty. `navFilter`, the site's per-request dynamic filter, is not applied here
- *  (it runs afterward, over `items` only, in the shell payload).
+ *  and the access map; a site entry is gated by the access map when its href carries a rule; a
+ *  section disappears once its children resolve empty.
  */
 export function resolveNavLayout(opts: ResolveNavLayoutOptions): ResolvedNavLayout {
   return opts.layout ? resolveDeclaredLayout(opts.layout, opts) : resolveDefaultLayout(opts);

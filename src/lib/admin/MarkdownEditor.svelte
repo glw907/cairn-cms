@@ -105,10 +105,6 @@ Swapping the editor stays a one-file change.
      *  when off the lint compartment reconfigures to empty (the underlines vanish, the Worker stays
      *  idle). The footer toggle drives this. */
     spellcheck?: boolean;
-    /** The dictionary filename, e.g. "dictionary-en-us.txt", from EditData. The
-     *  source resolves it to a real asset URL and hands it to the spellcheck Worker's init. Defaults to
-     *  US English. */
-    spellcheckDictionary?: string;
     /** The committed personal-dictionary words, from EditData.siteDictionary. The lint
      *  source seeds the spellcheck Worker's personal layer with these at init, so a word another editor
      *  committed answers correct from the first lint. Empty by default (base dictionary only). */
@@ -201,7 +197,6 @@ Swapping the editor stays a one-file change.
     typewriter = false,
     surface = 'prose',
     spellcheck = true,
-    spellcheckDictionary = 'dictionary-en-us.txt',
     siteDictionary = [],
     pendingAdditions = new Set<string>(),
     spellcheckTest,
@@ -769,11 +764,10 @@ Swapping the editor stays a one-file change.
     // editable: false drops the contenteditable so the surface is inert under the review (the same
     // posture Preview takes). The compartment starts empty and the tidyMode effect swaps this in.
     tidyReadonlyExt = [stateMod.EditorState.readOnly.of(true), viewMod.EditorView.editable.of(false)];
-    // Build the spellcheck extension once: the lint source resolves the dictionary asset URL from the
-    // filename and posts it to the Worker's init. The compartment starts with the
+    // Build the spellcheck extension once: the lint source resolves the dictionary asset URL and
+    // posts it to the Worker's init. The compartment starts with the
     // extension only when spellcheck is on, so a site that opens with it off never spins up the Worker.
     spellcheckExt = await spellcheckMod.cairnSpellcheck({
-      dictionaryFile: spellcheckDictionary,
       // Seed the Worker's personal layer from the committed site dictionary, and share the host's
       // pending-additions set so an add-to-dictionary choice records here for the host to commit.
       siteWords: siteDictionary,

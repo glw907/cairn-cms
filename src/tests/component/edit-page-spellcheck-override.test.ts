@@ -44,7 +44,6 @@ function props(overrides: Record<string, unknown> = {}) {
       published: true,
       publishActions: [],
       preview: null,
-      spellcheckDictionary: 'dictionary-en-us.txt',
       siteDictionary: [],
       tidy: {
         enabled: false,

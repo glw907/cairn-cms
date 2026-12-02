@@ -2291,7 +2291,6 @@ island.
           focusMode={prefs.focusMode}
           typewriter={prefs.typewriter}
           {spellcheck}
-          spellcheckDictionary={data.spellcheckDictionary}
           siteDictionary={data.siteDictionary}
           {pendingAdditions}
           foldOnMount

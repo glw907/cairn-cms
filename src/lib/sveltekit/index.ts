@@ -31,7 +31,6 @@ export type {
   SettingsData,
   VocabularyData,
   MediaLibraryData,
-  ContentRoutesConfig,
   AttentionItem,
   ContentFormFailure,
   TidyClient,
@@ -75,7 +74,6 @@ export { loadHealth, type HealthData } from './health.js';
 export type {
   CairnEvent,
   CookieJar,
-  HandleInput,
   CookieSetOptions,
   HistoryData,
   RevertOutcome,

@@ -84,6 +84,15 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
+The admin sidebar follows the access map alone. A `navLayout` site entry with the removed `roles` or `ownerOnly` member, or a section with the removed `roles` member, fails the type check. Replace each with an access-map rule for the link's `href`: an owner-only link is a rule of `['owner']`. A rule also makes `requireAccess` refuse the route, so give the route a rule you mean. `createCairnAdmin`'s removed `navFilter` option has no replacement; express what it dropped as access-map rules.
+
+<!-- snippet-check-skip: one createCairnAdmin call, shown without the server module around it -->
+```ts
+export const admin = createCairnAdmin({ runtime, tidyClient });
+```
+
+The `createCairnAdmin` call takes `tidyClient` where it took the removed `tidy: { client }`, as above. The removed `timeoutMs` has no replacement: the tidy call's deadline is fixed at 30 seconds. Code that imported the removed `ContentRoutesConfig` type imports `CairnAdminConfig` instead. A component that passed the removed `spellcheckDictionary` prop to `MarkdownEditor` drops it. A `CairnRuntime` built by hand, without `composeRuntime`, sets `dictionaryPath` to `'src/content/.cairn/dictionary.txt'`.
+
 The `nav` setting in the adapter's `editor` block is a list of menus, and each menu has its own admin screen at `/admin/nav/<menuName>`. `defineAdapter` throws at build for the old single object, so the site doesn't start until you wrap it. Before:
 
 <!-- snippet-check-skip: the editor group of an adapter, shown without the rest of defineAdapter -->

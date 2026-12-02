@@ -49,9 +49,8 @@ export type AdminShellData =
       concepts: NavConcept[];
       /**
        * The site's whole arranged, filtered sidebar for this request: a declared `navLayout`
-       *  resolved and gated (engine capability, `ownerOnly`, declarative `roles`), or, absent one,
-       *  today's default arrangement synthesized through the same resolver, then narrowed further
-       *  by the site's `deps.navFilter` when configured.
+       *  resolved and gated by capability and the access map, or, absent one, today's default
+       *  arrangement synthesized through the same resolver.
        */
       nav: ResolvedNavLayout;
       pathname: string;
@@ -82,7 +81,7 @@ export type AdminShellData =
       contentEphemeral?: true;
       /**
        * Per-session pending-work counts from the site's `deps.attention`, keyed by the visible
-       *  nav href they decorate; an entry absent from the resolved-and-filtered `nav` (an engine
+       *  nav href they decorate; an entry absent from the resolved `nav` (an engine
        *  door or a site entry alike) never appears here, so a count cannot leak to a role that
        *  cannot see it. Empty when the site configures no dep.
        */
@@ -129,8 +128,7 @@ export function createShellActions(ctx: ContentRoutesContext) {
    *  never blocks on it. A synchronous token-mint throw, a network failure, or a non-ok response all
    *  degrade the promise to null, so the topbar hides the publish-all action rather than showing a
    *  wrong count. `nav` is awaited up front (never streamed): `resolveNavLayout` arranges and gates
-   *  the declared (or default) tree first, then the site's `deps.navFilter`, if configured, narrows
-   *  that already-gated `items` set, fresh every request.
+   *  the declared (or default) tree, fresh every request.
    */
   async function shellLoad(event: CairnEvent): Promise<{ shell: AdminShellData }> {
     // The theme cookie carries no auth, so a public (login/auth) path reads and honors it too:
@@ -191,25 +189,19 @@ export function createShellActions(ctx: ContentRoutesContext) {
               return null;
             });
     // The whole arranged sidebar for this request: a declared navLayout resolves and gates as
-    // written (engine capability, ownerOnly, declarative roles), or, absent one, the resolver
-    // synthesizes today's default arrangement through the same code path, so the two can never
-    // drift. The site's navFilter, if configured, then narrows the arranged items only;
-    // fallback is engine-only and already gated, so it never passes through that seam.
+    // written (capability and the access map), or, absent one, the resolver synthesizes today's
+    // default arrangement through the same code path, so the two can never drift.
     const capability = editor.capability;
-    const resolved = resolveNavLayout({
+    const nav: ResolvedNavLayout = resolveNavLayout({
       layout: runtime.navLayout,
       concepts: runtime.concepts.map((c) => ({ id: c.id, label: c.label, routing: c.routing })),
       navMenus: runtime.navMenus.map(({ menuName, label }) => ({ name: menuName, label })),
       access: runtime.access,
       editor,
     });
-    const nav: ResolvedNavLayout = ctx.deps.navFilter
-      ? { ...resolved, items: await ctx.deps.navFilter(resolved.items, { editor, event }) }
-      : resolved;
-    // The site's attention dep, awaited exactly once (after nav resolution and navFilter, both
-    // of which already ran above), then filtered against the same resolved-and-filtered visible
-    // href set so a count can never leak past a nav entry the session cannot see: an unreachable
-    // queue's item is dropped before any rendering or summing.
+    // The site's attention dep, awaited exactly once after nav resolution, then filtered against
+    // the resolved visible href set so a count can never leak past a nav entry the session cannot
+    // see: an unreachable queue's item is dropped before any rendering or summing.
     // A throw or rejection from the site's function renders no badges and logs the failure, so one
     // failed count never takes every admin page down with it.
     let attentionRaw: AttentionItem[] = [];

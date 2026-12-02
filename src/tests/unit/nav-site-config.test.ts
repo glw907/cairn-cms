@@ -113,10 +113,10 @@ describe('parseSiteConfig', () => {
     );
   });
 
-  it('throws on a stale per-concept content block, pointing to defineConcept (Contract v2)', () => {
+  it('rejects a stale per-concept content block as unrecognized', () => {
     expect(() =>
       parseSiteConfig('siteName: S\ncontent:\n  posts:\n    permalink: /:year/:month/:slug\n    datePrefix: month\n'),
-    ).toThrow(/defineConcept/);
+    ).toThrow(/unrecognized key "content"; known keys are/);
   });
 
   it('parses a content-free config', () => {
@@ -129,15 +129,9 @@ describe('parseSiteConfig', () => {
     );
   });
 
-  it('throws on a known adapter misplacement (backend), naming cairn.config.ts', () => {
+  it('rejects an adapter key (backend) as any unknown key, naming the known keys', () => {
     expect(() => parseSiteConfig('siteName: S\nbackend:\n  kind: github-app\n')).toThrow(
-      /"backend" belongs in cairn\.config\.ts/,
-    );
-  });
-
-  it('throws on a known adapter misplacement (rendering), naming cairn.config.ts', () => {
-    expect(() => parseSiteConfig('siteName: S\nrendering:\n  render: x\n')).toThrow(
-      /"rendering" belongs in cairn\.config\.ts/,
+      /unrecognized key "backend"; known keys are/,
     );
   });
 

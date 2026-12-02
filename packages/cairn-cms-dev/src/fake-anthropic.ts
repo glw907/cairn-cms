@@ -1,7 +1,7 @@
 // Showcase fixture: a deterministic Anthropic client for the tidy action. It returns a CANNED
 // corrected string for the seeded copy-edit entry so the review diff is stable across runs, and no
 // network call or real key is ever made. The real SDK client is used in production; this is injected
-// only through createCairnAdmin's `tidy.client` option when CAIRN_DEV_BACKEND is set.
+// only through createCairnAdmin's `tidyClient` option when CAIRN_DEV_BACKEND is set.
 //
 // The TidyClient contract (src/lib/sveltekit/content-routes.ts) is the narrow, engine-owned
 // interface: `tidy(request)` takes the prompt and returns the corrected text plus a coarse token
@@ -10,19 +10,19 @@
 import type { CairnAdminConfig } from '@glw907/cairn-cms/sveltekit';
 import { SEED_EDITOR } from './fake-github.js';
 
-// NonNullable<CairnAdminConfig['tidy']>['client'] is the optional client factory; unwrap it once
-// more so its return type (the narrow TidyClient) is reachable for the tidy() request shape.
-type TidyClientFactory = NonNullable<NonNullable<CairnAdminConfig['tidy']>['client']>;
+// CairnAdminConfig['tidyClient'] is the optional client factory; unwrap it so its return type
+// (the narrow TidyClient) is reachable for the tidy() request shape.
+type TidyClientFactory = NonNullable<CairnAdminConfig['tidyClient']>;
 
 // The request the engine's tidy action sends to tidy(), derived from the client contract so the
 // stub stays in lockstep with it.
 type TidyRequest = Parameters<ReturnType<TidyClientFactory>['tidy']>[0];
 
 /**
- * Build the fake client factory the showcase passes to createCairnAdmin's `tidy.client` option. The
+ * Build the fake client factory the showcase passes to createCairnAdmin's `tidyClient` option. The
  * factory ignores the key (it never calls the network) and returns one client per tidy request.
  */
-export function createFakeAnthropic(): NonNullable<CairnAdminConfig['tidy']>['client'] {
+export function createFakeAnthropic(): CairnAdminConfig['tidyClient'] {
   return () => ({
     async tidy(request: TidyRequest) {
       // The seed entry's body gets the canned correction; anything else echoes back so tidy

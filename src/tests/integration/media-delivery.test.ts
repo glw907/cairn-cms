@@ -29,6 +29,7 @@ function runtime(media: ResolvedMediaConfig): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media,
     vocabulary: [],
   };

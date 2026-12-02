@@ -24,6 +24,7 @@ function runtime(): CairnRuntime {
     email: { from: 'cms@test' },
     manifestPath: 'src/content/.cairn/index.json',
     mediaManifestPath: 'src/content/.cairn/media.json',
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     media: { enabled: false },
     vocabulary: [],
   };
@@ -104,24 +105,5 @@ describe('createCairnAdmin shellLoad', () => {
     if (!shell.public) throw new Error('expected public shell');
     expect(shell.siteName).toBe('Test Site');
     expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('forwards CairnAdminOptions.navFilter to the content routes, so a dropped section is absent from the shell', async () => {
-    new GithubDouble({ main: {} }).install();
-    const rt = runtime();
-    rt.navLayout = [
-      { label: 'Standalone', icon: 'wrench', href: '/admin/tools' },
-      { label: 'Team', children: [{ label: 'Members', icon: 'users', href: '/admin/team/members' }] },
-    ];
-    const { shellLoad } = createCairnAdmin({
-      runtime: rt,
-      navFilter: (items) => items.filter((item) => item.label !== 'Team'),
-    });
-    const { shell } = await shellLoad(eventFor('/admin/posts'));
-    if (shell.public) throw new Error('expected authed shell');
-    // The declared navLayout renders the flat 'Standalone' entry and the 'Team' section as
-    // top-level nodes; the filter drops only the latter.
-    expect(shell.nav.items.map((item) => item.label)).not.toContain('Team');
-    expect(shell.nav.items.map((item) => item.label)).toContain('Standalone');
   });
 });

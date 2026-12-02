@@ -10,7 +10,8 @@ import { log } from '../log/index.js';
 import { createAuthRoutes, type LoginData, type ConfirmData } from './auth-routes.js';
 import {
   createContentRoutesInternal,
-  type ContentRoutesConfig,
+  type AttentionItem,
+  type TidyClient,
   type ListData,
   type EditData,
   type MediaLibraryData,
@@ -24,6 +25,7 @@ import { createNavRoutes, type NavData } from './nav-routes.js';
 import type { AuthRoutesConfig } from './auth-routes.js';
 import type { CairnRuntime } from '../content/types.js';
 import type { CairnEvent, HistoryData } from './types.js';
+import type { Editor } from '../auth/types.js';
 
 /**
  * Injectable dependencies, grouped into the two cohesive bags a site actually overrides. The
@@ -42,22 +44,25 @@ export interface CairnAdminConfig {
    */
   auth?: Pick<AuthRoutesConfig, 'send' | 'rateLimit'>;
   /**
-   * Forwarded to the content routes verbatim; a site that enables tidy passes a `TidyClient`
-   *  factory here to route tidy through its own gateway, and a test passes a stub.
+   * Builds the tidy action's client from the resolved API key. Defaults to the Anthropic SDK
+   *  client. A site passes its own {@link TidyClient} factory to route tidy through its own
+   *  gateway, and a test passes a stub. The factory runs only after the key is read from the
+   *  env, so a disabled or unconfigured site never constructs a client.
    */
-  tidy?: ContentRoutesConfig['tidy'];
+  tidyClient?: (opts: { apiKey: string }) => TidyClient;
   /**
-   * Forwarded to the content routes verbatim; a site whose gating lives outside cairn (a role
-   *  stored in its D1, say) injects this to hide a section or an item from the arranged
-   *  sidebar for an editor who fails that check. See `ContentRoutesConfig['navFilter']`.
+   * Per-session pending-work counts for the shell's nav badges (a queue of unread asset
+   *  requests, say), awaited fresh every request, exactly once, after nav resolution, and never
+   *  cached by the engine. The site computes items from its domain queues; the engine then drops
+   *  anything the session cannot act on before any rendering or summing, so a count never leaks
+   *  to a role that cannot see its nav entry. An item is dropped when its `count` is
+   *  non-positive, when its `href` matches no visible nav entry (an engine door or a site entry),
+   *  or when it duplicates an earlier item's `href` (first wins, silently). Absent, the shell
+   *  renders no badges. A dep that throws or rejects renders no badges and logs
+   *  `admin.attention_failed`, so one failed count never takes the shell down. The shell load
+   *  runs on every admin navigation, so a slow dep slows every admin screen.
    */
-  navFilter?: ContentRoutesConfig['navFilter'];
-  /**
-   * Forwarded to the content routes verbatim; a site injects this to surface per-session
-   *  pending-work counts as nav badges (a queue of unread asset requests, say). See
-   *  `ContentRoutesConfig['attention']`.
-   */
-  attention?: ContentRoutesConfig['attention'];
+  attention?: (ctx: { editor: Editor; event: CairnEvent }) => AttentionItem[] | Promise<AttentionItem[]>;
 }
 
 /**
@@ -87,7 +92,7 @@ export type AdminData =
  * and validating its view before delegating), and a separate `shellLoad` for
  * `/admin/+layout.server.ts`'s shared chrome. `config.runtime` is the composed runtime the bundle
  * closes over; `config`'s other members override only the seams a site actually needs (auth
- * send, tidy, `navFilter`, `attention`), and everything else derives from `runtime`.
+ * send, `tidyClient`, `attention`), and everything else derives from `runtime`.
  *
  * This is the WIDE shape, mirroring the foundations-B `createContentRoutesInternal` precedent:
  *  reachable from no package subpath, so its `actions` record is free to carry every one of the
@@ -101,8 +106,7 @@ export function createCairnAdminInternal(config: CairnAdminConfig) {
   const auth = createAuthRoutes({ runtime, send: config.auth?.send, rateLimit: config.auth?.rateLimit });
   const content = createContentRoutesInternal({
     runtime,
-    tidy: config.tidy,
-    navFilter: config.navFilter,
+    tidyClient: config.tidyClient,
     attention: config.attention,
   });
   const editors = createEditorRoutes({ runtime });
@@ -431,13 +435,8 @@ export interface CairnAdminRoutes {
  * Build the single-mount admin bundle a site's catch-all `/admin/[...path]` route exports: the
  *  narrow, declared {@link CairnAdminRoutes} view over {@link createCairnAdminInternal}'s wide
  *  return.
- * @throws When `config` holds a `preview` key. The option set a preview link's lifetime, and
- *  ignoring it would hand a site that shortened that lifetime longer-lived links with no error.
  * @public
  */
 export function createCairnAdmin(config: CairnAdminConfig): CairnAdminRoutes {
-  if ('preview' in config) {
-    throw new Error('cairn: createCairnAdmin has no `preview` key. A preview link has a fixed lifetime, so remove it.');
-  }
   return createCairnAdminInternal(config);
 }

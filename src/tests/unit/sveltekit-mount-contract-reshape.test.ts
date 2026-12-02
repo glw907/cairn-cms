@@ -55,13 +55,11 @@ describe('mount contract shape (surface-pruning Task 6)', () => {
     expect(paramType).toBe('MediaRouteConfig');
   });
 
-  it('CairnAdminConfig regroups into auth and tidy bags, with no flat branding/send/anthropic/tidyTimeoutMs', () => {
+  it('CairnAdminConfig carries runtime, auth, tidyClient, and attention, with no flat branding/send/anthropic/tidyTimeoutMs', () => {
     const { names } = memberNames(SVELTEKIT_DTS, 'CairnAdminConfig');
-    // navFilter forwards to ContentRoutesConfig['navFilter'] alongside tidy, added for the
-    // per-request custom-navLayout filter seam; attention forwards ContentRoutesConfig['attention']
-    // the same way, added for the per-session pending-work seam (admin access-and-attention pass);
+    // tidyClient injects the tidy model client; attention is the per-session pending-work seam;
     // runtime is the composed runtime the admin bundle closes over.
-    expect(names).toEqual(['runtime', 'auth', 'tidy', 'navFilter', 'attention']);
+    expect(names).toEqual(['runtime', 'auth', 'tidyClient', 'attention']);
   });
 
   it('CairnPlatformBindings names every always-on engine binding as required, ANTHROPIC_API_KEY optional', () => {

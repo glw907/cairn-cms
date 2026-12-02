@@ -184,7 +184,7 @@ describe('settingsLoad', () => {
   }
 
   it('opens the editor tier when tidy is enabled, the key is present, and the probe confirms it valid', async () => {
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('valid') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('valid') });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.enabled).toBe(true);
     expect(data.tidyEnabled).toBe(true);
@@ -197,7 +197,7 @@ describe('settingsLoad', () => {
   it('labels a site pinned to claude-sonnet-4-6 with its plain name, not the bare id', async () => {
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, model: 'claude-sonnet-4-6' } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.modelLabel).toBe('Claude Sonnet 4.6');
@@ -212,7 +212,7 @@ describe('settingsLoad', () => {
     for (const [model, label] of labels) {
       const routes = createContentRoutesInternal({
         runtime: runtime({ tidy: { enabled: true, model } }),
-        tidy: { client: fakeTidyClient('valid') },
+        tidyClient: fakeTidyClient('valid'),
       });
       const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
       expect(data.modelLabel).toBe(label);
@@ -229,7 +229,7 @@ describe('settingsLoad', () => {
   });
 
   it('closes the gate when the probe confirms the key invalid, though it stays "configured"', async () => {
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('invalid') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('invalid') });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-dead' }));
     expect(data.enabled).toBe(false);
     expect(data.keyConfigured).toBe(true);
@@ -237,14 +237,14 @@ describe('settingsLoad', () => {
   });
 
   it('fails soft to "unknown" and keeps the gate open when the probe cannot verify (no models surface)', async () => {
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('absent') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('absent') });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.enabled).toBe(true);
     expect(data.keyStatus).toBe('unknown');
   });
 
   it('never returns the API key, only a presence flag and the probe verdict', async () => {
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('valid') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('valid') });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-secret-value' }));
     expect(JSON.stringify(data)).not.toContain('sk-secret-value');
   });
@@ -259,7 +259,7 @@ describe('settingsLoad', () => {
   it('loads the committed conventions, not the runtime\'s, when the gate is open', async () => {
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('always');
@@ -270,7 +270,7 @@ describe('settingsLoad', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('never');
@@ -282,7 +282,7 @@ describe('settingsLoad', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('never');
@@ -294,7 +294,7 @@ describe('settingsLoad', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('never');
@@ -306,7 +306,7 @@ describe('settingsLoad', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('never');
@@ -323,7 +323,7 @@ describe('settingsLoad', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: { oxfordComma: 'never' } } }),
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions.oxfordComma).toBe('never');
@@ -334,7 +334,7 @@ describe('settingsLoad', () => {
   it('accepts a partial committed block, filling the rest from the defaults', async () => {
     new GithubDouble({ main: { [CONFIG_PATH]: 'siteName: S\ntidy:\n  enabled: true\n  conventions:\n    percent: word\n' } }).install();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('valid') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('valid') });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions).toEqual({ enDashRanges: false, smartQuotes: false, brandCaps: false, percent: 'word' });
     expect(errorSpy).not.toHaveBeenCalled();
@@ -344,7 +344,7 @@ describe('settingsLoad', () => {
     new GithubDouble({ main: {} }).install();
     const routes = createContentRoutesInternal({
       runtime: runtime({ tidy: { enabled: true, conventions: null as unknown as undefined } }), // a YAML null the type does not admit
-      tidy: { client: fakeTidyClient('valid') },
+      tidyClient: fakeTidyClient('valid'),
     });
     const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(data.conventions).toEqual({ enDashRanges: false, smartQuotes: false, brandCaps: false });
@@ -359,7 +359,7 @@ describe('settingsLoad', () => {
   });
 
   it('a crafted ?error= renders nothing at all (no field carries it)', async () => {
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: fakeTidyClient('valid') } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: fakeTidyClient('valid') });
     const data = await routes.settingsLoad(
       contentEvent({
         url: 'https://t.example/admin/settings?error=You+have+been+signed+out',
@@ -407,8 +407,19 @@ describe('settingsLoad: probe bound + cached (save-500-hardening)', () => {
 
   it('bounds the probe with the same deadline as tidy calls, resolving unknown on a timeout', async () => {
     const hanging = hangingTidyClient();
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client: hanging.factory, timeoutMs: 20 } });
-    const data = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: hanging.factory });
+    // Fake the clock so the test does not wait the real 30s deadline: wait until the probe holds
+    // its signal (the deadline timer is armed), then advance past it.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let data: Awaited<ReturnType<typeof routes.settingsLoad>>;
+    try {
+      const pending = routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
+      await vi.waitFor(() => expect(hanging.sawSignal()).toBeInstanceOf(AbortSignal));
+      await vi.advanceTimersByTimeAsync(30_000);
+      data = await pending;
+    } finally {
+      vi.useRealTimers();
+    }
     expect(hanging.sawSignal()).toBeInstanceOf(AbortSignal);
     expect(hanging.sawSignal()?.aborted).toBe(true);
     expect(data.keyStatus).toBe('unknown');
@@ -424,7 +435,7 @@ describe('settingsLoad: probe bound + cached (save-500-hardening)', () => {
       },
       models: { list },
     });
-    const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client } });
+    const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: client });
     const first = await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
     expect(first.keyStatus).toBe('valid');
     expect(list).toHaveBeenCalledTimes(1);
@@ -444,7 +455,7 @@ describe('settingsLoad: probe bound + cached (save-500-hardening)', () => {
         },
         models: { list },
       });
-      const routes = createContentRoutesInternal({ runtime: runtime(), tidy: { client } });
+      const routes = createContentRoutesInternal({ runtime: runtime(), tidyClient: client });
       await routes.settingsLoad(loadEvent({ ANTHROPIC_API_KEY: 'sk-test' }));
       expect(list).toHaveBeenCalledTimes(1);
 

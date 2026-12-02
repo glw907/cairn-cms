@@ -10,7 +10,6 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { insertEditor, setEditorRole } from '../../lib/auth/store.js';
 import type { Editor } from '../../lib/auth/types.js';
 import type { AccessMap } from '../../lib/auth/access.js';
-import type { NavLayoutEntry } from '../../lib/sveltekit/admin-nav.js';
 
 // The one runtime assertion in this compile-only file, so vitest collects a real suite (see
 // env-genericity.test.ts's own note on why an all-compile-only file needs this).
@@ -32,12 +31,6 @@ function customRoleAccessMap(): AccessMap {
   return { pages: ['webmaster'] };
 }
 void customRoleAccessMap;
-
-/** Puts the custom role name in a NavLayoutEntry.roles array, no cast. */
-function customRoleNavEntry(): NavLayoutEntry {
-  return { label: 'Pages', icon: 'inbox', href: '/admin/pages', roles: ['webmaster'] };
-}
-void customRoleNavEntry;
 
 /** Calls insertEditor and setEditorRole with the custom role name, no cast. */
 async function customRoleStoreCalls(db: D1Database): Promise<void> {

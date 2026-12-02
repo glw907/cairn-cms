@@ -38,6 +38,7 @@ function runtime(): CairnRuntime {
     backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
     manifestPath: 'src/content/.cairn/manifest.json',
     mediaManifestPath: MEDIA_PATH,
+    dictionaryPath: 'src/content/.cairn/dictionary.txt',
     vocabulary: [],
     media: {
       enabled: true,

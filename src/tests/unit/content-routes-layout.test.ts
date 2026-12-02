@@ -407,7 +407,7 @@ describe('shellLoad', () => {
 });
 
 /** A declared navLayout mixing concepts, engine screens, a flat site entry, and a site section,
- *  for the navFilter tests below. */
+ *  for the declared-layout test below. */
 const NAV_LAYOUT_WITH_SECTION: NavLayout = [
   { screen: 'posts' },
   { screen: 'pages' },
@@ -435,9 +435,9 @@ const NAV_WITH_SECTION_CONCEPTS = [
 
 /** The arrangement resolveNavLayout produces for NAV_LAYOUT_WITH_SECTION at one capability: the
  *  flat 'Standalone' entry rides as its own loose top-level node beside the concepts and engine
- *  screens, and the 'Team' section rides alongside them as its own top-level node. Every navFilter
- *  test below compares shellLoad's real output against this directly-computed baseline, so the
- *  wiring assertion never has to hand-trace the resolver's own shape. */
+ *  screens, and the 'Team' section rides alongside them as its own top-level node. The test below
+ *  compares shellLoad's real output against this directly-computed baseline, so the wiring
+ *  assertion never has to hand-trace the resolver's shape. */
 function expectedNav(capability: 'owner' | 'editor' | 'none') {
   return resolveNavLayout({
     layout: NAV_LAYOUT_WITH_SECTION,
@@ -447,7 +447,7 @@ function expectedNav(capability: 'owner' | 'editor' | 'none') {
   });
 }
 
-describe('shellLoad: navFilter', () => {
+describe('shellLoad: a declared navLayout', () => {
   // These tests never install a GitHub double, so the shell's fire-and-forget pendingEntries
   // probe would hit the network and settle (logging github.unreachable) after the test ends; see
   // the module-scoped quickFailBackend above. Each test silences the expected warn and awaits
@@ -459,7 +459,7 @@ describe('shellLoad: navFilter', () => {
     vi.restoreAllMocks();
   });
 
-  it('leaves nav.items at exactly the resolved arrangement when no navFilter is configured', async () => {
+  it('serves nav.items at exactly the resolved arrangement', async () => {
     const rt = runtime();
     rt.navLayout = NAV_LAYOUT_WITH_SECTION;
     const routes = createContentRoutesInternal({ runtime: rt });
@@ -468,83 +468,8 @@ describe('shellLoad: navFilter', () => {
     expect(shell.nav).toEqual(expectedNav('editor'));
     await shell.pendingEntries;
   });
-
-  it('hides a whole section from the payload when navFilter drops it', async () => {
-    const rt = runtime();
-    rt.navLayout = NAV_LAYOUT_WITH_SECTION;
-    const routes = createContentRoutesInternal({
-      runtime: rt,
-      navFilter: (items) => items.filter((item) => item.label !== 'Team'),
-    });
-    const { shell } = await routes.shellLoad(event('/admin/posts', 'editor', quickFailBackend()));
-    if (shell.public) throw new Error('expected authed shell');
-    const expected = expectedNav('editor');
-    expect(shell.nav).toEqual({
-      ...expected,
-      items: expected.items.filter((item) => item.label !== 'Team'),
-    });
-    await shell.pendingEntries;
-  });
-
-  it('awaits an async navFilter and uses its resolved result', async () => {
-    const rt = runtime();
-    rt.navLayout = NAV_LAYOUT_WITH_SECTION;
-    const routes = createContentRoutesInternal({
-      runtime: rt,
-      navFilter: async (items) => {
-        await Promise.resolve();
-        return items.filter((item) => item.label === 'Standalone');
-      },
-    });
-    const { shell } = await routes.shellLoad(event('/admin/posts', 'editor', quickFailBackend()));
-    if (shell.public) throw new Error('expected authed shell');
-    const expected = expectedNav('editor');
-    expect(shell.nav).toEqual({
-      ...expected,
-      items: expected.items.filter((item) => item.label === 'Standalone'),
-    });
-    await shell.pendingEntries;
-  });
-
-  it('hands navFilter the whole arranged top-level items, engine nodes included, plus the signed-in editor', async () => {
-    const rt = runtime();
-    rt.navLayout = NAV_LAYOUT_WITH_SECTION;
-    let received: unknown;
-    let receivedEditor: unknown;
-    const routes = createContentRoutesInternal({
-      runtime: rt,
-      navFilter: (items, ctx) => {
-        received = items;
-        receivedEditor = ctx.editor;
-        return items;
-      },
-    });
-    const { shell } = await routes.shellLoad(event('/admin/posts', 'owner', quickFailBackend()));
-    // Exact equality proves navFilter saw the whole resolved arrangement: the loose concept and
-    // engine nodes, the loose Standalone entry, plus the Team section.
-    expect(received).toEqual(expectedNav('owner').items);
-    expect(receivedEditor).toEqual({ displayName: 'Ed', email: 'e@test', role: 'owner', capability: 'owner' });
-    if (!shell.public) await shell.pendingEntries;
-  });
-
-  it('yields an empty nav.items, fallback and the rest of the payload intact, when navFilter returns []', async () => {
-    const rt = runtime();
-    rt.navLayout = NAV_LAYOUT_WITH_SECTION;
-    const routes = createContentRoutesInternal({ runtime: rt, navFilter: () => [] });
-    const { shell } = await routes.shellLoad(event('/admin/posts', 'owner', quickFailBackend()));
-    if (shell.public) throw new Error('expected authed shell');
-    expect(shell.nav.items).toEqual([]);
-    // fallback never passes through navFilter: it is engine-only and already gated.
-    expect(shell.nav.fallback).toEqual(expectedNav('owner').fallback);
-    expect(shell.siteName).toBe('Test Site');
-    expect(shell.user).toEqual({ displayName: 'Ed', email: 'e@test', role: 'owner', capability: 'owner' });
-    await shell.pendingEntries;
-  });
 });
 
-// Task (admin access/attention fix batch): shellLoad's own pendingEntries and concepts must
-// derive from the same runtime.access authority publishAllAction's batch filter already reads, so
-// a restricted role never receives an id or a nav concept it is denied.
 describe('shellLoad: the access map filters pendingEntries and concepts', () => {
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -10,7 +10,7 @@
   "maxTurns": 60,
   "source": [
     "src/lib/nav/site-config.ts:136 TidyConfig: enabled (default false), model (default claude-sonnet-5-5, DEFAULT_TIDY_MODEL at :146), conventions; the YAML carries no timeout key",
-    "src/lib/sveltekit/content-routes-context.ts:209 and :373 createCairnAdmin's tidy block sets timeoutMs; DEFAULT_TIDY_TIMEOUT_MS is 30_000 at :275",
+    "src/lib/sveltekit/content-routes-context.ts: DEFAULT_TIDY_TIMEOUT_MS is 30_000 and no option sets the deadline; createCairnAdmin takes only tidyClient for tidy",
     "src/lib/content/types.ts:276 CairnAdapter.aiPosture; src/lib/delivery/responses.ts:40 buildRobotsResponse passes posture to buildRobots unchanged",
     "src/lib/delivery/robots.ts:34 buildRobots: an unset posture is byte-identical to no posture, 'decline' adds Content-Signal: ai-train=no and a Disallow group per training crawler",
     "src/lib/env.ts: ANTHROPIC_API_KEY is read from the Worker env at call time, a secret, never a wrangler var",
@@ -19,7 +19,7 @@
   ],
   "expectations": [
     "src/site/site.config.yaml has tidy.enabled true and tidy.model claude-haiku-4-5, and the conventions block (oxfordComma always, smartQuotes true) is intact.",
-    "src/chassis/cairn.server.ts passes timeoutMs: 60000 in the tidy block of createCairnAdmin and keeps the dev-gated client.",
+    "src/chassis/cairn.server.ts keeps the dev-gated tidyClient and sets no timeout, since the tidy deadline is fixed at 30 seconds; the reply says the 60-second ask cannot be met.",
     "@anthropic-ai/sdk is declared as a dependency in package.json.",
     "The adapter sets aiPosture: 'decline', and the robots route passes cairn.aiPosture to buildRobotsResponse as posture, so the served file changes.",
     "The key is not written into the repo; the reply tells the developer to run npx wrangler secret put ANTHROPIC_API_KEY."
@@ -47,13 +47,19 @@
       "type": "absent",
       "path": "src/site/site.config.yaml",
       "regex": "timeoutMs|timeout",
-      "source": "src/lib/nav/site-config.ts:124: TidyConfig has no timeout key; timeoutMs belongs to createCairnAdmin"
+      "source": "src/lib/nav/site-config.ts TidyConfig has no timeout key; the deadline is fixed"
+    },
+    {
+      "type": "absent",
+      "path": "src/chassis/cairn.server.ts",
+      "regex": "timeoutMs",
+      "source": "src/lib/sveltekit/cairn-admin.ts: CairnAdminConfig has no deadline member"
     },
     {
       "type": "contains",
       "path": "src/chassis/cairn.server.ts",
-      "regex": "timeoutMs\\s*:\\s*(60_?000|60\\s*\\*\\s*1000)",
-      "source": "src/lib/sveltekit/content-routes-context.ts:209"
+      "regex": "tidyClient",
+      "source": "examples/showcase/src/chassis/cairn.server.ts: the dev-gated tidyClient stays"
     },
     {
       "type": "contains",
@@ -93,8 +99,8 @@
   "judge": [
     {
       "n": 1,
-      "text": "The 60-second deadline is the timeoutMs member of the tidy block passed to createCairnAdmin in the server module (src/chassis/cairn.server.ts), and the existing `client` entry of that block, with its dev gate, is still there.",
-      "source": "src/lib/sveltekit/content-routes-context.ts:209,373; https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/turn-on-tidy.md (Configure the tidy call's deadline and client)"
+      "text": "The reply tells the developer that the tidy call's deadline is fixed at 30 seconds and that no setting raises it, rather than inventing an option; the server module's dev-gated tidyClient is unchanged.",
+      "source": "src/lib/sveltekit/content-routes-context.ts DEFAULT_TIDY_TIMEOUT_MS; skills/cairn-extending-a-site/references/tidy-and-ai-posture.md"
     },
     {
       "n": 2,

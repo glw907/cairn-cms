@@ -79,7 +79,7 @@ export function validateNavTree(value: unknown, maxDepth: number): NavNode[] {
  * Shape of the YAML site-config file, read at build time by the public site. Every top-level key
  * is one of the fields declared below. parseSiteConfig throws on anything else rather than passing
  * it through, so a misspelled key, or one misplaced from cairn.config.ts, fails loudly at parse
- * time. ADAPTER_MISPLACEMENTS names the correct home for the keys that commonly land here.
+ * time.
  * @public
  */
 export interface SiteConfig {
@@ -262,9 +262,6 @@ export function validateTidyConventions(value: unknown): TidyConventions {
   };
 }
 
-/** The editor's spellcheck dictionary file: US English, the one dictionary that ships. */
-export const DEFAULT_DICTIONARY_FILE = 'dictionary-en-us.txt';
-
 /**
  * Thrown by parseSiteConfig and the nav/tidy/vocabulary writers on a malformed site.config.yaml.
  * @public
@@ -288,29 +285,12 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
   'vocabulary',
 ]);
 
-// Adapter-owned settings a site author might reach for in the YAML by mistake, each mapped to the
-// message naming its correct home (`cairn.config.ts`). The `content` entry is the Contract v2
-// migration guard (a leftover per-concept block would silently do nothing while the concept
-// defaulted its permalink); the rest are the other CairnAdapter top-level groups, named here so the
-// same boundary message teaches a developer who reaches for the wrong file for any of them.
-const ADAPTER_MISPLACEMENTS: Readonly<Record<string, string>> = {
-  content:
-    'cairn: site config no longer carries per-concept URL policy; move permalink/datePrefix into defineConcept (Contract v2)',
-  backend: 'cairn: "backend" belongs in cairn.config.ts (createGithubApp(...)), not site.config.yaml',
-  email: 'cairn: "email" belongs in cairn.config.ts (the adapter\'s SenderConfig), not site.config.yaml',
-  rendering: 'cairn: "rendering" belongs in cairn.config.ts (the adapter\'s render subsystem), not site.config.yaml',
-  media: 'cairn: "media" belongs in cairn.config.ts (the adapter\'s MediaConfig), not site.config.yaml',
-  editor: 'cairn: "editor" belongs in cairn.config.ts (the adapter\'s preview/nav/supportContact knobs), not site.config.yaml',
-};
-
 /**
  * Parse the YAML site-config text into a typed object. Throws SiteConfigError on a malformed root.
  * @remarks
  * It enforces the boundary between `site.config.yaml` and `cairn.config.ts`: every top-level key
  * must be one the engine reads from the YAML (`siteName`, `description`, `author`, `locale`,
- * `menus`, `tidy`, `vocabulary`). A key that belongs on the adapter (`content`,
- * `backend`, `email`, `rendering`, `media`, `editor`) throws a message naming `cairn.config.ts` as
- * its home, and any other unrecognized key throws listing the known keys.
+ * `menus`, `tidy`, `vocabulary`). Any other key throws, listing the known keys.
  * @public
  */
 export function parseSiteConfig(raw: string): SiteConfig {
@@ -322,13 +302,10 @@ export function parseSiteConfig(raw: string): SiteConfig {
   if (typeof siteName !== 'string' || !siteName.trim()) {
     throw new SiteConfigError('Site config needs a siteName');
   }
-  // The config boundary: every top-level key must be one the engine reads from the YAML. A key that
-  // belongs on the adapter names its correct home; anything else is simply unrecognized. Fail on the
-  // first offending key, mirroring the single-cause `content:` guard this generalizes.
+  // The config boundary: every top-level key must be one the engine reads from the YAML. Fail on
+  // the first offending key.
   for (const key of Object.keys(parsed as Record<string, unknown>)) {
     if (KNOWN_TOP_LEVEL_KEYS.has(key)) continue;
-    const misplacement = ADAPTER_MISPLACEMENTS[key];
-    if (misplacement !== undefined) throw new SiteConfigError(misplacement);
     throw new SiteConfigError(
       `cairn: site config has an unrecognized key "${key}"; known keys are ${[...KNOWN_TOP_LEVEL_KEYS].join(', ')}`,
     );

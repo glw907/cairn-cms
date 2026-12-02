@@ -84,7 +84,7 @@ export interface CairnEvent {
 
 /**
  * The `Handle` input `createAuthGuard` reads: a {@link CairnEvent} and the `resolve` that renders it.
- * @public
+ *  Module-internal: a site's hook sees kit's own `Handle` type.
  */
 export interface HandleInput {
   event: CairnEvent;

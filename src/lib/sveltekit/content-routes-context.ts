@@ -10,8 +10,7 @@ import type { ActionFailure } from '@sveltejs/kit';
 import type { Backend } from '../github/backend.js';
 import { emptyManifest, parseManifest, type Manifest } from '../content/manifest.js';
 import type { CairnRuntime } from '../content/types.js';
-import { validateNavLayout, validateAccessComposition, type ResolvedLayoutNode } from './admin-nav.js';
-import { DEFAULT_ROLES } from '../auth/roles.js';
+import { validateNavLayout, validateAccessComposition } from './admin-nav.js';
 import { normalizePublishActions, type PublishActionEntry } from './publish-actions.js';
 import { commitFailure, type CommitLogFields } from './commit-log.js';
 import type { CairnEvent } from './types.js';
@@ -208,61 +207,25 @@ export function tidyClientErrorStatus(err: unknown): number | undefined {
 }
 
 /**
- * The config `createCairnAdmin` builds its content routes from: the composed runtime and the injectable dependencies
- * of its actions.
- * @beta
+ * The config `createCairnAdmin` builds its content routes from: the composed runtime and the
+ *  injectable dependencies of its actions. Module-internal: a site sets these through
+ *  `CairnAdminConfig`.
  */
 export interface ContentRoutesConfig {
   /** The composed runtime the routes close over: concepts, roles, the backend, and every other site-declared seam. */
   runtime: CairnRuntime;
-  /** The tidy action's injectable dependencies, grouped since both members shape one call. */
-  tidy?: {
-    /**
-     * Build the tidy action's client from the resolved API key. Defaults to the Anthropic SDK
-     *  client. A site supplies its own {@link TidyClient} to route tidy through its own gateway,
-     *  and a test supplies a stub so no network call (or real key) is needed. The factory runs only after the key is read from the env, so a
-     *  disabled or unconfigured site never constructs a client.
-     */
-    client?: (opts: { apiKey: string }) => TidyClient;
-    /**
-     * The tidy action's request deadline in milliseconds, set shorter than the platform limit
-     *  so a slow model call becomes a clean retryable fail(502) rather than a platform timeout.
-     *  Defaults to {@link DEFAULT_TIDY_TIMEOUT_MS}. Overridable in tests to assert the deadline
-     *  path without waiting.
-     */
-    timeoutMs?: number;
-  };
   /**
-   * A per-request filter over the site's whole arranged sidebar, run in the shell payload build
-   *  after every built-in gate (engine capability, `ownerOnly`, declarative `roles`) has already
-   *  applied. It receives the resolved `navLayout`'s top-level `items` (sections and loose
-   *  entries, engine references included; a declared layout's arrangement or, absent one, today's
-   *  default) and the signed-in editor, and returns the items to render, same shape. `fallback`,
-   *  the trailing group of engine screens the layout never referenced, never passes through this
-   *  seam: it is engine-only and already gated, and a site hides one of its doors with
-   *  `hidden: true` inside its `navLayout` instead. A site whose gating lives outside
-   *  cairn (a role stored in its D1, say) uses this to hide a section or an item from an
-   *  editor who fails that check, rather than teasing a link the route then refuses. Awaited fresh
-   *  on every request; the engine never caches its result. Absent, the shell renders exactly the
-   *  arranged, gated tree, unchanged from before this seam existed.
+   * Build the tidy action's client from the resolved API key. Defaults to the Anthropic SDK
+   *  client. The factory runs only after the key is read from the env, so a disabled or
+   *  unconfigured site never constructs a client.
    */
-  navFilter?: (
-    items: ResolvedLayoutNode[],
-    ctx: { editor: Editor; event: CairnEvent },
-  ) => ResolvedLayoutNode[] | Promise<ResolvedLayoutNode[]>;
+  tidyClient?: (opts: { apiKey: string }) => TidyClient;
   /**
-   * Per-session pending-work counts for the shell's nav badges (a queue of unread asset
-   *  requests, say), awaited fresh every request and never cached by the engine, exactly once,
-   *  after nav resolution and `navFilter` have both already run. The site computes items from its
-   *  domain queues; the engine then drops anything the session cannot act on before any
-   *  rendering or summing, so a count never leaks to a role that cannot see its nav entry (counts
-   *  are information; CWE-200). An item is dropped when its `count` is non-positive, when its
-   *  `href` matches no visible nav entry (an engine door or a site entry, resolved-and-filtered
-   *  set), or when it duplicates an earlier item's `href` (first wins, silently). Absent, the
-   *  shell payload serializes an empty record and renders exactly as before this seam existed. A
-   *  dep that throws or rejects renders no badges and logs `admin.attention_failed`, so one failed
-   *  count never takes the shell down. The shell load runs on every admin navigation, so a slow
-   *  dep slows every admin screen.
+   * Per-session pending-work counts for the shell's nav badges, awaited fresh every request,
+   *  exactly once, after nav resolution. The engine drops any item whose `count` is non-positive,
+   *  whose `href` matches no visible nav entry, or that repeats an earlier item's `href`, so a
+   *  count never leaks to a role that cannot see its nav entry. A dep that throws or rejects
+   *  renders no badges and logs `admin.attention_failed`.
    */
   attention?: (ctx: {
     editor: Editor;
@@ -311,7 +274,7 @@ export interface ContentRoutesContext {
   publishActions: PublishActionEntry[];
   /**
    * Build the Anthropic client for the tidy action from the resolved API key. The real SDK client,
-   *  or a test's injected fake (`deps.tidy.client`).
+   *  or a test's injected fake (`deps.tidyClient`).
    */
   anthropicClient: (opts: { apiKey: string }) => TidyClient;
   /** The tidy action's request deadline in milliseconds. */
@@ -354,14 +317,13 @@ export interface ContentRoutesContext {
  */
 export function createContentRoutesContext(config: ContentRoutesConfig): ContentRoutesContext {
   const { runtime } = config;
-  // Validate a declared navLayout the fail-loud-at-startup way, so a bad screen reference or an
-  // unresolvable role throws here rather than at request time. Undeclared (the common case) skips
+  // Validate a declared navLayout the fail-loud-at-startup way, so a bad screen reference or a
+  // colliding href throws here rather than at request time. Undeclared (the common case) skips
   // validation entirely; the resolver synthesizes the default arrangement for that case.
   if (runtime.navLayout) {
     validateNavLayout(runtime.navLayout, {
       conceptIds: runtime.concepts.map((concept) => concept.id),
       navMenuCount: runtime.navMenus.length,
-      roleNames: Object.keys(runtime.roles ?? DEFAULT_ROLES),
     });
   }
   // Validate a declared access map the same fail-loud-at-startup way: a screen-id key that names
@@ -389,10 +351,9 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
   }
 
   // Tests (and the packaged dev backend's deterministic stub) inject a fake through
-  // config.tidy.client, so messages.create is stubbed and no network call or real key is ever needed.
-  // Absent one, the default above resolves the SDK lazily, on the first call rather than at import.
-  const anthropicClient = config.tidy?.client ?? lazyAnthropicClient;
-  const tidyTimeoutMs = config.tidy?.timeoutMs ?? DEFAULT_TIDY_TIMEOUT_MS;
+  // config.tidyClient, so no network call or real key is ever needed. Absent one, the default
+  // above resolves the SDK lazily, on the first call rather than at import.
+  const anthropicClient = config.tidyClient ?? lazyAnthropicClient;
 
   /**
    * Main's manifest, parsed. A missing file starts empty (a fresh repo before the first commit).
@@ -417,12 +378,9 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
     }
   }
 
-  /**
-   * The repo-relative personal-dictionary path, defaulting a hand-built runtime that omits it to the
-   *  same `.cairn/` content root the manifests use. composeRuntime always fills `dictionaryPath`.
-   */
+  /** The repo-relative personal-dictionary path, as composeRuntime set it. */
   function dictionaryFilePath(): string {
-    return runtime.dictionaryPath ?? 'src/content/.cairn/dictionary.txt';
+    return runtime.dictionaryPath;
   }
 
   return {
@@ -430,7 +388,7 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
     deps: config,
     publishActions,
     anthropicClient,
-    tidyTimeoutMs,
+    tidyTimeoutMs: DEFAULT_TIDY_TIMEOUT_MS,
     resolveBackend,
     readManifest,
     parseMediaJson,

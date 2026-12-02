@@ -6,7 +6,7 @@
 
   Consumers must: replace each removed `ExpandableRow` with a link from the row to a detail route, or copy the component into the site.
 
-  Consumers must: drop the removed `previewMint` prop from `EditPage` and `CairnAdmin`.
+  Consumers must: drop the removed `previewMint` prop from `EditPage` and `CairnAdmin`, and apply `migrations/0003_preview.sql` before upgrading where the site turned that removed prop off because it never applied the migration.
 
   Consumers must: drop the removed `formatExpiry` prop, and render the banner from `preview` in site markup where the site needs another expiry format.
 

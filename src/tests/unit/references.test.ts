@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rewriteFrontmatterReference, extractReferenceEdges } from '../../lib/content/references.js';
+import { rewriteFrontmatterReference, readReferenceEdges } from '../../lib/content/references.js';
 import { parseMarkdown, serializeMarkdown } from '../../lib/content/frontmatter.js';
 import type { NamedField } from '../../lib/content/types.js';
 
@@ -138,7 +138,7 @@ describe('rewriteFrontmatterReference', () => {
   }
 });
 
-describe('extractReferenceEdges', () => {
+describe('readReferenceEdges', () => {
   const fields: NamedField[] = [
     { name: 'author', type: 'reference', concept: 'pages', label: 'Author' },
     {
@@ -151,7 +151,7 @@ describe('extractReferenceEdges', () => {
 
   it('extracts scalar and array edges with the descriptor concept', () => {
     expect(
-      extractReferenceEdges({ author: 'jane-doe', related: ['a-post', 'b-post'] }, fields),
+      readReferenceEdges({ author: 'jane-doe', related: ['a-post', 'b-post'] }, fields),
     ).toEqual([
       { field: 'author', concept: 'pages', id: 'jane-doe' },
       { field: 'related', concept: 'posts', id: 'a-post' },
@@ -160,19 +160,19 @@ describe('extractReferenceEdges', () => {
   });
 
   it('coerces a scalar value of an array field to ONE edge, never char-by-char', () => {
-    expect(extractReferenceEdges({ related: 'b-post' }, fields)).toEqual([
+    expect(readReferenceEdges({ related: 'b-post' }, fields)).toEqual([
       { field: 'related', concept: 'posts', id: 'b-post' },
     ]);
   });
 
   it('reads a date-shaped id element as its id edge', () => {
     expect(
-      extractReferenceEdges({ related: ['2026-01-02'] }, fields),
+      readReferenceEdges({ related: ['2026-01-02'] }, fields),
     ).toEqual([{ field: 'related', concept: 'posts', id: '2026-01-02' }]);
   });
 
   it('skips a malformed id (scalar or element), never per-character edges', () => {
-    expect(extractReferenceEdges({ author: 'Not An Id', related: 'Not An Id' }, fields)).toEqual([]);
+    expect(readReferenceEdges({ author: 'Not An Id', related: 'Not An Id' }, fields)).toEqual([]);
   });
 
   it('a rename-to-true survives the rewriter into a live edge (the silent-drop regression)', () => {
@@ -184,7 +184,7 @@ describe('extractReferenceEdges', () => {
       'jane-doe',
       'true',
     );
-    expect(extractReferenceEdges(parseMarkdown(out).frontmatter, fields)).toContainEqual({
+    expect(readReferenceEdges(parseMarkdown(out).frontmatter, fields)).toContainEqual({
       field: 'author',
       concept: 'pages',
       id: 'true',

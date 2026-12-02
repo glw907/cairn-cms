@@ -10,7 +10,7 @@ import { frontmatterFromForm, formValues, parseMarkdown } from '../content/front
 import { initialValues } from '../content/fieldset.js';
 import { resolveTaxonomyField } from '../content/taxonomy.js';
 import { coerceStringList } from '../content/coerce.js';
-import { resolveAllowed, closeTaxonomyField, unlistedTags } from '../content/taxonomy-enforce.js';
+import { resolveAllowed, closeTaxonomyField, findUnlistedTags } from '../content/taxonomy-enforce.js';
 import { asString, entryIdentity } from '../content/identity.js';
 import { heldAddress, type AdvisoryNotice } from '../content/advisories.js';
 import { isValidId, slugify, filenameFromId, composeDatedId, slugFromId } from '../content/ids.js';
@@ -460,7 +460,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
     if (vocabValues.length > 0 && taxField !== null) {
       const priorTags = coerceStringList(loadFrontmatter[taxField]);
       const allowed = resolveAllowed(vocabValues, priorTags);
-      orphanTags = unlistedTags(vocabValues, priorTags);
+      orphanTags = findUnlistedTags(vocabValues, priorTags);
       editFields = closeTaxonomyField(concept.fields, allowed);
     }
 

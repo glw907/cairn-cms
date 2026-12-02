@@ -7,7 +7,7 @@ import { defineFieldset } from './fieldset.js';
 import type { Fieldset } from './fieldset.js';
 import { fields as fieldKinds } from './fields.js';
 import type { FieldDescriptor } from './fields.js';
-import { permalinkUsesDateToken } from './url-policy.js';
+import { hasPermalinkDateToken } from './url-policy.js';
 
 // Checks the raw draft flag of a concept whose fieldset declares none; see the validate wrapper below.
 const DRAFT_FLAG = defineFieldset({ draft: fieldKinds.boolean({ label: 'Draft' }) });
@@ -171,7 +171,7 @@ function validateUrlPolicy(id: string, policy: ConceptUrlPolicy, dated: boolean,
         );
       }
     }
-    if (permalinkUsesDateToken(pattern)) {
+    if (hasPermalinkDateToken(pattern)) {
       requireDateField(id, pattern, fields);
     }
   }

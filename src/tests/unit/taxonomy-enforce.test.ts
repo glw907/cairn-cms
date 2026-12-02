@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { NamedField } from '../../lib/content/types.js';
 import {
   resolveAllowed,
-  unlistedTags,
+  findUnlistedTags,
   closeTaxonomyField,
   enforceTaxonomy
 } from '../../lib/content/taxonomy-enforce.js';
@@ -21,13 +21,13 @@ describe('resolveAllowed', () => {
   });
 });
 
-describe('unlistedTags', () => {
+describe('findUnlistedTags', () => {
   it('returns the prior tags absent from the vocabulary', () => {
-    expect(unlistedTags(['a', 'b'], ['b', 'orphan'])).toEqual(['orphan']);
+    expect(findUnlistedTags(['a', 'b'], ['b', 'orphan'])).toEqual(['orphan']);
   });
 
   it('returns empty when every prior tag is in the vocabulary', () => {
-    expect(unlistedTags(['a', 'b'], ['a', 'b'])).toEqual([]);
+    expect(findUnlistedTags(['a', 'b'], ['a', 'b'])).toEqual([]);
   });
 });
 

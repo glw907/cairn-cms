@@ -1914,7 +1914,7 @@ The original decision framing, for the record:
   oversight: `revertAction` already reuses save's `draftLinks`/`referenceWarnings` machinery for
   the *current* manifest, and wiring the same body-link and reference-edge scan against the
   *reverted* version's own content, before the branch exists to scan, was judged a larger,
-  separable change. Candidate fix: run the same `extractReferenceEdges`/body-link scan save
+  separable change. Candidate fix: run the same `readReferenceEdges`/body-link scan save
   already does against the parsed old version inside `revertAction`, folding any absent or
   draft target into the same advisory channel. **Trigger:** the next time an editor hits this
   in practice.

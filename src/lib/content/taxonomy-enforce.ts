@@ -23,7 +23,7 @@ export function resolveAllowed(vocabularyValues: string[], priorTags: string[]):
 }
 
 /** The entry's prior tags that are not in the configured vocabulary: its orphan set. */
-export function unlistedTags(vocabularyValues: string[], priorTags: string[]): string[] {
+export function findUnlistedTags(vocabularyValues: string[], priorTags: string[]): string[] {
   return priorTags.filter((t) => !vocabularyValues.includes(t));
 }
 

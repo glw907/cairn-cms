@@ -4,7 +4,7 @@ import { manifestEntryFromFile, formatManifest, parseManifest, emptyManifest, ve
 import type { ManifestEntry } from '../../lib/content/manifest.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
-import { extractReferenceEdges } from '../../lib/content/references.js';
+import { readReferenceEdges } from '../../lib/content/references.js';
 import { parseMarkdown } from '../../lib/content/frontmatter.js';
 
 const posts: ConceptDescriptor = {
@@ -747,7 +747,7 @@ describe('verifyReferences', () => {
   });
 
   it('catches a concept-change re-resolution: the stored id re-pairs with the descriptor current concept', () => {
-    // extractReferenceEdges takes the target concept from the descriptor, never the stored value, so a
+    // readReferenceEdges takes the target concept from the descriptor, never the stored value, so a
     // bare `author: jane-doe` re-pairs with whatever concept the schema currently declares. jane-doe is
     // a `posts` entry, so a descriptor pointing `author` at posts resolves; flipping it to pages (where
     // jane-doe does not exist) re-pairs the SAME stored value to a dangling pages/jane-doe edge. This is
@@ -766,7 +766,7 @@ describe('verifyReferences', () => {
           permalink: '/a',
           draft: false,
           links: [],
-          references: extractReferenceEdges(frontmatter, [
+          references: readReferenceEdges(frontmatter, [
             { name: 'author', type: 'reference' as const, concept: authorConcept, label: 'Author' },
           ]),
         },

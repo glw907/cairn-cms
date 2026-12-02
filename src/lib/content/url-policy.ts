@@ -20,7 +20,7 @@ const DATE_TOKENS = new Set(['year', 'month', 'day']);
  * `normalizeConcepts`' declaration-time enforcement and `saveToBranch`'s belt-and-braces guard,
  * so both read the same token vocabulary as `resolvePermalink`.
  */
-export function permalinkUsesDateToken(pattern: string): boolean {
+export function hasPermalinkDateToken(pattern: string): boolean {
   for (const match of pattern.matchAll(/:(\w+)/g)) {
     if (DATE_TOKENS.has(match[1])) return true;
   }

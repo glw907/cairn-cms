@@ -22,7 +22,7 @@ import {
   type UsageOrigin,
   type CrossBranchRow,
 } from './cross-branch-index.js';
-import { extractReferenceEdges } from './references.js';
+import { readReferenceEdges } from './references.js';
 import { asString } from './identity.js';
 
 /** One entry that references a target, in a shape the rename and delete gates name and group by. */
@@ -85,7 +85,7 @@ export async function buildReferenceIndex(
     mainRows,
     ({ concept, id, branch, frontmatter }): CrossBranchRow<ReferenceUsageEntry>[] => {
       const title = asString(frontmatter.title) ?? id;
-      return extractReferenceEdges(frontmatter, concept.fields).map((edge) => ({
+      return readReferenceEdges(frontmatter, concept.fields).map((edge) => ({
         key: `${edge.concept}/${edge.id}`,
         entry: { concept: concept.id, id, title, field: edge.field, origin: { kind: 'branch', branch } },
       }));

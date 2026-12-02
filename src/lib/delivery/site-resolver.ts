@@ -11,7 +11,7 @@ import { bucketConceptFiles } from './site-descriptors.js';
 import type { EntryRef } from '../content/manifest.js';
 import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve } from '../render/resolve-include.js';
-import { extractReferenceEdges, type ReferenceEdge } from '../content/references.js';
+import { readReferenceEdges, type ReferenceEdge } from '../content/references.js';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 
 /** One concept's descriptor paired with its built index. */
@@ -196,7 +196,7 @@ export function resolveReferences(
   descriptor: ConceptDescriptor,
   frontmatter: Record<string, unknown>,
 ): Record<string, EntryRef | EntryRef[]> {
-  const edges = extractReferenceEdges(frontmatter, descriptor.fields);
+  const edges = readReferenceEdges(frontmatter, descriptor.fields);
   const resolved: Record<string, EntryRef | EntryRef[]> = {};
   for (const field of descriptor.fields) {
     const isSingle = field.type === 'reference';

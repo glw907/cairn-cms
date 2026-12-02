@@ -16,7 +16,7 @@ records lock its choices. Its first spec, `docs/internal/plans/2026-11-29-cleanu
 merged: dependencies are current (adapter 9 and SDK 1.x taken), `check:dead-code` gates dead internal code, and the
 audit's ledger and summary are in `docs/internal/record/`. Geoff accepted all seven proposed rulings on 2026-11-30
 (`cleanup-audit-rulings` in the rulings ledger). The full backlog sweep is done, and `BACKLOG.md` groups open items by
-when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The delete spec's five tasks (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md`) are merged (#274 to #278), and the CI split (#281) runs the theme checks in two jobs beside `test`. The delete milestone waits on Geoff's rulings for #600 (declined findings) and #578 (leftover branches). Then come the rounds `surface` (#572), `layers`, `errors`, and `editor` with the audit's changes.
+when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The delete spec's five tasks (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md`) are merged (#274 to #278), and the CI split (#281) runs the theme checks in two jobs beside `test`. The delete milestone is closed: Geoff ruled on the declined findings (#600) and the leftover branches (#578) on 2026-12-01. Next is the round `surface` spec (#572), then the rounds `layers`, `errors`, and `editor` with the audit's changes.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev snapshots (engine 0.99.0-dev.2)
 stay on `gate`. The docs cycle next fires 2026-12-01 at 00:47 AKST and opens one pull request for Geoff's session.

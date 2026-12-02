@@ -32,24 +32,24 @@ Live defects, worked before the next milestone.
 
 In the order they run. A milestone's spec sweeps its items at design.
 
-1. `delete`: the cleanup's delete spec, from the audit's 236 findings.
-2. `surface`: route round `surface` (#572), then `layers`, `errors`, and `editor`, with the audit's
+1. `surface`: route round `surface` (#572), then `layers`, `errors`, and `editor`, with the audit's
    changes.
-3. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and `setup`.
-4. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `features`, `basics`, `access`, and
+2. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and `setup`.
+3. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `features`, `basics`, `access`, and
    `survey`.
-5. `release`: route round `release` and the stable cut it makes.
+4. `release`: route round `release` and the stable cut it makes.
 
-### delete
-
-- [ ] **#578** Prune the leftover local and remote branches and the stash `#improvement` `#cairn-cms` *(2026-11-23)* *(swept 2026-11-30)*
-  The delete spec prunes the 55 remote branches that `docs/internal/plans/2026-11-30-cleanup-delete-branches.py --proven` shows are on `main`, and records each tip in `~/.local/state/cairn-removed-worktrees/deleted-branches.txt`. What is left holds commits `origin/main` lacks, and Geoff rules on each. Remote, with the count of such commits: `cairn-tool-a-probe2` 1, `docs-2b-close-handoff` 1, `docs-final-5` 1, `docs-final-capture` 1, `docs-reset-2a` 19, `docs-reset-2a-audiences` 7, `draft-docs-plans` 3, `pass-d-phase-1` 5, `pass-d-phase-3` 10, `reviewed-pages` 7, `theme-b-plan` 5, `wayfinder-retheme-lab` 4, `wayfinder-review-fixtures` 2, `worktree-status-close-overnight` 1. Local: 11 `worktree-agent-*` branches (`a1564d8d2fe9d4d05`, `a1de51606a6b77ba7`, `a46caef05561ae211`, `a715dbae1a4d19b50`, `a77053bc8cf143a04`, `a80bcad226f68c0bf`, `a943e5950e64668fd`, `ac366357df99afbeb`, `ae4c12c022fb9ae00`, `ae6c1cb02f56181a6`, `af671d59d784abdfd`), `ev1` to `ev4`, and `rc-0.98.1-rc.2`. `git stash list` holds `foundation3-task3-wip`. Rerun the script for today's list. Found by the reshape's step 9.
-  Placement: milestone delete.
 
 ### surface
 
 - [ ] **#572** Write the round `surface` spec `#improvement` `#cairn-cms` `#initiative:theme-garden` `#milestone:surface` *(2026-11-22)* *(swept 2026-11-29)*
   Write a spec under `building-from-specs` from the scope in `~/Projects/initiatives/theme-garden/plans/2026-11-17-route-surface-conductor-prompt.txt`. The paused plan stays untouched. Found by the cairn-cms reshape's backlog sweep.
+  Placement: milestone surface.
+- [ ] **#611** Make the two delete-refusal messages one copy and fix "1 entry now link to it" `#bug` `#cairn-cms` *(2026-12-01)*
+  Audit finding `admin-2-07`, which the delete spec declined because it changes rendered text. `src/lib/admin/ConceptList.svelte:311-312` and `:385-387` hold the same refusal twice, and the link arm has drifted: line 387 renders "1 entry now link to it" for a count of one. `EditPage` repeats the pair at `:1359-1360` and `:1917-1919`. Keep one copy, fix the grammar, and pin the text in a test (none matches `now link` today). Geoff placed it in round `editor` (2026-12-01).
+  Placement: milestone surface.
+- [ ] **#612** Retire `headCommitSha` for `branchHeadSha` `#improvement` `#cairn-cms` *(2026-12-01)*
+  Audit finding `github-1-11`, which the delete spec declined because it changes a log record. `headCommitSha` (`src/lib/github/repo.ts:172-178`) fetches the same ref as `branchHeadSha` (`src/lib/github/branches.ts:32-42`) and differs only in throwing on a 404. Swapping it in adds GitHub's response body to the `commit.failed` record's `error` field through `logCommitFailed`. Geoff placed it in round `errors` (2026-12-01), which settles what an error record carries.
   Placement: milestone surface.
 - [ ] **#326** Make `check:surface` ignore the order of union members `#improvement` `#tooling` *(2026-11-02)* *(swept 2026-11-13)*
   A `@sveltejs/kit` 3.1 bump reordered members of the same unions in `CairnAdminRoutes` and failed the gate with no change in meaning. Compare unions as sets, or sort members when the snapshot is written.
@@ -469,9 +469,6 @@ Swept first. Each sweep places these items or drops them.
 
 - [ ] **#610** Measure a faster `test:theme` and `check:theme` `#improvement` `#cairn-cms` `#tooling` *(2026-12-01)*
   On the slowest CI runner measured, `npm run test:theme` took 18.6 minutes and `npm run check:theme -- --catalog` projects 17.7 (`docs/internal/plans/2026-12-01-ci-split-research.md`). The CI split gave each its own job, so neither is near a cap today, but each job's time grows with the theme catalog. Profile both scripts on a slow runner and measure a faster form, such as one shared showcase build per run or checking only the themes a change touched. Filed by the CI split spec (`docs/internal/plans/2026-12-01-ci-split-spec.md`).
-  Placement: unplaced.
-- [ ] **#600** Rule on the findings the delete spec's tasks decline `#improvement` `#cairn-cms` *(2026-11-30)*
-  Each of the four finding tasks records a declined finding and its reason in `docs/internal/record/2026-11-30-delete-<task>.jsonl`, and `python3 -I docs/internal/plans/2026-11-30-cleanup-delete-tasks.py --declined <task>` lists them. The spec holds four itself. `audit-2-01` would delete the only tests that tell an abstention from a miss. `delivery-1-07` turns `'` into `&#39;` in feeds and sitemaps, which needs a changelog entry. `vite-1-15` and `content-2-06` each move a function into a file where only its test imports it, which `check:dead-code` reports. Rule on each decline: apply it in a later round, reword it, or drop it. Filed by the delete spec (`docs/internal/plans/2026-11-30-cleanup-delete-spec.md`).
   Placement: unplaced.
 - [ ] **#599** Move the baseline entries the audit ruled a keep to `knip.jsonc` rules `#improvement` `#cairn-cms` `#tooling` *(2026-11-30)*
   Decision record 0001 (`docs/decisions/0001-dead-internal-code-check.md:18`) says a finding the audit rules a keep moves from `scripts/checks/dead-code-baseline.json` to a `knip.jsonc` rule that states its reason. The audit ruled 89 baseline entries a keep (`docs/internal/record/2026-11-29-cleanup-audit.md:18`). Each carries the round `none` in the ledger, so no round's spec moves them, and they are 89 of the 92 entries left once the delete spec's tasks merge. `src/lib/guidance/install.ts` and `src/lib/vite/internal.ts` hold 12 each, `src/lib/audit/index.ts` 10, and `src/lib/audit/config.ts` 9. Filed by the delete spec.

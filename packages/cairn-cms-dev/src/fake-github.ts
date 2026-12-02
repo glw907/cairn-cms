@@ -107,7 +107,7 @@ export const SEED_EDITOR = {
 } as const;
 
 /** The four seeded asset hashes, slugs, and alts, named so the spec can assert each role. */
-export const SEED_MEDIA = {
+const SEED_MEDIA = {
   used: { hash: 'aa00bb11cc22dd33', slug: 'mountain-pass', alt: 'A mountain pass at sunrise' },
   orphan: { hash: '1111222233334444', slug: 'sunset-orphan', alt: 'A sunset over still water' },
   needsAlt: { hash: '5555666677778888', slug: 'untagged-shot', alt: '' },
@@ -130,21 +130,21 @@ export const SEED_MEDIA = {
 // index (which the planner builds from mediaRefs) selects them, then reads their markdown to rewrite it.
 
 /**
- * The Pass B asset's hash, slug, and stored default alt, exported so the spec asserts the alt the
+ * The Pass B asset's hash, slug, and stored default alt. The spec mirrors them to assert the alt the
  * push propagates and the hash the replace repoints away from. A distinct 16-hex hash from the four.
  */
-export const PASS_B_MEDIA = {
+const PASS_B_MEDIA = {
   hash: 'cccc4444dddd5555',
   slug: 'first-light',
   alt: 'Dawn light over the tracks',
 } as const;
 
 /**
- * The two main entries that reference the Pass B asset, exported so the spec reads their committed
+ * The two main entries that reference the Pass B asset. The spec mirrors them to read their committed
  * markdown back through the /test/branch-file fixture after each round-trip. `emptyAlt` carries an
  * empty alt (the will-fill bucket); `customAlt` carries a custom alt (the customized bucket).
  */
-export const PASS_B_ENTRIES = {
+const PASS_B_ENTRIES = {
   emptyAlt: {
     id: '2026-06-first-empty',
     title: 'Light on the early track',
@@ -175,7 +175,7 @@ export const PASS_B_ENTRIES = {
 //     references. The reconcile reports it as a missing object, so it reads out under Broken references.
 
 /** The unreferenced, byte-seeded asset on main: the bulk-delete DELETE target. */
-export const PASS_C_UNREF = {
+const PASS_C_UNREF = {
   hash: 'dddd6666eeee7777',
   slug: 'pass-c-unused',
   name: 'Pass C unused',
@@ -184,9 +184,9 @@ export const PASS_C_UNREF = {
 
 /**
  * The orphaned byte: bytes in R2 under its key, but no media.json row and no reference. The purge
- * target. Exported as a hash so the spec can build the key and assert the scan lists it.
+ * target, keyed by its hash so the spec can build the key and assert the scan lists it.
  */
-export const PASS_C_ORPHAN_BYTE = {
+const PASS_C_ORPHAN_BYTE = {
   hash: 'eeee7777ffff8888',
 } as const;
 
@@ -194,7 +194,7 @@ export const PASS_C_ORPHAN_BYTE = {
  * The broken-reference row: a media.json row on main whose R2 bytes are absent and which nothing
  * references. The read-only Broken references readout target, keyed by its slug.
  */
-export const PASS_C_MISSING = {
+const PASS_C_MISSING = {
   hash: 'ffff8888aaaa9999',
   slug: 'pass-c-broken',
   alt: 'A record whose file is gone',
@@ -392,10 +392,11 @@ export function seedMediaLibrary(): void {
 // seedVocabulary follows for its patch.
 
 /**
- * The two seeded fragments, exported so the spec asserts against real ids and titles. `trailSafety`
+ * The two seeded fragments, which the package's tests assert against by id and title. `trailSafety`
  * mirrors the showcase's on-disk fixture (same id and title, distinct in-memory body) so both
  * content universes agree on identity; `gearChecklist` is a second, distinct fragment so the picker
- * offers a real list rather than a single row.
+ * offers a real list rather than a single row. Exported for the package's tests only.
+ * @internal
  */
 export const SEED_FRAGMENTS = {
   trailSafety: {
@@ -477,10 +478,11 @@ export function seedFragments(): void {
 const SEED_SITE_CONFIG_PATH = 'src/site/site.config.yaml';
 
 /**
- * The seeded vocabulary, exported so the spec asserts against the real slugs. `trail-reports` and
+ * The seeded vocabulary, which the package's tests assert against by slug. `trail-reports` and
  * `gear` are in use on main (their delete is guarded); `archive` is listed with zero usage (the
  * spec deletes it). `weather-notes` is deliberately absent: it rides one open branch as the in-use
- * unlisted seed candidate.
+ * unlisted seed candidate. Exported for the package's tests only.
+ * @internal
  */
 export const SEED_VOCABULARY = {
   /** In use on the seed post: the guarded-delete listed tag. */

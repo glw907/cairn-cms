@@ -20,7 +20,7 @@
 
   Consumers must: parse a `media:` token in site code where code called the removed `parseMediaToken`, and write the token by hand where code called the removed `formatMediaToken`.
 
-  Consumers must: reach the fake stores through `devBackendHandle` where code imported the removed `createDevBackend`, `createFakeAuthDb`, `createFakeAppDb`, or `createFakeR2`.
+  Consumers must: reach the fake stores and their seed data through `devBackendHandle` where code imported the removed `createDevBackend`, `createFakeAuthDb`, `createFakeAppDb`, `createFakeR2`, or a removed seed helper such as `seedMediaLibrary`.
 
 - **The access map alone narrows the admin sidebar.** The `roles` and `ownerOnly` members of a `navLayout` site entry and the `roles` member of a section are removed, and so is `createCairnAdmin`'s `navFilter` option. A site entry shows to the roles the access-map rule for its `href` admits and to an owner, an engine screen follows the rule for its id, and a section shows while any child shows. `hidden` on an engine reference stays, and `ownerOnly` on `createSectionAction` stays as the server gate it was.
 

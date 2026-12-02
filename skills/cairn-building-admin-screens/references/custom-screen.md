@@ -259,7 +259,9 @@ Load a row's detail on its own route, not in the list `load`, which reruns on ev
    it, unless the map also holds a deeper key under the screen: then the `[id]` segment resolves
    to no rule and refuses every session until you pass the governing key as `requireAccess`'s
    second argument.
-2. Link each row's subject cell to that route, so the list stays one table of plain rows.
+2. Link each row's subject cell to that route, so the list stays one table of plain rows. The
+   link wraps the row's identifying text, such as the signup's name, never a "View" repeated on
+   every row, so each link reads on its own in a screen reader's list of links.
 
 ## A fetch-style action
 

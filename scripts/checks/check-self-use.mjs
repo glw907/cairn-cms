@@ -72,7 +72,7 @@ const STORY_DIR_PREFIX = 'src/lib/reproductions/stories/';
  * @param {string} relFile
  * @returns {boolean}
  */
-export function isStoryPath(relFile) {
+function isStoryPath(relFile) {
   return relFile.startsWith(STORY_DIR_PREFIX);
 }
 

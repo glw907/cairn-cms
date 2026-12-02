@@ -98,7 +98,7 @@ control can receive no pointer events, so a reason that must reach a mouse user 
   const bubbleId = `${generatedId}-tooltip`;
   // A dashed-ident anchor name unique to this instance. Non-ident characters in the generated id
   // are collapsed, since an anchor name is a CSS identifier while an element id is not.
-  const anchorName = $derived(`--cairn-tooltip-${generatedId.replace(/[^a-zA-Z0-9_-]/g, '-')}`);
+  const anchorName = `--cairn-tooltip-${generatedId.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
   let wrapperEl = $state<HTMLElement | null>(null);
   let bubbleEl = $state<HTMLElement | null>(null);

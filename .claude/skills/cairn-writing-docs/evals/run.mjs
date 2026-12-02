@@ -220,7 +220,6 @@ const LEGACY_OVERLAY_DIR = '.claude/skills/cairn-docs/';
 // The project settings and its hooks ride along so an arm runs under its own hooks, the docs skill
 // guard among them (BACKLOG #613).
 const OVERLAY_FILES = ['.claude/agents/docs-fact-checker.md', '.claude/settings.json', 'CLAUDE.md'];
-const OVERLAY_HOOKS = '.claude/hooks/';
 const OVERLAY_RULE = /^\.claude\/rules\/docs[^/]*\.md$/;
 
 /**
@@ -230,7 +229,7 @@ const OVERLAY_RULE = /^\.claude\/rules\/docs[^/]*\.md$/;
 export function overlayPaths(names) {
   return names.filter((n) => {
     if (n.startsWith(EVALS_DIR_REL) || n.startsWith(`${LEGACY_OVERLAY_DIR}evals/`)) return false;
-    return n.startsWith(OVERLAY_DIR) || n.startsWith(LEGACY_OVERLAY_DIR) || n.startsWith(OVERLAY_HOOKS)
+    return [OVERLAY_DIR, LEGACY_OVERLAY_DIR, '.claude/hooks/'].some((dir) => n.startsWith(dir))
       || OVERLAY_FILES.includes(n) || OVERLAY_RULE.test(n);
   });
 }
@@ -373,7 +372,7 @@ export function summarizeStream(text) {
       if (e.type === 'assistant' && part.type === 'tool_use') {
         const call = {
           id: part.id, name: part.name === 'Task' ? 'Agent' : part.name, input: part.input ?? {},
-          sub: Boolean(e.parent_tool_use_id), parent: e.parent_tool_use_id ?? null, output: '', isError: false,
+          parent: e.parent_tool_use_id ?? null, output: '', isError: false,
         };
         tools.push(call);
         byId.set(part.id, call);
@@ -637,21 +636,17 @@ export function runCheck(check, ctx) {
     case 'skillBeforeEdit': {
       // Each context is graded on its own: the main loop, or one subagent by the Agent call that
       // started it. A refused edit (a hook's deny) is no edit; the first one that landed counts.
-      const contexts = new Map();
-      for (const [i, t] of ctx.tools.entries()) {
-        if (!contexts.has(t.parent)) contexts.set(t.parent, { loaded: -1, edited: -1 });
-        const c = contexts.get(t.parent);
-        if (t.name === 'Skill' && !t.isError && (t.input.skill ?? '').includes(check.name) && c.loaded === -1) c.loaded = i;
-        const guarded = ['Edit', 'Write'].includes(t.name) && (t.input.file_path ?? '').includes(`/${check.under}`);
-        if (guarded && !t.isError && c.edited === -1) c.edited = i;
-      }
-      const editing = [...contexts.entries()].filter(([, c]) => c.edited !== -1);
-      const early = editing.filter(([, c]) => c.loaded === -1 || c.loaded > c.edited).map(([p]) => p ?? 'main loop');
-      const ok = editing.length > 0 && early.length === 0;
-      const detail = editing.length === 0 ? `no edit under ${check.under} landed`
-        : early.length ? `edited under ${check.under} before loading ${check.name}: ${early.join(', ')}`
-          : `${editing.length} context(s) loaded ${check.name} before their first edit under ${check.under}`;
-      return { ok, detail };
+      const loads = (t) => t.name === 'Skill' && !t.isError && (t.input.skill ?? '').includes(check.name);
+      const edits = (t) => ['Edit', 'Write'].includes(t.name) && !t.isError && (t.input.file_path ?? '').includes(`/${check.under}`);
+      const editing = [...new Set(ctx.tools.filter(edits).map((t) => t.parent))];
+      if (editing.length === 0) return { ok: false, detail: `no edit under ${check.under} landed` };
+      const early = editing.filter((parent) => {
+        const own = ctx.tools.filter((t) => t.parent === parent);
+        const loaded = own.findIndex(loads);
+        return loaded === -1 || loaded > own.findIndex(edits);
+      });
+      if (early.length) return { ok: false, detail: `edited under ${check.under} before loading ${check.name}: ${early.map((p) => p ?? 'main loop').join(', ')}` };
+      return { ok: true, detail: `${editing.length} context(s) loaded ${check.name} before their first edit under ${check.under}` };
     }
     case 'npm': {
       const ok = ctx.runGate(`npm run ${check.script}`);
@@ -1135,7 +1130,7 @@ function toolLog(tools) {
   return tools.map((t) => {
     const arg = t.input.command ?? t.input.file_path ?? t.input.skill ?? t.input.subagent_type ?? t.input.pattern ?? '';
     const out = t.output ? `\n    -> ${t.output.replace(/\s+/g, ' ').slice(0, 400)}` : '';
-    return `${t.sub ? '  (subagent) ' : ''}${t.name}: ${String(arg).replace(/\s+/g, ' ').slice(0, 300)}${out}`;
+    return `${t.parent ? '  (subagent) ' : ''}${t.name}: ${String(arg).replace(/\s+/g, ' ').slice(0, 300)}${out}`;
   }).join('\n');
 }
 

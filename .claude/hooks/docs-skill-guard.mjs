@@ -5,9 +5,7 @@
 // decides. A deny is `hookSpecificOutput.permissionDecision: "deny"` with a reason Claude reads.
 // Reference: https://code.claude.com/docs/en/hooks
 //
-// Why a hook. The 2026-12 docs cycle (PR #279, BACKLOG #613) found that 14 of 25 docs-editing
-// sessions edited a page before loading the skill, though `.claude/rules/docs.md` and the briefs
-// that dispatched them named it. A hook holds every time; a prompt to load a skill did not.
+// Why a hook: prompting for the skill failed in 14 of 25 docs-editing sessions (BACKLOG #613).
 //
 // Which context. Settings hooks fire inside subagents too, with `agent_id` set. The main loop's
 // transcript is `transcript_path`. A subagent's is `<transcript_path without .jsonl>/subagents/
@@ -19,9 +17,9 @@
 // opens `Base directory for this skill: <dir>`. The guard looks for one whose directory ends in
 // `/cairn-writing-docs`, which covers the Skill tool and a typed slash command alike.
 //
-// The hook fails closed: a missing transcript or any exception denies with the cause, and
+// The hook fails closed: an unreadable transcript or any exception denies with the cause, and
 // settings.json sets `onFailure: "block"` for a crash before this code runs.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const SKILL = 'cairn-writing-docs';
@@ -51,6 +49,9 @@ function repoRoot(dir) {
 /** Returns the guarded folder `filePath` sits in and its repo root, or null when it is unguarded. */
 function guardedFolder(filePath, cwd) {
   const absolute = isAbsolute(filePath) ? filePath : resolve(cwd ?? process.cwd(), filePath);
+  // Most edits are nowhere near the docs, so a plain substring test skips the walk to the repo root.
+  const slashed = absolute.split(sep).join('/');
+  if (!GUARDED.some((prefix) => slashed.includes(`/${prefix}`))) return null;
   const root = repoRoot(dirname(absolute));
   if (root === null) return null;
   const rel = relative(root, absolute).split(sep).join('/');
@@ -66,19 +67,23 @@ function contextTranscript(input) {
   return join(main.replace(/\.jsonl$/, ''), 'subagents', `agent-${input.agent_id}.jsonl`);
 }
 
-/** Reports whether a user record in `text` (a JSONL transcript) carries the skill's loaded body. */
-function skillLoaded(text) {
-  for (const line of text.split('\n')) {
-    if (!line.includes(LOAD_PREFIX)) continue;
+/** Reports whether a user record in `transcript` (a JSONL buffer) carries the skill's loaded body. */
+function skillLoaded(transcript) {
+  // A transcript runs to megabytes, so the scan jumps from prefix to prefix in the buffer and
+  // parses only the lines that hold one.
+  for (let at = transcript.indexOf(LOAD_PREFIX); at !== -1; ) {
+    const start = transcript.lastIndexOf(10, at) + 1;
+    const newline = transcript.indexOf(10, at);
+    const end = newline === -1 ? transcript.length : newline;
+    at = transcript.indexOf(LOAD_PREFIX, end);
     let record;
     try {
-      record = JSON.parse(line);
+      record = JSON.parse(transcript.toString('utf8', start, end));
     } catch {
       continue;
     }
     if (record.type !== 'user') continue;
-    const content = record.message?.content;
-    const texts = typeof content === 'string' ? [content] : Array.isArray(content) ? content.map((c) => c?.text) : [];
+    const texts = [record.message?.content ?? []].flat().map((c) => (typeof c === 'string' ? c : c?.text));
     for (const t of texts) {
       if (typeof t !== 'string' || !t.startsWith(LOAD_PREFIX)) continue;
       const dir = t.slice(LOAD_PREFIX.length).split('\n')[0].trim();
@@ -99,12 +104,15 @@ function decide(input) {
   // docs evals' control arm runs that way on purpose.
   if (!existsSync(join(guarded.root, '.claude', 'skills', SKILL, 'SKILL.md'))) return null;
   const { folder } = guarded;
-  const transcript = contextTranscript(input);
+  const path = contextTranscript(input);
   const fix = `Load the \`${SKILL}\` skill with the Skill tool in this context, then make the edit again.`;
-  if (transcript === null || !existsSync(transcript) || !statSync(transcript).isFile()) {
-    return `docs-skill-guard: cannot read this context's transcript (${transcript ?? 'no transcript_path'}) to confirm the \`${SKILL}\` skill is loaded, so the edit to ${folder} is refused. ${fix}`;
+  let transcript;
+  try {
+    transcript = readFileSync(path ?? '');
+  } catch {
+    return `docs-skill-guard: cannot read this context's transcript (${path ?? 'no transcript_path'}) to confirm the \`${SKILL}\` skill is loaded, so the edit to ${folder} is refused. ${fix}`;
   }
-  if (skillLoaded(readFileSync(transcript, 'utf8'))) return null;
+  if (skillLoaded(transcript)) return null;
   const who = input.agent_id ? `This subagent (${input.agent_type ?? input.agent_id})` : 'This session';
   return `docs-skill-guard: ${who} has not loaded the \`${SKILL}\` skill, which every edit under ${folder} needs first (.claude/rules/docs.md). ${fix} A skill loaded by another context does not count.`;
 }

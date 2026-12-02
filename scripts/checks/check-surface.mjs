@@ -256,11 +256,67 @@ export function parseSurface(text) {
   return model;
 }
 
+const PRINTER = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
+
+// Rewrite a parsed type so every union, at any depth, lists its members in sorted printed order.
+// Members are canonicalized before they are sorted, so a union nested in a union member sorts too.
+/**
+ * @param {import('typescript').Node} node
+ * @param {import('typescript').SourceFile} source
+ * @returns {import('typescript').Node}
+ */
+function sortUnions(node, source) {
+  /** @type {import('typescript').Visitor} */
+  const visit = (child) => sortUnions(child, source);
+  const walked = ts.visitEachChild(node, visit, undefined);
+  if (!ts.isUnionTypeNode(walked)) return walked;
+  const members = walked.types
+    .map((member) => ({ member, key: PRINTER.printNode(ts.EmitHint.Unspecified, member, source) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map(({ member }) => member);
+  return ts.factory.updateUnionTypeNode(walked, ts.factory.createNodeArray(members));
+}
+
+/**
+ * Parse one rendered shape as a TypeScript type. `typeToString` writes a member name that is not an
+ * identifier, such as `aria-expanded`, without quotes, so such a name is quoted first; the quoted
+ * text is only ever compared, never written back.
+ * @param {string} shape a shape as the snapshot records it
+ * @returns {{ type: import('typescript').TypeNode, source: import('typescript').SourceFile } | null}
+ *   null when the shape does not parse as one type
+ */
+export function parseShape(shape) {
+  const quoted = shape.replace(/([{;]\s*)([A-Za-z_$][\w$]*(?:-[\w$]+)+)(\??:)/g, '$1"$2"$3');
+  const source = ts.createSourceFile('shape.ts', `type __Shape = ${quoted};`, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  // `parseDiagnostics` is the parser's own error list; TypeScript keeps it off the public typings.
+  const parseErrors = /** @type {{ parseDiagnostics?: unknown[] }} */ (/** @type {unknown} */ (source)).parseDiagnostics;
+  const [statement] = source.statements;
+  if ((parseErrors?.length ?? 0) > 0 || source.statements.length !== 1 || !ts.isTypeAliasDeclaration(statement)) {
+    return null;
+  }
+  return { type: statement.type, source };
+}
+
+/**
+ * The order-free form of one rendered shape: the shape parsed as a TypeScript type, every union's
+ * members sorted, and the result printed. Two shapes that differ only in union order share it. A
+ * shape that does not parse as a type is returned unchanged, so it still compares byte for byte.
+ * @param {string} shape a shape as the snapshot records it
+ */
+export function canonicalShape(shape) {
+  const parsed = parseShape(shape);
+  if (!parsed) return shape;
+  return PRINTER.printNode(ts.EmitHint.Unspecified, sortUnions(parsed.type, parsed.source), parsed.source);
+}
+
 // Compare a committed snapshot against a freshly-emitted one. Returns `{ ok: true }` when they
 // describe the same surface, or `{ ok: false, drift: [...] }` listing the per-subpath added,
 // removed, and changed exports. A changed export covers a drifted callable signature AND a drifted
-// field on a non-callable shape (a renamed or retyped `*Data` field), the central guarantee. Pure:
-// it takes the two snapshot strings, so the test drives it with crafted input.
+// field on a non-callable shape (a renamed or retyped `*Data` field), the central guarantee. Two
+// shapes that differ only in the order of a union's members are the same shape: a dependency bump
+// can reorder a union with no change in meaning, so a changed shape is judged by `canonicalShape`.
+// The snapshot itself keeps the order the compiler printed. Pure: it takes the two snapshot
+// strings, so the test drives it with crafted input.
 /**
  * @param {string} committed
  * @param {string} emitted
@@ -280,7 +336,7 @@ export function diffSurface(committed, emitted) {
     const added = Object.keys(a).filter((n) => !(n in b)).sort();
     const removed = Object.keys(b).filter((n) => !(n in a)).sort();
     const changed = Object.keys(a)
-      .filter((n) => n in b && a[n] !== b[n])
+      .filter((n) => n in b && a[n] !== b[n] && canonicalShape(a[n]) !== canonicalShape(b[n]))
       .sort()
       .map((name) => ({ name, before: b[name], after: a[name] }));
     if (added.length || removed.length || changed.length) {

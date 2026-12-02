@@ -454,8 +454,9 @@ function checkContainerNesting(record: Record<string, FieldDescriptor>): void {
  * @throws When a `text` or `textarea` `pattern` is malformed, so it fails here and not on a later
  * save; when containers nest deeper than one level, an `array` item is another `array`, a
  * `reference` or an `seo` image sits inside a container, a field key contains a dot, more than one
- * top-level image sets `seo` or more than one multiselect sets `taxonomy`, or a bound is contradictory (`min` above `max`, a `length` outside
- * them, or a date bound that is not a calendar date).
+ * top-level image sets `seo` or more than one multiselect sets `taxonomy`, or a bound is
+ * contradictory (`min` above `max`, a `length` outside them, or a date bound that is not a
+ * calendar date).
  */
 export function defineFieldset<const R extends Record<string, FieldDescriptor>>(
   record: R,

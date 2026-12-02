@@ -4,7 +4,15 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { moduleExports } from '../../../scripts/checks/dts-exports.mjs';
-import { diffSurface, findHomeViolations, formatHomeViolations, renderExport, surfaceSubpaths } from '../../../scripts/checks/check-surface.mjs';
+import {
+  diffSurface,
+  findHomeViolations,
+  formatHomeViolations,
+  parseShape,
+  parseSurface,
+  renderExport,
+  surfaceSubpaths,
+} from '../../../scripts/checks/check-surface.mjs';
 
 const SNAPSHOT = resolve(
   fileURLToPath(new URL('../../../scripts/checks/api-surface.md', import.meta.url)),
@@ -122,6 +130,43 @@ describe('diffSurface', () => {
       expect(result.drift[0].subpath).toBe('.');
       expect(result.drift[0].changed[0].name).toBe('fields');
     }
+  });
+
+  // A dependency bump can reorder the members of a union with no change in meaning, so the diff
+  // compares each union as a set wherever it sits in a shape.
+  it('ignores the order of union members nested in a shape', () => {
+    const before = snapshot('/sveltekit', {
+      CairnAdminRoutes:
+        '{ actions: { tidy: (event: CairnEvent) => Promise<ActionFailure<TidyFailure> | TidyResult | ActionFailure<{ error: string }>> }; mode: "a" | "b" }',
+    });
+    const after = snapshot('/sveltekit', {
+      CairnAdminRoutes:
+        '{ actions: { tidy: (event: CairnEvent) => Promise<TidyResult | ActionFailure<{ error: string }> | ActionFailure<TidyFailure>> }; mode: "b" | "a" }',
+    });
+    expect(diffSurface(before, after)).toEqual({ ok: true });
+  });
+
+  it('still fails a changed union member', () => {
+    const before = snapshot('/sveltekit', {
+      CairnAdminRoutes: '{ load: (event: CairnEvent) => Promise<AdminData | ActionFailure<{ error: string }>> }',
+    });
+    const after = snapshot('/sveltekit', {
+      CairnAdminRoutes: '{ load: (event: CairnEvent) => Promise<ActionFailure<{ error: number }> | AdminData> }',
+    });
+    const result = diffSurface(before, after);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.drift[0].changed[0].name).toBe('CairnAdminRoutes');
+  });
+
+  // A shape that does not parse falls back to a byte comparison, where union order counts again,
+  // so every committed shape must parse for the set comparison to hold across the surface.
+  it('parses every committed shape as a type', () => {
+    const unparsed = Object.entries(parseSurface(readFileSync(SNAPSHOT, 'utf8'))).flatMap(([subpath, exports]) =>
+      Object.entries(exports)
+        .filter(([, shape]) => parseShape(shape) === null)
+        .map(([name]) => `${subpath} ${name}`),
+    );
+    expect(unparsed).toEqual([]);
   });
 });
 

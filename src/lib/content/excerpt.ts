@@ -39,16 +39,18 @@ function toPlainText(md: string): string {
     .trim();
 }
 
+/** The longest body excerpt, in characters, before the word-boundary cut. */
+const EXCERPT_MAX_CHARS = 200;
+
 /**
  * A plain-text excerpt. Returns a trimmed frontmatter `description` when present, else the
- * stripped body cut at a word boundary near `maxChars` (default 200) with an ellipsis.
- * @public
+ * stripped body cut at a word boundary within 200 characters, with an ellipsis.
  */
-export function buildExcerpt(body: string, opts: { description?: string; maxChars?: number } = {}): string {
+export function buildExcerpt(body: string, opts: { description?: string } = {}): string {
   const description = opts.description?.trim();
   if (description) return description;
 
-  const max = opts.maxChars ?? 200;
+  const max = EXCERPT_MAX_CHARS;
   const text = toPlainText(body);
   if (text.length <= max) return text;
 

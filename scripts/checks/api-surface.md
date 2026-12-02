@@ -10,7 +10,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `BackendProvider`: { kind: string; branch: string; connect: (env: CairnEnv) => Backend }
 - `BlockContext`: { attributes: { [x: string]: string | boolean }; slot: (name: string) => ElementContent[]; items: (name: string) => ElementContent[][]; attr: (key: string) => string | undefined; node: Element }
 - `BlockDef`: { name: string; label: string; description: string; insertTemplate?: string; build: (ctx: BlockContext) => Element; hydrate?: boolean | "visible"; defaultIconByRole?: Record<string, string>; use?: string; attributes?: Record<string, FieldDescriptor>; validate?: ((attributes: Record<string, unknown>) => Record<string, string> | undefined); slots?: SlotDef[]; icon?: string; group?: string; hidden?: boolean; preview?: { attributes?: Record<string, string | boolean>; slots?: Record<string, string | string[]> } }
-- `BlockRegistry`: { defs: BlockDef[]; names: string[]; get: (name: string) => BlockDef | undefined; defaultIcon: (name: string, role?: string) => string | undefined; iconField: (name: string) => string | undefined }
 - `BooleanField`: { type: "boolean"; label: string; help?: string; required?: boolean; default?: boolean }
 - `BranchExistsError`: typeof BranchExistsError
 - `CairnAdapter`: { content: { [x: string]: ConceptConfig<Record<string, FieldDescriptor>> }; roles?: RolesDeclaration; access?: AccessMap; backend: BackendProvider; email: SenderConfig; rendering: { render: SiteRender; blocks?: readonly BlockDef[]; icons?: IconSet; islands?: IslandRegistry }; media?: MediaConfig; aiPosture?: AiPosture; editor?: { preview?: PreviewConfig; nav?: NavMenuConfig[]; supportContact?: string; navLayout?: NavLayout; publishActions?: PublishActionEntry[] } }
@@ -33,7 +32,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `defineAdapter`: <const A extends CairnAdapter>(adapter: A & { editor?: { navLayout?: KeyedNavLayout<keyof A["content"] & string> } }) => A & Omit<CairnAdapter, keyof A>
 - `defineBlock`: <const D extends BlockDef>(def: D) => RegisteredBlock<D>
 - `defineConcept`: <const C extends ConceptConfig>(concept: C & { summaryFields?: readonly (keyof C["fields"] & string)[] }) => C
-- `defineRegistry`: ({ blocks }: { blocks: readonly BlockDef[] }) => BlockRegistry
 - `defineRoles`: <const R extends RolesDeclaration>(roles: R) => R
 - `DocHeading`: { id: string; text: string; depth: number }
 - `Editor`: { email: string; displayName: string; role: string; capability: "owner" | "editor" | "none" }
@@ -111,7 +109,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `AdminTableDensity`: "xs" | "sm"
 - `EmptyState`: Component<Props, {}, "">
 - `EmptyStateHeadingLevel`: "p" | "h1" | "h2" | "h3"
-- `ExpandableRow`: $$IsomorphicComponent
 - `FieldLabel`: Component<Props, {}, "">
 - `formatCivilDate`: (iso: string | null | undefined, options?: FormatCivilDateOptions) => string
 - `FormatCivilDateOptions`: { fallback?: string; locale?: string }
@@ -155,7 +152,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 ## `/delivery`
 
-- `buildExcerpt`: (body: string, opts?: { description?: string; maxChars?: number }) => string
 - `buildICalendarResponse`: (calendar: ICalendar) => Response
 - `buildJsonFeedResponse`: (channel: FeedChannel, items: FeedItem[]) => Response
 - `buildMarkdownResponse`: (opts: { body: string }) => Response
@@ -163,7 +159,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `buildRssResponse`: (channel: FeedChannel, items: FeedItem[]) => Response
 - `buildSeoMeta`: (input: SeoInput) => SeoMeta
 - `buildSiteDescriptors`: (adapter: CairnAdapter) => ConceptDescriptor[]
-- `buildSiteManifest`: (adapter: CairnAdapter, files: Record<string, string>) => SiteManifestBuild
 - `buildSitemapResponse`: (urls: SitemapUrl[]) => Response
 - `buildSitemapView`: (site: UntypedSiteResolver, descriptors: ConceptDescriptor[], origin: string, extraRoutes?: string[]) => SitemapUrl[]
 - `ContentEntry`: { frontmatter: F; body: string; concept: string; id: string; slug: string; permalink: string; title: string; date?: string; updated?: string; tags: string[]; excerpt: string; wordCount: number; draft: boolean; summaryFields: { [x: string]: unknown } }
@@ -180,7 +175,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `FeedItem`: { title: string; url: string; date?: string; updated?: string; summary: string; contentHtml?: string; tags?: string[] }
 - `ICalendar`: { name: string; productId: string; stamp?: Date; events: ICalendarEvent[] }
 - `ICalendarEvent`: { uid: string; summary: string; location?: string; description?: string; url?: string; status?: "cancelled" } & ({ start: `${number}-${number}-${number}`; end?: `${number}-${number}-${number}` } | { start: Date; end?: Date })
-- `ManifestProblem`: { concept: string; id: string; path: string; draft: boolean; errors: { [x: string]: string } }
 - `PublicRoutes`: { entryLoad: (event: { url: URL }) => Promise<EntryData<S>>; entries: () => { path: string }[]; markdownEntries: () => { path: string }[]; markdownLoad: (event: { url: URL }) => Promise<{ body: string }> }
 - `PublicRoutesConfig`: { site: S; render: (input: RenderInput) => Promise<string>; origin: string; siteName: string; description: string; feeds?: { rss?: string; json?: string }; defaultImage?: string; resolveMedia: MediaResolve | null }
 - `readSeoFields`: (frontmatter: Record<string, unknown>) => SeoFields
@@ -189,7 +183,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `SeoFields`: { description?: string; image?: string; robots?: string; author?: string }
 - `SeoInput`: { title: string; description: string; canonicalUrl: string; siteName: string; type?: "website" | "article"; published?: string; modified?: string; feeds?: { rss?: string; json?: string }; image?: string; imageAlt?: string; robots?: string; author?: string }
 - `SeoMeta`: { title: string; meta: { name?: string; property?: string; content: string }[]; links: { rel: string; type?: string; href: string; title?: string }[]; jsonLd: { [x: string]: unknown } }
-- `SiteManifestBuild`: { manifest: Manifest; problems: ManifestProblem[] }
 - `SitemapUrl`: { loc: string; lastmod?: string }
 - `SiteResolver`: string extends keyof A["content"] ? UntypedSiteResolver : TypedSiteResolver<A>
 - `TypedSiteResolver`: { concept: <K extends keyof A["content"] & string>(id: K) => ContentIndex<NonNullable<A["content"][K]> extends ConceptConfig<infer S extends Record<string, FieldDescriptor>> ? InferFieldset<S> : Record<string, unknown>>; byPermalink: (path: string) => ContentEntry<Record<string, unknown>> | undefined; paths: () => { path: string }[]; all: () => ContentSummary[]; routable: (id: string) => boolean }
@@ -210,11 +203,9 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/media`
 
 - `createMediaResolver`: (media: MediaConfig | undefined, manifest: MediaManifest, opts?: { strict?: boolean }) => MediaResolve
-- `formatMediaToken`: (ref: MediaRef) => string
 - `MediaEntry`: { hash: string; sha256: string; slug: string; displayName: string; originalFilename: string; alt: string; ext: string; contentType: string; bytes: number; width: number | null; height: number | null; createdAt: string }
 - `MediaManifest`: { [x: string]: MediaEntry }
 - `MediaRef`: { slug: string | null; hash: string }
-- `parseMediaToken`: (href: string) => MediaRef | null
 - `readCommittedManifest`: (globResult: Record<string, unknown>) => MediaManifest
 
 ## `/public`

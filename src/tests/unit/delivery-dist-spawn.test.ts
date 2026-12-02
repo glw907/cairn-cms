@@ -70,7 +70,7 @@ describe('packaged /delivery and /internal under plain Node (run npm run package
   });
 
   it('imports /delivery with the route loaders and the projections as functions', () => {
-    const script = `const d = await import(${JSON.stringify(pathToFileURL(DELIVERY).href)}); if (typeof d.createPublicRoutes !== 'function' || typeof d.buildSiteManifest !== 'function') { console.error('missing export'); process.exit(3); } console.log('DELIVERY_OK');`;
+    const script = `const d = await import(${JSON.stringify(pathToFileURL(DELIVERY).href)}); if (typeof d.createPublicRoutes !== 'function' || typeof d.buildSitemapResponse !== 'function') { console.error('missing export'); process.exit(3); } console.log('DELIVERY_OK');`;
     const out = spawnNode(script);
     expect(out.stderr).toBe('');
     expect(out.status).toBe(0);

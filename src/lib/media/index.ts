@@ -1,13 +1,12 @@
 // cairn-cms: the node-safe `/media` public barrel. It re-exports only the proven site surface:
-// reading the committed manifest, the `media:` reference codec, and the render
-// resolver. Nothing here pulls `@sveltejs/kit` or `@cloudflare/workers-types` into the module graph,
-// so a plain-Node tool or a build step can import it. Anything proposed here must be node-safe pure
-// projection over the media surface; the manifest CRUD, the hashing and naming helpers, and the
-// preview-only resolver are the engine's ingest/admin
-// internals, every real caller reaches them by relative import, never through this barrel, so they
+// reading the committed manifest and the render resolver. Nothing here pulls `@sveltejs/kit` or
+// `@cloudflare/workers-types` into the module graph, so a plain-Node tool or a build step can import
+// it. Anything proposed here must be node-safe pure projection over the media surface. The manifest
+// CRUD, the hashing and naming helpers, the `media:` reference codec, and the preview-only resolver
+// are the engine's ingest/admin internals, every real caller reaches them by relative import, never through this barrel, so they
 // stay in their modules unexported here. The R2-touching pieces (`store.ts`,
 // `delivery-bucket.ts`) and the delivery-route factory and `requireBucket` stay on `/sveltekit`, off
 // this surface, so the public `.d.ts` for `/media` names no kit or workers-types type.
 export { readCommittedManifest, type MediaEntry, type MediaManifest } from './manifest.js';
-export { parseMediaToken, formatMediaToken, type MediaRef } from './reference.js';
+export type { MediaRef } from './reference.js';
 export { createMediaResolver } from '../render/resolve-media.js';

@@ -62,18 +62,20 @@ describe('buildExcerpt', () => {
   });
 
   it('cuts a long body at a word boundary with an ellipsis, never mid-word', () => {
-    const body = 'one two three four five';
-    expect(buildExcerpt(body, { maxChars: 12 })).toBe('one two…');
+    // The 200-character cut lands inside the last word, so the excerpt stops before it.
+    const body = `${'word '.repeat(39)}wordiness`;
+    expect(buildExcerpt(body)).toBe(`${'word '.repeat(39).trimEnd()}…`);
   });
 
-  it('adds no ellipsis when the body fits exactly within maxChars', () => {
-    const body = 'one two three';
-    expect(buildExcerpt(body, { maxChars: body.length })).toBe(body);
+  it('adds no ellipsis when the body fits exactly within 200 characters', () => {
+    const body = 'a'.repeat(100) + ' ' + 'b'.repeat(99);
+    expect(body).toHaveLength(200);
+    expect(buildExcerpt(body)).toBe(body);
   });
 
-  it('degrades sanely when there is no space before maxChars: a hard cut plus an ellipsis', () => {
-    const body = 'supercalifragilisticexpialidocious';
-    expect(buildExcerpt(body, { maxChars: 10 })).toBe('supercalif…');
+  it('degrades sanely when there is no space within 200 characters: a hard cut plus an ellipsis', () => {
+    const body = 'x'.repeat(250);
+    expect(buildExcerpt(body)).toBe(`${'x'.repeat(200)}…`);
   });
 
   it('returns an empty string for an empty body', () => {

@@ -1,13 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createRenderer, defineRegistry, renderGlyph } from '../../lib/index.js';
+import { createRenderer, renderGlyph } from '../../lib/index.js';
 import * as engine from '../../lib/index.js';
 
 describe('engine entry render surface', () => {
   it('keeps the core render entry points on the root barrel', () => {
-    for (const fn of [createRenderer, defineRegistry, renderGlyph]) {
+    for (const fn of [createRenderer, renderGlyph]) {
       expect(typeof fn).toBe('function');
     }
+  });
+
+  it('keeps defineRegistry and BlockRegistry off the root barrel; createRenderer builds the registry', () => {
+    expect('defineRegistry' in engine).toBe(false);
   });
 
   it('omits remarkDirectiveStamp from the root barrel but keeps it reachable from its module', async () => {

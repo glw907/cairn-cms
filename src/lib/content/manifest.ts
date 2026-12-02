@@ -8,7 +8,7 @@ import { buildExcerpt } from './excerpt.js';
 import { entryIdentity, asString } from './identity.js';
 import { readCairnLinks, type CairnRef, type LinkResolve } from './links.js';
 import { declaresNestedImage, readMediaRefs } from './media-refs.js';
-import { extractReferenceEdges, type ReferenceEdge } from './references.js';
+import { readReferenceEdges, type ReferenceEdge } from './references.js';
 import { readIncludes } from './includes.js';
 import { resolveTaxonomyField } from './taxonomy.js';
 import { coerceStringList } from './coerce.js';
@@ -77,7 +77,6 @@ export interface Manifest {
 /**
  * One entry the manifest build found wrong. A filename or body problem keeps the entry's row; a
  *  validator failure costs it.
- * @public
  */
 export interface ManifestProblem {
   /** The concept id. */
@@ -94,7 +93,6 @@ export interface ManifestProblem {
 
 /**
  * What `buildSiteManifest` returns: the corpus projection and every problem it met on the way.
- * @public
  */
 export interface SiteManifestBuild {
   /** The whole-corpus manifest, drafts included. */
@@ -126,7 +124,7 @@ export function manifestEntryFromFile(descriptor: ConceptDescriptor, file: { pat
   const mediaRefs = readMediaRefs(frontmatter, body, descriptor.fields);
   // Set references only when non-empty, mirroring mediaRefs, so a reference-free entry's row stays
   // byte-identical to a manifest committed before this field.
-  const references = extractReferenceEdges(frontmatter, descriptor.fields);
+  const references = readReferenceEdges(frontmatter, descriptor.fields);
   // Project the marked taxonomy field's tags with scalar coercion, so a lone topics: svelte
   // projects ['svelte']. A concept with no taxonomy field carries no tags key.
   const taxField = resolveTaxonomyField(descriptor.fields);

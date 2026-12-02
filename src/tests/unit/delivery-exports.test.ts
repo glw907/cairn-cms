@@ -6,7 +6,6 @@ describe('delivery exports', () => {
     const barrel = await import('../../lib/delivery/index.js');
     for (const name of [
       'createSiteResolver',
-      'buildExcerpt',
       'buildSeoMeta',
     ]) {
       expect(typeof (barrel as Record<string, unknown>)[name]).toBe('function');
@@ -16,6 +15,13 @@ describe('delivery exports', () => {
   it('keeps the feed, sitemap, and robots builders behind the response helpers', async () => {
     const barrel = await import('../../lib/delivery/index.js');
     for (const name of ['buildRssFeed', 'buildJsonFeed', 'buildSitemap', 'buildRobots', 'buildICalendar']) {
+      expect(name in barrel).toBe(false);
+    }
+  });
+
+  it('keeps the excerpt and manifest builders off the delivery entry', async () => {
+    const barrel = await import('../../lib/delivery/index.js');
+    for (const name of ['buildExcerpt', 'buildSiteManifest']) {
       expect(name in barrel).toBe(false);
     }
   });

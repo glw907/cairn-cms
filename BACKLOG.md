@@ -279,14 +279,17 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02)*
+  `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
+  Placement: on touch `examples/showcase/src/routes/admin/signups/+page.server.ts`.
 - [ ] **#609** Stop `ConceptList` leaving its raw `page` above `pageCount` `#improvement` `#cairn-cms` *(2026-12-01)*
   After the clamp became derived, `src/lib/admin/ConceptList.svelte` keeps the raw `page` above `pageCount` when the list shrinks, so a later grow shows the old page again. It renders the right page today. Found by pull request 274's three reviewers.
   Placement: on touch `src/lib/admin/ConceptList.svelte`.
 - [ ] **#608** Count nested rules in `check-custom-surface` `#bug` `#cairn-cms` *(2026-12-01)*
   `scripts/checks/check-custom-surface.mjs` undercounts rules nested inside another rule: the count moved from 32 to 30 when pull request 274 removed no rule. The check passes while its number drifts. Found by pull request 274's reviewer.
   Placement: on touch `scripts/checks/check-custom-surface.mjs`.
-- [ ] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01)*
-  The `standing-unverdicted` note on `UsageOrigin` still cites `src/lib/media/usage.ts:34`, but pull request 278 moved the type the three indexes share. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file.
+- [ ] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01)* *(swept 2026-12-01)*
+  The `standing-unverdicted` note on `UsageOrigin` (`scripts/checks/check-surface-leaks.json:247`) still cites `src/lib/media/usage.ts:34`. Pull request 278 moved the type, and it is now at `src/lib/content/cross-branch-index.ts:55`. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file. Task `surface-leaks` of `docs/internal/plans/2026-12-01-surface-spec.md` gives the entry its verdict and closes this item.
   Placement: on touch `scripts/checks/check-surface-leaks.json`.
 - [ ] **#606** Fix the stale `ContentRoutes` citation at `engine-rulings.md:84` `#bug` `#cairn-cms` *(2026-12-01)*
   `docs/internal/engine-rulings.md:84` cites the foundations-B `ContentRoutes` precedent, a symbol pull request 275 unexported. Left as written because the file was outside that task's Files line.
@@ -330,8 +333,8 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#584** The header marks "Writing" active on a home page at `/` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #502, 2026-11-30)*
   Waymark's nav treats `/` as the writing index, which was true until `home` took the address. Found by the `pennant-2` visual grade (PR #253): the active state and `aria-current` point at the wrong page. Fix: match the writing link on `/archive` when a home page exists.
   Placement: on touch `templates/waymark/src/routes/`.
-- [ ] **#585** `setMenu` drops the commented `actions` YAML example when it rewrites a menu `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-17)* *(renumbered from #501, 2026-11-30)*
-  The `actions` menu ships commented out in the starter's `menus.yml` (pass `pennant-2`, PR #253); a menu rewrite through `setMenu` loses that comment, so the example is gone after the first edit. Fix: keep the comment block across the rewrite, or move the example to the docs.
+- [ ] **#585** After an actions save, the commented `actions` example offers a second `actions:` key `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-12-01)* *(renumbered from #501, 2026-11-30)*
+  The `actions` menu ships commented out in the starter's `site.config.yaml` (`templates/waymark/src/site/site.config.yaml:18-23`, pass `pennant-2`, PR #253). `setMenu` (`src/lib/nav/site-config.ts:355`) keeps that comment across a rewrite. After the admin's first actions save, the file holds a real `actions:` key, and the comment still says "uncomment it", so a developer who follows it writes a duplicate key. Fix: drop the comment block when `setMenu` writes the `actions` key, or move the example to the docs.
   Placement: on touch `src/lib/nav/site-config.ts`.
 - [ ] **#586** Test the page-2 "Newer" link on `/archive/2`, which points at `/archive/1` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #500, 2026-11-30)*
   Found reviewing `pennant-2` (PR #253): no test asserts the link, so a change to the archive's page-1 address would break it silently.

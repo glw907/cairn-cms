@@ -41,7 +41,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { ALLOWLIST } from './check-symbols-allowlist.mjs';
 import { TOOL_CHECK_IDS, RETIRED_TOOL_CHECK_IDS } from './tool-check-ids.mjs';
 import { ROOT, runCheck } from './shared.mjs';
@@ -281,7 +281,12 @@ export function extractEventOrConditionCandidates(segments, areas) {
 /** Parse `scripts/checks/api-surface.md` into a Map from subpath (e.g. `.`, `/sveltekit`) to the
  * set of names it exports. @param {string} root */
 export function parseApiSurface(root = ROOT) {
-  const text = readFileSync(join(root, 'scripts/checks/api-surface.md'), 'utf8');
+  return parseSurfaceNames(readFileSync(join(root, 'scripts/checks/api-surface.md'), 'utf8'));
+}
+
+/** Parse a snapshot's text into a Map from subpath to the set of names it exports.
+ * @param {string} text */
+function parseSurfaceNames(text) {
   /** @type {Map<string, Set<string>>} */
   const bySubpath = new Map();
   let current = /** @type {string | null} */ (null);
@@ -472,10 +477,149 @@ export function findUnresolvedSymbols(root = ROOT) {
   return findings;
 }
 
+// The files whose `## Unreleased` section the next release carries to its readers.
+const UNRELEASED_FILES = ['CHANGELOG.md', 'MIGRATION-NOTES.md'];
+
+/**
+ * The export names a released snapshot has and the current snapshot lacks on every subpath. A name
+ * that moved from one subpath to another is still published, so it is not removed.
+ * @param {string} releasedText the snapshot at the release
+ * @param {string} currentText the working tree's snapshot
+ * @returns {Set<string>}
+ */
+export function removedSurfaceNames(releasedText, currentText) {
+  const namesOf = (/** @type {string} */ text) => new Set([...parseSurfaceNames(text).values()].flatMap((s) => [...s]));
+  const current = namesOf(currentText);
+  return new Set([...namesOf(releasedText)].filter((name) => !current.has(name)).sort());
+}
+
+// A line that opens a list item, with the marker's indent as group 1.
+const LIST_MARKER = /^(\s*)(?:[-*+]|\d+[.)])\s/;
+// A line that opens or closes a fence, with the fence character as group 1.
+const FENCE = /^\s*(`{3,}|~{3,})/;
+// The words that make an item or paragraph a removal note.
+const REMOVAL_NOTE = /\b(?:remov|renam|replac)/i;
+const CONSUMERS_MUST = /^\s*Consumers must:/m;
+
+/**
+ * Split the `## Unreleased` section of a changelog-shaped text into its list items and
+ * paragraphs. A list item runs through its indented continuation lines, blank lines, and nested
+ * items. A fence at the top level joins the paragraph that introduces it, such as the "Before:"
+ * line above an example of the old form, and an HTML comment line between them is skipped.
+ * @param {string} text
+ * @returns {{ lines: { line: number, text: string, fenced: boolean }[] }[]}
+ */
+function unreleasedBlocks(text) {
+  const all = text.split('\n');
+  const start = all.findIndex((l) => /^## Unreleased\s*$/.test(l));
+  if (start === -1) return [];
+  /** @type {{ lines: { line: number, text: string, fenced: boolean }[], item: number | null }[]} */
+  const blocks = [];
+  /** @type {(typeof blocks)[number] | null} */
+  let current = null;
+  let fence = /** @type {string | null} */ (null);
+  let blank = false;
+  for (let i = start + 1; i < all.length; i++) {
+    const text = all[i];
+    if (!fence && /^## /.test(text)) break;
+    const line = { line: i + 1, text, fenced: fence !== null };
+    const fenceMark = text.match(FENCE);
+    if (fence) {
+      current?.lines.push(line);
+      if (fenceMark && fenceMark[1][0] === fence) fence = null;
+      continue;
+    }
+    if (text.trim() === '') {
+      blank = true;
+      continue;
+    }
+    const indent = text.length - text.trimStart().length;
+    const marker = text.match(LIST_MARKER);
+    const inItem = current?.item != null && (indent > current.item || (!blank && !marker && !/^#/.test(text)));
+    if (fenceMark) {
+      fence = fenceMark[1][0];
+      // A fence inside an item stays in it; a top-level fence joins the block before it.
+      if (!current) current = { lines: [], item: null };
+      line.fenced = true;
+      current.lines.push(line);
+    } else if (/^\s*<!--.*-->\s*$/.test(text)) {
+      // A comment line between a paragraph and its fence keeps them one block.
+    } else if (inItem || (current && current.item === null && !blank && !marker && !/^#/.test(text))) {
+      current?.lines.push(line);
+    } else {
+      current = { lines: [line], item: marker ? marker[1].length : null };
+      blocks.push(current);
+    }
+    blank = false;
+  }
+  return blocks;
+}
+
+/**
+ * Every removed name the `## Unreleased` section of a changelog-shaped text still teaches: a name
+ * written in code voice in a list item or paragraph that neither says it is removed, renamed, or
+ * replaced nor carries a `Consumers must:` line. A name reached through a dot (`site.themeOverride`)
+ * is a member, not the export, and a name inside a hyphenated word (`manifest-schema`) is another
+ * word, so both are left alone.
+ * @param {string} text the whole file
+ * @param {Set<string>} removed the names the published surface dropped
+ * @returns {SymbolCandidate[]}
+ */
+export function findStaleRemovedNames(text, removed) {
+  if (removed.size === 0) return [];
+  const names = [...removed].map((name) => ({
+    name,
+    pattern: new RegExp(`(?<![\\w$.-])${name.replace(/[$]/g, '\\$&')}(?![\\w$-])`),
+  }));
+  /** @type {SymbolCandidate[]} */
+  const out = [];
+  for (const block of unreleasedBlocks(text)) {
+    const whole = block.lines.map((l) => l.text).join('\n');
+    if (REMOVAL_NOTE.test(whole) || CONSUMERS_MUST.test(whole)) continue;
+    for (const { line, text: lineText, fenced } of block.lines) {
+      const spans = fenced ? [lineText] : [...lineText.matchAll(/``(.*?)``|`([^`]+)`/g)].map((m) => m[1] ?? m[2]);
+      for (const { name, pattern } of names) {
+        if (spans.some((span) => pattern.test(span))) out.push({ line, token: name });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Every removed name an unreleased entry in this repository still teaches. The released snapshot
+ * is the one at the tag of the version `package.json` carries, since a task never bumps it.
+ * @param {string} root
+ * @throws {Error} When git cannot read the snapshot at that tag, as in a clone without its tags.
+ */
+export function findStaleRemovedNamesInRepo(root = ROOT) {
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const tag = `v${version}`;
+  let released;
+  try {
+    released = execFileSync('git', ['show', `${tag}:scripts/checks/api-surface.md`], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString();
+  } catch {
+    throw new Error(`cannot read scripts/checks/api-surface.md at ${tag}; fetch the release tags with "git fetch --tags"`);
+  }
+  const current = readFileSync(join(root, 'scripts/checks/api-surface.md'), 'utf8');
+  const removed = removedSurfaceNames(released, current);
+  return UNRELEASED_FILES.flatMap((file) =>
+    findStaleRemovedNames(readFileSync(join(root, file), 'utf8'), removed).map((finding) => ({
+      file,
+      line: finding.line,
+      class: 'removed-name',
+      token: `${finding.token} (removed since ${tag}; say it is removed, renamed, or replaced)`,
+    })),
+  );
+}
+
 function main() {
-  const findings = findUnresolvedSymbols();
+  const findings = [...findUnresolvedSymbols(), ...findStaleRemovedNamesInRepo()];
   if (findings.length === 0) {
-    console.log(`check-symbols: ${filesInScope().length} files, no unresolved symbol`);
+    console.log(`check-symbols: ${filesInScope().length} files, no unresolved symbol, no stale removed name`);
     return [];
   }
   return findings.map(({ file, line, class: cls, token }) => `  ${file}:${line}  [${cls}]  ${token}`);

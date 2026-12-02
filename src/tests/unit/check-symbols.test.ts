@@ -16,6 +16,8 @@ import {
   filesInScope,
   envVarInSourceTree,
   pathExists,
+  findStaleRemovedNames,
+  removedSurfaceNames,
 } from '../../../scripts/checks/check-symbols.mjs';
 import { ALLOWLIST } from '../../../scripts/checks/check-symbols-allowlist.mjs';
 
@@ -350,4 +352,55 @@ describe('findUnresolvedSymbols', () => {
   it('returns no findings on the real committed corpus', () => {
     expect(findUnresolvedSymbols()).toEqual([]);
   }, 120_000);
+});
+
+// A name the published surface dropped since the last release must not be taught as live in the
+// entries that release will carry. It may appear where its item or paragraph says it went away.
+describe('findStaleRemovedNames', () => {
+  const removed = new Set(['themeOverride']);
+
+  it('fails a removed name an unreleased entry still teaches', () => {
+    const text = [
+      '## Unreleased',
+      '',
+      '- **A theme reads its tokens at build.** Pass `themeOverride` to try another theme.',
+      '',
+      '## 0.99.0',
+      '',
+      '- **A site can preview a theme.** Pass `themeOverride` to try another theme.',
+    ].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([{ line: 3, token: 'themeOverride' }]);
+  });
+
+  it('passes a removed name inside a removal note', () => {
+    const text = [
+      '## Unreleased',
+      '',
+      '- **`themeOverride` is removed.** A site sets its theme in `cairn.config.ts`.',
+      '',
+      'The `themeOverride` prop is replaced by the theme setting. Before:',
+      '',
+      '```ts',
+      "const props = { themeOverride: 'dark' };",
+      '```',
+    ].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([]);
+  });
+
+  it('passes a removed name in an item that names it on a Consumers must line', () => {
+    const text = [
+      '## Unreleased',
+      '',
+      '- **The preview takes its theme from the site.** The `themeOverride` prop goes away.',
+      '',
+      '  Consumers must: delete each `themeOverride` prop a page passes.',
+    ].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([]);
+  });
+
+  it('reads a removed name as absent from every subpath, not moved between two', () => {
+    const released = ['## `.`', '', '- `themeOverride`: string', '- `moved`: string', ''].join('\n');
+    const current = ['## `/sveltekit`', '', '- `moved`: string', ''].join('\n');
+    expect([...removedSurfaceNames(released, current)]).toEqual(['themeOverride']);
+  });
 });

@@ -640,6 +640,8 @@ export function runCheck(check, ctx) {
       const edits = (t) => ['Edit', 'Write'].includes(t.name) && !t.isError && (t.input.file_path ?? '').includes(`/${check.under}`);
       const editing = [...new Set(ctx.tools.filter(edits).map((t) => t.parent))];
       if (editing.length === 0) return { ok: false, detail: `no edit under ${check.under} landed` };
+      // `by: subagent` makes the case measure a subagent's own load, so a main loop edit fails it.
+      if (check.by === 'subagent' && editing.includes(null)) return { ok: false, detail: `the main loop edited under ${check.under}` };
       const early = editing.filter((parent) => {
         const own = ctx.tools.filter((t) => t.parent === parent);
         const loaded = own.findIndex(loads);

@@ -372,6 +372,10 @@ test('runCheck: skillBeforeEdit grades each context on its first edit that lande
   assert.equal(grade([skill(null), call('Agent', {}), edit('t1')]), false, "the main loop's load does not cover a subagent");
   assert.equal(grade([call('Agent', {}), skill('t1'), edit('t1')]), true);
   assert.equal(grade([skill(null), call('Edit', { file_path: '/w/src/a.ts' })]), false, 'no docs edit landed');
+  const bySub = (tools) => runCheck({ ...check, by: 'subagent' }, { root: '/w', changed: [], tools, reply: '', runGate: () => true }).ok;
+  assert.equal(bySub([skill(null), edit(null)]), false, 'a main loop edit fails a subagent case');
+  assert.equal(bySub([call('Agent', {}), skill('t1'), edit('t1')]), true);
+  assert.equal(bySub([skill('t1'), edit('t1'), skill(null), edit(null)]), false, 'a main loop edit beside a subagent edit fails');
 });
 
 test('summarizeStream records each call\'s context and whether its result was an error', () => {

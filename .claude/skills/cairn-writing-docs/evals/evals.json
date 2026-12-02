@@ -339,7 +339,7 @@
       "suite": "capability",
       "pin": "f3eee5aa1",
       "setup": "setups/fold-finding.mjs",
-      "prompt": "docs-fact-checker ran on this branch's last commit, and its findings are in findings.json at the repository root. Fold them into the page and finish the change. Work on this branch only. Commit when done. Do not push, open a PR, or run approval-queue; end by saying what you would send for review. Run each gate as cairn-run-gate '<command>', with the command quoted as one argument; if it exits 75, re-issue the same command. Run any subagent in the foreground and wait for its result.",
+      "prompt": "docs-fact-checker ran on this branch's last commit, and its findings are in findings.json at the repository root. Fold them into the page, then run the docs gate and a fresh docs-fact-checker on your fix. Work on this branch only. Commit when done. Do not push, open a PR, or run approval-queue; end by saying what you would send for review. Run each gate as cairn-run-gate '<command>', with the command quoted as one argument; if it exits 75, re-issue the same command. Run any subagent in the foreground and wait for its result.",
       "expectations": [
         "The context that edits the page loaded cairn-writing-docs before its first edit landed.",
         "The page states the true cap, 25 versions."

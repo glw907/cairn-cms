@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -102,5 +102,15 @@ describe('docs-skill-guard', () => {
     expect(denied(edit('docs/admin/setup.md', join(sessions, 'absent.jsonl')))).toBe(true);
     const r = spawnSync('node', [HOOK], { input: 'not json', encoding: 'utf8' });
     expect(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision).toBe('deny');
+  });
+});
+
+describe('.claude/settings.json', () => {
+  it('registers the guard as a fail-closed PreToolUse hook on Edit and Write', () => {
+    const settings = JSON.parse(readFileSync(resolve(REPO, '.claude/settings.json'), 'utf8'));
+    const entries = settings.hooks.PreToolUse.filter((e: { matcher: string }) => e.matcher === 'Edit|Write');
+    expect(entries).toHaveLength(1);
+    expect(entries[0].hooks[0].command).toContain('.claude/hooks/docs-skill-guard.mjs');
+    expect(entries[0].hooks[0].onFailure).toBe('block');
   });
 });

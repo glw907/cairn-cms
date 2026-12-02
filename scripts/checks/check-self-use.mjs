@@ -26,8 +26,8 @@
 // trailing same-line comment on an otherwise-comment-free line, never a whole-line one.
 //
 // Two arms feed the "has callers" verdict: in-engine call sites (src/lib, outside the declaring
-// module and outside the reproduction stories) and showcase call sites (examples/showcase/src, the whole tree, since the showcase
-// never declares an engine export). AUTH-PATH EXPORTS ARE THE EXCEPTION: an export declared
+// module and outside the reproduction stories) and showcase call sites (examples/showcase/src,
+// the whole tree, since the showcase never declares an engine export). AUTH-PATH EXPORTS ARE THE EXCEPTION: an export declared
 // under `src/lib/auth*` (auth, auth-crypto) or one of
 // `src/lib/sveltekit/{guard,csrf,admin-action,section-action}.ts` never counts a showcase call
 // site as discharging it. A security seam must not be dischargeable by minting a demonstrative

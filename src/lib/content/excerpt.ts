@@ -50,11 +50,10 @@ export function buildExcerpt(body: string, opts: { description?: string } = {}):
   const description = opts.description?.trim();
   if (description) return description;
 
-  const max = EXCERPT_MAX_CHARS;
   const text = toPlainText(body);
-  if (text.length <= max) return text;
+  if (text.length <= EXCERPT_MAX_CHARS) return text;
 
-  const cut = text.slice(0, max);
+  const cut = text.slice(0, EXCERPT_MAX_CHARS);
   const lastSpace = cut.lastIndexOf(' ');
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }

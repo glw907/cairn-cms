@@ -496,16 +496,27 @@ export function removedSurfaceNames(releasedText, currentText) {
   return new Set(namesOf(releasedText).filter((name) => !current.has(name)));
 }
 
-// The words that make an item or paragraph a removal note.
+// The words that mark a sentence as a removal note.
 const REMOVAL_NOTE = /\b(?:remov|renam|replac)/i;
+// A line that opens or closes a fenced code block.
+const FENCE_LINE = /^\s*(?:`{3,}|~{3,})/;
+// The gap after a sentence's end, past any closing emphasis, bracket, quote, or code mark.
+const SENTENCE_GAP = /(?<=[.!?][*_)"'`]*)\s+/;
+
+/**
+ * @typedef {{ line: number, text: string }} SourceText
+ * @typedef {{ prose: SourceText[], code: SourceText[] }} UnreleasedBlock
+ *   one list item or paragraph: its lines outside code blocks, and the text of each code span
+ *   and code-block line in it, at the line the text starts on
+ */
 
 /**
  * Split the `## Unreleased` section of a changelog-shaped text into its list items and
- * paragraphs, each as its source lines. A fenced block counts as part of the paragraph that
- * introduces it, such as the "Before:" line above an example of the old form, even with an HTML
- * comment between them. The section ends at the next heading of level two or above.
+ * paragraphs. A fenced block counts as part of the paragraph that introduces it, such as the
+ * "Before:" line above an example of the old form, even with an HTML comment between them. The
+ * section ends at the next heading of level two or above.
  * @param {string} text
- * @returns {{ line: number, text: string, fenced: boolean }[][]}
+ * @returns {UnreleasedBlock[]}
  */
 function unreleasedBlocks(text) {
   const all = text.split('\n');
@@ -514,19 +525,21 @@ function unreleasedBlocks(text) {
     (node) => node.type === 'heading' && node.depth === 2 && /^## Unreleased\b/.test(all[lineOf(node, 'start') - 1]),
   );
   if (start === -1) return [];
-  /** @type {{ line: number, text: string, fenced: boolean }[][]} */
+  /** @type {UnreleasedBlock[]} */
   const blocks = [];
-  /** @type {{ line: number, text: string, fenced: boolean }[] | null} */
+  /** @type {UnreleasedBlock | null} */
   let paragraph = null;
   for (const node of tree.children.slice(start + 1)) {
     if (node.type === 'heading' && node.depth <= 2) break;
     if (node.type === 'html') continue;
     if (node.type === 'code' && paragraph) {
-      paragraph.push(...linesOf(node, all));
+      const { prose, code } = blockOf(node, all);
+      paragraph.prose.push(...prose);
+      paragraph.code.push(...code);
       continue;
     }
     const nodes = node.type === 'list' ? node.children : [node];
-    for (const block of nodes) blocks.push(linesOf(block, all));
+    for (const block of nodes) blocks.push(blockOf(block, all));
     paragraph = node.type === 'paragraph' ? blocks[blocks.length - 1] : null;
   }
   return blocks;
@@ -539,31 +552,44 @@ function unreleasedBlocks(text) {
 const lineOf = (node, edge) => node.position?.[edge].line ?? 0;
 
 /**
- * The source lines a node spans, each marked fenced when a fenced or indented code block holds it.
+ * One node's lines outside code blocks, and its code text. A code span that wraps onto a second
+ * line is read whole, at the line it starts on.
  * @param {import('mdast').Nodes} node
  * @param {string[]} all the file's lines
+ * @returns {UnreleasedBlock}
  */
-function linesOf(node, all) {
+function blockOf(node, all) {
+  /** @type {SourceText[]} */
+  const code = [];
   /** @type {Set<number>} */
-  const fenced = new Set();
+  const codeLines = new Set();
   const walk = (/** @type {import('mdast').Nodes} */ n) => {
-    if (n.type === 'code') for (let l = lineOf(n, 'start'); l <= lineOf(n, 'end'); l++) fenced.add(l);
+    if (n.type === 'inlineCode') code.push({ line: lineOf(n, 'start'), text: n.value });
+    if (n.type === 'code') {
+      for (let line = lineOf(n, 'start'); line <= lineOf(n, 'end'); line++) {
+        codeLines.add(line);
+        if (!FENCE_LINE.test(all[line - 1])) code.push({ line, text: all[line - 1] });
+      }
+    }
     if ('children' in n) n.children.forEach(walk);
   };
   walk(node);
-  const lines = [];
+  /** @type {SourceText[]} */
+  const prose = [];
   for (let line = lineOf(node, 'start'); line <= lineOf(node, 'end'); line++) {
-    lines.push({ line, text: all[line - 1], fenced: fenced.has(line) });
+    if (!codeLines.has(line)) prose.push({ line, text: all[line - 1] });
   }
-  return lines;
+  return { prose, code };
 }
 
 /**
  * Every removed name the `## Unreleased` section of a changelog-shaped text still teaches: a name
- * written in code voice in a list item or paragraph that neither says it is removed, renamed, or
- * replaced nor carries a `Consumers must:` line. A name reached through a dot (`site.themeOverride`)
- * is a member, not the export, and a name inside a hyphenated word (`manifest-schema`) is another
- * word, so both are left alone.
+ * written in code voice in a list item or paragraph, unless the item carries a `Consumers must:`
+ * line or one of its sentences names it beside the word removed, renamed, or replaced. A sentence
+ * that notes one name says nothing about another name in the same item, and a code example in the
+ * item is covered by the note for each name it notes. A name reached through a dot
+ * (`site.themeOverride`) is a member, not the export, and a name inside a hyphenated word
+ * (`manifest-schema`) is another word, so both are left alone.
  * @param {string} text the whole file
  * @param {Set<string>} removed the names the published surface dropped
  * @returns {SymbolCandidate[]}
@@ -574,39 +600,56 @@ export function findStaleRemovedNames(text, removed) {
     name,
     pattern: new RegExp(`(?<![\\w$.-])${name.replace(/[$]/g, '\\$&')}(?![\\w$-])`),
   }));
-  /** @type {SymbolCandidate[]} */
-  const out = [];
-  for (const block of unreleasedBlocks(text)) {
-    const consumersMust = block.some((l) => LINE.test(l.text.trimStart()));
-    if (consumersMust || block.some((l) => REMOVAL_NOTE.test(l.text))) continue;
-    for (const { line, text: lineText, fenced } of block) {
-      const spans = fenced ? [lineText] : [...lineText.matchAll(/``(.*?)``|`([^`]+)`/g)].map((m) => m[1] ?? m[2]);
-      for (const { name, pattern } of names) {
-        if (spans.some((span) => pattern.test(span))) out.push({ line, token: name });
+  /** @type {Map<string, SymbolCandidate>} */
+  const out = new Map();
+  for (const { prose, code } of unreleasedBlocks(text)) {
+    if (prose.some((l) => LINE.test(l.text.trimStart()))) continue;
+    const notes = prose
+      .map((l) => l.text)
+      .join(' ')
+      .split(SENTENCE_GAP)
+      .filter((sentence) => REMOVAL_NOTE.test(sentence));
+    for (const { name, pattern } of names) {
+      if (notes.some((sentence) => pattern.test(sentence))) continue;
+      for (const { line, text: span } of code) {
+        if (pattern.test(span)) out.set(`${line} ${name}`, { line, token: name });
       }
     }
   }
-  return out;
+  return [...out.values()].sort((a, b) => a.line - b.line || a.token.localeCompare(b.token));
 }
 
 /**
- * Every removed name an unreleased entry in this repository still teaches. The released snapshot
- * is the one at the tag of the version `package.json` carries, since a task never bumps it.
+ * The newest release tag reachable from `HEAD`. A release cut sets `package.json` to a version
+ * whose tag does not exist yet, so the tag comes from git, not from the version.
  * @param {string} root
- * @throws {Error} When git cannot read the snapshot at that tag, as in a clone without its tags.
+ * @returns {string}
+ * @throws {Error} When git finds no release tag, as in a clone without its tags.
  */
-export function findStaleRemovedNamesInRepo(root = ROOT) {
-  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const tag = `v${version}`;
-  let released;
+export function newestReleaseTag(root = ROOT) {
   try {
-    released = execFileSync('git', ['show', `${tag}:scripts/checks/api-surface.md`], {
+    return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD'], {
       cwd: root,
       stdio: ['ignore', 'pipe', 'pipe'],
-    }).toString();
+    })
+      .toString()
+      .trim();
   } catch {
-    throw new Error(`cannot read scripts/checks/api-surface.md at ${tag}; fetch the release tags with "git fetch --tags"`);
+    throw new Error('no release tag reachable from HEAD; fetch the release tags with "git fetch --tags"');
   }
+}
+
+/**
+ * Every removed name an unreleased entry in this repository still teaches, against the snapshot
+ * at the newest release tag.
+ * @param {string} root
+ */
+export function findStaleRemovedNamesInRepo(root = ROOT) {
+  const tag = newestReleaseTag(root);
+  const released = execFileSync('git', ['show', `${tag}:scripts/checks/api-surface.md`], {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).toString();
   const current = readFileSync(join(root, 'scripts/checks/api-surface.md'), 'utf8');
   const removed = removedSurfaceNames(released, current);
   return UNRELEASED_FILES.flatMap((file) =>

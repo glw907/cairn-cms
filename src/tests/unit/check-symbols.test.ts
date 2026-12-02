@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   codeVoiceSegments,
   extractEnvVars,
@@ -17,6 +18,7 @@ import {
   envVarInSourceTree,
   pathExists,
   findStaleRemovedNames,
+  newestReleaseTag,
   removedSurfaceNames,
 } from '../../../scripts/checks/check-symbols.mjs';
 import { ALLOWLIST } from '../../../scripts/checks/check-symbols-allowlist.mjs';
@@ -407,5 +409,48 @@ describe('findStaleRemovedNames', () => {
     const released = ['## `.`', '', '- `themeOverride`: string', '- `moved`: string', ''].join('\n');
     const current = ['## `/sveltekit`', '', '- `moved`: string', ''].join('\n');
     expect([...removedSurfaceNames(released, current)]).toEqual(['themeOverride']);
+  });
+
+  it('fails a removed name that a note about another name sits beside', () => {
+    const text = ['## Unreleased', '', '- `sidebarFlag` is removed. Use `themeOverride` to pick a theme.'].join('\n');
+    const both = new Set(['sidebarFlag', 'themeOverride']);
+    expect(findStaleRemovedNames(text, both)).toEqual([{ line: 3, token: 'themeOverride' }]);
+  });
+
+  it('fails a removed name in a code span that wraps onto the next line', () => {
+    const text = ['## Unreleased', '', 'Pass `a` / `b', 'c` and `themeOverride` here.'].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([{ line: 4, token: 'themeOverride' }]);
+  });
+
+  it('reads no removal note from a code example', () => {
+    const text = [
+      '## Unreleased',
+      '',
+      'Pass `themeOverride` to pick a theme:',
+      '',
+      '```ts',
+      "const name = slug.replace('-', ' ');",
+      '```',
+    ].join('\n');
+    expect(findStaleRemovedNames(text, removed)).toEqual([{ line: 3, token: 'themeOverride' }]);
+  });
+});
+
+describe('newestReleaseTag', () => {
+  it('reads the newest release tag reachable from HEAD, not the version package.json names', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'check-symbols-tag-'));
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: repo });
+    try {
+      git('init', '-q');
+      for (const tag of ['v1.0.0', 'v1.1.0-rc.1', 'not-a-release']) {
+        git('commit', '-q', '--allow-empty', '-m', tag);
+        git('tag', tag);
+      }
+      writeFileSync(join(repo, 'package.json'), '{ "version": "1.1.0" }');
+      expect(newestReleaseTag(repo)).toBe('v1.1.0-rc.1');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });

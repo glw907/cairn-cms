@@ -279,6 +279,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#615** Drop the removed `navFilter` from the `canReach` doc comment `#bug` `#cairn-cms` *(2026-12-02)*
+  `src/lib/auth/access.ts:152` says an unmatched href gives "the nav semantics a site relies on for `navFilter`-free visibility". Pull request 284 removed `navFilter`, so a reader looks for an option that no longer exists. The comment stays because the file is a sign-in path. Fix: end the clause at "admits any editor-capability session". Found by PR 284's Svelte review.
+  Placement: on touch `src/lib/auth/access.ts`.
 - [ ] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02)*
   `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
   Placement: on touch `examples/showcase/src/routes/admin/signups/+page.server.ts`.

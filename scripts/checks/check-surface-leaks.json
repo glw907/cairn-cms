@@ -13,6 +13,36 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-advisorynotice."
     },
     {
+      "name": "AltBucket",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `AltBucket` (src/lib/content/media-rewrite.ts:354) is reached only through `AltPlacement.bucket` in the `mediaAltPreview` action's plan. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "AltPlacement",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `AltPlacement` (src/lib/content/media-rewrite.ts:361) is reached only through `MediaAltPreviewEntry.placements`, the `mediaAltPreview` action's plan. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "BranchRef",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BranchRef` (src/lib/media/rewrite-plan.ts:48) is reached only through the `branchDelta` of the `mediaReplacePreview` and `mediaAltPreview` actions' plans. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "BrokenRefRow",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BrokenRefRow` (src/lib/media/orphan-scan.ts:35) is reached only through `MediaOrphanScanResult.brokenRefs`, the `mediaOrphanScan` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "BulkDeleteSkippedAsset",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BulkDeleteSkippedAsset` (src/lib/media/bulk-delete-plan.ts:15) is reached only through `MediaBulkDeleteResult.skipped`, the `mediaBulkDelete` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
       "name": "ConceptEntryData",
       "subpath": "/delivery",
       "model": "type-checker",
@@ -46,7 +76,7 @@
       "name": "DictionaryAddFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "Never ledger-verdicted (no retire, no keep). https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-r4-rederivation.md section 3(c) names it beside `TidyFailure` as un-verdicted standing leaks and hands this rider the decision whether to fold them with `RemoveIndex`/`ValueOf`/`StandardResult`. RULED here (engine-rulings.md, this rider's row): one standing-unverdicted class, no principled distinction separates the two groups."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `DictionaryAddFailure` (src/lib/sveltekit/content-routes-dictionary.ts:30) is reached only through the `dictionaryAdd` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
       "name": "DictionaryAddResult",
@@ -58,7 +88,7 @@
       "name": "EditorActionFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "First surfaced by this rider's derivation (2026-09-02), never audited or verdicted. `EditorActionFailure` (src/lib/sveltekit/editors-routes.ts:25) is used only via `satisfies` inside editors-routes.ts's action handlers, never exported from any subpath, and reachable through EditorRoutes'/CairnAdminRoutes' rendered action union."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `EditorActionFailure` (src/lib/sveltekit/editors-routes.ts:27) is reached only through the editors screen's action failures in `CairnAdminRoutes`. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
       "name": "EditorsData",
@@ -94,13 +124,13 @@
       "name": "IdentityLoginData",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "First surfaced by the identity-seam pass (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/plans/2026-09-07-identity-seam-pass.md, Task 3), the hand-off half of LoginData's discriminated split. Never exported from any subpath, per the same one-hop precedent LoginData and ConfirmData already carry (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-logindata): reached only as Extract<AdminData, { view: 'login' }>['page']."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `IdentityLoginData` (src/lib/sveltekit/auth-routes.ts:87) is reached only as the login view's `page` inside `AdminData`, which a site's catch-all passes to `CairnAdmin` whole; no site code names the login page's data."
     },
     {
       "name": "KeyedNavLayout",
       "subpath": ".",
       "model": "type-checker",
-      "standing-unverdicted": "`KeyedNavLayout` (src/lib/sveltekit/admin-nav.ts) appears only in `defineAdapter`'s parameter, which keys `editor.navLayout`'s `screen` to the adapter's concepts. A site never writes the name, since it declares the layout inline, so no barrel exports it."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `KeyedNavLayout` (src/lib/sveltekit/admin-nav.ts:186) appears only in `defineAdapter`'s parameter, where it keys `editor.navLayout`'s `screen` to the adapter's concepts. The showcase declares its layout inline in `cairn.config.ts` and never writes the name."
     },
     {
       "name": "LinkTarget",
@@ -118,7 +148,7 @@
       "name": "MagicLinkLoginData",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "First surfaced by the identity-seam pass (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/plans/2026-09-07-identity-seam-pass.md, Task 3), the magic-link half of LoginData's discriminated split. Never exported from any subpath, per the same one-hop precedent LoginData and ConfirmData already carry (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-logindata): reached only as Extract<AdminData, { view: 'login' }>['page']."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MagicLinkLoginData` (src/lib/sveltekit/auth-routes.ts:76) is reached only as the login view's `page` inside `AdminData`, which a site's catch-all passes to `CairnAdmin` whole; no site code names the login page's data."
     },
     {
       "name": "MarkdownReferenceRow",
@@ -127,10 +157,82 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-markdownreferencerow."
     },
     {
+      "name": "MediaAltPreviewEntry",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPreviewEntry` (src/lib/sveltekit/content-routes-media-metadata.ts:121) is reached only through `MediaAltPreviewPlan.entries`, the `mediaAltPreview` action's plan. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaAltPreviewPlan",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPreviewPlan` (src/lib/sveltekit/content-routes-media-metadata.ts:143) is reached only through the `mediaAltPreview` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaAltPropagateFailure",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPropagateFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:72) is reached only through the `mediaAltPreview` and `mediaAltPropagate` actions' failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaBulkDeleteResult",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaBulkDeleteResult` (src/lib/sveltekit/content-routes-media-delete.ts:56) is reached only through the `mediaBulkDelete` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaBulkFailure",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaBulkFailure` (src/lib/sveltekit/content-routes-media-delete.ts:46) is reached only through the `mediaBulkDelete` and `mediaOrphanPurge` actions' failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaDeleteFailure",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaDeleteFailure` (src/lib/sveltekit/content-routes-media-delete.ts:29) is reached only through the `mediaDelete` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
       "name": "MediaLibrary",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "First surfaced by this rider's derivation (2026-09-02), never audited or verdicted. `MediaLibrary` (src/lib/media/library-entry.ts:46, `Record<string, MediaLibraryEntry>`) is never exported from any subpath and is reachable through EditData.mediaLibrary's rendered shape."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaLibrary` (src/lib/media/library-entry.ts:48) is reached only through `EditData.mediaLibrary`, admin view data a site passes to `CairnAdmin` whole; no site code reads it."
+    },
+    {
+      "name": "MediaOrphanPurgeResult",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaOrphanPurgeResult` (src/lib/sveltekit/content-routes-media-delete.ts:68) is reached only through the `mediaOrphanPurge` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaOrphanScanResult",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaOrphanScanResult` (src/lib/media/orphan-scan.ts:45) is reached only through the `mediaOrphanScan` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaReplaceFailure",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplaceFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:57) is reached only through the `mediaReplacePreview` and `mediaReplace` actions' failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaReplacePreviewEntry",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplacePreviewEntry` (src/lib/sveltekit/content-routes-media-metadata.ts:88) is reached only through `MediaReplacePreviewPlan.entries`, the `mediaReplacePreview` action's plan. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaReplacePreviewPlan",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplacePreviewPlan` (src/lib/sveltekit/content-routes-media-metadata.ts:108) is reached only through the `mediaReplacePreview` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaUpdateFailure",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaUpdateFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:43) is reached only through the `mediaUpdate` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
       "name": "MediaUploadFailure",
@@ -163,10 +265,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-navpageoption."
     },
     {
+      "name": "OrphanByteRow",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `OrphanByteRow` (src/lib/media/orphan-scan.ts:22) is reached only through `MediaOrphanScanResult.orphanedBytes`, the `mediaOrphanScan` action's result. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
       "name": "PublishActionLink",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-publishactionlink."
+    },
+    {
+      "name": "RepointPlacement",
+      "subpath": "/sveltekit",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `RepointPlacement` (src/lib/content/media-rewrite.ts:38) is reached only through `MediaReplacePreviewEntry.placements`, the `mediaReplacePreview` action's plan. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
       "name": "ReproInstance",
@@ -178,13 +292,13 @@
       "name": "ResolvedMediaConfig",
       "subpath": ".",
       "model": "type-checker",
-      "standing-unverdicted": "`ResolvedMediaConfig` (src/lib/media/config.ts) is never exported from any subpath and is reachable through `CairnRuntime.media`. The wiring-core pass's shape 8 removes the runtime member, which clears this entry."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through `CairnRuntime.media` and the route configs that take a runtime. The engine builds it from the site's media options; the showcase, the packaged skills, and docs/admin never read `runtime.media` or name its shape."
     },
     {
       "name": "ResolvedMediaConfig",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "`ResolvedMediaConfig` (src/lib/media/config.ts) is never exported from any subpath and is reachable through `CairnRuntime.media`. The wiring-core pass's shape 8 removes the runtime member, which clears this entry."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through the route configs that take a runtime (`AuthGuardConfig`, `MediaRouteConfig`, `CairnAdminConfig`). The engine builds it from the site's media options; no site code reads or names its shape."
     },
     {
       "name": "ResolvedPreview",
@@ -202,19 +316,19 @@
       "name": "SlotKind",
       "subpath": ".",
       "model": "type-checker",
-      "standing-unverdicted": "Never ledger-verdicted; the one genuinely absent-everywhere member of the original three-name group https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-r4-rederivation.md section 1 names as an unowned closure leak (no subpath exports it under any name; SlotDef.kind expands it inline everywhere). This rider is the owner section 1 says the leak is waiting for."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `SlotKind` (src/lib/render/registry.ts:10) is reached through `SlotDef.kind`. A site writes the literal (`kind: 'inline'`, as the showcase's directives vocabulary does) and never the name."
     },
     {
       "name": "SlotKind",
       "subpath": "/delivery",
       "model": "type-checker",
-      "standing-unverdicted": "Never ledger-verdicted; same as the '.' entry above (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-r4-rederivation.md section 1): /delivery re-renders SlotDef through its own InferFieldset instantiation."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `SlotKind` (src/lib/render/registry.ts:10) is reached through `buildSiteDescriptors`, which re-renders `SlotDef.kind`. A site writes the literal and never the name."
     },
     {
       "name": "TidyFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "Never ledger-verdicted (no retire, no keep). https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-r4-rederivation.md section 3(c) names it beside `DictionaryAddFailure` as un-verdicted standing leaks and hands this rider the decision whether to fold them with `RemoveIndex`/`ValueOf`/`StandardResult`. RULED here: one standing-unverdicted class, no principled distinction separates the two groups."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `TidyFailure` (src/lib/sveltekit/content-routes-tidy.ts:40) is reached only through the `tidy` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
       "name": "TidyKeyProbeResult",
@@ -244,7 +358,7 @@
       "name": "UsageOrigin",
       "subpath": "/sveltekit",
       "model": "type-checker",
-      "standing-unverdicted": "First surfaced by this rider's derivation (2026-09-02), never audited or verdicted. `UsageOrigin` (src/lib/media/usage.ts:34) is never exported from any subpath and is reachable through UsageEntry.origin's rendered shape, one hop past the already-sanctioned `UsageEntry`."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `UsageOrigin` (src/lib/content/cross-branch-index.ts:55) is reached only through `UsageEntry.origin`, one hop past the already-sanctioned `UsageEntry`, in admin view data a site passes to `CairnAdmin` whole; no site code names it."
     },
     {
       "name": "VocabularySaveFailure",

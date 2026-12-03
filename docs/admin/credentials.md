@@ -65,7 +65,7 @@ The rest of this page is for the `cairn` CLI's tokens.
 
 You need the following:
 
-- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes. The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the `cairn auth` and `cairn adopt` commands on this page don't run until it ships.
+- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes. The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the `cairn` commands in the rest of this page don't run until it ships.
 - A Cloudflare account where you can create API tokens, and that account's ID.
 - A GitHub account that owns your site's repository.
 - A site in cairn's registry, for the per-site checks. A site that `cairn new` made is there already, and `cairn adopt` registers any other.

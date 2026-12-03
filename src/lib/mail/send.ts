@@ -24,7 +24,9 @@ export interface MagicLinkMessage {
  * The email-sending seam `CairnPlatformBindings['EMAIL']` references: a binding that takes a
  * built magic-link message. The return type is `Promise<unknown>`, not `Promise<void>`, so a
  * Cloudflare Email Sending binding's `SendEmail.send` (`@cloudflare/workers-types`), which
- * resolves `Promise<EmailSendResult>`, satisfies this structurally with no cast.
+ * resolves `Promise<EmailSendResult>`, satisfies this structurally with no cast. A thrown error's
+ * text reaches the structured log (scrubbed and truncated), so a binding-shaped transport must not
+ * embed the message body or the magic link in what it throws.
  * @public
  */
 export interface EmailSender {

@@ -184,6 +184,6 @@ describe('MagicLinkMessage shape (type-level)', () => {
   });
 
   it('lets a Cloudflare Email Sending binding stand in for EmailSender with no cast', () => {
-    expectTypeOf<SendEmail>().toMatchTypeOf<EmailSender>();
+    expectTypeOf<SendEmail>().toExtend<EmailSender>();
   });
 });

@@ -270,6 +270,18 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#620** Reject a leftover `roles` or `ownerOnly` key on a `navLayout` entry `#improvement` `#cairn-cms` *(2026-12-02)*
+  `validateEntry` (`src/lib/sveltekit/admin-nav.ts:92`) checks the icon and the href and ignores other keys. PR 284 removed `roles` and `ownerOnly`. A site that skips the `Consumers must:` line and escapes the type check keeps the key, gets no error, and shows the link to every role the access map admits. Pages stay guarded by the access map. Fix: throw on either removed key and name the access-map rule that replaces it. Found by PR 284's diff review.
+  Placement: on touch `src/lib/sveltekit/admin-nav.ts`.
+- [ ] **#621** Correct the walk-root list in the `check-options` header `#bug` `#cairn-cms` `#tooling` *(2026-12-02)*
+  The header comment (`scripts/checks/check-options.mjs:8-12`) lists `defineRegistry` among the root entry's walk roots and counts 20 pairs. PR 286 removed that export, so there are 19. The check passes; a reader trusts a wrong list. Found by PR 286's diff review.
+  Placement: on touch `scripts/checks/check-options.mjs`.
+- [ ] **#622** Retire the deferred ruling `expandablerow-colspan` `#improvement` `#cairn-cms` *(2026-12-02)*
+  `docs/internal/engine-rulings.md:260` defers a `colspan` variant of `ExpandableRow` until a second consumer asks. PR 286 removed the component, so a later triage could reopen a variant of something that no longer exists. Fix: mark the entry moot. Found by PR 286's diff review.
+  Placement: on touch `docs/internal/engine-rulings.md`.
+- [ ] **#623** Fix four surface-leak notes that say "that action" of two actions `#bug` `#cairn-cms` `#tooling` *(2026-12-02)*
+  In `scripts/checks/check-surface-leaks.json`, the notes for `BranchRef`, `MediaAltPropagateFailure`, `MediaBulkFailure`, and `MediaReplaceFailure` name two actions and then say "that action". A reader checking the verdict cannot tell which one it rests on. Found by PR 287's diff review.
+  Placement: on touch `scripts/checks/check-surface-leaks.json`.
 - [ ] **#617** Give the share panel's URL field an id per instance `#improvement` `#cairn-cms` *(2026-12-02)*
   `src/lib/admin/ShareLinkPanel.svelte` (about lines 207 and 211) labels its URL input with the fixed id `cairn-preview-share-url`. Pull request 286 makes the Share preview group always render, so a page that mounts two panels gets duplicate ids, and the label then names the wrong field (WCAG 1.3.1 and 4.1.2). `EditPage` mounts one panel per key today, so no screen shows it yet. Fix: build the id from `$props.id()`, and move the selectors in `src/tests/component/ShareLinkPanel.test.ts` (about line 55), `examples/showcase/e2e/preview.spec.ts` (about line 127), and `examples/showcase/e2e/public-preview-tokens.spec.ts` (about line 160) to the field's label. Found by pull request 286's Svelte and accessibility reviews.
   Placement: on touch `src/lib/admin/ShareLinkPanel.svelte`.
@@ -464,6 +476,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#619** Tighten how `check:symbols` reads a removal note `#bug` `#cairn-cms` `#tooling` *(2026-12-02)*
+  The removed-name rule counts a sentence as a note when it matches `REMOVAL_NOTE` (`scripts/checks/check-symbols.mjs:500`, applied at `:608`). Two entries pass that should fail: a removal word inside another identifier counts ("Pass `themeOverride` to `RenameDialog`"), and so does an unrelated removal word in the same sentence ("Remove the old import and pass `themeOverride`"). Either ships a changelog entry that still teaches a removed name. It also fails a sound note that names the symbol by a pronoun in the next sentence, or that an "e.g." splits; rewording clears those. Fix: strip inline code before testing for the word, which closes the first. Found by PR 283's diff review.
+  Placement: unplaced.
 - [ ] **#618** Have the leak check skip a type that a `Pick` or `Omit` filters out `#improvement` `#cairn-cms` `#tooling` *(2026-12-02)*
   The `aliasTypeArguments` walk (`scripts/checks/check-surface-leaks.mjs:160`) visits every type argument of an alias, so the source of a `Pick` or `Omit` is walked whole, including members the result drops. All 19 entries pull request 287 added to `check-surface-leaks.json` are of this kind: `CairnAdminRoutes.actions` is a `Pick` that leaves the nine media actions out, so no published type carries their shapes. Left alone, the registry grows with leaks no site can see, and each needs a hand-written verdict. Fix: for those utility types, walk the resulting type and not the source, keep the `Omit<Hidden, 'k'>` case from #311 caught, then drop the entries the check no longer reports. Found by pull request 287's diff review.
   Placement: unplaced.

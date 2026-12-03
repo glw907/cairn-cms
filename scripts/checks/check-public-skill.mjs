@@ -477,21 +477,24 @@ function compilePublicSheet(showcase) {
  */
 export async function runGate(root) {
   const showcase = resolve(root, 'examples/showcase');
-  const modules = ['config', 'import-chain', 'peers', 'sheet'].map((name) => import(pathToFileURL(resolve(root, `dist/audit/${name}.js`)).href));
-  const audit = Object.assign({}, ...(await Promise.all(modules)));
+  const load = (/** @type {string} */ name) => import(pathToFileURL(resolve(root, `dist/audit/${name}.js`)).href);
+  const { resolveConfig } = await load('config');
+  const { loadImportChain } = await load('import-chain');
+  const { loadDaisyThemeKeys, loadTailwindVariables, nodePeers } = await load('peers');
+  const { parseSheet } = await load('sheet');
   const raw = JSON.parse(readFileSync(resolve(root, 'scripts/checks/public-scope.config.json'), 'utf8'));
-  const config = audit.resolveConfig(showcase, raw, (/** @type {string} */ candidate) => existsSync(resolve(showcase, candidate)));
-  const chain = audit.loadImportChain(showcase, config.publicStylesheets);
+  const config = resolveConfig(showcase, raw, (/** @type {string} */ candidate) => existsSync(resolve(showcase, candidate)));
+  const chain = loadImportChain(showcase, config.publicStylesheets);
 
-  const compiled = audit.parseSheet(compilePublicSheet(showcase));
-  const siteSheet = audit.parseSheet(readFileSync(resolve(showcase, 'src/theme/site.css'), 'utf8'));
+  const compiled = parseSheet(compilePublicSheet(showcase));
+  const siteSheet = parseSheet(readFileSync(resolve(showcase, 'src/theme/site.css'), 'utf8'));
   const componentFiles = walkFiles(resolve(root, 'src/lib/public'), /\.svelte$/);
   const scopedClasses = styleBlockClasses(componentFiles);
 
   // The resolution set: what `theme-conformance` counts as a definition, plus the override seams the
   // engine's public components read behind a fallback.
-  const declared = new Set([...audit.loadTailwindVariables(showcase, audit.nodePeers)]);
-  for (const key of audit.loadDaisyThemeKeys(showcase, audit.nodePeers).keys) if (key.startsWith('--')) declared.add(key);
+  const declared = new Set([...loadTailwindVariables(showcase, nodePeers)]);
+  for (const key of loadDaisyThemeKeys(showcase, nodePeers).keys) if (key.startsWith('--')) declared.add(key);
   for (const file of chain.files) {
     for (const rule of file.sheet.rules) {
       for (const declaration of rule.declarations) if (declaration.property.startsWith('--')) declared.add(declaration.property);

@@ -291,33 +291,33 @@ function scanCopy(files) {
 }
 
 /**
- * Scan the Svelte components under every scanned barrel and the listed `.ts` copy modules under
- * `libDir`. A listed module that is missing is a problem, so a move or rename never drops its
+ * The files to scan: the Svelte components under every scanned barrel, plus the listed `.ts` copy
+ * modules. A listed module with no file is reported as missing, so a move or rename never drops its
  * coverage unnoticed.
- * @param {string} [libDir]
- * @returns {string[]}
+ * @param {string[]} modules paths under `src/lib`
+ * @returns {{ files: { label: string, path: string }[], missing: string[] }}
  */
-export function checkCopy(libDir = LIB_DIR) {
-  const listed = copyModules(libDir);
-  const missing = listed
-    .filter(({ path }) => !existsSync(path))
-    .map(({ label }) => `${label}: listed copy module is missing`);
-  const found = listed.filter(({ path }) => existsSync(path));
-  return [...missing, ...scanCopy([...SCAN_DIRS.flatMap(componentFiles), ...found])];
+function scannedFiles(modules) {
+  const listed = modules.map((label) => ({ label, path: join(LIB_DIR, label) }));
+  return {
+    files: [...SCAN_DIRS.flatMap(componentFiles), ...listed.filter(({ path }) => existsSync(path))],
+    missing: listed.filter(({ path }) => !existsSync(path)).map(({ label }) => label),
+  };
 }
 
-// Each listed `.ts` copy module as a file to scan under `libDir`.
 /**
- * @param {string} libDir
- * @returns {{ label: string, path: string }[]}
+ * Scan every file and return each tell, and each missing copy module, as a problem line.
+ * @param {string[]} [modules] the listed `.ts` copy modules, as paths under `src/lib`
+ * @returns {string[]}
  */
-function copyModules(libDir) {
-  return TS_COPY_MODULES.map((label) => ({ label, path: join(libDir, label) }));
+export function checkCopy(modules = TS_COPY_MODULES) {
+  const { files, missing } = scannedFiles(modules);
+  return [...missing.map((label) => `${label}: listed copy module is missing`), ...scanCopy(files)];
 }
 
 // Run as a script, not on import (the unit test imports the extractors and the check). `--list` reads
 // the copy and is no check, so it prints no verdict.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes('--list')) listCopy([...SCAN_DIRS.flatMap(componentFiles), ...copyModules(LIB_DIR)]);
+  if (process.argv.includes('--list')) listCopy(scannedFiles(TS_COPY_MODULES).files);
   else runCheck('check-admin-prose', () => checkCopy());
 }

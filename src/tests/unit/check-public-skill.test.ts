@@ -294,7 +294,7 @@ describe.skipIf(!showcaseInstalled)('the .claude exclusion', () => {
   }, 60_000);
 });
 
-describe.skipIf(!showcaseInstalled || !existsSync(resolve(ROOT, 'dist/audit/run.js')))('the gate on the real tree', () => {
+describe.skipIf(!showcaseInstalled || !existsSync(resolve(ROOT, 'dist/audit/sheet.js')))('the gate on the real tree', () => {
   it('passes over the shipped skill', async () => {
     const result = await runGate(ROOT);
     expect(result.problems).toEqual([]);

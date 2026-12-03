@@ -32,9 +32,8 @@ describe('extractTsCopy', () => {
 describe('the listed copy modules', () => {
   it('fails when a listed copy module is missing', () => {
     expect(checkCopy()).toEqual([]);
-    expect(checkCopy('src/lib/no-such-tree')).toEqual([
-      'sveltekit/markdown-reference.ts: listed copy module is missing',
-      'admin/editor-shortcuts.ts: listed copy module is missing',
+    expect(checkCopy(['sveltekit/no-such-module.ts'])).toEqual([
+      'sveltekit/no-such-module.ts: listed copy module is missing',
     ]);
   });
 });

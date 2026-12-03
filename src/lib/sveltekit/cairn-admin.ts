@@ -23,7 +23,7 @@ import {
 import { createEditorRoutes, type EditorsData } from './editors-routes.js';
 import { createNavRoutes, type NavData } from './nav-routes.js';
 import type { AuthRoutesConfig } from './auth-routes.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent, HistoryData } from './types.js';
 import type { Editor } from '../auth/types.js';
 

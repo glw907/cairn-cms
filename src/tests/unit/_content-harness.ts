@@ -8,7 +8,8 @@ import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { Backend } from '../../lib/github/backend.js';
-import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
 

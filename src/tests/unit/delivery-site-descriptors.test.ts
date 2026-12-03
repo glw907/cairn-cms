@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
 import { buildSiteDescriptors } from '../../lib/delivery/site-descriptors.js';
 import { normalizeConcepts } from '../../lib/content/concepts.js';
-import type { CairnAdapter, ConceptDescriptor } from '../../lib/content/types.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 
 const adapter = {
   content: {

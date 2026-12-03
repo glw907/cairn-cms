@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { SiteRender } from '../../lib/content/types.js';
+import type { SiteRender } from '../../lib/site/types.js';
 import type { MediaResolve } from '../../lib/render/resolve-media.js';
 
 // The entry-aware render seam carries `resolveMedia` as an optional input field. This test pins the

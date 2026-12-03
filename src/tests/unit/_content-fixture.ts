@@ -1,7 +1,8 @@
 // A fixture adapter mirroring ecnordic's two concepts: the rich Posts form and the
 // minimal Pages form. Shared across the content-model unit tests so the field shapes
 // match what the editor and the validator rely on.
-import type { CairnAdapter, NamedField } from '../../lib/content/types.js';
+import type { NamedField } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import { createGithubApp } from '../../lib/index.js';
 import type { Fieldset } from '../../lib/content/fieldset.js';
 import type { SiteConfig } from '../../lib/nav/site-config.js';

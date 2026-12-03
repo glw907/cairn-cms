@@ -28,9 +28,9 @@ import {
   manifestEntryFromFile,
   upsertEntry,
   manifestLinkResolver,
-  manifestFragmentResolver,
   type Manifest,
 } from '../content/manifest.js';
+import { manifestFragmentResolver } from '../render/resolve-include.js';
 import { parseMarkdown } from '../content/frontmatter.js';
 import { createContentIndex } from '../delivery/content-index.js';
 import { composeEntryData, type PublicRoutesConfig, type EntryData } from '../delivery/public-routes.js';
@@ -42,7 +42,8 @@ import { createMediaResolver, type MediaResolve } from '../render/resolve-media.
 import { parseMediaManifest } from '../media/manifest.js';
 import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';
-import type { CairnRuntime, ConceptDescriptor } from '../content/types.js';
+import type { ConceptDescriptor } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import { log } from '../log/index.js';
 
 /** The default preview-link lifetime: seven days, long enough to survive a weekend review. */

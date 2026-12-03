@@ -18,7 +18,7 @@ import type {
 import { formatManifest, manifestEntryFromFile, parseManifest, verifyManifest, type ManifestEntry } from '../../lib/content/manifest.js';
 import { serializeMediaManifest, parseMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
 import { formatMediaToken } from '../../lib/media/reference.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';

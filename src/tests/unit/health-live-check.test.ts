@@ -5,7 +5,7 @@ import { createLiveTokenCheck, loadHealth } from '../../lib/sveltekit/health.js'
 import type { CheckClock } from '../../lib/sveltekit/health.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 // A key pair generated for this file, never a real App key. The PEM label is assembled at run
 // time; the signer reads any label other than the PKCS#1 one as PKCS#8.

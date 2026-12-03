@@ -11,7 +11,7 @@
   "source": [
     "src/lib/nav/site-config.ts:136 TidyConfig: enabled (default false), model (default claude-sonnet-5-5, DEFAULT_TIDY_MODEL at :146), conventions; the YAML carries no timeout key",
     "src/lib/sveltekit/content-routes-context.ts: DEFAULT_TIDY_TIMEOUT_MS is 30_000 and no option sets the deadline; createCairnAdmin takes only tidyClient for tidy",
-    "src/lib/content/types.ts:276 CairnAdapter.aiPosture; src/lib/delivery/responses.ts:40 buildRobotsResponse passes posture to buildRobots unchanged",
+    "src/lib/site/types.ts:99 CairnAdapter.aiPosture; src/lib/delivery/responses.ts:40 buildRobotsResponse passes posture to buildRobots unchanged",
     "src/lib/delivery/robots.ts:34 buildRobots: an unset posture is byte-identical to no posture, 'decline' adds Content-Signal: ai-train=no and a Disallow group per training crawler",
     "src/lib/env.ts: ANTHROPIC_API_KEY is read from the Worker env at call time, a secret, never a wrangler var",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/turn-on-tidy.md (Turn tidy on; Choose a model; Configure the tidy call's deadline and client), https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/choose-an-ai-posture.md (Set the posture on the adapter; Pass the posture to the robots route)",

@@ -12,7 +12,7 @@ import { formatManifest, type ManifestEntry } from '../../lib/content/manifest.j
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
 import { r2Key } from '../../lib/media/naming.js';
 import { MANIFEST_CONFLICT_MESSAGE, CONTENT_CONFLICT_MESSAGE } from '../../lib/sveltekit/content-routes-media-shared.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import type { Backend } from '../../lib/github/backend.js';
 import { runtime as baseRuntime, postsConcept, backend, contentEvent } from './_content-harness.js';

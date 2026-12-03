@@ -15,7 +15,7 @@ import { createMediaRoute } from '../../lib/sveltekit/media-route.js';
 import { createGithubApp } from '../../lib/index.js';
 import { r2Key } from '../../lib/media/naming.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
 
 const HASH = 'f1e2d3c4b5a69788';

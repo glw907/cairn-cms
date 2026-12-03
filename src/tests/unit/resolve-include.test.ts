@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
-import type { SiteRender } from '../../lib/content/types.js';
+import type { SiteRender } from '../../lib/site/types.js';
 import { log } from '../../lib/log/index.js';
 import type { FragmentResolve, MarkedFragmentResolve } from '../../lib/render/resolve-include.js';
 

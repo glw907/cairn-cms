@@ -29,7 +29,7 @@ import { NO_PENDING_REQUEST_ERROR } from './auth-error-codes.js';
 import { log } from '../log/index.js';
 import { resolveRateLimit, type RateLimitLike } from '../cloudflare/rate-limit.js';
 import { env } from './workers-env.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent } from './types.js';
 
 /**

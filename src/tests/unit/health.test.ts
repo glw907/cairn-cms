@@ -3,7 +3,7 @@ import { createGithubApp } from '../../lib/index.js';
 import { loadHealth } from '../../lib/sveltekit/health.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 function runtime(): CairnRuntime {
   return {

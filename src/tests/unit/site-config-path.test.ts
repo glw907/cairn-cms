@@ -4,13 +4,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { composeRuntime, DEFAULT_SITE_CONFIG_PATH } from '../../lib/content/compose.js';
+import { composeRuntime, DEFAULT_SITE_CONFIG_PATH } from '../../lib/site/compose.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { GithubDouble } from './_github-double.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
 import { testAdapter, testSiteConfig } from './_content-fixture.js';
-import type { CairnAdapter } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 

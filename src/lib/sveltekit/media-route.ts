@@ -13,7 +13,7 @@ import { CairnError } from '../diagnostics/index.js';
 import { HASH_RE, r2Key } from '../media/naming.js';
 import { log } from '../log/index.js';
 import type { DeliveryObject, DeliveryObjectBody } from '../media/delivery-bucket.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import { deriveOnlyIf, deriveRange } from './media-conditional.js';
 import { env } from './workers-env.js';
 

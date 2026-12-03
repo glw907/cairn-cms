@@ -16,7 +16,7 @@
 import { describe, it, expect } from 'vitest';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import type { AdminShellData } from '../../lib/sveltekit/content-routes-shell.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Actions, RequestEvent, ServerLoad, ServerLoadEvent } from '@sveltejs/kit';
 
 // The one runtime test in this compile-only file. Vitest fails a `.test.ts` that declares no suite

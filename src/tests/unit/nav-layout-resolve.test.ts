@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolveNavLayout, type NavLayout } from '../../lib/sveltekit/admin-nav.js';
+import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
+import type { NavLayout } from '../../lib/site/nav-layout.js';
 import type { ResolvedLayoutSection } from '../../lib/sveltekit/admin-nav.js';
 import type { Capability } from '../../lib/auth/roles.js';
 import type { Editor } from '../../lib/auth/types.js';

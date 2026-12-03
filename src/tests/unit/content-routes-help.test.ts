@@ -9,7 +9,7 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { markdownReference } from '../../lib/admin/markdown-reference.js';
 import { formatManifest, type Manifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, REPO, contentEvent } from './_content-harness.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';

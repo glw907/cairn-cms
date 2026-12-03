@@ -8,7 +8,7 @@ import { isGithubApp } from '../github/backend.js';
 import type { AppCredentials } from '../github/types.js';
 import { log } from '../log/index.js';
 import type { GithubTokenCheckReason } from '../log/events.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent } from './types.js';
 import { env, waitUntil } from './workers-env.js';
 

@@ -2,10 +2,11 @@
 // `@ts-expect-error` turns into an unused-directive error if the keyed type goes away. The runtime
 // assertions only keep the calls honest, and the throws for an untyped caller have their own tests.
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { defineConcept } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
-import type { AiPosture, CairnAdapter } from '../../lib/content/types.js';
+import type { AiPosture } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 
 const posts = defineConcept({
   dir: 'src/content/posts',

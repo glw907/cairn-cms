@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { composeRuntime } from '../../lib/content/compose.js';
-import type { CairnAdapter, ConceptDescriptor } from '../../lib/content/types.js';
+import { composeRuntime } from '../../lib/site/compose.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import { fields } from '../../lib/content/fields.js';
 import { testAdapter, testSiteConfig } from './_content-fixture.js';
 import { buildSiteDescriptors } from '../../lib/delivery/site-descriptors.js';

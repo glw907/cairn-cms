@@ -11,7 +11,8 @@ import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from '../unit/_content-harness.js';
-import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 

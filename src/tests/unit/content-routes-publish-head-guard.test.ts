@@ -11,7 +11,7 @@ import { injectAfterFirstRead } from './_inject-after-read.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { formatManifest, type ManifestEntry } from '../../lib/content/manifest.js';
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import type { Backend } from '../../lib/github/backend.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, backend } from './_content-harness.js';

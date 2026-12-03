@@ -2,7 +2,7 @@ import { describe, it, expect, expectTypeOf } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
 import { createSiteResolver } from '../../lib/delivery/site-resolver.js';
 import { buildSiteManifest } from '../../lib/delivery/manifest.js';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { fields } from '../../lib/content/fields.js';
 
 const wiring = {

@@ -11,7 +11,7 @@ import { listEditors, findEditor, insertEditor, deleteEditor, setEditorRole } fr
 import { resolveCapability, resolveOwnerLevelRoles, DEFAULT_ROLES } from '../auth/roles.js';
 import type { Capability, RolesDeclaration } from '../auth/roles.js';
 import type { Editor } from '../auth/types.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
 

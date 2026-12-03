@@ -10,7 +10,8 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { parseSiteConfig, readVocabulary } from '../../lib/nav/site-config.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 const CONFIG_PATH = 'src/lib/site.config.yaml';
 const MANIFEST_PATH = 'src/content/.cairn/index.json';

@@ -12,8 +12,7 @@ import { readReferenceEdges, type ReferenceEdge } from './references.js';
 import { readIncludes } from './includes.js';
 import { resolveTaxonomyField } from './taxonomy.js';
 import { coerceStringList } from './coerce.js';
-import type { CairnAdapter, ConceptDescriptor } from './types.js';
-import type { MarkedFragmentResolve } from '../render/resolve-include.js';
+import type { ConceptConfig, ConceptDescriptor } from './types.js';
 
 /**
  * One entry's projection: its identity, routing, draft flag, and outbound cairn: edges.
@@ -343,7 +342,7 @@ const ADDITIVE_KEYS = ['references', 'tags', 'includes'] as const;
  * Pass the site's adapter to get the nested-image rule: the pre-field allowance for `mediaRefs`
  *  (below) then holds only when no concept declares an image inside a container field.
  */
-export function verifyManifest(built: Manifest, committedRaw: string, adapter?: Pick<CairnAdapter, 'content'>): void {
+export function verifyManifest(built: Manifest, committedRaw: string, adapter?: { content: Record<string, ConceptConfig> }): void {
   const builtRaw = formatManifest(built);
   if (committedRaw === builtRaw) return;
   // mediaRefs is additive: a site whose committed manifest predates the field must still build,
@@ -586,27 +585,4 @@ export function inboundReferences(manifest: Manifest, concept: string, id: strin
 export function manifestLinkResolver(targets: { concept: string; id: string; permalink: string }[]): LinkResolve {
   const byKey = new Map(targets.map((t) => [`${t.concept}/${t.id}`, t.permalink]));
   return (ref) => byKey.get(`${ref.concept}/${ref.id}`);
-}
-
-/**
- * The fragment analog of {@link manifestLinkResolver}, for the admin preview's `::include`
- *  resolution. `null` targets (nothing here can include a fragment: no fragments concept
- *  declared, or this entry is itself a fragment) yields no resolver at all, leaving every
- *  include directive unresolved, the same inert literal-prose fallback the build ships for
- *  those bodies. A resolved fragment's raw markdown body is returned for a hit; a dangling id
- *  returns undefined, which the render step turns into the missing-fragment notice. The
- *  returned resolver's `previewTitle` looks up the same target's title for the preview-only
- *  boundary cue; the build-time resolver carries no such property. `entry` names
- *  the entry being previewed, so an `include.missing` from this body says which one it came from.
- */
-export function manifestFragmentResolver(
-  targets: { id: string; title: string; body: string }[] | null,
-  entry?: string,
-): MarkedFragmentResolve | undefined {
-  if (!targets) return undefined;
-  const byId = new Map(targets.map((t) => [t.id, t]));
-  const resolve: MarkedFragmentResolve = (id: string) => byId.get(id)?.body;
-  resolve.previewTitle = (id: string) => byId.get(id)?.title;
-  if (entry !== undefined) resolve.entry = entry;
-  return resolve;
 }

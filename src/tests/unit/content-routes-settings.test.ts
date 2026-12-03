@@ -11,7 +11,7 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { parseSiteConfig } from '../../lib/nav/site-config.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
 import { resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { TidyClient } from '../../lib/sveltekit/content-routes.js';
 
 /** A fake tidy client whose `models.list` resolves (a valid key), rejects with a status (invalid),

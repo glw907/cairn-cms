@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { defineRegistry } from '../../lib/render/registry.js';
 import type { BackendProvider } from '../../lib/github/backend.js';
 import type { BlockDef } from '../../lib/render/registry.js';
-import type { CairnAdapter, SenderConfig } from '../../lib/content/types.js';
+import type { SenderConfig } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import type { Component } from 'svelte';
 
 // A minimal valid adapter the tests extend, with the render subsystem the island check reads.

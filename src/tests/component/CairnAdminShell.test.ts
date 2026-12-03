@@ -3,7 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { createRawSnippet, mount, unmount } from 'svelte';
 import CairnAdminShell from '../../lib/admin/CairnAdminShell.svelte';
-import { resolveNavLayout, type NavLayout } from '../../lib/sveltekit/admin-nav.js';
+import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
+import type { NavLayout } from '../../lib/site/nav-layout.js';
 // CairnAdminShell joined to a descendant that fills the topbar holder, the way EditPage does.
 import CairnAdminShellDeskHarness from './_CairnAdminShellDeskHarness.svelte';
 // CairnAdminShell with a public payload wrapping LoginPage, the way the single mount renders login.

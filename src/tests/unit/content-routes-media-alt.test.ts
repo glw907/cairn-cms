@@ -20,7 +20,7 @@ import type {
 } from '../../lib/sveltekit/content-routes-media-metadata.js';
 import { formatManifest, manifestEntryFromFile, parseManifest, type ManifestEntry } from '../../lib/content/manifest.js';
 import { serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';

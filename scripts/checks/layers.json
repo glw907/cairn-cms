@@ -1,23 +1,6 @@
 {
   "exceptions": {
     "site": [
-      { "from": "content/adapter.ts", "to": "render/registry.ts" },
-      { "from": "content/adapter.ts", "to": "sveltekit/admin-nav.ts" },
-      { "from": "content/compose.ts", "to": "auth/access.ts" },
-      { "from": "content/compose.ts", "to": "media/config.ts" },
-      { "from": "content/compose.ts", "to": "nav/site-config.ts" },
-      { "from": "content/manifest.ts", "to": "render/resolve-include.ts" },
-      { "from": "content/types.ts", "to": "auth/access.ts" },
-      { "from": "content/types.ts", "to": "auth/roles.ts" },
-      { "from": "content/types.ts", "to": "github/backend.ts" },
-      { "from": "content/types.ts", "to": "islands/types.ts" },
-      { "from": "content/types.ts", "to": "media/config.ts" },
-      { "from": "content/types.ts", "to": "nav/site-config.ts" },
-      { "from": "content/types.ts", "to": "render/glyph.ts" },
-      { "from": "content/types.ts", "to": "render/pipeline.ts" },
-      { "from": "content/types.ts", "to": "render/registry.ts" },
-      { "from": "content/types.ts", "to": "sveltekit/admin-nav.ts" },
-      { "from": "content/types.ts", "to": "sveltekit/publish-actions.ts" }
     ],
     "content": [
       { "from": "content/cross-branch-index.ts", "to": "github/backend.ts" },

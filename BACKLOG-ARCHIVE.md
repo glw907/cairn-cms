@@ -2,6 +2,21 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#572** Write the round `surface` spec `#improvement` `#cairn-cms` `#initiative:theme-garden` `#milestone:surface` *(2026-11-22 → 2026-12-02)* *(swept 2026-11-29)*
+  Write a spec under `building-from-specs` from the scope in `~/Projects/initiatives/theme-garden/plans/2026-11-17-route-surface-conductor-prompt.txt`. The paused plan stays untouched. Found by the cairn-cms reshape's backlog sweep.
+  Placement: milestone surface.
+  Done: the spec is `docs/internal/plans/2026-12-01-surface-spec.md`, built by pull requests 283 to 287.
+- [x] **#326** Make `check:surface` ignore the order of union members `#improvement` `#tooling` *(2026-11-02 → 2026-12-02)* *(swept 2026-11-13)*
+  A `@sveltejs/kit` 3.1 bump reordered members of the same unions in `CairnAdminRoutes` and failed the gate with no change in meaning. Compare unions as sets, or sort members when the snapshot is written.
+  Placement: milestone surface.
+  Done: pull request 283. `check:surface` compares unions with their members sorted.
+- [x] **#249** Have `check:symbols` flag a removed name in `## Unreleased` prose `#improvement` `#cairn-cms` *(2026-11-01 → 2026-12-02)* *(swept 2026-11-14)*
+  Pass 1a removed `/auth-channel` and `auth.branding`, and `check:symbols` stayed green while `CHANGELOG.md` and `MIGRATION-NOTES.md` still taught both as live under `## Unreleased`. Only the whole-branch review caught them, over two rounds, since the second round's lines named "the auth channel" in plain words. Fail a name the surface diff removed when an unreleased entry states it outside a removal note. Found by pass 1a.
+  Placement: milestone surface.
+  Done: pull request 283. `check:symbols` flags a removed name in `## Unreleased` prose outside a removal note.
+- [x] **#138** A fieldset's two developer hooks fail in opposite directions when they throw `#improvement` `#cairn-cms` *(2026-10-31 → 2026-12-02)*
+  Was under `## Won't do`: this needed buggy developer code, and the fail-open was deliberate, logged, and documented.
+  Done: Geoff reversed the ruling (`cleanup-one-validate-hook`, 2026-11-01), and pull request 285 replaced both hooks with one `validate` hook whose throw fails the save.
 - [x] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01 → 2026-12-02)* *(swept 2026-12-01)*
   The `standing-unverdicted` note on `UsageOrigin` (`scripts/checks/check-surface-leaks.json:247`) still cites `src/lib/media/usage.ts:34`. Pull request 278 moved the type, and it is now at `src/lib/content/cross-branch-index.ts:55`. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file. Task `surface-leaks` of `docs/internal/plans/2026-12-01-surface-spec.md` gives the entry its verdict and closes this item.
   Placement: on touch `scripts/checks/check-surface-leaks.json`.

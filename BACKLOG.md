@@ -12,6 +12,9 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#616** Show a message in the block insert form when a block's `validate` hook throws or names no attribute `#bug` `#cairn-cms` *(2026-12-02)*
+  In `src/lib/admin/ComponentForm.svelte`, `submit()` (about line 259) is an async click handler with no `try`. When a block definition's `validate` hook throws inside `buildComponentInsert`, nothing is inserted and the editor sees nothing, while the errors from an earlier submit stay on screen. The form also shows an error only under a declared attribute or slot name (about lines 334, 373, and 396), so a hook message keyed by any other name refuses the insert with no message. Both are new since pull request 285 replaced `behavior`, whose throw was logged and passed. That pull request documents both limits on `BlockDef.validate` and in the `components-and-islands.md` skill reference. Fix: a form-level `role="alert"` message for a thrown hook and for an error key that matches no attribute or slot, with copy per `cairn-following-admin-design`, then drop the two limits from those docs. Found by pull request 285's Svelte review.
+  Placement: now.
 - [ ] **#580** Make `EmailSender` accept workers-types 5.20261124.1's `SendEmail` `#bug` `#cairn-cms` *(2026-11-29)* *(swept 2026-11-30)*
   From `@cloudflare/workers-types` 5.20261124.1, `EmailMessage.raw` is required, so `MagicLinkMessage` (`src/lib/email.ts:21`) matches no overload of `SendEmail.send`. The builder overload needs `name: string` on every address, and `EmailRecipient` (`src/lib/auth/types.ts:27`) makes `name` optional on `cc` and `bcc` (`email.ts:27-28`). `src/tests/types/generated-env-satisfies.ts:10` fails with TS1360, and a site on the newest types fails the `satisfies CairnPlatformBindings` check that `platform-bindings.ts` documents. The repo pins workers-types at 5.20261123.1 and wrangler at 4.168.0 (whose peer admits it) until this is fixed. Fix candidates: narrow `EmailSender.send` to a type both overloads satisfy, or require `name` on a recipient object. Then lift both pins together to the newest and confirm `npm run check`. Lifting wrangler also collapses the second `miniflare` tree (with its own `sharp` and `ws`) that the root lockfile now carries beside `@cloudflare/vitest-plugin`'s copy. Found by the `deps-sweep` task's first CI run (pull request 268).
   Placement: now.
@@ -32,7 +35,7 @@ Live defects, worked before the next milestone.
 
 In the order they run. A milestone's spec sweeps its items at design.
 
-1. `surface`: route round `surface` (#572), then `layers`, `errors`, and `editor`, with the audit's
+1. `surface`: route round `surface`, then `layers`, `errors`, and `editor`, with the audit's
    changes.
 2. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and `setup`.
 3. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `features`, `basics`, `access`, and
@@ -42,17 +45,11 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### surface
 
-- [ ] **#572** Write the round `surface` spec `#improvement` `#cairn-cms` `#initiative:theme-garden` `#milestone:surface` *(2026-11-22)* *(swept 2026-11-29)*
-  Write a spec under `building-from-specs` from the scope in `~/Projects/initiatives/theme-garden/plans/2026-11-17-route-surface-conductor-prompt.txt`. The paused plan stays untouched. Found by the cairn-cms reshape's backlog sweep.
-  Placement: milestone surface.
 - [ ] **#611** Make the two delete-refusal messages one copy and fix "1 entry now link to it" `#bug` `#cairn-cms` *(2026-12-01)*
   Audit finding `admin-2-07`, which the delete spec declined because it changes rendered text. `src/lib/admin/ConceptList.svelte:311-312` and `:385-387` hold the same refusal twice, and the link arm has drifted: line 387 renders "1 entry now link to it" for a count of one. `EditPage` repeats the pair at `:1359-1360` and `:1917-1919`. Keep one copy, fix the grammar, and pin the text in a test (none matches `now link` today). Geoff placed it in round `editor` (2026-12-01).
   Placement: milestone surface.
 - [ ] **#612** Retire `headCommitSha` for `branchHeadSha` `#improvement` `#cairn-cms` *(2026-12-01)*
   Audit finding `github-1-11`, which the delete spec declined because it changes a log record. `headCommitSha` (`src/lib/github/repo.ts:172-178`) fetches the same ref as `branchHeadSha` (`src/lib/github/branches.ts:32-42`) and differs only in throwing on a 404. Swapping it in adds GitHub's response body to the `commit.failed` record's `error` field through `logCommitFailed`. Geoff placed it in round `errors` (2026-12-01), which settles what an error record carries.
-  Placement: milestone surface.
-- [ ] **#326** Make `check:surface` ignore the order of union members `#improvement` `#tooling` *(2026-11-02)* *(swept 2026-11-13)*
-  A `@sveltejs/kit` 3.1 bump reordered members of the same unions in `CairnAdminRoutes` and failed the gate with no change in meaning. Compare unions as sets, or sort members when the snapshot is written.
   Placement: milestone surface.
 - [ ] **#323** Rename the `entry.prior_read_failed` log event `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-17)*
   The name reads as a read failure on an existing entry, but it logs a save that could not read the prior file (`src/lib/sveltekit/content-routes-entry-write.ts:175`). Decide whether `entry.save_prior_read_failed` says it better before the vocabulary freezes at 1.0. The name shipped in 0.99.0-rc.4 (`CHANGELOG.md:408`), so a rename is a disclosed vocabulary change. It touches `src/lib/log/events.ts:55`, `src/lib/log/events-list.ts:49`, the `log-events.md` table in `skills/cairn-extending-a-site/references/` and its `templates/waymark` mirror, the API surface snapshot, and `MIGRATION-NOTES.md`.
@@ -89,9 +86,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone surface.
 - [ ] **#542** Build `NavTree.svelte`'s copy from the menu's label, so the Action links screen stops saying "Save navigation" `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-30)*
   `src/lib/admin/NavTree.svelte` keeps "Navigation saved.", the `Navigation items` list label, and "Save navigation" for every menu, so the `actions` screen reads as if it edited the main navigation. Menu-neutral copy changes the `refused-forms.spec.ts` selectors and the admin baselines, so the menus pass (foundation-2) left it. Fix: derive the strings from `data.menu.label`, update the selectors, regenerate the baselines.
-  Placement: milestone surface.
-- [ ] **#249** Have `check:symbols` flag a removed name in `## Unreleased` prose `#improvement` `#cairn-cms` *(2026-11-01)* *(swept 2026-11-14)*
-  Pass 1a removed `/auth-channel` and `auth.branding`, and `check:symbols` stayed green while `CHANGELOG.md` and `MIGRATION-NOTES.md` still taught both as live under `## Unreleased`. Only the whole-branch review caught them, over two rounds, since the second round's lines named "the auth channel" in plain words. Fail a name the surface diff removed when an unreleased entry states it outside a removal note. Found by pass 1a.
   Placement: milestone surface.
 - [ ] **#64** Put the admin's icons on one size scale and Lucide glyphs `#improvement` `#cairn-cms` *(2026-10-25)* *(swept 2026-11-13)*
   The admin draws 172 Lucide icons at 11 sizes (`h-3 w-3` to `h-12 w-12`, plus `size-*`). Seven hand-drawn inline SVGs in `MediaFigureControl` and `MediaHeroField` carry their own strokes from 1.75 to 3, out of reach of the 1.75px rule (`.claude/skills/cairn-following-admin-design/references/admin-design-system.md:414`). `ReferenceField` and `EditorToolbar` draw at 1.75 by hand. Survey v1.4.0's "Icons" section (14, 16, 20, 24px by context) is a reference, not a dependency. Stroke weight stays a site choice (Geoff, 2026-10-25): the engine keeps 1.75px, and a Survey site's `.lucide` rule overrides it.
@@ -279,9 +273,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#617** Give the share panel's URL field an id per instance `#improvement` `#cairn-cms` *(2026-12-02)*
   `src/lib/admin/ShareLinkPanel.svelte` (about lines 207 and 211) labels its URL input with the fixed id `cairn-preview-share-url`. Pull request 286 makes the Share preview group always render, so a page that mounts two panels gets duplicate ids, and the label then names the wrong field (WCAG 1.3.1 and 4.1.2). `EditPage` mounts one panel per key today, so no screen shows it yet. Fix: build the id from `$props.id()`, and move the selectors in `src/tests/component/ShareLinkPanel.test.ts` (about line 55), `examples/showcase/e2e/preview.spec.ts` (about line 127), and `examples/showcase/e2e/public-preview-tokens.spec.ts` (about line 160) to the field's label. Found by pull request 286's Svelte and accessibility reviews.
   Placement: on touch `src/lib/admin/ShareLinkPanel.svelte`.
-- [ ] **#616** Show a message in the block insert form when a block's `validate` hook throws or names no attribute `#bug` `#cairn-cms` *(2026-12-02)*
-  In `src/lib/admin/ComponentForm.svelte`, `submit()` (about line 259) is an async click handler with no `try`. When a block definition's `validate` hook throws inside `buildComponentInsert`, nothing is inserted and the editor sees nothing, while the errors from an earlier submit stay on screen. The form also shows an error only under a declared attribute or slot name (about lines 334, 373, and 396), so a hook message keyed by any other name refuses the insert with no message. Both are new since pull request 285 replaced `behavior`, whose throw was logged and passed. That pull request documents both limits on `BlockDef.validate` and in the `components-and-islands.md` skill reference. Fix: a form-level `role="alert"` message for a thrown hook and for an error key that matches no attribute or slot, with copy per `cairn-following-admin-design`, then drop the two limits from those docs. Found by pull request 285's Svelte review.
-  Placement: on touch `src/lib/admin/ComponentForm.svelte`.
 - [ ] **#615** Drop the removed `navFilter` from the `canReach` doc comment `#bug` `#cairn-cms` *(2026-12-02)*
   `src/lib/auth/access.ts:152` says an unmatched href gives "the nav semantics a site relies on for `navFilter`-free visibility". Pull request 284 removed `navFilter`, so a reader looks for an option that no longer exists. The comment stays because the file is a sign-in path. Fix: end the clause at "admits any editor-capability session". Found by PR 284's Svelte review.
   Placement: on touch `src/lib/auth/access.ts`.
@@ -473,6 +464,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#618** Have the leak check skip a type that a `Pick` or `Omit` filters out `#improvement` `#cairn-cms` `#tooling` *(2026-12-02)*
+  The `aliasTypeArguments` walk (`scripts/checks/check-surface-leaks.mjs:160`) visits every type argument of an alias, so the source of a `Pick` or `Omit` is walked whole, including members the result drops. All 19 entries pull request 287 added to `check-surface-leaks.json` are of this kind: `CairnAdminRoutes.actions` is a `Pick` that leaves the nine media actions out, so no published type carries their shapes. Left alone, the registry grows with leaks no site can see, and each needs a hand-written verdict. Fix: for those utility types, walk the resulting type and not the source, keep the `Omit<Hidden, 'k'>` case from #311 caught, then drop the entries the check no longer reports. Found by pull request 287's diff review.
+  Placement: unplaced.
 - [ ] **#610** Measure a faster `test:theme` and `check:theme` `#improvement` `#cairn-cms` `#tooling` *(2026-12-01)*
   On the slowest CI runner measured, `npm run test:theme` took 18.6 minutes and `npm run check:theme -- --catalog` projects 17.7 (`docs/internal/plans/2026-12-01-ci-split-research.md`). The CI split gave each its own job, so neither is near a cap today, but each job's time grows with the theme catalog. Profile both scripts on a slow runner and measure a faster form, such as one shared showcase build per run or checking only the themes a change touched. Filed by the CI split spec (`docs/internal/plans/2026-12-01-ci-split-spec.md`).
   Placement: unplaced.
@@ -574,7 +568,6 @@ Swept first. Each sweep places these items or drops them.
 - **#125** The engine signs its own rendered CI run in without a cookie: `norms.yml` serves a `VITE_CAIRN_E2E=1`...: The engine's CI measures the admin it owns, and a site can opt in with the one option the error names. (Geoff, 2026-10-31)
 - **#126** `AssetConfig.publicBase` moves every URL the engine writes but not the route that serves them: the site...: It shows at the first image, the proposed warning cannot fire, and doctor would have to read adapter config for a rare option. (Geoff, 2026-10-31) Reversed by `cleanup-unset-options` (Geoff, 2026-11-01).
 - **#131** The scaffold's audit gate runs beside its deploy, not ahead of it: `.github/workflows/check.yml` runs...: Publish-then-auto-deploy is the product. Gating an editor's publish on a design audit would hurt the core job, and the check still reports. (Geoff, 2026-10-31)
-- **#138** A fieldset's two developer hooks fail in opposite directions when they throw: This needs the developer's own code to be buggy, and the fail-open is deliberate, logged, and documented. A throwing `refine` is already loud. (Geoff, 2026-10-31) Reversed by `cleanup-one-validate-hook` (Geoff, 2026-11-01).
 - **#139** `spellcheck.dialect` in the site config accepts any string and does nothing with it: US English is the...: The only effect is spelling squiggles, and a new refusal would guard a value no known site sets. (Geoff, 2026-10-31) Reversed by `cleanup-unset-options` (Geoff, 2026-11-01).
 - **#146** `TidyConfig.model` takes any string and nothing checks it until an editor clicks Tidy: the site-config...: A known-ids list goes stale with every model release, and a bad id already gets a precise refusal on the first tidy. (Geoff, 2026-10-31)
 - **#148** The `/admin/settings` key probe reads a missing `@anthropic-ai/sdk` as an `unknown` verdict, and an...: The screen says it could not verify, the first click gives the install command, and a new admin state is not worth that. (Geoff, 2026-10-31)

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { defineConcept, normalizeConcepts, findConcept, RESERVED_VIEW_IDS } from '../../lib/content/concepts.js';
 import { parseAdminPath } from '../../lib/sveltekit/admin-dispatch.js';
-import { composeRuntime } from '../../lib/content/compose.js';
+import { composeRuntime } from '../../lib/site/compose.js';
 import { buildSiteDescriptors } from '../../lib/delivery/site-descriptors.js';
 import type { ConceptConfig } from '../../lib/content/types.js';
 import { fields } from '../../lib/content/fields.js';

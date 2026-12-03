@@ -3,7 +3,7 @@
 // site's data assigns to. `npm run check` compiles this file (./tsconfig.json). Nothing in it runs.
 import { fields } from '../../lib/content/fields.js';
 import { defineConcept } from '../../lib/content/concepts.js';
-import type { CairnAdapter } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import { createPublicRoutes } from '../../lib/delivery/public-routes.js';
 import type { EntryData, PublicRoutesConfig } from '../../lib/delivery/public-routes.js';
 import { createSiteResolver } from '../../lib/delivery/site-resolver.js';

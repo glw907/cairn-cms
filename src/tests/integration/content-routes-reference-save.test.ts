@@ -9,7 +9,7 @@ import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { testEvent } from '../helpers/test-event.js';

@@ -4,7 +4,8 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime, ValidationResult } from '../../lib/content/types.js';
+import type { ValidationResult } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 // The posts concept uses a day prefix, so a fixture id is 2026-05-01-<slug> and its slug strips to
 // <slug>. The pages concept is non-dated, so its id is its whole slug and a linker page can point at

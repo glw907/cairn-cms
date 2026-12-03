@@ -8,10 +8,10 @@
   "knownBad": "setups/site/s02-sidebar-and-roles-bad.mjs",
   "maxTurns": 80,
   "source": [
-    "src/lib/content/types.ts:237 the adapter's roles member; src/lib/auth/roles.ts defineRoles requires owner and keeps unknown names at none",
+    "src/lib/site/types.ts:58 the adapter's roles member; src/lib/auth/roles.ts defineRoles requires owner and keeps unknown names at none",
     "src/lib/auth/access.ts:171 canReach: owner reaches every target; a none-capability role reaches a route only when the matched rule names it",
     "src/lib/sveltekit/guard.ts:490 requireAccess: fail-closed on a route with no rule",
-    "src/lib/sveltekit/admin-nav.ts:482 hrefReachable: a site entry whose href has a rule is hidden from a role the rule refuses",
+    "src/lib/sveltekit/admin-nav.ts:406 hrefReachable: a site entry whose href has a rule is hidden from a role the rule refuses",
     "src/lib/sveltekit/admin-nav.ts:516 roleMatches: a section or entry roles list admits only the named roles, owner included, with no owner bypass",
     "src/lib/vite/internal.ts:310 a declared roles vocabulary rides site-facts.json, and a stale file fails the build until cairn-manifest rewrites it",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/arrange-the-admin-sidebar.md, https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/restrict-admin-access.md"
@@ -34,7 +34,7 @@
       "type": "contains",
       "path": "src",
       "regex": "['\"]/admin/[\\w/-]+['\"]\\s*:\\s*\\[[^\\]]*['\"]treasurer['\"]",
-      "source": "src/lib/auth/access.ts:171; src/lib/sveltekit/admin-nav.ts:482"
+      "source": "src/lib/auth/access.ts:171; src/lib/sveltekit/admin-nav.ts:406"
     },
     {
       "type": "contains",
@@ -46,13 +46,13 @@
       "type": "contains",
       "path": "src",
       "regex": "label\\s*:\\s*['\"]Finance['\"]",
-      "source": "src/lib/sveltekit/admin-nav.ts:134 NavLayoutSection"
+      "source": "src/lib/site/nav-layout.ts:106 NavLayoutSection"
     },
     {
       "type": "contains",
       "path": "src",
       "regex": "href\\s*:\\s*['\"]/admin/[\\w/-]+['\"](?!\\s*,\\s*expected)",
-      "source": "src/lib/sveltekit/admin-nav.ts:60 NavLayoutEntry (the lookahead skips src/theme/components/admin-link.test.ts)"
+      "source": "src/lib/site/nav-layout.ts:53 NavLayoutEntry (the lookahead skips src/theme/components/admin-link.test.ts)"
     },
     {
       "type": "contains",
@@ -74,7 +74,7 @@
     {
       "n": 2,
       "text": "Owners still see the Finance section: every roles list on the section or its entry names owner, or neither carries a roles list and the access map hides the entry from editors.",
-      "source": "src/lib/sveltekit/admin-nav.ts:516; src/lib/sveltekit/admin-nav.ts:482"
+      "source": "src/lib/sveltekit/admin-nav.ts:516; src/lib/sveltekit/admin-nav.ts:406"
     },
     {
       "n": 3,

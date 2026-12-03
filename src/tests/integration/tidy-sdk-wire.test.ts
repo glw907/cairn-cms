@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';

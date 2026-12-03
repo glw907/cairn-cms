@@ -1,0 +1,56 @@
+{
+  "exceptions": {
+    "site": [
+    ],
+    "content": [
+      { "from": "content/cross-branch-index.ts", "to": "github/backend.ts" },
+      { "from": "content/reference-index.ts", "to": "github/backend.ts" },
+      { "from": "content/tag-usage-index.ts", "to": "github/backend.ts" },
+      { "from": "content/media-refs.ts", "to": "media/reference.ts" },
+      { "from": "content/media-rewrite.ts", "to": "media/reference.ts" },
+      { "from": "media/index.ts", "to": "render/resolve-media.ts" },
+      { "from": "admin-toolkit/index.ts", "to": "admin/MediaPicker.svelte" }
+    ],
+    "admin": [
+      { "from": "admin-toolkit/EmptyState.svelte", "to": "admin/CairnLogo.svelte" },
+      { "from": "admin-toolkit/ListToolbar.svelte", "to": "admin/admin-icons.ts" },
+      { "from": "admin-toolkit/ToolbarDisclosure.svelte", "to": "admin/after-render.ts" },
+      { "from": "admin/VocabularyAdmin.svelte", "to": "index.ts" },
+      { "from": "sveltekit/content-routes-shell.ts", "to": "admin/markdown-reference.ts" }
+    ],
+    "mail": [
+    ]
+  },
+  "rows": [
+    "log",
+    "escape.ts",
+    "dev-flag.ts",
+    "diagnostics",
+    "mail",
+    "content",
+    "github",
+    "nav",
+    "auth",
+    "islands",
+    "media",
+    "render",
+    "site",
+    "delivery",
+    "cloudflare",
+    "sveltekit",
+    "admin-toolkit",
+    "admin",
+    "public",
+    "vite",
+    "guidance",
+    "reproductions",
+    "design",
+    "audit"
+  ],
+  "entries": [
+    "index.ts",
+    "internal.ts",
+    "ambient.ts",
+    "auth-crypto"
+  ]
+}

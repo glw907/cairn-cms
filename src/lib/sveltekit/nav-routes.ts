@@ -8,7 +8,7 @@ import { parseSiteConfig, readMenu, validateNavTree, setMenu, type NavNode } fro
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';
 import type { ContentFormFailure } from './content-routes-shared.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';

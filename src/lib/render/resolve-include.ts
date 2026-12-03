@@ -168,3 +168,26 @@ export function remarkResolveIncludes() {
     });
   };
 }
+
+/**
+ * The fragment analog of `manifestLinkResolver` in `content/manifest.ts`, for the admin
+ *  preview's `::include` resolution. `null` targets (nothing here can include a fragment: no fragments concept
+ *  declared, or this entry is itself a fragment) yields no resolver at all, leaving every
+ *  include directive unresolved, the same inert literal-prose fallback the build ships for
+ *  those bodies. A resolved fragment's raw markdown body is returned for a hit; a dangling id
+ *  returns undefined, which the render step turns into the missing-fragment notice. The
+ *  returned resolver's `previewTitle` looks up the same target's title for the preview-only
+ *  boundary cue; the build-time resolver carries no such property. `entry` names
+ *  the entry being previewed, so an `include.missing` from this body says which one it came from.
+ */
+export function manifestFragmentResolver(
+  targets: { id: string; title: string; body: string }[] | null,
+  entry?: string,
+): MarkedFragmentResolve | undefined {
+  if (!targets) return undefined;
+  const byId = new Map(targets.map((t) => [t.id, t]));
+  const resolve: MarkedFragmentResolve = (id: string) => byId.get(id)?.body;
+  resolve.previewTitle = (id: string) => byId.get(id)?.title;
+  if (entry !== undefined) resolve.entry = entry;
+  return resolve;
+}

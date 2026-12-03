@@ -4,7 +4,7 @@ import { GithubDouble } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime, REPO, contentEvent, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';

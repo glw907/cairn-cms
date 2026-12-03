@@ -1,6 +1,6 @@
 // cairn-cms: the public `/ambient` barrel. The one-line augmentation a consumer site imports
 // from src/app.d.ts: the App.Locals members and the `__CAIRN_DEV_BUILD__` global, and nothing
-// else. A type a site consumes directly (CairnEnv, Editor,
+// else. A type a site consumes directly (Editor, EmailSender,
 // and so on) belongs on the root barrel or /sveltekit instead, even one this augmentation's
 // members reference, since this module's whole contract is its import side effect, not a name a
 // site imports from it.

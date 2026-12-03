@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
 import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 function runtime(): CairnRuntime {
   return baseRuntime({

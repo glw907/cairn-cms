@@ -5,7 +5,8 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { CommitConflictError } from '../../lib/github/types.js';
 import { manifestEntryFromFile, formatManifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, REPO, contentEvent, json, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime, ValidationResult } from '../../lib/content/types.js';
+import type { ValidationResult } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 
 function runtime(validate: (fm: Record<string, unknown>, body: string) => ValidationResult): CairnRuntime {

@@ -9,7 +9,7 @@ import { fields } from '../../lib/content/fields.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 const MEDIA_PATH = 'src/content/.cairn/media.json';

@@ -3,7 +3,7 @@ import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 function runtime(navMenus: CairnRuntime['navMenus']): CairnRuntime {
   return baseRuntime({

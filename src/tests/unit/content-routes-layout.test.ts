@@ -8,14 +8,14 @@ import { testEvent } from '../helpers/test-event.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import type { AccessMap } from '../../lib/auth/access.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 import {
   resolveNavLayout,
-  type NavLayout,
   type ResolvedLayoutNode,
 } from '../../lib/sveltekit/admin-nav.js';
+import type { NavLayout } from '../../lib/site/nav-layout.js';
 
 function runtime(): CairnRuntime {
   return baseRuntime({

@@ -9,7 +9,7 @@ import { withTestEnv } from '../helpers/with-test-env.js';
 import { runtime } from '../unit/_content-harness.js';
 
 const db = env.AUTH_DB;
-const routes = createAuthRoutes({ runtime: runtime(), send: async () => {} });
+const routes = createAuthRoutes({ runtime: runtime() });
 
 beforeEach(async () => {
   await db.batch([db.prepare('DELETE FROM session'), db.prepare('DELETE FROM magic_token'), db.prepare('DELETE FROM editor')]);

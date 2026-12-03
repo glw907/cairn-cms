@@ -1,9 +1,10 @@
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { seedEditor, makeEvent, makeRecordingCookies, countRows, expectRedirect } from './_auth-harness.js';
-import { createAuthRoutes } from '../../lib/sveltekit/auth-routes.js';
+import { createAuthRoutes, type AuthRoutes } from '../../lib/sveltekit/auth-routes.js';
 import { hashToken } from '../../lib/auth/crypto.js';
-import type { MagicLinkMessage } from '../../lib/email.js';
+import type { EmailSender, MagicLinkMessage } from '../../lib/mail/send.js';
+import { withTestEnv } from '../helpers/with-test-env.js';
 import { runtime } from '../unit/_content-harness.js';
 
 const db = env.AUTH_DB;
@@ -14,23 +15,26 @@ beforeEach(async () => {
 
 const rt = runtime({ siteName: 'Test', email: { from: 'noreply@test.dev' } });
 
+/** The routes with their request action run under a faked `EMAIL` binding, the engine's one sender. */
+function sendingTo(EMAIL: EmailSender, routes: AuthRoutes): AuthRoutes {
+  return { ...routes, requestAction: (event) => withTestEnv({ EMAIL }, () => routes.requestAction(event)) };
+}
+
 function routesWithSink() {
   const sent: MagicLinkMessage[] = [];
-  const routes = createAuthRoutes({
+  const routes = sendingTo({ send: async (message) => void sent.push(message) }, createAuthRoutes({
     runtime: rt,
-    send: async (_env, message) => void sent.push(message),
-  });
+  }));
   return { routes, sent };
 }
 
 // A sender that fails the way an un-onboarded Cloudflare binding does.
 function routesWithFailingSend() {
-  return createAuthRoutes({
-    runtime: rt,
+  return sendingTo({
     send: async () => {
       throw Object.assign(new Error('not verified'), { code: 'E_SENDER_NOT_VERIFIED' });
     },
-  });
+  }, createAuthRoutes({ runtime: rt }));
 }
 
 describe('request a link (scenarios 1, 2)', () => {
@@ -98,13 +102,12 @@ describe('request hardening (Unit 4)', () => {
   it('awaits the send before returning, never backgrounding it', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     let finished = false;
-    const routes = createAuthRoutes({
-      runtime: rt,
+    const routes = sendingTo({
       send: async () => {
         await Promise.resolve();
         finished = true;
       },
-    });
+    }, createAuthRoutes({ runtime: rt }));
     const result = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
     expect(finished).toBe(true); // the send completed before requestAction returned
     expect(result).toEqual({ outcome: 'sent' });
@@ -399,7 +402,7 @@ describe('sign-in rate limit', () => {
 
   function routesLimitedBy(rateLimit: Parameters<typeof createAuthRoutes>[0]['rateLimit']) {
     const sent: MagicLinkMessage[] = [];
-    const routes = createAuthRoutes({ runtime: rt, send: async (_env, message) => void sent.push(message), rateLimit });
+    const routes = sendingTo({ send: async (message) => void sent.push(message) }, createAuthRoutes({ runtime: rt, rateLimit }));
     return { routes, sent };
   }
 
@@ -547,7 +550,7 @@ describe('first-owner seeding', () => {
 
   it('never inserts an owner or sends a link for a requester on an empty table', async () => {
     const sent: MagicLinkMessage[] = [];
-    const routes = createAuthRoutes({ runtime: rt, send: async (_e, m) => void sent.push(m) });
+    const routes = sendingTo({ send: async (m) => void sent.push(m) }, createAuthRoutes({ runtime: rt }));
     const result = await routes.requestAction(makeEvent({ url, form: { email: 'boss@x.dev' } }));
     expect(result).toEqual({ outcome: 'sent' });
     expect(await countRows('editor')).toBe(0);
@@ -594,17 +597,16 @@ describe('request logging', () => {
   });
 
   it('scrubs a confirm-link token and truncates an oversized error in the send_failed record', async () => {
-    // A custom sender's thrown error is operator code, so it may embed the failed message (and
-    // with it the magic link). The logged error field must never carry the token, and it stays
-    // bounded so an abusive payload cannot inflate the record.
+    // A binding's thrown error may embed the failed message (and with it the magic link). The
+    // logged error field must never carry the token, and it stays bounded so an abusive payload
+    // cannot inflate the record.
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const routes = createAuthRoutes({
-      runtime: rt,
-      send: async (_env, message) => {
+    const routes = sendingTo({
+      send: async (message) => {
         throw new Error(`delivery failed for ${message.html}\n${'x'.repeat(1000)}`);
       },
-    });
+    }, createAuthRoutes({ runtime: rt }));
     await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
     const record = errorSpy.mock.calls
       .map((c) => c[0] as { event?: string; error?: string })

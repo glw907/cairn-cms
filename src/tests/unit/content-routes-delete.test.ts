@@ -3,7 +3,8 @@ import { GithubDouble } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest, formatManifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
-import type { CairnRuntime, ValidationResult } from '../../lib/content/types.js';
+import type { ValidationResult } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 function runtime(validate: (fm: Record<string, unknown>, body: string) => ValidationResult): CairnRuntime {
   return baseRuntime({

@@ -3,7 +3,8 @@
 // request path against, one paths() list the prerenderer walks, and the per-concept indexes
 // for concept-scoped feed loaders. A duplicate permalink throws at build.
 // createLinkResolver lives here too, since it closes over the resolver.
-import type { CairnAdapter, ConceptConfig, ConceptDescriptor } from '../content/types.js';
+import type { ConceptConfig, ConceptDescriptor } from '../content/types.js';
+import type { CairnAdapter } from '../site/types.js';
 import type { InferFieldset } from '../content/fieldset.js';
 import { createContentIndex, fromGlob } from './content-index.js';
 import type { ContentEntry, ContentIndex, ContentSummary } from './content-index.js';

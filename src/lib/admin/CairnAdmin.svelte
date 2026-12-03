@@ -26,7 +26,7 @@ its `siteName` from the shell payload on `page.data.shell`. No styling or wrappe
   import type { ContentFormFailure } from '../sveltekit/content-routes.js';
   import type { RevertOutcome } from '../sveltekit/types.js';
   import type { LoginRequestOutcome } from '../sveltekit/auth-routes.js';
-  import type { CairnAdapter } from '../content/types.js';
+  import type { CairnAdapter } from '../site/types.js';
   import { defineRegistry } from '../render/registry.js';
 
   interface Props {

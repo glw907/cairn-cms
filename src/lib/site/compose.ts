@@ -1,7 +1,7 @@
 // cairn-cms: composition aggregation. One place folds the adapter into the runtime the engine
 // serves from.
 import type { CairnAdapter, CairnRuntime } from './types.js';
-import { normalizeConcepts } from './concepts.js';
+import { normalizeConcepts } from '../content/concepts.js';
 import { normalizeMedia } from '../media/config.js';
 import { readVocabulary, type SiteConfig } from '../nav/site-config.js';
 import { validateAccessRoles } from '../auth/access.js';

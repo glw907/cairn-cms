@@ -9,7 +9,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { r2Key, hashBytes, shortHash } from '../../lib/media/naming.js';
 import { log } from '../../lib/log/index.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';

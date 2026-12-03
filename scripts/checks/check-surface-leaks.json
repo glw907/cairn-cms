@@ -130,7 +130,7 @@
       "name": "KeyedNavLayout",
       "subpath": ".",
       "model": "type-checker",
-      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `KeyedNavLayout` (src/lib/sveltekit/admin-nav.ts:186) appears only in `defineAdapter`'s parameter, where it keys `editor.navLayout`'s `screen` to the adapter's concepts. The showcase declares its layout inline in `cairn.config.ts` and never writes the name."
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `KeyedNavLayout` (src/lib/site/nav-layout.ts:139) appears only in `defineAdapter`'s parameter, where it keys `editor.navLayout`'s `screen` to the adapter's concepts. The showcase declares its layout inline in `cairn.config.ts` and never writes the name."
     },
     {
       "name": "LinkTarget",

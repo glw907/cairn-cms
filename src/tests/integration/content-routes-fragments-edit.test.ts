@@ -13,7 +13,8 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from '../unit/_content-harness.js';
-import type { CairnRuntime, ConceptDescriptor } from '../../lib/content/types.js';
+import type { ConceptDescriptor } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 
 /** A minimal fragments concept: embedded routing, one required title field. */
 function fragmentsConcept(): ConceptDescriptor {

@@ -31,7 +31,7 @@ elsewhere (`check:comments`) and not restated here.
   `validateUrlPolicy`). Module-name prefixes (`permalink:`, `content manifest:`,
   `createSiteResolver:`, `r2Key:`, `site resolver:`) and prefixless messages converge to this.
 - **E2. Errors that map to a doctor condition** are `CairnError(conditionId, ...)`. Exemplar:
-  `src/lib/env.ts` (`requireOrigin`/`requireDb`/`requireBucket`). A config-error subclass that
+  `src/lib/sveltekit/require-bindings.ts` (`requireOrigin`/`requireDb`/`requireBucket`). A config-error subclass that
   wants its own name (`SiteConfigError`) extends `CairnError` instead of hand-mirroring it;
   no redundant `conditionId` re-declarations.
 - **E3. Save-time user-input validation returns, never throws**: `ValidationResult` and its
@@ -61,7 +61,7 @@ elsewhere (`check:comments`) and not restated here.
 ## Validation
 
 - **V1.** Boundary validation lives at the top of the public function, one condition per
-  branch, throw-per-E1/E2 (exemplar: `src/lib/env.ts`).
+  branch, throw-per-E1/E2 (exemplar: `src/lib/sveltekit/require-bindings.ts`).
 - **V2.** Wide flat config surfaces validate via small local helper closures
   (exemplar: `validateTidyConventions`, `src/lib/nav/site-config.ts:227`).
 - **V3.** Untrusted re-posted client data is re-validated field-by-field exactly where it

@@ -5,7 +5,7 @@
 // still fires on a text-only site: `CairnPlatformBindings` names the bindings every site needs, and
 // `CairnMediaBindings` adds the bucket a media-enabled site binds.
 import type { D1Database } from '@cloudflare/workers-types';
-import type { EmailSender } from '../email.js';
+import type { EmailSender } from '../mail/send.js';
 
 /**
  * The Cloudflare bindings and vars every cairn site's Worker needs, required (not optional) so a

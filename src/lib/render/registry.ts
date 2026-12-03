@@ -119,9 +119,9 @@ export interface BlockDef {
    * A cross-attribute check over the parsed attribute values. It runs only after every per-attribute
    *  check passes, and returns an error message for each attribute it refuses, keyed by attribute
    *  name, or nothing to pass. The editor's insert form runs it and shows each message on its
-   *  attribute, so key each message by a declared attribute: the form shows no message under any
-   *  other key, though it still refuses the insert. A throw is not caught, so the insert fails,
-   *  nothing is inserted, and the form shows no message.
+   *  attribute. A message keyed to a name that is neither an attribute nor a slot shows above the
+   *  form's submit button instead. If it throws, the form clears its field messages and shows a
+   *  form-level message that points the editor to the site's developer.
    *  {@link defineBlock} bundles it into the attribute {@link Fieldset}.
    */
   validate?: (attributes: Record<string, unknown>) => Record<string, string> | undefined;

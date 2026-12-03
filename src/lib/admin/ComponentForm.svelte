@@ -48,6 +48,10 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
   // Scopes the hint and error ids so two mounted forms never share one.
   const uid = $props.id();
 
+  // The form-level message for a block whose validate hook throws. The editor can't fix the hook, so
+  // the copy points at the developer.
+  const VALIDATE_FAILED = "Couldn't check the values for this block. Ask your site's developer to fix its validation.";
+
   // Working values, seeded once from `initial` in edit mode, otherwise from the schema and any
   // declared preview sample. $state makes the nested records deeply reactive. untrack marks the
   // seed as a deliberate one-time read, not a reactive miss. previewValues falls back to
@@ -254,15 +258,35 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     untrack(() => formEl!.querySelector<HTMLElement>('input, select, textarea')?.focus());
   });
 
-  // Serialize and validate through the pure helper. On success clear errors and emit the markdown;
-  // on failure keep the field-keyed errors so each field can show its message and insert nothing.
+  // The form-level messages from the last submit: a thrown validate hook, or an error keyed to no
+  // declared attribute or slot, which no field can show.
+  let formErrors = $state<string[]>([]);
+
+  // The attribute keys and slot names a field-keyed error can attach to.
+  const fieldKeys = $derived(new Set([...attributes.map(([name]) => name), ...(def.slots ?? []).map((s) => s.name)]));
+
+  // Serialize and validate through the pure helper. On success clear errors and emit the markdown.
+  // On failure keep each field-keyed error on its field and lift any other key to the form-level
+  // message. A throw from the block's validate hook clears the earlier field errors, since they no
+  // longer describe the values, and shows one form-level message.
   async function submit() {
-    const result = await buildComponentInsert(def, working);
+    let result: Awaited<ReturnType<typeof buildComponentInsert>>;
+    try {
+      result = await buildComponentInsert(def, working);
+    } catch {
+      submitErrors = {};
+      formErrors = [VALIDATE_FAILED];
+      return;
+    }
     if (result.ok) {
       submitErrors = {};
+      formErrors = [];
       onInsert(result.markdown);
     } else {
       submitErrors = result.errors;
+      formErrors = Object.entries(result.errors)
+        .filter(([key]) => !fieldKeys.has(key))
+        .map(([, message]) => message);
     }
   }
 </script>
@@ -396,6 +420,18 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
       {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} role="alert" class="text-error type-meta">{errors[slot.name]}</span>{/if}
     </fieldset>
   {/each}
+
+  {#if formErrors.length}
+    <div role="alert" class="alert alert-error type-body">
+      {#if formErrors.length === 1}
+        <span>{formErrors[0]}</span>
+      {:else}
+        <ul class="list-disc pl-4">
+          {#each formErrors as message, i (i)}<li>{message}</li>{/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
 
   <button type="button" class="btn btn-primary btn-sm mt-2 self-start" disabled={incompleteState} onclick={submit}>{submitLabel}</button>
 </div>

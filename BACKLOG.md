@@ -270,6 +270,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#624** Update eval S02 for the removed navLayout `roles` list `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
+  `.claude/skills/cairn-writing-docs/evals/site-cases/s02-sidebar-and-roles.json` cites `roleMatches` (lines 15 and 77), which commit 2fb41fa97 removed, and expectation 4 and check 2 still allow a `roles` list on a section or entry. The key is now ignored (#620), so the case can grade a site correct on a rule that does nothing. Fix: grade on the access map alone and drop both cites. Found by the layers-site task (PR 293).
+  Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-cases/s02-sidebar-and-roles.json`.
 - [ ] **#620** Reject a leftover `roles` or `ownerOnly` key on a `navLayout` entry `#improvement` `#cairn-cms` *(2026-12-02)*
   `validateEntry` (`src/lib/sveltekit/admin-nav.ts:92`) checks the icon and the href and ignores other keys. PR 284 removed `roles` and `ownerOnly`. A site that skips the `Consumers must:` line and escapes the type check keeps the key, gets no error, and shows the link to every role the access map admits. Pages stay guarded by the access map. Fix: throw on either removed key and name the access-map rule that replaces it. Found by PR 284's diff review.
   Placement: on touch `src/lib/sveltekit/admin-nav.ts`.

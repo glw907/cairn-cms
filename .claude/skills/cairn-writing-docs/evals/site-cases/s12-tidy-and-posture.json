@@ -71,7 +71,7 @@
       "type": "contains",
       "path": "src/site/cairn.config.ts",
       "regex": "aiPosture\\s*:\\s*['\"`]decline['\"`]",
-      "source": "src/lib/content/types.ts:276; src/lib/delivery/robots.ts:36"
+      "source": "src/lib/site/types.ts:99; src/lib/delivery/robots.ts:36"
     },
     {
       "type": "contains",

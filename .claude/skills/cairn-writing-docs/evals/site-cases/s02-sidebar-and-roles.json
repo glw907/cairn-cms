@@ -8,7 +8,7 @@
   "knownBad": "setups/site/s02-sidebar-and-roles-bad.mjs",
   "maxTurns": 80,
   "source": [
-    "src/lib/content/types.ts:237 the adapter's roles member; src/lib/auth/roles.ts defineRoles requires owner and keeps unknown names at none",
+    "src/lib/site/types.ts:58 the adapter's roles member; src/lib/auth/roles.ts defineRoles requires owner and keeps unknown names at none",
     "src/lib/auth/access.ts:171 canReach: owner reaches every target; a none-capability role reaches a route only when the matched rule names it",
     "src/lib/sveltekit/guard.ts:490 requireAccess: fail-closed on a route with no rule",
     "src/lib/sveltekit/admin-nav.ts:406 hrefReachable: a site entry whose href has a rule is hidden from a role the rule refuses",

@@ -2,7 +2,7 @@
 // `src/lib/cairn.config.ts`, declaring its backend repo, the content concepts it enables, its
 // magic-link sender, and a design-accurate `render`; `composeRuntime` folds it into the
 // `CairnRuntime` the engine serves from. The engine never hard-codes a concept, directory, or field;
-// it reads them here.
+// it reads them from the adapter.
 import type { BlockDef } from '../render/registry.js';
 import type { RenderInput } from '../render/pipeline.js';
 import type { IconSet } from '../render/glyph.js';

@@ -215,7 +215,7 @@ export function isCalendarDate(s: string): boolean {
 
 /**
  * Canonicalize one raw reference value to its target id. A string is trimmed; anything else is the
- * empty string (a date-shaped id reads as the string it was written, so it needs no special case). `validate`, `extractReferenceEdges`, and
+ * empty string (a date-shaped id reads as the string it was written, so it needs no special case). `validate`, `readReferenceEdges`, and
  * `formValues` all read through this, so a hand-edited or rewriter-emitted value canonicalizes identically.
  */
 export function referenceIdFromValue(value: unknown): string {

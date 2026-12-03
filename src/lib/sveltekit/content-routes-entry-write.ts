@@ -11,14 +11,14 @@ import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import { readCairnLinks, formatCairnToken } from '../content/links.js';
 import { readIncludes, hasIdlessInclude } from '../content/includes.js';
-import { extractReferenceEdges } from '../content/references.js';
+import { readReferenceEdges } from '../content/references.js';
 import { buildReferenceIndex } from '../content/reference-index.js';
 import { frontmatterFromForm, parseMarkdown, serializeMarkdown } from '../content/frontmatter.js';
 import { resolveTaxonomyField } from '../content/taxonomy.js';
 import { coerceStringList } from '../content/coerce.js';
 import { resolveAllowed, closeTaxonomyField, enforceTaxonomy } from '../content/taxonomy-enforce.js';
 import { asDate, entryIdentity } from '../content/identity.js';
-import { permalinkUsesDateToken } from '../content/url-policy.js';
+import { hasPermalinkDateToken } from '../content/url-policy.js';
 import { heldAddress } from '../content/advisories.js';
 import { filenameFromId } from '../content/ids.js';
 import type { Backend } from '../github/backend.js';
@@ -221,7 +221,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // pass with no usable date, and manifestEntryFromFile's resolvePermalink below throws on
     // exactly that case. Catch it here with the same editor-voiced refusal every other save
     // failure uses, rather than letting that throw escape as a raw 500.
-    if (permalinkUsesDateToken(concept.permalink) && !asDate(result.data.date)) {
+    if (hasPermalinkDateToken(concept.permalink) && !asDate(result.data.date)) {
       return fail(400, saveRefusal('Pick a date for this entry.', body));
     }
 
@@ -312,7 +312,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // so verifyReferences at the build is the only authority. A reference NEVER blocks the save: unlike
     // a body link, an absent or draft target only warns, since the build gate fails a true dangling.
     const referenceWarnings: string[] = [];
-    for (const edge of extractReferenceEdges(result.data, concept.fields)) {
+    for (const edge of readReferenceEdges(result.data, concept.fields)) {
       if (edge.concept === concept.id && edge.id === id) continue;
       const target = byKey.get(`${edge.concept}/${edge.id}`);
       if (!target || target.draft) referenceWarnings.push(`${edge.concept}/${edge.id}`);

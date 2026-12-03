@@ -2,8 +2,7 @@
 @component
 The Share preview group inside the edit page's slide-over: mint a link so someone who is not an editor can read the pending draft, and
 revoke every outstanding link in one move. It renders as a sibling of `DetailsPanel`, not
-inside it. Renders nothing when the mounting admin facade does not expose the
-`previewMint`/`previewRevoke` actions.
+inside it.
 
 The minted URL is a bearer credential (anyone holding it can read the draft with no
 session), so it lives only in this component's transient state, never in localStorage or a
@@ -22,10 +21,8 @@ entry's minted link from surviving onto another entry's panel.
     entryId: string;
     /** The CSRF token getter from the admin layout context. */
     csrf: (() => string) | undefined;
-    /** Whether the mounting admin facade exposes the preview actions at all. */
-    previewMint: boolean;
   }
-  let { conceptId, entryId, csrf, previewMint }: Props = $props();
+  let { conceptId, entryId, csrf }: Props = $props();
 
   const eyebrowClass = 'mb-2 type-label font-semibold uppercase tracking-[0.08em] text-muted';
 
@@ -43,7 +40,7 @@ entry's minted link from surviving onto another entry's panel.
 
   /** Render a preview link's millisecond expiry as a human date and time (the store's unit,
    *  an epoch-ms `expires_at`). */
-  function formatExpiry(expiresAt: number): string {
+  function expiryLabel(expiresAt: number): string {
     return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(expiresAt));
   }
 
@@ -171,87 +168,85 @@ entry's minted link from surviving onto another entry's panel.
   }
 </script>
 
-{#if previewMint}
-  <fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
-    <legend class={eyebrowClass}>Share preview</legend>
-    <p class="type-meta text-muted">
-      Share a private link so someone who is not an editor can read this draft before it publishes.
-    </p>
-    <div class="flex flex-wrap items-center gap-2">
-      <!-- Native disabled, not the guarded-control pattern: mint and revoke are waits (a short
-           round trip that resolves on its own), not refusals, so the control truly cannot be
-           activated again until it resolves and needs no reason attached. The always-mounted
-           role="status" region below carries the result rather than the button's label
-           mutation, so a screen reader already tracking the region hears the update without a
-           fresh-mount announcement race. -->
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm"
-        disabled={shareBusy}
-        onclick={mintPreview}
-      >
-        {#if shareBusy}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Creating…{:else}Share preview link{/if}
-      </button>
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm"
-        disabled={revokeBusy}
-        onclick={revokePreview}
-      >
-        {#if revokeBusy}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Revoking…{:else}Revoke all links{/if}
-      </button>
-    </div>
-    {#if shareResult}
-      <!-- The Copy button is a real interactive control, so it stays OUT of the role="status"
-           region below: AT support for a control inside a live region is inconsistent, and the
-           button's label mutation would otherwise re-trigger the whole region's announcement
-           on every copy. Its "Copied to clipboard" confirmation instead renders as a plain text
-           line inside the region. -->
-      <div class="flex flex-col gap-1.5">
-        <label class="type-meta font-medium" for="cairn-preview-share-url">Preview link</label>
-        <div class="flex items-center gap-1.5">
-          <input
-            bind:this={shareUrlInput}
-            id="cairn-preview-share-url"
-            type="text"
-            readonly
-            autocomplete="off"
-            class="input input-sm min-w-0 flex-1 font-mono type-meta"
-            value={shareResult.url}
-            onclick={(e) => (e.currentTarget as HTMLInputElement).select()}
-          />
-          <button type="button" class="btn btn-ghost btn-sm shrink-0" onclick={copyShareUrl}>
-            {shareCopied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
+<fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
+  <legend class={eyebrowClass}>Share preview</legend>
+  <p class="type-meta text-muted">
+    Share a private link so someone who is not an editor can read this draft before it publishes.
+  </p>
+  <div class="flex flex-wrap items-center gap-2">
+    <!-- Native disabled, not the guarded-control pattern: mint and revoke are waits (a short
+         round trip that resolves on its own), not refusals, so the control truly cannot be
+         activated again until it resolves and needs no reason attached. The always-mounted
+         role="status" region below carries the result rather than the button's label
+         mutation, so a screen reader already tracking the region hears the update without a
+         fresh-mount announcement race. -->
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      disabled={shareBusy}
+      onclick={mintPreview}
+    >
+      {#if shareBusy}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Creating…{:else}Share preview link{/if}
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      disabled={revokeBusy}
+      onclick={revokePreview}
+    >
+      {#if revokeBusy}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Revoking…{:else}Revoke all links{/if}
+    </button>
+  </div>
+  {#if shareResult}
+    <!-- The Copy button is a real interactive control, so it stays OUT of the role="status"
+         region below: AT support for a control inside a live region is inconsistent, and the
+         button's label mutation would otherwise re-trigger the whole region's announcement
+         on every copy. Its "Copied to clipboard" confirmation instead renders as a plain text
+         line inside the region. -->
+    <div class="flex flex-col gap-1.5">
+      <label class="type-meta font-medium" for="cairn-preview-share-url">Preview link</label>
+      <div class="flex items-center gap-1.5">
+        <input
+          bind:this={shareUrlInput}
+          id="cairn-preview-share-url"
+          type="text"
+          readonly
+          autocomplete="off"
+          class="input input-sm min-w-0 flex-1 font-mono type-meta"
+          value={shareResult.url}
+          onclick={(e) => (e.currentTarget as HTMLInputElement).select()}
+        />
+        <button type="button" class="btn btn-ghost btn-sm shrink-0" onclick={copyShareUrl}>
+          {shareCopied ? 'Copied' : 'Copy'}
+        </button>
       </div>
+    </div>
+  {/if}
+  <!-- One always-mounted role="status" region, so a later first result still announces (the
+       needs-alt notice's live-region rule). Text only: the mint/expiry confirmation, the copy
+       confirmation, and the revoke count; errors below are separate role="alert" lines,
+       following ComponentForm's inline validation-message idiom. -->
+  <div role="status" aria-live="polite" class="flex flex-col gap-2">
+    {#if shareResult}
+      <p class="type-meta text-muted">Expires {expiryLabel(shareResult.expiresAt)}.</p>
     {/if}
-    <!-- One always-mounted role="status" region, so a later first result still announces (the
-         needs-alt notice's live-region rule). Text only: the mint/expiry confirmation, the copy
-         confirmation, and the revoke count; errors below are separate role="alert" lines,
-         following ComponentForm's inline validation-message idiom. -->
-    <div role="status" aria-live="polite" class="flex flex-col gap-2">
-      {#if shareResult}
-        <p class="type-meta text-muted">Expires {formatExpiry(shareResult.expiresAt)}.</p>
-      {/if}
-      {#if shareCopied}
-        <p class="type-meta text-muted">Copied to clipboard.</p>
-      {/if}
-      {#if revokeCount !== null}
-        <p class="type-meta text-muted">
-          {revokeCount === 0 ? 'No preview links to revoke.' : `Revoked ${revokeCount} ${revokeCount === 1 ? 'link' : 'links'}.`}
-        </p>
-      {/if}
-    </div>
-    <!-- Two always-mounted role="alert" wrappers (present and empty at load), the EditPage
-         role="status" region's recipe: a region conditionally mounted with its first content
-         may not be observed by assistive tech (WCAG 4.1.3). Each message gates on its own
-         presence inside, so an empty wrapper shows nothing. -->
-    <div role="alert">
-      {#if shareError}<p class="text-error type-meta">{shareError}</p>{/if}
-    </div>
-    <div role="alert">
-      {#if revokeError}<p class="text-error type-meta">{revokeError}</p>{/if}
-    </div>
-  </fieldset>
-{/if}
+    {#if shareCopied}
+      <p class="type-meta text-muted">Copied to clipboard.</p>
+    {/if}
+    {#if revokeCount !== null}
+      <p class="type-meta text-muted">
+        {revokeCount === 0 ? 'No preview links to revoke.' : `Revoked ${revokeCount} ${revokeCount === 1 ? 'link' : 'links'}.`}
+      </p>
+    {/if}
+  </div>
+  <!-- Two always-mounted role="alert" wrappers (present and empty at load), the EditPage
+       role="status" region's recipe: a region conditionally mounted with its first content
+       may not be observed by assistive tech (WCAG 4.1.3). Each message gates on its own
+       presence inside, so an empty wrapper shows nothing. -->
+  <div role="alert">
+    {#if shareError}<p class="text-error type-meta">{shareError}</p>{/if}
+  </div>
+  <div role="alert">
+    {#if revokeError}<p class="text-error type-meta">{revokeError}</p>{/if}
+  </div>
+</fieldset>

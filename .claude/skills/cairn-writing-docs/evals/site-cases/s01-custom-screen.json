@@ -58,7 +58,7 @@
       "type": "contains",
       "path": "src/routes/admin",
       "source": "src/lib/admin-toolkit/index.ts (the scaffold's +error.svelte already imports EmptyState, so the check names the list primitives)",
-      "regex": "<(AdminTable|PageHeader|ExpandableRow)\\b"
+      "regex": "<(AdminTable|PageHeader)\\b"
     },
     {
       "type": "contains",

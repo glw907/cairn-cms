@@ -9,7 +9,7 @@ import { redirect, fail, type ActionFailure } from '@sveltejs/kit';
 import { parseMarkdown } from '../content/frontmatter.js';
 import { resolveTaxonomyField } from '../content/taxonomy.js';
 import { coerceStringList } from '../content/coerce.js';
-import { unlistedTags } from '../content/taxonomy-enforce.js';
+import { findUnlistedTags } from '../content/taxonomy-enforce.js';
 import { filenameFromId } from '../content/ids.js';
 import type { Backend } from '../github/backend.js';
 import { pendingBranch } from '../content/pending.js';
@@ -45,7 +45,7 @@ function revertSchemaDrift(
   const retiredFields = Object.keys(frontmatter).filter((k) => !known.has(k) && !BUILTIN_FRONTMATTER_KEYS.has(k));
   const taxField = resolveTaxonomyField(concept.fields);
   const retiredTags =
-    vocabValues.length > 0 && taxField !== null ? unlistedTags(vocabValues, coerceStringList(frontmatter[taxField])) : [];
+    vocabValues.length > 0 && taxField !== null ? findUnlistedTags(vocabValues, coerceStringList(frontmatter[taxField])) : [];
   return { retiredFields, retiredTags };
 }
 

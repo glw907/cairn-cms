@@ -30,7 +30,6 @@ function knownDirectives(adapter: CairnAdapter): Set<string> {
  *  full graph. An entry that fails validation gets no row; a bad filename or a `cairn:` href that can
  *  never resolve is a problem that keeps its row.
  * @throws When a concept's `dir` sits outside `src/content`, or a file sits under no concept's `dir`.
- * @public
  */
 export function buildSiteManifest(adapter: CairnAdapter, files: Record<string, string>): SiteManifestBuild {
   const manifest = emptyManifest();

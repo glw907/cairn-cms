@@ -40,8 +40,8 @@ describe('focus-parity', () => {
     expect(findings).toEqual([]);
   });
 
-  // ExpandableRow's own shipped case: a container's hover wash acknowledges a nested control
-  // gaining focus, so :focus-within is the sanctioned counterpart to a container-level :hover.
+  // A container's hover wash acknowledges a nested control gaining focus, so :focus-within is
+  // the sanctioned counterpart to a container-level :hover.
   it('passes a container :hover paired with :focus-within instead of :focus-visible', () => {
     const findings = check(
       component(

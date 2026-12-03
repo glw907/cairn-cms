@@ -4,7 +4,7 @@
 // the retired `admin-fields` subpath) renders one labeled
 // control's wrapping label in the admin's label rhythm, and the SCREEN-SCAFFOLD primitives
 // (`PageHeader`, `AdminTable`, `ListToolbar`, `ToolbarDisclosure`, `Pagination`,
-// `StatusChip`, `EmptyState`, `ExpandableRow`, `MediaPicker`) plus the formatters compose a whole
+// `StatusChip`, `EmptyState`, `MediaPicker`) plus the formatters compose a whole
 // screen's chrome. Born in a consumer site's theme layer and graduated here by re-expression, not
 // a file copy: each export's contract stays general-purpose, never a domain assumption from its
 // first consumer. `ToolbarDisclosure` itself graduated a level deeper, out of `ListToolbar`'s
@@ -36,7 +36,6 @@ export {
 } from './ToolbarDisclosure.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as EmptyState, type EmptyStateHeadingLevel } from './EmptyState.svelte';
-export { default as ExpandableRow } from './ExpandableRow.svelte';
 // The media picker files under `admin/` because it composes cairn's media vocabulary
 // (`media/reference`, `media/naming`, the shell's media-base context), and it publishes from here
 // because this is the barrel a site building its admin screen reads. `MediaLibraryEntry`

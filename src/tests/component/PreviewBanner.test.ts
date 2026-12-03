@@ -127,21 +127,6 @@ describe('PreviewBanner', () => {
     }
   });
 
-  it('lets a site pass its own formatExpiry to render the expiry in its own date vocabulary', async () => {
-    const preview: PreviewData['preview'] = {
-      state: 'draft',
-      expiresAt: '2026-08-20T12:34:00.000Z',
-      published: null,
-    };
-    const formatExpiry = (iso: string) => `custom:${iso}`;
-    const screen = await render(PreviewBanner, { preview, formatExpiry });
-    const time = screen.container.querySelector('time');
-    // The datetime attribute stays the raw, machine-readable ISO string regardless of the
-    // display formatter, per the HTML <time> element's own contract.
-    expect(time?.getAttribute('datetime')).toBe('2026-08-20T12:34:00.000Z');
-    expect(time?.textContent).toBe('custom:2026-08-20T12:34:00.000Z');
-  });
-
   it('falls back to 8px (the radius-box default) with no daisyUI and no site override', async () => {
     const preview: PreviewData['preview'] = {
       state: 'draft',

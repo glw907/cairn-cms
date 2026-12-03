@@ -201,7 +201,7 @@ elsewhere (`check:comments`) and not restated here.
 - The two lazy CodeMirror loading shapes (batch-in-onMount vs cached-module import) — each
   correct for its call pattern; both documented where they live.
 - Radiogroup vs plain-list arrow-key navigation — semantically different widgets, not a fork.
-- Public `make*` factory names and `createDevBackend` — frozen or aptly named.
+- Public `make*` factory names — frozen or aptly named.
 - Doctor shared-skip-constants vs bespoke skip messages — bespoke stays where the message is
   input-specific.
 - SCREAMING_SNAKE for module-local allowlist constants vs camelCase elsewhere — contextual.

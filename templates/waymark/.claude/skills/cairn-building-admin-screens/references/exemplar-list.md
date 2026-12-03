@@ -7,19 +7,19 @@
 - [The toolbar](#the-toolbar)
 - [The table](#the-table)
 - [Status chips](#status-chips)
-- [The expand-in-place panel](#the-expand-in-place-panel)
 - [Pagination](#pagination)
 - [The shared delete confirm](#the-shared-delete-confirm)
 
-A list screen is a table over a collection, with the search, filters, and in-place detail a
+A list screen is a table over a collection, with the search and filters a
 longer list needs. The server side is in `custom-screen.md`. The vocabulary below is a Signups
 screen with a `status` column (`pending`, `confirmed`, `waitlisted`).
 
 ## Anatomy
 
 A short list: `PageHeader` plus one `AdminTable` in a card. A longer one adds one toolbar band,
-expandable rows, chips, and a pagination footer, all from the toolkit with no bespoke layout:
-`PageHeader`, `ListToolbar`, `AdminTable` with `ExpandableRow`, `StatusChip`, `Pagination`.
+chips, and a pagination footer, all from the toolkit with no bespoke layout: `PageHeader`,
+`ListToolbar`, `AdminTable`, `StatusChip`, `Pagination`. A row whose detail needs more than its
+cells links to a detail route (`exemplar-detail.md`).
 
 ## The header: one filled action
 
@@ -113,25 +113,6 @@ Decide each state's register by what it asks of the reader: Pending needs a deci
 `warning`; Confirmed is settled, so `quiet`; Waitlisted is a transient absence, so `outline`. In
 a cell that budgets its width, use `size="xs"`. Never write `badge-ghost` or another stock badge
 variant for a status.
-
-## The expand-in-place panel
-
-```svelte
-{#snippet panel(datum: SignupRow)}
-  <div class="signup-panel">
-    <section>
-      <h2 class={HEADER_CELL}>Contact</h2>
-      ...
-    </section>
-  </div>
-{/snippet}
-```
-
-- `ExpandableRow` supplies the summary row, the trigger cell, and the spanning panel cell; the
-  panel's internal grid is the screen's own (a scoped class).
-- Panel section headings reuse the eyebrow role.
-- Panel actions are plain `btn btn-sm`. A panel that needs its own filled action should be a
-  detail route (`exemplar-detail.md`), not a second fill on this surface.
 
 ## Pagination
 

@@ -39,7 +39,7 @@ export interface ReferenceEdge {
  *  never iterated directly: a lone scalar of an array field is one id, never a string walked
  *  character by character into per-character garbage edges.
  */
-export function extractReferenceEdges(
+export function readReferenceEdges(
   frontmatter: Record<string, unknown>,
   fields: NamedField[],
 ): ReferenceEdge[] {
@@ -99,7 +99,7 @@ function commentStart(value: string): number {
  * `(?<![a-z0-9-])`/`(?![a-z0-9-])` rather than `\b`, since ids contain hyphens, so a substring id is
  * not matched. A `newId` that would not reparse as a YAML string (`true`, `123`) is written
  * single-quoted, otherwise a raw substitution reparses as a boolean or number and
- * `coerceToText`/`extractReferenceEdges` silently drop the edge. When the matched `oldId`
+ * `coerceToText`/`readReferenceEdges` silently drop the edge. When the matched `oldId`
  * is itself wrapped in an existing quote pair (the form serializeMarkdown commits a significant id in,
  * `author: '123'`), the splice extends over both quote bytes so the self-quoting replacement does not
  * nest a second pair into invalid `''true''`. A leading BOM, every

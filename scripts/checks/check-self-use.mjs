@@ -26,8 +26,8 @@
 // trailing same-line comment on an otherwise-comment-free line, never a whole-line one.
 //
 // Two arms feed the "has callers" verdict: in-engine call sites (src/lib, outside the declaring
-// module) and showcase call sites (examples/showcase/src, the whole tree, since the showcase
-// never declares an engine export). AUTH-PATH EXPORTS ARE THE EXCEPTION: an export declared
+// module and outside the reproduction stories) and showcase call sites (examples/showcase/src,
+// the whole tree, since the showcase never declares an engine export). AUTH-PATH EXPORTS ARE THE EXCEPTION: an export declared
 // under `src/lib/auth*` (auth, auth-crypto) or one of
 // `src/lib/sveltekit/{guard,csrf,admin-action,section-action}.ts` never counts a showcase call
 // site as discharging it. A security seam must not be dischargeable by minting a demonstrative
@@ -61,6 +61,19 @@ const AUTH_ONLY_FILES = new Set(
  */
 export function isAuthOnlyPath(relFile) {
   return relFile.startsWith(AUTH_ONLY_DIR_PREFIX) || AUTH_ONLY_FILES.has(relFile);
+}
+
+// The reproduction stories mount components to draw docs figures. A mention there shows that a
+// component renders, not that the engine uses it, so it never counts as an in-engine call site.
+const STORY_DIR_PREFIX = 'src/lib/reproductions/stories/';
+
+/**
+ * Whether a file path (relative to ROOT, forward-slashed) is a reproduction story.
+ * @param {string} relFile
+ * @returns {boolean}
+ */
+function isStoryPath(relFile) {
+  return relFile.startsWith(STORY_DIR_PREFIX);
 }
 
 /** @param {string} name @returns {string} */
@@ -169,7 +182,8 @@ export function analyzeExport(name, libFiles, showcaseFiles, texts, declMap) {
   const ownFiles = declMap.get(name) ?? new Set();
   const ownRel = [...ownFiles].map((f) => relative(ROOT, f).split('\\').join('/'));
   const authOnly = ownRel.some(isAuthOnlyPath);
-  const engineCallSites = callSites(name, libFiles, texts, ownFiles);
+  const engineFiles = libFiles.filter((f) => !isStoryPath(relative(ROOT, f).split('\\').join('/')));
+  const engineCallSites = callSites(name, engineFiles, texts, ownFiles);
   const showcaseCallSites = callSites(name, showcaseFiles, texts, new Set());
   const hasCallers = engineCallSites.length > 0 || (!authOnly && showcaseCallSites.length > 0);
   return { name, ownFiles: ownRel, engineCallSites, showcaseCallSites, authOnly, hasCallers };

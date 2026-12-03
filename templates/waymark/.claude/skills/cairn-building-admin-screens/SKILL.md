@@ -18,7 +18,7 @@ recipes, the orderings, and the traps between exports. Open the reference for th
 | Gate a custom screen or action: `requireAccess`, `createSectionAction`, the access map, the refusal shape, the audit table | `../../cairn-extending-a-site/references/admin-access.md` |
 | Wire or repair the `/admin` mount, the chrome-free root layout, hooks order, `/healthz` | `references/admin-mount.md` |
 | Fix a `cairn-audit` finding, configure the audit | `references/audit-rules.md` |
-| Lay out a list screen (table, toolbar, chips, expandable rows, pagination) | `references/exemplar-list.md` |
+| Lay out a list screen (table, toolbar, chips, pagination) | `references/exemplar-list.md` |
 | Lay out a detail screen, a card stack, or a dialog | `references/exemplar-detail.md` |
 | Write buttons, joins, alerts, controls, a chip, a field, or a card in plain classes | `references/exemplar-kit.md` |
 | Lay out a form's labels, rows, and submit row | `references/form-anatomy.md` |

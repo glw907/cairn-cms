@@ -2,10 +2,10 @@
 // affordance keyboard focus does not also get. For every selector alternative carrying `:hover`,
 // this rule looks for a sibling selector in the same source that is identical except `:hover` is
 // swapped for `:focus-visible` (the element itself is the focus target) or `:focus-within` (a
-// container whose hover wash acknowledges a DESCENDANT gaining focus, ExpandableRow's summary
-// row over its nested trigger button). Six hover-only families were the motivating finding; three
-// of cairn's components carried this gap when the rule first ran (ExpandableRow's row wash,
-// ListToolbar's facet-clear button, HelpHome's five link/button tints), each closed by adding the
+// container whose hover wash acknowledges a DESCENDANT gaining focus, such as a table row over
+// its nested trigger button). Six hover-only families were the motivating finding; three of
+// cairn's components carried this gap when the rule first ran (a table row's wash, ListToolbar's
+// facet-clear button, HelpHome's five link/button tints), each closed by adding the
 // matching selector to the existing rule's selector list rather than a new rule, so the CSS
 // stays declarative about which state pairs with which.
 //

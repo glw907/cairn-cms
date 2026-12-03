@@ -64,7 +64,7 @@ async function openDetails(screen: Awaited<ReturnType<typeof render>>) {
 }
 
 describe('EditPage Share preview', () => {
-  it('shows the Share preview group by default (the previewMint facade key is present)', async () => {
+  it('shows the Share preview group', async () => {
     const screen = await render(EditPage, postProps());
     await openDetails(screen);
     await expect
@@ -73,17 +73,6 @@ describe('EditPage Share preview', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Revoke all links' }))
       .toBeInTheDocument();
-  });
-
-  it('hides the Share preview group when the facade key is absent', async () => {
-    const screen = await render(EditPage, { ...postProps(), previewMint: false });
-    await openDetails(screen);
-    await expect
-      .element(screen.getByRole('button', { name: 'Share preview link' }))
-      .not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole('button', { name: 'Revoke all links' }))
-      .not.toBeInTheDocument();
   });
 
   it('mints a preview link and renders the URL and its human expiry', async () => {

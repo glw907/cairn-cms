@@ -78,8 +78,8 @@ export type NamedField = FieldDescriptor & { name: string };
 export interface ConceptConfig<R extends Record<string, FieldDescriptor> = Record<string, FieldDescriptor>> {
   /**
    * Repo-relative content directory, e.g. "src/content/posts": no leading or trailing slash. The
-   *  engine uses it verbatim, and `createSiteResolver` and `buildSiteManifest` refuse a `dir` outside
-   *  `src/content`. Entries sit directly in it, never in subfolders.
+   *  engine uses it verbatim, and `createSiteResolver` and the build's manifest step refuse a `dir`
+   *  outside `src/content`. Entries sit directly in it, never in subfolders.
    *  An entry's id is its filename without `.md`, at `${dir}/${id}.md`; an id is lowercase ASCII
    *  letters, digits, and single hyphens. A dated concept's filename also carries a leading date
    *  prefix of the `datePrefix` granularity, which only the URL slug drops: the entry's date comes

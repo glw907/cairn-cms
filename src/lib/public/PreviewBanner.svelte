@@ -45,8 +45,12 @@ property replaces the default for the whole banner. The cairn-extending-a-site s
 <script lang="ts">
   import type { PreviewData } from '../sveltekit/preview.js';
 
-  /** `expiresAt`'s default rendering: a fixed, locale-independent `YYYY-MM-DD HH:MM UTC` string. */
-  function defaultFormatExpiry(iso: string): string {
+  /**
+   * `expiresAt` as a fixed `YYYY-MM-DD HH:MM UTC` string, deliberately not the visitor's locale:
+   *  it renders identically during SSR and hydration, so a Worker whose runtime locale or timezone
+   *  differs from the browser's cannot produce two different strings and a hydration mismatch.
+   */
+  function expiryLabel(iso: string): string {
     const d = new Date(iso);
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
@@ -55,18 +59,10 @@ property replaces the default for the whole banner. The cairn-extending-a-site s
   interface Props {
     /** The preview metadata `loadPreview` returns alongside the page's entry data. */
     preview: PreviewData['preview'];
-    /**
-     * Format `preview.expiresAt` for display. Defaults to a fixed `YYYY-MM-DD HH:MM UTC` string,
-     *  deliberately not the visitor's locale: this renders identically during SSR and
-     *  hydration, so a Worker whose runtime locale or timezone differs from the browser's
-     *  cannot produce two different strings and a hydration mismatch. Pass a formatter to render
-     *  the expiry in a site's fixed date vocabulary instead.
-     */
-    formatExpiry?: (iso: string) => string;
   }
-  let { preview, formatExpiry = defaultFormatExpiry }: Props = $props();
+  let { preview }: Props = $props();
 
-  const expiryText = $derived(formatExpiry(preview.expiresAt));
+  const expiryText = $derived(expiryLabel(preview.expiresAt));
 </script>
 
 <aside class="cairn-preview-banner" data-state={preview.state} aria-label="Preview status">

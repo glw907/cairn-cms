@@ -51,7 +51,8 @@ function assertNavMenus(nav: unknown): void {
  * reads as optional with no cast, and `editor.navLayout` checks each `screen` against the declared
  * concepts and the engine's screens.
  * @throws When a block declares `hydrate` with no `rendering.islands` entry, when `rendering.islands`
- * holds a name no block hydrates, when `defineRegistry` refuses `rendering.blocks`, or when
+ * holds a name no block hydrates, when a block in `rendering.blocks` takes the reserved name
+ * `figure` or `include` or sets `defaultIconByRole` with no `type: 'icon'` attribute, or when
  * `rendering` holds a `components` key. A site's build is `vite build`, which does not type-check,
  * so that key would otherwise publish a site with no blocks. Also throws when `editor.nav` is not
  * an array, when two of its entries share a `menuName`, or when it holds more than 8 entries.

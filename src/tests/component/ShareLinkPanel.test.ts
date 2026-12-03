@@ -8,7 +8,6 @@ function mount() {
     conceptId: 'posts',
     entryId: '2026-06-01-hello',
     csrf: () => 'csrf-tok',
-    previewMint: true,
   });
 }
 

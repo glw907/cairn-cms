@@ -8,7 +8,7 @@ keys move the selection, the standard radiogroup keyboard model. The glyph rende
 IconSet path data, matching the renderer's 256-unit viewBox.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import type { IconSet } from '../render/glyph.js';
 
   interface Props {

@@ -10,7 +10,7 @@
 // site list token-colors consults; the two exclusions are independent, since a grammar
 // declaration site and a palette declaration site are different concepts that happen to coincide
 // in this one file.)
-import { GRAMMAR_TOKENS } from '../../../design/grammar-tokens.js';
+import { GRAMMAR_TOKENS } from '../../grammar-tokens.js';
 import { cssRulePosition, cssScopeRules } from './css-scope.js';
 import type { Finding, StaticRule } from '../../types.js';
 

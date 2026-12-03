@@ -14,7 +14,7 @@ state. The host opens it through the exported `open(origin)`, passing the click 
 restores there on close.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { getContext, tick } from 'svelte';
   import { refreshAll } from '$app/navigation';
   import type { MediaOrphanScanResult } from '../media/orphan-scan.js';

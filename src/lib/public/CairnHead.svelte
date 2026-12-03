@@ -11,8 +11,8 @@ CSS, so it pulls in no admin styles.
 @public
 -->
 <script lang="ts">
-  import type { SeoMeta } from './seo.js';
-  import { renderJsonLdScript } from './json-ld.js';
+  import type { SeoMeta } from '../delivery/seo.js';
+  import { renderJsonLdScript } from '../delivery/json-ld.js';
 
   let {
     /** The plain-data head to render. */

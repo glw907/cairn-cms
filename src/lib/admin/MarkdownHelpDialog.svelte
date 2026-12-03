@@ -7,7 +7,7 @@ open(), so the component renders no trigger of its own.
 -->
 <script lang="ts">
   import ShortcutsGrid from './ShortcutsGrid.svelte';
-  import { markdownReference } from './markdown-reference.js';
+  import { markdownReference } from '../sveltekit/markdown-reference.js';
 
   let dialog = $state<HTMLDialogElement | null>(null);
 

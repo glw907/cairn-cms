@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractTsCopy, scan } from '../../../scripts/checks/check-admin-prose.mjs';
+import { checkCopy, extractTsCopy, scan } from '../../../scripts/checks/check-admin-prose.mjs';
 
 // A planted `.ts` copy module body carrying a known marketing tell in a string literal, plus
 // template-literal copy. The gate must lift both kinds of literal out and scan them.
@@ -26,5 +26,14 @@ describe('extractTsCopy', () => {
     // Mirrors what the gate now scans for the two named modules; if either grows a tell this fails.
     const clean = "Typing markdown always works; the keys are conveniences, never requirements.";
     expect(scan(clean)).toEqual([]);
+  });
+});
+
+describe('the listed copy modules', () => {
+  it('fails when a listed copy module is missing', () => {
+    expect(checkCopy()).toEqual([]);
+    expect(checkCopy(['sveltekit/no-such-module.ts'])).toEqual([
+      'sveltekit/no-such-module.ts: listed copy module is missing',
+    ]);
   });
 });

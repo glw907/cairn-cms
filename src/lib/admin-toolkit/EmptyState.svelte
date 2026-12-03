@@ -39,7 +39,7 @@ now, so a class used only here compiles.
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import CairnLogo from '../admin/CairnLogo.svelte';
+  import CairnLogo from './CairnLogo.svelte';
 
   interface Props {
     /** A custom icon replacing the default cairn mark, for a site's custom section. */

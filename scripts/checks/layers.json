@@ -5,11 +5,6 @@
     "content": [
     ],
     "admin": [
-      { "from": "admin-toolkit/EmptyState.svelte", "to": "admin/CairnLogo.svelte" },
-      { "from": "admin-toolkit/ListToolbar.svelte", "to": "admin/admin-icons.ts" },
-      { "from": "admin-toolkit/ToolbarDisclosure.svelte", "to": "admin/after-render.ts" },
-      { "from": "admin/VocabularyAdmin.svelte", "to": "index.ts" },
-      { "from": "sveltekit/content-routes-shell.ts", "to": "admin/markdown-reference.ts" }
     ],
     "mail": [
     ]
@@ -37,7 +32,6 @@
     "vite",
     "guidance",
     "reproductions",
-    "design",
     "audit"
   ],
   "entries": [

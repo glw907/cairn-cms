@@ -18,7 +18,7 @@
 // The namespace is read off the token's utility base, never the raw token: `2xl:text-sm` and
 // `text-sm` compile to the same font-size declaration, and anchoring the prefilter at the start of
 // the whole token let every variant-prefixed size utility through untouched.
-import { GRAMMAR_TOKENS } from '../../../design/grammar-tokens.js';
+import { GRAMMAR_TOKENS } from '../../grammar-tokens.js';
 import { utilityBase } from './utility.js';
 import type { Finding, StaticRule } from '../../types.js';
 

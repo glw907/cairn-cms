@@ -348,7 +348,7 @@ for that reason alone. Run the setup before trusting a red or a green:
 - `npm ci` at the root, then `npm ci --prefix examples/showcase`. Without the root install, Vitest
   resolves the main checkout's `node_modules` through the parent directories and tests the wrong
   tree. `check-public-skill.test.ts` skips itself when the showcase has no `tailwindcss` binary.
-- `npm run package`, which builds `dist`. The same test skips without `dist/audit/index.js`, and
+- `npm run package`, which builds `dist`. The same test skips without `dist/audit/sheet.js`, and
   `check-readiness.mjs` reads `dist` rather than the TypeScript source.
 - `npx svelte-kit sync` in the showcase, which its `npm run check` script runs first. Without it
   `check-public-skill.test.ts` fails with `TSCONFIG_ERROR` for the missing

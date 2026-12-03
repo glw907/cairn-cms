@@ -1,20 +1,14 @@
 #!/usr/bin/env node
-// cairn-audit: the design-language audit. A thin shell over index.ts (where the unit tests reach
-// the logic): parse the flags, load the config from the directory the command runs in, run the
+// cairn-audit: the design-language audit. A thin shell over the modules the unit tests reach:
+// parse the flags, load the config from the directory the command runs in, run the
 // static rules, print the report. Bad flags and a run that cannot start go to stderr with exit 2;
 // an unsuppressed error-tier finding exits 1, and under `--fail-on advisory` so does an
 // unsuppressed advisory; a clean run exits 0. The codes go through process.exitCode, never
 // process.exit, so a piped stdout flushes the whole report first.
-import {
-  exitCodeFor,
-  formatReport,
-  loadConfig,
-  parseArgs,
-  runStatic,
-  selectRules,
-  staticRules,
-  USAGE,
-} from './index.js';
+import { loadConfig, parseArgs, USAGE } from './config.js';
+import { exitCodeFor, formatReport } from './report.js';
+import { staticRules } from './rules/static/index.js';
+import { runStatic, selectRules } from './run.js';
 
 async function main(): Promise<void> {
   let args: ReturnType<typeof parseArgs>;

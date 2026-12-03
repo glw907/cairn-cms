@@ -15,7 +15,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildAdminCss } from './build-admin-css.mjs';
-import { parseSheet } from '../../dist/audit/index.js';
+import { parseSheet } from '../../dist/audit/sheet.js';
 import { repoRoot } from '../repo-root.mjs';
 
 const FIXTURE_PATH = join(

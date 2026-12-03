@@ -14,7 +14,7 @@ close. The dialog closes itself on Cancel and on the native `cancel` event (Esca
 form's full-page POST to `?/mediaReplace` navigates away.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { getContext, tick } from 'svelte';
   import { deserialize } from '$app/forms';
   import type { MediaLibraryEntry } from '../media/library-entry.js';

@@ -92,8 +92,10 @@ export const CSS_FILES = [
 
 async function main() {
   try {
-    const { DEFAULT_PALETTE_CSS_FILES, exitCodeFor, formatReport, resolveConfig, runStatic, staticRules } =
-      await import('../../dist/audit/index.js');
+    const { DEFAULT_PALETTE_CSS_FILES, resolveConfig } = await import('../../dist/audit/config.js');
+    const { exitCodeFor, formatReport } = await import('../../dist/audit/report.js');
+    const { staticRules } = await import('../../dist/audit/rules/static/index.js');
+    const { runStatic } = await import('../../dist/audit/run.js');
     const config = resolveConfig(
       ROOT,
       {

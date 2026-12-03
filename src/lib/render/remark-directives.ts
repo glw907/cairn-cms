@@ -84,7 +84,8 @@ export function remarkDirectiveStamp(registry: BlockRegistry) {
         if (raw != null) properties[dataAttrProp(name)] = raw;
       }
 
-      const data = node.data ?? (node.data = {});
+      // mdast's shipped Data type carries no hName; the same local shape markSlot casts to.
+      const data = (node.data ?? (node.data = {})) as { hName?: string; hProperties?: Record<string, unknown> };
       data.hName = 'div';
       data.hProperties = properties;
 

@@ -6,7 +6,7 @@
 
 <!-- entry: fix-list-items -->
 
-<!-- entry: fix-banners-props-nav -->
+- **Island props carry no raw angle bracket, and nav lists accept a repeated address.** The `data-cairn-props` attribute now writes each `<` and `>` in its JSON as `\u003c` and `\u003e`, and the island runtime's `JSON.parse` reads the original text back. A theme that splits rendered HTML with a scanner no longer meets a `>` inside the attribute. The starter's `App.PageData` declares `actions`, the site's `menus.actions` from the root layout, so a theme reads `page.data.actions` without a cast. Waymark 1.2.1 and Pennant 1.0.1 render a menu that lists one address twice, which threw before, and their nav comments name `/admin/nav/<menuName>`.
 
 <!-- entry: layers-mail -->
 

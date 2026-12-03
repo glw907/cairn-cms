@@ -539,7 +539,7 @@ test('a demo marker that never appears fails the run after two minutes, with the
   assert.equal(w.t - start, 120_000);
   assert.ok(w.fetched.length > 1);
   assert.ok(w.fetched.every((url) => url === 'https://demo-waymark.example/'));
-  assert.match(w.output(), /waymark@1\.2\.0/);
+  assert.match(w.output(), /waymark@1\.2\.1/);
   assert.match(w.output(), /two minutes/);
 });
 
@@ -582,7 +582,7 @@ for (const [name, locked, status] of [
 test('an existing archive with a different digest fails the run naming its path', async () => {
   const w = world({ objects: { 'themes/waymark/1.2.1.tgz': 'bytes from another build' } });
   assert.equal(await w.publish(), 1);
-  assert.match(w.output(), /themes\/waymark\/1\.2\.0\.tgz/);
+  assert.match(w.output(), /themes\/waymark\/1\.2\.1\.tgz/);
   assert.equal(w.bucket.store.has('index.json'), false);
   assert.equal(w.bucket.store.get('themes/waymark/1.2.1.tgz').bytes.toString(), 'bytes from another build');
 });

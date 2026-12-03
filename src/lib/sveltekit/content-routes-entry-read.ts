@@ -15,8 +15,8 @@ import { asString, entryIdentity } from '../content/identity.js';
 import { heldAddress, type AdvisoryNotice } from '../content/advisories.js';
 import { isValidId, slugify, filenameFromId, composeDatedId, slugFromId } from '../content/ids.js';
 import { pendingBranch } from '../content/pending.js';
-import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type EntryRef } from '../content/manifest.js';
-import { log } from '../log/index.js';
+import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type EntryRef, type Manifest } from '../content/manifest.js';
+import { log } from '../log/emit.js';
 import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
 import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
@@ -28,6 +28,8 @@ import { requireEditor, requireEngineAccess } from './guard.js';
 import { resolvePublishActions, type PublishActionLink } from './publish-actions.js';
 import type { ConceptDescriptor, NamedField, PreviewConfig, ResolvedPreview } from '../content/types.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
+import type { Backend } from '../github/backend.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent, HistoryData, HistoryEntry } from './types.js';
 import {
   conceptOf,
@@ -48,6 +50,51 @@ export interface FragmentTarget {
   id: string;
   title: string;
   body: string;
+}
+
+/**
+ * The link and fragment targets an entry's body can reach. The edit load and the public preview
+ *  both read them here, so the admin preview and the public preview agree on what a draft can
+ *  reach.
+ *
+ *  Link targets are every manifest entry whose concept is routable. A fragment's permalink 404s,
+ *  so a fragment is never a link target, and a row whose concept is no longer declared stays one.
+ *  Fragment targets are `null` when nothing here can include a fragment: the site declares no
+ *  fragments concept, or the entry is itself a fragment, whose save refuses a nested include.
+ *  Each fragment body reads from the default branch only, so a fragment's pending edits never
+ *  leak into another entry's render, and a read failure drops that one target and logs
+ *  `include.read_failed` rather than failing the load. A null `manifest` yields no link targets
+ *  and no fragment rows.
+ */
+export async function readRenderTargets(
+  runtime: CairnRuntime,
+  backend: Backend,
+  manifest: Manifest | null,
+  conceptId: string,
+): Promise<{ linkTargets: LinkTarget[]; fragmentTargets: FragmentTarget[] | null }> {
+  const linkTargets: LinkTarget[] = (manifest?.entries ?? [])
+    .filter((e) => findConcept(runtime.concepts, e.concept)?.routing.routable ?? true)
+    .map((e) => ({ concept: e.concept, id: e.id, permalink: e.permalink, title: e.title, date: e.date, draft: e.draft }));
+
+  const fragmentsConcept = findConcept(runtime.concepts, FRAGMENTS_CONCEPT_ID);
+  if (!fragmentsConcept || conceptId === FRAGMENTS_CONCEPT_ID) return { linkTargets, fragmentTargets: null };
+  const rows = manifest?.entries.filter((e) => e.concept === FRAGMENTS_CONCEPT_ID) ?? [];
+  const bodies = await Promise.all(
+    rows.map(async (row): Promise<FragmentTarget | null> => {
+      try {
+        const raw = await backend.readFile(`${fragmentsConcept.dir}/${filenameFromId(row.id)}`, backend.defaultBranch);
+        if (raw === null) return null;
+        return { id: row.id, title: row.title, body: parseMarkdown(raw).body };
+      } catch (e) {
+        // A transport failure renders the missing-fragment notice for a fragment that is
+        // committed and fine. The record makes "it says the fragment is missing" diagnosable as a
+        // read failure rather than a content problem.
+        log.warn('include.read_failed', { fragment: row.id, error: e instanceof Error ? e.message : String(e) });
+        return null;
+      }
+    }),
+  );
+  return { linkTargets, fragmentTargets: bodies.filter((b): b is FragmentTarget => b !== null) };
 }
 
 /**
@@ -335,63 +382,14 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
     const title = asString(loadFrontmatter.title) ?? id;
 
     const manifest = manifestRaw !== null ? parseManifest(manifestRaw) : null;
-    let linkTargets: LinkTarget[] = [];
+    const { linkTargets, fragmentTargets } = await readRenderTargets(runtime, backend, manifest, concept.id);
     // A fragment's edit screen shows where it is used through the same inbound surface
     // every other concept rides for the delete guard, so no new panel is needed: for the fragments
     // concept the "linkers" are the entries that include it, not link to it.
     let inbound: EntryRef[] = [];
     if (manifest !== null) {
-      // A non-routable concept's entries (the Fragments concept) are excluded from linkTargets:
-      // their permalink 404s, so the link picker and the preview's resolveLink must never offer
-      // one as a link target. A manifest row whose concept
-      // is no longer declared keeps today's lenient behavior (no descriptor to gate on).
-      linkTargets = manifest.entries
-        .filter((e) => findConcept(runtime.concepts, e.concept)?.routing.routable ?? true)
-        .map((e) => ({
-          concept: e.concept,
-          id: e.id,
-          permalink: e.permalink,
-          title: e.title,
-          date: e.date,
-          draft: e.draft,
-        }));
       inbound =
         concept.id === FRAGMENTS_CONCEPT_ID ? inboundIncludes(manifest, id) : inboundLinks(manifest, concept.id, id);
-    }
-
-    // The published fragments this entry can include: null when nothing here can include
-    // one, so the fragment picker and the preview's resolveFragment read the same absence signal.
-    // That covers two cases. A site with no fragments concept has none to offer. A fragment's OWN
-    // edit screen cannot include one either (the save refuses a nested include), and resolving them
-    // here would render a nested include in the preview that Save then refuses, so the preview
-    // instead shows the literal-prose fallback the engine really ships. Skipping the batch there
-    // also spares a fragment's every edit-load one read per published fragment.
-    // When they are offered, ids and titles come from the committed manifest's fragments rows; each
-    // body is a SECOND concurrent batch (read only after the manifest is parsed, since the per-id
-    // paths derive from it), from the default branch only, so a fragment's pending edits never
-    // leak into another entry's preview. A read failure degrades that one target out rather than
-    // failing the whole load (the mediaTargets shape).
-    const fragmentsConcept = findConcept(runtime.concepts, FRAGMENTS_CONCEPT_ID);
-    let fragmentTargets: EditData['fragmentTargets'] = null;
-    if (fragmentsConcept && concept.id !== FRAGMENTS_CONCEPT_ID) {
-      const rows = manifest?.entries.filter((e) => e.concept === FRAGMENTS_CONCEPT_ID) ?? [];
-      const bodies = await Promise.all(
-        rows.map(async (row): Promise<FragmentTarget | null> => {
-          try {
-            const raw = await backend.readFile(`${fragmentsConcept.dir}/${filenameFromId(row.id)}`, backend.defaultBranch);
-            if (raw === null) return null;
-            return { id: row.id, title: row.title, body: parseMarkdown(raw).body };
-          } catch (e) {
-            // A transport failure degrades this one target out, and downstream the preview then
-            // renders the missing-fragment notice for a fragment that is committed and fine. Log
-            // it, so an editor reporting "it says the fragment is missing" is diagnosable as a
-            // read failure rather than a content problem.
-            log.warn('include.read_failed', { fragment: row.id, error: e instanceof Error ? e.message : String(e) });
-            return null;
-          }
-        }),
-      );
-      fragmentTargets = bodies.filter((b): b is FragmentTarget => b !== null);
     }
 
     // The held-address advisory: the same heldAddress predicate publishAction refuses on, so the page

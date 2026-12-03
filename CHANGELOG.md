@@ -2,6 +2,14 @@
 
 <!-- release-size: minor -->
 
+<!-- entry: fix-insert-form -->
+
+<!-- entry: fix-list-items -->
+
+<!-- entry: fix-banners-props-nav -->
+
+<!-- entry: layers-mail -->
+
 - **Unused component props and exports are removed.** The admin toolkit's removed `ExpandableRow` has no toolkit replacement: a list row whose detail needs more than its cells links to a detail route instead. `EditPage` and `CairnAdmin` drop the removed `previewMint` prop, so the Share preview group always renders. `PreviewBanner` drops the removed `formatExpiry` prop and always shows the expiry as `YYYY-MM-DD HH:MM UTC`. `Tooltip` drops the removed `id` prop and names its bubble itself. The root entry no longer exports the removed `defineRegistry` or `BlockRegistry`, because `createRenderer` and `defineAdapter` build the registry from `blocks`. `/delivery` no longer exports the removed `buildExcerpt`, `buildSiteManifest`, `SiteManifestBuild`, or `ManifestProblem`. A content entry carries its `excerpt`, and the `cairnManifest` Vite plugin builds the manifest. The excerpt's removed `maxChars` option goes too, and the cut stays at 200 characters. `/media` no longer exports the removed `parseMediaToken` or `formatMediaToken`. The dev package's root no longer exports the removed `createDevBackend`, `createFakeAuthDb`, `createFakeAppDb`, `createFakeR2`, or its seed helpers. It keeps `devBackendHandle`, `lastRecordedCommit`, `committedFile`, and the tidy double. Three internal functions are renamed to the engine's verb idiom, and none of them was exported.
 
   Consumers must: replace each removed `ExpandableRow` with a link from the row to a detail route, or copy the component into the site.

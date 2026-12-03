@@ -11,22 +11,22 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-The next work is the cleanup (Geoff, 2026-11-29): find dead code and over-engineering in the engine before decision
-records lock its choices. Its first spec, `docs/internal/plans/2026-11-29-cleanup-audit-spec.md`, is built and
-merged: dependencies are current (adapter 9 and SDK 1.x taken), `check:dead-code` gates dead internal code, and the
-audit's ledger and summary are in `docs/internal/record/`. Geoff accepted all seven proposed rulings on 2026-11-30
-(`cleanup-audit-rulings` in the rulings ledger). The full backlog sweep is done, and `BACKLOG.md` groups open items by
-when work happens, with closed ones in `BACKLOG-ARCHIVE.md`. The delete spec's five tasks
-(`docs/internal/plans/2026-11-30-cleanup-delete-spec.md`) are merged (#274 to #278), and the CI split (#281) runs the
-theme checks in two jobs beside `test`. The delete milestone is closed. Round `surface`
-(`docs/internal/plans/2026-12-01-surface-spec.md`) is merged (#283 to #287). Next is the #616 fix (the block insert form shows nothing when a `validate` hook fails), with the other items under
-`BACKLOG.md` "Now". Then come the rounds `layers`, `errors`, and `editor` with the audit's changes, each from a spec.
+The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
+choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
+`surface` (#283 to #287) are merged. The round `layers` spec
+(`docs/internal/plans/2026-12-03-layers-spec.md`: six `layers` tasks, four stacked, and three tasks for the "Now"
+defects, all Ask) is approved (Geoff, 2026-12-03), and a background session, `layers-chain`, builds it overnight at
+a usage ceiling of 100 percent: `/loop 15m Run one chain tick for docs/internal/plans/2026-12-03-layers-spec.md, by
+building-from-specs "Chains" and the spec's "The stack", with a usage ceiling of 100 percent.` The run ends with nine
+pull requests for one sitting, merged in the spec's `Stops:` order; then Geoff's session lands the spec's "Backlog
+edits" and files each pull request's `## Findings`. Merging `fix-banners-props-nav` publishes Waymark 1.2.1 and
+Pennant 1.0.1 to the catalog. Then come the rounds `errors` (one night, its own spec) and `editor`.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 Pennant 1.0.0 and Waymark 1.2.0 are published, and https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog
-#539 holds the banner-split hardening for 1.0.1.
+#539 holds the banner-split hardening for Pennant 1.0.2.
 
 1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
    starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that

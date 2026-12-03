@@ -65,7 +65,7 @@ The rest of this page is for the `cairn` CLI's tokens.
 
 You need the following:
 
-- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes. The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the `cairn` commands in the rest of this page don't run until it ships.
+- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes.
 - A Cloudflare account where you can create API tokens, and that account's ID.
 - A GitHub account that owns your site's repository.
 - A site in cairn's registry, for the per-site checks. A site that `cairn new` made is there already, and `cairn adopt` registers any other.
@@ -103,6 +103,8 @@ Create `CAIRN_GH_READ_TOKEN` as a fine-grained personal access token with Conten
 ## Store the tokens
 
 Use one of two ways. The `cairn` CLI reads the environment first, so a scheduled job or a container works without a keyring.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package. Until it ships, `cairn auth set` in this section and the checks in the next one don't run.
 
 ### Store the tokens in environment variables
 
@@ -174,6 +176,8 @@ Body text uses your terminal's own foreground color, so it reads on any backgrou
 ## Replace a token before it expires
 
 `cairn health` reports a token that is close to expiring.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and `cairn health` and `cairn auth` don't run until it ships.
 
 1. Create a new token with the same permissions.
 2. Store the new value where you stored the old one: update the environment variable, or run `cairn auth set` for that name again.

@@ -441,7 +441,7 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
       {#if formErrors.length === 1}
         <span>{formErrors[0]}</span>
       {:else}
-        <ul class="toolkit-list list-disc">
+        <ul class="toolkit-list">
           {#each formErrors as message, i (i)}<li>{message}</li>{/each}
         </ul>
       {/if}

@@ -15,7 +15,7 @@ import {
 } from '../auth/preview-store.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { isMissingTableError } from './content-routes-shared.js';
-import { requireDb } from '../env.js';
+import { requireDb } from './require-bindings.js';
 import { env } from './workers-env.js';
 import { isBuilding } from './building.js';
 import { CairnError } from '../diagnostics/index.js';

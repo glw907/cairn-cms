@@ -128,7 +128,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 **Act:** run `npx wrangler email sending enable <domain>`, then `npx wrangler deploy`. The domain must match the site's configured sign-in sender.
 
-**`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error, a misconfigured `EMAIL` binding, or a failure in a custom sender. No command checks this one. The site logs `auth.link.send_failed`.
+**`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error or a misconfigured `EMAIL` binding. No command checks this one. The site logs `auth.link.send_failed`.
 
 **Act, or ask a developer:** find the matching `auth.link.send_failed` record in your logs and read its `code` and `error` fields. [Troubleshooting](./troubleshooting.md#read-your-sites-logs) explains how to read the logs. A problem with your sender address is yours to fix. A problem with the `EMAIL` binding needs a developer.
 

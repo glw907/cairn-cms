@@ -2,7 +2,7 @@
 // pending draft to a reader who is not an editor. createPreviewActions closes over the shared ContentRoutesContext
 // (content-routes-context.ts), built once per call by createContentRoutesInternal.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
-import { requireOrigin } from '../env.js';
+import { requireOrigin } from './require-bindings.js';
 import { mintPreview, revokePreview, type PreviewMintOutcome, type PreviewRevokeOutcome } from './preview.js';
 import { isMissingTableError, type ContentFormFailure } from './content-routes-shared.js';
 import type { ContentRoutesContext } from './content-routes-context.js';

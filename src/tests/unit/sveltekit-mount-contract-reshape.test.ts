@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { enumerateExports, moduleExports } from '../../../scripts/checks/dts-exports.mjs';
 import type { CairnPlatformBindings, CairnMediaBindings } from '../../lib/sveltekit/index.js';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
-import type { EmailSender } from '../../lib/email.js';
+import type { EmailSender } from '../../lib/mail/send.js';
 
 const SVELTEKIT_DTS = resolve(fileURLToPath(new URL('../../../dist/sveltekit/index.d.ts', import.meta.url)));
 const MEDIA_DTS = resolve(fileURLToPath(new URL('../../../dist/media/index.d.ts', import.meta.url)));

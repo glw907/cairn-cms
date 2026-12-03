@@ -8,7 +8,15 @@
 
 <!-- entry: fix-banners-props-nav -->
 
-<!-- entry: layers-mail -->
+- **The magic link goes out through the `EMAIL` binding alone, and the Cloudflare pins lift.** `createAuthRoutes` and `createCairnAdmin` drop the `send` option, and the root entry drops `SendMagicLink`, `CairnEnv`, `EmailRecipient`, and `EmailAttachment`. `MagicLinkMessage` drops `cc`, `bcc`, and `attachments`, which the engine never set, so a site's generated `Env` satisfies `CairnPlatformBindings` again on the newest `@cloudflare/workers-types`. `BackendProvider.connect` takes any env that carries `GITHUB_APP_PRIVATE_KEY_B64`. A new site pins `@cloudflare/workers-types` at exactly `5.20261202.1` and `wrangler` at exactly `4.171.0`.
+
+  Consumers must: drop the removed `send` option from `createAuthRoutes` and from `createCairnAdmin`'s `auth`, and fake the Worker's `EMAIL` binding in a test that passed a sink.
+
+  Consumers must: replace each removed `CairnEnv` annotation with the site's generated `Env`, or with `CairnPlatformBindings` from `/sveltekit`, and drop each removed `SendMagicLink`, `EmailRecipient`, or `EmailAttachment` name.
+
+  Consumers must: remove `cc`, `bcc`, and `attachments` from any `MagicLinkMessage` the site builds.
+
+  Consumers must: lift `@cloudflare/workers-types` to `5.20261202.1` and `wrangler` to `4.171.0` where the site pinned them back.
 
 - **Unused component props and exports are removed.** The admin toolkit's removed `ExpandableRow` has no toolkit replacement: a list row whose detail needs more than its cells links to a detail route instead. `EditPage` and `CairnAdmin` drop the removed `previewMint` prop, so the Share preview group always renders. `PreviewBanner` drops the removed `formatExpiry` prop and always shows the expiry as `YYYY-MM-DD HH:MM UTC`. `Tooltip` drops the removed `id` prop and names its bubble itself. The root entry no longer exports the removed `defineRegistry` or `BlockRegistry`, because `createRenderer` and `defineAdapter` build the registry from `blocks`. `/delivery` no longer exports the removed `buildExcerpt`, `buildSiteManifest`, `SiteManifestBuild`, or `ManifestProblem`. A content entry carries its `excerpt`, and the `cairnManifest` Vite plugin builds the manifest. The excerpt's removed `maxChars` option goes too, and the cut stays at 200 characters. `/media` no longer exports the removed `parseMediaToken` or `formatMediaToken`. The dev package's root no longer exports the removed `createDevBackend`, `createFakeAuthDb`, `createFakeAppDb`, `createFakeR2`, or its seed helpers. It keeps `devBackendHandle`, `lastRecordedCommit`, `committedFile`, and the tidy double. Three internal functions are renamed to the engine's verb idiom, and none of them was exported.
 

@@ -8,7 +8,7 @@
 // public signature names only kit (a peer dependency) and web globals, never an
 // `@cloudflare/workers-types` type.
 import type { RequestHandler } from '@sveltejs/kit';
-import { requireBucket } from '../env.js';
+import { requireBucket } from './require-bindings.js';
 import { CairnError } from '../diagnostics/index.js';
 import { HASH_RE, r2Key } from '../media/naming.js';
 import { log } from '../log/index.js';

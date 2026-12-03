@@ -45,8 +45,6 @@
   "src/lib/delivery/site-resolver.ts::exports::buildSiteResolver",
   "src/lib/delivery/site-resolver.ts::types::ConceptIndex",
   "src/lib/diagnostics/conditions.ts::exports::allConditions",
-  "src/lib/email.ts::types::EmailAttachment",
-  "src/lib/email.ts::types::EmailRecipient",
   "src/lib/github/backend.ts::exports::makeGithubBackend",
   "src/lib/github/repo.ts::exports::commitsUrl",
   "src/lib/github/repo.ts::exports::contentsUrl",

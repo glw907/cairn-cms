@@ -18,23 +18,3 @@ export interface Editor {
   role: string;
   capability: Capability;
 }
-
-/**
- * A recipient address for the Email Sending API: a bare address string, or an object naming an
- * optional display name alongside it. `cc`/`bcc` accept one of these or an array of them.
- * @public
- */
-export type EmailRecipient = string | { email: string; name?: string };
-
-/**
- * A file or inline attachment for the Email Sending API. `content` is base64-encoded text or raw
- * binary; `disposition` distinguishes a standard file attachment from an image embedded in the
- * HTML body.
- * @public
- */
-export interface EmailAttachment {
-  content: string | ArrayBuffer | ArrayBufferView;
-  filename: string;
-  type: string;
-  disposition: 'attachment' | 'inline';
-}

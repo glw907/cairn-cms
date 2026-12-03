@@ -42,7 +42,7 @@ const FORM_CONTENT_TYPES = new Set([
  *
  * The rule is monotonic: no configuration can downgrade a request the browser already made over
  * https. An https request resolves Secure outright, so a leftover `http://localhost:8788` in a
- * deployed site's `PUBLIC_ORIGIN` (which `env.ts`'s `requireOrigin` tolerates) cannot mint a bare
+ * deployed site's `PUBLIC_ORIGIN` (which `requireOrigin` tolerates) cannot mint a bare
  * non-Secure thirty-day cookie a sibling subdomain is then free to overwrite, defeating the
  * double-submit compare.
  *

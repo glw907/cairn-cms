@@ -1,12 +1,7 @@
 import { describe, it, expect, expectTypeOf, vi, afterEach } from 'vitest';
-import {
-  buildMagicLinkMessage,
-  cloudflareSend,
-  type EmailAttachment,
-  type EmailRecipient,
-  type MagicLinkMessage,
-} from '../../lib/email.js';
-import type { CairnEnv } from '../../lib/env.js';
+import { buildMagicLinkMessage } from '../../lib/auth/magic-link.js';
+import { sendEmail, type EmailSender, type MagicLinkMessage } from '../../lib/mail/send.js';
+import type { SendEmail } from '@cloudflare/workers-types';
 import { CairnError } from '../../lib/diagnostics/index.js';
 import { log } from '../../lib/log/index.js';
 
@@ -97,29 +92,29 @@ describe('buildMagicLinkMessage layout', () => {
   });
 });
 
-describe('cloudflareSend logging', () => {
+describe('sendEmail logging', () => {
   afterEach(() => vi.restoreAllMocks());
   const msg = { to: 'ed@x.dev', from: 'n@x.dev', subject: 's', html: 'h', text: 't' };
 
   it('logs auth.link.sent with the binding messageId and no token', async () => {
     const info = vi.spyOn(log, 'info').mockImplementation(() => {});
-    await cloudflareSend({ EMAIL: { send: async () => ({ messageId: 'x' }) } }, msg);
+    await sendEmail({ send: async () => ({ messageId: 'x' }) }, msg);
     expect(info).toHaveBeenCalledTimes(1);
     expect(info).toHaveBeenCalledWith('auth.link.sent', { email: 'ed@x.dev', messageId: 'x' });
   });
 
   it('logs no messageId when the binding returns nothing', async () => {
     const info = vi.spyOn(log, 'info').mockImplementation(() => {});
-    await cloudflareSend({ EMAIL: { send: async () => undefined } }, msg);
+    await sendEmail({ send: async () => undefined }, msg);
     expect(info).toHaveBeenCalledWith('auth.link.sent', { email: 'ed@x.dev', messageId: undefined });
   });
 });
 
-describe('cloudflareSend', () => {
+describe('sendEmail', () => {
   it('calls the EMAIL binding with the built message', async () => {
     const sent: unknown[] = [];
-    const env: CairnEnv = { EMAIL: { send: async (m) => void sent.push(m) } };
-    await cloudflareSend(env, {
+    const binding: EmailSender = { send: async (m) => void sent.push(m) };
+    await sendEmail(binding, {
       to: 'ed@x.dev',
       from: 'noreply@x.dev',
       subject: 's',
@@ -131,13 +126,13 @@ describe('cloudflareSend', () => {
 
   it('throws a clear error when the EMAIL binding is missing', async () => {
     await expect(
-      cloudflareSend({}, { to: 'a', from: 'b', subject: 's', html: 'h', text: 't' }),
+      sendEmail(undefined, { to: 'a', from: 'b', subject: 's', html: 'h', text: 't' }),
     ).rejects.toThrow(/EMAIL/);
   });
 
   it('names the registered bindings condition on the missing-binding throw', async () => {
-    const thrown: unknown = await cloudflareSend(
-      {},
+    const thrown: unknown = await sendEmail(
+      undefined,
       { to: 'a', from: 'b', subject: 's', html: 'h', text: 't' },
     ).catch((err: unknown) => err);
     expect(thrown).toBeInstanceOf(CairnError);
@@ -145,11 +140,10 @@ describe('cloudflareSend', () => {
   });
 });
 
-// The widened cc/bcc/replyTo/attachments fields have no runtime companion (cloudflareSend
-// forwards the message as-is), so the compile is the test: each case below fails svelte-check
-// if the widened shape regresses.
-describe('MagicLinkMessage widened fields (type-level)', () => {
-  it('keeps the original five-field shape valid with no widened fields set', () => {
+// The message shape has no runtime companion (sendEmail forwards the message as-is), so the
+// compile is the test: each case below fails svelte-check if the shape regresses.
+describe('MagicLinkMessage shape (type-level)', () => {
+  it('keeps the original five-field shape valid with no optional field set', () => {
     const msg: MagicLinkMessage = {
       to: 'ed@x.dev',
       from: 'noreply@x.dev',
@@ -157,22 +151,7 @@ describe('MagicLinkMessage widened fields (type-level)', () => {
       html: '<p>h</p>',
       text: 't',
     };
-    expect(msg.cc).toBeUndefined();
-  });
-
-  it('accepts cc/bcc as a bare address, a named address, or an array of either', () => {
-    const named: EmailRecipient = { email: 'cc@x.dev', name: 'CC' };
-    const msg: MagicLinkMessage = {
-      to: 'ed@x.dev',
-      from: 'noreply@x.dev',
-      subject: 's',
-      html: '<p>h</p>',
-      text: 't',
-      cc: 'cc@x.dev',
-      bcc: [named, 'bcc2@x.dev'],
-    };
-    expect(msg.cc).toBe('cc@x.dev');
-    expect(msg.bcc).toEqual([named, 'bcc2@x.dev']);
+    expect(msg.replyTo).toBeUndefined();
   });
 
   it('accepts a single reply-to address, and rejects an array', () => {
@@ -191,25 +170,20 @@ describe('MagicLinkMessage widened fields (type-level)', () => {
     expect(rejected).toBeDefined();
   });
 
-  it('accepts typed attachments', () => {
-    const attachments: EmailAttachment[] = [
-      { content: 'YmFzZTY0', filename: 'a.txt', type: 'text/plain', disposition: 'attachment' },
-      { content: new ArrayBuffer(4), filename: 'b.png', type: 'image/png', disposition: 'inline' },
-    ];
+  it('carries no cc, bcc, or attachments field', () => {
     const msg: MagicLinkMessage = {
       to: 'ed@x.dev',
       from: 'noreply@x.dev',
       subject: 's',
       html: '<p>h</p>',
       text: 't',
-      attachments,
+      // @ts-expect-error the magic-link message sends to one editor and carries no copy list.
+      cc: 'cc@x.dev',
     };
-    expect(msg.attachments).toHaveLength(2);
+    expect(msg.to).toBe('ed@x.dev');
   });
 
-  it('widens the CairnEnv EMAIL binding to accept a MagicLinkMessage carrying every field', () => {
-    expectTypeOf<
-      Parameters<NonNullable<CairnEnv['EMAIL']>['send']>[0]
-    >().toMatchTypeOf<MagicLinkMessage>();
+  it('lets a Cloudflare Email Sending binding stand in for EmailSender with no cast', () => {
+    expectTypeOf<SendEmail>().toMatchTypeOf<EmailSender>();
   });
 });

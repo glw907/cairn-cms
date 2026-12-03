@@ -11,6 +11,7 @@ import {
   SESSION_TTL_MS,
 } from '../../lib/auth/crypto.js';
 import { runtime } from '../unit/_content-harness.js';
+import { withTestEnv } from '../helpers/with-test-env.js';
 
 const db = env.AUTH_DB;
 
@@ -23,7 +24,7 @@ beforeEach(async () => {
 });
 
 function routes() {
-  return createAuthRoutes({ runtime: runtime(), send: async () => {} });
+  return createAuthRoutes({ runtime: runtime() });
 }
 
 /** Capture every record any console method emits during `run`. */
@@ -62,16 +63,16 @@ describe('log redaction', () => {
     // The token is generated inside requestAction and embedded in the magic-link. Capture the
     // sent message and pull the real token out of its link, so the redaction assert is exact.
     let token = '';
-    const r = createAuthRoutes({
-      runtime: runtime(),
-      send: async (_env, message) => {
+    const r = createAuthRoutes({ runtime: runtime() });
+    const EMAIL = {
+      send: async (message: { text: string }) => {
         const link = new URL(message.text.match(/https:\/\/\S+/)?.[0] ?? '');
         token = link.searchParams.get('token') ?? '';
       },
-    });
+    };
     // The send is awaited unconditionally (0.38.0), so the callback has run by the time records returns.
     const captured = await records(() =>
-      r.requestAction(makeEvent({ url: 'https://test.dev/admin/auth/request', form: { email: 'ed@x.dev' } })),
+      withTestEnv({ EMAIL }, () => r.requestAction(makeEvent({ url: 'https://test.dev/admin/auth/request', form: { email: 'ed@x.dev' } }))),
     );
     // Guard: the send ran and we captured a real, full-length token; the assert below cannot pass
     // vacuously on an empty string.

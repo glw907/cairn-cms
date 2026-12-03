@@ -12,6 +12,7 @@ import { log } from '../../lib/log/index.js';
 import { hashToken } from '../../lib/auth/crypto.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
+import type { EmailSender } from '../../lib/mail/send.js';
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 
 function runtime(): CairnRuntime {
@@ -207,16 +208,16 @@ describe('auth actions', () => {
     const rt = { ...runtime(), siteName: 'Renamed Site', email: { from: 'cms@test', replyTo: 'help@test' } };
     const admin = createCairnAdmin({
       runtime: rt,
-      auth: {
-        send: async (_env, message) => {
-          sent.push({ from: message.from, replyTo: message.replyTo, subject: message.subject });
-        },
-      },
     });
+    const EMAIL: EmailSender = {
+      send: async (message) => {
+        sent.push({ from: message.from, replyTo: message.replyTo, subject: message.subject });
+      },
+    };
     const event = actionEvent('/admin/login', {
       editor: null,
       form: { email: 'ed@t' },
-      env: { PUBLIC_ORIGIN: 'https://t.example', AUTH_DB: db },
+      env: { PUBLIC_ORIGIN: 'https://t.example', AUTH_DB: db, EMAIL },
     });
     await expect(admin.actions.request(event)).resolves.toEqual({ outcome: 'sent' });
     expect(sent).toEqual([{ from: 'cms@test', replyTo: 'help@test', subject: 'Sign in to Renamed Site' }]);

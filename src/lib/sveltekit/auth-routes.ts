@@ -217,7 +217,6 @@ function scrubSendError(err: unknown): string {
  * The link goes out through the Worker's `EMAIL` binding.
  */
 export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
-
   /**
    * POST /admin/login?/request. Looks the email up in the allowlist; on a match, issues a token,
    * emails the confirmation link, and awaits the send so the status reflects its outcome. The

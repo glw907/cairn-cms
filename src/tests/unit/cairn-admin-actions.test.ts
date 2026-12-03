@@ -206,9 +206,7 @@ describe('auth actions', () => {
     const { db } = fakeD1({ 'FROM editor WHERE': { email: 'ed@t', display_name: 'Ed Editor', role: 'editor' } });
     const sent: { from: string; replyTo?: string; subject: string }[] = [];
     const rt = { ...runtime(), siteName: 'Renamed Site', email: { from: 'cms@test', replyTo: 'help@test' } };
-    const admin = createCairnAdmin({
-      runtime: rt,
-    });
+    const admin = createCairnAdmin({ runtime: rt });
     const EMAIL: EmailSender = {
       send: async (message) => {
         sent.push({ from: message.from, replyTo: message.replyTo, subject: message.subject });

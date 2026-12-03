@@ -248,8 +248,8 @@ interface PreviewResolvers {
  *  and fragment targets come from `readRenderTargets`, the same read `editLoad` makes, so the admin
  *  preview and the public preview agree on what a draft can reach. `manifest` is the default
  *  branch's manifest, with the draft's re-derived row already upserted by the caller when
- *  previewing a draft; the ended page passes the
- *  plain default-branch manifest, since the previewed entry's row already lives there.
+ *  previewing a draft; the ended page passes the plain default-branch manifest, since the
+ *  previewed entry's row already lives there.
  *  `mediaBranch` is the pending branch for a draft preview, or null for the ended page (whose branch
  *  is already gone), so the media read goes branch-first only when a branch still exists.
  */

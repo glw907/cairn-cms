@@ -261,8 +261,7 @@ function readLabel(root: DirectiveNode): string | undefined {
 
 // Each item is the source text of its content, so an unedited item re-serializes to the same bytes.
 // Re-stringifying the mdast would instead escape a bare `&`, `*`, or bracket. A multi-line item
-// keeps the stringified form, which flattens it the way the single-string form field does and lets
-// componentRoundTripSafety report it as not idempotent.
+// keeps the stringified form, so componentRoundTripSafety judges it exactly as before.
 function readListItems(children: RootContent[], source: string): string[] {
   const list = children.find((c) => (c as { type: string }).type === 'list') as { children?: RootContent[] } | undefined;
   if (!list?.children) return [];

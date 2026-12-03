@@ -432,6 +432,9 @@ describe('loadPreview: the draft render', () => {
         'src/content/fragments/note.md': '---\ntitle: Note\n---\nShared fragment words.\n',
       },
     });
+    // The fragment's own pending edit sits on its branch and must never reach a public render.
+    gh.createBranch('cairn/fragments/note', 'main');
+    gh.commit('cairn/fragments/note', 'src/content/fragments/note.md', '---\ntitle: Note\n---\nUnpublished fragment edit.\n');
     gh.install();
     const token = await mintValidToken();
     const { event } = loadEvent(token);
@@ -444,6 +447,7 @@ describe('loadPreview: the draft render', () => {
     });
 
     expect(data?.html).toContain('Shared fragment words.');
+    expect(data?.html).not.toContain('Unpublished fragment edit.');
     expect(data?.html).toContain('Missing fragment: gone');
     expect(data?.html).not.toContain('cairn-fragment-boundary');
     expect(captured.find((r) => r.event === 'include.missing')).toMatchObject({

@@ -94,6 +94,23 @@
         ]
       },
       {
+        "prefixes": ["src/lib/admin-toolkit/after-render.ts", "src/lib/admin-toolkit/CairnLogo.svelte"],
+        "specs": [
+          "golden-path.spec.ts",
+          "admin-error-page.spec.ts",
+          "edit-save-failure.spec.ts",
+          "refused-forms.spec.ts",
+          "keyboard-walk.spec.ts",
+          "admin-shell-sidebar.spec.ts",
+          "admin-nav-layout.spec.ts",
+          "nav-menus.spec.ts",
+          "admin-referrer.spec.ts",
+          "admin-sheet.spec.ts",
+          "theme-kit.spec.ts",
+          "cards-admin.spec.ts"
+        ]
+      },
+      {
         "prefixes": ["src/lib/admin-toolkit/"],
         "specs": [
           "custom-screen.spec.ts",
@@ -121,6 +138,7 @@
         "prefixes": ["src/lib/public/"],
         "specs": [
           "site-visual.spec.ts",
+          "markdown-twin.spec.ts",
           "preview.spec.ts",
           "public-preview-tokens.spec.ts",
           "styleguide.spec.ts",

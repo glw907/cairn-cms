@@ -5,4 +5,4 @@
 // the admin UI. `CairnHead` renders a page's document-head tags and no markup of its own; it lives
 // here so `/delivery` loads under plain Node.
 export { default as PreviewBanner } from './PreviewBanner.svelte';
-export { default as CairnHead } from '../delivery/CairnHead.svelte';
+export { default as CairnHead } from './CairnHead.svelte';

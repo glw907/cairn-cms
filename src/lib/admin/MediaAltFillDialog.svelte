@@ -14,7 +14,7 @@ a background re-render never swaps it mid-review, and the click origin so focus 
 close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { getContext } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaAltPreviewPlan, MediaAltPropagateFailure } from '../sveltekit/content-routes-media-metadata.js';

@@ -154,7 +154,7 @@
         ]
       },
       {
-        "prefixes": ["src/lib/design/"],
+        "prefixes": ["src/lib/audit/grammar-tokens.ts"],
         "specs": [
           "theme-kit.spec.ts",
           "theme-kit-contrast.spec.ts",

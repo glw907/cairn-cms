@@ -33,7 +33,10 @@ const RULE_IDS = ['no-uncompiled-class'];
 
 async function main() {
   try {
-    const { exitCodeFor, formatReport, loadConfig, runStatic, staticRules } = await import('../../dist/audit/index.js');
+    const { loadConfig } = await import('../../dist/audit/config.js');
+    const { exitCodeFor, formatReport } = await import('../../dist/audit/report.js');
+    const { staticRules } = await import('../../dist/audit/rules/static/index.js');
+    const { runStatic } = await import('../../dist/audit/run.js');
     const rules = staticRules().filter((rule) => !rule.publicScope);
     const report = scopeReport(runStatic(loadConfig(ROOT), rules), RULE_IDS);
     if (exitCodeFor(report) !== 0) return [formatReport(report)];

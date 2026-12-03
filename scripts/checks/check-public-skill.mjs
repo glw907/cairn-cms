@@ -477,17 +477,15 @@ function compilePublicSheet(showcase) {
  */
 export async function runGate(root) {
   const showcase = resolve(root, 'examples/showcase');
-  const audit = await import(pathToFileURL(resolve(root, 'dist/audit/index.js')).href);
+  const modules = ['config', 'import-chain', 'peers', 'sheet'].map((name) => import(pathToFileURL(resolve(root, `dist/audit/${name}.js`)).href));
+  const audit = Object.assign({}, ...(await Promise.all(modules)));
   const raw = JSON.parse(readFileSync(resolve(root, 'scripts/checks/public-scope.config.json'), 'utf8'));
   const config = audit.resolveConfig(showcase, raw, (/** @type {string} */ candidate) => existsSync(resolve(showcase, candidate)));
   const chain = audit.loadImportChain(showcase, config.publicStylesheets);
 
   const compiled = audit.parseSheet(compilePublicSheet(showcase));
   const siteSheet = audit.parseSheet(readFileSync(resolve(showcase, 'src/theme/site.css'), 'utf8'));
-  const componentFiles = [
-    ...walkFiles(resolve(root, 'src/lib/public'), /\.svelte$/),
-    ...walkFiles(resolve(root, 'src/lib/delivery'), /\.svelte$/),
-  ];
+  const componentFiles = walkFiles(resolve(root, 'src/lib/public'), /\.svelte$/);
   const scopedClasses = styleBlockClasses(componentFiles);
 
   // The resolution set: what `theme-conformance` counts as a definition, plus the override seams the

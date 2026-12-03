@@ -11,7 +11,7 @@ destroys and recreates the instance; that remount, not an explicit reset, is wha
 entry's minted link from surviving onto another entry's panel.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { postFormAction, type ActionOutcome } from './client-action.js';
 
   interface Props {

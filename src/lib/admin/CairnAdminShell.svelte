@@ -23,7 +23,7 @@ a screen reader announces it once.
 @public
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import type { AdminShellData } from '../sveltekit/content-routes.js';
@@ -31,7 +31,7 @@ a screen reader announces it once.
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import { provideTopbar, type TopbarHolder } from './topbar-context.js';
   import { MenuIcon, LogOutIcon, SunIcon, MoonIcon, ChevronRightIcon, SearchIcon } from './admin-icons.js';
-  import CairnLogo from './CairnLogo.svelte';
+  import CairnLogo from '../admin-toolkit/CairnLogo.svelte';
   import { adminCookie } from './admin-cookie.js';
   import { cairnFaviconHref } from './cairn-favicon.js';
   import { warnIfChromeWrapped } from './chrome-guard.js';

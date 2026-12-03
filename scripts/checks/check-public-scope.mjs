@@ -85,7 +85,15 @@ export function publicScopeExitCode(runs) {
 
 async function main() {
   try {
-    const audit = await import('../../dist/audit/index.js');
+    const audit = {
+      ...(await import('../../dist/audit/config.js')),
+      ...(await import('../../dist/audit/import-chain.js')),
+      ...(await import('../../dist/audit/peers.js')),
+      ...(await import('../../dist/audit/report.js')),
+      ...(await import('../../dist/audit/rules/static/index.js')),
+      ...(await import('../../dist/audit/rules/static/theme-contrast.js')),
+      ...(await import('../../dist/audit/run.js')),
+    };
     const raw = JSON.parse(readFileSync(CONFIG, 'utf8'));
     /** @type {PublicScopeRun[]} */
     const runs = [];

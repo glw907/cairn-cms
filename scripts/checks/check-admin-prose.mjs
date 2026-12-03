@@ -23,8 +23,9 @@ import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
 
-const ADMIN_DIR = join(ROOT, 'src', 'lib', 'admin');
-const PUBLIC_DIR = join(ROOT, 'src', 'lib', 'public');
+const LIB_DIR = join(ROOT, 'src', 'lib');
+const ADMIN_DIR = join(LIB_DIR, 'admin');
+const PUBLIC_DIR = join(LIB_DIR, 'public');
 // Every barrel this gate scans, relative-path tag first so a reported finding names which one.
 const SCAN_DIRS = [
   { tag: 'admin', dir: ADMIN_DIR },
@@ -196,10 +197,11 @@ export function extractCopy(src) {
 
 // --- Extracting the user-facing copy from a .ts copy module. ---
 
-// A fixed allowlist of `.ts` modules that hold author-visible copy as string-array data. A `.ts`
-// module is opt-in by name so type-only and logic modules are never scanned. Both modules below
-// declare the copy the editor's help dialogs render, copy a Svelte markup scan never reaches.
-const TS_COPY_MODULES = ['markdown-reference.ts', 'editor-shortcuts.ts'];
+// A fixed allowlist of `.ts` modules that hold author-visible copy as string-array data, each by its
+// path under `src/lib`. A `.ts` module is opt-in by name so type-only and logic modules are never
+// scanned. Both modules below declare the copy the editor's help dialogs render, copy a Svelte
+// markup scan never reaches.
+const TS_COPY_MODULES = ['sveltekit/markdown-reference.ts', 'admin/editor-shortcuts.ts'];
 
 /**
  * Pull the user-facing strings out of a `.ts` copy module: every single-quoted, double-quoted, and
@@ -289,22 +291,33 @@ function scanCopy(files) {
 }
 
 /**
- * The files to scan: the Svelte components under every scanned barrel, plus the named `.ts` copy
- * modules (admin-only today), the latter checked for existence so a rename surfaces here rather
- * than silently dropping its coverage.
- * @returns {{ label: string, path: string }[]}
+ * Scan the Svelte components under every scanned barrel and the listed `.ts` copy modules under
+ * `libDir`. A listed module that is missing is a problem, so a move or rename never drops its
+ * coverage unnoticed.
+ * @param {string} [libDir]
+ * @returns {string[]}
  */
-function scannedFiles() {
-  const tsModules = TS_COPY_MODULES.filter((f) => existsSync(join(ADMIN_DIR, f))).map((f) => ({
-    label: `admin/${f}`,
-    path: join(ADMIN_DIR, f),
-  }));
-  return [...SCAN_DIRS.flatMap(componentFiles), ...tsModules];
+export function checkCopy(libDir = LIB_DIR) {
+  const listed = copyModules(libDir);
+  const missing = listed
+    .filter(({ path }) => !existsSync(path))
+    .map(({ label }) => `${label}: listed copy module is missing`);
+  const found = listed.filter(({ path }) => existsSync(path));
+  return [...missing, ...scanCopy([...SCAN_DIRS.flatMap(componentFiles), ...found])];
 }
 
-// Run as a script, not on import (the unit test imports the extractors directly). `--list` reads
+// Each listed `.ts` copy module as a file to scan under `libDir`.
+/**
+ * @param {string} libDir
+ * @returns {{ label: string, path: string }[]}
+ */
+function copyModules(libDir) {
+  return TS_COPY_MODULES.map((label) => ({ label, path: join(libDir, label) }));
+}
+
+// Run as a script, not on import (the unit test imports the extractors and the check). `--list` reads
 // the copy and is no check, so it prints no verdict.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes('--list')) listCopy(scannedFiles());
-  else runCheck('check-admin-prose', () => scanCopy(scannedFiles()));
+  if (process.argv.includes('--list')) listCopy([...SCAN_DIRS.flatMap(componentFiles), ...copyModules(LIB_DIR)]);
+  else runCheck('check-admin-prose', () => checkCopy());
 }

@@ -11,7 +11,7 @@ only the gate's `label`, and the page renders a hand-off paragraph with no form 
   import { onMount } from 'svelte';
   import MailCheckIcon from '@lucide/svelte/icons/mail-check';
   import InfoIcon from '@lucide/svelte/icons/info';
-  import CairnLogo from './CairnLogo.svelte';
+  import CairnLogo from '../admin-toolkit/CairnLogo.svelte';
   import CsrfField from './CsrfField.svelte';
   import { cairnFaviconHref } from './cairn-favicon.js';
   import { warnIfChromeWrapped } from './chrome-guard.js';

@@ -14,7 +14,8 @@ The nav links come from `page.data.nav`, the site's `menus.primary` (`site.confi
 by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
 `/admin/nav/<menuName>`, so these links are edited at `/admin/nav/primary` when it declares
 `primary`. A site owner edits this file to re-shape the chrome itself, and the look re-skins from
-`theme.css` with no edit here. The current route's nav link gets `aria-current="page"` and the accent colour; the `/admin` entry renders
+`theme.css` with no edit here. The current route's nav link gets `aria-current="page"` and the
+accent colour; the `/admin` entry renders
 `rel="external"` (the shared `isAdminHref` predicate, also used by `SiteFooter`) so SvelteKit's
 prerender crawler skips a target that answers every crawl-time request with a 400 by design.
 

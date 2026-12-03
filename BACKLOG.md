@@ -60,9 +60,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#320** Let a redirect or error thrown by the rate-limit resolver through `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
   A throwing resolver is swallowed even when it throws a SvelteKit `redirect` or `error`, unlike `createSectionAction`. Found by the session-store security review.
   Placement: milestone surface.
-- [ ] **#311** Decide the `/sveltekit` leaks the generic `aliasTypeArguments` walk finds `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  Walking `aliasTypeArguments` generically in `check-surface-leaks` surfaces about 20 unrelated `/sveltekit` leaks, the `Media*` family among them. They were not kept. Give each a verdict, then adopt the generic walk.
-  Placement: milestone surface.
 - [ ] **#298** Say where a create refusal goes when its dialog closed mid-request `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
   A refusal that arrives after the editor pressed Esc or Cancel now shows in the list's page banner, but that banner has no focus move and sits outside the list's polite region, so a screen reader announces it nowhere. An `error` result that lands after the close shows nothing at all, because it never reaches `form`. Block closing while the request runs, or route both to the polite region (`ConceptList.svelte`). Found by the `p2-p4` fold.
   Placement: milestone surface.
@@ -297,9 +294,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#608** Count nested rules in `check-custom-surface` `#bug` `#cairn-cms` *(2026-12-01)*
   `scripts/checks/check-custom-surface.mjs` undercounts rules nested inside another rule: the count moved from 32 to 30 when pull request 274 removed no rule. The check passes while its number drifts. Found by pull request 274's reviewer.
   Placement: on touch `scripts/checks/check-custom-surface.mjs`.
-- [ ] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01)* *(swept 2026-12-01)*
-  The `standing-unverdicted` note on `UsageOrigin` (`scripts/checks/check-surface-leaks.json:247`) still cites `src/lib/media/usage.ts:34`. Pull request 278 moved the type, and it is now at `src/lib/content/cross-branch-index.ts:55`. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file. Task `surface-leaks` of `docs/internal/plans/2026-12-01-surface-spec.md` gives the entry its verdict and closes this item.
-  Placement: on touch `scripts/checks/check-surface-leaks.json`.
 - [ ] **#606** Fix the stale `ContentRoutes` citation at `engine-rulings.md:84` `#bug` `#cairn-cms` *(2026-12-01)*
   `docs/internal/engine-rulings.md:84` cites the foundations-B `ContentRoutes` precedent, a symbol pull request 275 unexported. Left as written because the file was outside that task's Files line.
   Placement: on touch `docs/internal/engine-rulings.md`.

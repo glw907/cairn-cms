@@ -52,6 +52,8 @@
 
   Consumers must: type a `handle` with SvelteKit's `Handle` where code imported the removed `HandleInput`.
 
+- **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the results and failures of the nine media actions that `CairnAdminRoutes` leaves out of its `Pick`. The walk reaches them only through that `Pick`'s type argument, and each stays unnamed. The public surface is unchanged, and a site has nothing to do.
+
 - **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
 
 - **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.

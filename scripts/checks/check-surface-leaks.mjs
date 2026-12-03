@@ -155,6 +155,9 @@ export function collectReachableNames(checker, rootTypes, ownDir) {
 
     const aliasName = type.aliasSymbol?.getName();
     if (aliasName) names.add(aliasName);
+    // An instantiated alias can resolve to a form that keeps no trace of its arguments
+    // (`Omit<Hidden, 'k'>` is an anonymous mapped type), so the arguments are walked on their own.
+    for (const arg of type.aliasTypeArguments ?? []) visit(arg, depth + 1);
     const sym = type.symbol;
     const symName = sym?.getName();
     if (symName && symName !== '__type' && symName !== '__object') names.add(symName);

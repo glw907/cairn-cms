@@ -113,6 +113,23 @@ describe('collectReachableNames (the type-checker model)', () => {
     expect(names.has('FalseArmLeak')).toBe(true);
     expect(names.has('TrueArmLeak')).toBe(true);
   });
+
+  it('follows the type arguments of a type alias', () => {
+    // `Omit<Hidden, 'secret'>` resolves to an anonymous mapped type whose members keep no trace of
+    // `Hidden`. Only the alias's own type arguments still name it.
+    const { dir, dtsPath } = compileFixture(
+      [
+        "export interface Root { view: Omit<Hidden, 'secret'> }",
+        'interface Hidden { id: string; secret: string }',
+      ].join('\n'),
+    );
+    const { checker, symbols } = moduleExports(dtsPath);
+    const root = symbols.find((s) => s.name === 'Root');
+    expect(root).toBeDefined();
+    const names = collectReachableNames(checker, [checker.getDeclaredTypeOfSymbol(root!)], dir);
+    expect(names.has('Omit')).toBe(true);
+    expect(names.has('Hidden')).toBe(true);
+  });
 });
 
 // F-1's `/admin` clause (Task 9, internals-C): whether a barrel export is a plain type

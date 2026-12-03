@@ -2,6 +2,14 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#607** Update the `UsageOrigin` note in `check-surface-leaks.json` `#bug` `#cairn-cms` *(2026-12-01 → 2026-12-02)* *(swept 2026-12-01)*
+  The `standing-unverdicted` note on `UsageOrigin` (`scripts/checks/check-surface-leaks.json:247`) still cites `src/lib/media/usage.ts:34`. Pull request 278 moved the type, and it is now at `src/lib/content/cross-branch-index.ts:55`. The check keys on name and subpath, so it still passes; a reader follows the note to the wrong file. Task `surface-leaks` of `docs/internal/plans/2026-12-01-surface-spec.md` gives the entry its verdict and closes this item.
+  Placement: on touch `scripts/checks/check-surface-leaks.json`.
+  Done: the `UsageOrigin` note cites `src/lib/content/cross-branch-index.ts:55` and carries its verdict under the `surface-leak-rule` ruling.
+- [x] **#311** Decide the `/sveltekit` leaks the generic `aliasTypeArguments` walk finds `#improvement` `#cairn-cms` *(2026-11-02 → 2026-12-02)* *(swept 2026-11-13)*
+  Walking `aliasTypeArguments` generically in `check-surface-leaks` surfaces about 20 unrelated `/sveltekit` leaks, the `Media*` family among them. They were not kept. Give each a verdict, then adopt the generic walk.
+  Placement: milestone surface.
+  Done: `check-surface-leaks` walks a type alias's type arguments, and each of the 19 `/sveltekit` leaks it found has a verdict under the `surface-leak-rule` ruling: all stay unnamed.
 - [x] **#161** Tidy has two `tidy` blocks in two files that hold different things: A breaking rename for a naming nit whose only cost was page wording. *(2026-10-31 → 2026-12-02)*
   Was under `## Won't do`.
   Done: Geoff picked '`tidyClient`' (Geoff, 2026-11-17). `createCairnAdmin`'s `tidy` block is replaced by `tidyClient`, and the deadline is fixed, so only the site config has a `tidy` block.

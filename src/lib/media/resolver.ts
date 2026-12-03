@@ -1,7 +1,6 @@
 // cairn-cms: the media: reference resolvers. createMediaResolver closes over the committed manifest
 // and the site's media config for a build or request-time render; manifestMediaResolver reads the
-// lean mediaTargets projection for the admin preview. The render pipeline's remark step that calls
-// them lives in ../render/resolve-media.ts.
+// lean mediaTargets projection for the admin preview.
 import type { MediaRef } from '../content/media-reference.js';
 import type { MediaManifest } from './manifest.js';
 import { publicPath, DEFAULT_MEDIA_BASE } from './naming.js';

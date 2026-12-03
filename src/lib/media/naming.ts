@@ -1,8 +1,8 @@
 // cairn-cms: media naming. Media is content-addressed: the sha256 of the bytes names the object, so
 // the same bytes always land at the same key no matter the original filename. This module owns the
 // hash, the ingest slug transform, the R2 object key, and the public delivery path. The slug grammar
-// here matches the one parseMediaToken validates in ../content/media-reference.ts, so an ingested filename round
-// trips through the media: token unchanged.
+// here matches the one parseMediaToken validates in ../content/media-reference.ts, so an ingested
+// filename round trips through the media: token unchanged.
 import { HASH_RE } from '../content/media-reference.js';
 
 // slugifyFilename output always satisfies parseMediaToken's grammar (lowercase alphanumerics joined

@@ -69,6 +69,7 @@
     "check:dev-package": "node scripts/checks/run.mjs check:dev-package",
     "check:consumers": "node scripts/checks/run.mjs check:consumers",
     "check:dead-code": "node scripts/checks/run.mjs check:dead-code",
+    "check:layers": "node scripts/checks/run.mjs check:layers",
     "prepare": "npm run package && npm run theme:lay-in",
     "theme:view": "node scripts/theme/viewer.mjs",
     "theme:lay-in": "node scripts/theme/lay-in.mjs themes/waymark examples/showcase",

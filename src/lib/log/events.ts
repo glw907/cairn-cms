@@ -35,7 +35,6 @@ export type CairnLogEvent =
   | 'config.invalid'
   | 'config.missing'
   | 'config.access_unmapped'
-  | 'content.field_behavior_failed'
   | 'content.field_unmarked'
   | 'content.field_undeclared'
   | 'content.entry_invalid'

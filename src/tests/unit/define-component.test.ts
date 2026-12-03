@@ -20,11 +20,11 @@ describe('defineBlock', () => {
       attributes: { hero: fields.image({ label: 'Hero' }) },
     })).toThrow(/single-value scalar/);
   });
-  it('routes a per-attribute behavior.validate through the schema', () => {
+  it('routes the block validate hook through the schema', () => {
     const def = defineBlock({
       name: 'range', label: 'Range', description: '', build,
       attributes: { min: fields.number({ label: 'Min' }), max: fields.number({ label: 'Max' }) },
-      behavior: { max: { validate: (v, s) => (Number(v) < Number(s.min) ? 'Max below min.' : null) } },
+      validate: (a) => (Number(a.max) < Number(a.min) ? { max: 'Max below min.' } : undefined),
     });
     const r = def.attributeSchema.validate({ min: 5, max: 2 }, '');
     expect(r.ok).toBe(false);

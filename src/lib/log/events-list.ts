@@ -29,7 +29,6 @@ export const CAIRN_LOG_EVENTS = Object.freeze([
   'config.invalid',
   'config.missing',
   'config.access_unmapped',
-  'content.field_behavior_failed',
   'content.field_unmarked',
   'content.field_undeclared',
   'content.entry_invalid',

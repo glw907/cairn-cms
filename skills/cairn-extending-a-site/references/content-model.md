@@ -81,16 +81,11 @@ the option union.
 
 ## Cross-field rules
 
-`defineConcept` takes two hooks beside `fields`:
-
-- **`refine(data, body)`**: the default for a rule that compares fields (an end date before a start
-  date). It runs only after every field check passes, receives the coerced data, and returns a map
-  of field key to message (empty or `undefined` passes). A throw is not caught: it fails the save
-  with a server error and fails the build. Guard absent optional values.
-- **`behavior.<field>.validate(value, siblings)`**: a per-field check; `siblings` is the raw
-  frontmatter. Runs for an empty optional field with `undefined`. A throw is logged as
-  `content.field_behavior_failed` and the field counts as valid. A key naming an undeclared field
-  throws.
+`defineConcept` takes one hook beside `fields`, `validate(data, body)`, for a rule that compares
+fields (an end date before a start date) or reads the body. It runs only after every field check
+passes and receives the coerced data. It returns a map of field key to message, and an empty map or
+`undefined` passes. Keep it synchronous. A throw is not caught: it fails the save with a server error
+and commits nothing, and it fails the build. Guard absent optional values.
 
 A refused save shows one banner with the first message. The form also moves focus to the field
 that message names, when the form holds one visible control for it, and marks it `aria-invalid`.
@@ -112,7 +107,7 @@ export const events = defineConcept({
     capacity: fields.number({ label: 'Capacity' }),
     signupUrl: fields.url({ label: 'Signup link' }),
   },
-  refine: (data) =>
+  validate: (data) =>
     typeof data.date === 'string' && typeof data.endDate === 'string' && data.endDate < data.date
       ? { endDate: "The end date can't be before the start date." }
       : undefined,
@@ -216,4 +211,4 @@ and a `rename.address_collided` record.
 | `content manifest is stale` | The content is valid and the manifest is behind: `npx cairn-manifest`, commit |
 | Manifest has no rows for the concept | Add an entry file directly in its `dir`, or fix invalid entries, then regenerate |
 | `cairn: <n> invalid frontmatter field(s):` | Fix the field or mark the entry `draft: true` |
-| Server error or build failure from `refine` | Make `refine` return a map instead of throwing |
+| Server error or build failure from `validate` | Make `validate` return a map instead of throwing |

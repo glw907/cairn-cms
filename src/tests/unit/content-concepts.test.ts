@@ -1,11 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { defineConcept, normalizeConcepts, findConcept, RESERVED_VIEW_IDS } from '../../lib/content/concepts.js';
 import { parseAdminPath } from '../../lib/sveltekit/admin-dispatch.js';
 import { composeRuntime } from '../../lib/content/compose.js';
 import { buildSiteDescriptors } from '../../lib/delivery/site-descriptors.js';
 import type { ConceptConfig } from '../../lib/content/types.js';
 import { fields } from '../../lib/content/fields.js';
-import { log } from '../../lib/log/index.js';
 import { testAdapter, testSiteConfig } from './_content-fixture.js';
 
 describe('normalizeConcepts', () => {
@@ -310,35 +309,6 @@ describe('findConcept', () => {
   });
 });
 
-describe("a concept's validate names itself as the field-behavior owner", () => {
-  it('logs the concept id beside the field when a behavior.validate throws', () => {
-    const [posts] = normalizeConcepts({
-      posts: {
-        dir: 'p',
-        fields: { summary: fields.text({ label: 'Summary' }) },
-        behavior: {
-          summary: {
-            validate: () => {
-              throw new Error('boom');
-            },
-          },
-        },
-      },
-    });
-    const warn = vi.spyOn(log, 'warn').mockImplementation(() => {});
-    try {
-      expect(posts.validate({ summary: 'x' }, '').ok).toBe(true);
-      expect(warn).toHaveBeenCalledWith('content.field_behavior_failed', {
-        field: 'summary',
-        owner: 'posts',
-        error: 'boom',
-      });
-    } finally {
-      warn.mockRestore();
-    }
-  });
-});
-
 describe('a plain field record', () => {
   it('throws at defineConcept on a malformed pattern', () => {
     expect(() =>
@@ -358,16 +328,6 @@ describe('a plain field record', () => {
     ).toThrow(/at most one SEO image/);
   });
 
-  it('throws at defineConcept on a behavior key no field declares', () => {
-    expect(() =>
-      defineConcept({
-        dir: 'p',
-        fields: { title: fields.text({ label: 'Title' }) },
-        behavior: { nope: { validate: () => null } },
-      }),
-    ).toThrow(/not a declared field/);
-  });
-
   it('enforces required for a concept that skipped defineConcept', () => {
     const [posts] = normalizeConcepts({
       posts: { dir: 'p', fields: { title: fields.text({ label: 'Title', required: true }) } },
@@ -375,12 +335,12 @@ describe('a plain field record', () => {
     expect(posts.validate({}, '')).toMatchObject({ ok: false, errors: { title: 'Title is required' } });
   });
 
-  it("carries a concept's refine error to descriptor.validate", () => {
+  it("carries a concept's validate error to descriptor.validate", () => {
     const [posts] = normalizeConcepts({
       posts: {
         dir: 'p',
         fields: { title: fields.text({ label: 'Title' }) },
-        refine: () => ({ title: 'Refused.' }),
+        validate: () => ({ title: 'Refused.' }),
       },
     });
     expect(posts.validate({ title: 'Hi' }, '')).toMatchObject({ ok: false, errors: { title: 'Refused.' } });

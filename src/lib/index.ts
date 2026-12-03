@@ -68,13 +68,7 @@ export type {
   ReferenceField,
   ArrayField,
 } from './content/fields.js';
-export type {
-  Fieldset,
-  InferFieldset,
-  // `ConceptConfig.behavior` and `Fieldset.behavior` name these.
-  BehaviorTable,
-  FieldBehavior,
-} from './content/fieldset.js';
+export type { Fieldset, InferFieldset } from './content/fieldset.js';
 // `ConceptConfig.datePrefix` names this granularity type.
 export type { DatePrefix } from './content/ids.js';
 // The committed content manifest (content-graph design). The corpus builder and the

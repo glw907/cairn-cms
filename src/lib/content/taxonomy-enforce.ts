@@ -1,7 +1,7 @@
 // cairn-cms: the pure core of the tag-vocabulary enforcement seam. These helpers compute the
 // per-entry allowed set, close the taxonomy field into a vocabulary-sourced picker for render and
 // decode, and gate a save against a genuinely new value. They deliberately do not touch the
-// fieldset validator (so a concept's `refine` and `behavior` survive) and do no I/O.
+// fieldset validator (so a concept's `validate` hook survives) and do no I/O.
 import type { NamedField } from './types.js';
 import { resolveTaxonomyField } from './taxonomy.js';
 

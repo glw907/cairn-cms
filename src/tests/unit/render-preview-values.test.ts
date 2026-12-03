@@ -47,14 +47,14 @@ describe('BlockDef picker fields', () => {
     expect(def.preview).toBeUndefined();
   });
 
-  it('accepts a pattern string and a behavior validator on an attribute field', () => {
+  it('accepts a pattern string and a validate hook on an attribute field', () => {
     const def = defineBlock({
       name: 'link',
       label: 'Link',
       description: '',
       build: stub(),
       attributes: { href: fields.text({ label: 'URL', pattern: '^https?://' }) },
-      behavior: { href: { validate: (value, siblings) => (value === siblings.href ? null : 'mismatch') } },
+      validate: (attributes) => (typeof attributes.href === 'string' ? undefined : { href: 'mismatch' }),
     });
     expect((def.attributes!.href as TextField).pattern).toBe('^https?://');
     expect(def.attributeSchema).toBeDefined();

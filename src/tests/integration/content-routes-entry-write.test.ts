@@ -4,7 +4,8 @@ import { makeGithubBackend } from '../../lib/github/backend.js';
 import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from '../unit/_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime, ConceptConfig } from '../../lib/content/types.js';
+import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { testEvent } from '../helpers/test-event.js';
@@ -85,6 +86,43 @@ describe('saveAction: a validation refusal names its field', () => {
       thrown = e;
     }
     expect(typeof (thrown as { location?: string }).location).toBe('string');
+  });
+});
+
+describe("saveAction: a concept's validate hook", () => {
+  const SAVED_PATH = 'src/content/posts/my-post.md';
+
+  function hookRuntime(validate: ConceptConfig['validate']): CairnRuntime {
+    const concepts = normalizeConcepts({
+      posts: { dir: 'src/content/posts', fields: { title: fields.text({ label: 'Title', required: true }) }, validate },
+    });
+    return { ...runtime(), concepts };
+  }
+
+  it('refuses a save when validate returns a failure', async () => {
+    const gh = double();
+    const routes = createContentRoutesInternal({
+      runtime: hookRuntime((data) => (data.title === 'Untitled' ? { title: 'Give the post a real title.' } : undefined)),
+    });
+    const result = (await routes.saveAction(saveEvent('Untitled'))) as {
+      status: number;
+      data: { error: string; field?: string };
+    };
+    expect(result.status).toBe(400);
+    expect(result.data.field).toBe('title');
+    expect(result.data.error).toBe('Give the post a real title.');
+    expect(gh.read('cairn/posts/my-post', SAVED_PATH)).toBeNull();
+  });
+
+  it('fails a save closed when validate throws', async () => {
+    const gh = double();
+    const routes = createContentRoutesInternal({
+      runtime: hookRuntime(() => {
+        throw new Error('the site check broke');
+      }),
+    });
+    await expect(routes.saveAction(saveEvent('Hello'))).rejects.toThrow('the site check broke');
+    expect(gh.read('cairn/posts/my-post', SAVED_PATH)).toBeNull();
   });
 });
 

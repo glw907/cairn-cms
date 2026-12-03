@@ -82,7 +82,10 @@ const blocks = [...composeBlocks(icons, renderers), countdown];
 
 `ctx.attr(key)` returns the string or `undefined`; `ctx.attributes` carries typed values;
 `ctx.slot(name)` and `ctx.items(name)` return rendered children (empty when absent). A cross-field
-attribute rule for the insert form goes in the component's `behavior` member.
+attribute rule for the insert form goes in the component's `validate(attributes)` member. It runs
+after every attribute check passes and returns a map of attribute key to message, which the form
+shows on each attribute. Key each message by a declared attribute, since the form shows no message
+under any other key. Return a map rather than throw: a throw blocks the insert with no message.
 
 ## Picker and authoring grammar
 

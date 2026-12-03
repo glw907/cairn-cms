@@ -95,6 +95,24 @@ describe('content file bucketing', () => {
     expect(() => buildSiteManifest(outside, files)).toThrowError(message);
   });
 
+  it('fails the build when validate throws', () => {
+    const throwing = defineAdapter({
+      ...wiring,
+      content: {
+        pages: {
+          dir: 'src/content/pages',
+          fields: { title: fields.text({ label: 'Title', required: true }) },
+          validate: () => {
+            throw new Error('the site check broke');
+          },
+        },
+      },
+    });
+    expect(() => createSiteResolver(throwing, { '/src/content/pages/about.md': '---\ntitle: About\n---\nBody.' })).toThrow(
+      'the site check broke',
+    );
+  });
+
   it('reads a concept with no files as an empty index beside a populated one', () => {
     const site = createSiteResolver(adapter, post);
     expect(site.concept('pages').all()).toHaveLength(0);

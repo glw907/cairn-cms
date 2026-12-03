@@ -13,7 +13,7 @@ import type { IconSet } from '../render/glyph.js';
 import type { IslandRegistry } from '../islands/types.js';
 import type { BackendProvider } from '../github/backend.js';
 import type { DatePrefix } from './ids.js';
-import type { BehaviorTable, Fieldset } from './fieldset.js';
+import type { Fieldset } from './fieldset.js';
 import type { FieldDescriptor } from './fields.js';
 import type { RolesDeclaration } from '../auth/roles.js';
 import type { AccessMap } from '../auth/access.js';
@@ -101,15 +101,16 @@ export interface ConceptConfig<R extends Record<string, FieldDescriptor> = Recor
    */
   fields: R;
   /**
-   * A cross-field or body-dependent check: returns field-keyed error messages, or nothing to pass. It
-   *  runs after the per-field coercion and constraints pass, never transforms the data, and is
-   *  server-only, since it may carry closures. Synchronous by design: it runs inline in the save
-   *  action's request path on every save, so a check needing external data pre-fetches it and reads
-   *  it inside the callback instead of awaiting.
+   * A cross-field or body-dependent check over the entry's normalized front matter and its body. It
+   *  runs only after every per-field check passes, and returns an error message for each field it
+   *  refuses, keyed by field name, or nothing to pass. The save refuses with the message on the
+   *  named field. It never transforms the data, and is server-only, since it may carry closures. A
+   *  throw is not caught: the save fails with a server error and commits nothing, the site's
+   *  build fails, and a preview of the entry fails with a server error. Synchronous by design: it
+   *  runs inline in the save action's request path on every save, so a check needing external data
+   *  pre-fetches it and reads it inside the callback instead of awaiting.
    */
-  refine?: (data: Record<string, unknown>, body: string) => Record<string, string> | undefined;
-  /** Function-valued per-field behavior, keyed by field name. Each key must name a declared field. */
-  behavior?: BehaviorTable;
+  validate?: (data: Record<string, unknown>, body: string) => Record<string, string> | undefined;
   /**
    * This concept's routing: the `'dated'` (a routable page with a date), `'page'` (a routable static page), or
    *  `'embedded'` (not routable) shorthand. Omitted means `'page'`. Every routable concept's entries

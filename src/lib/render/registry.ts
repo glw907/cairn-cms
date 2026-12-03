@@ -4,7 +4,7 @@
 // drift apart.
 import type { Element, ElementContent } from 'hast';
 import type { FieldDescriptor } from '../content/fields.js';
-import type { BehaviorTable, Fieldset } from '../content/fieldset.js';
+import type { Fieldset } from '../content/fieldset.js';
 import { defineFieldset } from '../content/fieldset.js';
 
 type SlotKind = 'markdown' | 'inline' | 'repeatable';
@@ -116,10 +116,15 @@ export interface BlockDef {
   /** The `{key="value"}` attributes this block accepts, keyed by attribute name. */
   attributes?: Record<string, FieldDescriptor>;
   /**
-   * Per-attribute function-valued behavior (a cross-field `validate`), keyed by attribute name.
+   * A cross-attribute check over the parsed attribute values. It runs only after every per-attribute
+   *  check passes, and returns an error message for each attribute it refuses, keyed by attribute
+   *  name, or nothing to pass. The editor's insert form runs it and shows each message on its
+   *  attribute, so key each message by a declared attribute: the form shows no message under any
+   *  other key, though it still refuses the insert. A throw is not caught, so the insert fails,
+   *  nothing is inserted, and the form shows no message.
    *  {@link defineBlock} bundles it into the attribute {@link Fieldset}.
    */
-  behavior?: BehaviorTable;
+  validate?: (attributes: Record<string, unknown>) => Record<string, string> | undefined;
   /** The named content regions this block accepts. */
   slots?: SlotDef[];
   /**
@@ -145,7 +150,7 @@ export interface BlockDef {
 
 /**
  * A declared block as {@link defineBlock} returns it: the declaration plus the attribute validator
- *  built from its `attributes` and `behavior`, which {@link validateComponent} runs.
+ *  built from its `attributes` and `validate`, which {@link validateComponent} runs.
  * @public
  */
 export type RegisteredBlock<D extends BlockDef = BlockDef> = D & {
@@ -308,7 +313,7 @@ function checkComponentAttributes(name: string, attributes: Record<string, Field
  * @remarks
  * A directive attribute is one flat string, so `attributes` may hold only the scalar leaves `text`,
  * `textarea`, `number`, `select`, `url`, `date`, `boolean`, and `icon`. A
- * cross-field attribute rule goes in the co-bundled `behavior` table, keyed by attribute name.
+ * cross-attribute rule goes in `validate`, which returns its messages keyed by attribute name.
  * A block with `attributes` or `slots` opens the insert form; one with neither is picked by its
  * `insertTemplate`, and a block with neither a schema nor an `insertTemplate` does not appear
  * in the picker.
@@ -319,5 +324,5 @@ function checkComponentAttributes(name: string, attributes: Record<string, Field
 export function defineBlock<const D extends BlockDef>(def: D): RegisteredBlock<D> {
   const attributes = def.attributes ?? {};
   checkComponentAttributes(def.name, attributes);
-  return { ...def, attributeSchema: defineFieldset(attributes, { behavior: def.behavior }) };
+  return { ...def, attributeSchema: defineFieldset(attributes, { validate: def.validate }) };
 }

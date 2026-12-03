@@ -279,6 +279,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#616** Show a message in the block insert form when a block's `validate` hook throws or names no attribute `#bug` `#cairn-cms` *(2026-12-02)*
+  In `src/lib/admin/ComponentForm.svelte`, `submit()` (about line 259) is an async click handler with no `try`. When a block definition's `validate` hook throws inside `buildComponentInsert`, nothing is inserted and the editor sees nothing, while the errors from an earlier submit stay on screen. The form also shows an error only under a declared attribute or slot name (about lines 334, 373, and 396), so a hook message keyed by any other name refuses the insert with no message. Both are new since pull request 285 replaced `behavior`, whose throw was logged and passed. That pull request documents both limits on `BlockDef.validate` and in the `components-and-islands.md` skill reference. Fix: a form-level `role="alert"` message for a thrown hook and for an error key that matches no attribute or slot, with copy per `cairn-following-admin-design`, then drop the two limits from those docs. Found by pull request 285's Svelte review.
+  Placement: on touch `src/lib/admin/ComponentForm.svelte`.
 - [ ] **#615** Drop the removed `navFilter` from the `canReach` doc comment `#bug` `#cairn-cms` *(2026-12-02)*
   `src/lib/auth/access.ts:152` says an unmatched href gives "the nav semantics a site relies on for `navFilter`-free visibility". Pull request 284 removed `navFilter`, so a reader looks for an option that no longer exists. The comment stays because the file is a sign-in path. Fix: end the clause at "admits any editor-capability session". Found by PR 284's Svelte review.
   Placement: on touch `src/lib/auth/access.ts`.

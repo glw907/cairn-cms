@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { validateComponent } from '../../lib/render/component-validate.js';
 import { defineBlock } from '../../lib/render/registry.js';
 import { fields } from '../../lib/content/fields.js';
-import { log } from '../../lib/log/index.js';
 
 const base = { build: () => ({ type: 'element' as const, tagName: 'div', properties: {}, children: [] }), description: 'd', use: 'u' };
 const alert = defineBlock({
@@ -71,73 +70,26 @@ describe('validateComponent pattern', () => {
   });
 });
 
-describe('validateComponent custom validate', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it('reports the string a validator returns as that field error', async () => {
+describe('validateComponent block validate hook', () => {
+  it('returns a block validate failure keyed by attribute', async () => {
     const def = defineBlock({
-      ...base, name: 'cv', label: 'CV',
-      attributes: { name: fields.text({ label: 'Name' }) },
-      behavior: { name: { validate: () => 'No good.' } },
+      ...base, name: 'range', label: 'Range',
+      attributes: { min: fields.number({ label: 'Min' }), max: fields.number({ label: 'Max' }) },
+      validate: (attributes) => (Number(attributes.max) < Number(attributes.min) ? { max: 'Max is below min.' } : undefined),
       slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
     });
-    const r = await validateComponent(':::cv{name="x"}\nGo.\n:::', def);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.name).toBe('No good.');
-  });
-
-  it('treats a null return as valid', async () => {
-    const def = defineBlock({
-      ...base, name: 'cv', label: 'CV',
-      attributes: { name: fields.text({ label: 'Name' }) },
-      behavior: { name: { validate: () => null } },
-      slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
+    expect(await validateComponent(':::range{min="5" max="3"}\nGo.\n:::', def)).toEqual({
+      ok: false,
+      errors: { max: 'Max is below min.' },
     });
-    const r = await validateComponent(':::cv{name="x"}\nGo.\n:::', def);
-    expect(r).toEqual({ ok: true });
-  });
-
-  it('passes the value and the sibling record to the validator', async () => {
-    const seen: Array<unknown> = [];
-    const def = defineBlock({
-      ...base, name: 'cv', label: 'CV',
-      attributes: { min: fields.text({ label: 'Min' }), max: fields.text({ label: 'Max' }) },
-      behavior: {
-        max: {
-          validate: (value, siblings) => {
-            seen.push(value, siblings);
-            return Number(value) < Number(siblings.min) ? 'Max below min.' : null;
-          },
-        },
-      },
-      slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
-    });
-    const r = await validateComponent(':::cv{min="5" max="3"}\nGo.\n:::', def);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.max).toBe('Max below min.');
-    expect(seen[0]).toBe('3');
-    expect((seen[1] as Record<string, unknown>).min).toBe('5');
-  });
-
-  it('treats a throwing validator as valid and does not crash', async () => {
-    const warn = vi.spyOn(log, 'warn').mockImplementation(() => {});
-    const def = defineBlock({
-      ...base, name: 'boom', label: 'Boom',
-      attributes: { name: fields.text({ label: 'Name' }) },
-      behavior: { name: { validate: () => { throw new Error('kaboom'); } } },
-      slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
-    });
-    const r = await validateComponent(':::boom{name="x"}\nGo.\n:::', def);
-    expect(r).toEqual({ ok: true });
-    // The component's own directive name is the owner: this path has no concept at all.
-    expect(warn).toHaveBeenCalledWith('content.field_behavior_failed', { field: 'name', owner: 'boom', error: 'kaboom' });
+    expect(await validateComponent(':::range{min="3" max="5"}\nGo.\n:::', def)).toEqual({ ok: true });
   });
 
   it('reports the required error before running pattern or validate on an empty value', async () => {
     const def = defineBlock({
       ...base, name: 'req', label: 'Req',
       attributes: { name: fields.text({ label: 'Name', required: true, pattern: '^x' }) },
-      behavior: { name: { validate: () => 'val' } },
+      validate: () => ({ name: 'val' }),
       slots: [{ name: 'body', label: 'Body', kind: 'markdown' }],
     });
     const r = await validateComponent(':::req\nGo.\n:::', def);

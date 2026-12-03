@@ -521,6 +521,7 @@ when the remediation pass lands.
 
 - **Verdict:** retire. One fail-closed `validate` hook replaces `refine` and `behavior`.
 - **Reopens on:** A site needs a hook that fails open on a save, shown in code it has built.
+- **Executed:** The `surface-validate` task of the surface spec (`docs/internal/plans/2026-12-01-surface-spec.md`), PR #285. `refine`, `behavior`, `BehaviorTable`, `FieldBehavior`, and the `content.field_behavior_failed` event are gone. A concept, a field set, and a block definition each take one `validate` hook. A throw from a concept's hook fails the save and the build, and one from a block's hook fails the insert.
 - **Record:** Reverses Won't-do #138 in `BACKLOG.md` and tag keeps `audit-adapter-behaviortable` (keep), `audit-adapter-fieldbehavior` (keep), `audit-adapter-standardinput` (keep). The tag preserves them: `https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md`.
 
 ## cleanup-wiring-reshapes: the seven wiring reshapes and `vite dev`'s manifest regeneration  (reshape, 2026-11-01, cleanup design 20261101T122027-138291)

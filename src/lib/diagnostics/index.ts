@@ -1,4 +1,0 @@
-// Internal barrel for the diagnostics model. Not re-exported from any public package subpath.
-export { condition } from './conditions.js';
-export type { CairnCondition } from './conditions.js';
-export { CairnError } from './error.js';

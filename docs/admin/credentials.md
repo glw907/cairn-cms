@@ -1,7 +1,5 @@
 # Give cairn its credentials
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
 Two kinds of credential belong to a cairn site, and this page covers both in two halves. The first half is for the person who ran setup, `cairn new`: it holds a few credentials on your computer while it runs, and it deletes them when the site goes live. The second half is for the person who runs health checks: the `cairn` CLI holds two read-only tokens, which it uses to check a live site's Cloudflare zone and its GitHub repository. The halves share nothing, so read the one that fits your job.
 
 ## What setup holds
@@ -40,6 +38,8 @@ A run that stops before the end leaves its credentials in place, so that the nex
 
 Choose **Start a new site** to leave a stopped run behind without deleting it. Remove its parts when you don't plan to continue it. Do this once for each run you abandon.
 
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, so `cairn new status` in step 1 doesn't run until it ships. Until then, read the keyring entry names from the run's record, the file that step 5 deletes.
+
 1. List the unfinished runs. This command reads setup's records only, so it needs no network and no keyring:
 
    ```
@@ -65,7 +65,7 @@ The rest of this page is for the `cairn` CLI's tokens.
 
 You need the following:
 
-- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes.
+- The `cairn` CLI, installed as [Check that your site works](./is-it-working.md#run-the-check) describes. The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the `cairn auth` and `cairn adopt` commands on this page don't run until it ships.
 - A Cloudflare account where you can create API tokens, and that account's ID.
 - A GitHub account that owns your site's repository.
 - A site in cairn's registry, for the per-site checks. A site that `cairn new` made is there already, and `cairn adopt` registers any other.

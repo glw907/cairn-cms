@@ -116,6 +116,19 @@ describe('rehypeDispatch', () => {
     expect(boundary.properties?.dataCairnHydrate).toBeUndefined();
   });
 
+  // A raw `>` in the attribute lets a theme that splits rendered HTML with a scanner end a tag early.
+  it('escapes < and > in serialized island props', () => {
+    const from = '"><img src=x onerror=alert(1)> & </div>';
+    const tree: Root = {
+      type: 'root',
+      children: [h('div', { dataPrimitive: 'converter', dataAttrFrom: from, dataAttrRate: '1' }, [])],
+    } as Root;
+    rehypeDispatch(islandReg)(tree);
+    const props = (tree.children[0] as Element).properties?.dataCairnProps as string;
+    expect(props).not.toMatch(/[<>]/);
+    expect(JSON.parse(props)).toEqual({ from, rate: 1 });
+  });
+
   it("marks a 'visible' island with data-cairn-hydrate", () => {
     const tree: Root = {
       type: 'root',

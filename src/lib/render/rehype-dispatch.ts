@@ -103,6 +103,14 @@ function serializeIslandProps(
   return out;
 }
 
+// The HTML serializer escapes only `"` and `&` in an attribute value, so a raw `<` or `>` from an
+// author's text would reach the page. A theme that splits rendered HTML with a scanner can read that
+// `>` as a tag's end. JSON's `\u003c` and `\u003e` escapes keep both out, and `JSON.parse` on the
+// client reads the original characters back.
+function escapeAngles(json: string): string {
+  return json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+}
+
 // Wrap a hydrate component's static fallback in its island boundary. The boundary carries the directive
 // name and the JSON prop payload; a 'visible' island also carries data-cairn-hydrate="visible". The
 // boundary attributes are inert data-* and survive both the sanitize floor (this runs after it) and the
@@ -115,7 +123,7 @@ function islandBoundary(
 ): Element {
   const properties: Record<string, string> = {
     dataCairnIsland: name,
-    dataCairnProps: JSON.stringify(serializeIslandProps(def, attributes)),
+    dataCairnProps: escapeAngles(JSON.stringify(serializeIslandProps(def, attributes))),
   };
   if (def.hydrate === 'visible') properties.dataCairnHydrate = 'visible';
   return { type: 'element', tagName: 'div', properties, children: [fallback] };

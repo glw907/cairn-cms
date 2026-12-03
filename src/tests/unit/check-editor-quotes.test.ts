@@ -121,7 +121,7 @@ describe('candidatesForFile', () => {
     // captures only the module block and silently drops every literal in the main script,
     // including this one, which lives nowhere in the rendered markup ("Needs alt" is the markup's
     // own, differently worded, string).
-    const file = join(LIB_DIR, 'admin/MediaPicker.svelte');
+    const file = join(LIB_DIR, 'admin-toolkit/MediaPicker.svelte');
     const candidates = candidatesForFile(file);
     expect(candidates.some((c) => c.includes('needs alt text'))).toBe(true);
   });

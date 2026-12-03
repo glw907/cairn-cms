@@ -3,13 +3,6 @@
     "site": [
     ],
     "content": [
-      { "from": "content/cross-branch-index.ts", "to": "github/backend.ts" },
-      { "from": "content/reference-index.ts", "to": "github/backend.ts" },
-      { "from": "content/tag-usage-index.ts", "to": "github/backend.ts" },
-      { "from": "content/media-refs.ts", "to": "media/reference.ts" },
-      { "from": "content/media-rewrite.ts", "to": "media/reference.ts" },
-      { "from": "media/index.ts", "to": "render/resolve-media.ts" },
-      { "from": "admin-toolkit/index.ts", "to": "admin/MediaPicker.svelte" }
     ],
     "admin": [
       { "from": "admin-toolkit/EmptyState.svelte", "to": "admin/CairnLogo.svelte" },

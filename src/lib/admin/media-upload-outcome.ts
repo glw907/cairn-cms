@@ -12,7 +12,7 @@ import type { MediaEntry } from '../media/manifest.js';
 // ranked relocate to `/media`); still exported at its declaring module for this file's typing.
 import type { UploadResult } from '../sveltekit/content-routes-media-ingest.js';
 import type { IngestFailureKind } from './client-ingest.js';
-import { formatMediaToken } from '../media/reference.js';
+import { formatMediaToken } from '../content/media-reference.js';
 
 /**
  * A failure the card surfaces. The ingest taxonomy plus a `generic` catch-all for a refuse reason

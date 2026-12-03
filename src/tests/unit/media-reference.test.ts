@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseMediaToken, formatMediaToken } from '../../lib/media/reference.js';
+import { parseMediaToken, formatMediaToken } from '../../lib/content/media-reference.js';
 
 const HASH = 'a1b2c3d4e5f6a7b8';
 

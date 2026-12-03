@@ -16,8 +16,8 @@ import type { CairnAdapter, SiteRender } from '../site/types.js';
 import type { InferFieldset } from '../content/fieldset.js';
 import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve, MarkedFragmentResolve } from '../render/resolve-include.js';
-import type { MediaResolve } from '../render/resolve-media.js';
-import { parseMediaToken } from '../media/reference.js';
+import type { MediaResolve } from '../media/resolver.js';
+import { parseMediaToken } from '../content/media-reference.js';
 
 /**
  * Injected dependencies for the public loaders.

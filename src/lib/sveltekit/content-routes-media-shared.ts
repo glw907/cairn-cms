@@ -5,7 +5,7 @@
 // ContentRoutesContext, so this file stays a leaf: it imports no `content-routes-*` sibling.
 import type { UsageEntry } from '../media/usage.js';
 import type { ResolvedMediaConfig } from '../media/config.js';
-import { formatMediaToken } from '../media/reference.js';
+import { formatMediaToken } from '../content/media-reference.js';
 // R2Bucket is named only to cast the raw binding for resolveMediaBucket. It is a type-only import
 // that never appears in an exported signature, so it does not reach the public `.d.ts`.
 import type { R2Bucket } from '@cloudflare/workers-types';

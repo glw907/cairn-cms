@@ -4,9 +4,9 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Image } from 'mdast';
-import { fillAltForHash, repointMediaRef } from '../../lib/content/media-rewrite.js';
+import { fillAltForHash, repointMediaRef } from '../../lib/media/rewrite.js';
 import { parseMarkdown, serializeMarkdown } from '../../lib/content/frontmatter.js';
-import { parseMediaToken } from '../../lib/media/reference.js';
+import { parseMediaToken } from '../../lib/content/media-reference.js';
 
 const OLD = 'aaaa1111aaaa1111';
 const NEW_TOKEN = 'media:harbor.bbbb2222bbbb2222';

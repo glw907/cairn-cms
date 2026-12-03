@@ -20,7 +20,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from './media-reference.js';
 import type { FieldDescriptor } from './fields.js';
 import type { ImageValue, NamedField } from './types.js';
 

@@ -4,7 +4,7 @@ import { defaultSchema } from 'hast-util-sanitize';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
 import { fields } from '../../lib/content/fields.js';
-import { manifestMediaResolver } from '../../lib/render/resolve-media.js';
+import { manifestMediaResolver } from '../../lib/media/resolver.js';
 import type { Element, Root } from 'hast';
 import { visit } from 'unist-util-visit';
 

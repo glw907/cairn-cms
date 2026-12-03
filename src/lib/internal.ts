@@ -5,4 +5,5 @@
 export { buildSiteManifest } from './delivery/manifest.js';
 export { formatManifest, verifyEntries, verifyManifest, verifyReferences } from './content/manifest.js';
 export { parseMediaManifest } from './media/manifest.js';
-export { HASH_RE, R2_EXT_RE, r2Key } from './media/naming.js';
+export { R2_EXT_RE, r2Key } from './media/naming.js';
+export { HASH_RE } from './content/media-reference.js';

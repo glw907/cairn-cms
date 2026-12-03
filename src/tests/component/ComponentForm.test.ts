@@ -135,7 +135,8 @@ describe('ComponentForm validate hook', () => {
     });
     const screen = await render(ComponentForm, { def, onInsert });
     await screen.getByRole('button', { name: /^insert$/i }).click();
-    await expect.element(screen.getByRole('alert')).toHaveTextContent("Couldn't check the values for this block. Ask your site's developer to fix its validation.");
+    await expect.element(screen.getByRole('alert')).toHaveTextContent("Couldn't check this block's fields. Ask your site's developer for help.");
+    await expect.element(screen.getByRole('alert')).toHaveFocus();
     expect(onInsert).not.toHaveBeenCalled();
   });
 
@@ -160,7 +161,7 @@ describe('ComponentForm validate hook', () => {
     await insert.click();
     await expect.element(screen.getByText('Tone must be loud.')).toBeInTheDocument();
     await insert.click();
-    await expect.element(screen.getByText(/couldn't check the values for this block/i)).toBeInTheDocument();
+    await expect.element(screen.getByText(/couldn't check this block's fields/i)).toBeInTheDocument();
     await expect.element(screen.getByText('Tone must be loud.')).not.toBeInTheDocument();
     await expect.element(screen.getByRole('textbox', { name: 'Tone' })).toHaveAttribute('aria-invalid', 'false');
   });

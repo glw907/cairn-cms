@@ -50,9 +50,8 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
 
   const nav = $derived((page.data.nav ?? []).filter(hasUrl).slice(0, 5));
 
-  // `actions` is not a member of the template's `App.PageData`, so it reads as `any`; the root
-  // layout server load returns it from `readMenu`, which yields NavNode[].
-  const join = $derived(((page.data.actions ?? []) as NavNode[]).filter(hasUrl)[0]);
+  // The site's `menus.actions`; the header's join button is the first one with a url.
+  const join = $derived((page.data.actions ?? []).filter(hasUrl)[0]);
 
   const siteName = $derived(page.data.siteName ?? '');
 
@@ -97,7 +96,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
 </script>
 
 {#snippet links(list: NavLink[])}
-  {#each list as item (item.url)}
+  {#each list as item}
     <a
       href={item.url}
       aria-current={isCurrent(item.url) ? 'page' : undefined}

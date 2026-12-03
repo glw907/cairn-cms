@@ -13,8 +13,9 @@ uses; this component never imports `siteConfig` itself. `page.data.siteName` is 
 does.
 
 The nav links come from `page.data.footerNav`, the site's `menus.footer` (`site.config.yaml`),
-resolved by the root layout server load. `/admin/nav` edits only `menus.primary`, so a site owner
-who wants to change the footer edits `site.config.yaml` directly.
+resolved by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
+`/admin/nav/<menuName>`, so a site that declares `footer` edits these links there, and any other
+site edits `site.config.yaml` directly.
 -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -62,7 +63,7 @@ who wants to change the footer edits `site.config.yaml` directly.
     </a>
 
     <nav class="site-nav flex flex-wrap items-center gap-s text-step--1" aria-label="Footer">
-      {#each nav as item (item.url)}
+      {#each nav as item}
         <a
           href={item.url}
           rel={isAdminHref(item.url) ? 'external' : undefined}

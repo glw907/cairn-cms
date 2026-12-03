@@ -79,6 +79,26 @@ describe('check-layers', () => {
     expect(problems).toContain('upward import low/up.ts -> high/b.ts');
   });
 
+  it('fails an upward namespace re-export', () => {
+    const problems = run({ 'low/up.ts': "export * as ns from '../high/b.js';\n" });
+    expect(problems).toContain('upward import low/up.ts -> high/b.ts');
+  });
+
+  it('fails an upward import() type in a JSDoc comment', () => {
+    const problems = run({ 'low/up.js': "/** @typedef {import('../high/b.js').b} B */\nexport const c = 1;\n" });
+    expect(problems).toContain('upward import low/up.js -> high/b.ts');
+  });
+
+  it('fails an upward import in a module script, and reaches a .svelte.ts module through a directory', () => {
+    const problems = run({
+      'high/state.svelte.ts': 'export const s = 1;\n',
+      'high/nested/index.ts': 'export const n = 1;\n',
+      'low/Up.svelte': "<script module lang=\"ts\">\n  import { s } from '../high/state.svelte.js';\n  import { n } from '../high/nested';\n</script>\n\n<p>{s} {n}</p>\n",
+    });
+    expect(problems).toContain('upward import low/Up.svelte -> high/state.svelte.ts');
+    expect(problems).toContain('upward import low/Up.svelte -> high/nested/index.ts');
+  });
+
   it('fails an upward import in a .svelte script', () => {
     const problems = run({
       'low/Up.svelte': "<script lang=\"ts\">\n  import { b } from '../high/b.js';\n</script>\n\n<p>{b}</p>\n",

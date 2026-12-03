@@ -1,8 +1,8 @@
 // cairn-cms: the layer order check. `layers.json` lists the folders and root scripts of the library
 // in dependency order under `rows`, and the files that may import from anywhere under `entries`. A
 // file imports only from its own row and the rows above it, and nothing imports an entry. The check
-// reads every import form TypeScript's preprocessor finds (static, re-export, `import()` call or
-// type) in each `.ts`, `.js`, and `.svelte` script, resolves relative, `$lib`, and package-name paths
+// reads every import form (static, re-export, `import()` call or type, JSDoc `import()` type) in each
+// `.ts`, `.js`, and `.svelte` script, resolves relative, `$lib`, and package-name paths
 // to a library file, and fails on each upward import or entry import that `exceptions` doesn't list.
 // It also fails on an exception no import needs, so the list only shrinks, and on a folder or root
 // script with no row. A missing `exceptions` key means none. Wired as `npm run check:layers`.
@@ -73,13 +73,28 @@ export function scriptText(path, text) {
 }
 
 /**
- * Every module path a script names in an import, a re-export, or an `import()` call or type. A path
- * inside a string or a comment is no import.
+ * Every module path a script names in an import, a re-export, or an `import()` call or type,
+ * including an `import()` type in a JSDoc comment. A path inside a string or a plain comment is no
+ * import. The preprocessor skips `export * as ns from` and JSDoc, so a syntax-tree pass adds each
+ * export declaration's path and each `import()` type's path.
  * @param {string} text - The script text.
- * @returns {string[]} The paths, in source order.
+ * @returns {string[]} The paths, each once, in the order first found.
  */
 export function importPaths(text) {
-  return ts.preProcessFile(text, true, true).importedFiles.map((file) => file.fileName);
+  const paths = new Set(ts.preProcessFile(text, true, true).importedFiles.map((file) => file.fileName));
+  const source = ts.createSourceFile('script.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const visit = (/** @type {ts.Node} */ node) => {
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+      paths.add(node.moduleSpecifier.text);
+    }
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+      paths.add(node.argument.literal.text);
+    }
+    for (const doc of /** @type {{ jsDoc?: ts.Node[] }} */ (node).jsDoc ?? []) visit(doc);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return [...paths];
 }
 
 /**

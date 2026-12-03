@@ -8,5 +8,5 @@
 // `delivery-bucket.ts`) and the delivery-route factory and `requireBucket` stay on `/sveltekit`, off
 // this surface, so the public `.d.ts` for `/media` names no kit or workers-types type.
 export { readCommittedManifest, type MediaEntry, type MediaManifest } from './manifest.js';
-export type { MediaRef } from './reference.js';
-export { createMediaResolver } from '../render/resolve-media.js';
+export type { MediaRef } from '../content/media-reference.js';
+export { createMediaResolver } from './resolver.js';

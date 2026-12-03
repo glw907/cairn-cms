@@ -14,7 +14,7 @@ import type { ContentFormFailure } from '../../lib/sveltekit/content-routes.js';
 import type { MediaBulkFailure } from '../../lib/sveltekit/content-routes-media-delete.js';
 import { formatManifest } from '../../lib/content/manifest.js';
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
-import { parseMediaToken } from '../../lib/media/reference.js';
+import { parseMediaToken } from '../../lib/content/media-reference.js';
 import { r2Key } from '../../lib/media/naming.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';

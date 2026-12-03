@@ -14,7 +14,7 @@ import type { Diagnostic } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { frontmatterSpan, fenceTokens } from './markdown-directives.js';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from '../content/media-reference.js';
 import { objectiveErrors, type ObjectiveError } from './objective-errors.js';
 import { cairnSuggestionPopover } from './editor-suggestion-popover.js';
 

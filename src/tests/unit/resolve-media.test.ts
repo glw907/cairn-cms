@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
-import { createMediaResolver, manifestMediaResolver } from '../../lib/render/resolve-media.js';
+import { createMediaResolver, manifestMediaResolver } from '../../lib/media/resolver.js';
 import type { MediaManifest } from '../../lib/media/manifest.js';
 
 const manifest: MediaManifest = {

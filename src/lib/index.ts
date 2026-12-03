@@ -92,7 +92,7 @@ export type { RendererConfig, Renderer, RenderInput, DocHeading, ResolveOptions 
 export type { FragmentResolve } from './render/resolve-include.js';
 // `SiteRender` names `MediaResolve` in its `resolveMedia` option. `MediaResolve`'s parameter names
 // `MediaRef`, which imports from `/media`.
-export type { MediaResolve } from './render/resolve-media.js';
+export type { MediaResolve } from './media/resolver.js';
 // `Manifest.entries[].references` names `ReferenceEdge`.
 export type { ReferenceEdge } from './content/references.js';
 

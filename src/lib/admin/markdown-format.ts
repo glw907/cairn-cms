@@ -11,7 +11,7 @@ import { visit } from 'unist-util-visit';
 import type { Image, Link, Root, RootContent } from 'mdast';
 import type { ContainerDirective } from 'mdast-util-directive';
 import { escapeLinkText } from '../content/links.js';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from '../content/media-reference.js';
 
 /**
  * Every toolbar format the editor applies through `EditorApi.format`.

@@ -38,7 +38,7 @@ import type { SiteResolver } from '../delivery/site-resolver.js';
 import type { SeoMeta } from '../delivery/seo.js';
 import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve, MarkedFragmentResolve } from '../render/resolve-include.js';
-import { createMediaResolver, type MediaResolve } from '../render/resolve-media.js';
+import { createMediaResolver, type MediaResolve } from '../media/resolver.js';
 import { parseMediaManifest } from '../media/manifest.js';
 import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';

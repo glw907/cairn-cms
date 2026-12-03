@@ -9,7 +9,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
 import { planMediaRewrite } from '../../lib/media/rewrite-plan.js';
 import { makeGithubBackend } from '../../lib/github/backend.js';
-import { repointMediaRef, type RepointResult } from '../../lib/content/media-rewrite.js';
+import { repointMediaRef, type RepointResult } from '../../lib/media/rewrite.js';
 import { serializeMarkdown } from '../../lib/content/frontmatter.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { Manifest, ManifestEntry } from '../../lib/content/manifest.js';

@@ -9,7 +9,7 @@
 import type { Root, Paragraph, PhrasingContent } from 'mdast';
 import type { ContainerDirective } from 'mdast-util-directive';
 import { visit } from 'unist-util-visit';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from '../content/media-reference.js';
 
 // The directive's children are block content. The unwrap lifts the media image to a direct child of
 // the figure, which is a phrasing node in block position: legal in the rendered <figure> and handled

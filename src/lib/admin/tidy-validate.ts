@@ -15,7 +15,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import { fenceScan, frontmatterSpan } from './markdown-directives.js';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from '../content/media-reference.js';
 import { diffTokens, diffChanges, TOKEN } from './tidy-diff.js';
 import type { Change } from './tidy-diff.js';
 

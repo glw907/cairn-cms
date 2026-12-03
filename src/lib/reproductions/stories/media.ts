@@ -15,7 +15,7 @@ import MediaCaptureCard from '../../admin/MediaCaptureCard.svelte';
 import MediaHeroField from '../../admin/MediaHeroField.svelte';
 import MediaInsertPopover from '../../admin/MediaInsertPopover.svelte';
 import type { MediaLibrary, MediaLibraryEntry } from '../../media/library-entry.js';
-import { formatMediaToken } from '../../media/reference.js';
+import { formatMediaToken } from '../../content/media-reference.js';
 import type { MediaLibraryData } from '../../sveltekit/content-routes-media-library.js';
 import { fixtureCaptureFile, fixtureConcept, fixtureMediaLibrary } from '../fixtures.js';
 import type { ReproStory } from '../index.js';

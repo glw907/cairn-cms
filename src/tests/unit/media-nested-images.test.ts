@@ -11,7 +11,7 @@ import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
 import { manifestEntryFromFile, type Manifest } from '../../lib/content/manifest.js';
 import { readMediaRefs } from '../../lib/content/media-refs.js';
-import { fillAltForHash, repointMediaRef } from '../../lib/content/media-rewrite.js';
+import { fillAltForHash, repointMediaRef } from '../../lib/media/rewrite.js';
 import type { FieldDescriptor } from '../../lib/content/fields.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { MediaEntry, MediaManifest } from '../../lib/media/manifest.js';

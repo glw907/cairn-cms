@@ -64,7 +64,7 @@ An embedding page's `sandbox` value must keep `allow-same-origin`: the focus rel
   import { onDestroy, setContext, untrack } from 'svelte';
   import { BROWSER } from 'esm-env';
   import CairnAdminShell from '../admin/CairnAdminShell.svelte';
-  import { MEDIA_BASE_CONTEXT_KEY } from '../admin/media-base-context.js';
+  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
   import { CSRF_CONTEXT_KEY } from '../admin/csrf-context.js';
   import type { AdminShellData } from '../sveltekit/content-routes-shell.js';
   import { fixtureConcept, fixtureCsrf, fixtureEditor, fixtureNavLayout, fixtureSiteName } from './fixtures.js';

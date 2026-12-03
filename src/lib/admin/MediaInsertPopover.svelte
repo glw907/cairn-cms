@@ -27,7 +27,7 @@ rule). The CSRF token is read from the admin context.
   import { getContext } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
-  import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from './MediaPicker.svelte';
+  import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
     ingestFile,
     buildUploadRequest,

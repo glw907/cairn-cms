@@ -21,7 +21,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { RangeSetBuilder, type Extension, type Range } from '@codemirror/state';
-import { parseMediaToken } from '../media/reference.js';
+import { parseMediaToken } from '../content/media-reference.js';
 import { publicPath } from '../media/naming.js';
 import { fenceScan, figureRoleAtLine } from './markdown-directives.js';
 import { docLines } from './editor-doc-lines.js';

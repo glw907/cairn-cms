@@ -51,7 +51,7 @@ host dialog or popover keeps its own dismiss.
 
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { formatMediaToken } from '../media/reference.js';
+  import { formatMediaToken } from '../content/media-reference.js';
   // The bare delivery path (the same path the source chip uses).
   import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
   import { MEDIA_BASE_CONTEXT_KEY } from './media-base-context.js';

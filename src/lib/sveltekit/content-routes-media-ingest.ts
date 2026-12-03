@@ -6,7 +6,7 @@ import { isConflict } from '../github/types.js';
 import { log } from '../log/index.js';
 import { sniffMediaType, isDeniedUpload, extForMediaType } from '../media/sniff.js';
 import { hashBytes, shortHash, slugifyFilename, r2Key } from '../media/naming.js';
-import { formatMediaToken } from '../media/reference.js';
+import { formatMediaToken } from '../content/media-reference.js';
 import { r2Store } from '../media/store.js';
 import { MAX_UPLOAD_BYTES } from '../media/config.js';
 import { parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';

@@ -116,8 +116,12 @@ function findComponentRoot(markdown: string, def: BlockDef): (RootContent & Dire
 }
 
 // Build guided-form values from an already-found component root. Returns the empty base when the
-// root is absent.
-function valuesFromRoot(root: (RootContent & DirectiveNode) | undefined, def: BlockDef): ComponentValues {
+// root is absent. `source` is the markdown the root was parsed from, which list items are sliced out of.
+function valuesFromRoot(
+  root: (RootContent & DirectiveNode) | undefined,
+  def: BlockDef,
+  source: string,
+): ComponentValues {
   const values = emptyComponentValues(def);
   if (!root) return values;
 
@@ -145,7 +149,7 @@ function valuesFromRoot(root: (RootContent & DirectiveNode) | undefined, def: Bl
   for (const slot of nested) {
     const node = nestedChildren.find((c) => c.name === slot.name);
     if (!node) continue;
-    if (slot.kind === 'repeatable') values.slots[slot.name] = readListItems(node.children);
+    if (slot.kind === 'repeatable') values.slots[slot.name] = readListItems(node.children, source);
     else values.slots[slot.name] = childrenToText(node.children);
   }
 
@@ -164,7 +168,7 @@ function rawKeysFromRoot(root: (RootContent & DirectiveNode) | undefined): strin
  *  saved directive through the form.
  */
 export async function parseComponent(markdown: string, def: BlockDef): Promise<ComponentValues> {
-  return valuesFromRoot(findComponentRoot(markdown, def), def);
+  return valuesFromRoot(findComponentRoot(markdown, def), def, markdown);
 }
 
 /**
@@ -206,7 +210,7 @@ export async function componentRoundTripSafety(markdown: string, def: BlockDef):
 
   // The values are plain strings, booleans, and string arrays in declared (object-key) order, so a
   // stable JSON.stringify is a sufficient deep-equal.
-  const v1 = valuesFromRoot(root, def);
+  const v1 = valuesFromRoot(root, def, markdown);
   const v2 = await parseComponent(serializeComponent(def, v1), def);
   if (JSON.stringify(v1) !== JSON.stringify(v2)) return { safe: false, reason: 'not-idempotent' };
 
@@ -223,7 +227,7 @@ export async function parseComponentWithRawKeys(
   def: BlockDef,
 ): Promise<{ values: ComponentValues; rawKeys: string[] }> {
   const root = findComponentRoot(markdown, def);
-  return { values: valuesFromRoot(root, def), rawKeys: rawKeysFromRoot(root) };
+  return { values: valuesFromRoot(root, def, markdown), rawKeys: rawKeysFromRoot(root) };
 }
 
 // A bare parse base: empty strings, false, and empty lists, with no attribute defaults applied. The
@@ -255,8 +259,21 @@ function readLabel(root: DirectiveNode): string | undefined {
   return undefined;
 }
 
-function readListItems(children: RootContent[]): string[] {
+// Each item is the source text of its content, so an unedited item re-serializes to the same bytes.
+// Re-stringifying the mdast would instead escape a bare `&`, `*`, or bracket. A multi-line item
+// keeps the stringified form, which flattens it the way the single-string form field does and lets
+// componentRoundTripSafety report it as not idempotent.
+function readListItems(children: RootContent[], source: string): string[] {
   const list = children.find((c) => (c as { type: string }).type === 'list') as { children?: RootContent[] } | undefined;
   if (!list?.children) return [];
-  return list.children.map((li) => childrenToText((li as { children?: RootContent[] }).children ?? []));
+  return list.children.map((li) => {
+    const kids = (li as { children?: RootContent[] }).children ?? [];
+    const start = kids[0]?.position?.start.offset;
+    const end = kids.at(-1)?.position?.end.offset;
+    if (start !== undefined && end !== undefined) {
+      const slice = source.slice(start, end);
+      if (!slice.includes('\n')) return slice;
+    }
+    return childrenToText(kids);
+  });
 }

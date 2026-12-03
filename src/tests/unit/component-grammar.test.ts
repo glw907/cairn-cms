@@ -204,6 +204,23 @@ describe('componentRoundTripSafety', () => {
     });
   });
 
+  it('keeps an unedited list item byte-identical', async () => {
+    const md =
+      '::::cta[Book]\nSoon.\n\n:::actions\n' +
+      '- [Sign up](https://example.org/join?a=1&b=2)\n- Bring *wax* and a `scraper`\n:::\n::::';
+    const values = await parseComponent(md, cta);
+    expect(serializeComponent(cta, values)).toBe(md);
+    await expect(componentRoundTripSafety(md, cta)).resolves.toEqual({ safe: true });
+  });
+
+  it('keeps & * and brackets in a list item unchanged', async () => {
+    const items = ['Tom & Jerry', 'Rated 5 * 2', 'Bring [gear] and [a map](https://example.org/a_b?x=[1])'];
+    const md = serializeComponent(cta, { attributes: { icon: '' }, slots: { title: 'T', body: 'B', actions: items } });
+    const back = await parseComponent(md, cta);
+    expect(back.slots.actions).toEqual(items);
+    expect(serializeComponent(cta, back)).toBe(md);
+  });
+
   it('fails not-a-component when no matching component is present', async () => {
     await expect(componentRoundTripSafety('Just some prose.\n', cta)).resolves.toEqual({
       safe: false,

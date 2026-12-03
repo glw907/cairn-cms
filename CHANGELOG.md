@@ -4,7 +4,7 @@
 
 <!-- entry: fix-insert-form -->
 
-<!-- entry: fix-list-items -->
+- **A repeatable item keeps its markdown on a guided edit.** Opening a component in the insert form and pressing Update no longer escapes a bare `&`, `*`, or bracket in a one-line list item, such as a `cards` or callout point. The item comes back with the bytes it was saved with, so an unedited block commits no diff.
 
 <!-- entry: fix-banners-props-nav -->
 

@@ -6,7 +6,7 @@
 import { InstallationTokenError, installationToken, signingSelfTest } from '../github/signing.js';
 import { isGithubApp } from '../github/backend.js';
 import type { AppCredentials } from '../github/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { GithubTokenCheckReason } from '../log/events.js';
 import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent } from './types.js';

@@ -3,7 +3,7 @@
 // a named CairnError instead of a raw TypeError deep in a store or backend call, so a
 // misconfiguration surfaces as a doctor condition rather than an opaque crash.
 import type { D1Database } from '@cloudflare/workers-types';
-import { CairnError } from '../diagnostics/index.js';
+import { CairnError } from '../diagnostics/error.js';
 import type { DeliveryBucket } from '../media/delivery-bucket.js';
 
 /**

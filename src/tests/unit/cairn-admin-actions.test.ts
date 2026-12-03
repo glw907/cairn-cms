@@ -8,7 +8,7 @@ import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { expectRedirect as expectRedirectAssertion } from '../_redirect-assertions.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import { hashToken } from '../../lib/auth/crypto.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';

@@ -6,7 +6,7 @@ import type { MediaManifest } from './manifest.js';
 import { publicPath, DEFAULT_MEDIA_BASE } from './naming.js';
 import { normalizeMedia } from './config.js';
 import type { MediaConfig } from '../content/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 /**
  * The per-image layout detail beyond the plain delivery URL: known intrinsic dimensions, omitted

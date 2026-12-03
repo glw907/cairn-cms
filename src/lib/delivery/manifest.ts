@@ -8,7 +8,7 @@ import { scanBody } from '../content/body-scan.js';
 import { parseMarkdown } from '../content/frontmatter.js';
 import { entryId } from '../content/identity.js';
 import { isValidId } from '../content/ids.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { emptyManifest, manifestEntryFromFile } from '../content/manifest.js';
 import type { ManifestProblem, SiteManifestBuild } from '../content/manifest.js';
 import type { CairnAdapter } from '../site/types.js';

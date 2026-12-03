@@ -6,7 +6,7 @@ import { parseMarkdown } from '../content/frontmatter.js';
 import { entryId, entryIdentity, asDate, asString, asTags } from '../content/identity.js';
 import { buildExcerpt, wordCount } from '../content/excerpt.js';
 import { resolveTaxonomyField } from '../content/taxonomy.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { ConceptDescriptor } from '../content/types.js';
 
 // A multiselect literally named like a tag field is the likeliest unmarked taxonomy, so an

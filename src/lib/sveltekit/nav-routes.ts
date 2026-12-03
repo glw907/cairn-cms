@@ -3,7 +3,7 @@
 // over the composed runtime, mirroring createContentRoutesInternal, so the read and
 // commit paths are unit-testable against a fetch double riding the event's locals.cairnBackend seam.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { parseSiteConfig, readMenu, validateNavTree, setMenu, type NavNode } from '../nav/site-config.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';

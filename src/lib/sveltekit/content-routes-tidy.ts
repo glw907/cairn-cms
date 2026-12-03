@@ -3,7 +3,7 @@
 // createContentRoutesInternal, reusing the context's resolved Anthropic client and request deadline.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { requireEditor, requireEngineAccess, requireCookieJar } from './guard.js';
 import { validateCsrfHeader } from './csrf.js';
 import { buildTidyPrompt } from './tidy-prompt.js';

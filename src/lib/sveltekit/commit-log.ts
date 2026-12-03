@@ -6,7 +6,7 @@
 // reimplementing it.
 import { fail, type ActionFailure } from '@sveltejs/kit';
 import { isConflict } from '../github/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 /**
  * The four non-entry surfaces a commit can target, the axis `config.invalid` already reports on.

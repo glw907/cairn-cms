@@ -10,7 +10,7 @@ import { branchHeadSha, createBranch as createBranchRef, deleteBranch, listBranc
 import { cachedInstallationToken } from './signing.js';
 import { CommitConflictError } from './types.js';
 import type { AppCredentials, BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
-import { CairnError } from '../diagnostics/index.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * A live, connected content store pinned to a default branch. The GitHub implementation already

@@ -28,7 +28,7 @@ import {
   inboundIncludes,
   type EntryRef,
 } from '../content/manifest.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { Editor } from '../auth/types.js';

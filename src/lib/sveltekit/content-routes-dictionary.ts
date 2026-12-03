@@ -3,7 +3,7 @@
 // createContentRoutesInternal.
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError, isConflict } from '../github/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { Backend } from '../github/backend.js';
 import { parseDictionary, mergeDictionaryWords, serializeDictionary, isValidDictionaryWord } from '../content/site-dictionary.js';
 import { validateCsrfHeader } from './csrf.js';

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createContentIndex, fromGlob } from '../../lib/delivery/content-index.js';
 import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { ContentIndex, RawFile } from '../../lib/delivery/content-index.js';
 
 const [posts] = normalizeConcepts({

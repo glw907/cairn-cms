@@ -5,7 +5,7 @@
 // Opt-in: a site applies the migration and wires this factory only if it wants the trail
 // persisted, and nothing changes for a site that does not.
 import type { D1Database } from '@cloudflare/workers-types';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { AdminActionAuditRecord, AdminActionAuditSink } from './admin-action.js';
 
 // Truncation maxima, chosen to fit every real value this engine or a site wrapper composes with

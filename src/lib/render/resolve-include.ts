@@ -26,7 +26,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkDirective from 'remark-directive';
 import type { VFile } from 'vfile';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 /** The VFile data key the renderer sets the per-call fragment resolver under. */
 export const FRAGMENT_RESOLVE = 'fragmentResolve';

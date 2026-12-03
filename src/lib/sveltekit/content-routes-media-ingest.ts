@@ -3,7 +3,7 @@
 // call by createContentRoutesInternal.
 import { fail, type ActionFailure } from '@sveltejs/kit';
 import { isConflict } from '../github/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { sniffMediaType, isDeniedUpload, extForMediaType } from '../media/sniff.js';
 import { hashBytes, shortHash, slugifyFilename, r2Key } from '../media/naming.js';
 import { formatMediaToken } from '../content/media-reference.js';

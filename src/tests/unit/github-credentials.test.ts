@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGithubApp } from '../../lib/github/backend.js';
 import { cachedInstallationToken } from '../../lib/github/signing.js';
-import { CairnError } from '../../lib/diagnostics/index.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
 import type { AppCredentials } from '../../lib/github/types.js';
 
 // The signer's cache is replaced, so connect's token getter hands its credentials to a spy and no

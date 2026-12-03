@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createGithubApp, makeGithubBackend } from '../../lib/github/backend.js';
-import { CairnError } from '../../lib/diagnostics/index.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
 import { BranchExistsError } from '../../lib/github/types.js';
 import { GithubDouble } from './_github-double.js';
 

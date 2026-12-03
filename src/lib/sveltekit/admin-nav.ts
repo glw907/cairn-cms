@@ -7,7 +7,7 @@
 // reimplemented here.
 import { parseAdminPath } from './admin-dispatch.js';
 import { FIXED_SCREEN_IDS } from '../content/concepts.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { Editor } from '../auth/types.js';
 import { canReach, hasAccessRule, type AccessMap } from '../auth/access.js';

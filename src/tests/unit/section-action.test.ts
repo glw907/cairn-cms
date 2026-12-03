@@ -6,7 +6,7 @@ import {
   type SectionActionContext,
   type SectionActionOptions,
 } from '../../lib/sveltekit/section-action.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { AdminActionAuditRecord } from '../../lib/sveltekit/admin-action.js';
 import type { CairnEvent, CookieJar, CookieSetOptions } from '../../lib/sveltekit/types.js';
 import type { RateLimitLike } from '../../lib/cloudflare/rate-limit.js';

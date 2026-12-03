@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ConfirmPage from '../../lib/admin/ConfirmPage.svelte';
 import { SIGN_IN_LINK_FAILED, SIGN_IN_LINK_TITLE } from '../../lib/admin/sign-in-copy.js';
-import { NO_PENDING_REQUEST_ERROR } from '../../lib/sveltekit/auth-error-codes.js';
+import { NO_PENDING_REQUEST_ERROR } from '../../lib/sveltekit/auth-routes.js';
 
 describe('ConfirmPage', () => {
   it('emits exactly one strict-origin referrer meta in the head, so a site mounting it in its own shell still gets it', async () => {

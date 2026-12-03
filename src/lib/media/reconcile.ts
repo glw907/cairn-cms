@@ -7,7 +7,7 @@
 // engine-internal and on no public subpath, so the narrow bucket seam below is a local interface, not
 // a re-export of any @cloudflare/workers-types name.
 import type { MediaManifest } from './manifest.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 /**
  * A stored media object key parses to its short hash via `media/<aa>/<shortHash>.<ext>`. Exported so

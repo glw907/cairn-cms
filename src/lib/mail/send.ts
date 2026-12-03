@@ -1,8 +1,8 @@
 // The engine's one sender. Every message goes out through the Email Sending binding the caller
 // passes, so a test fakes that binding and production passes the Worker's `EMAIL`. Mail sits
 // below every layer that composes a message, so it names the message shape and nothing above it.
-import { CairnError } from '../diagnostics/index.js';
-import { log } from '../log/index.js';
+import { CairnError } from '../diagnostics/error.js';
+import { log } from '../log/emit.js';
 
 /**
  * The message a built magic-link email carries. `replyTo` takes a single address only, since the

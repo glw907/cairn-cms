@@ -15,7 +15,7 @@ import type { Backend } from '../github/backend.js';
 import { pendingBranch } from '../content/pending.js';
 import { isConflict, isBranchExists } from '../github/types.js';
 import { logCommitFailed } from './commit-log.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent, RevertOutcome } from './types.js';

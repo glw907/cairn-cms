@@ -14,9 +14,12 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
 `surface` (#283 to #287), and round `layers` with the six "Now" defects (#288 to #296) are merged. Merging #291
-released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Next is round `errors` (one night, its own spec, not yet
-written), then `editor`. Before the next chain, fix why task sessions load `cairn-build` without
-`building-from-specs` (workstation #140): in the `layers` run most pull requests lacked a score line, and six skipped `simplify`.
+released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Next is round `errors`, approved 2026-12-04
+(`docs/internal/plans/2026-12-04-errors-spec.md`): twelve Ask tasks, two at a time, about ten hours, merged at one
+morning sitting. It starts after the workstation process-cleanup chain's last merge (that chain fixes #140) and the
+weekly usage reset. Launch prompt: Geoff starts a session with `claude-as chain` in this checkout and says "Start the
+chain for `docs/internal/plans/2026-12-04-errors-spec.md`." That session runs the launch checks and the usage read,
+then arms the `/loop` line in the spec's "Launch" section. Then `editor`.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.

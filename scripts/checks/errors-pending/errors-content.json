@@ -1,0 +1,8 @@
+{
+  "plain": {
+    "src/lib/content/manifest.ts": 11,
+    "src/lib/content/url-policy.ts": 2,
+    "src/lib/delivery/site-resolver.ts": 5,
+    "src/lib/media/resolver.ts": 1
+  }
+}

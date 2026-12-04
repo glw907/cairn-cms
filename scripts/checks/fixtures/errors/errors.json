@@ -1,0 +1,12 @@
+{
+  "plain": [
+    {"file": "src/lib/diagnostics/conditions.ts", "message": "unknown condition: ", "reason": "A condition id is a constant in engine code."},
+    {"file": "src/lib/core/read.ts", "message": "unreachable value", "reason": "The type checker rules the value out."}
+  ],
+  "classes": [
+    {"name": "BusyError", "reason": "The engine catches it to answer a busy read."}
+  ],
+  "console": [
+    {"file": "src/lib/core/print.ts", "reason": "The fixture's report printer."}
+  ]
+}

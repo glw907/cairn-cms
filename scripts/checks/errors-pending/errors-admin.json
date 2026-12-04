@@ -1,0 +1,8 @@
+{
+  "plain": {
+    "src/lib/admin/spellcheck-worker.ts": 1
+  },
+  "console": {
+    "src/lib/admin-toolkit/Tooltip.svelte": 1
+  }
+}

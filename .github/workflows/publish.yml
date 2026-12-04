@@ -70,7 +70,7 @@ jobs:
               echo "::error::a snapshot publishes from main, not $GITHUB_REF"
               exit 1
             fi
-            if ! printf '%s\n' "$SNAPSHOT" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$'; then
+            if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$' <<< "$SNAPSHOT"; then
               echo "::error::a snapshot is <x.y.z>-dev.<n>, got '$SNAPSHOT'"
               exit 1
             fi
@@ -135,7 +135,7 @@ jobs:
             echo "::error::a snapshot publishes from main, not $GITHUB_REF"
             exit 1
           fi
-          if ! printf '%s\n' "$SNAPSHOT" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$'; then
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$' <<< "$SNAPSHOT"; then
             echo "::error::a snapshot is <x.y.z>-dev.<n>, got '$SNAPSHOT'"
             exit 1
           fi
@@ -362,7 +362,7 @@ jobs:
           PKGS="@glw907/cairn-cms @glw907/cairn-cms-dev"
           trap 'for p in $PKGS; do npm dist-tag ls "$p"; done' EXIT
           V="$PROMOTE_VERSION"
-          if ! printf '%s\n' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$'; then
+          if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$' <<< "$V"; then
             echo "::error::promote takes a prerelease version, got '$V'"
             exit 1
           fi

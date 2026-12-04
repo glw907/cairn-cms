@@ -98,7 +98,7 @@ jobs:
         run: |
           out=$(node scripts/catalog/publish.mjs) || { printf '%s\n' "$out"; exit 1; }
           printf '%s\n' "$out"
-          if ! printf '%s\n' "$out" | grep -Fxq 'catalog: nothing to publish'; then
+          if ! grep -Fxq 'catalog: nothing to publish' <<< "$out"; then
             echo "::error::the second publish run was not a no-op"
             exit 1
           fi

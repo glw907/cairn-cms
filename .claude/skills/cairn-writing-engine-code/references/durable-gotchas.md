@@ -49,7 +49,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [Showcase chrome traps](#showcase-chrome-traps)
 - [A rename sweep edits the living docs only](#a-rename-sweep-edits-the-living-docs-only)
 - [`git commit -- <path>` commits unstaged hunks too](#git-commit----path-commits-unstaged-hunks-too)
-- [Do not import `content/types` from `email.ts` or `platform-bindings`](#do-not-import-contenttypes-from-emailts-or-platform-bindings)
+- [Do not import `content/types` from `mail` or `platform-bindings`](#do-not-import-contenttypes-from-mail-or-platform-bindings)
 - [A barrel grep misses the `CairnAdminConfig` member pins](#a-barrel-grep-misses-the-cairnadminconfig-member-pins)
 - [The dev handle imports the engine from `dist`](#the-dev-handle-imports-the-engine-from-dist)
 - [A skill edit fails `guidance/bin.test.ts` until `emit:template`](#a-skill-edit-fails-guidancebintestts-until-emittemplate)
@@ -71,10 +71,17 @@ touching the area it names.
 
 Two surfaces, two error vocabularies; the `E_` table does not cross between them. The binding
 `env.EMAIL.send({...})` throws `E_SENDER_NOT_VERIFIED` (the same string Routing uses for an
-unverified destination, how the ecxc outage hid); `src/lib/email.ts` parses it. The REST send
+unverified destination, how the ecxc outage hid); `src/lib/mail/send.ts` parses it. The REST send
 (`POST /accounts/{id}/email/sending/send`) throws no `E_` codes: `10203`/`10204` (HTTP 403)
 cover an unready sender, never onboarded or still propagating; elapsed time since onboarding is
 the only discriminator.
+
+`MagicLinkMessage` must stay a subset of the binding's message builder, or a site's generated
+`Env` stops satisfying `CairnPlatformBindings`. From `@cloudflare/workers-types` 5.20261124.1 the
+plain `EmailMessage` overload requires `raw`, and the builder requires `name` on every address
+object, so a `cc` or `bcc` with an optional `name` matched neither overload. A field added to the
+message runs `npm run check` against the newest workers-types first, since
+`src/tests/types/generated-env-satisfies.ts` is the test that fails.
 
 Onboarding is `wrangler email sending enable <domain>` with the zone's apex name (arbitrary
 recipients need Workers Paid); it writes DNS records including an apex DMARC at `p=reject`,
@@ -607,9 +614,9 @@ different branch, so check `git branch --show-current` and `git status` before e
 commit time. If the branch is wrong or the file already has unrelated changes, leave your edit
 uncommitted and report the conflict.
 
-## Do not import `content/types` from `email.ts` or `platform-bindings`
+## Do not import `content/types` from `mail` or `platform-bindings`
 
-Do not import `content/types` from `src/lib/email.ts` or `src/lib/sveltekit/platform-bindings`.
+Do not import `content/types` from `src/lib/mail/` or `src/lib/sveltekit/platform-bindings`.
 `src/tests/types/tsconfig.json` loads both, through `generated-env-satisfies.ts`, in a program
 without the mdast-to-hast augmentation, so `npm run check` fails on `resolve-include.ts` with
 `'hName' does not exist in type 'ParagraphData'`. Spell the type structurally, or import it from a

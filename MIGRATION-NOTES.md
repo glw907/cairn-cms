@@ -246,11 +246,11 @@ A `cairn new` setup that an older `cairn` began and a newer one resumes past the
 
 The theme check's text output now ends with one `check:theme: OK` or `check:theme: FAIL` line. A usage error or a thrown error exits 1, where it exited 2, and the `--catalog` lines for a missing theme or manifest go to stderr. A valid `--json` run is unchanged. A script that tests for exit 2, or reads those catalog lines from stdout, should test for a non-zero exit and read stderr. A site needs nothing otherwise.
 
-Keep `@cloudflare/workers-types` at exactly `5.20261123.1` and `wrangler` at exactly `4.168.0`. From
-workers-types 5.20261124.1, the engine's `EmailSender` type no longer matches the `SendEmail` binding,
-so the `satisfies CairnPlatformBindings` line on a site's `Env` fails with TS1360 after an `npm update`.
-wrangler 4.169.0 and later need the newer types. A new site pins both. A site that moved past them pins
-them back until a release fixes the type.
+The magic link goes out through the Worker's `EMAIL` binding, and nothing replaces the removed `send` option. Delete `send` from `createAuthRoutes` and from the `auth` member of `createCairnAdmin`. A test that passed a sink fakes the binding instead: run the request action under an env whose `EMAIL` is an object with a `send(message)` method, and read each `MagicLinkMessage` it receives. A custom transport that the removed `send` carried becomes a binding-shaped object, `{ send(message) }`, set as `EMAIL` in that env.
+
+Code that named the removed `CairnEnv` types the env with the site's generated `Env`, or with `CairnPlatformBindings` from `@glw907/cairn-cms/sveltekit`. Delete each use of the removed `SendMagicLink`, the removed `EmailRecipient`, and the removed `EmailAttachment`. A `MagicLinkMessage` the site builds drops `cc`, `bcc`, and `attachments`. A test that passed `bcc` to check a copy line has nothing to check, since the engine never set one. A custom `BackendProvider` types its `connect` parameter as `{ GITHUB_APP_PRIVATE_KEY_B64?: string }`.
+
+Lift `@cloudflare/workers-types` to exactly `5.20261202.1` and `wrangler` to exactly `4.171.0`, then run `npm run check`. The `satisfies CairnPlatformBindings` line on the site's `Env` passes again, because the message now fits the `SendEmail` binding's builder overload. A site that pinned the two packages back for the last release lifts them now. wrangler 4.171.0 uploads source maps by default only when `observability` is on, so a site that wants them on every deploy sets `upload_source_maps` to `true` in `wrangler.jsonc`, as the template does.
 
 The optional `@anthropic-ai/sdk` peer range is now `>=0.105.0 <2`, so tidy runs on SDK 1.x as well as 0.105 and later. The engine's code needed no change. Two things differ in the SDK itself. Version 1.x sends `anthropic-version: 2026-10-21` and authenticates with an `Authorization: Bearer` header, where 0.x sent `anthropic-version: 2023-06-01` and an `x-api-key` header. A site that routes tidy through its own gateway, or that filters outbound headers, must pass both. The package's license changed from MIT to Apache-2.0 at 1.0, so a site that audits its dependencies' licenses sees the new one. A site that stays on 0.x keeps working.
 

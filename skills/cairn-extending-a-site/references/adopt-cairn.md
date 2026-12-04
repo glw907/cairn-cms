@@ -147,8 +147,8 @@ missing** (`config.bindings-missing`).
 | Store error naming `0004_login_nonce.sql` | Copy and apply it `--remote` |
 | Publish fails, `github.app-unreachable` | Check App permission, installation, and the key secret |
 
-Sign-in email: the site name and sender come from the runtime; a custom `auth.send`
-(`SendMagicLink`) replaces the sender, and must never put the body or link in a thrown message.
+Sign-in email: the site name and sender come from the runtime, and the message goes out
+through the Worker's `EMAIL` binding. A test fakes that binding rather than passing a sender.
 The message's Reply-To is `email.replyTo` (one address); leave it out and the message carries none.
 
 ## Agent tooling

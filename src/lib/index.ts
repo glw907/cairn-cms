@@ -9,8 +9,7 @@
 //
 // Every public name imports from one subpath, across all the barrels, even where a signature on
 // another subpath names the type. `check:surface` fails a name exported from two subpaths.
-export type { Editor, EmailRecipient, EmailAttachment } from './auth/types.js';
-export type { CairnEnv } from './env.js';
+export type { Editor } from './auth/types.js';
 // Site-declared role vocabulary (extensible-roles): sites map their role names onto the three
 // engine capability levels. A zero-config site declares nothing and keeps the owner/editor default.
 export { defineRoles } from './auth/roles.js';
@@ -21,7 +20,7 @@ export type { Capability, RoleDeclaration, RolesDeclaration } from './auth/roles
 // visibility cannot drift apart.
 export { defineAccess, canReach, hasAccessRule } from './auth/access.js';
 export type { AccessMap } from './auth/access.js';
-export type { MagicLinkMessage, SendMagicLink, EmailSender } from './email.js';
+export type { MagicLinkMessage, EmailSender } from './mail/send.js';
 
 // Content model and adapter contract.
 export type {

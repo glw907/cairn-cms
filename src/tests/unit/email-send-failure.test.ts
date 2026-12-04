@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { errorCode, emailSendFailure } from '../../lib/email.js';
+import { errorCode, emailSendFailure } from '../../lib/mail/send.js';
 import { CairnError } from '../../lib/diagnostics/index.js';
 
 describe('errorCode', () => {

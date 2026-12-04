@@ -11,7 +11,6 @@ import { cachedInstallationToken } from './signing.js';
 import { CommitConflictError } from './types.js';
 import type { AppCredentials, BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
 import { CairnError } from '../diagnostics/index.js';
-import type { CairnEnv } from '../env.js';
 
 /**
  * A live, connected content store pinned to a default branch. The GitHub implementation already
@@ -86,8 +85,11 @@ export interface BackendProvider {
   readonly kind: string;
   /** The default branch, surfaced before connect() so compose-time code can read it. */
   readonly branch: string;
-  /** Connect to a live Backend; the GitHub implementation mints and caches its token lazily. */
-  connect(env: CairnEnv): Backend;
+  /**
+   * Connect to a live Backend; the GitHub implementation mints and caches its token lazily. `env`
+   *  is the Worker env, read only for the App's private-key secret.
+   */
+  connect(env: { GITHUB_APP_PRIVATE_KEY_B64?: string }): Backend;
 }
 
 /**
@@ -160,7 +162,7 @@ export function makeGithubBackend(config: RepoRef, getToken: () => string | Prom
  */
 function appCredentials(
   identity: { appId: string; installationId: string; repo: string },
-  env: CairnEnv,
+  env: { GITHUB_APP_PRIVATE_KEY_B64?: string },
 ): AppCredentials {
   const privateKeyB64 = env.GITHUB_APP_PRIVATE_KEY_B64;
   if (!privateKeyB64) {

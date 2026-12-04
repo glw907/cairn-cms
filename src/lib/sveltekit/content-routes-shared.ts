@@ -17,7 +17,7 @@ import { parsePendingBranch } from '../content/pending.js';
 import type { Manifest, ManifestEntry, EntryRef } from '../content/manifest.js';
 import type { UsageEntry } from '../media/usage.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
-import { requireDb } from '../env.js';
+import { requireDb } from './require-bindings.js';
 import { deletePreviewTokens } from '../auth/preview-store.js';
 import { CairnError } from '../diagnostics/index.js';
 import { log } from '../log/index.js';

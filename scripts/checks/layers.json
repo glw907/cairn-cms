@@ -14,9 +14,6 @@
     "admin": [
     ],
     "mail": [
-      { "from": "email.ts", "to": "auth/types.ts" },
-      { "from": "email.ts", "to": "env.ts" },
-      { "from": "env.ts", "to": "media/delivery-bucket.ts" }
     ]
   },
   "rows": [
@@ -25,8 +22,6 @@
     "dev-flag.ts",
     "diagnostics",
     "mail",
-    "email.ts",
-    "env.ts",
     "content",
     "github",
     "nav",

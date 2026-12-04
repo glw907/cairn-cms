@@ -1,8 +1,8 @@
 // The SvelteKit handlers for the magic-link flow, consumed by a site's thin route shims.
-// The factory takes the composed runtime, which carries the site name and email sender config, and an
-// injected send, so tests run the real handlers against a sink.
+// The factory takes the composed runtime, which carries the site name and email sender config. The
+// link goes out through the Worker's `EMAIL` binding, so tests fake that binding.
 import { error, redirect } from '@sveltejs/kit';
-import { requireOrigin, requireDb } from '../env.js';
+import { requireOrigin, requireDb } from './require-bindings.js';
 import {
   generateToken,
   hashToken,
@@ -22,7 +22,8 @@ import {
   hasRecentToken,
   rebindToken,
 } from '../auth/store.js';
-import { buildMagicLinkMessage, cloudflareSend, emailSendFailure, errorCode, type SendMagicLink } from '../email.js';
+import { sendEmail, emailSendFailure, errorCode } from '../mail/send.js';
+import { buildMagicLinkMessage } from '../auth/magic-link.js';
 import { issueCsrfToken, csrfSecure } from './csrf.js';
 import { isSafeLogoutUrl } from './guard.js';
 import { NO_PENDING_REQUEST_ERROR } from './auth-error-codes.js';
@@ -33,14 +34,12 @@ import type { CairnRuntime } from '../site/types.js';
 import type { CairnEvent } from './types.js';
 
 /**
- * The config `createAuthRoutes` takes: the composed runtime and an optional send.
+ * The config `createAuthRoutes` takes: the composed runtime and an optional sign-in rate limit.
  * @beta
  */
 export interface AuthRoutesConfig {
   /** The composed runtime; its `siteName` and `email` are the identity the magic-link email carries. */
   runtime: CairnRuntime;
-  /** Sends the built magic-link message, in place of the default Cloudflare Email sender. */
-  send?: SendMagicLink;
   /**
    * Resolves an optional Workers `RateLimit` binding off the Worker env, for the sign-in request
    * (`?/request`) only. It is keyed by the requester's `CF-Connecting-IP` address, so everyone
@@ -200,10 +199,9 @@ async function signInRateLimited(
 }
 
 /**
- * The loggable form of a send failure. The engine's senders throw clean errors, but `send` is
- * an injection seam, and a custom sender's thrown error may embed the failed message and with it
- * the magic link. Scrub any token query value and cap the length, so the documented "records never
- * carry a token" guarantee holds for the seam too.
+ * The loggable form of a send failure. A binding's thrown error may embed the failed message and
+ * with it the magic link. Scrub any token query value and cap the length, so the documented
+ * "records never carry a token" guarantee holds for every failure.
  */
 function scrubSendError(err: unknown): string {
   return String(err)
@@ -216,11 +214,9 @@ function scrubSendError(err: unknown): string {
  * and logout actions, the handlers a site's sign-in routes call directly or `createCairnAdmin`
  * composes into its dispatch. The guard serves exactly two public admin paths, `/admin/login`
  * and `/admin/auth/confirm`; every other path under `/admin/auth/` sits behind the session gate.
- * `config.send` overrides the default Cloudflare Email sender for tests or a custom transport.
+ * The link goes out through the Worker's `EMAIL` binding.
  */
 export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
-  const send = config.send ?? cloudflareSend;
-
   /**
    * POST /admin/login?/request. Looks the email up in the allowlist; on a match, issues a token,
    * emails the confirmation link, and awaits the send so the status reflects its outcome. The
@@ -301,7 +297,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
     // confirm the link went out before telling an editor to check their inbox. The cost is one
     // email-API round trip on the login POST, the right trade for a login flow.
     try {
-      await send(env, buildMagicLinkMessage({ to: email, siteName: config.runtime.siteName, sender: config.runtime.email, link }));
+      await sendEmail(env.EMAIL, buildMagicLinkMessage({ to: email, siteName: config.runtime.siteName, sender: config.runtime.email, link }));
     } catch (err) {
       // Map the binding failure to its registered condition (carried as a CairnError with the
       // original as cause), and log the greppable code plus the conditionId so the next onboarding

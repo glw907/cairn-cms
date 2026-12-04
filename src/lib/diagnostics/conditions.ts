@@ -62,7 +62,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'email.send-failed',
     severity: 'blocker',
     title: 'Magic-link email send failed',
-    why: 'The magic-link send threw for a reason other than a missing sender onboarding (a delivery error, a binding misconfiguration, or a custom sender failure), so the editor never received a link.',
+    why: 'The magic-link send threw for a reason other than a missing sender onboarding (a delivery error or a binding misconfiguration), so the editor never received a link.',
     remediation: 'Read the auth.link.send_failed log record (the code and error fields) in Workers Logs, and check the EMAIL binding and the sender configuration.',
     docsAnchor: 'is-it-working.md#onboard-the-sending-domain',
     logEvent: 'auth.link.send_failed',

@@ -38,11 +38,11 @@ export interface CairnAdminConfig {
   /** The composed runtime the admin bundle closes over: concepts, roles, the backend, and every other site-declared seam. */
   runtime: CairnRuntime;
   /**
-   * The magic-link auth seam: `send` replaces the default Cloudflare Email sender, and
-   *  `rateLimit` resolves an optional sign-in rate limit. The email's site name and email sender
-   *  config come from the runtime. See `AuthRoutesConfig`.
+   * The magic-link auth seam: `rateLimit` resolves an optional sign-in rate limit. The email's
+   *  site name and email sender config come from the runtime, and the link goes out through the
+   *  Worker's `EMAIL` binding. See `AuthRoutesConfig`.
    */
-  auth?: Pick<AuthRoutesConfig, 'send' | 'rateLimit'>;
+  auth?: Pick<AuthRoutesConfig, 'rateLimit'>;
   /**
    * Builds the tidy action's client from the resolved API key. Defaults to the Anthropic SDK
    *  client. A site passes its own {@link TidyClient} factory to route tidy through its own
@@ -91,8 +91,8 @@ export type AdminData =
  * matching view's data, the full `actions` record (every named admin action, each parsing
  * and validating its view before delegating), and a separate `shellLoad` for
  * `/admin/+layout.server.ts`'s shared chrome. `config.runtime` is the composed runtime the bundle
- * closes over; `config`'s other members override only the seams a site actually needs (auth
- * send, `tidyClient`, `attention`), and everything else derives from `runtime`.
+ * closes over; `config`'s other members override only the seams a site actually needs (the
+ * sign-in rate limit, `tidyClient`, `attention`), and everything else derives from `runtime`.
  *
  * This is the WIDE shape, mirroring the foundations-B `createContentRoutesInternal` precedent:
  *  reachable from no package subpath, so its `actions` record is free to carry every one of the
@@ -103,7 +103,7 @@ export type AdminData =
  */
 export function createCairnAdminInternal(config: CairnAdminConfig) {
   const { runtime } = config;
-  const auth = createAuthRoutes({ runtime, send: config.auth?.send, rateLimit: config.auth?.rateLimit });
+  const auth = createAuthRoutes({ runtime, rateLimit: config.auth?.rateLimit });
   const content = createContentRoutesInternal({
     runtime,
     tidyClient: config.tidyClient,

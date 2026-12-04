@@ -2,6 +2,24 @@
 
 <!-- release-size: minor -->
 
+<!-- entry: errors-readers -->
+
+<!-- entry: errors-access -->
+
+<!-- entry: errors-classes -->
+
+<!-- entry: errors-github -->
+
+<!-- entry: errors-refusals -->
+
+<!-- entry: errors-declare -->
+
+<!-- entry: errors-content -->
+
+<!-- entry: errors-tools -->
+
+<!-- entry: errors-admin -->
+
 - **The block insert form shows a message when a block's `validate` hook throws or names no field.** A throw used to leave the form with no message and the earlier field messages still on screen. The form now clears those messages and shows one alert above the submit button that asks the editor to contact the site's developer. A message the hook keys to a name that is neither an attribute nor a slot shows in the same alert, where before the form refused the insert and showed nothing. A site has nothing to do.
 
 - **A repeatable item keeps its markdown on a guided edit.** Opening a component in the insert form and pressing Update no longer escapes a bare `&`, `*`, or bracket in a one-line list item, such as a `cards` or callout point. The item comes back with the bytes it was saved with, so an unedited block commits no diff.

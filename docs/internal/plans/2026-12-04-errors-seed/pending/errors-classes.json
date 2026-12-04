@@ -1,0 +1,10 @@
+{
+  "classes": [
+    "NavValidationError",
+    "SiteConfigError",
+    "TidyConventionsError",
+    "TidySdkMissingError",
+    "TidyTruncatedError",
+    "UnauditedActionError"
+  ]
+}

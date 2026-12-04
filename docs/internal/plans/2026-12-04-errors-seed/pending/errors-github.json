@@ -1,0 +1,7 @@
+{
+  "plain": {
+    "src/lib/github/branches.ts": 5,
+    "src/lib/github/repo.ts": 10,
+    "src/lib/github/signing.ts": 2
+  }
+}

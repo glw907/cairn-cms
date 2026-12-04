@@ -1,0 +1,48 @@
+{
+  "plain": [
+    {"file": "src/lib/admin/spellcheck-worker.ts", "message": "spellcheck asset", "reason": "The spellcheck client catches it and runs without spellcheck."},
+    {"file": "src/lib/audit/config.ts", "message": "--config needs a value", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/audit/config.ts", "message": "--rule needs a value", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/audit/config.ts", "message": "--fail-on needs a value", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/audit/config.ts", "message": "--fail-on takes error or advisory", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/audit/config.ts", "message": "unknown argument", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/auth-crypto/browser.ts", "message": "is server-only", "reason": "A browser stub that imports nothing; it marks server code bundled for the client."},
+    {"file": "src/lib/cloudflare/browser.ts", "message": "is server-only", "reason": "A browser stub that imports nothing; it marks server code bundled for the client."},
+    {"file": "src/lib/content/ids.ts", "message": "date \"", "reason": "The create action checks the date first, so only engine code can pass a bad one."},
+    {"file": "src/lib/content/unreachable.ts", "message": "unreachable arm in", "reason": "An exhaustiveness guard the type checker already rules out."},
+    {"file": "src/lib/diagnostics/conditions.ts", "message": "condition: ", "reason": "A condition id is a constant in engine code."},
+    {"file": "src/lib/github/repo.ts", "message": "commitFiles: no changes to commit", "reason": "Every engine caller builds a change set before it commits."},
+    {"file": "src/lib/guidance/bin.ts", "message": "unknown command", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/guidance/bin.ts", "message": "unknown flag", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/guidance/bin.ts", "message": "--strict applies only to check", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/guidance/bin.ts", "message": "--dry-run applies only to install", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/guidance/bin.ts", "message": "refusing to read outside the project directory", "reason": "The packaged file list is engine-written, so a path outside the project is an engine mistake."},
+    {"file": "src/lib/media/naming.ts", "message": "hash must be 16 lowercase hex chars", "reason": "The engine computes the hash before it builds a key."},
+    {"file": "src/lib/media/naming.ts", "message": "ext must be 1 to 5 lowercase alphanumerics", "reason": "The engine checks the extension before it builds a key."},
+    {"file": "src/lib/reproductions/ReproContext.svelte", "message": "mounted story", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/reproductions/index.ts", "message": "eproduction story registered for id", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/reproductions/stories/media.ts", "message": "fixtureMediaLibrary carries no asset", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/reproductions/stories/media.ts", "message": "media/insert-panel poses through", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/reproductions/stories/publish.ts", "message": "fixtureEntries carries no entry", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/reproductions/stories/support.ts", "message": "cairn", "count": 2, "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
+    {"file": "src/lib/sveltekit/condition-response.ts", "message": "no runtime renderer for condition", "reason": "Every condition the guard serves has a case in this switch."},
+    {"file": "src/lib/sveltekit/guard.ts", "message": "no cookie jar on this event", "reason": "Unreachable from a typed caller; the event type makes cookies required."},
+    {"file": "src/lib/vite/assemble.ts", "message": "unknown argument", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
+    {"file": "src/lib/vite/internal.ts", "message": "no Vite config found", "until": "command", "reason": "Serves the `cairn-manifest` command, which round `command` replaces."},
+    {"file": "src/lib/vite/internal.ts", "message": "has no cairnManifest() plugin", "until": "command", "reason": "Serves the `cairn-manifest` command, which round `command` replaces."}
+  ],
+  "classes": [
+    {"name": "BranchExistsError", "reason": "Published. The engine catches it to answer a taken branch name with a 409."},
+    {"name": "CommitConflictError", "reason": "Published. The engine catches it to answer a moved branch head with a 409."},
+    {"name": "IngestError", "reason": "Browser code. It carries the upload failure kind the editor card shows."},
+    {"name": "InstallationTokenError", "reason": "Carries GitHub's status, which the health check reads to name the cause."}
+  ],
+  "console": [
+    {"file": "src/lib/audit/bin.ts", "reason": "A command prints its report and its failures."},
+    {"file": "src/lib/guidance/bin.ts", "reason": "A command prints its report and its failures."},
+    {"file": "src/lib/vite/bin.ts", "reason": "A command prints its report and its failures."},
+    {"file": "src/lib/log/create.ts", "reason": "The log sink: every record leaves through these three calls."},
+    {"file": "src/lib/admin/chrome-guard.ts", "reason": "A documented development signal for an admin mount wrapped in site chrome."},
+    {"file": "src/lib/islands/index.ts", "reason": "Browser code with no logger; it names the island it left as static markup."}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "plain": {
+    "src/lib/auth-crypto/browser.ts": 1,
+    "src/lib/auth/access.ts": 11,
+    "src/lib/auth/crypto.ts": 2,
+    "src/lib/auth/roles.ts": 8,
+    "src/lib/sveltekit/admin-nav.ts": 15,
+    "src/lib/sveltekit/guard.ts": 1,
+    "src/lib/sveltekit/preview.ts": 1,
+    "src/lib/sveltekit/publish-actions.ts": 4
+  }
+}

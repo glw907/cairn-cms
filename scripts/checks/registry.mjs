@@ -300,6 +300,14 @@ export const CHECKS = deepFreeze(
       distFree: true,
     },
     {
+      name: 'check:errors',
+      command: 'node scripts/checks/check-errors.mjs',
+      build: false,
+      buckets: ['engine', 'scripts'],
+      groups: { full: 32 },
+      distFree: true,
+    },
+    {
       name: 'check:definitions',
       command: 'node scripts/checks/check-definitions.mjs',
       build: false,

@@ -102,7 +102,7 @@ describe('condition registry', () => {
     expect(c.logEvent).toBeUndefined();
   });
 
-  it('pins the registry at twenty-three entries', () => {
+  it('pins the registry at thirty-two entries', () => {
     // Sixteen through the admin.mount-incomplete addition, plus auth.unknown-role and
     // auth.email-not-normalized for the extensible-roles doctor checks, plus
     // auth.role-wiring-missing for the double-wiring doctor check, plus
@@ -120,8 +120,30 @@ describe('condition registry', () => {
     // plus config.migrations-missing for the doctor's uncopied-migration check.
     // minus config.tidy-key-missing and admin.login-probe-failed, retired with the tidy-key
     // probe and the live login probe (their docs anchors stay in shipped-anchors.json).
+    // plus the eight conditions a typed throw names: a site declaration, the content manifest,
+    // the content entries, cairn-audit, a GitHub request, the Tidy SDK, a cut-off Tidy reply,
+    // and an unaudited admin action.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(24);
+    expect(allConditions()).toHaveLength(32);
+  });
+
+  it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {
+    const anchors: Record<string, string> = {
+      'config.declaration-invalid': 'fix-what-the-error-message-names',
+      'content.manifest-invalid': 'fix-what-the-error-message-names',
+      'content.entries-invalid': 'fix-what-the-error-message-names',
+      'audit.cannot-run': 'fix-what-the-error-message-names',
+      'github.request-failed': 'install-the-github-app',
+      'tidy.sdk-missing': 'fix-what-the-error-message-names',
+      'tidy.reply-truncated': 'fix-what-the-error-message-names',
+      'admin.action-unaudited': 'fix-what-the-error-message-names',
+    };
+    for (const [id, anchor] of Object.entries(anchors)) {
+      expect(condition(id).docsAnchor, id).toBe(`is-it-working.md#${anchor}`);
+    }
+    expect(condition('content.manifest-invalid').remediation).toMatch(/npx cairn-manifest/);
+    expect(condition('github.request-failed').remediation).toMatch(/GitHub App's install/);
+    expect(condition('tidy.sdk-missing').remediation).toMatch(/npm install @anthropic-ai\/sdk/);
   });
 
   it('resolves the trusted-origins condition with its exposure text and anchor', () => {

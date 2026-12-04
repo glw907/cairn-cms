@@ -94,6 +94,8 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
+Seven more conditions never appear in a report, because a build, a command, or the admin raises them as it runs, and [Fix what the error message names](#fix-what-the-error-message-names) covers them.
+
 ## Force HTTPS at the edge
 
 **`edge.https-not-forced`, a blocker.** `cairn health` confirms that your Cloudflare zone sends every visit to HTTPS. The admin's sign-in page posts a plain form, and cairn refuses to serve the admin over plain HTTP, so an admin reached over `http://` shows a help page and nobody can sign in.
@@ -241,6 +243,38 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 **`admin.mount-incomplete`, a warning.** This is a best-effort text check that the site's `/admin` route renders cairn's admin shell. A site wired in an unusual way can trip it without being broken, so treat a result as a prompt to look, not a verdict. On a failure the report lists it under `notes` in a terminal, and prints INFO and never FAIL in the one-line form.
 
 **Ask a developer:** compare the site's `/admin` mount with the canonical mount in the [admin mount guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/admin-mount.md).
+
+## Fix what the error message names
+
+A build, a command, or the admin raises each of these seven conditions while it runs, so none appears in a report.
+
+**`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
+
+**Ask a developer:** correct the declaration that the message names, then build again.
+
+**`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read. The build stops. A manifest that doesn't parse or carries an unknown version also stops the admin from listing or opening entries.
+
+**Ask a developer:** run `npx cairn-manifest` and commit the files it writes. Don't edit the manifest by hand, because the command regenerates it.
+
+**`content.entries-invalid`, a blocker.** Part of an entry is invalid: its fields, a link, a reference, an include, a media reference, or its permalink. The build stops before it publishes a broken page.
+
+**Act, or ask a developer:** fix each entry that the message names, then build again.
+
+**`audit.cannot-run`, a warning.** `cairn-audit` stops before it finishes. One of its inputs is missing or invalid: its config, its flags, a file it should audit, the built admin style sheet, or a package it needs.
+
+**Ask a developer:** fix what the message names, then run `cairn-audit` again. The [audit guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/audit.md#exit-code-2) lists the causes.
+
+**`tidy.sdk-missing`, a warning.** The default Tidy client needs the `@anthropic-ai/sdk` package. Without it, the client refuses every request and shows the editor the install command.
+
+**Ask a developer:** run `npm install @anthropic-ai/sdk` in the site, then deploy again, as the [Tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md#turn-tidy-on) describes.
+
+**`tidy.reply-truncated`, a warning.** A reply from cairn's default Tidy client hit the length limit for Tidy, so the reply is a partial document. The engine discards it instead of offering it as a correction. The editor sees a note that the text is too long to tidy at once.
+
+**Act:** select a shorter passage and tidy that instead.
+
+**`admin.action-unaudited`, a warning.** An action on a custom admin screen succeeded without calling `ctx.audit`, so whatever it changed has no audit record. In development cairn raises an error after the action runs. In production cairn logs `admin.action.unaudited` and keeps the change.
+
+**Ask a developer:** in the action's handler, call `ctx.audit` on every success path before the handler returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
 
 ## Wire cairn's CSRF guard
 

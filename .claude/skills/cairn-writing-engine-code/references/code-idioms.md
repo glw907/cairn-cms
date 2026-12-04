@@ -25,15 +25,20 @@ elsewhere (`check:comments`) and not restated here.
 
 ## Errors and results
 
-- **E1. Config and declaration-time errors** (module load, `define*`, `fieldset()` time) throw
-  a plain `Error` whose message starts `cairn: ` and reads `<subject> <verdict>`, naming the
-  offending value. Exemplar: `src/lib/content/concepts.ts` (`resolveRouting`,
-  `validateUrlPolicy`). Module-name prefixes (`permalink:`, `content manifest:`,
-  `createSiteResolver:`, `r2Key:`, `site resolver:`) and prefixless messages converge to this.
-- **E2. Errors that map to a doctor condition** are `CairnError(conditionId, ...)`. Exemplar:
-  `src/lib/sveltekit/require-bindings.ts` (`requireOrigin`/`requireDb`/`requireBucket`). A config-error subclass that
-  wants its own name (`SiteConfigError`) extends `CairnError` instead of hand-mirroring it;
-  no redundant `conditionId` re-declarations.
+- **E1. Who can fix a failure decides its class.** A failure an owner or a site developer can
+  fix is a `CairnError(conditionId, { message })` with a registered condition, so its text ends
+  with the condition's remedy. A declaration mistake (module load, `define*`, `fieldset()` time)
+  is one a site developer fixes, so it is typed, usually as `config.declaration-invalid`. Its
+  message starts `cairn: ` and reads `<subject> <verdict>`, naming the offending value.
+  Exemplar: `src/lib/sveltekit/require-bindings.ts` (`requireOrigin`/`requireDb`/`requireBucket`).
+- **E2. A plain `Error` marks a mistake in engine code**, one no owner or site developer can fix.
+  Its message opens `cairn: ` (a command's entry file may open with the command's name instead),
+  and it sits on the kept list in `scripts/checks/errors.json` with a reason. `npm run
+  check:errors` fails on a plain throw the list doesn't allow, on a `CairnError` whose condition
+  isn't registered, and on an error class the list doesn't name. A condition may cover a family of
+  throws, each keeping its own message. A screen that shows the failure to an editor reads
+  `detail`, the message without the remedy. A catch site narrows on `conditionId`, and a new
+  error class needs a list entry and a reason.
 - **E3. Save-time user-input validation returns, never throws**: `ValidationResult` and its
   kin. Exemplar: `src/lib/content/fieldset.ts` (`validateField`). The dividing line is the
   audience: a developer's mistake throws at declaration; an author's input comes back as data.
@@ -47,16 +52,18 @@ elsewhere (`check:comments`) and not restated here.
   `error(status, message)`. A `redirect(303, '?error=...')` bounce is only for a failure on a
   page whose reload restores safe state; never a substitute for `fail` inside a form action.
   Ad hoc `fail(400, { error })` literals and dropped `satisfies` annotations converge.
-- **E5. GitHub transport failures** stay plain `Error` carrying the HTTP status AND the
-  request path (exemplar: `src/lib/github/branches.ts`); the head-moved race stays
-  `CommitConflictError`.
+- **E5. GitHub transport failures are typed.** An owner fixes a refused request, so it is
+  `CairnError('github.request-failed', { message })`, with the HTTP status and the request path
+  in the message (exemplar: `src/lib/github/branches.ts`) and the next step in the condition. The
+  head-moved race stays `CommitConflictError`.
 - **E6. Cross-branch index builders fail open per row for advisory consumers and expose
   `strict` for gate consumers** (exemplar: `src/lib/content/reference-index.ts`). Which
   callers get which is a design decision recorded at the call site, not a default.
-- **E7. No bare `console.*` in `src/lib`.** Client editor/admin code surfaces failures as
-  typed UI states (exemplar: `src/lib/admin/client-ingest.ts`, the
-  `IngestFailureKind`/`failureCard` taxonomy) or degrades silently by documented contract;
-  server code speaks through the `src/lib/log` chokepoint. Scripts and bins print freely.
+- **E7. No bare `console.*` in `src/lib`** outside the files `scripts/checks/errors.json` keeps
+  under `console`, each with its reason. `check:errors` fails on any other call. Client
+  editor/admin code surfaces failures as typed UI states (exemplar: `src/lib/admin/client-ingest.ts`,
+  the `IngestFailureKind`/`failureCard` taxonomy) or degrades silently by documented contract.
+  Server code speaks through the `src/lib/log` chokepoint. Scripts outside `src/lib` print freely.
 
 ## Validation
 

@@ -292,6 +292,14 @@ export const CHECKS = deepFreeze(
       groups: { close: 35, full: 30 },
     },
     {
+      name: 'check:layers',
+      command: 'node scripts/checks/check-layers.mjs',
+      build: false,
+      buckets: ['engine', 'scripts'],
+      groups: { full: 31 },
+      distFree: true,
+    },
+    {
       name: 'check:definitions',
       command: 'node scripts/checks/check-definitions.mjs',
       build: false,

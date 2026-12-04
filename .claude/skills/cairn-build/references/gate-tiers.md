@@ -155,7 +155,7 @@ default, with no lane prefix.
   Named gap: `vitest related` follows imports and never sees a file a unit test reads at run time,
   so a `src/` code edit can miss one of the 38 unit tests that do; CI is their home.
 - Beside the chain, concurrently: the selected rows the registry marks `distFree` (`check:definitions`,
-  tellgrader, and the Cairn Vale rule-case tests).
+  `check:layers`, tellgrader, and the Cairn Vale rule-case tests).
 
 `--fast` accepts `--class` and `--paint` and ignores them, since they only shape the e2e leg that
 CI carries.

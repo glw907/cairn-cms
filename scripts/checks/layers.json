@@ -1,0 +1,78 @@
+{
+  "exceptions": {
+    "site": [
+      { "from": "content/adapter.ts", "to": "render/registry.ts" },
+      { "from": "content/adapter.ts", "to": "sveltekit/admin-nav.ts" },
+      { "from": "content/compose.ts", "to": "auth/access.ts" },
+      { "from": "content/compose.ts", "to": "media/config.ts" },
+      { "from": "content/compose.ts", "to": "nav/site-config.ts" },
+      { "from": "content/manifest.ts", "to": "render/resolve-include.ts" },
+      { "from": "content/types.ts", "to": "auth/access.ts" },
+      { "from": "content/types.ts", "to": "auth/roles.ts" },
+      { "from": "content/types.ts", "to": "github/backend.ts" },
+      { "from": "content/types.ts", "to": "islands/types.ts" },
+      { "from": "content/types.ts", "to": "media/config.ts" },
+      { "from": "content/types.ts", "to": "nav/site-config.ts" },
+      { "from": "content/types.ts", "to": "render/glyph.ts" },
+      { "from": "content/types.ts", "to": "render/pipeline.ts" },
+      { "from": "content/types.ts", "to": "render/registry.ts" },
+      { "from": "content/types.ts", "to": "sveltekit/admin-nav.ts" },
+      { "from": "content/types.ts", "to": "sveltekit/publish-actions.ts" }
+    ],
+    "content": [
+      { "from": "content/cross-branch-index.ts", "to": "github/backend.ts" },
+      { "from": "content/reference-index.ts", "to": "github/backend.ts" },
+      { "from": "content/tag-usage-index.ts", "to": "github/backend.ts" },
+      { "from": "content/media-refs.ts", "to": "media/reference.ts" },
+      { "from": "content/media-rewrite.ts", "to": "media/reference.ts" },
+      { "from": "media/index.ts", "to": "render/resolve-media.ts" },
+      { "from": "admin-toolkit/index.ts", "to": "admin/MediaPicker.svelte" }
+    ],
+    "admin": [
+      { "from": "admin-toolkit/EmptyState.svelte", "to": "admin/CairnLogo.svelte" },
+      { "from": "admin-toolkit/ListToolbar.svelte", "to": "admin/admin-icons.ts" },
+      { "from": "admin-toolkit/ToolbarDisclosure.svelte", "to": "admin/after-render.ts" },
+      { "from": "admin/VocabularyAdmin.svelte", "to": "index.ts" },
+      { "from": "sveltekit/content-routes-shell.ts", "to": "admin/markdown-reference.ts" }
+    ],
+    "mail": [
+      { "from": "email.ts", "to": "auth/types.ts" },
+      { "from": "email.ts", "to": "env.ts" },
+      { "from": "env.ts", "to": "media/delivery-bucket.ts" }
+    ]
+  },
+  "rows": [
+    "log",
+    "escape.ts",
+    "dev-flag.ts",
+    "diagnostics",
+    "mail",
+    "email.ts",
+    "env.ts",
+    "content",
+    "github",
+    "nav",
+    "auth",
+    "islands",
+    "media",
+    "render",
+    "site",
+    "delivery",
+    "cloudflare",
+    "sveltekit",
+    "admin-toolkit",
+    "admin",
+    "public",
+    "vite",
+    "guidance",
+    "reproductions",
+    "design",
+    "audit"
+  ],
+  "entries": [
+    "index.ts",
+    "internal.ts",
+    "ambient.ts",
+    "auth-crypto"
+  ]
+}

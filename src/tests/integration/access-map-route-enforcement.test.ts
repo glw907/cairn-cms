@@ -12,7 +12,7 @@ import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import { createGithubApp } from '../../lib/index.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { testEvent } from '../helpers/test-event.js';
 
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };

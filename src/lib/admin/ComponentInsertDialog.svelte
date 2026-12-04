@@ -57,7 +57,8 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   import { afterRender } from './after-render.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ComponentValues } from '../render/registry.js';
-  import type { ResolvedPreview, SiteRender } from '../content/types.js';
+  import type { ResolvedPreview } from '../content/types.js';
+  import type { SiteRender } from '../site/types.js';
   import { serializeComponent } from '../render/component-grammar.js';
   import { buildPreviewDoc } from './preview-doc.js';
   import ComponentForm from './ComponentForm.svelte';

@@ -9,8 +9,8 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
 import { createGithubApp } from '../../lib/index.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
-import type { NavLayout } from '../../lib/sveltekit/admin-nav.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
+import type { NavLayout } from '../../lib/site/nav-layout.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { testEvent } from '../helpers/test-event.js';
 

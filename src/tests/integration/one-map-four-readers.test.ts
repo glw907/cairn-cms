@@ -16,10 +16,10 @@ import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/cryp
 import { createSession } from '../../lib/auth/store.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
-import { composeRuntime } from '../../lib/content/compose.js';
+import { composeRuntime } from '../../lib/site/compose.js';
 import { createGithubApp } from '../../lib/index.js';
 import { testSiteConfig } from '../unit/_content-fixture.js';
-import type { CairnAdapter } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 
 const db = env.AUTH_DB;

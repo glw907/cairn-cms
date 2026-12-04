@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
 import { buildSiteManifest } from '../../lib/delivery/manifest.js';
 import { createLinkResolver, createSiteResolver } from '../../lib/delivery/site-resolver.js';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { defineBlock, defineRegistry } from '../../lib/render/registry.js';
 import { verifyEntries } from '../../lib/content/manifest.js';
 import { fields } from '../../lib/content/fields.js';

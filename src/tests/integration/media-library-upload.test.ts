@@ -12,7 +12,7 @@ import { GithubDouble } from '../unit/_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
 import { hashBytes, shortHash } from '../../lib/media/naming.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 import type { Backend } from '../../lib/github/backend.js';

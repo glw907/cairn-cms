@@ -78,8 +78,9 @@ island.
   import { parseComponent, componentRoundTripSafety } from '../render/component-grammar.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
-  import type { SiteRender } from '../content/types.js';
-  import { manifestLinkResolver, manifestFragmentResolver } from '../content/manifest.js';
+  import type { SiteRender } from '../site/types.js';
+  import { manifestLinkResolver } from '../content/manifest.js';
+  import { manifestFragmentResolver } from '../render/resolve-include.js';
   import { manifestMediaResolver } from '../render/resolve-media.js';
   import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
   import type { MediaEntry } from '../media/manifest.js';

@@ -1,9 +1,9 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { fields } from '../../lib/content/fields.js';
 import { type InferFieldset } from '../../lib/content/fieldset.js';
-import type { CairnAdapter } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 
 const adapter = defineAdapter({
   content: {

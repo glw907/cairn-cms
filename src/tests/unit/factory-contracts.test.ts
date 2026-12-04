@@ -15,7 +15,7 @@ import { createEditorRoutes, type EditorRoutes } from '../../lib/sveltekit/edito
 import { createNavRoutes, type NavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { createPublicRoutes, type PublicRoutes } from '../../lib/delivery/public-routes.js';
 import { createSectionAction, type PlainSectionAction, type SectionAction } from '../../lib/sveltekit/section-action.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 
 // The one runtime test in this compile-only file, the same reason env-genericity.test.ts

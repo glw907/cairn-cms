@@ -11,7 +11,7 @@ import { parseManifest, formatManifest, type ManifestEntry } from '../../lib/con
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import { defineAccess } from '../../lib/auth/access.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, backend as sharedBackend } from './_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';

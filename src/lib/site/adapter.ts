@@ -3,7 +3,7 @@
 // through a `const` type parameter, so each concept's concrete ConceptSchema<F> survives for the
 // full-auto typed reads in createSiteResolver, while still checking the adapter against the contract.
 import { defineRegistry } from '../render/registry.js';
-import type { KeyedNavLayout } from '../sveltekit/admin-nav.js';
+import type { KeyedNavLayout } from './nav-layout.js';
 import type { CairnAdapter } from './types.js';
 
 // Fail closed on an inconsistent island registry: a hydrate block with no live component, or a

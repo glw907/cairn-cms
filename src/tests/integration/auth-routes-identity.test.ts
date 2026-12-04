@@ -11,7 +11,7 @@ import { createCairnAdmin } from '../../lib/sveltekit/cairn-admin.js';
 import { createSession } from '../../lib/auth/store.js';
 import { createGithubApp } from '../../lib/index.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
 

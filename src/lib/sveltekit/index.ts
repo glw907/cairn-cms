@@ -38,20 +38,22 @@ export type {
 } from './content-routes.js';
 export type { NavData } from './nav-routes.js';
 export type {
-  NavIcon,
   ResolvedNavEntry,
-  EngineScreenId,
-  NavLayout,
-  NavLayoutEntry,
-  NavLayoutEngineRef,
-  NavLayoutSection,
   ResolvedEngineNavEntry,
   ResolvedLayoutChild,
   ResolvedLayoutSection,
   ResolvedLayoutNode,
   ResolvedNavLayout,
 } from './admin-nav.js';
-export type { PublishActionEntry } from './publish-actions.js';
+export type {
+  NavIcon,
+  EngineScreenId,
+  NavLayout,
+  NavLayoutEntry,
+  NavLayoutEngineRef,
+  NavLayoutSection,
+} from '../site/nav-layout.js';
+export type { PublishActionEntry } from '../site/publish-actions.js';
 export {
   UnauditedActionError,
   type AdminActionAudit,

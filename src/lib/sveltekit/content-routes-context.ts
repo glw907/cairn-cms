@@ -9,9 +9,10 @@
 import type { ActionFailure } from '@sveltejs/kit';
 import type { Backend } from '../github/backend.js';
 import { emptyManifest, parseManifest, type Manifest } from '../content/manifest.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import { validateNavLayout, validateAccessComposition } from './admin-nav.js';
-import { normalizePublishActions, type PublishActionEntry } from './publish-actions.js';
+import { normalizePublishActions } from './publish-actions.js';
+import type { PublishActionEntry } from '../site/publish-actions.js';
 import { commitFailure, type CommitLogFields } from './commit-log.js';
 import type { CairnEvent } from './types.js';
 import type { Editor } from '../auth/types.js';

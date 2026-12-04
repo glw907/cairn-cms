@@ -1,6 +1,6 @@
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { createGithubApp } from '../../lib/index.js';
-import { defineAdapter } from '../../lib/content/adapter.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
 import { defineConcept } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
 import { createSiteResolver } from '../../lib/delivery/site-resolver.js';

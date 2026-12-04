@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { defineAdapter } from '../../lib/content/adapter.js';
-import type { CairnAdapter } from '../../lib/content/types.js';
+import { defineAdapter } from '../../lib/site/adapter.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 
 // Only `editor.nav` and `rendering` are read by the checks under test, so the rest of the adapter
 // is left out and the literal is cast once here.

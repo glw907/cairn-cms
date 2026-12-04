@@ -4,7 +4,7 @@ import { createGithubApp } from '../../lib/index.js';
 import { GithubDouble } from './_github-double.js';
 import { createCairnAdmin } from '../../lib/sveltekit/cairn-admin.js';
 import { testEvent } from '../helpers/test-event.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
 

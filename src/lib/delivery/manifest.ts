@@ -11,7 +11,7 @@ import { isValidId } from '../content/ids.js';
 import { log } from '../log/index.js';
 import { emptyManifest, manifestEntryFromFile } from '../content/manifest.js';
 import type { ManifestProblem, SiteManifestBuild } from '../content/manifest.js';
-import type { CairnAdapter } from '../content/types.js';
+import type { CairnAdapter } from '../site/types.js';
 
 /** Every block directive name a body can hold on this site: its blocks, their slots, and the engine's two. */
 function knownDirectives(adapter: CairnAdapter): Set<string> {

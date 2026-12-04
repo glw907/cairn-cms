@@ -3,7 +3,8 @@
 // hydration wait for a second story. Each story module still builds its props object beyond
 // what `editPageProps()` returns, and a fixture stays in its story module until a second
 // module needs that same one.
-import type { NamedField, SiteRender } from '../../content/types.js';
+import type { NamedField } from '../../content/types.js';
+import type { SiteRender } from '../../site/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
 import type { EntrySummary, ListData } from '../../sveltekit/content-routes-list.js';

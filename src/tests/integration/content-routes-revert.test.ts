@@ -9,7 +9,8 @@ import { GithubDouble } from '../unit/_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { formatManifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, expectRedirect, expectHttpError } from '../unit/_content-harness.js';
-import type { CairnRuntime, NamedField } from '../../lib/content/types.js';
+import type { NamedField } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { RevertOutcome } from '../../lib/sveltekit/types.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';

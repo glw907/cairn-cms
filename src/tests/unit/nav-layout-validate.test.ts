@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { validateNavLayout, type NavLayout } from '../../lib/sveltekit/admin-nav.js';
+import { validateNavLayout } from '../../lib/sveltekit/admin-nav.js';
+import type { NavLayout } from '../../lib/site/nav-layout.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { runtime } from './_content-harness.js';
 

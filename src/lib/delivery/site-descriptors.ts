@@ -4,7 +4,8 @@
 // It also holds the one place a site's content files meet their concepts, so the site resolver and
 // the manifest builder cannot disagree on which file belongs where.
 import { normalizeConcepts } from '../content/concepts.js';
-import type { CairnAdapter, ConceptDescriptor } from '../content/types.js';
+import type { ConceptDescriptor } from '../content/types.js';
+import type { CairnAdapter } from '../site/types.js';
 
 /** The root every concept's `dir` sits under, the one the engine's content glob reads. */
 const CONTENT_ROOT = 'src/content';

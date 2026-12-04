@@ -20,7 +20,7 @@ import { fields } from '../../lib/content/fields.js';
 import { defineConcept } from '../../lib/content/concepts.js';
 import { createSiteResolver } from '../../lib/delivery/site-resolver.js';
 import type { EntryData, PublicRoutesConfig } from '../../lib/delivery/public-routes.js';
-import type { CairnAdapter, CairnRuntime } from '../../lib/content/types.js';
+import type { CairnAdapter, CairnRuntime } from '../../lib/site/types.js';
 import type { RequestEvent, ServerLoadEvent } from '@sveltejs/kit';
 
 // The one runtime test in this compile-only file. Vitest fails a `.test.ts` that declares no

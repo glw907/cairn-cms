@@ -13,7 +13,7 @@ import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.
 // declaring module, which this test imports directly.
 import type { DictionaryAddResult, DictionaryAddFailure } from '../../lib/sveltekit/content-routes-dictionary.js';
 import { parseDictionary, serializeDictionary } from '../../lib/content/site-dictionary.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, backend } from './_content-harness.js';

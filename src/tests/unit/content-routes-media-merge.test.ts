@@ -13,7 +13,7 @@ import {
   serializeMediaManifest,
   type MediaEntry,
 } from '../../lib/media/manifest.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
 

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { createGithubApp } from '../../lib/index.js';
-import { composeRuntime } from '../../lib/content/compose.js';
+import { composeRuntime } from '../../lib/site/compose.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { devBackendHandle } from '../../../packages/cairn-cms-dev/src/handle.js';
-import type { CairnAdapter, PreviewConfig } from '../../lib/content/types.js';
+import type { PreviewConfig } from '../../lib/content/types.js';
+import type { CairnAdapter } from '../../lib/site/types.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 import type { RolesDeclaration } from '../../lib/auth/roles.js';
 import { testSiteConfig } from './_content-fixture.js';

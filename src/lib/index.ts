@@ -25,7 +25,6 @@ export type { MagicLinkMessage, SendMagicLink, EmailSender } from './email.js';
 
 // Content model and adapter contract.
 export type {
-  CairnAdapter,
   ConceptConfig,
   NamedField,
   ImageValue,
@@ -36,18 +35,17 @@ export type {
   PreviewConfig,
   MediaConfig,
   ConceptDescriptor,
-  CairnRuntime,
-  SiteRender,
   // `ConceptConfig.datePrefix` and `ConceptDescriptor.routing` name these.
   RoutingRule,
   // `CairnAdapter.aiPosture` names this, and `buildRobotsResponse` on `/delivery` reads it.
   AiPosture,
 } from './content/types.js';
+export type { CairnAdapter, CairnRuntime, SiteRender } from './site/types.js';
 export { defineConcept } from './content/concepts.js';
-export { composeRuntime } from './content/compose.js';
-export type { ComposeInput } from './content/compose.js';
+export { composeRuntime } from './site/compose.js';
+export type { ComposeInput } from './site/compose.js';
 export { parseMarkdown, serializeMarkdown } from './content/frontmatter.js';
-export { defineAdapter } from './content/adapter.js';
+export { defineAdapter } from './site/adapter.js';
 // The Contract v2 field vocabulary: the one live field system.
 export { fields } from './content/fields.js';
 export type { FieldDescriptor } from './content/fields.js';

@@ -23,7 +23,7 @@ import {
   expectRedirect,
   expectHttpError,
 } from '../unit/_content-harness.js';
-import type { CairnRuntime } from '../../lib/content/types.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
 import type { ContentFormFailure } from '../../lib/sveltekit/content-routes.js';
 import type { D1Database } from '@cloudflare/workers-types';

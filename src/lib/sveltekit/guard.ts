@@ -23,7 +23,7 @@ import {
 import type { RolesDeclaration } from '../auth/roles.js';
 import type { AccessMap } from '../auth/access.js';
 import type { AccessRefusedReason } from '../log/events.js';
-import type { CairnRuntime } from '../content/types.js';
+import type { CairnRuntime } from '../site/types.js';
 import type { Editor } from '../auth/types.js';
 import type { CairnEvent, CookieJar, HandleInput } from './types.js';
 

@@ -53,7 +53,8 @@ vi.mock('../../lib/admin/spellcheck.js', async (importOriginal) => {
 // mounts EditPage joined to that band the way CairnAdmin/CairnAdminShell do, so a standalone render
 // still exercises the desk controls. The band carries data-testid="cairn-band".
 import EditPage from './_EditPageDesk.svelte';
-import type { NamedField, SiteRender } from '../../lib/content/types.js';
+import type { NamedField } from '../../lib/content/types.js';
+import type { SiteRender } from '../../lib/site/types.js';
 import type { LinkTarget } from '../../lib/content/manifest.js';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineBlock, defineRegistry, type BlockDef } from '../../lib/render/registry.js';

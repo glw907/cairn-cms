@@ -246,7 +246,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these seven conditions while it runs, so none appears in a report. Each one's error message or log record names what failed.
+A build, a command, or the admin raises each of these seven conditions while it runs, so none appears in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 

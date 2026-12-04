@@ -8,7 +8,7 @@ import { identityUnresolvedPage } from './identity-unresolved-page.js';
 import { identityUnknownPage } from './identity-unknown-page.js';
 import { escapeHtml } from '../escape.js';
 import { renderStaticAdminPage } from './static-admin-page.js';
-import { condition, type CairnCondition } from '../diagnostics/index.js';
+import { condition, type CairnCondition } from '../diagnostics/conditions.js';
 
 /** The guard.refused reasons, each mapped to its registered condition id. */
 export const REASON_CONDITION = {

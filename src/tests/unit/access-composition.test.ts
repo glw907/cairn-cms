@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { validateAccessComposition } from '../../lib/sveltekit/admin-nav.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { runtime } from './_content-harness.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 
 const CONCEPT_IDS = ['posts', 'pages'];

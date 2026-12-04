@@ -1,14 +1,4 @@
 {
-  "exceptions": {
-    "site": [
-    ],
-    "content": [
-    ],
-    "admin": [
-    ],
-    "mail": [
-    ]
-  },
   "rows": [
     "log",
     "escape.ts",

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { reconcileMedia, runReconcile } from '../../lib/media/reconcile.js';
 import type { ReconcileBucket } from '../../lib/media/reconcile.js';
 import type { MediaEntry, MediaManifest } from '../../lib/media/manifest.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 
 function entry(hash: string, ext = 'webp'): MediaEntry {
   return {

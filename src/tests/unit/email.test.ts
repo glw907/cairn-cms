@@ -2,8 +2,8 @@ import { describe, it, expect, expectTypeOf, vi, afterEach } from 'vitest';
 import { buildMagicLinkMessage } from '../../lib/auth/magic-link.js';
 import { sendEmail, type EmailSender, type MagicLinkMessage } from '../../lib/mail/send.js';
 import type { SendEmail } from '@cloudflare/workers-types';
-import { CairnError } from '../../lib/diagnostics/index.js';
-import { log } from '../../lib/log/index.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
+import { log } from '../../lib/log/emit.js';
 
 describe('buildMagicLinkMessage', () => {
   it('addresses the editor and embeds the link in both parts', () => {

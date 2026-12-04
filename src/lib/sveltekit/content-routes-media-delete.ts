@@ -3,7 +3,7 @@
 // (content-routes-context.ts), built once per call by createContentRoutesInternal.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError } from '../github/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { r2Key } from '../media/naming.js';
 import { HASH_RE } from '../content/media-reference.js';
 import { r2Store } from '../media/store.js';

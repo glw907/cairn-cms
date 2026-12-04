@@ -12,7 +12,8 @@ import {
   setVocabulary,
   resolveTidyConventions,
 } from '../../lib/nav/site-config.js';
-import { condition, CairnError } from '../../lib/diagnostics/index.js';
+import { condition } from '../../lib/diagnostics/conditions.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
 
 describe('validateNavTree', () => {
   it('normalizes a nested tree and keeps only known keys', () => {

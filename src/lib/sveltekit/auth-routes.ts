@@ -26,8 +26,7 @@ import { sendEmail, emailSendFailure, errorCode } from '../mail/send.js';
 import { buildMagicLinkMessage } from '../auth/magic-link.js';
 import { issueCsrfToken, csrfSecure } from './csrf.js';
 import { isSafeLogoutUrl } from './guard.js';
-import { NO_PENDING_REQUEST_ERROR } from './auth-error-codes.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { resolveRateLimit, type RateLimitLike } from '../cloudflare/rate-limit.js';
 import { env } from './workers-env.js';
 import type { CairnRuntime } from '../site/types.js';
@@ -112,11 +111,19 @@ export interface ConfirmData {
  */
 const LOGIN_PENDING_COOKIE_BASE = 'cairn_login_pending';
 
-// The `?error=` codes live in a separate import-free leaf (./auth-error-codes.js), so a component
-// branching on one never reaches through this server module to get it. Re-exported here because
-// `/sveltekit` publishes them alongside the handlers that redirect with them, and imported above
-// because `confirmAction` builds its redirect from the same value.
-export { NO_PENDING_REQUEST_ERROR };
+/**
+ * The `?error=` code a confirm redirects with when the submitted token fails to confirm and this
+ * browser carries no pending-login cookie, whatever the failure's cause (an empty token field is the exception and always redirects with `expired`): a token bound to another
+ * browser's nonce, an expired, unknown, or already-used token all redirect with it when the cookie
+ * is absent. A browser that carries a cookie gets `expired` on any failed confirm. The two codes
+ * stay distinct on the wire, and the pages word them identically: one instruction fixes both.
+ *
+ * Exported so a component compares against this value rather than a duplicated string literal.
+ * The wire format is the literal below, so a site rendering its login page may compare
+ * `data.error` against it too.
+ * @beta
+ */
+export const NO_PENDING_REQUEST_ERROR = 'no-pending-request';
 
 /**
  * How long the pending-login cookie outlives the token it was minted alongside, as a multiple of

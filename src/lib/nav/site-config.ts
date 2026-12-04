@@ -3,7 +3,7 @@
 // commits the file back through the GitHub-App pipeline. This module is pure: parse, validate, and
 // rewrite only. The engine returns data; each site renders the tree with its markup.
 import { parse as parseYaml, parseDocument } from 'yaml';
-import { CairnError } from '../diagnostics/index.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * One navigation node. An omitted or empty `url` is a label-only grouping header; no `children` is a leaf.

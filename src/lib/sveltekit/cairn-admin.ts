@@ -6,7 +6,7 @@
 // parsed view supports it before delegating to the same wrapped factories.
 import { error, fail, isHttpError, isRedirect, type ActionFailure } from '@sveltejs/kit';
 import { parseAdminPath, type AdminView } from './admin-dispatch.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { createAuthRoutes, type LoginData, type ConfirmData } from './auth-routes.js';
 import {
   createContentRoutesInternal,

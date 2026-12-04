@@ -1,7 +1,7 @@
 // cairn-cms: Cloudflare Turnstile's siteverify call, hardened past the thirteen-line version two
 // sites already copy by hand. Every failure mode below returns false rather than throwing, so a
 // caller cannot accidentally treat an outage or a malformed response as a pass.
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 

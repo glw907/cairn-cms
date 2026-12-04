@@ -414,6 +414,49 @@ describe('loadPreview: the draft render', () => {
     expect(headers).toContainEqual(EXPECTED_HEADERS);
   });
 
+  it('resolves a fragment include in the preview from the default branch, with no boundary cue', async () => {
+    const fragments = basePostsConcept({
+      id: 'fragments',
+      label: 'Fragments',
+      singular: 'Fragment',
+      dir: 'src/content/fragments',
+      routing: { routable: false, dated: false },
+      permalink: '/fragments/:slug',
+    });
+    const gh = freshGithub({
+      branch: { [ENTRY_PATH]: '---\ntitle: Hi\n---\n::include{fragment="note"}\n\n::include{fragment="gone"}\n' },
+      main: {
+        [MANIFEST_PATH]: manifestWith([
+          row({ concept: 'fragments', id: 'note', title: 'Note', permalink: '/fragments/note', draft: false }),
+        ]),
+        'src/content/fragments/note.md': '---\ntitle: Note\n---\nShared fragment words.\n',
+      },
+    });
+    // The fragment's own pending edit sits on its branch and must never reach a public render.
+    gh.createBranch('cairn/fragments/note', 'main');
+    gh.commit('cairn/fragments/note', 'src/content/fragments/note.md', '---\ntitle: Note\n---\nUnpublished fragment edit.\n');
+    gh.install();
+    const token = await mintValidToken();
+    const { event } = loadEvent(token);
+    let data: PreviewData | undefined;
+    const captured = await records(async () => {
+      data = (await loadPreview(event, {
+        runtime: runtime({ concepts: [postsConcept(), fragments] }),
+        publicRoutes: mediaRenderPublicConfig(),
+      })) as PreviewData;
+    });
+
+    expect(data?.html).toContain('Shared fragment words.');
+    expect(data?.html).not.toContain('Unpublished fragment edit.');
+    expect(data?.html).toContain('Missing fragment: gone');
+    expect(data?.html).not.toContain('cairn-fragment-boundary');
+    expect(captured.find((r) => r.event === 'include.missing')).toMatchObject({
+      reason: 'not_found',
+      fragment: 'gone',
+      entry: `posts/${ID}`,
+    });
+  });
+
   it('strips canonical, og:url, and jsonLd.url from seo, since a preview must not self-canonicalize onto a not-yet-live URL', async () => {
     const gh = freshGithub({
       branch: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody' },

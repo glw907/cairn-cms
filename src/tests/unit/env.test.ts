@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { D1Database } from '@cloudflare/workers-types';
 import { requireOrigin, requireDb, requireBucket } from '../../lib/sveltekit/require-bindings.js';
-import { CairnError } from '../../lib/diagnostics/index.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
 
 describe('requireOrigin', () => {
   it('returns the configured origin', () => {

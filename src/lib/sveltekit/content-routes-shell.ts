@@ -7,7 +7,7 @@ import { buildGettingStarted, type GettingStarted } from '../content/getting-sta
 import { markdownReference, type MarkdownReferenceRow } from './markdown-reference.js';
 import { PENDING_PREFIX } from '../content/pending.js';
 import { emptyManifest, type Manifest } from '../content/manifest.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { requireSession, requireEditor, isPublicAdminPath } from './guard.js';
 import { canReach } from '../auth/access.js';
 import { resolveNavLayout, type ResolvedNavLayout, type ResolvedLayoutChild } from './admin-nav.js';

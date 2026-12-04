@@ -8,7 +8,7 @@ import { buildSessionCookieName } from '../auth/crypto.js';
 import { isUnsafeFormRequest, csrfHeaderVerdict, csrfTokenVerdict, csrfSecure } from './csrf.js';
 import { applySecurityHeaders } from './admin-response.js';
 import { renderConditionResponse, REASON_CONDITION, IDENTITY_UNKNOWN_CONDITION } from './condition-response.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { localNoRuleMessage } from '../dev-flag.js';
 import { env } from './workers-env.js';
 import { isBuilding } from './building.js';

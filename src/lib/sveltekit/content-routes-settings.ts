@@ -3,7 +3,7 @@
 // shared ContentRoutesContext (content-routes-context.ts). createContentRoutesInternal builds
 // that context once per call and passes it to every sibling factory.
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import {
   DEFAULT_TIDY_MODEL,
   resolveTidyConventions,

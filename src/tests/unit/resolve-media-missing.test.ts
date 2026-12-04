@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createMediaResolver } from '../../lib/media/resolver.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { MediaManifest } from '../../lib/media/manifest.js';
 
 const media = { bucketBinding: 'MEDIA_BUCKET' };

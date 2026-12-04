@@ -14,7 +14,7 @@ import { DEV } from 'esm-env';
 import { buildCsrfCookieName } from '../auth/crypto.js';
 import { csrfHeaderVerdict, csrfFieldVerdict, csrfSecure } from './csrf.js';
 import { canReach, hasAccessRule, resolveNoRuleReason } from '../auth/access.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import type { AccessMap } from '../auth/access.js';
 import type { AccessRefusedReason } from '../log/events.js';
 import type { Editor } from '../auth/types.js';

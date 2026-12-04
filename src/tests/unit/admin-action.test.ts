@@ -12,7 +12,7 @@ vi.mock('esm-env', () => ({
 
 import { error, fail, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { createAdminAction, UnauditedActionError, type AdminActionAuditRecord } from '../../lib/sveltekit/admin-action.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { CairnEvent, CookieJar, CookieSetOptions } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 

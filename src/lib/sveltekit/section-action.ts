@@ -30,7 +30,7 @@ import {
   DENIED_MESSAGE,
 } from './admin-action.js';
 import { buildRouteTarget } from '../auth/access.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { localNoRuleMessage } from '../dev-flag.js';
 import { resolveRateLimit } from '../cloudflare/rate-limit.js';
 import type { AdminActionContext } from './admin-action.js';

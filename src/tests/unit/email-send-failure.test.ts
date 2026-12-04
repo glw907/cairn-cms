@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { errorCode, emailSendFailure } from '../../lib/mail/send.js';
-import { CairnError } from '../../lib/diagnostics/index.js';
+import { CairnError } from '../../lib/diagnostics/error.js';
 
 describe('errorCode', () => {
   it('reads a string code off a binding error', () => {

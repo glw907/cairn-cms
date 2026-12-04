@@ -34,7 +34,7 @@ import {
 } from '../content/manifest.js';
 import { CommitConflictError, isConflict } from '../github/types.js';
 import { logCommitFailed } from './commit-log.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { parseMediaEntries, parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { requireEditor } from './guard.js';
 import { canReach } from '../auth/access.js';

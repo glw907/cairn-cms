@@ -9,7 +9,7 @@ import { createGithubApp } from '../../lib/index.js';
 import { createContentRoutesInternal, type TidyClient } from '../../lib/sveltekit/content-routes.js';
 import { isKeyKnownUnhealthy, markKeyUnhealthy, resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
 import { supportsEffort } from '../../lib/sveltekit/content-routes-tidy.js';
-import { log } from '../../lib/log/index.js';
+import { log } from '../../lib/log/emit.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';

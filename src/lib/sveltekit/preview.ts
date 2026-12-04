@@ -18,8 +18,8 @@ import { isMissingTableError } from './content-routes-shared.js';
 import { requireDb } from './require-bindings.js';
 import { env } from './workers-env.js';
 import { isBuilding } from './building.js';
-import { CairnError } from '../diagnostics/index.js';
-import { findConcept, FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
+import { CairnError } from '../diagnostics/error.js';
+import { findConcept } from '../content/concepts.js';
 import { isValidId, filenameFromId } from '../content/ids.js';
 import { pendingBranch } from '../content/pending.js';
 import {
@@ -31,7 +31,7 @@ import {
   type Manifest,
 } from '../content/manifest.js';
 import { manifestFragmentResolver } from '../render/resolve-include.js';
-import { parseMarkdown } from '../content/frontmatter.js';
+import { readRenderTargets } from './content-routes-entry-read.js';
 import { createContentIndex } from '../delivery/content-index.js';
 import { composeEntryData, type PublicRoutesConfig, type EntryData } from '../delivery/public-routes.js';
 import type { SiteResolver } from '../delivery/site-resolver.js';
@@ -44,7 +44,7 @@ import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { CairnRuntime } from '../site/types.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 
 /** The default preview-link lifetime: seven days, long enough to survive a weekend review. */
 const DEFAULT_PREVIEW_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -236,9 +236,6 @@ function safeParseJson(raw: string | null): unknown {
   }
 }
 
-/** One includable fragment, as `manifestFragmentResolver` takes it: identity, title, raw body. */
-type FragmentBody = { id: string; title: string; body: string };
-
 /** The three resolvers `composeEntryData`'s `overrides` substitutes, built fresh per preview request. */
 interface PreviewResolvers {
   resolveLink: LinkResolve;
@@ -247,11 +244,12 @@ interface PreviewResolvers {
 }
 
 /**
- * Build the preview's marking link/fragment resolvers and its request-time media resolver, mirroring
- *  `editLoad`'s build (content-routes-entry-read.ts) so the admin preview and the public preview agree
- *  on what a draft can reach. `manifest` is the default branch's manifest, with the draft's
- *  re-derived row already upserted by the caller when previewing a draft; the ended page passes the
- *  plain default-branch manifest, since the previewed entry's row already lives there.
+ * Build the preview's marking link/fragment resolvers and its request-time media resolver. The link
+ *  and fragment targets come from `readRenderTargets`, the same read `editLoad` makes, so the admin
+ *  preview and the public preview agree on what a draft can reach. `manifest` is the default
+ *  branch's manifest, with the draft's re-derived row already upserted by the caller when
+ *  previewing a draft; the ended page passes the plain default-branch manifest, since the
+ *  previewed entry's row already lives there.
  *  `mediaBranch` is the pending branch for a draft preview, or null for the ended page (whose branch
  *  is already gone), so the media read goes branch-first only when a branch still exists.
  */
@@ -263,45 +261,19 @@ async function buildPreviewResolvers(
   entryId: string,
   mediaBranch: string | null,
 ): Promise<PreviewResolvers> {
-  // Link targets: every manifest entry whose concept is routable, the same not-a-link-target
-  // backstop editLoad applies (a fragment's gated permalink 404s, so it must never be offered).
-  const linkTargets = manifest.entries
-    .filter((e) => findConcept(runtime.concepts, e.concept)?.routing.routable ?? true)
-    .map((e) => ({ concept: e.concept, id: e.id, permalink: e.permalink, title: e.title, date: e.date, draft: e.draft }));
+  const { linkTargets, fragmentTargets } = await readRenderTargets(runtime, backend, manifest, concept.id);
   const resolveLink = manifestLinkResolver(linkTargets);
-
-  // Fragment targets: mirrors editLoad's build. A fragments concept must be declared and this
-  // entry must not itself be a fragment (a fragment cannot include another); each candidate body
-  // reads from the default branch only, so a fragment's pending edits never leak into another
-  // entry's preview. A read failure degrades that one target out rather than failing the load.
-  const fragmentsConcept = findConcept(runtime.concepts, FRAGMENTS_CONCEPT_ID);
   let resolveFragment: FragmentResolve | undefined;
-  if (fragmentsConcept && concept.id !== FRAGMENTS_CONCEPT_ID) {
-    const rows = manifest.entries.filter((e) => e.concept === FRAGMENTS_CONCEPT_ID);
-    const bodies = await Promise.all(
-      rows.map(async (row): Promise<FragmentBody | null> => {
-        try {
-          const raw = await backend.readFile(`${fragmentsConcept.dir}/${filenameFromId(row.id)}`, backend.defaultBranch);
-          if (raw === null) return null;
-          return { id: row.id, title: row.title, body: parseMarkdown(raw).body };
-        } catch (e) {
-          log.warn('include.read_failed', { fragment: row.id, error: e instanceof Error ? e.message : String(e) });
-          return null;
-        }
-      }),
-    );
-    const targets = bodies.filter((b): b is FragmentBody => b !== null);
-    const fragmentResolver = manifestFragmentResolver(targets);
-    // Never set previewTitle: that boundary cue is EditPage's in-admin affordance (the
-    // resolved fragment gets a quiet "From ..." eyebrow there), not a public-facing signal.
-    // Wrapping the call in a plain arrow drops the property while keeping resolution identical.
-    // The wrapper does carry `entry`, so an include.missing from this body names the entry the
-    // preview is showing.
-    if (fragmentResolver) {
-      const forwarded: MarkedFragmentResolve = (id) => fragmentResolver(id);
-      forwarded.entry = `${concept.id}/${entryId}`;
-      resolveFragment = forwarded;
-    }
+  const fragmentResolver = manifestFragmentResolver(fragmentTargets);
+  // Never set previewTitle: that boundary cue is EditPage's in-admin affordance (the
+  // resolved fragment gets a quiet "From ..." eyebrow there), not a public-facing signal.
+  // Wrapping the call in a plain arrow drops the property while keeping resolution identical.
+  // The wrapper does carry `entry`, so an include.missing from this body names the entry the
+  // preview is showing.
+  if (fragmentResolver) {
+    const forwarded: MarkedFragmentResolve = (id) => fragmentResolver(id);
+    forwarded.entry = `${concept.id}/${entryId}`;
+    resolveFragment = forwarded;
   }
 
   // Media: createMediaResolver, never manifestMediaResolver (whose hardcoded url form ignores a

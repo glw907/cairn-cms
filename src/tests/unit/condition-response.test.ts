@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderConditionResponse, REASON_CONDITION } from '../../lib/sveltekit/condition-response.js';
-import { condition } from '../../lib/diagnostics/index.js';
+import { condition } from '../../lib/diagnostics/conditions.js';
 
 describe('renderConditionResponse', () => {
   it('renders the branded HTTPS page over https for the https condition', async () => {

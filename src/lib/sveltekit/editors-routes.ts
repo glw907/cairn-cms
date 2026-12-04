@@ -6,7 +6,7 @@ import { fail, type ActionFailure } from '@sveltejs/kit';
 import type { D1Database } from '@cloudflare/workers-types';
 import { requireOwner } from './guard.js';
 import { requireDb } from './require-bindings.js';
-import { log } from '../log/index.js';
+import { log } from '../log/emit.js';
 import { listEditors, findEditor, insertEditor, deleteEditor, setEditorRole } from '../auth/store.js';
 import { resolveCapability, resolveOwnerLevelRoles, DEFAULT_ROLES } from '../auth/roles.js';
 import type { Capability, RolesDeclaration } from '../auth/roles.js';

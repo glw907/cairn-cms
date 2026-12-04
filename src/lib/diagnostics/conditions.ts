@@ -3,7 +3,7 @@
 // from, so the three surfaces agree (the 1:1:1). Internal: exported from no public package subpath,
 // so the shape stays free to grow, the same stance as src/lib/log/. Renaming an id is a breaking
 // change to the observable contract.
-import type { CairnLogEvent } from '../log/index.js';
+import type { CairnLogEvent } from '../log/events.js';
 
 type ConditionSeverity = 'blocker' | 'warning';
 

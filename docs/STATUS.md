@@ -13,20 +13,16 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
-`surface` (#283 to #287) are merged. The round `layers` spec
-(`docs/internal/plans/2026-12-03-layers-spec.md`: six `layers` tasks, four stacked, and three tasks for the "Now"
-defects, all Ask) is approved (Geoff, 2026-12-03), and a background session, `layers-chain`, builds it overnight at
-a usage ceiling of 100 percent: `/loop 15m Run one chain tick for docs/internal/plans/2026-12-03-layers-spec.md, by
-building-from-specs "Chains" and the spec's "The stack", with a usage ceiling of 100 percent.` The run ends with nine
-pull requests for one sitting, merged in the spec's `Stops:` order; then Geoff's session lands the spec's "Backlog
-edits" and files each pull request's `## Findings`. Merging `fix-banners-props-nav` publishes Waymark 1.2.1 and
-Pennant 1.0.1 to the catalog. Then come the rounds `errors` (one night, its own spec) and `editor`.
+`surface` (#283 to #287), and round `layers` with the six "Now" defects (#288 to #296) are merged. Merging #291
+released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Next is round `errors` (one night, its own spec, not yet
+written), then `editor`. Before the next chain, fix why task sessions load `cairn-build` without
+`building-from-specs`: in the `layers` run most pull requests lacked a score line, and six skipped `simplify`.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
-Pennant 1.0.0 and Waymark 1.2.0 are published, and https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog
-#539 holds the banner-split hardening for Pennant 1.0.2.
+https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog #539 holds the banner-split hardening for Pennant
+1.0.2.
 
 1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
    starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that

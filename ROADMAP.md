@@ -215,7 +215,7 @@ The original decision framing, for the record:
   - Unify the tutorial and scaffold layout and name "the adapter". The add-cairn tutorial builds
     `src/lib/` where the scaffold uses `src/theme/`, and uses "adapter" for both the engine's adapter
     and SvelteKit's. A Names row, and the `CairnAdapter` doc comments that name only
-    `src/lib/cairn.config.ts` (`src/lib/content/types.ts:5,223`, an engine comment change). Trigger:
+    `src/lib/cairn.config.ts` (`src/lib/site/types.ts:2,43`, an engine comment change). Trigger:
     the final engine batch.
   - Re-capture the create-cairn-site transcripts live: `01c-resume.txt`, `01d-resume.txt`, and
     `01-create-cairn-site.txt:9` still show the two-database provisioning lines. Trigger: the capture

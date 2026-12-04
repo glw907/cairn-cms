@@ -117,6 +117,56 @@ describe('ComponentForm submit', () => {
   });
 });
 
+// A block whose validate hook the test steers: a field-keyed refusal, an error under a key no
+// field declares, or a throw.
+function hooked(validate: (attributes: Record<string, unknown>) => Record<string, string> | undefined): BlockDef {
+  return defineBlock({
+    ...base, name: 'banner', label: 'Banner',
+    attributes: { tone: fields.text({ label: 'Tone' }) },
+    validate,
+  });
+}
+
+describe('ComponentForm validate hook', () => {
+  it('shows a form message when validate throws', async () => {
+    const onInsert = vi.fn();
+    const def = hooked(() => {
+      throw new Error('boom');
+    });
+    const screen = await render(ComponentForm, { def, onInsert });
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByRole('alert')).toHaveTextContent("Couldn't check this block's fields. Ask your site's developer for help.");
+    await expect.element(screen.getByRole('alert')).toHaveFocus();
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('shows a form message for an error keyed to no field', async () => {
+    const onInsert = vi.fn();
+    const def = hooked(() => ({ layout: 'Pick a wider layout.' }));
+    const screen = await render(ComponentForm, { def, onInsert });
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Pick a wider layout.');
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('clears earlier field messages when validate throws', async () => {
+    let calls = 0;
+    const def = hooked(() => {
+      calls += 1;
+      if (calls === 1) return { tone: 'Tone must be loud.' };
+      throw new Error('boom');
+    });
+    const screen = await render(ComponentForm, { def, onInsert: () => {} });
+    const insert = screen.getByRole('button', { name: /^insert$/i });
+    await insert.click();
+    await expect.element(screen.getByText('Tone must be loud.')).toBeInTheDocument();
+    await insert.click();
+    await expect.element(screen.getByText(/couldn't check this block's fields/i)).toBeInTheDocument();
+    await expect.element(screen.getByText('Tone must be loud.')).not.toBeInTheDocument();
+    await expect.element(screen.getByRole('textbox', { name: 'Tone' })).toHaveAttribute('aria-invalid', 'false');
+  });
+});
+
 describe('ComponentForm required-field marking and Insert gating', () => {
   it('marks a required field with an asterisk and aria-required', async () => {
     const screen = await render(ComponentForm, { def: callout, onInsert: () => {} });

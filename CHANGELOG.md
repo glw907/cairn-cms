@@ -2,7 +2,7 @@
 
 <!-- release-size: minor -->
 
-<!-- entry: fix-insert-form -->
+- **The block insert form shows a message when a block's `validate` hook throws or names no field.** A throw used to leave the form with no message and the earlier field messages still on screen. The form now clears those messages and shows one alert above the submit button that asks the editor to contact the site's developer. A message the hook keys to a name that is neither an attribute nor a slot shows in the same alert, where before the form refused the insert and showed nothing. A site has nothing to do.
 
 <!-- entry: fix-list-items -->
 

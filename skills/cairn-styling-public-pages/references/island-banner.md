@@ -10,7 +10,7 @@ Rendered markup:
 </div>
 ```
 
-The props attribute holds the directive's props as JSON: `message` and `expires`.
+The props attribute holds the directive's props as JSON: `message` and `expires`. Each `<` and `>` in the JSON is written as `\u003c` and `\u003e`, so a scanner that splits the rendered HTML never meets a raw angle bracket inside the attribute.
 
 Reads:
 

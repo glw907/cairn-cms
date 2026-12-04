@@ -6,7 +6,7 @@
 
 - **A repeatable item keeps its markdown on a guided edit.** Opening a component in the insert form and pressing Update no longer escapes a bare `&`, `*`, or bracket in a one-line list item, such as a `cards` or callout point. The item comes back with the bytes it was saved with, so an unedited block commits no diff.
 
-<!-- entry: fix-banners-props-nav -->
+- **Island props carry no raw angle bracket, and nav lists accept a repeated address.** The `data-cairn-props` attribute now writes each `<` and `>` in its JSON as `\u003c` and `\u003e`, and the island runtime's `JSON.parse` reads the original text back. A theme that splits rendered HTML with a scanner no longer meets a `>` inside the attribute. The starter's `App.PageData` declares `actions`, the site's `menus.actions` from the root layout, so a theme reads `page.data.actions` without a cast. Waymark 1.2.1 and Pennant 1.0.1 render a menu that lists one address twice, which threw before, and their nav comments name `/admin/nav/<menuName>`.
 
 - **The magic link goes out through the `EMAIL` binding alone, and the Cloudflare pins lift.** `createAuthRoutes` and `createCairnAdmin` drop the `send` option, and the root entry drops `SendMagicLink`, `CairnEnv`, `EmailRecipient`, and `EmailAttachment`. `MagicLinkMessage` drops `cc`, `bcc`, and `attachments`, which the engine never set, so a site's generated `Env` satisfies `CairnPlatformBindings` again on the newest `@cloudflare/workers-types`. `BackendProvider.connect` takes any env that carries `GITHUB_APP_PRIVATE_KEY_B64`. A new site pins `@cloudflare/workers-types` at exactly `5.20261202.1` and `wrangler` at exactly `4.171.0`.
 

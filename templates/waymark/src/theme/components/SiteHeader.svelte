@@ -11,9 +11,11 @@ optional in `App.PageData` (a root load that throws before setting it still type
 brand link falls back to an `aria-label` of "Home" rather than shipping with no accessible name.
 
 The nav links come from `page.data.nav`, the site's `menus.primary` (`site.config.yaml`), resolved
-by the root layout server load and edited from `/admin/nav`; a site owner edits this file to
-re-shape the chrome itself, and the look re-skins from `theme.css` with no edit here. The current
-route's nav link gets `aria-current="page"` and the accent colour; the `/admin` entry renders
+by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
+`/admin/nav/<menuName>`, so these links are edited at `/admin/nav/primary` when it declares
+`primary`. A site owner edits this file to re-shape the chrome itself, and the look re-skins from
+`theme.css` with no edit here. The current route's nav link gets `aria-current="page"` and the
+accent colour; the `/admin` entry renders
 `rel="external"` (the shared `isAdminHref` predicate, also used by `SiteFooter`) so SvelteKit's
 prerender crawler skips a target that answers every crawl-time request with a 400 by design.
 
@@ -102,7 +104,7 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
         class="site-nav order-2 flex w-full flex-wrap items-center gap-s uppercase text-step--2 md:order-none md:w-auto"
         aria-label="Primary"
       >
-        {#each nav as item (item.url)}
+        {#each nav as item}
           {@const current = isCurrent(item.url)}
           <a
             href={item.url}

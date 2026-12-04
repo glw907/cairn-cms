@@ -11,7 +11,7 @@ export interface HomeSplit {
 }
 
 // An attribute run that steps over quoted values whole, since the serialized banner props sit in a
-// `data-cairn-props` attribute that can hold a raw `>` or `</div>` an editor typed.
+// `data-cairn-props` attribute that an older engine leaves holding a raw `>` or `</div>` an editor typed.
 const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*`;
 const BANNER_OPEN = new RegExp(`^\\s*<div\\s${ATTRS}?\\bdata-cairn-island="banner"`);
 const TAG = new RegExp(`<!--[\\s\\S]*?-->|<(\\/?)([a-zA-Z][\\w-]*)${ATTRS}>`, 'g');

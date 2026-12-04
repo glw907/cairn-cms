@@ -95,9 +95,10 @@ export interface BlockDef {
    * @remarks
    * The boundary is a `<div>` carrying `data-cairn-island` (the directive name), `data-cairn-props`
    * (the declared attributes as JSON: a `number` field a JSON number, a `boolean` field a JSON boolean,
-   * every other field the author's literal string), and `data-cairn-hydrate="visible"` on a `'visible'`
-   * island only. Its one child is `build()`'s output, the no-JS fallback and the page's first paint, so
-   * make it show the live component's starting content at the same size or the mount shifts the layout.
+   * every other field the author's literal string, with each `<` and `>` written as `\u003c` and `\u003e`),
+   * and `data-cairn-hydrate="visible"` on a `'visible'` island only. Its one child is `build()`'s
+   * output, the no-JS fallback and the page's first paint, so make it show the live component's
+   * starting content at the same size or the mount shifts the layout.
    * The editor preview frame is sandboxed, so the island runtime never mounts there and the preview
    * shows the fallback.
    */

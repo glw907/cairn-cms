@@ -21,6 +21,8 @@ declare global {
       footerNav?: NavNode[];
       siteName?: string;
       hasIslands?: boolean;
+      // The site's `menus.actions`, present only when that menu holds a link.
+      actions?: NavNode[];
     }
   }
   namespace Cloudflare {

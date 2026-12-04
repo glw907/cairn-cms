@@ -131,10 +131,9 @@ bare title. Everything else renders identically on both. -->
     return typeof value === 'string' && value.trim() !== '' ? value : undefined;
   });
 
-  // The root layout returns `actions` (the site's `menus.actions`) beside the members app.d.ts
-  // declares; the cast reads that one extra member. The hero shows the first two linked ones.
+  // The site's `menus.actions`, from the root layout. The hero shows the first two linked ones.
   const actions = $derived(
-    ((page.data as { actions?: NavNode[] }).actions ?? [])
+    (page.data.actions ?? [])
       .filter((node): node is NavNode & { url: string } => typeof node.url === 'string')
       .slice(0, 2),
   );

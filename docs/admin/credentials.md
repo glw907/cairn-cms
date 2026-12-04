@@ -1,7 +1,5 @@
 # Give cairn its credentials
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
 Two kinds of credential belong to a cairn site, and this page covers both in two halves. The first half is for the person who ran setup, `cairn new`: it holds a few credentials on your computer while it runs, and it deletes them when the site goes live. The second half is for the person who runs health checks: the `cairn` CLI holds two read-only tokens, which it uses to check a live site's Cloudflare zone and its GitHub repository. The halves share nothing, so read the one that fits your job.
 
 ## What setup holds
@@ -39,6 +37,8 @@ A run that stops before the end leaves its credentials in place, so that the nex
 ## Remove what an unfinished run holds
 
 Choose **Start a new site** to leave a stopped run behind without deleting it. Remove its parts when you don't plan to continue it. Do this once for each run you abandon.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, so `cairn new status` in step 1 doesn't run until it ships. Until then, read the keyring entry names from the run's record, the file that step 5 deletes.
 
 1. List the unfinished runs. This command reads setup's records only, so it needs no network and no keyring:
 
@@ -103,6 +103,8 @@ Create `CAIRN_GH_READ_TOKEN` as a fine-grained personal access token with Conten
 ## Store the tokens
 
 Use one of two ways. The `cairn` CLI reads the environment first, so a scheduled job or a container works without a keyring.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package. Until it ships, `cairn auth set` in this section and the checks in the next one don't run.
 
 ### Store the tokens in environment variables
 
@@ -174,6 +176,8 @@ Body text uses your terminal's own foreground color, so it reads on any backgrou
 ## Replace a token before it expires
 
 `cairn health` reports a token that is close to expiring.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and `cairn health` and `cairn auth` don't run until it ships.
 
 1. Create a new token with the same permissions.
 2. Store the new value where you stored the old one: update the environment variable, or run `cairn auth set` for that name again.

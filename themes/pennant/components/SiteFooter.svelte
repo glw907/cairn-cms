@@ -12,8 +12,9 @@ uses; this component never imports `siteConfig` itself. With no name, the line s
 year.
 
 The links come from `page.data.footerNav`, the site's `menus.footer` (`site.config.yaml`), resolved
-by the root layout server load; only top-level links with a url render. `/admin/nav` edits only
-`menus.primary`, so a site owner who wants to change the footer edits `site.config.yaml` directly.
+by the root layout server load; only top-level links with a url render. Each menu the adapter's
+`editor.nav` declares is edited at `/admin/nav/<menuName>`, so a site that declares `footer` edits
+these links there, and any other site edits `site.config.yaml` directly.
 -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -44,7 +45,7 @@ by the root layout server load; only top-level links with a url render. `/admin/
     <span>&copy; {year} {siteName}</span>
     {#if nav.length > 0}
       <nav aria-label="Footer">
-        {#each nav as item (item.url)}
+        {#each nav as item}
           <a href={item.url} rel={isAdminHref(item.url) ? 'external' : undefined}>{item.label}</a>
         {/each}
       </nav>

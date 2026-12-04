@@ -31,6 +31,25 @@ describe('CairnError', () => {
     expect(err.cause).toBe(cause);
   });
 
+  it('keeps the message without the remedy in detail', () => {
+    const err = new CairnError('content.entries-invalid', { message: 'cairn: a broken entry.' });
+    expect(err.detail).toBe('cairn: a broken entry.');
+    expect(err.message).toBe(`cairn: a broken entry. ${err.condition.remediation}`);
+  });
+
+  it('falls back to the condition title in detail', () => {
+    const err = new CairnError('tidy.sdk-missing');
+    expect(err.detail).toBe(err.condition.title);
+    expect(err.detail).not.toContain(err.condition.remediation);
+  });
+
+  it('puts the remedy on its own line after a message of several lines', () => {
+    const message = 'cairn: 2 invalid entries:\nposts/a: title: required\nposts/b: date: invalid';
+    const err = new CairnError('content.entries-invalid', { message });
+    expect(err.message).toBe(`${message}\n${err.condition.remediation}`);
+    expect(err.detail).toBe(message);
+  });
+
   it('throws when constructed with an unknown condition id', () => {
     expect(() => new CairnError('nope.not-real')).toThrow(/unknown cairn condition/);
   });

@@ -232,6 +232,8 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **`github.app-unreachable`, a blocker.** No command checks this one. The App's key fails to parse, the App fails to authenticate, its short-lived token fails to mint, or the repository refuses a read. Saves and publishes can't commit while this fails.
 
+**`github.request-failed`, a blocker.** GitHub refused a read or a commit, or cut a listing short, and a failure that happens once needs nothing, while one that keeps happening points at the checks that follow and then at [GitHub's status page](https://www.githubstatus.com/).
+
 To check, publish an edit and confirm that the newest commit on `main` names your site's App, the App's name followed by `[bot]`, as its committer. An empty error log proves nothing unless `observability.enabled` is on.
 
 **Act, or ask a developer:** check three things before you replace any key. The App's installation covers your repository: confirm it at [GitHub's installations page](https://github.com/settings/installations). The App holds Contents read and write permission, on the App's settings page. The `deploy.github.repo` in the site's `cairn-site.json` matches the repository's current name. Any of the three can fail the token request with a good key. If all three hold, suspect the private key secret, the App id, or the installation id, after ruling out a suspended installation or GitHub outage. Cloudflare secrets are write-only, so nobody can read the key back, and a key GitHub refuses needs replacing once the `appId` proves correct. [Recover from a failed key](./rotate-the-github-app-key.md#recover-from-a-failed-key) tells the cases apart.
@@ -241,6 +243,38 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 **`admin.mount-incomplete`, a warning.** This is a best-effort text check that the site's `/admin` route renders cairn's admin shell. A site wired in an unusual way can trip it without being broken, so treat a result as a prompt to look, not a verdict. On a failure the report lists it under `notes` in a terminal, and prints INFO and never FAIL in the one-line form.
 
 **Ask a developer:** compare the site's `/admin` mount with the canonical mount in the [admin mount guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/admin-mount.md).
+
+## Fix what the error message names
+
+Seven conditions never appear in a report. A build, a command, or the admin raises each one as an error, and the error message names the declaration, file, or entry that failed and ends with the fix.
+
+**`config.declaration-invalid`, a blocker.** A declaration in the site's code breaks one of cairn's rules. The declaration can be a concept, a field, a block, a role, an access rule, an admin nav entry, a publish action, or an argument to one of cairn's helpers. The site can't build or start.
+
+**Ask a developer:** correct the declaration that the message names, then build again.
+
+**`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read, so the build stops.
+
+**Ask a developer:** run `npx cairn-manifest` and commit the file it writes. The manifest is generated, so nobody edits it by hand.
+
+**`content.entries-invalid`, a blocker.** An entry's front matter, link, reference, include, media reference, or permalink is invalid, so the build stops before it publishes a broken page. The message lists each entry and the field that failed.
+
+**Act:** fix each entry that the message names, then build again.
+
+**`audit.cannot-run`, a warning.** `cairn-audit` can't read its config file, the files it should audit, a stylesheet, or a package it needs, so it stops before it audits anything.
+
+**Ask a developer:** fix the file or package that the message names, then run `cairn-audit` again.
+
+**`tidy.sdk-missing`, a warning.** Tidy needs the `@anthropic-ai/sdk` package, and the site doesn't have it installed, so every Tidy request is refused.
+
+**Ask a developer:** run `npm install @anthropic-ai/sdk` in the site, then deploy again.
+
+**`tidy.reply-truncated`, a warning.** The model stopped at its output limit, so its reply is a partial document. cairn discards the reply instead of offering it as a correction, and the editor sees a note that the text is too long to tidy at once.
+
+**Act:** select a shorter passage and tidy that instead.
+
+**`admin.action-unaudited`, a warning.** An action on a custom admin screen returned without calling `ctx.audit`, so the change it made has no audit record. In development the action fails with an error. In production cairn logs `admin.action.unaudited` and keeps the change.
+
+**Ask a developer:** call `ctx.audit` in the action's handler for each change it makes.
 
 ## Wire cairn's CSRF guard
 

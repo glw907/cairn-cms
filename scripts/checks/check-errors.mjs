@@ -193,7 +193,9 @@ function readLibrary(root) {
     for (const text of scriptBlocks(file, readFileSync(join(root, file), 'utf8'))) {
       const source = ts.createSourceFile(`${file}.ts`, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
       const lineOf = (/** @type {ts.Node} */ node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-      const where = (/** @type {ts.Node} */ node) => `${file}:${lineOf(node)}`;
+      const noteClass = (/** @type {string} */ name, /** @type {ts.Node} */ node) => {
+        if (!reading.classes.has(name)) reading.classes.set(name, `${file}:${lineOf(node)}`);
+      };
       const visit = (/** @type {ts.Node} */ node) => {
         if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && ts.isIdentifier(node.expression)) {
           const name = node.expression.text;
@@ -202,15 +204,12 @@ function readLibrary(root) {
             reading.plain.push({ file, line: lineOf(node), name, text: messageText(args[0]) });
           } else if (name === 'CairnError') {
             reading.typed.push({ file, line: lineOf(node), ids: conditionIds(args[0]) });
-          } else if (ts.isNewExpression(node) && /Error$/.test(name) && !reading.classes.has(name)) {
-            reading.classes.set(name, where(node));
+          } else if (ts.isNewExpression(node) && /Error$/.test(name)) {
+            noteClass(name, node);
           }
         }
-        if (ts.isClassLike(node) && node.name && node.name.text !== 'CairnError') {
-          const parent = extendsName(node);
-          if (parent && /Error$/.test(parent) && !reading.classes.has(node.name.text)) {
-            reading.classes.set(node.name.text, where(node));
-          }
+        if (ts.isClassLike(node) && node.name && node.name.text !== 'CairnError' && /Error$/.test(extendsName(node) ?? '')) {
+          noteClass(node.name.text, node);
         }
         if (
           ts.isCallExpression(node) &&
@@ -273,6 +272,18 @@ function pendingCounts(pending, key) {
     }
   }
   return totals;
+}
+
+/**
+ * Add a line to a file's list, making the list on first use.
+ * @param {Map<string, string[]>} map - The lists, by file.
+ * @param {string} file - The file.
+ * @param {string} line - The line to add.
+ */
+function append(map, file, line) {
+  const lines = map.get(file);
+  if (lines) lines.push(line);
+  else map.set(file, [line]);
 }
 
 /**
@@ -340,7 +351,7 @@ export function checkErrors({ root, list, pending }) {
     if (entry && (entry.until !== undefined || PREFIX.test(p.text))) continue;
     const line = `${p.file}:${p.line}`;
     if (entry) unprefixed.add(line);
-    unlisted.set(p.file, [...(unlisted.get(p.file) ?? []), line]);
+    append(unlisted, p.file, line);
   }
   problems.push(
     ...comparePending({
@@ -381,7 +392,7 @@ export function checkErrors({ root, list, pending }) {
   const loose = new Map();
   for (const c of reading.consoles) {
     if (keptConsole.has(c.file)) continue;
-    loose.set(c.file, [...(loose.get(c.file) ?? []), `${c.file}:${c.line}`]);
+    append(loose, c.file, `${c.file}:${c.line}`);
   }
   problems.push(
     ...comparePending({

@@ -31,6 +31,7 @@ beforeAll(async () => {
     plugins: [svelte()],
     resolve: {
       // A kit app supplies these modules; the stubs are the ones the unit and component projects alias.
+      // WATCH: this map copies vitest.config.ts's aliases, so a renamed or added stub changes both.
       alias: {
         '$app/env': resolve(ROOT, 'src/tests/_app-env.ts'),
         '$app/forms': resolve(ROOT, 'src/tests/component/_app-forms.ts'),
@@ -92,7 +93,7 @@ function exportFiles(): { path: string; condition: string; file: string }[] {
         .map((file) => ({ path: path.replace('*', file.slice(before.length, file.length - after.length)), condition, file }));
     }),
   );
-  return all.filter((entry, index) => all.findIndex((other) => other.file === entry.file) === index);
+  return [...new Map(all.reverse().map((entry) => [entry.file, entry])).values()].reverse();
 }
 
 describe('CairnError stays closed to site code (run npm run package first)', () => {

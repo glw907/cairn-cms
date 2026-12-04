@@ -6,7 +6,7 @@ import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { fields } from '../../lib/content/fields.js';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
-import type { MediaResolve } from '../../lib/render/resolve-media.js';
+import type { MediaResolve } from '../../lib/media/resolver.js';
 
 const [posts] = normalizeConcepts({
   posts: {

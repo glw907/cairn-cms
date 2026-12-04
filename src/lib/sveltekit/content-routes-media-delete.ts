@@ -4,7 +4,8 @@
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError } from '../github/types.js';
 import { log } from '../log/index.js';
-import { HASH_RE, r2Key } from '../media/naming.js';
+import { r2Key } from '../media/naming.js';
+import { HASH_RE } from '../content/media-reference.js';
 import { r2Store } from '../media/store.js';
 import { parseMediaManifest, removeMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { buildUsageIndex } from '../media/usage.js';

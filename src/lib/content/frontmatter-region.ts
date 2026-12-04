@@ -1,4 +1,4 @@
-// cairn-cms: the shared frontmatter-region helpers. A byte-preserving rewriter (media-rewrite's
+// cairn-cms: the shared frontmatter-region helpers. A byte-preserving rewriter (media/rewrite's
 // `repointMediaRef`/`fillAltForHash`, references' `rewriteFrontmatterReference`) splices a
 // frontmatter value by source offset rather than round-tripping through the YAML serializer (which
 // reformats YAML and is not byte stable). These helpers locate the `---` fenced block, split it into lines with

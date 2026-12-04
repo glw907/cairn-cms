@@ -4,7 +4,7 @@
 // (remark-directives.ts:109-120). It is therefore the only step that ever sees the include directive
 // as a real node; every other leaf directive falls through to that restore untouched. A resolved
 // fragment's raw markdown is parsed with the same directive-aware pipeline (remark-parse + remark-gfm
-// + remark-directive) that media-rewrite.ts's parseFigureDoc uses, and its block nodes splice in
+// + remark-directive) that media/rewrite.ts's parseFigureDoc uses, and its block nodes splice in
 // place of the directive, so the fragment's markup (a registered component, a cairn: link, a
 // media: token) flows through the identical downstream chain (stamp, link/media resolution,
 // remark-rehype, the sanitize floor, dispatch) that a native entry does.
@@ -95,7 +95,7 @@ function fragmentBoundaryNode(title: string, children: RootContent[]): RootConte
 
 /**
  * Parse a fragment body with the directive extension, so its directive markup survives as real
- *  nodes rather than literal text. Mirrors parseFigureDoc in media-rewrite.ts.
+ *  nodes rather than literal text. Mirrors parseFigureDoc in media/rewrite.ts.
  */
 function parseFragmentBody(markdown: string): Root {
   return unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(markdown) as Root;

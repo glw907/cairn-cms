@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
-import { manifestMediaResolver } from '../../lib/render/resolve-media.js';
+import { manifestMediaResolver } from '../../lib/media/resolver.js';
 
 // One fixture asset whose hash matches the token the figures author below.
 const resolveMedia = manifestMediaResolver({

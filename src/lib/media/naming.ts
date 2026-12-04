@@ -1,8 +1,9 @@
 // cairn-cms: media naming. Media is content-addressed: the sha256 of the bytes names the object, so
 // the same bytes always land at the same key no matter the original filename. This module owns the
 // hash, the ingest slug transform, the R2 object key, and the public delivery path. The slug grammar
-// here matches the one parseMediaToken validates in ./reference.ts, so an ingested filename round
-// trips through the media: token unchanged.
+// here matches the one parseMediaToken validates in ../content/media-reference.ts, so an ingested
+// filename round trips through the media: token unchanged.
+import { HASH_RE } from '../content/media-reference.js';
 
 // slugifyFilename output always satisfies parseMediaToken's grammar (lowercase alphanumerics joined
 // by single internal hyphens, no leading or trailing hyphen), or is the literal `file`.
@@ -45,12 +46,6 @@ const RESERVED = new Set([
 
 /** The maximum slug length, applied before the reserved-name and empty fallbacks. */
 const MAX_SLUG = 80;
-
-/**
- * A 16-character lowercase hex content-hash prefix, the bare-hash reference form. A slug that
- *  matches this shape would collide with `media:<hash>`, so slugifyFilename screens it.
- */
-export const HASH_RE = /^[0-9a-f]{16}$/;
 
 /** A short alphanumeric extension (no dot), the only shape r2Key accepts, for example `webp`. */
 export const R2_EXT_RE = /^[a-z0-9]{1,5}$/;

@@ -36,7 +36,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 <script lang="ts">
   import { getContext, tick, untrack } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
-  import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from './MediaPicker.svelte';
+  import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
     ingestFile,
     buildUploadRequest,
@@ -48,9 +48,9 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   } from './client-ingest.js';
   import { deserialize } from '$app/forms';
   import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
-  import { parseMediaToken } from '../media/reference.js';
+  import { parseMediaToken } from '../content/media-reference.js';
   import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from './media-base-context.js';
+  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
   import type { MediaEntry } from '../media/manifest.js';
 
   interface Props {

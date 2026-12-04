@@ -8,7 +8,7 @@ import * as tidyValidateModule from '../../lib/admin/tidy-validate.js';
 import * as componentGrammar from '../../lib/render/component-grammar.js';
 import type { RoundTripSafety } from '../../lib/render/component-grammar.js';
 import type { MediaEntry } from '../../lib/media/manifest.js';
-import { MEDIA_BASE_CONTEXT_KEY } from '../../lib/admin/media-base-context.js';
+import { MEDIA_BASE_CONTEXT_KEY } from '../../lib/admin-toolkit/media-base-context.js';
 
 // The optimistic upload loop touches createImageBitmap (ingestFile) and a real fetch (sendUpload);
 // mock those two so the in-session-upload-renders-in-preview test reaches the success swap

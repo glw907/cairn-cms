@@ -46,8 +46,8 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   import type { MediaLibraryData, ContentFormFailure } from '../sveltekit/content-routes.js';
   import type { UsageEntry } from '../media/usage.js';
   import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
-  import { formatMediaToken } from '../media/reference.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from './media-base-context.js';
+  import { formatMediaToken } from '../content/media-reference.js';
+  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
   import { segmentTintClass } from './segmented-control.js';
   import { confirmGateMatches } from './typed-confirm.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';

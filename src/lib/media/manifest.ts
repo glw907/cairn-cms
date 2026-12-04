@@ -3,7 +3,7 @@
 // the dedup lookup: an ingest checks the content-hash prefix here before storing, so the same bytes
 // are never stored twice. It mirrors the content manifest in ../content/manifest.ts, keyed by the
 // 16-hex content-hash prefix rather than concept and id.
-import { HASH_RE } from './naming.js';
+import { HASH_RE } from '../content/media-reference.js';
 
 /**
  * One stored asset's row: its content hash, its human layer, and its byte and pixel facts. The

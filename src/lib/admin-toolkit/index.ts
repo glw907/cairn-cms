@@ -36,15 +36,15 @@ export {
 } from './ToolbarDisclosure.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as EmptyState, type EmptyStateHeadingLevel } from './EmptyState.svelte';
-// The media picker files under `admin/` because it composes cairn's media vocabulary
-// (`media/reference`, `media/naming`, the shell's media-base context), and it publishes from here
-// because this is the barrel a site building its admin screen reads. `MediaLibraryEntry`
+// The media picker composes cairn's media vocabulary (the `media:` reference codec, `media/naming`,
+// and the shell's media-base context), and it publishes from here because this is the barrel a
+// site building its admin screen reads. `MediaLibraryEntry`
 // publishes beside it for the same reason `ItemLabel` publishes beside `Pagination`: it sits in the
 // component's prop signature, so a consumer typing that prop needs the name.
 export {
   default as MediaPicker,
   type MediaLibraryEntry,
   type MediaSelection,
-} from '../admin/MediaPicker.svelte';
+} from './MediaPicker.svelte';
 export { default as FieldLabel } from './FieldLabel.svelte';
 export { default as Tooltip } from './Tooltip.svelte';

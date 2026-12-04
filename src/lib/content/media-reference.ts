@@ -3,8 +3,12 @@
 // are stored or what they are named. The canonical form is `media:<slug>.<hash>`: the hash is a
 // 16-character lowercase hex content-hash prefix that identifies the bytes, and the slug is a
 // cosmetic display name. The bare `media:<hash>` form (no slug) is also valid. This module owns
-// the grammar; it mirrors the cairn: link codec in ../content/links.ts.
-import { HASH_RE } from './naming.js';
+// the grammar; it mirrors the cairn: link codec in ./links.ts.
+/**
+ * A 16-character lowercase hex content-hash prefix, the bare-hash reference form. A slug that
+ *  matches this shape would collide with `media:<hash>`, so slugifyFilename screens it.
+ */
+export const HASH_RE = /^[0-9a-f]{16}$/;
 
 /**
  * A resolved reference to a media asset by its content-hash prefix, with an optional display slug.

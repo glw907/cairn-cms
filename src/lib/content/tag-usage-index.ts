@@ -14,13 +14,13 @@
 // itself is the shared shape buildCrossBranchIndex owns (A2); this module supplies only its rows and
 // its extractor.
 import type { ConceptDescriptor } from './types.js';
-import type { Backend } from '../github/backend.js';
 import type { Manifest } from './manifest.js';
 import {
   buildCrossBranchIndex,
   type CrossBranchIndexOptions,
   type UsageOrigin,
   type CrossBranchRow,
+  type BranchReader,
 } from './cross-branch-index.js';
 import { resolveTaxonomyField } from './taxonomy.js';
 import { coerceStringList } from './coerce.js';
@@ -53,7 +53,7 @@ export type TagUsageIndex = Map<string, TagUsageEntry[]>;
  * has rather than listing them a second time.
  */
 export async function buildTagUsageIndex(
-  backend: Backend,
+  backend: BranchReader,
   concepts: ConceptDescriptor[],
   manifest: Manifest,
   opts: CrossBranchIndexOptions = {},

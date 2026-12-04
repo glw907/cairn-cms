@@ -7,11 +7,21 @@
 // module owns that shape once; each caller supplies its main rows (built from data it already
 // holds) and its per-branch extractor.
 import type { ConceptDescriptor } from './types.js';
-import type { Backend } from '../github/backend.js';
 import { PENDING_PREFIX, parsePendingBranch } from './pending.js';
 import { findConcept } from './concepts.js';
 import { isValidId, filenameFromId } from './ids.js';
 import { parseMarkdown } from './frontmatter.js';
+
+/**
+ * The two branch reads an index build needs. The GitHub backend satisfies it by shape, so this layer
+ * names no backend.
+ */
+export interface BranchReader {
+  /** Raw file contents at a ref, or null when the path does not exist. */
+  readFile(path: string, ref: string): Promise<string | null>;
+  /** Branch names under a prefix, sorted. */
+  listBranches(prefix: string): Promise<string[]>;
+}
 
 /** One (key, entry) row a main or branch read contributes to the built index. */
 export interface CrossBranchRow<TEntry> {
@@ -78,7 +88,7 @@ function push<TEntry>(index: Map<string, TEntry[]>, key: string, entry: TEntry):
  * caller runs in the same request must stay separate, never merged into one wider Promise.all.
  */
 export async function buildCrossBranchIndex<TEntry>(
-  backend: Backend,
+  backend: BranchReader,
   concepts: ConceptDescriptor[],
   mainRows: CrossBranchRow<TEntry>[],
   branchRows: (ctx: CrossBranchBranchContext) => CrossBranchRow<TEntry>[],

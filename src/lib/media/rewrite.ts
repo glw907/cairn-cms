@@ -15,7 +15,7 @@
 // (remark-parse + gfm + directive), so a `media:` token inside a code span or fence is not an image
 // node and is correctly never matched, matching readMediaRefs. It also lets the arm classify an
 // image inside a `:::figure` as a 'figure' placement.
-import { parseMarkdown } from './frontmatter.js';
+import { parseMarkdown } from '../content/frontmatter.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -23,8 +23,8 @@ import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import type { Image, Root } from 'mdast';
 import type { ContainerDirective } from 'mdast-util-directive';
-import { parseMediaToken } from '../media/reference.js';
-import { escapeLinkText } from './links.js';
+import { parseMediaToken } from '../content/media-reference.js';
+import { escapeLinkText } from '../content/links.js';
 import {
   type FmLine,
   splitBom,
@@ -32,7 +32,7 @@ import {
   fmLines,
   frontmatterKeyRange,
   escapeForRegExp,
-} from './frontmatter-region.js';
+} from '../content/frontmatter-region.js';
 
 /** One repointed reference: which surface it lived on, the old token as written, and the new token. */
 export interface RepointPlacement {

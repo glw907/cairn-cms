@@ -10,7 +10,8 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { requireBucket } from './require-bindings.js';
 import { CairnError } from '../diagnostics/index.js';
-import { HASH_RE, r2Key } from '../media/naming.js';
+import { r2Key } from '../media/naming.js';
+import { HASH_RE } from '../content/media-reference.js';
 import { log } from '../log/index.js';
 import type { DeliveryObject, DeliveryObjectBody } from '../media/delivery-bucket.js';
 import type { CairnRuntime } from '../site/types.js';

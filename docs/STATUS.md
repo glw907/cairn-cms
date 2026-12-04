@@ -16,7 +16,7 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 `surface` (#283 to #287), and round `layers` with the six "Now" defects (#288 to #296) are merged. Merging #291
 released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Next is round `errors` (one night, its own spec, not yet
 written), then `editor`. Before the next chain, fix why task sessions load `cairn-build` without
-`building-from-specs`: in the `layers` run most pull requests lacked a score line, and six skipped `simplify`.
+`building-from-specs` (workstation #140): in the `layers` run most pull requests lacked a score line, and six skipped `simplify`.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.

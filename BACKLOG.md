@@ -12,6 +12,9 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#632** Make the bounded install's retry survive a hung browser install `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
+  `.github/actions/bounded-install` retries after killing a stalled attempt, but the retry of `npx playwright install --with-deps chromium` then fails with "Could not get lock /var/lib/dpkg/lock-frontend", held by the first attempt's `apt-get`. The kill likely leaves that process running. It reddened `test` twice on 2026-12-03 (pull request 288's first run, and `main` at `fca4ef4e3`) before any test ran. Fix: end the leftover `apt-get` or wait for the lock before the retry.
+  Placement: now.
 - [ ] **#625** Fix the four workflow pipes that shellcheck 0.12.0 rejects `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
   `grep -q` in a pipe under pipefail trips SC2337 at `.github/workflows/catalog.yml:98` and `publish.yml:63`, `:133`, and `:361`. The workstation's shellcheck is 0.12.0, so `src/tests/unit/workflow-yaml.test.ts` "passes actionlint over every workflow" fails every local gate. CI passes only while its shellcheck is older. Fix: read from a here-string or process substitution. Found by the round `layers` tasks.
   Placement: now.
@@ -255,6 +258,15 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
+  `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. The cause is untraced. Left alone it can redden an unrelated pull request.
+  Placement: on touch `examples/showcase/e2e/media-library.spec.ts`.
+- [ ] **#634** Announce one message when the insert form refuses several fields `#improvement` `#cairn-cms` *(2026-12-03)*
+  A submit that refuses several fields raises one `role="alert"` per field plus the form alert, so a screen reader can announce them over each other. It predates pull request 289, which noted it.
+  Placement: on touch `src/lib/admin/ComponentForm.svelte`.
+- [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
+  The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.
+  Placement: trigger an `@cloudflare/vite-plugin` release that pins the showcase's wrangler.
 - [ ] **#626** Redact the sign-in token by value in the send-failure log `#improvement` `#cairn-cms` *(2026-12-03)*
   `scrubSendError` (`src/lib/sveltekit/auth-routes.ts:213`) redacts only a literal `?token=` or `&token=`. A transport error carrying a URL-encoded link would put the token in the log. Fix: also replace the token's own value. Geoff approved filing it at the `layers` sitting. Found by pull request 294's security review.
   Placement: on touch `src/lib/sveltekit/auth-routes.ts`.
@@ -314,6 +326,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: trigger the next dependency sweep.
 - [ ] **#579** Clear the last four `npm audit` findings once `eslint-plugin-tsdoc` widens its `typescript-eslint` pin `#improvement` `#cairn-cms` *(2026-11-23)* *(swept 2026-11-29)*
   `eslint-plugin-tsdoc@0.5.4` (the newest) depends on `@typescript-eslint/utils` at `~8.56.0`, so `npm ls minimatch` still shows `minimatch@10.2.6` under `eslint-plugin-tsdoc/node_modules/@typescript-eslint/typescript-estree@8.56.1`. That is Dependabot alert 1 (medium, development scope: a denial of service in `minimatch` globparts, reached only through lint). The bump of `typescript-eslint` to 8.74.0 cleared the other path, and `npm audit` went from 8 findings to 4. An `overrides` entry for `@typescript-eslint/utils` under `eslint-plugin-tsdoc` did not take in `npm install`, so none is kept. The unblock condition is a `eslint-plugin-tsdoc` release past 0.5.4 whose `@typescript-eslint/utils` range admits 8.74 or later: run `npm update eslint-plugin-tsdoc`, `npm dedupe`, and confirm `npm audit` prints no findings. Until then the alert stays open and `npm audit fix --force` stays off, since its fix downgrades `eslint-plugin-tsdoc` to 0.4.0. Found by the reshape's step 9 and the `standards:dependency-upgrade` pass on 2026-11-23.
+  Dependabot alert 3 (medium, 2026-12-01, `minimatch` up to 11.0.7) is the same `minimatch@10.2.6` path (checked 2026-12-03).
   Placement: trigger the next dependency sweep.
 - [ ] **#575** Drop `cairn-implementer` from the component table in `docs-register.md` `#improvement` `#cairn-cms` *(2026-11-23)* *(swept 2026-11-30)*
   `.claude/skills/cairn-writing-docs/references/docs-register.md:287-288` still names the `cairn-implementer` agent, deleted by the reshape's task 1 (pull request 263). A drafter reading the register is sent to an agent that no longer exists. Reword both guidance cells to name `cairn-build`. Found by the cairn-cms reshape's task 1 review.

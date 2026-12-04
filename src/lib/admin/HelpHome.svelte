@@ -20,7 +20,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
 @beta
 -->
 <script lang="ts">
-  import type { MarkdownReferenceRow } from './markdown-reference.js';
+  import type { MarkdownReferenceRow } from '../sveltekit/markdown-reference.js';
   import type { HelpData } from '../sveltekit/content-routes.js';
   import { PageHeader } from '../admin-toolkit/index.js';
 

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 // The build script is plain ESM under scripts/; the unit project runs in Node.
 import { buildAdminCss } from '../../../scripts/build/build-admin-css.mjs';
-import { GRAMMAR_TOKENS } from '../../lib/design/grammar-tokens.js';
+import { GRAMMAR_TOKENS } from '../../lib/audit/grammar-tokens.js';
 
 // One compile for the whole file, and deliberately the PLAIN build, byte-identical to what `npm run
 // package` ships. An earlier draft scanned a probe fixture to defeat tree-shaking, which proved the

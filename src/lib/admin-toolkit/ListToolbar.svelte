@@ -115,7 +115,8 @@ reflows its neighboring characters.
   } from './list-toolbar.js';
   import type { ItemLabel } from './format.js';
   import type { Snippet } from 'svelte';
-  import { CheckIcon, SearchIcon } from '../admin/admin-icons.js';
+  import CheckIcon from '@lucide/svelte/icons/check';
+  import SearchIcon from '@lucide/svelte/icons/search';
   import ToolbarDisclosure from './ToolbarDisclosure.svelte';
 
   interface Props {

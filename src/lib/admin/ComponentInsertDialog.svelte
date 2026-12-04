@@ -54,7 +54,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 </script>
 
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ComponentValues } from '../render/registry.js';
   import type { ResolvedPreview } from '../content/types.js';

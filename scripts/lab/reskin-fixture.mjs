@@ -124,7 +124,7 @@ function stripInks(css) {
 /**
  * Measure theme-contrast over the showcase's import chain with `css` read in place of the file at
  * `target`, through the packaged audit.
- * @param {any} audit the packaged audit's barrel
+ * @param {any} audit the packaged audit functions it calls
  * @param {string} target the absolute path of the sheet to replace
  * @param {string} css
  */
@@ -193,7 +193,10 @@ function reportCase(label, measurement, printTable) {
 
 async function main() {
   let failed = false;
-  const audit = await import('../../dist/audit/index.js');
+  const { loadImportChain, nodeChainFs } = await import('../../dist/audit/import-chain.js');
+  const { loadDaisyThemeKeys, nodePeers } = await import('../../dist/audit/peers.js');
+  const { measureThemeContrast } = await import('../../dist/audit/rules/static/theme-contrast.js');
+  const audit = { loadImportChain, nodeChainFs, loadDaisyThemeKeys, nodePeers, measureThemeContrast };
   const original = readFileSync(TOKENS_CSS, 'utf8');
 
   // 1. The hue rotation.

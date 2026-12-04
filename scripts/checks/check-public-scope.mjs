@@ -85,7 +85,13 @@ export function publicScopeExitCode(runs) {
 
 async function main() {
   try {
-    const audit = await import('../../dist/audit/index.js');
+    const { resolveConfig } = await import('../../dist/audit/config.js');
+    const { loadImportChain } = await import('../../dist/audit/import-chain.js');
+    const { loadDaisyThemeKeys, nodePeers } = await import('../../dist/audit/peers.js');
+    const { formatReport } = await import('../../dist/audit/report.js');
+    const { staticRules } = await import('../../dist/audit/rules/static/index.js');
+    const { measureThemeContrast } = await import('../../dist/audit/rules/static/theme-contrast.js');
+    const { runStatic, selectRules } = await import('../../dist/audit/run.js');
     const raw = JSON.parse(readFileSync(CONFIG, 'utf8'));
     /** @type {PublicScopeRun[]} */
     const runs = [];
@@ -99,13 +105,13 @@ async function main() {
           ...(variant.stylesheets && { stylesheets: variant.stylesheets }),
         };
         const file = { ...raw, public: publicKeys };
-        const config = audit.resolveConfig(site, file, (candidate) => existsSync(resolve(site, candidate)));
-        const report = audit.runStatic(config, audit.selectRules(audit.staticRules(), PUBLIC_RULES));
-        const chain = audit.loadImportChain(site, config.publicStylesheets);
-        const { themes } = audit.loadDaisyThemeKeys(site, audit.nodePeers);
-        const { schemes } = audit.measureThemeContrast(chain.files, themes, config.publicStylesheets[0]);
+        const config = resolveConfig(site, file, (candidate) => existsSync(resolve(site, candidate)));
+        const report = runStatic(config, selectRules(staticRules(), PUBLIC_RULES));
+        const chain = loadImportChain(site, config.publicStylesheets);
+        const { themes } = loadDaisyThemeKeys(site, nodePeers);
+        const { schemes } = measureThemeContrast(chain.files, themes, config.publicStylesheets[0]);
         console.log(`\n== ${variant.label} (${config.publicStylesheets.join(', ')}) ==`);
-        console.log(audit.formatReport(report));
+        console.log(formatReport(report));
         console.log(`Scanned ${report.filesScanned} files.`);
         for (const scheme of schemes) {
           console.log(`theme-contrast: scheme "${scheme.name}" measured ${scheme.measured} of ${scheme.expected} pairs in each of ${scheme.states.length} states`);

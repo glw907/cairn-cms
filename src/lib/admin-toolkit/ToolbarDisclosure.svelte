@@ -104,7 +104,7 @@ not an affordance of their own an AT user should be told about, so they attach i
 </script>
 
 <script lang="ts">
-  import { afterRender } from '../admin/after-render.js';
+  import { afterRender } from './after-render.js';
   import type { Snippet } from 'svelte';
 
   interface Props {

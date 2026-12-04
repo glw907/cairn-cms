@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import CairnHead from '../../lib/delivery/CairnHead.svelte';
+import CairnHead from '../../lib/public/CairnHead.svelte';
 import type { SeoMeta } from '../../lib/delivery/seo.js';
 
 const seo: SeoMeta = {

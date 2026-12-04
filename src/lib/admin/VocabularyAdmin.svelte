@@ -38,7 +38,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   import PlusIcon from '@lucide/svelte/icons/plus';
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import type { VocabularyData, ContentFormFailure } from '../sveltekit/content-routes.js';
-  import type { VocabularyEntry } from '../index.js';
+  import type { VocabularyEntry } from '../nav/site-config.js';
   import { PageHeader, Tooltip, EmptyState } from '../admin-toolkit/index.js';
   import { FAILURE_NOTICE, focusOnMount, refusalSubmit } from './refusal.js';
 

@@ -271,7 +271,13 @@ export const STATIC_RULES = {
   // give each value's measured and unmeasured pair counts per mode, since a passing run must show
   // it measured something under every value.
   async audit({ dir, manifest }) {
-    const audit = await import('../../dist/audit/index.js');
+    const { resolveConfig } = await import('../../dist/audit/config.js');
+    const { loadImportChain } = await import('../../dist/audit/import-chain.js');
+    const { loadDaisyThemeKeys, nodePeers } = await import('../../dist/audit/peers.js');
+    const { staticRules } = await import('../../dist/audit/rules/static/index.js');
+    const { measureThemeContrast } = await import('../../dist/audit/rules/static/theme-contrast.js');
+    const { runStatic, selectRules } = await import('../../dist/audit/run.js');
+    const audit = { resolveConfig, loadImportChain, loadDaisyThemeKeys, nodePeers, staticRules, measureThemeContrast, runStatic, selectRules };
     const copy = makeShowcaseCopy({ root: ROOT });
     try {
       layIn(dir, copy.dir);
@@ -359,7 +365,7 @@ function withoutHasSelectors(css) {
 /**
  * Run the audit's public rules over a site copy with the given public stylesheet chain. Each
  * failure carries the daisyUI block a `theme-contrast` finding names, when it names one.
- * @param {any} audit the `dist/audit` module
+ * @param {any} audit the `dist/audit` functions it calls
  * @param {string} siteDir
  * @param {string[]} stylesheets
  * @returns {{ failure: Failure, block?: string }[]}
@@ -386,7 +392,7 @@ function auditChain(audit, siteDir, stylesheets) {
 /**
  * The contrast pairs measured and unmeasured in every root state, summed per color mode. A block
  * the manifest's `colorModes` does not name counts under its own name.
- * @param {any} audit the `dist/audit` module
+ * @param {any} audit the `dist/audit` functions it calls
  * @param {string} siteDir
  * @param {string[]} stylesheets
  * @param {Map<string, string>} modeOf each daisyUI block name's color mode

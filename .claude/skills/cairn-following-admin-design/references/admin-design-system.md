@@ -322,7 +322,7 @@ Defined per theme root in `cairn-admin.css`: `[data-theme='cairn-admin']` (light
   base-100, 5.59:1 on the 8% accent chip tint); dark is `oklch(80% 0.14 70)` (8.61:1 and 6.20:1). The
   needs-alt markers use it: the picker's needs-alt label and the `.cm-cairn-media-needs-alt` rule in
   the editor's media chip. Reference it through the `cairn-text-warning` utility
-  (`src/lib/design/grammar-tokens.ts`), never the bracketed
+  (`src/lib/audit/grammar-tokens.ts`), never the bracketed
   `text-[var(--cairn-warning-ink)]` form or the bare `text-warning`, which resolves to the
   inaccessible fill tone if it ever compiles at all.
 - `--color-positive-ink` is the green counterpart, the on-surface confirming TEXT ink for a positive
@@ -460,7 +460,7 @@ The design-infrastructure layer beneath the recipes above: eighteen CSS custom p
 (`--cairn-type-title/heading/subtitle/body/meta/label/chip`, each with a paired
 `--cairn-type-<role>--leading`, plus `--cairn-gap-label/control/group/section`) declared once in
 `cairn-admin.css`, outside both theme roots, since a structural role does not change with the
-palette. `src/lib/design/grammar-tokens.ts` is the single source-of-truth inventory and the versioned
+palette. `src/lib/audit/grammar-tokens.ts` is the single source-of-truth inventory and the versioned
 contract a site reads, and this section is where an agent extending the admin meets the same vocabulary
 alongside the component recipes above and below it.
 
@@ -518,7 +518,7 @@ alongside the component recipes above and below it.
   already inside a shadowed one reads as a stray outline rather than elevation, not the raised
   read the token is for. A component composes its own `overflow-*` and padding; neither role sets
   them. Do not use a flat `base-300` border, and do not write the bracketed `var()` form the roles
-  replace (`src/lib/design/grammar-tokens.ts` has the full contract).
+  replace (`src/lib/audit/grammar-tokens.ts` has the full contract).
 - **Active nav item:** `bg-primary/10 font-semibold text-primary` plus `aria-current="page"`; inactive is
   `font-medium text-subtle`. From daisyUI 5.7.38 the `.menu` recipe styles an `[aria-current]` item
   natively, which would add its own depth shadow under the active item
@@ -1379,7 +1379,7 @@ three measurements are why. Reopen it as its own decision, not as a rider.
    every label-sized span that happens to be a flex item. The `gap-*` scale was ratified against
    the untrimmed line boxes, so this quietly re-rules the admin's spacing.
 3. **It breaks a documented contract.** A type role is a size and its leading and nothing else,
-   stated in Grammar tokens above, published in `src/lib/design/grammar-tokens.ts`, and pinned by
+   stated in Grammar tokens above, published in `src/lib/audit/grammar-tokens.ts`, and pinned by
    `grammar-tokens.test.ts` asserting each role's whole declaration text. Adding a third property
    to `type-label` fails that test, and routing the same declaration through another layer to keep
    the test green would be the same change with the evidence hidden.

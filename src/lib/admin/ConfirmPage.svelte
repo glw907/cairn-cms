@@ -6,7 +6,7 @@ in a hidden field and consumes nothing; only the explicit POST verifies. JS-free
 -->
 <script lang="ts">
   import './cairn-admin.css';
-  import CairnLogo from './CairnLogo.svelte';
+  import CairnLogo from '../admin-toolkit/CairnLogo.svelte';
   import CsrfField from './CsrfField.svelte';
   import { cairnFaviconHref } from './cairn-favicon.js';
   import { SIGN_IN_LINK_FAILED, SIGN_IN_LINK_TITLE } from './sign-in-copy.js';

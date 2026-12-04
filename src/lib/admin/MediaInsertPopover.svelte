@@ -23,7 +23,7 @@ narrow breakpoint it falls back to a full-height bottom sheet (the admin design 
 rule). The CSRF token is read from the admin context.
 -->
 <script lang="ts">
-  import { afterRender } from './after-render.js';
+  import { afterRender } from '../admin-toolkit/after-render.js';
   import { getContext } from 'svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';

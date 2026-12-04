@@ -94,6 +94,8 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
+Seven more conditions never appear in a report, because a build, a command, or the admin raises them while it runs. [Fix what the error message names](#fix-what-the-error-message-names) covers them.
+
 ## Force HTTPS at the edge
 
 **`edge.https-not-forced`, a blocker.** `cairn health` confirms that your Cloudflare zone sends every visit to HTTPS. The admin's sign-in page posts a plain form, and cairn refuses to serve the admin over plain HTTP, so an admin reached over `http://` shows a help page and nobody can sign in.
@@ -232,11 +234,13 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **`github.app-unreachable`, a blocker.** No command checks this one. The App's key fails to parse, the App fails to authenticate, its short-lived token fails to mint, or the repository refuses a read. Saves and publishes can't commit while this fails.
 
-**`github.request-failed`, a blocker.** GitHub refused a read or a commit, or cut a listing short, and a failure that happens once needs nothing, while one that keeps happening points at the checks that follow and then at [GitHub's status page](https://www.githubstatus.com/).
-
 To check, publish an edit and confirm that the newest commit on `main` names your site's App, the App's name followed by `[bot]`, as its committer. An empty error log proves nothing unless `observability.enabled` is on.
 
 **Act, or ask a developer:** check three things before you replace any key. The App's installation covers your repository: confirm it at [GitHub's installations page](https://github.com/settings/installations). The App holds Contents read and write permission, on the App's settings page. The `deploy.github.repo` in the site's `cairn-site.json` matches the repository's current name. Any of the three can fail the token request with a good key. If all three hold, suspect the private key secret, the App id, or the installation id, after ruling out a suspended installation or GitHub outage. Cloudflare secrets are write-only, so nobody can read the key back, and a key GitHub refuses needs replacing once the `appId` proves correct. [Recover from a failed key](./rotate-the-github-app-key.md#recover-from-a-failed-key) tells the cases apart.
+
+**`github.request-failed`, a blocker.** No command checks this one. GitHub refused a read or a commit, or cut a listing short, so the save, publish, or read that asked for it failed. A 403 or 429 status can mean a rate limit.
+
+**Act:** if it happened once, try again. If it keeps happening, check the three things listed for `github.app-unreachable`, then check [GitHub's status page](https://www.githubstatus.com/).
 
 ## Wire the admin mount
 
@@ -246,35 +250,35 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-Seven conditions never appear in a report. A build, a command, or the admin raises each one as an error, and the error message names the declaration, file, or entry that failed and ends with the fix.
+A build, a command, or the admin raises each of these seven conditions while it runs, so none appears in a report. Its error message or log record names what failed.
 
-**`config.declaration-invalid`, a blocker.** A declaration in the site's code breaks one of cairn's rules. The declaration can be a concept, a field, a block, a role, an access rule, an admin nav entry, a publish action, or an argument to one of cairn's helpers. The site can't build or start.
+**`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, breaks one of cairn's rules. The site fails wherever it uses the declaration, usually when it builds or starts.
 
 **Ask a developer:** correct the declaration that the message names, then build again.
 
-**`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read, so the build stops.
+**`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read. The build stops, and the admin can't open an entry to edit.
 
-**Ask a developer:** run `npx cairn-manifest` and commit the file it writes. The manifest is generated, so nobody edits it by hand.
+**Ask a developer:** run `npx cairn-manifest` and commit the files it writes. Don't edit the manifest by hand, because the command regenerates it.
 
-**`content.entries-invalid`, a blocker.** An entry's front matter, link, reference, include, media reference, or permalink is invalid, so the build stops before it publishes a broken page. The message lists each entry and the field that failed.
+**`content.entries-invalid`, a blocker.** An entry's fields, a link, a reference, an include, a media reference, or its permalink is invalid, so the build stops before it publishes a broken page. The message names what failed.
 
-**Act:** fix each entry that the message names, then build again.
+**Act, or ask a developer:** fix each entry that the message names, then build again.
 
-**`audit.cannot-run`, a warning.** `cairn-audit` can't read its config file, the files it should audit, a stylesheet, or a package it needs, so it stops before it audits anything.
+**`audit.cannot-run`, a warning.** `cairn-audit` stops without finishing the audit, because its config, its flags, a file it should audit, the built admin style sheet, or a package it needs is missing or invalid.
 
-**Ask a developer:** fix the file or package that the message names, then run `cairn-audit` again.
+**Ask a developer:** fix what the message names, then run `cairn-audit` again. The [audit guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/audit.md#exit-code-2) lists the causes.
 
-**`tidy.sdk-missing`, a warning.** Tidy needs the `@anthropic-ai/sdk` package, and the site doesn't have it installed, so every Tidy request is refused.
+**`tidy.sdk-missing`, a warning.** Without the `@anthropic-ai/sdk` package installed, cairn's default Tidy client refuses every request and shows the editor the install command.
 
-**Ask a developer:** run `npm install @anthropic-ai/sdk` in the site, then deploy again.
+**Ask a developer:** run `npm install @anthropic-ai/sdk` in the site, then deploy again, as the [tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md#turn-tidy-on) describes.
 
-**`tidy.reply-truncated`, a warning.** The model stopped at its output limit, so its reply is a partial document. cairn discards the reply instead of offering it as a correction, and the editor sees a note that the text is too long to tidy at once.
+**`tidy.reply-truncated`, a warning.** The model's reply reached cairn's length limit for a Tidy reply, so it is a partial document. cairn discards the reply instead of offering it as a correction, and the editor sees a note that the text is too long to tidy at once.
 
 **Act:** select a shorter passage and tidy that instead.
 
-**`admin.action-unaudited`, a warning.** An action on a custom admin screen returned without calling `ctx.audit`, so the change it made has no audit record. In development the action fails with an error. In production cairn logs `admin.action.unaudited` and keeps the change.
+**`admin.action-unaudited`, a warning.** An action on a custom admin screen made a change without recording it, and the change has no audit record. In development cairn raises an error after the action runs. In production cairn logs `admin.action.unaudited` and keeps the change.
 
-**Ask a developer:** call `ctx.audit` in the action's handler for each change it makes.
+**Ask a developer:** call `ctx.audit` on every path in the action's handler that succeeds, before it returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
 
 ## Wire cairn's CSRF guard
 

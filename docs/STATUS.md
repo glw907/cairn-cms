@@ -14,12 +14,13 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
 `surface` (#283 to #287), and round `layers` with the six "Now" defects (#288 to #296) are merged. Merging #291
-released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Next is round `errors`, approved 2026-12-04
-(`docs/internal/plans/2026-12-04-errors-spec.md`): twelve Ask tasks, two at a time, about ten hours, merged at one
-morning sitting. It starts after the workstation process-cleanup chain's last merge (that chain fixes #140) and the
-weekly usage reset. Launch prompt: Geoff starts a session with `claude-as chain` in this checkout and says "Start the
-chain for `docs/internal/plans/2026-12-04-errors-spec.md`." That session runs the launch checks and the usage read,
-then arms the `/loop` line in the spec's "Launch" section. Then `editor`.
+released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Round `errors` is running
+(`docs/internal/plans/2026-12-04-errors-spec.md`, approved 2026-12-04): background session `errors-chain` (`92172e6a`,
+Sonnet) started 12:15pm 2026-12-04 at 82 percent weekly usage, by Geoff's choice; it pauses at 85 percent and resumes
+after the 10:59pm reset. Twelve Ask tasks, two at a time; nothing merges overnight. At the morning sitting Geoff's
+session reads the chain's sitting note, merges the pull requests in the spec's `Stops:` order, then lands the spec's
+"Backlog edits" and "After the last merge" checks. If the chain session died, a `claude-as chain` session restarts it
+with "Start the chain for `docs/internal/plans/2026-12-04-errors-spec.md`." Then `editor`.
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.

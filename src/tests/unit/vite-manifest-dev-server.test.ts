@@ -344,10 +344,14 @@ describe('cairnManifest under vite dev', () => {
   });
 
   it.each([
-    ['absent', null],
-    ['unparseable', 'not json'],
-  ])('counts every entry as changed when the committed file is %s', async (_label, committed) => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ['absent', null, []],
+    [
+      'unparseable',
+      'not json',
+      ['cairn-manifest: the committed manifest could not be read, so publish stamps were not carried forward.'],
+    ],
+  ])('counts every entry as changed when the committed file is %s', async (_label, committed, stampWarnings) => {
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const dir = tempSite();
     if (committed !== null) writeFileSync(manifestPath(dir), committed);
     const built = formatManifest({ version: 1, entries: [entry(), entry({ id: 'other', permalink: '/posts/other' })] });
@@ -355,7 +359,8 @@ describe('cairnManifest under vite dev', () => {
 
     await serve(dir, regenerating(built).server, ctx);
 
-    expect(ctx.warnings).toEqual(['cairn-manifest: regenerated index.json: 2 entries, 2 changed']);
+    expect(ctx.warnings).toEqual([...stampWarnings, 'cairn-manifest: regenerated index.json: 2 entries, 2 changed']);
+    expect(consoleWarn).not.toHaveBeenCalled();
   });
 
   it('a stale site-facts file still fails dev start through this.error', async () => {

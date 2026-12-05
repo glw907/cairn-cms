@@ -339,6 +339,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
         ? await runDevStartChecks(opts, root, devServer)
         : await (buildChecks ??= runStartChecks(opts, root));
       if ('manifestError' in checks) this.error(checks.manifestError);
+      if (checks.stampWarning) this.warn(checks.stampWarning);
       if (checks.regenerated) this.warn(checks.regenerated);
       if (checks.siteFacts.status === 'absent') {
         this.warn(siteFactsAbsentWarning(SITE_FACTS_REL_PATH));
@@ -364,7 +365,9 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
  * What the plugin's start checks found: the manifest's error message, or the site-facts outcome and,
  *  under dev, the line to warn when the regeneration has something to say.
  */
-type StartChecks = { manifestError: string } | { siteFacts: SiteFactsCheck; regenerated?: string };
+type StartChecks =
+  | { manifestError: string }
+  | { siteFacts: SiteFactsCheck; regenerated?: string; stampWarning?: string };
 
 /**
  * Run the manifest verify and, when it passes, the site-facts check, through a nested server. A
@@ -385,15 +388,18 @@ async function runStartChecks(opts: CairnManifestOptions, root: string): Promise
  *  check stays strict, since the regeneration covers only the manifest.
  */
 async function runDevStartChecks(opts: CairnManifestOptions, root: string, server: ViteDevServer): Promise<StartChecks> {
-  let report: ManifestReport;
+  let report: AppliedManifest;
   try {
     report = await applyManifest(root, await buildManifestFromVite(opts, root, server), { hold: true });
   } catch (err) {
     return { manifestError: err instanceof Error ? err.message : String(err) };
   }
   const siteFacts = await checkSiteFacts(opts, root, server);
-  if (!report.written && report.problems.length === 0) return { siteFacts };
-  return { siteFacts, regenerated: `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}` };
+  const regenerated =
+    report.written || report.problems.length > 0
+      ? `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`
+      : undefined;
+  return { siteFacts, regenerated, stampWarning: report.warning };
 }
 
 /**
@@ -423,10 +429,16 @@ async function loadCairnBuild(cwd: string): Promise<{ opts: CairnManifestOptions
  *  resolution. The cairn-manifest bin calls this; it is exported so the write logic is testable
  *  apart from the CLI shell.
  */
-export async function writeManifest(cwd: string = process.cwd()): Promise<ManifestReport> {
+export async function writeManifest(cwd: string = process.cwd()): Promise<AppliedManifest> {
   const { opts, root } = await loadCairnBuild(cwd);
   return applyManifest(root, await buildManifestFromVite(opts, root));
 }
+
+/**
+ * A {@link ManifestReport} with the warning the publish-stamp merge raised, for the caller to print.
+ *  The warning is set when the committed file would not parse and its stamps were not carried.
+ */
+export type AppliedManifest = ManifestReport & { warning?: string };
 
 /**
  * Bring the committed manifest up to date with a regenerated one, writing only when the bytes differ.
@@ -434,7 +446,7 @@ export async function writeManifest(cwd: string = process.cwd()): Promise<Manife
  *  rebuild and a problem names it: an invalid entry gets no row, so writing would drop its stamp. A
  *  bad filename or a dead link keeps its row, so it never holds.
  */
-async function applyManifest(root: string, built: BuiltManifest, opts: { hold?: boolean } = {}): Promise<ManifestReport> {
+async function applyManifest(root: string, built: BuiltManifest, opts: { hold?: boolean } = {}): Promise<AppliedManifest> {
   // The manifest path is app-root-absolute (a leading slash relative to the project), so resolve it
   // against the Vite root, not the filesystem root or the config-search cwd.
   const outPath = join(root, DEFAULT_MANIFEST_PATH.replace(/^\//, ''));
@@ -445,7 +457,7 @@ async function applyManifest(root: string, built: BuiltManifest, opts: { hold?: 
     const kept = parseManifest(committed);
     return { entries: kept.entries.length, changed: 0, written: false, problems: built.problems, held: true };
   }
-  const next = carryPublishStamps(built.manifest, committed);
+  const { manifest: next, warning } = carryPublishStamps(built.manifest, committed);
   const written = next !== committed;
   if (written) {
     await mkdir(dirname(outPath), { recursive: true });
@@ -457,6 +469,7 @@ async function applyManifest(root: string, built: BuiltManifest, opts: { hold?: 
     changed: countChanged(manifest, committed),
     written,
     problems: built.problems,
+    ...(warning !== undefined && { warning }),
   };
 }
 
@@ -513,31 +526,37 @@ export async function writeSiteFacts(cwd: string = process.cwd()): Promise<boole
  *
  * Only `publishedAt` carries over, and only onto an entry the rebuild still produces, so a deleted
  *  entry's stamp does not come back. A committed file that will not parse degrades to the built
- *  output with a warning rather than throwing: regenerating is how a site repairs a corrupt manifest,
- *  so throwing here would leave it with no way out.
+ *  output with a `warning` rather than throwing: regenerating is how a site repairs a corrupt
+ *  manifest, so throwing here would leave it with no way out. The caller prints the warning, the
+ *  plugin through Vite and the command on its own stream.
  */
-export function carryPublishStamps(builtSerialized: string, committedRaw: string | null): string {
-  if (committedRaw === null) return builtSerialized;
+export function carryPublishStamps(
+  builtSerialized: string,
+  committedRaw: string | null
+): { manifest: string; warning?: string } {
+  if (committedRaw === null) return { manifest: builtSerialized };
   const stamps = new Map<string, string>();
   try {
     for (const e of parseManifest(committedRaw).entries) {
       if (e.publishedAt) stamps.set(`${e.concept}/${e.id}`, e.publishedAt);
     }
   } catch {
-    console.warn(
-      'cairn-manifest: the committed manifest could not be read, so publish stamps were not carried forward.',
-    );
-    return builtSerialized;
+    return {
+      manifest: builtSerialized,
+      warning: 'cairn-manifest: the committed manifest could not be read, so publish stamps were not carried forward.',
+    };
   }
-  if (stamps.size === 0) return builtSerialized;
+  if (stamps.size === 0) return { manifest: builtSerialized };
   const built = parseManifest(builtSerialized);
-  return formatManifest({
-    version: 1,
-    entries: built.entries.map((e) => {
-      const publishedAt = stamps.get(`${e.concept}/${e.id}`);
-      return publishedAt ? { ...e, publishedAt } : e;
+  return {
+    manifest: formatManifest({
+      version: 1,
+      entries: built.entries.map((e) => {
+        const publishedAt = stamps.get(`${e.concept}/${e.id}`);
+        return publishedAt ? { ...e, publishedAt } : e;
+      }),
     }),
-  });
+  };
 }
 
 /**

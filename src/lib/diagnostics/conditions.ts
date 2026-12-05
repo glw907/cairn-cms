@@ -311,7 +311,7 @@ Object.freeze(REGISTRY);
 /** Resolve a condition by id. Throws on an unknown id, since ids are compile-time constants. */
 export function condition(id: string): CairnCondition {
   const found = REGISTRY[id];
-  if (!found) throw new Error(`unknown cairn condition: ${id}`);
+  if (!found) throw new Error(`cairn: unknown cairn condition: ${id}`);
   return found;
 }
 

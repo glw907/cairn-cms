@@ -2,6 +2,7 @@
 // Everything defaults, so a site that has written no config still gets a meaningful run.
 import { existsSync, readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
+import { CairnError } from '../diagnostics/error.js';
 
 /** The config file a consumer writes, read from the audited root. */
 export const CONFIG_FILE = 'cairn-audit.config.json';
@@ -156,7 +157,7 @@ export interface AuditConfig {
 }
 
 function fail(message: string): never {
-  throw new Error(`${CONFIG_FILE}: ${message}`);
+  throw new CairnError('audit.cannot-run', { message: `${CONFIG_FILE}: ${message}` });
 }
 
 function asRecord(value: unknown, field: string): Record<string, unknown> {
@@ -281,10 +282,10 @@ export function loadConfig(root: string, configPath?: string): AuditConfig {
     try {
       raw = JSON.parse(readFileSync(path, 'utf8'));
     } catch (err) {
-      throw new Error(`${path}: ${err instanceof Error ? err.message : String(err)}`);
+      throw new CairnError('audit.cannot-run', { message: `${path}: ${err instanceof Error ? err.message : String(err)}` });
     }
   } else if (configPath !== undefined) {
-    throw new Error(`${path}: no such config file`);
+    throw new CairnError('audit.cannot-run', { message: `${path}: no such config file` });
   }
   return resolveConfig(root, raw, (candidate) => existsSync(resolve(root, candidate)));
 }

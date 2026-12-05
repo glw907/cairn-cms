@@ -42,12 +42,12 @@ export async function waitFor(root: HTMLElement, selector: string, what: string)
     // instead.
     if (!root.isConnected) {
       throw new Error(
-        `cairn reproductions: ${what} ("${selector}") never appeared, and the mounted root was ` +
+        `cairn: reproductions: ${what} ("${selector}") never appeared, and the mounted root was ` +
           'removed from the document while waiting (the root disconnected, not a slow story)',
       );
     }
     if (Date.now() > deadline) {
-      throw new Error(`cairn reproductions: ${what} ("${selector}") never appeared under the mounted story`);
+      throw new Error(`cairn: reproductions: ${what} ("${selector}") never appeared under the mounted story`);
     }
     await new Promise((resolve) => setTimeout(resolve, 25));
   }

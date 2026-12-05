@@ -26,6 +26,7 @@ async function main(): Promise<void> {
 
   try {
     const report = await writeManifest(process.cwd());
+    if (report.warning) console.warn(report.warning);
     const factsChanged = await writeSiteFacts(process.cwd());
     console.log(formatManifestSummary(report, factsChanged));
     process.exitCode = manifestExitCode(report);

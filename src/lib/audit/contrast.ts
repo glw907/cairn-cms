@@ -16,6 +16,7 @@
 // interpolation fills from the other operand.
 import { converter, interpolateWithPremultipliedAlpha, parse, toGamut, wcagLuminance } from 'culori';
 import type { Color } from 'culori';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * A color the resolver produced, in the space it was parsed or mixed in: a mode tag, that mode's
@@ -195,7 +196,7 @@ function culoriColor(color: ResolvedColor): Color {
 function asColor(value: string | ResolvedColor): Color {
   if (typeof value !== 'string') return culoriColor(value);
   const parsed = parse(value);
-  if (!parsed) throw new Error(`cannot parse colour ${value}`);
+  if (!parsed) throw new CairnError('audit.cannot-run', { message: `cannot parse colour ${value}` });
   return parsed;
 }
 

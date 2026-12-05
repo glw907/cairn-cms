@@ -33,7 +33,7 @@ import { ENTRY, clickWhenPresent, waitFor } from './support.js';
 function assetBySlug(slug: string): MediaLibraryEntry {
   const asset = fixtureMediaLibrary.assets.find((entry) => entry.slug === slug);
   if (!asset) {
-    throw new Error(`cairn reproductions: fixtureMediaLibrary carries no asset with slug "${slug}"`);
+    throw new Error(`cairn: reproductions: fixtureMediaLibrary carries no asset with slug "${slug}"`);
   }
   return asset;
 }
@@ -100,7 +100,7 @@ const insertPanel: ReproStory = {
     const popover = instance as { open?: (signal: 'chooser' | 'capture', file?: File) => void } | undefined;
     if (typeof popover?.open !== 'function') {
       throw new Error(
-        'cairn reproductions: media/insert-panel poses through MediaInsertPopover\'s exported ' +
+        'cairn: reproductions: media/insert-panel poses through MediaInsertPopover\'s exported ' +
           'open(), so its mounting host must pass ReproContext an `oninstance` callback and hand ' +
           'that value to pose() as its second argument',
       );

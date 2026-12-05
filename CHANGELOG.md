@@ -10,7 +10,7 @@
 
 <!-- entry: errors-github -->
 
-<!-- entry: errors-refusals -->
+- **A sign-in rate-limit resolver's `redirect()` or `error()` now reaches the response, and the send-failure record drops every form of the token.** A `rateLimit` resolver that throws a SvelteKit `redirect()` or `error()` now sends that answer to the browser, as a `createSectionAction` handler does. Any other throw still lets the request through and logs `auth.rate_limit_failed`. The `auth.link.send_failed` record's `error` field now removes the sign-in token wherever it appears, raw or URL-encoded, and not only after `token=`. The four refusal pages the guard serves (HTTPS required, the security check, the sign-in gate, and the roster page) keep their HTML byte for byte, now built by one function. A site has nothing to do.
 
 <!-- entry: errors-declare -->
 

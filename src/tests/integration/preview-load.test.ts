@@ -550,6 +550,33 @@ describe('loadPreview: the draft render', () => {
     expect(data.html).toContain(`/media/photo.${hash}.webp`);
     expect(data.html).not.toContain('cairn-broken-media');
   });
+
+  it('degrades a corrupt media manifest in the preview', async () => {
+    const hash = '0123456789abcdef';
+    const gh = freshGithub({
+      branch: {
+        [ENTRY_PATH]: `---\ntitle: Hi\n---\n![pic](media:a.${hash})`,
+        // A truncated hand edit: the read succeeds, the JSON does not parse.
+        [MEDIA_PATH]: `{"${hash}": {"hash": "${hash}"`,
+      },
+      main: { [MEDIA_PATH]: serializeMediaManifest({}) },
+    });
+    gh.install();
+    const media: ResolvedMediaConfig = {
+      enabled: true,
+      bucketBinding: 'BUCKET',
+    };
+    const token = await mintValidToken();
+    const { event } = loadEvent(token);
+    const data = (await loadPreview(event, {
+      runtime: runtime({ media }),
+      publicRoutes: mediaRenderPublicConfig(),
+    })) as PreviewData;
+    // The corrupt file reads as an empty manifest: the page renders and the image is marked broken.
+    expect(data.entry.title).toBe('Hi');
+    expect(data.html).toContain('cairn-broken-media');
+    expect(data.html).not.toContain(`/media/photo.${hash}.webp`);
+  });
 });
 
 describe('loadPreview: the ended page', () => {

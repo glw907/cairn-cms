@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSheet } from './sheet.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /** How the peers are found and read, injectable so a test needs no uninstall. */
 export interface PeerAccess {
@@ -42,10 +43,10 @@ export const nodePeers: PeerAccess = {
 };
 
 /** The error a missing peer raises. */
-function missingPeer(peer: 'daisyui' | 'tailwindcss', why: string): Error {
-  return new Error(
-    `${peer} is not installed, and the theme rules ${why}. Install it with "npm install --save-dev ${peer}".`
-  );
+function missingPeer(peer: 'daisyui' | 'tailwindcss', why: string): CairnError {
+  return new CairnError('audit.cannot-run', {
+    message: `${peer} is not installed, and the theme rules ${why}. Install it with "npm install --save-dev ${peer}".`,
+  });
 }
 
 /** daisyUI's theme keys and the names of its built-in themes. */
@@ -86,11 +87,11 @@ export function loadDaisyThemeKeys(
     for (const key of Object.keys(theme)) if (!keys.includes(key)) keys.push(key);
   }
   if (keys.length === 0) {
-    throw new Error(`the daisyUI theme key list read from ${path} is empty; the theme rules cannot judge completeness`);
+    throw new CairnError('audit.cannot-run', { message: `the daisyUI theme key list read from ${path} is empty; the theme rules cannot judge completeness` });
   }
   for (const required of REQUIRED_KEYS) {
     if (!keys.includes(required)) {
-      throw new Error(`the daisyUI theme key list read from ${path} lacks ${required}; the theme rules refuse to judge against an incomplete list`);
+      throw new CairnError('audit.cannot-run', { message: `the daisyUI theme key list read from ${path} lacks ${required}; the theme rules refuse to judge against an incomplete list` });
     }
   }
   return { keys, builtInThemes: new Set(entries.map(([name]) => name)), themes: values };
@@ -110,7 +111,7 @@ export function loadTailwindVariables(root: string, access: PeerAccess): Set<str
     }
   }
   if (names.size === 0) {
-    throw new Error(`${path} declares no theme variable; the theme rules cannot resolve a var() against tailwindcss`);
+    throw new CairnError('audit.cannot-run', { message: `${path} declares no theme variable; the theme rules cannot resolve a var() against tailwindcss` });
   }
   return names;
 }

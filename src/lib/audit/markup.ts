@@ -12,6 +12,7 @@
 // class attribute sits three lines below its directive, so a line-literal reading scores a
 // correctly annotated site as two errors.
 import { parse } from 'svelte/compiler';
+import { CairnError } from '../diagnostics/error.js';
 
 /** One class name a component's markup references, with the position a finding prints. */
 export interface ClassToken {
@@ -792,7 +793,7 @@ export function parseComponent(
       module?: RawScript;
     };
   } catch (err) {
-    const failure = new Error(`${file}: ${err instanceof Error ? err.message : String(err)}`);
+    const failure = new CairnError('audit.cannot-run', { message: `${file}: ${err instanceof Error ? err.message : String(err)}` });
     const blanked = tolerateStyleLang ? blankLangStyle(source) : null;
     if (!blanked) throw failure;
     try {

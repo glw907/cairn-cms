@@ -13,6 +13,7 @@ import {
   DEFAULT_STATIC_SCOPE,
   DEFAULT_THEME_ROOTS,
   isPublicFile,
+  loadConfig,
   parseArgs,
   resolveConfig,
 } from '../../../lib/audit/config.js';
@@ -323,6 +324,23 @@ describe('parseArgs', () => {
 
   it('rejects --rule without a value', () => {
     expect(() => parseArgs(['--rule'])).toThrow(/--rule/);
+  });
+});
+
+describe('loadConfig', () => {
+  it('names audit.cannot-run on a missing config file', () => {
+    const path = resolve(tmpdir(), 'cairn-audit-no-such-config.json');
+    let caught: unknown;
+    try {
+      loadConfig(tmpdir(), 'cairn-audit-no-such-config.json');
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toMatchObject({
+      conditionId: 'audit.cannot-run',
+      detail: `${path}: no such config file`,
+      message: `${path}: no such config file. Fix what the message names, then run cairn-audit again.`,
+    });
   });
 });
 

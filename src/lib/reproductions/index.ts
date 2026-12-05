@@ -125,7 +125,7 @@ const stories: ReproStory[] = [
  */
 export function getStory(id: string): ReproStory {
   const story = stories.find((entry) => entry.id === id);
-  if (!story) throw new Error(`No reproduction story registered for id "${id}"`);
+  if (!story) throw new Error(`cairn: No reproduction story registered for id "${id}"`);
   return story;
 }
 

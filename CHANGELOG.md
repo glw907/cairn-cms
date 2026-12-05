@@ -24,7 +24,7 @@
 
 <!-- entry: errors-content -->
 
-<!-- entry: errors-tools -->
+- **A `cairn-audit` run that can't finish names the condition `audit.cannot-run`.** Each failure that stops the audit, outside its argument parser, now throws a `CairnError` with that condition, where it threw a plain `Error`: a config file that is missing or doesn't parse, a scope or stylesheet that doesn't exist, a missing `daisyui` or `tailwindcss`, an unknown rule id, or a colour or component the audit can't parse. The message keeps its words, and the condition's remedy follows them: fix what the message names, then run `cairn-audit` again. The command still exits 2. A dev start that can't read the committed manifest now prints its publish-stamp warning through Vite's warning channel, and `cairn-manifest` still prints it to stderr. The engine faults that stay plain errors in the reproduction stories, the `/cloudflare` browser stub, and the condition lookup now open `cairn: `. A site has nothing to do.
 
 <!-- entry: errors-admin -->
 

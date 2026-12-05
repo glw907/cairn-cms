@@ -48,7 +48,7 @@ const headerBand: ReproStory = {
 /** The entry `publish/history-list` renders: the one fixture entry carrying its publish history. */
 const HISTORY_ENTRY = fixtureEntries.find((entry) => entry.history);
 if (!HISTORY_ENTRY?.history) {
-  throw new Error('cairn reproductions: fixtureEntries carries no entry with a history fixture');
+  throw new Error('cairn: reproductions: fixtureEntries carries no entry with a history fixture');
 }
 
 /** The recent-versions list with its open-draft row and per-publish revert affordance. */

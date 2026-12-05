@@ -298,14 +298,6 @@ export interface FigureAtImage {
 }
 
 /**
- * Parse a doc with the figure-aware pipeline (the render step's grammar), so the editor transforms
- *  agree with what renders. Container directives need remark-directive on top of the markdown base.
- */
-function parseFigureDoc(doc: string): Root {
-  return parseMdast(doc, { gfm: true, directives: true });
-}
-
-/**
  * Find the media `image` node whose source range contains `pos`, or whose enclosing figure contains
  *  `pos`, along with its enclosing `figure` directive when there is one. Returns null when `pos` is
  *  not on a media image nor inside a figure that wraps one.
@@ -432,7 +424,7 @@ function blockHasText(node: RootContent): boolean {
  * uses the figure-aware pipeline, so this agrees with what remarkFigure renders. Pure and node-safe.
  */
 export function figureAtImage(doc: string, pos: number): FigureAtImage | null {
-  const tree = parseFigureDoc(doc);
+  const tree = parseMdast(doc, { gfm: true, directives: true });
   const hit = locateMediaImage(tree, pos);
   if (!hit) return null;
   const imageFrom = hit.image.position?.start?.offset;

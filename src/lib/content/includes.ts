@@ -1,11 +1,10 @@
 // cairn-cms: the ::include directive extractor. A body's include ids are the main side of the
 // fragments where-used index that inboundIncludes reads, mirroring readCairnLinks/inboundLinks.
-// The pipeline adds remark-directive, unlike readCairnLinks's bare remark-parse + remark-gfm:
-// without it a leaf directive parses as literal text, leaving no node to visit. This module reads
+// The parse turns directives on, unlike readCairnLinks's GFM-only parse: without them a leaf
+// directive parses as literal text, leaving no node to visit. This module reads
 // the grammar for the content graph; the render pipeline resolves the same directive separately
 // (resolve-include.ts).
 import { visit } from 'unist-util-visit';
-import type { Root } from 'mdast';
 import type { LeafDirective } from 'mdast-util-directive';
 import { parseMdast } from './parse-mdast.js';
 

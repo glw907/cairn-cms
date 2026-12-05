@@ -11,8 +11,8 @@
 // `media:<slug>.<hash>` for the same bytes both repoint. A malformed or non-matching token is left
 // untouched.
 //
-// The body arm parses with the same figure-aware pipeline the render and Edit-block transforms use
-// (remark-parse + gfm + directive), so a `media:` token inside a code span or fence is not an image
+// The body arm parses with GFM and directives on, as the render and Edit-block transforms do, so a
+// `media:` token inside a code span or fence is not an image
 // node and is correctly never matched, matching readMediaRefs. It also lets the arm classify an
 // image inside a `:::figure` as a 'figure' placement.
 import { parseMarkdown } from '../content/frontmatter.js';
@@ -78,14 +78,6 @@ function dropOverlappingEdits<T extends { start: number; end: number }>(edits: T
  *  destination ends the candidate.
  */
 const MEDIA_TOKEN_SCAN = /media:[A-Za-z0-9._-]+/g;
-
-/**
- * Parse a doc with the figure-aware pipeline, so the body arm agrees with what remarkFigure renders
- *  and can see the enclosing `:::figure` container. Mirrors parseFigureDoc in markdown-format.ts.
- */
-function parseFigureDoc(doc: string): Root {
-  return parseMdast(doc, { gfm: true, directives: true });
-}
 
 /**
  * Whether `target` sits inside a `figure`-named container directive. Walks the tree to find the
@@ -267,7 +259,7 @@ interface MatchedBodyImage {
  *  node and is correctly skipped, matching readMediaRefs.
  */
 function matchedBodyImages(body: string, blockLength: number, hash: string): MatchedBodyImage[] {
-  const tree = parseFigureDoc(body);
+  const tree = parseMdast(body, { gfm: true, directives: true });
   const hits: MatchedBodyImage[] = [];
   visit(tree, 'image', (node: Image) => {
     const ref = parseMediaToken(node.url);

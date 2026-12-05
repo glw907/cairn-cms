@@ -3,7 +3,6 @@
 // it and to the render resolver, and ships as a dead link. This names those, and the block directive
 // names, so the build can check them against the site's vocabulary.
 import { visit } from 'unist-util-visit';
-import type { Root } from 'mdast';
 import { parseCairnToken } from './links.js';
 import { parseMdast } from './parse-mdast.js';
 

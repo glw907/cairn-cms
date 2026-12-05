@@ -31,11 +31,6 @@ import { createFakeR2 } from './fake-r2.js';
 
 const log = createLogger<CairnLogEvent>();
 
-/** True when the Worker env carries the dev-backend flag in a form the engine counts as set. */
-function devFlagSet(): boolean {
-  return isDevBackendFlagSet((env as unknown as Record<string, unknown>).CAIRN_DEV_BACKEND);
-}
-
 /** True under Cloudflare's workerd runtime, where the working tree has no filesystem to read. */
 function underWorkerd(): boolean {
   return typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
@@ -146,7 +141,8 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     // The refusal pairs the flag with the request's hostname, read on its own: on Cloudflare the
     // URL's host is the routed one, and PUBLIC_ORIGIN cannot witness here, since a scaffolded
     // site's wrangler.jsonc names its deployed origin while `npm run dev` runs on localhost.
-    if (devFlagSet() && !isLocalHost(event.url.hostname)) {
+    const flag = (env as unknown as Record<string, unknown>).CAIRN_DEV_BACKEND;
+    if (isDevBackendFlagSet(flag) && !isLocalHost(event.url.hostname)) {
       log.error('guard.refused', { reason: 'dev_backend_in_prod', path });
       return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
     }

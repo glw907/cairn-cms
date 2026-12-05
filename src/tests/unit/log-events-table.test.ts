@@ -9,11 +9,6 @@ import { CAIRN_LOG_EVENTS } from '../../lib/log/events.js';
 
 const ROOT = resolve(__dirname, '../../..');
 
-/** Every event name in the `CairnLogEvent` union, read from the table it derives from. */
-function unionEventNames(): string[] {
-  return [...CAIRN_LOG_EVENTS].sort();
-}
-
 /** Every event name documented as a table row's first cell in the packaged skill's log-events reference. */
 function tableEventNames(): string[] {
   const doc = readFileSync(resolve(ROOT, 'skills/cairn-extending-a-site/references/log-events.md'), 'utf-8');
@@ -22,7 +17,7 @@ function tableEventNames(): string[] {
 
 describe('the log-event vocabulary matches its packaged table 1:1', () => {
   it('documents every event the union declares, and declares no event the table does not', () => {
-    const union = unionEventNames();
+    const union = [...CAIRN_LOG_EVENTS].sort();
     const table = tableEventNames();
     expect(union.length).toBeGreaterThan(0);
     expect(table).toEqual(union);

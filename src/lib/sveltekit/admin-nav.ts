@@ -21,6 +21,7 @@ import {
   type NavLayoutEngineRef,
   type NavLayoutSection,
 } from '../site/nav-layout.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * A validated site entry the shell renders, with its icon name resolved.
@@ -41,17 +42,17 @@ export interface ResolvedNavEntry {
  */
 function validateEntry(entry: NavLayoutEntry, concepts: ConceptDescriptor[]): void {
   if (!ADMIN_NAV_ICON_NAMES.includes(entry.icon)) {
-    throw new Error(
-      `navLayout: icon "${entry.icon}" is not one of ${ADMIN_NAV_ICON_NAMES.join(', ')}`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `navLayout: icon "${entry.icon}" is not one of ${ADMIN_NAV_ICON_NAMES.join(', ')}`,
+    });
   }
   // Strip a query or hash so the path alone is checked for a collision.
   const path = entry.href.split(/[?#]/)[0];
   const parsed = parseAdminPath(path, concepts);
   if (parsed) {
-    throw new Error(
-      `navLayout: href "${entry.href}" collides with cairn's built-in "${parsed.view}" view; choose an unclaimed /admin/<segment>`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `navLayout: href "${entry.href}" collides with cairn's built-in "${parsed.view}" view; choose an unclaimed /admin/<segment>`,
+    });
   }
 }
 
@@ -109,50 +110,50 @@ export function validateNavLayout(
 
   function checkHref(href: string, where: string): void {
     if (seenEntryHrefs.has(href)) {
-      throw new Error(`navLayout: href "${href}" is used by more than one entry (${where} duplicates an earlier one); give each entry a unique href`);
+      throw new CairnError('config.declaration-invalid', { message: `navLayout: href "${href}" is used by more than one entry (${where} duplicates an earlier one); give each entry a unique href` });
     }
     seenEntryHrefs.add(href);
   }
 
   function checkEngineRef(ref: NavLayoutEngineRef): void {
     if (!knownScreens.has(ref.screen)) {
-      throw new Error(`navLayout: unknown screen "${ref.screen}"; use one of ${[...knownScreens].join(", ")}`);
+      throw new CairnError('config.declaration-invalid', { message: `navLayout: unknown screen "${ref.screen}"; use one of ${[...knownScreens].join(", ")}` });
     }
     if (ref.screen === 'nav' && ctx.navMenuCount === 0) {
-      throw new Error('navLayout: screen "nav" is referenced but editor.nav declares no menu; add a menu to editor.nav, or drop the "nav" screen from navLayout');
+      throw new CairnError('config.declaration-invalid', { message: 'navLayout: screen "nav" is referenced but editor.nav declares no menu; add a menu to editor.nav, or drop the "nav" screen from navLayout' });
     }
     if (ref.screen === 'nav' && ref.label !== undefined && ctx.navMenuCount > 1) {
-      throw new Error('navLayout: screen "nav" places 2 or more menus, so it takes no label; set each menu\'s label in editor.nav');
+      throw new CairnError('config.declaration-invalid', { message: 'navLayout: screen "nav" places 2 or more menus, so it takes no label; set each menu\'s label in editor.nav' });
     }
     if (seenScreens.has(ref.screen)) {
-      throw new Error(`navLayout: screen "${ref.screen}" is referenced more than once`);
+      throw new CairnError('config.declaration-invalid', { message: `navLayout: screen "${ref.screen}" is referenced more than once` });
     }
     seenScreens.add(ref.screen);
     if (ref.label !== undefined && ref.label.trim() === '') {
-      throw new Error(`navLayout: screen "${ref.screen}" has an empty relabel`);
+      throw new CairnError('config.declaration-invalid', { message: `navLayout: screen "${ref.screen}" has an empty relabel` });
     }
     if (ref.icon !== undefined && !ADMIN_NAV_ICON_NAMES.includes(ref.icon)) {
-      throw new Error(
-        `navLayout: screen "${ref.screen}" has icon "${ref.icon}", not one of ${ADMIN_NAV_ICON_NAMES.join(', ')}`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `navLayout: screen "${ref.screen}" has icon "${ref.icon}", not one of ${ADMIN_NAV_ICON_NAMES.join(', ')}`,
+      });
     }
   }
 
   for (const node of layout) {
     if (isNavLayoutSection(node)) {
       if (node.label.trim() === '') {
-        throw new Error('navLayout: a section label cannot be blank');
+        throw new CairnError('config.declaration-invalid', { message: 'navLayout: a section label cannot be blank' });
       }
       if (seenSectionLabels.has(node.label)) {
-        throw new Error(`navLayout: two sections share the label "${node.label}"; give each section a unique label`);
+        throw new CairnError('config.declaration-invalid', { message: `navLayout: two sections share the label "${node.label}"; give each section a unique label` });
       }
       seenSectionLabels.add(node.label);
       if (node.children.length === 0) {
-        throw new Error(`navLayout: section "${node.label}" has no children`);
+        throw new CairnError('config.declaration-invalid', { message: `navLayout: section "${node.label}" has no children` });
       }
       for (const child of node.children) {
         if (isNavLayoutSection(child)) {
-          throw new Error(`navLayout: section "${node.label}" cannot contain a nested section`);
+          throw new CairnError('config.declaration-invalid', { message: `navLayout: section "${node.label}" cannot contain a nested section` });
         }
         if (isNavLayoutEngineRef(child)) {
           checkEngineRef(child);
@@ -213,16 +214,16 @@ export function validateAccessComposition(access: AccessMap, ctx: { conceptIds: 
       const path = key.split(/[?#]/)[0]!;
       const parsed = parseAdminPath(path, stubConcepts);
       if (parsed) {
-        throw new Error(
-          `access: href "${key}" collides with cairn's built-in "${parsed.view}" view; map a screen id or an unclaimed path instead`,
-        );
+        throw new CairnError('config.declaration-invalid', {
+          message: `access: href "${key}" collides with cairn's built-in "${parsed.view}" view; map a screen id or an unclaimed path instead`,
+        });
       }
       continue;
     }
     if (!knownScreens.has(key)) {
-      throw new Error(
-        `access: "${key}" is neither a declared concept nor one of the fixed engine screens (${ACCESS_FIXED_SCREENS.join(', ')})`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `access: "${key}" is neither a declared concept nor one of the fixed engine screens (${ACCESS_FIXED_SCREENS.join(', ')})`,
+      });
     }
   }
   // Only a screen-id key counts as coverage: an href key gates a route, never a screen or concept

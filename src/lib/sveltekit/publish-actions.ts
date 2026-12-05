@@ -7,6 +7,7 @@
 // does.
 import type { ConceptDescriptor } from '../content/types.js';
 import type { PublishActionEntry } from '../site/publish-actions.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /** One publish-success next-step link, its href already templated for the published entry. */
 export interface PublishActionLink {
@@ -33,17 +34,17 @@ export function normalizePublishActions(
   const known = new Set(concepts.map((c) => c.id));
   const seen = new Set<string>();
   return entries.map((entry) => {
-    if (!entry.label) throw new Error('publishActions entry is missing a label');
+    if (!entry.label) throw new CairnError('config.declaration-invalid', { message: 'publishActions entry is missing a label' });
     if (seen.has(entry.label)) {
-      throw new Error(`publishActions entry label "${entry.label}" is declared twice; each label must be unique`);
+      throw new CairnError('config.declaration-invalid', { message: `publishActions entry label "${entry.label}" is declared twice; each label must be unique` });
     }
     seen.add(entry.label);
-    if (!entry.href) throw new Error(`publishActions entry "${entry.label}" is missing an href`);
+    if (!entry.href) throw new CairnError('config.declaration-invalid', { message: `publishActions entry "${entry.label}" is missing an href` });
     for (const id of entry.concepts ?? []) {
       if (!known.has(id)) {
-        throw new Error(
-          `publishActions entry "${entry.label}" names an unknown concept "${id}"; this site configures ${[...known].join(', ')}`,
-        );
+        throw new CairnError('config.declaration-invalid', {
+          message: `publishActions entry "${entry.label}" names an unknown concept "${id}"; this site configures ${[...known].join(', ')}`,
+        });
       }
     }
     return entry;

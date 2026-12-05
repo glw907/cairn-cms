@@ -26,6 +26,7 @@ import type { AccessRefusedReason } from '../log/events.js';
 import type { CairnRuntime } from '../site/types.js';
 import type { Editor } from '../auth/types.js';
 import type { CairnEvent, CookieJar, HandleInput } from './types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * The login page and the magic-link confirm page are the only public admin paths; everything else
@@ -140,7 +141,7 @@ const LOGOUT_URL_FORBIDDEN = /[\\\x00-\x1f\x7f\s]/;
  */
 function validateLogoutUrl(logoutUrl: string): void {
   if (isSafeLogoutUrl(logoutUrl)) return;
-  throw new Error(`cairn: identity.logoutUrl is not a safe redirect target: ${JSON.stringify(logoutUrl)}`);
+  throw new CairnError('config.declaration-invalid', { message: `cairn: identity.logoutUrl is not a safe redirect target: ${JSON.stringify(logoutUrl)}` });
 }
 
 /**

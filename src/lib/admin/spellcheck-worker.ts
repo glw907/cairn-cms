@@ -276,7 +276,7 @@ export async function createEngine(message: InitMessage): Promise<SpellEngine> {
   ]);
   // A 404 body is an HTML page, not a dictionary; fail here so the main thread degrades on `error`.
   for (const response of [wasmResponse, dictionaryResponse]) {
-    if (!response.ok) throw new Error(`spellcheck asset ${response.url} failed: ${response.status}`);
+    if (!response.ok) throw new Error(`cairn: spellcheck asset ${response.url} failed: ${response.status}`);
   }
   await instance.prepareSpellchecker(wasmResponse, new Response(boundDictionaryChunks(dictionaryResponse.body!)));
   return createWasmEngine(instance, latest);

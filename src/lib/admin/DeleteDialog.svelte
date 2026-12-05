@@ -118,6 +118,10 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
       </div>
     {:else}
       <p id="cairn-delete-dialog-desc" class="mb-3 type-body">{#if entryTitle}“{entryTitle}” will be deleted.{' '}{/if}This cannot be undone.{#if pending}{' '}Unpublished edits to this entry are discarded too.{/if}</p>
+      <!-- A full-page post on purpose. The action ends in a 303 to the concept's list, or in a
+           fail(409) whose blockers the hosting page renders from its form prop, and a document
+           load carries either one with no client code. The pageshow reset above exists for this
+           navigation. -->
       <form method="POST" action="?/delete" class="flex justify-end gap-2" onsubmit={() => {
         deleting = true;
         onsubmitting?.();

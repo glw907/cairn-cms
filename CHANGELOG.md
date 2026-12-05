@@ -26,7 +26,7 @@
 
 <!-- entry: errors-tools -->
 
-<!-- entry: errors-admin -->
+- **The admin's chrome warning points at a page that exists.** The development console error for an admin mounted inside host chrome now names `skills/cairn-building-admin-screens/references/admin-mount.md` and its section "The root layout must be chrome-free", in place of the removed `docs/admin-route-structure.md`. `Tooltip` no longer warns in development when its trigger is bare text, and still renders no description for it. The four media upload surfaces read an upload's response through one function and keep their messages. A site has nothing to do.
 
 - **The block insert form shows a message when a block's `validate` hook throws or names no field.** A throw used to leave the form with no message and the earlier field messages still on screen. The form now clears those messages and shows one alert above the submit button that asks the editor to contact the site's developer. A message the hook keys to a name that is neither an attribute nor a slot shows in the same alert, where before the form refused the insert and showed nothing. A site has nothing to do.
 

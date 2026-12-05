@@ -37,7 +37,7 @@ rule). The CSRF token is read from the admin context.
     type IngestFailureCard,
   } from './client-ingest.js';
   import { deserialize } from '$app/forms';
-  import { uploadOutcome, type UploadEnvelope, type UploadFailureKind } from './media-upload-outcome.js';
+  import { readUploadResponse, type UploadFailureKind } from './media-upload-outcome.js';
   import type { MediaEntry } from '../media/manifest.js';
 
   // The placeholder api type is referenced inline (import('...').Type), never a static
@@ -209,8 +209,8 @@ rule). The CSRF token is read from the admin context.
       discardPlaceholder();
       status = { kind: 'expired' };
     };
-    // The author-facing card for an envelope-only generic refusal (a deserialize throw or an
-    // operational reason with no author-actionable specifics).
+    // The author-facing card for a generic failure: a body that is not an action result, or an
+    // operational reason with no author-actionable specifics.
     const genericCard = () => fail({ status: 'failed', kind: 'generic', message: GENERIC_FAILURE_MESSAGE });
 
     // Stage progress, not real byte counts: fetch cannot report upload bytes, so the bar reads the
@@ -247,26 +247,7 @@ rule). The CSRF token is read from the admin context.
       return;
     }
 
-    // The guard's expired-session 303 under redirect: 'manual' surfaces as an opaque, status-0
-    // response; treat it as session-expired before parsing a body that is not there.
-    if (res.type === 'opaqueredirect' || res.status === 0) {
-      expire();
-      return;
-    }
-
-    // deserialize returns the generic ActionResult; the upload action's success data is an
-    // UploadResult and its failure data carries an error string, so the result matches UploadEnvelope.
-    // The cast names that known shape for the pure mapper (the redirect/status-0 case is handled above).
-    // An unexpected server response (a 500/502/504 from a worker crash, OOM, or an edge timeout) is an
-    // HTML error page, not a devalue-encoded result, so deserialize throws. Catch it and route the
-    // throw through fail() with the generic card, so the placeholder cancels and a Retry is offered.
-    let outcome: ReturnType<typeof uploadOutcome>;
-    try {
-      outcome = uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
-    } catch {
-      genericCard();
-      return;
-    }
+    const outcome = await readUploadResponse(res, deserialize);
     if (outcome.kind === 'session-expired') {
       expire();
       return;

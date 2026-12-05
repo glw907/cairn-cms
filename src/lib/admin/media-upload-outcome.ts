@@ -31,17 +31,15 @@ export type UploadOutcome =
   | { kind: 'session-expired' };
 
 /**
- * The shape a caller hands in: either a parsed SvelteKit action result (success or failure) or a
- *  bare response signal for the redirect and network-error cases. The caller deserializes the body
- *  for the success and failure cases and passes the raw `response.type`/`response.status` for the
- *  redirect case, so this one mapper covers every branch.
+ * A parsed SvelteKit action result. {@link readUploadResponse} answers an opaque or status-0
+ *  response before it parses, so only an `error` result that carries no status still reads as an
+ *  expired session here.
  */
-export type UploadEnvelope =
+type UploadEnvelope =
   | { type: 'success'; status?: number; data: UploadResult }
   | { type: 'failure'; status?: number; data?: { error?: string } }
   | { type: 'redirect'; status?: number }
-  | { type: 'error'; status?: number }
-  | { type: 'opaqueredirect'; status?: number };
+  | { type: 'error'; status?: number };
 
 // The server's snake_case refuse reasons mapped to a card kind. `too_large` keeps its card; an
 // unsupported type reads as a decode failure to the author (the bytes the browser sent are a type
@@ -61,11 +59,10 @@ const REFUSE_TO_FAILURE: Record<string, UploadFailureKind | 'session-expired'> =
  * Map a parsed upload envelope to the single outcome the calling upload surface acts on. A
  * success envelope yields an `inserted` outcome carrying the reference, the record, and the
  * dedup flag. A failure envelope maps its refuse reason to a typed card, with `session-expired`
- * lifted to its outcome. An opaque or status-0 response (the guard's `redirect: 'manual'`
- * 303) is a session-expired signal, as is any redirect-typed result. An error-typed result with
- * a real status is a generic failure.
+ * lifted to its outcome. A redirect-typed result, or an error-typed result with no status, is a
+ * session-expired signal. An error-typed result with a real status is a generic failure.
  */
-export function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
+function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
   switch (envelope.type) {
     case 'success':
       return {
@@ -86,11 +83,31 @@ export function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
       return { kind: 'failed', failure: mapped ?? 'generic' };
     }
     case 'redirect':
-    case 'opaqueredirect':
       return { kind: 'session-expired' };
     case 'error':
-      // A manual-redirect Response surfaces as type 'opaqueredirect' or status 0; a status-0 error
-      // is that same expired-session signal. A real error status is a genuine transport failure.
+      // An error result with no status reads as the expired-session signal; a real error status is
+      // a genuine transport failure.
       return (envelope.status ?? 0) === 0 ? { kind: 'session-expired' } : { kind: 'failed', failure: 'generic' };
+  }
+}
+
+/**
+ * Read an upload's raw response into the outcome its surface acts on, the one place every upload
+ * surface parses that response. The guard's expired-session 303, fetched with `redirect: 'manual'`,
+ * arrives as an opaque, status-0 response with no body, so it is `session-expired` before any parse.
+ * A body that is not a serialized action result (an HTML error page from a 500, 502, or 504) fails
+ * to parse and reads as a `generic` failure, so the surface cancels its placeholder and offers a
+ * retry. The caller passes SvelteKit's `deserialize` from `$app/forms`, which exists only inside a
+ * kit app; taking it as an argument keeps this module importable from Node.
+ */
+export async function readUploadResponse(
+  res: Response,
+  deserialize: (text: string) => unknown,
+): Promise<UploadOutcome> {
+  if (res.type === 'opaqueredirect' || res.status === 0) return { kind: 'session-expired' };
+  try {
+    return uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
+  } catch {
+    return { kind: 'failed', failure: 'generic' };
   }
 }

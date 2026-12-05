@@ -3,8 +3,8 @@
 // width-constraining container (a `<main class="container">`) or renders its nav and footer around it
 // breaks the full-bleed admin shell. The engine cannot prevent that layout mistake, so it names it.
 // The check walks the ancestor chain once on mount and emits one console.error that points at the
-// admin-mount reference of the packaged admin-screens skill. The public entry runs only in dev (esm-env's DEV), never throws, and changes
-// no rendering.
+// admin-mount reference of the packaged admin-screens skill. The public entry runs only in dev
+// (esm-env's DEV), never throws, and changes no rendering.
 
 import { DEV } from 'esm-env';
 

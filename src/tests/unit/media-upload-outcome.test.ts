@@ -134,7 +134,7 @@ describe('readUploadResponse from a failure envelope', () => {
   });
 });
 
-describe('readUploadResponse from a redirect (expired session)', () => {
+describe('readUploadResponse from an expired session', () => {
   it('treats an opaqueredirect response as session-expired without reading a body', async () => {
     let read = false;
     const opaque = {
@@ -149,7 +149,7 @@ describe('readUploadResponse from a redirect (expired session)', () => {
     expect(read).toBe(false);
   });
 
-  it('treats a status-0 response as session-expired', async () => {
+  it('treats an error result with status 0 as session-expired', async () => {
     expect((await outcomeOf({ type: 'error', status: 0 })).kind).toBe('session-expired');
   });
 });

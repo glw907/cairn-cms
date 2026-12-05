@@ -139,9 +139,6 @@ control can receive no pointer events, so a reason that must reach a mouse user 
   function resolveTrigger(): HTMLElement | null {
     const first = wrapperEl?.firstElementChild;
     if (first instanceof HTMLElement && first !== bubbleEl) return first;
-    if (import.meta.env.DEV) {
-      console.warn('Tooltip needs one element as its children snippet; bare text has nothing to describe.');
-    }
     return null;
   }
 

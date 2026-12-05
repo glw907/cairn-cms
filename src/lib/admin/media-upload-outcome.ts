@@ -94,3 +94,24 @@ export function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
       return (envelope.status ?? 0) === 0 ? { kind: 'session-expired' } : { kind: 'failed', failure: 'generic' };
   }
 }
+
+/**
+ * Read an upload's raw response into the outcome its surface acts on, the one place every upload
+ * surface parses that response. The guard's expired-session 303, fetched with `redirect: 'manual'`,
+ * arrives as an opaque, status-0 response with no body, so it is `session-expired` before any parse.
+ * A body that is not a serialized action result (an HTML error page from a 500, 502, or 504) fails
+ * to parse and reads as a `generic` failure, so the surface cancels its placeholder and offers a
+ * retry. The caller passes SvelteKit's `deserialize` from `$app/forms`, which exists only inside a
+ * kit app; taking it as an argument keeps this module importable from Node.
+ */
+export async function readUploadResponse(
+  res: Response,
+  deserialize: (text: string) => unknown,
+): Promise<UploadOutcome> {
+  if (res.type === 'opaqueredirect' || res.status === 0) return { kind: 'session-expired' };
+  try {
+    return uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
+  } catch {
+    return { kind: 'failed', failure: 'generic' };
+  }
+}

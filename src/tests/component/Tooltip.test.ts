@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { createRawSnippet, tick } from 'svelte';
 import Tooltip from '../../lib/admin-toolkit/Tooltip.svelte';
+import TooltipBareTextHarness from './_TooltipBareTextHarness.svelte';
 
 /** One trigger button, the shape every real sweep site wraps: a single focusable root element,
  *  matching the wrapper's own `firstElementChild` assumption for `aria-describedby`. */
@@ -337,5 +338,21 @@ describe('Tooltip', () => {
     guardedButton.click();
     await tick();
     expect(isVisible(guardedBubble)).toBe(true);
+  });
+
+  it('renders nothing for bare text and writes nothing to the console', async () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+    try {
+      const screen = await render(TooltipBareTextHarness);
+      await tick();
+      expect(screen.container.textContent).toContain('Insert block');
+      expect(screen.container.querySelector('[aria-describedby]')).toBeNull();
+      expect(screen.container.querySelector('[style*="anchor-name"]')).toBeNull();
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 });

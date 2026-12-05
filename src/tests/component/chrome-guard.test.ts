@@ -18,7 +18,7 @@ describe('detectChromeWrap', () => {
     const msg = detectChromeWrap(root);
     expect(msg).toMatch(/width-constraining ancestor/);
     expect(msg).toMatch(/max-width:/);
-    expect(msg).toContain('docs/admin-route-structure.md');
+    expect(msg).toContain('skills/cairn-building-admin-screens/references/admin-mount.md');
   });
 
   it('stays silent when the admin root is a direct child of body', () => {

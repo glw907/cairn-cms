@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  readUploadResponse,
   uploadOutcome,
   type UploadOutcome,
 } from '../../lib/admin/media-upload-outcome.js';
@@ -148,5 +149,49 @@ describe('uploadOutcome from an unexpected envelope', () => {
     expect(out.kind).toBe('failed');
     if (out.kind !== 'failed') throw new Error('expected failed');
     expect(out.failure).toBe('generic');
+  });
+});
+
+describe('readUploadResponse', () => {
+  // A plain JSON stand-in for SvelteKit's deserialize: the reader only needs a parse that throws
+  // on a body that is not a serialized action result.
+  const parse = (text: string): unknown => JSON.parse(text);
+
+  it('reads an opaque manual-redirect response as session-expired without reading a body', async () => {
+    let read = false;
+    const opaque = {
+      type: 'opaqueredirect',
+      status: 0,
+      text: async () => {
+        read = true;
+        return '';
+      },
+    } as unknown as Response;
+    expect(await readUploadResponse(opaque, parse)).toEqual({ kind: 'session-expired' });
+    expect(read).toBe(false);
+  });
+
+  it('reads a status-0 response as session-expired', async () => {
+    expect(await readUploadResponse(Response.error(), parse)).toEqual({ kind: 'session-expired' });
+  });
+
+  it('reads an HTML error page as a generic failure', async () => {
+    const page = new Response('<!doctype html><title>502</title>', { status: 502 });
+    expect(await readUploadResponse(page, parse)).toEqual({ kind: 'failed', failure: 'generic' });
+  });
+
+  it('maps a parsed action result through uploadOutcome', async () => {
+    const body = JSON.stringify({ type: 'success', status: 200, data: result() });
+    const outcome = await readUploadResponse(new Response(body, { status: 200 }), parse);
+    expect(outcome).toEqual(uploadOutcome({ type: 'success', status: 200, data: result() }));
+    expect(outcome.kind).toBe('inserted');
+  });
+
+  it('maps a refused action result to its failure kind', async () => {
+    const body = JSON.stringify({ type: 'failure', status: 413, data: { error: 'too_large' } });
+    expect(await readUploadResponse(new Response(body, { status: 200 }), parse)).toEqual({
+      kind: 'failed',
+      failure: 'too-large',
+    });
   });
 });

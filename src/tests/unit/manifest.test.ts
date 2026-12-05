@@ -382,15 +382,32 @@ describe('verifyManifest', () => {
     const built = { version: 1 as const, entries: [entryA, entryB] };
     expect(() => verifyManifest(built, formatManifest(built))).not.toThrow();
   });
+  const twoEntries = { version: 1 as const, entries: [entryA, entryB] };
+  const oneEntryRaw = formatManifest({ version: 1, entries: [entryA] });
   it('throws an actionable error on drift', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(/stale|regenerate/i);
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/stale|regenerate/i);
   });
   it('names the shipped bin, npx cairn-manifest, as the regeneration command', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(/Regenerate it \(npx cairn-manifest\)/);
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/Run `npx cairn-manifest`/);
+  });
+  it('names content.manifest-invalid on a stale manifest', () => {
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(expect.objectContaining({ conditionId: 'content.manifest-invalid' }));
+  });
+  it('says to regenerate the manifest once', () => {
+    let message = '';
+    try {
+      verifyManifest(twoEntries, oneEntryRaw);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message.match(/npx cairn-manifest/g)).toHaveLength(1);
+    expect(message).not.toMatch(/regenerate it/i);
+  });
+  it('names content.entries-invalid on a dangling reference', () => {
+    const entry: ManifestEntry = { ...entryA, references: [{ field: 'author', concept: 'pages', id: 'gone' }] };
+    expect(() => verifyReferences({ version: 1, entries: [entry] })).toThrow(
+      expect.objectContaining({ conditionId: 'content.entries-invalid' }),
+    );
   });
   it('fails a committed manifest that lacks a now-built excerpt', () => {
     const built = { version: 1 as const, entries: [

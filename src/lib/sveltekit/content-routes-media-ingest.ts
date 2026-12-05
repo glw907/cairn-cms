@@ -9,7 +9,7 @@ import { hashBytes, shortHash, slugifyFilename, r2Key } from '../media/naming.js
 import { formatMediaToken } from '../content/media-reference.js';
 import { r2Store } from '../media/store.js';
 import { MAX_UPLOAD_BYTES } from '../media/config.js';
-import { parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
+import { readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import type { MediaEntry } from '../media/manifest.js';
 import { validateCsrfHeader } from './csrf.js';
 import { requireCookieJar } from './guard.js';
@@ -232,7 +232,7 @@ export function createMediaIngestActions(ctx: ContentRoutesContext) {
     // sends; media.json has no regenerate-from-files backstop, so a concurrent upload fails closed
     // rather than last-writer-wins dropping a row.
     const head = await backend.branchHead(backend.defaultBranch);
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     if (manifest[result.record.hash]) return result; // Bytes and row already committed: nothing to do.
 
     const commitFields = { scope: 'media' as const, id: result.record.hash, editor: editor.email };

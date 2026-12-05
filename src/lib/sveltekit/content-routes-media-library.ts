@@ -5,7 +5,7 @@ import type { MediaLibraryEntry } from '../media/library-entry.js';
 import { buildUsageIndex } from '../media/usage.js';
 import type { UsageEntry } from '../media/usage.js';
 import type { MediaEntry } from '../media/manifest.js';
-import { parseMediaManifest } from '../media/manifest.js';
+import { readMediaManifest } from '../media/manifest.js';
 import { PENDING_PREFIX } from '../content/pending.js';
 import { emptyManifest, parseManifest } from '../content/manifest.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
@@ -86,7 +86,7 @@ export function createMediaLibraryActions(ctx: ContentRoutesContext) {
     let branchNames: string[] = [];
     try {
       const mediaRaw = await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch);
-      for (const [hash, e] of Object.entries(parseMediaManifest(ctx.parseMediaJson(mediaRaw)))) {
+      for (const [hash, e] of Object.entries(readMediaManifest(mediaRaw))) {
         union.set(hash, e);
       }
       const names = await backend.listBranches(PENDING_PREFIX);
@@ -94,7 +94,7 @@ export function createMediaLibraryActions(ctx: ContentRoutesContext) {
       const branchManifests = await Promise.all(
         names.map((name) =>
           backend.readFile(runtime.mediaManifestPath, name)
-            .then((raw) => parseMediaManifest(ctx.parseMediaJson(raw)))
+            .then(readMediaManifest)
             .catch(() => ({}) as Record<string, MediaEntry>),
         ),
       );

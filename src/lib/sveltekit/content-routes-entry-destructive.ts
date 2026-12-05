@@ -42,6 +42,7 @@ import {
   invalidIdMessage,
   type ContentFormFailure,
 } from './content-routes-shared.js';
+import { commitFailure } from './commit-log.js';
 
 /**
  * The entries whose open `cairn/*` branch includes the fragment, in the {@link EntryRef} shape
@@ -259,7 +260,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, {
+      return commitFailure(commitFields, err, {
         error: 'This entry changed since you opened it. Reload and try again.',
         inboundLinks: [],
         id,
@@ -513,7 +514,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, {
+      return commitFailure(commitFields, err, {
         error: 'This entry changed since you opened it. Reload and try again.',
       } satisfies RenameFailure);
     }

@@ -20,7 +20,7 @@ import { log } from '../log/emit.js';
 import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
 import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
-import { parseMediaManifest } from '../media/manifest.js';
+import { readMediaManifest } from '../media/manifest.js';
 import { mediaLibraryEntry } from '../media/library-entry.js';
 import type { MediaLibrary } from '../media/library-entry.js';
 import { parseDictionary, mergeDictionaryWords } from '../content/site-dictionary.js';
@@ -440,7 +440,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
     // A corrupt committed file degrades both to empty, not a throw.
     const mediaTargets: EditData['mediaTargets'] = {};
     const mediaLibrary: EditData['mediaLibrary'] = {};
-    for (const [hash, e] of Object.entries(parseMediaManifest(ctx.parseMediaJson(mediaRaw)))) {
+    for (const [hash, e] of Object.entries(readMediaManifest(mediaRaw))) {
       mediaTargets[hash] = { slug: e.slug, ext: e.ext, contentType: e.contentType };
       mediaLibrary[hash] = mediaLibraryEntry(e);
     }

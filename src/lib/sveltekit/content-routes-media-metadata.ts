@@ -5,7 +5,7 @@
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { CommitConflictError, isConflict } from '../github/types.js';
 import { log } from '../log/emit.js';
-import { parseMediaEntries, parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
+import { parseMediaEntries, readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import type { MediaEntry } from '../media/manifest.js';
 import { HASH_RE } from '../content/media-reference.js';
 import type { UsageEntry } from '../media/usage.js';
@@ -30,6 +30,7 @@ import {
   MANIFEST_CONFLICT_MESSAGE,
   CONTENT_CONFLICT_MESSAGE,
 } from './content-routes-media-shared.js';
+import { commitFailure } from './commit-log.js';
 
 /**
  * A refused media metadata edit: `fail(404)` for an asset not committed on the default branch, or
@@ -191,13 +192,13 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const commitFields = { scope: 'media' as const, id: hash, editor: editor.email };
     const head = await backend.branchHead(backend.defaultBranch);
     if (head === null) {
-      return ctx.commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
+      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
         error: MANIFEST_CONFLICT_MESSAGE,
         hash,
       } satisfies MediaUpdateFailure);
     }
 
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     const row = manifest[hash];
     if (!row) {
       return fail(404, { error: 'That asset is not committed.', hash } satisfies MediaUpdateFailure);
@@ -221,7 +222,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE, hash } satisfies MediaUpdateFailure);
+      return commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE, hash } satisfies MediaUpdateFailure);
     }
     throw redirect(303, '/admin/media?updated=1');
   }
@@ -353,7 +354,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const commitFields = { scope: 'media' as const, id: oldHash, editor: editor.email };
     const head = await backend.branchHead(backend.defaultBranch);
     if (head === null) {
-      return ctx.commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
+      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
         error: CONTENT_CONFLICT_MESSAGE,
         hash: oldHash,
         usage: [],
@@ -363,7 +364,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
 
     // The old asset must be committed on main to be replaceable here. A branch-only upload has no main
     // row; it is replaced by editing its draft, not here.
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     const row = manifest[oldHash];
     if (!row) {
       return fail(404, {
@@ -436,7 +437,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
       );
       log.info('media.replaced', { editor: editor.email, oldHash, newHash, affected: plan.affectedCount });
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, {
+      return commitFailure(commitFields, err, {
         error: CONTENT_CONFLICT_MESSAGE,
         hash: oldHash,
         usage: [],
@@ -485,7 +486,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const backend = ctx.resolveBackend(event);
     // The default alt to propagate is the asset's manifest row value (set via mediaUpdateAction). An
     // asset with no committed row has no default alt to push, so refuse.
-    const mediaManifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const mediaManifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     const row = mediaManifest[hash];
     if (!row) {
       return fail(404, { error: 'That asset is not committed.' } satisfies MediaAltPropagateFailure);
@@ -559,13 +560,13 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
     const commitFields = { scope: 'media' as const, id: hash, editor: editor.email };
     const head = await backend.branchHead(backend.defaultBranch);
     if (head === null) {
-      return ctx.commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
+      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
         error: CONTENT_CONFLICT_MESSAGE,
         hash,
       } satisfies MediaAltPropagateFailure);
     }
 
-    const mediaManifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const mediaManifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     const row = mediaManifest[hash];
     if (!row) {
       return fail(404, { error: 'That asset is not committed.', hash } satisfies MediaAltPropagateFailure);
@@ -612,7 +613,7 @@ export function createMediaMetadataActions(ctx: ContentRoutesContext) {
       );
       log.info('media.alt_propagated', { editor: editor.email, hash, overwrite, written: changed.length });
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: CONTENT_CONFLICT_MESSAGE, hash } satisfies MediaAltPropagateFailure);
+      return commitFailure(commitFields, err, { error: CONTENT_CONFLICT_MESSAGE, hash } satisfies MediaAltPropagateFailure);
     }
     throw redirect(303, '/admin/media?altPropagated=1');
   }

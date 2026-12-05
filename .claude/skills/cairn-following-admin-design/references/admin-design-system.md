@@ -1417,7 +1417,7 @@ restrained: no cute, no chatty. The repo's `writing-voice` tells apply on top:
   rule out idioms and colloquial phrasing).
 
 This covers button labels, headings, empty states, hints, confirmations, and the standalone pages the
-engine serves outside the components (the guard's HTTPS-required page in `https-required-page.ts`).
+engine serves outside the components (the guard's refusal pages in `refusal-page.ts`).
 
 The component copy ships compiled inside the published package, so a consuming site's `prose-guard` hook
 never sees it. It is guarded here instead by `npm run check:prose` (`scripts/checks/check-admin-prose.mjs`),

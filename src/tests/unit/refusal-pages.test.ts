@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { renderConditionResponse } from '../../lib/sveltekit/condition-response.js';
+import { refusalPage, type Refusal } from '../../lib/sveltekit/refusal-page.js';
 
 /** The fixture folder that pins each refusal's HTML byte for byte. */
 const FIXTURES = join(__dirname, 'fixtures/refusal-pages');
@@ -42,5 +43,21 @@ describe('refusal pages', () => {
     expect(res.status).toBe(status);
     expect(res.headers.get('content-type')).toMatch(/text\/html/);
     expect(await res.text()).toBe(fixture(name));
+  });
+
+  const PAGES: { name: string; refusal: Refusal }[] = [
+    { name: 'https-required', refusal: { kind: 'https', httpsUrl: 'https://test.dev/admin/login?next=%22%3E%3Cscript%3E' } },
+    { name: 'csrf-required', refusal: { kind: 'csrf' } },
+    { name: 'identity-unresolved-default', refusal: { kind: 'identity-unresolved' } },
+    { name: 'identity-unresolved-label', refusal: { kind: 'identity-unresolved', label: 'Acme <SSO> & "co"' } },
+    { name: 'identity-unknown-default', refusal: { kind: 'identity-unknown', email: 'ed@x.dev' } },
+    {
+      name: 'identity-unknown-label',
+      refusal: { kind: 'identity-unknown', email: 'ed<b>@x.dev', label: 'Acme <SSO> & "co"' },
+    },
+  ];
+
+  it.each(PAGES)('renders each of the four refusals through the one page: $name', ({ name, refusal }) => {
+    expect(refusalPage(refusal)).toBe(fixture(name));
   });
 });

@@ -210,9 +210,10 @@ async function signInRateLimited(
 
 /**
  * The loggable form of a send failure. A binding's thrown error may embed the failed message and
- * with it the magic link, raw, URL-encoded, or as the bare token. Scrub any token query value,
- * then the token's own value, raw and URL-encoded, wherever it appears, and cap the length, so
- * the documented "records never carry a token" guarantee holds for every failure.
+ * with it the magic link. Scrub any token query value, then the token's own value, raw and
+ * URL-encoded, wherever it appears, and cap the length, so the documented "records never carry a
+ * token" guarantee holds for every failure.
+ * @param token - The raw sign-in token the failed message carried.
  */
 function scrubSendError(err: unknown, token: string): string {
   let text = String(err).replace(/([?&]token=)[^&\s"'<]+/g, '$1[redacted]');

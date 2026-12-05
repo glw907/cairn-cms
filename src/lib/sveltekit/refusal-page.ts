@@ -20,7 +20,10 @@ export type Refusal =
   | { kind: 'identity-unresolved'; label?: string }
   | { kind: 'identity-unknown'; email: string; label?: string };
 
-/** The words and parts of one refusal page, as trusted HTML. */
+/**
+ * The words and parts of one refusal page. Every field is trusted HTML that `copyFor` has already
+ * escaped, except `title`, which the shell escapes, and `cta.href`, which `refusalPage` escapes.
+ */
 interface RefusalCopy {
   title: string;
   icon: string;
@@ -52,7 +55,7 @@ function copyFor(refusal: Refusal): RefusalCopy {
         eyebrow: 'Secure connection required',
         heading: 'This admin needs a secure connection',
         lead: 'You opened this page over http. Sign-in only works over https, so open the secure version to continue.',
-        cta: { href: escapeHtml(refusal.httpsUrl), label: 'Open over HTTPS' },
+        cta: { href: refusal.httpsUrl, label: 'Open over HTTPS' },
         fixHeading: 'If you run this site',
         fixHtml: `<p>Turn on Always Use HTTPS in Cloudflare. It upgrades every request to https before it reaches the site:</p>
     <span class="path">SSL/TLS<span class="arrow">&rsaquo;</span>Edge Certificates<span class="arrow">&rsaquo;</span>Always Use HTTPS</span>
@@ -101,7 +104,7 @@ function copyFor(refusal: Refusal): RefusalCopy {
 export function refusalPage(refusal: Refusal): string {
   const page = copyFor(refusal);
   const cta = page.cta
-    ? `  <a class="cta" href="${page.cta.href}">\n    ${page.cta.label}\n    ${ARROW}\n  </a>\n\n`
+    ? `  <a class="cta" href="${escapeHtml(page.cta.href)}">\n    ${page.cta.label}\n    ${ARROW}\n  </a>\n\n`
     : '';
   const inner = `
   <span class="eyebrow">

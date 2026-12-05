@@ -310,7 +310,7 @@ function parseSurfaceNames(text) {
 export function logEventNames(root = ROOT) {
   const text = readFileSync(join(root, 'src/lib/log/events.ts'), 'utf8');
   const table = text.match(/CAIRN_LOG_EVENTS = Object\.freeze\(\[([^\]]*)\]/);
-  if (!table) throw new Error('check-symbols: no CAIRN_LOG_EVENTS table in src/lib/log/events.ts');
+  if (!table) throw new Error('no CAIRN_LOG_EVENTS table in src/lib/log/events.ts');
   const names = new Set();
   for (const m of table[1].matchAll(/'([a-z][a-z0-9_.]*)'/g)) names.add(m[1]);
   return names;

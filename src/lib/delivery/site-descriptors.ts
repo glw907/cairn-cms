@@ -6,6 +6,7 @@
 import { normalizeConcepts } from '../content/concepts.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { CairnAdapter } from '../site/types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /** The root every concept's `dir` sits under, the one the engine's content glob reads. */
 const CONTENT_ROOT = 'src/content';
@@ -34,7 +35,9 @@ export function bucketConceptFiles(adapter: CairnAdapter, files: Record<string, 
   const buckets: ConceptFiles[] = buildSiteDescriptors(adapter).map((descriptor) => {
     const { id, dir } = descriptor;
     if (dir !== CONTENT_ROOT && !dir.startsWith(`${CONTENT_ROOT}/`)) {
-      throw new Error(`cairn: concept "${id}" dir "${dir}" is outside ${CONTENT_ROOT}`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: concept "${id}" dir "${dir}" is outside ${CONTENT_ROOT}`,
+      });
     }
     return { descriptor, files: {} };
   });
@@ -43,7 +46,9 @@ export function bucketConceptFiles(adapter: CairnAdapter, files: Record<string, 
     const owners = buckets.filter(({ descriptor }) => descriptor.dir === parent);
     if (owners.length === 0) {
       const dirs = buckets.map(({ descriptor }) => descriptor.dir).join(', ');
-      throw new Error(`cairn: content file "${path}" sits under no concept's dir. Declared dirs: ${dirs}`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: content file "${path}" sits under no concept's dir. Declared dirs: ${dirs}`,
+      });
     }
     for (const owner of owners) owner.files[path] = raw;
   }

@@ -92,7 +92,7 @@ A save that can't read the entry's current file now logs its warning as `entry.s
 
 A GitHub failure is a `CairnError` with the condition `github.request-failed`, where it was a plain `Error`. A site that catches one can narrow on `conditionId` in place of the message. The remedy now follows GitHub's response body, so a log query that matched the text after `failed: <status>.` matches the body or the condition instead. A test that matched the empty change set's message `commitFiles: no changes to commit` exactly matches it with its new `cairn: ` prefix.
 
-<!-- entry: errors-declare -->
+A refused concept, field, block, adapter, renderer, media, nav menu, or sitemap declaration is a `CairnError` with the condition `config.declaration-invalid`, where it was a plain `Error`. The condition's remedy now follows the message, so a test that matched a whole message exactly matches its start instead. A site that catches one can narrow on `conditionId`.
 
 <!-- entry: errors-content -->
 

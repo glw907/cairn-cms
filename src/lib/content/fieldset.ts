@@ -8,6 +8,7 @@ import { isCalendarDate, referenceIdsFromValue } from './frontmatter.js';
 import { compilePattern, dateBoundsError, patternError, stringLengthError } from './field-rules.js';
 import { isValidId } from './ids.js';
 import { coerceStringList } from './coerce.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /** Accept any URL using http or https with a non-empty rest, mirroring the conservative form check. */
 const URL_RE = /^https?:\/\/\S+$/;
@@ -314,7 +315,9 @@ function checkSeoImageFields(record: Record<string, FieldDescriptor>): void {
     else if (field.type === 'object') {
       for (const [leafKey, leaf] of Object.entries(field.fields)) {
         if (leaf.type === 'image' && leaf.seo === true) {
-          throw new Error(`cairn: the image "${key}.${leafKey}" sets seo: true, but a nested seo image is not supported. Put the social-card image at the top level.`);
+          throw new CairnError('config.declaration-invalid', {
+            message: `cairn: the image "${key}.${leafKey}" sets seo: true, but a nested seo image is not supported. Put the social-card image at the top level.`,
+          });
         }
       }
     } else if (field.type === 'array') {
@@ -322,12 +325,16 @@ function checkSeoImageFields(record: Record<string, FieldDescriptor>): void {
       const nested = (item.type === 'image' && item.seo === true)
         || (item.type === 'object' && Object.values(item.fields).some((l) => l.type === 'image' && l.seo === true));
       if (nested) {
-        throw new Error(`cairn: the array field "${key}" declares an seo image, but an array would mean one social card per row. Put seo: true on a top-level image.`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: the array field "${key}" declares an seo image, but an array would mean one social card per row. Put seo: true on a top-level image.`,
+        });
       }
     }
   }
   if (seo.length > 1) {
-    throw new Error(`cairn: a concept declares at most one SEO image field, but found ${seo.length} (${seo.join(', ')}). Set seo: false on all but one.`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: a concept declares at most one SEO image field, but found ${seo.length} (${seo.join(', ')}). Set seo: false on all but one.`,
+    });
   }
 }
 
@@ -344,7 +351,9 @@ function checkTaxonomyMarker(record: Record<string, FieldDescriptor>): void {
     else if (field.type === 'object') {
       for (const [leafKey, leaf] of Object.entries(field.fields)) {
         if (leaf.type === 'multiselect' && leaf.taxonomy === true) {
-          throw new Error(`cairn: the field "${key}.${leafKey}" sets taxonomy: true, but the taxonomy marker is top-level only. Put taxonomy: true on a top-level multiselect.`);
+          throw new CairnError('config.declaration-invalid', {
+            message: `cairn: the field "${key}.${leafKey}" sets taxonomy: true, but the taxonomy marker is top-level only. Put taxonomy: true on a top-level multiselect.`,
+          });
         }
       }
     } else if (field.type === 'array') {
@@ -352,12 +361,16 @@ function checkTaxonomyMarker(record: Record<string, FieldDescriptor>): void {
       const nested = (item.type === 'multiselect' && item.taxonomy === true)
         || (item.type === 'object' && Object.values(item.fields).some((l) => l.type === 'multiselect' && l.taxonomy === true));
       if (nested) {
-        throw new Error(`cairn: the array field "${key}" declares a taxonomy marker, but the taxonomy marker is top-level only. Put taxonomy: true on a top-level multiselect.`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: the array field "${key}" declares a taxonomy marker, but the taxonomy marker is top-level only. Put taxonomy: true on a top-level multiselect.`,
+        });
       }
     }
   }
   if (marked.length > 1) {
-    throw new Error(`cairn: a concept declares at most one taxonomy field, but found ${marked.length} (${marked.join(', ')}). Set taxonomy: false on all but one.`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: a concept declares at most one taxonomy field, but found ${marked.length} (${marked.join(', ')}). Set taxonomy: false on all but one.`,
+    });
   }
 }
 
@@ -367,23 +380,33 @@ function checkTaxonomyMarker(record: Record<string, FieldDescriptor>): void {
 function checkLeafBounds(field: FieldDescriptor, where: string): void {
   if (field.type === 'text' || field.type === 'textarea') {
     const { min, max, length } = field;
-    if (min != null && max != null && min > max) throw new Error(`cairn: ${where} sets min ${min} above max ${max}.`);
+    if (min != null && max != null && min > max) throw new CairnError('config.declaration-invalid', {
+      message: `cairn: ${where} sets min ${min} above max ${max}.`,
+    });
     if (length != null && ((min != null && length < min) || (max != null && length > max))) {
-      throw new Error(`cairn: ${where} sets length ${length}, which conflicts with its min or max.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: ${where} sets length ${length}, which conflicts with its min or max.`,
+      });
     }
   } else if (field.type === 'number') {
     if (field.min != null && field.max != null && field.min > field.max) {
-      throw new Error(`cairn: ${where} sets min ${field.min} above max ${field.max}.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: ${where} sets min ${field.min} above max ${field.max}.`,
+      });
     }
   } else if (field.type === 'date') {
     for (const bound of ['min', 'max'] as const) {
       const value = field[bound];
       if (value != null && !isCalendarDate(value)) {
-        throw new Error(`cairn: ${where} sets ${bound} "${value}", which is not a calendar date in YYYY-MM-DD form.`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: ${where} sets ${bound} "${value}", which is not a calendar date in YYYY-MM-DD form.`,
+        });
       }
     }
     if (field.min != null && field.max != null && field.min > field.max) {
-      throw new Error(`cairn: ${where} sets min ${field.min} after max ${field.max}.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: ${where} sets min ${field.min} after max ${field.max}.`,
+      });
     }
   }
 }
@@ -414,16 +437,22 @@ function isLeaf(field: FieldDescriptor): boolean {
 // mis-decode at the edge, so fail here.
 function checkContainerNesting(record: Record<string, FieldDescriptor>): void {
   const checkKey = (k: string, where: string): void => {
-    if (k.includes('.')) throw new Error(`cairn: ${where} "${k}" must not contain a dot; field keys address the nested form by dotted path.`);
+    if (k.includes('.')) throw new CairnError('config.declaration-invalid', {
+      message: `cairn: ${where} "${k}" must not contain a dot; field keys address the nested form by dotted path.`,
+    });
   };
   const checkObjectLeaves = (fieldsRecord: Record<string, FieldDescriptor>, where: string): void => {
     for (const [k, leaf] of Object.entries(fieldsRecord)) {
       checkKey(k, where);
       if (!isLeaf(leaf)) {
-        throw new Error(`cairn: ${where} "${k}" must be a leaf field; containers nest one level only.`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: ${where} "${k}" must be a leaf field; containers nest one level only.`,
+        });
       }
       if (leaf.type === 'reference') {
-        throw new Error(`cairn: ${where} "${k}" is a reference; a reference inside an object is not supported. Model it as the parent's own concept, or use a top-level array(reference).`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: ${where} "${k}" is a reference; a reference inside an object is not supported. Model it as the parent's own concept, or use a top-level array(reference).`,
+        });
       }
     }
   };
@@ -436,7 +465,9 @@ function checkContainerNesting(record: Record<string, FieldDescriptor>): void {
       if (item.type === 'object') {
         checkObjectLeaves(item.fields, `the array field "${key}" row sub-field`);
       } else if (!isLeaf(item)) {
-        throw new Error(`cairn: the array field "${key}" item must be a leaf or a flat object; an array of arrays is not allowed.`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: the array field "${key}" item must be a leaf or a flat object; an array of arrays is not allowed.`,
+        });
       }
     }
   }

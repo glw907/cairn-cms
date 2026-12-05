@@ -18,7 +18,7 @@
 
 <!-- entry: errors-refusals -->
 
-<!-- entry: errors-declare -->
+- **A refused declaration names the condition `config.declaration-invalid`.** A concept, field, block, adapter, renderer, media, nav menu, or sitemap argument that cairn refuses now throws a `CairnError` with that condition, where it threw a plain `Error`. The message keeps its words, and the condition's remedy follows them: correct the declaration in the site's code, then build again.
 
 <!-- entry: errors-content -->
 

@@ -4,6 +4,7 @@
 // off, so the resolved value carries an `enabled` discriminant rather than throwing. The one site
 // setting is the R2 binding; the size cap, the stored types, and the `/media` base are fixed.
 import type { MediaConfig } from '../content/types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * The resolved media config the engine serves from. When a site declares no media block, media is
@@ -27,7 +28,9 @@ export function normalizeMedia(media: MediaConfig | undefined): ResolvedMediaCon
   if (media === undefined) return { enabled: false };
 
   if (!media.bucketBinding) {
-    throw new Error("cairn: media needs bucketBinding, the R2 binding's name from wrangler.jsonc, such as 'MEDIA_BUCKET'.");
+    throw new CairnError('config.declaration-invalid', {
+      message: "cairn: media needs bucketBinding, the R2 binding's name from wrangler.jsonc, such as 'MEDIA_BUCKET'.",
+    });
   }
 
   return { enabled: true, bucketBinding: media.bucketBinding };

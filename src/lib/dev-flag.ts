@@ -2,8 +2,8 @@
 // help page and the CSRF cookie decision read, and the dev-only text of an unmapped-target refusal.
 // `sveltekit/guard.ts` reads the flag, and refuses on it alone, because the guard mounts only in a
 // production build. `sveltekit/csrf.ts` reads the local-host predicate. `sveltekit/section-action.ts`
-// shares the refusal text with the guard. The dev package's handle reads the truthiness rule, the
-// local-host predicate, and the refusal message through the internal entry.
+// shares the refusal text with the guard. The dev package's handle reads the flag name, the
+// truthiness rule, the local-host predicate, and the refusal message through the internal entry.
 //
 // It sits at the lib root and imports nothing, so any module can read it without risking an
 // import cycle.

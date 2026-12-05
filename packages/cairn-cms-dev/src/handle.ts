@@ -14,7 +14,12 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { env, withEnv } from 'cloudflare:workers';
 import type { Backend, CairnRuntime } from '@glw907/cairn-cms';
 import { createLogger, type CairnLogEvent } from '@glw907/cairn-cms/log';
-import { CAIRN_DEV_BACKEND_MESSAGE, isDevBackendFlagSet, isLocalHost } from '@glw907/cairn-cms/internal';
+import {
+  CAIRN_DEV_BACKEND_FLAG,
+  CAIRN_DEV_BACKEND_MESSAGE,
+  isDevBackendFlagSet,
+  isLocalHost,
+} from '@glw907/cairn-cms/internal';
 import {
   createDevBackend,
   seedEmptySite,
@@ -141,7 +146,7 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     // The refusal pairs the flag with the request's hostname, read on its own: on Cloudflare the
     // URL's host is the routed one, and PUBLIC_ORIGIN cannot witness here, since a scaffolded
     // site's wrangler.jsonc names its deployed origin while `npm run dev` runs on localhost.
-    const flag = (env as unknown as Record<string, unknown>).CAIRN_DEV_BACKEND;
+    const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
     if (isDevBackendFlagSet(flag) && !isLocalHost(event.url.hostname)) {
       log.error('guard.refused', { reason: 'dev_backend_in_prod', path });
       return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });

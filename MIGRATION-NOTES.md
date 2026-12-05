@@ -84,7 +84,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
-<!-- entry: errors-readers -->
+A log query, alert, or filter on the `entry.prior_read_failed` event matches nothing after the upgrade. Rename it to `entry.save_prior_read_failed`, the name a save now logs when it can't read the entry's current file.
 
 <!-- entry: errors-access -->
 

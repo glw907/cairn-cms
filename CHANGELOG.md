@@ -2,7 +2,9 @@
 
 <!-- release-size: minor -->
 
-<!-- entry: errors-readers -->
+- **The `entry.prior_read_failed` log event is now `entry.save_prior_read_failed`.** A save that can't read the entry's current file still answers 503 and keeps the editor's text, and its warning carries the new name. `CAIRN_LOG_EVENTS` now holds the vocabulary in one table and `CairnLogEvent` derives from it, so both names in `/log` keep their shapes.
+
+  Consumers must: rename `entry.prior_read_failed` to `entry.save_prior_read_failed` in any log query, alert, or event filter.
 
 <!-- entry: errors-access -->
 

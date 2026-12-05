@@ -170,7 +170,7 @@ describe('saveAction: the server decides what is prior', () => {
     expect(result.status).toBe(503);
     expect(result.data.body).toBe('Body text.');
     expect(gh.calls.some((c) => c.method === 'PATCH')).toBe(false);
-    const records = warn.mock.calls.map((c) => c[0]).filter((r) => r?.event === 'entry.prior_read_failed');
+    const records = warn.mock.calls.map((c) => c[0]).filter((r) => r?.event === 'entry.save_prior_read_failed');
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ concept: 'posts', id: 'my-post', error: 'network down' });
     warn.mockRestore();
@@ -188,7 +188,7 @@ describe('saveAction: the server decides what is prior', () => {
     }));
     const routes = createContentRoutesInternal({ runtime: runtime() });
     await routes.saveAction(newSaveEvent('New title'));
-    const records = warn.mock.calls.map((c) => c[0]).filter((r) => r?.event === 'entry.prior_read_failed');
+    const records = warn.mock.calls.map((c) => c[0]).filter((r) => r?.event === 'entry.save_prior_read_failed');
     expect(records).toHaveLength(1);
     expect((records[0] as { error: string }).error).toHaveLength(300);
     warn.mockRestore();

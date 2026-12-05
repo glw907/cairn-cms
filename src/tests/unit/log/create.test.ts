@@ -1,11 +1,10 @@
 // createLogger is the generic factory the /log subpath exports, and the engine's own `log`
 // instance in src/lib/log/emit.ts is built from it. These tests prove the contract a consumer
 // site can rely on: the record shape, the envelope-key order, and whole-key redaction, plus the
-// compile-time proof that CAIRN_LOG_EVENTS and CairnLogEvent stay in lockstep.
+// compile-time proof that a call naming an event outside CAIRN_LOG_EVENTS fails.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createLogger, REDACTED_LOG_KEYS } from '../../../lib/log/create.js';
-import { CAIRN_LOG_EVENTS } from '../../../lib/log/events-list.js';
-import type { CairnLogEvent } from '../../../lib/log/events.js';
+import { CAIRN_LOG_EVENTS, type CairnLogEvent } from '../../../lib/log/events.js';
 
 type TestEvent = 'widget.created' | 'widget.deleted';
 
@@ -216,12 +215,21 @@ describe('createLogger', () => {
   });
 
   it('keeps CairnLogEvent and CAIRN_LOG_EVENTS in lockstep at compile time', () => {
-    // The type-level assertion in events-list.ts fails `npm run check` if a member is added to
-    // either side without the other; this runtime check proves the array is non-empty and
-    // assignable to the union at the value level too.
+    // CairnLogEvent derives from the table in events.ts, so the two cannot drift; this runtime
+    // check proves the array is non-empty and assignable to the union at the value level too.
     const sample: CairnLogEvent = CAIRN_LOG_EVENTS[0];
     expect(typeof sample).toBe('string');
     expect(CAIRN_LOG_EVENTS.length).toBeGreaterThan(0);
+  });
+
+  it('fails a log call whose event name is not in the table', () => {
+    const logger = createLogger<CairnLogEvent>();
+    // `npm run check` holds the type half: the directive fails the check if the call compiles.
+    // @ts-expect-error: the old name of entry.save_prior_read_failed is not a CairnLogEvent.
+    const misnamed = () => logger.warn('entry.prior_read_failed');
+    void misnamed;
+    expect(CAIRN_LOG_EVENTS).not.toContain('entry.prior_read_failed');
+    expect(CAIRN_LOG_EVENTS).toContain('entry.save_prior_read_failed');
   });
 
   it('prints one parseable JSON string outside Workers', () => {

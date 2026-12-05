@@ -173,7 +173,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       const priorRaw = await backend.readFile(path, priorBranch);
       if (priorRaw !== null) priorData = parseMarkdown(priorRaw).frontmatter;
     } catch (err) {
-      log.warn('entry.prior_read_failed', {
+      log.warn('entry.save_prior_read_failed', {
         editor: editor.email,
         concept: concept.id,
         id,

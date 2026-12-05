@@ -395,13 +395,11 @@ async function runDevStartChecks(opts: CairnManifestOptions, root: string, serve
     return { manifestError: err instanceof Error ? err.message : String(err) };
   }
   const siteFacts = await checkSiteFacts(opts, root, server);
-  const stampWarning = report.warning !== undefined ? { stampWarning: report.warning } : {};
-  if (!report.written && report.problems.length === 0) return { siteFacts, ...stampWarning };
-  return {
-    siteFacts,
-    regenerated: `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`,
-    ...stampWarning,
-  };
+  const regenerated =
+    report.written || report.problems.length > 0
+      ? `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`
+      : undefined;
+  return { siteFacts, regenerated, stampWarning: report.warning };
 }
 
 /**

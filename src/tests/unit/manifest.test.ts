@@ -382,27 +382,21 @@ describe('verifyManifest', () => {
     const built = { version: 1 as const, entries: [entryA, entryB] };
     expect(() => verifyManifest(built, formatManifest(built))).not.toThrow();
   });
+  const twoEntries = { version: 1 as const, entries: [entryA, entryB] };
+  const oneEntryRaw = formatManifest({ version: 1, entries: [entryA] });
   it('throws an actionable error on drift', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(/stale|regenerate/i);
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/stale|regenerate/i);
   });
   it('names the shipped bin, npx cairn-manifest, as the regeneration command', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(/Run `npx cairn-manifest`/);
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/Run `npx cairn-manifest`/);
   });
   it('names content.manifest-invalid on a stale manifest', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(expect.objectContaining({ conditionId: 'content.manifest-invalid' }));
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(expect.objectContaining({ conditionId: 'content.manifest-invalid' }));
   });
   it('says to regenerate the manifest once', () => {
-    const built = { version: 1 as const, entries: [entryA, entryB] };
-    const stale = formatManifest({ version: 1, entries: [entryA] });
     let message = '';
     try {
-      verifyManifest(built, stale);
+      verifyManifest(twoEntries, oneEntryRaw);
     } catch (err) {
       message = (err as Error).message;
     }

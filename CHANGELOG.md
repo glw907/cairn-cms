@@ -10,7 +10,9 @@
 
   Consumers must: match `cairn: ` where a site test asserts the `cairn-cms-dev: ` prefix of either error.
 
-<!-- entry: errors-access -->
+- **A refused role, access, nav, cookie, publish-action, or identity declaration throws `CairnError` with `config.declaration-invalid`.** `defineRoles`, `defineAccess`, `buildCookieName`, the `navLayout`, `publishActions`, and access-map checks at composition, `createAuthGuard`'s `identity.logoutUrl` check, and `loadPreview` during a build now throw a `CairnError` whose `conditionId` is `config.declaration-invalid`. Each message keeps its words and gains the condition's remedy after them, and `detail` holds the words alone. The error is still an `Error`. The browser stub of `/auth-crypto` now opens its message with `cairn: `.
+
+  Consumers must: match the opening words, or check `conditionId`, where a site test asserts the whole message of one of these refusals.
 
 <!-- entry: errors-classes -->
 

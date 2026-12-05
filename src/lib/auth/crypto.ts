@@ -1,6 +1,7 @@
 // cairn-cms: token and session-id generation plus SHA-256 token hashing, on Web Crypto so the
 // code runs unchanged in workerd. The store keeps only the hash of a token, never the
 // token itself.
+import { CairnError } from '../diagnostics/error.js';
 
 /** The base session cookie name, prefixed with __Host- when the cookie is Secure. */
 const COOKIE_BASE = 'cairn_session';
@@ -52,14 +53,14 @@ const COOKIE_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 export function buildCookieName(base: string, secure: boolean): string {
   const lowerBase = base.toLowerCase();
   if (lowerBase.startsWith('__host-') || lowerBase.startsWith('__secure-')) {
-    throw new Error(
-      `buildCookieName: base "${base}" already carries a __Host- or __Secure- prefix; pass the unprefixed base and let buildCookieName apply it`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `buildCookieName: base "${base}" already carries a __Host- or __Secure- prefix; pass the unprefixed base and let buildCookieName apply it`,
+    });
   }
   if (!COOKIE_TOKEN_RE.test(base)) {
-    throw new Error(
-      `buildCookieName: base "${base}" contains a character outside the RFC 6265 cookie-name token set`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `buildCookieName: base "${base}" contains a character outside the RFC 6265 cookie-name token set`,
+    });
   }
   return secure ? `__Host-${base}` : base;
 }

@@ -13,14 +13,11 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
-`surface` (#283 to #287), and round `layers` with the six "Now" defects (#288 to #296) are merged. Merging #291
-released Waymark 1.2.1 and Pennant 1.0.1 to the catalog. Round `errors` is running
-(`docs/internal/plans/2026-12-04-errors-spec.md`, approved 2026-12-04): background session `errors-chain` (`92172e6a`,
-Sonnet) started 12:15pm 2026-12-04 at 82 percent weekly usage, by Geoff's choice; it pauses at 85 percent and resumes
-after the 10:59pm reset. Twelve Ask tasks, two at a time; nothing merges overnight. At the morning sitting Geoff's
-session reads the chain's sitting note, merges the pull requests in the spec's `Stops:` order, then lands the spec's
-"Backlog edits" and "After the last merge" checks. If the chain session died, a `claude-as chain` session restarts it
-with "Start the chain for `docs/internal/plans/2026-12-04-errors-spec.md`." Then `editor`.
+`surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
+`docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Merging #291 released Waymark 1.2.1 and
+Pennant 1.0.1 to the catalog. Next is round `editor`, which has no spec yet.
+Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
+refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.

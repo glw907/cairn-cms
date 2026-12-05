@@ -135,8 +135,18 @@ describe('readUploadResponse from a failure envelope', () => {
 });
 
 describe('readUploadResponse from a redirect (expired session)', () => {
-  it('treats an opaqueredirect response as session-expired', async () => {
-    expect((await outcomeOf({ type: 'opaqueredirect', status: 0 })).kind).toBe('session-expired');
+  it('treats an opaqueredirect response as session-expired without reading a body', async () => {
+    let read = false;
+    const opaque = {
+      type: 'opaqueredirect',
+      status: 0,
+      text: async () => {
+        read = true;
+        return '';
+      },
+    } as unknown as Response;
+    expect(await readUploadResponse(opaque, (text) => JSON.parse(text))).toEqual({ kind: 'session-expired' });
+    expect(read).toBe(false);
   });
 
   it('treats a status-0 response as session-expired', async () => {
@@ -161,20 +171,6 @@ describe('readUploadResponse', () => {
   // A plain JSON stand-in for SvelteKit's deserialize: the reader only needs a parse that throws
   // on a body that is not a serialized action result.
   const parse = (text: string): unknown => JSON.parse(text);
-
-  it('reads an opaque manual-redirect response as session-expired without reading a body', async () => {
-    let read = false;
-    const opaque = {
-      type: 'opaqueredirect',
-      status: 0,
-      text: async () => {
-        read = true;
-        return '';
-      },
-    } as unknown as Response;
-    expect(await readUploadResponse(opaque, parse)).toEqual({ kind: 'session-expired' });
-    expect(read).toBe(false);
-  });
 
   it('reads a status-0 response as session-expired', async () => {
     expect(await readUploadResponse(Response.error(), parse)).toEqual({ kind: 'session-expired' });

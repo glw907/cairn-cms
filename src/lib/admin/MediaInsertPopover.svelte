@@ -209,8 +209,8 @@ rule). The CSRF token is read from the admin context.
       discardPlaceholder();
       status = { kind: 'expired' };
     };
-    // The author-facing card for an envelope-only generic refusal (a deserialize throw or an
-    // operational reason with no author-actionable specifics).
+    // The author-facing card for a generic failure: a body that is not an action result, or an
+    // operational reason with no author-actionable specifics.
     const genericCard = () => fail({ status: 'failed', kind: 'generic', message: GENERIC_FAILURE_MESSAGE });
 
     // Stage progress, not real byte counts: fetch cannot report upload bytes, so the bar reads the

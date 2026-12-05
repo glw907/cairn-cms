@@ -13,6 +13,7 @@ import type { Dirent } from 'node:fs';
 import type { AuditConfig } from './config.js';
 import type { ParsedComponent } from './markup.js';
 import type { AuditReport, CssSource, Finding, Measured, SourceFile, StaticRule, StaticRuleContext } from './types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * Every file under a directory carrying one of the given extensions, recursively, as paths
@@ -54,7 +55,7 @@ function readScope(
   const seen = new Set<string>();
   const files: SourceFile[] = [];
   for (const dir of dirs) {
-    if (fromConfig && !existsSync(resolve(config.root, dir))) throw new Error(missingScope(dir));
+    if (fromConfig && !existsSync(resolve(config.root, dir))) throw new CairnError('audit.cannot-run', { message: missingScope(dir) });
     for (const path of filePaths(config.root, dir, extensions)) {
       if (seen.has(path) || !keep(path)) continue;
       seen.add(path);
@@ -118,9 +119,9 @@ function loadPublicScope(config: AuditConfig): PublicScope {
     (path) => isPublicFile(config, path)
   );
   if (claimed.length === 0) {
-    throw new Error(
-      `the public scan matched no files under ${config.publicScope.join(', ')}. Name the public scope in ${CONFIG_FILE} (public.scope).`
-    );
+    throw new CairnError('audit.cannot-run', {
+      message: `the public scan matched no files under ${config.publicScope.join(', ')}. Name the public scope in ${CONFIG_FILE} (public.scope).`,
+    });
   }
   return {
     // A public file's preprocessed style block is named by the public rules, never fatal: the
@@ -141,7 +142,7 @@ function loadChain(config: AuditConfig) {
   if (config.publicStylesheetsFromConfig) {
     for (const entry of config.publicStylesheets) {
       if (!existsSync(resolve(config.root, entry))) {
-        throw new Error(`${entry}: the configured public stylesheet does not exist (${CONFIG_FILE}, public.stylesheets)`);
+        throw new CairnError('audit.cannot-run', { message: `${entry}: the configured public stylesheet does not exist (${CONFIG_FILE}, public.stylesheets)` });
       }
     }
   }
@@ -165,9 +166,9 @@ function loadSheetSources(config: AuditConfig): string {
       try {
         return readFileSync(sheetPath, 'utf8');
       } catch {
-        throw new Error(
-          `${sheetPath}: the built admin stylesheet is missing. Build the package, or name the sheet in ${CONFIG_FILE}.`
-        );
+        throw new CairnError('audit.cannot-run', {
+          message: `${sheetPath}: the built admin stylesheet is missing. Build the package, or name the sheet in ${CONFIG_FILE}.`,
+        });
       }
     })
     .join('\n');
@@ -185,9 +186,9 @@ export function selectRules(rules: StaticRule[], ids: string[] | undefined): Sta
   const known = rules.map((rule) => rule.id);
   const unknown = ids.filter((id) => !known.includes(id));
   if (unknown.length > 0) {
-    throw new Error(
-      `unknown --rule id${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}. Known rule ids: ${known.join(', ')}`
-    );
+    throw new CairnError('audit.cannot-run', {
+      message: `unknown --rule id${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}. Known rule ids: ${known.join(', ')}`,
+    });
   }
   const wanted = new Set(ids);
   return rules.filter((rule) => wanted.has(rule.id));
@@ -209,9 +210,9 @@ export function runStatic(config: AuditConfig, rules: StaticRule[] = staticRules
   const adminCssFiles = cssFiles.filter((cssFile) => isUnderRoots(cssFile.file, config.adminScope));
   const sources = loadSources(config);
   if (readsStaticScope && files.length === 0 && cssFiles.length === 0) {
-    throw new Error(
-      `the static scan matched no files under ${config.staticScope.join(', ')}. Name the scan scope in ${CONFIG_FILE} (static.scope).`
-    );
+    throw new CairnError('audit.cannot-run', {
+      message: `the static scan matched no files under ${config.staticScope.join(', ')}. Name the scan scope in ${CONFIG_FILE} (static.scope).`,
+    });
   }
   // The public scope is read only when a selected rule resolves over it, so an admin-only run
   // over an admin-only tree never fails on a scope none of its rules reads.

@@ -312,7 +312,7 @@ An embedding page's `sandbox` value must keep `allow-same-origin`: the focus rel
   $effect(() => {
     if (story.id !== mountedStoryId) {
       throw new Error(
-        `ReproContext mounted story "${mountedStoryId}", but its story prop changed to ` +
+        `cairn: ReproContext mounted story "${mountedStoryId}", but its story prop changed to ` +
           `"${story.id}". One ReproContext instance mounts exactly one story for its lifetime; ` +
           'wrap the mount in {#key story.id} to remount instead of swapping the story in place.',
       );

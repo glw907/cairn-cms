@@ -24,8 +24,8 @@ function refusal(run: () => unknown): string {
 const REFUSALS: Array<[string, () => unknown, string]> = [
   [
     'defineRoles',
-    () => defineRoles({ owner: 'owner', clerk: 'scribe' as never }),
-    "defineRoles: role 'clerk' maps to unknown capability 'scribe'; a role may map to owner, editor, or none",
+    () => defineRoles({ owner: 'owner', clerk: { capability: 'editor', home: '/posts' } }),
+    "defineRoles: role 'clerk' home must be an absolute /admin-prefixed path; start home with /admin, such as /admin/posts",
   ],
   [
     'defineAccess',
@@ -66,7 +66,7 @@ const REFUSALS: Array<[string, () => unknown, string]> = [
     () =>
       createAuthGuard({
         runtime: {} as CairnRuntime,
-        identity: { resolve: async () => null as never, logoutUrl: 'javascript:alert(1)', label: 'SSO' },
+        identity: { resolve: async () => ({ ok: false, reason: 'invalid' }), logoutUrl: 'javascript:alert(1)', label: 'SSO' },
       }),
     'cairn: identity.logoutUrl is not a safe redirect target: "javascript:alert(1)"',
   ],

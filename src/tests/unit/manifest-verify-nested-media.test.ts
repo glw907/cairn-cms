@@ -51,7 +51,7 @@ describe('verifyManifest mediaRefs rule', () => {
     it('fails when the committed manifest carries no mediaRefs, with the regenerate message', () => {
       const built = manifest(entry('a', { mediaRefs: [GALLERY] }));
       const committed = formatManifest(manifest(entry('a')));
-      expect(() => verifyManifest(built, committed, adapter)).toThrow(/stale[\s\S]*Regenerate/);
+      expect(() => verifyManifest(built, committed, adapter)).toThrow(/stale[\s\S]*npx cairn-manifest/);
     });
   });
 

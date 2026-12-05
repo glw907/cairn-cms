@@ -14,6 +14,7 @@ import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve } from '../render/resolve-include.js';
 import { readReferenceEdges, type ReferenceEdge } from '../content/references.js';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /** One concept's descriptor paired with its built index. */
 export interface ConceptIndex {
@@ -99,7 +100,9 @@ function siteProblems(concepts: ConceptIndex[]): string[] {
 export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver {
   const problems = siteProblems(concepts);
   if (problems.length > 0) {
-    throw new Error(`cairn: ${problems.length} invalid frontmatter field(s):\n  ${problems.join('\n  ')}`);
+    throw new CairnError('content.entries-invalid', {
+      message: `cairn: ${problems.length} invalid frontmatter field(s):\n  ${problems.join('\n  ')}`,
+    });
   }
   const byPath = new Map<string, { index: ContentIndex; id: string }>();
   const byId = new Map<string, ContentIndex>();
@@ -114,9 +117,9 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
     for (const summary of index.all()) {
       const existing = byPath.get(summary.permalink);
       if (existing) {
-        throw new Error(
-          `cairn: permalink "${summary.permalink}" resolves to both "${existing.id}" and "${summary.id}". Change one slug or the permalink pattern.`,
-        );
+        throw new CairnError('content.entries-invalid', {
+          message: `cairn: permalink "${summary.permalink}" resolves to both "${existing.id}" and "${summary.id}". Change one slug or the permalink pattern.`,
+        });
       }
       byPath.set(summary.permalink, { index, id: summary.id });
     }
@@ -230,7 +233,7 @@ export function resolveReferences(
 export function createLinkResolver(site: SiteResolver): LinkResolve {
   return (ref) => {
     const url = site.routable(ref.concept) ? site.concept(ref.concept)?.byId(ref.id)?.permalink : undefined;
-    if (!url) throw new Error(`cairn: link target "cairn:${ref.concept}/${ref.id}" not found. Fix or remove the body link.`);
+    if (!url) throw new CairnError('content.entries-invalid', { message: `cairn: link target "cairn:${ref.concept}/${ref.id}" not found. Fix or remove the body link.` });
     return url;
   };
 }
@@ -252,12 +255,12 @@ export function createFragmentResolver(site: SiteResolver): FragmentResolve {
   return (id) => {
     const fragments = site.concept(FRAGMENTS_CONCEPT_ID);
     if (!fragments) {
-      throw new Error(
-        `cairn: ::include "${id}" needs a "${FRAGMENTS_CONCEPT_ID}" concept, and this site declares none`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: ::include "${id}" needs a "${FRAGMENTS_CONCEPT_ID}" concept, and this site declares none`,
+      });
     }
     const body = fragments.byId(id)?.body;
-    if (body == null) throw new Error(`cairn: fragment "${id}" not found. Fix the ::include name, or add the fragment.`);
+    if (body == null) throw new CairnError('content.entries-invalid', { message: `cairn: fragment "${id}" not found. Fix the ::include name, or add the fragment.` });
     return body;
   };
 }

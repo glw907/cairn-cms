@@ -7,6 +7,7 @@ import { publicPath, DEFAULT_MEDIA_BASE } from './naming.js';
 import { normalizeMedia } from './config.js';
 import type { MediaConfig } from '../content/types.js';
 import { log } from '../log/emit.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * The per-image layout detail beyond the plain delivery URL: known intrinsic dimensions, omitted
@@ -72,7 +73,7 @@ export function createMediaResolver(
     if (!resolved.enabled) return undefined;
     const entry = manifest[ref.hash];
     if (!entry) {
-      if (opts.strict) throw new Error(`cairn: media asset "${ref.hash}" not found in the manifest`);
+      if (opts.strict) throw new CairnError('content.entries-invalid', { message: `cairn: media asset "${ref.hash}" not found in the manifest` });
       // A real miss: media is on but the hash has no manifest row, the broken-reference case. The
       // media-off path above stays silent, since an unresolved token there is expected, not a fault.
       log.warn('media.resolve_missing', { hash: ref.hash });

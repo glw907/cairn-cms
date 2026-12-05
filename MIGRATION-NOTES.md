@@ -94,7 +94,7 @@ A GitHub failure is a `CairnError` with the condition `github.request-failed`, w
 
 A refused concept, field, block, adapter, renderer, media, or nav menu declaration, or an oversized `buildSitemap` list, is a `CairnError` with the condition `config.declaration-invalid`, where it was a plain `Error`. The condition's remedy now follows the message, so a test that matched a whole message exactly matches its start instead. A site that catches one can narrow on `conditionId`.
 
-<!-- entry: errors-content -->
+A stale, wrong-shape, or unknown-version content manifest, and an entry, link, reference, include, media reference, or permalink failure is a `CairnError`, where it was a plain `Error`, so a site that catches one can narrow on `conditionId`: `content.manifest-invalid`, `content.entries-invalid`, or `config.declaration-invalid`. The condition's remedy now follows the message, so a test that matched a whole message exactly matches its start instead. A test or log query that matched `Regenerate it (npx cairn-manifest)` or `The manifest is generated` matches nothing after the upgrade. Match the condition instead.
 
 <!-- entry: errors-tools -->
 

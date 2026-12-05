@@ -214,6 +214,17 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### release
 
+- [ ] **#639** Keep the sign-in token out of the HTTPS refusal page `#bug` `#cairn-cms` *(2026-12-04)*
+  The page echoes the full request URL, query included (`src/lib/sveltekit/condition-response.ts:55`),
+  so a plain-http hit on `/admin/auth/confirm?token=...` puts the token in the page. Predates #302.
+  Security review of #302 (Info). Geoff wants it ahead of the next release.
+  Placement: milestone release.
+- [ ] **#638** Stop an encoded mail body from leaking the sign-in token into the send-failure log `#bug` `#cairn-cms` *(2026-12-04)*
+  `scrubSendError` (`src/lib/sveltekit/auth-routes.ts:217`) matches the token's exact text, so a
+  transport that echoes a quoted-printable or base64 body can leak a split or encoded token. Logging
+  only the error's name and code, as `describeLimiterFailure` does, would close it. Security review L1
+  (Low) on #302. Geoff wants it ahead of the next release.
+  Placement: milestone release.
 - [ ] **#596** The Unreleased migration notes still describe the deleted Go `cairn` tool `#bug` `#cairn-cms` *(2026-11-30)*
   `MIGRATION-NOTES.md` under `## Unreleased` keeps about eight paragraphs on the Go command that `a96deb40b` deleted: pipe output and `CAIRN_PLAIN` (:125-128), the `cairn new` opening check (:132), the template shipped for `cairn new` (:136), `npm create cairn-site` installing the prebuilt binary (:143-148), the `CAIRN_CF_SETUP_TOKEN` option (:204-205), the new terminal layout (:217-220), and the `cairn doctor` steps for a site record (:223-230). `CHANGELOG.md:5` already says the tool is removed, so the notes contradict the changelog that ships beside them. Replace the Go paragraphs with one note on the removal, keep the site-record steps with the doctor step cut, and load `cairn-writing-docs`. Found by the 2026-11-30 backlog sweep.
   Placement: milestone release.
@@ -258,6 +269,11 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#637** Let a redirect or error thrown by the sign-in limiter call itself through `#bug` `#cairn-cms` *(2026-12-04)*
+  `signInRateLimited` (`src/lib/sveltekit/auth-routes.ts:187`) rethrows only what the site's resolver
+  throws. A `redirect()` or `error()` from `limit()` degrades to open, where `section-action.ts:333`
+  lets it through, so a site's hard stop is ignored at sign-in. One line and a test. Review of #302.
+  Placement: on touch `src/lib/sveltekit/auth-routes.ts`.
 - [ ] **#636** Cap GitHub's response body in a `github.request-failed` message `#improvement` `#cairn-cms` *(2026-12-04)*
   A refused head read on a save writes GitHub's whole response body into the `commit.failed` record's
   `error` field, and a 5xx edge page can be large HTML. `src/lib/github/repo.ts`. Cap it near 300

@@ -154,7 +154,7 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
       if (err instanceof SyntaxError) {
         return fail(400, { error: 'That navigation could not be read. Reload and try again.' } satisfies ContentFormFailure);
       }
-      const message = err instanceof CairnError ? err.detail : err instanceof Error ? err.message : 'Invalid navigation';
+      const message = err instanceof CairnError ? err.detail : 'Invalid navigation';
       return fail(400, { error: message } satisfies ContentFormFailure);
     }
 

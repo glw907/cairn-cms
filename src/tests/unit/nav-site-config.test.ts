@@ -49,12 +49,7 @@ describe('validateNavTree', () => {
   });
 
   it('carries the registered site-config condition id, as a CairnError', () => {
-    let thrown: unknown;
-    try {
-      validateNavTree({}, 1);
-    } catch (err) {
-      thrown = err;
-    }
+    const thrown = thrownBy(() => validateNavTree({}, 1));
     expect(thrown).toBeInstanceOf(CairnError);
     expect((thrown as CairnError).conditionId).toBe('config.site-config-invalid');
   });

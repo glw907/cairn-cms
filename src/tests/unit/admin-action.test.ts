@@ -59,16 +59,6 @@ function makeEvent(opts: {
   };
 }
 
-/** Await a wrapped action that must throw, and return the condition it names. */
-async function conditionOf(promise: Promise<unknown>): Promise<string | undefined> {
-  try {
-    await promise;
-  } catch (err) {
-    return (err as { conditionId?: string }).conditionId;
-  }
-  throw new Error('expected createAdminAction to throw');
-}
-
 /** Assert the promise rejects with SvelteKit's own `redirect()`, and return its status and location. */
 async function redirectOf(promise: Promise<unknown>): Promise<{ status: number; location: string }> {
   try {
@@ -282,7 +272,7 @@ describe('createAdminAction: the required audit emit', () => {
   it('throws in dev when the handler emits zero audit records', async () => {
     const action = createAdminAction(async () => ({ ok: true }));
     const event = makeEvent({ cookie: 'MATCH', csrfField: 'MATCH' });
-    expect(await conditionOf(action(event))).toBe('admin.action-unaudited');
+    await expect(action(event)).rejects.toMatchObject({ conditionId: 'admin.action-unaudited' });
   });
 
   it('names admin.action-unaudited when a handler skips the audit', async () => {
@@ -325,7 +315,7 @@ describe('createAdminAction: the required audit emit', () => {
   it('still requires an audit on a normal (non-fail) success return', async () => {
     const action = createAdminAction(async () => ({ ok: true }));
     const event = makeEvent({ cookie: 'MATCH', csrfField: 'MATCH' });
-    expect(await conditionOf(action(event))).toBe('admin.action-unaudited');
+    await expect(action(event)).rejects.toMatchObject({ conditionId: 'admin.action-unaudited' });
   });
 });
 

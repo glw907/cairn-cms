@@ -6,6 +6,10 @@
 
   Consumers must: rename `entry.prior_read_failed` to `entry.save_prior_read_failed` in any log query, alert, or event filter.
 
+- **The dev package's two setup errors open with `cairn: `.** `devBackendHandle` throws its unknown-content-mode and workerd errors with the `cairn: ` prefix where they had `cairn-cms-dev: `, and the rest of each message is unchanged. Its deployed-host refusal now reads the engine's own flag rule, host list, and message, so the two can't drift.
+
+  Consumers must: match `cairn: ` where a site test asserts the `cairn-cms-dev: ` prefix of either error.
+
 <!-- entry: errors-access -->
 
 <!-- entry: errors-classes -->

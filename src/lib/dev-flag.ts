@@ -2,13 +2,14 @@
 // help page and the CSRF cookie decision read, and the dev-only text of an unmapped-target refusal.
 // `sveltekit/guard.ts` reads the flag, and refuses on it alone, because the guard mounts only in a
 // production build. `sveltekit/csrf.ts` reads the local-host predicate. `sveltekit/section-action.ts`
-// shares the refusal text with the guard.
+// shares the refusal text with the guard. The dev package's handle reads the truthiness rule, the
+// local-host predicate, and the refusal message through the internal entry.
 //
 // It sits at the lib root and imports nothing, so any module can read it without risking an
 // import cycle.
 export const CAIRN_DEV_BACKEND_FLAG = 'CAIRN_DEV_BACKEND';
 
-/** The refusal message the guard returns; the dev package's handle keeps a copy of it. */
+/** The refusal message the guard returns; the dev package's handle imports it from the internal entry. */
 export const CAIRN_DEV_BACKEND_MESSAGE =
   'cairn: the dev backend flag is set in a deployed environment. Unset CAIRN_DEV_BACKEND.';
 

@@ -84,7 +84,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
-A log query, alert, or filter on the `entry.prior_read_failed` event matches nothing after the upgrade. Rename it to `entry.save_prior_read_failed`, the name a save now logs when it can't read the entry's current file.
+A log query, alert, or filter on the `entry.prior_read_failed` event matches nothing after the upgrade. Rename it to `entry.save_prior_read_failed`, the name a save now logs when it can't read the entry's current file. A site test that matches the `cairn-cms-dev: ` prefix of a `devBackendHandle` setup error matches `cairn: ` instead.
 
 <!-- entry: errors-access -->
 

@@ -1,6 +1,7 @@
 // cairn-cms: the home for entry-permalink URL shaping. `permalink` resolves an entry's canonical
 // path from its concept's pattern. The date is read straight from the YYYY-MM-DD string, so a
 // permalink never shifts across a timezone.
+import { CairnError } from '../diagnostics/error.js';
 import type { ConceptDescriptor } from './types.js';
 
 function pad(n: number): string {
@@ -41,14 +42,16 @@ export function resolvePermalink(
     if (token === 'year' || token === 'month' || token === 'day') {
       const parts = dateParts(entry.date);
       if (!parts) {
-        throw new Error(
-          `cairn: concept "${descriptor.id}" permalink pattern uses :${token}, but entry "${entry.id}" has no valid date. Give the entry a date, or drop :${token} from the pattern.`,
-        );
+        throw new CairnError('content.entries-invalid', {
+          message: `cairn: concept "${descriptor.id}" permalink pattern uses :${token}, but entry "${entry.id}" has no valid date. Give the entry a date, or drop :${token} from the pattern.`,
+        });
       }
       if (token === 'year') return parts.year;
       if (token === 'month') return pad(Number(parts.month));
       return pad(Number(parts.day));
     }
-    throw new Error(`cairn: permalink pattern "${descriptor.permalink}" uses unknown token :${token}; use one of :slug, :year, :month, :day`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: permalink pattern "${descriptor.permalink}" uses unknown token :${token}; use one of :slug, :year, :month, :day`,
+    });
   });
 }

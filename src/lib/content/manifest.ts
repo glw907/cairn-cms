@@ -3,6 +3,7 @@
 // code reads the content graph without an N+1 GitHub crawl. The build regenerates and verifies
 // it; publish patches one entry and commits it with the content in one commit. Each entry
 // carries its identity and its outbound cairn: edges, so the manifest is the link graph.
+import { CairnError } from '../diagnostics/error.js';
 import { parseMarkdown } from './frontmatter.js';
 import { buildExcerpt } from './excerpt.js';
 import { entryIdentity, asString } from './identity.js';
@@ -189,15 +190,14 @@ export function formatManifest(manifest: Manifest): string {
   return `${JSON.stringify({ version: 1, entries }, null, 2)}\n`;
 }
 
-/** The next step appended to every malformed-manifest error. */
-const REGEN = " The manifest is generated: run npx cairn-manifest, and don't edit it by hand.";
-
-/** Throw the regenerate error when an entry's optional list field holds a non-string element. */
+/** Throw when an entry's optional list field holds a non-string element. */
 function assertStringElements(e: Record<string, unknown>, key: 'mediaRefs' | 'tags' | 'includes'): void {
   if (e[key] === undefined) return;
   for (const element of e[key] as unknown[]) {
     if (typeof element !== 'string') {
-      throw new Error(`cairn: content manifest ${key} element ${JSON.stringify(element)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
+      throw new CairnError('content.manifest-invalid', {
+        message: `cairn: content manifest ${key} element ${JSON.stringify(element)} in entry ${JSON.stringify(e)} is malformed.`,
+      });
     }
   }
 }
@@ -211,14 +211,20 @@ function assertStringElements(e: Record<string, unknown>, key: 'mediaRefs' | 'ta
 export function parseManifest(raw: string): Manifest {
   const data = JSON.parse(raw) as unknown;
   if (!data || typeof data !== 'object') {
-    throw new Error(`cairn: content manifest file is malformed, expected { version, entries: [] }.${REGEN}`);
+    throw new CairnError('content.manifest-invalid', {
+      message: 'cairn: content manifest file is malformed, expected { version, entries: [] }.',
+    });
   }
   const obj = data as { version?: unknown; entries?: unknown };
   if (obj.version !== 1) {
-    throw new Error(`cairn: content manifest version ${String(obj.version)} is unsupported, expected 1`);
+    throw new CairnError('content.manifest-invalid', {
+      message: `cairn: content manifest version ${String(obj.version)} is unsupported, expected 1`,
+    });
   }
   if (!Array.isArray(obj.entries)) {
-    throw new Error(`cairn: content manifest file is malformed, expected { version, entries: [] }.${REGEN}`);
+    throw new CairnError('content.manifest-invalid', {
+      message: 'cairn: content manifest file is malformed, expected { version, entries: [] }.',
+    });
   }
   for (const entry of obj.entries) {
     const e = entry as Record<string, unknown>;
@@ -238,7 +244,9 @@ export function parseManifest(raw: string): Manifest {
       (e.publishedAt === undefined || typeof e.publishedAt === 'string') &&
       Array.isArray(e.links);
     if (!ok) {
-      throw new Error(`cairn: content manifest entry ${JSON.stringify(e)} is malformed.${REGEN}`);
+      throw new CairnError('content.manifest-invalid', {
+        message: `cairn: content manifest entry ${JSON.stringify(e)} is malformed.`,
+      });
     }
     // mediaRefs, tags, and includes are additive and optional: an entry without one parses (the field
     // reads as absent), so a manifest committed before the field still builds. When present, each
@@ -252,7 +260,9 @@ export function parseManifest(raw: string): Manifest {
       for (const edge of e.references as unknown[]) {
         const r = edge as Record<string, unknown> | null;
         if (!r || typeof r !== 'object' || typeof r.field !== 'string' || typeof r.concept !== 'string' || typeof r.id !== 'string') {
-          throw new Error(`cairn: content manifest reference ${JSON.stringify(edge)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
+          throw new CairnError('content.manifest-invalid', {
+            message: `cairn: content manifest reference ${JSON.stringify(edge)} in entry ${JSON.stringify(e)} is malformed.`,
+          });
         }
       }
     }
@@ -264,7 +274,9 @@ export function parseManifest(raw: string): Manifest {
     for (const link of e.links as unknown[]) {
       const l = link as Record<string, unknown> | null;
       if (!l || typeof l !== 'object' || typeof l.concept !== 'string' || typeof l.id !== 'string') {
-        throw new Error(`cairn: content manifest link ${JSON.stringify(link)} in entry ${JSON.stringify(e)} is malformed.${REGEN}`);
+        throw new CairnError('content.manifest-invalid', {
+          message: `cairn: content manifest link ${JSON.stringify(link)} in entry ${JSON.stringify(e)} is malformed.`,
+        });
       }
     }
   }
@@ -409,11 +421,9 @@ export function verifyManifest(built: Manifest, committedRaw: string, adapter?: 
   // entry whose link set is identical and only the order differs. Reuse the serialized form so both
   // sides are canonical.
   const diff = diffManifests(parseManifest(normalizedRaw), committed);
-  throw new Error(
-    'content manifest is stale: the committed file does not match the corpus.\n' +
-      formatDiff(diff) +
-      '\nRegenerate it (npx cairn-manifest) and commit the result.',
-  );
+  throw new CairnError('content.manifest-invalid', {
+    message: 'content manifest is stale: the committed file does not match the corpus.\n' + formatDiff(diff),
+  });
 }
 
 /**
@@ -427,7 +437,9 @@ export function verifyEntries(problems: ManifestProblem[]): void {
   const lines = live.flatMap((p) =>
     Object.entries(p.errors).map(([field, message]) => `${p.concept}/${p.id}: ${field}: ${message}`),
   );
-  throw new Error(`cairn: ${live.length} invalid entries:\n${lines.join('\n')}`);
+  throw new CairnError('content.entries-invalid', {
+    message: `cairn: ${live.length} invalid entries:\n${lines.join('\n')}`,
+  });
 }
 
 /**
@@ -446,16 +458,18 @@ export function verifyReferences(manifest: Manifest): void {
     for (const edge of entry.references ?? []) {
       const target = `${edge.concept}/${edge.id}`;
       if (!present.has(target)) {
-        throw new Error(
-          `content reference is dangling: ${entry.concept}/${entry.id} field "${edge.field}" points at ${target}, which does not exist.`,
-        );
+        throw new CairnError('content.entries-invalid', {
+          message: `content reference is dangling: ${entry.concept}/${entry.id} field "${edge.field}" points at ${target}, which does not exist.`,
+        });
       }
     }
     if (entry.draft) continue;
     for (const link of entry.links) {
       const target = `${link.concept}/${link.id}`;
       if (!present.has(target)) {
-        throw new Error(`content link is dangling: ${entry.concept}/${entry.id} links to ${target}, which does not exist.`);
+        throw new CairnError('content.entries-invalid', {
+          message: `content link is dangling: ${entry.concept}/${entry.id} links to ${target}, which does not exist.`,
+        });
       }
     }
   }

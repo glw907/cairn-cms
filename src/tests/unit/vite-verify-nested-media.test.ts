@@ -87,7 +87,7 @@ describe('the nested-image rule on the build path', () => {
     });
     await seedPreFieldManifest(dir);
     expect(readFileSync(join(dir, 'src/content/.cairn/index.json'), 'utf8')).not.toContain('mediaRefs');
-    await expect(verifyManifestFromVite(OPTS, dir)).rejects.toThrow(/Regenerate/);
+    await expect(verifyManifestFromVite(OPTS, dir)).rejects.toThrow(/stale[\s\S]*npx cairn-manifest/);
   }, 30000);
 
   it('still accepts a pre-field manifest when the adapter declares only top-level image fields', async () => {

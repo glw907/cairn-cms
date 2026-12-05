@@ -222,6 +222,13 @@ describe('buildSiteManifest problems', () => {
       verifyEntries([{ ...problem, id: 'a' }, { ...problem, id: 'b', errors: { title: 'Required' } }, { ...problem, id: 'c', draft: true }]),
     ).toThrowError('cairn: 2 invalid entries:\nposts/a: title: Required\nposts/a: body: Bad\nposts/b: title: Required');
   });
+
+  it('puts the remedy on its own line after the list of invalid entries', () => {
+    const problem = { concept: 'posts', id: 'a', path: 'p', draft: false, errors: { title: 'Required' } };
+    expect(() => verifyEntries([problem])).toThrowError(
+      'cairn: 1 invalid entries:\nposts/a: title: Required\nFix each entry the message names, then build again.',
+    );
+  });
 });
 
 describe('buildSiteManifest directive check', () => {

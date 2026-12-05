@@ -390,7 +390,30 @@ describe('verifyManifest', () => {
   it('names the shipped bin, npx cairn-manifest, as the regeneration command', () => {
     const built = { version: 1 as const, entries: [entryA, entryB] };
     const stale = formatManifest({ version: 1, entries: [entryA] });
-    expect(() => verifyManifest(built, stale)).toThrow(/Regenerate it \(npx cairn-manifest\)/);
+    expect(() => verifyManifest(built, stale)).toThrow(/Run `npx cairn-manifest`/);
+  });
+  it('names content.manifest-invalid on a stale manifest', () => {
+    const built = { version: 1 as const, entries: [entryA, entryB] };
+    const stale = formatManifest({ version: 1, entries: [entryA] });
+    expect(() => verifyManifest(built, stale)).toThrow(expect.objectContaining({ conditionId: 'content.manifest-invalid' }));
+  });
+  it('says to regenerate the manifest once', () => {
+    const built = { version: 1 as const, entries: [entryA, entryB] };
+    const stale = formatManifest({ version: 1, entries: [entryA] });
+    let message = '';
+    try {
+      verifyManifest(built, stale);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    expect(message.match(/npx cairn-manifest/g)).toHaveLength(1);
+    expect(message).not.toMatch(/regenerate it/i);
+  });
+  it('names content.entries-invalid on a dangling reference', () => {
+    const entry: ManifestEntry = { ...entryA, references: [{ field: 'author', concept: 'pages', id: 'gone' }] };
+    expect(() => verifyReferences({ version: 1, entries: [entry] })).toThrow(
+      expect.objectContaining({ conditionId: 'content.entries-invalid' }),
+    );
   });
   it('fails a committed manifest that lacks a now-built excerpt', () => {
     const built = { version: 1 as const, entries: [

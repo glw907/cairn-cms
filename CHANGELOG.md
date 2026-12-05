@@ -22,7 +22,7 @@
 
 - **A refused declaration names the condition `config.declaration-invalid`.** A concept, field, block, adapter, renderer, media, nav menu, or sitemap argument that cairn refuses now throws a `CairnError` with that condition, where it threw a plain `Error`. The message keeps its words, and the condition's remedy follows them: correct the declaration in the site's code, then build again.
 
-<!-- entry: errors-content -->
+- **Manifest and content failures name a condition.** A stale, malformed, or unknown-version content manifest now throws a `CairnError` with the condition `content.manifest-invalid`. An invalid entry, a dangling reference, link, include, or media reference, or a duplicate or undated permalink throws one with `content.entries-invalid`. An unknown permalink token, or an `::include` on a site with no `fragments` concept, throws one with `config.declaration-invalid`. Each was a plain `Error`. The condition's remedy follows the message, and the manifest messages no longer carry their own sentence about regenerating, since the remedy says it.
 
 <!-- entry: errors-tools -->
 

@@ -16,7 +16,9 @@
 
 - **A GitHub failure names the condition `github.request-failed`, and a save reads the branch head one way.** Each repository read or commit that GitHub refuses with an error status now throws a `CairnError` with that condition, where it threw a plain `Error`. Its message reads `GitHub <request> failed: <status>`, then GitHub's response body where it carried one before, and the remedy now comes once, last. A key that doesn't parse when the health check reads its fingerprint throws `github.app-unreachable` inside the engine, and the health check still reports the key usable without a fingerprint, as before. The installation-token request keeps its `InstallationTokenError`. A save reads the branch head through the same read as the rest of the engine, so a refused head read other than a 404 now carries GitHub's response body into the `commit.failed` record, and a save to a branch that doesn't exist reads `GitHub ref <branch> failed: 404` as before. The `admin.action.failed` record of a GitHub failure gains `conditionId`. An empty change set's message, in the engine and in the dev package, opens `cairn: `.
 
-<!-- entry: errors-refusals -->
+- **A rate-limit resolver's `redirect()` or `error()` now reaches the response.** A `rateLimit` resolver that throws a SvelteKit `redirect()` or `error()` now sends that answer to the browser, as a `createSectionAction` handler does. Any other throw still lets the request through and logs `auth.rate_limit_failed`. A site has nothing to do.
+
+- **The `auth.link.send_failed` record no longer carries the sign-in token.** The record's `error` field now removes the token wherever it appears, raw or URL-encoded. A site has nothing to do.
 
 <!-- entry: errors-declare -->
 

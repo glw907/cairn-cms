@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { csrfRequiredPage } from '../../lib/sveltekit/csrf-required-page.js';
+import { refusalPage } from '../../lib/sveltekit/refusal-page.js';
 
-describe('csrfRequiredPage', () => {
+describe('the CSRF refusal page', () => {
   it('renders a branded recovery page back to sign-in', () => {
-    const html = csrfRequiredPage();
+    const html = refusalPage({ kind: 'csrf' });
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('href="/admin/login"');
     expect(html).toMatch(/sign-in|sign in/i);

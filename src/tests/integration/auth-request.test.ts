@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { seedEditor, makeEvent, makeRecordingCookies, countRows, expectRedirect } from './_auth-harness.js';
 import { createAuthRoutes, type AuthRoutes } from '../../lib/sveltekit/auth-routes.js';
 import { hashToken } from '../../lib/auth/crypto.js';
@@ -492,6 +493,44 @@ describe('sign-in rate limit', () => {
     expect(JSON.stringify(failed[0])).not.toContain(address);
   });
 
+  it('lets a redirect thrown by the rate-limit resolver reach the response', async () => {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(() => {
+      throw redirect(303, '/elsewhere');
+    });
+    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
+    expect(isRedirect(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 303, location: '/elsewhere' });
+    expect(sent).toHaveLength(0);
+    expect(await countRows('magic_token')).toBe(0);
+  });
+
+  it('lets an error thrown by the rate-limit resolver reach the response', async () => {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(() => {
+      throw error(503, 'limiter offline');
+    });
+    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
+    expect(isHttpError(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 503, body: { message: 'limiter offline' } });
+    expect(sent).toHaveLength(0);
+    expect(await countRows('magic_token')).toBe(0);
+  });
+
+  it('still signs in when the rate-limit resolver throws anything else', async () => {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(() => {
+      throw new TypeError('env.LOGIN_LIMIT is not a function');
+    });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers }));
+    const records = warnSpy.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    vi.restoreAllMocks();
+    expect(result).toEqual({ outcome: 'sent' });
+    expect(sent).toHaveLength(1);
+    expect(records.filter((r) => r.event === 'auth.rate_limit_failed')).toHaveLength(1);
+  });
+
   it('bounds the limiter key to a 64-character address', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const { keys, binding } = limiter(true);
@@ -615,5 +654,30 @@ describe('request logging', () => {
     expect(record?.error).not.toMatch(/token=(?!\[redacted\])/);
     expect(record?.error?.length).toBeLessThanOrEqual(300);
     vi.restoreAllMocks();
+  });
+
+  it('logs no form of the token when a send error carries a URL-encoded link', async () => {
+    // A transport may echo the link raw, URL-encoded (where `token=` reads `token%3D`), or the
+    // token alone, outside any `token=` pair. The record must hold the token in none of them.
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const echoed = { value: '' };
+    const routes = sendingTo({
+      send: async (message) => {
+        const link = /https:\/\/\S+?token=[A-Za-z0-9_%-]+/.exec(message.html)![0];
+        echoed.value = decodeURIComponent(new URL(link).searchParams.get('token')!);
+        throw new Error(`raw ${link} encoded ${encodeURIComponent(link)} bare ${echoed.value}`);
+      },
+    }, createAuthRoutes({ runtime: rt }));
+    await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
+    const record = errorSpy.mock.calls
+      .map((c) => c[0] as { event?: string; error?: string })
+      .find((r) => r.event === 'auth.link.send_failed');
+    vi.restoreAllMocks();
+    expect(echoed.value.length).toBeGreaterThan(20);
+    expect(record?.error).toContain('encoded https%3A%2F%2F');
+    expect(record?.error).toContain(' bare ');
+    expect(record?.error).not.toContain(echoed.value);
+    expect(record?.error).not.toContain(encodeURIComponent(echoed.value));
   });
 });

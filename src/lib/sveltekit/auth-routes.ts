@@ -1,7 +1,7 @@
 // The SvelteKit handlers for the magic-link flow, consumed by a site's thin route shims.
 // The factory takes the composed runtime, which carries the site name and email sender config. The
 // link goes out through the Worker's `EMAIL` binding, so tests fake that binding.
-import { error, redirect } from '@sveltejs/kit';
+import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { requireOrigin, requireDb } from './require-bindings.js';
 import {
   generateToken,
@@ -46,8 +46,9 @@ export interface AuthRoutesConfig {
    * generous limit, well above what a full roster signing in at once would use. A limited request
    * answers `throttled`, the same answer as the send cooldown. Degrade-to-open: an unresolved
    * binding, a request with no `CF-Connecting-IP` header, or a limiter that fails lets the
-   * request through. So does a resolver that throws, a SvelteKit `redirect()` or `error()` included:
-   * the throw is not propagated, it degrades open and is logged as `auth.rate_limit_failed`. Read the binding by name, as in
+   * request through. So does a resolver that throws, logged as `auth.rate_limit_failed`, unless it
+   * throws a SvelteKit `redirect()` or `error()`, which reaches the response unchanged, as it does
+   * from a `createSectionAction` handler. Read the binding by name, as in
    * `(env) => env.LOGIN_LIMITER as RateLimitLike | undefined`.
    */
   rateLimit?: (env: Readonly<Record<string, unknown>>) => RateLimitLike | undefined;
@@ -178,9 +179,10 @@ function describeLimiterFailure(error: unknown): string {
 /**
  * Whether the site's sign-in rate limit refuses this request. Degrade-to-open throughout: no
  * resolver, no `CF-Connecting-IP` header, no binding, a throwing resolver, or a failed limiter
- * call answers false. An absent header skips the limiter rather than keying on a fallback, so a
- * missing address can never become one bucket every such request shares. The address is bounded
- * to 64 characters in the key, and neither record carries it.
+ * call answers false. A SvelteKit `redirect` or `error` the resolver throws is the site's own
+ * answer, so it reaches the response unchanged. An absent header skips the limiter rather than
+ * keying on a fallback, so a missing address can never become one bucket every such request
+ * shares. The address is bounded to 64 characters in the key, and neither record carries it.
  */
 async function signInRateLimited(
   event: CairnEvent,
@@ -199,6 +201,7 @@ async function signInRateLimited(
     if (result.outcome !== 'failed') return false;
     error = result.error;
   } catch (err) {
+    if (isRedirect(err) || isHttpError(err)) throw err;
     error = err;
   }
   log.warn('auth.rate_limit_failed', { scope: 'login', error: describeLimiterFailure(error) });
@@ -207,13 +210,16 @@ async function signInRateLimited(
 
 /**
  * The loggable form of a send failure. A binding's thrown error may embed the failed message and
- * with it the magic link. Scrub any token query value and cap the length, so the documented
- * "records never carry a token" guarantee holds for every failure.
+ * with it the magic link. Scrub any token query value, then the token's own value, raw and
+ * URL-encoded, wherever it appears, and cap the length, so the documented "records never carry a
+ * token" guarantee holds for every failure.
  */
-function scrubSendError(err: unknown): string {
-  return String(err)
-    .replace(/([?&]token=)[^&\s"'<]+/g, '$1[redacted]')
-    .slice(0, 300);
+function scrubSendError(err: unknown, token: string): string {
+  let text = String(err).replace(/([?&]token=)[^&\s"'<]+/g, '$1[redacted]');
+  for (const form of [token, encodeURIComponent(token)]) {
+    if (form) text = text.replaceAll(form, '[redacted]');
+  }
+  return text.slice(0, 300);
 }
 
 /**
@@ -310,7 +316,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
       // original as cause), and log the greppable code plus the conditionId so the next onboarding
       // gap reads straight to its fix. The editor sees only a generic message, never this detail.
       const failure = emailSendFailure(err);
-      log.error('auth.link.send_failed', { email, error: scrubSendError(err), code: errorCode(err), conditionId: failure.conditionId });
+      log.error('auth.link.send_failed', { email, error: scrubSendError(err, token), code: errorCode(err), conditionId: failure.conditionId });
       // A plain 200 with a status field, not fail(): the result stays one uniform union for the
       // page, and the failure is already observable through the error-level log record.
       return { outcome: 'send-error' };

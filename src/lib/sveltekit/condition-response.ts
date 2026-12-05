@@ -2,10 +2,7 @@
 // serves. Re-homes the three rejection responses guard.ts built inline, keyed by condition id, so
 // the guard's reason, the registered condition, and the served page stay in step.
 import { brandedAdminPage } from './admin-response.js';
-import { httpsRequiredPage } from './https-required-page.js';
-import { csrfRequiredPage } from './csrf-required-page.js';
-import { identityUnresolvedPage } from './identity-unresolved-page.js';
-import { identityUnknownPage } from './identity-unknown-page.js';
+import { refusalPage } from './refusal-page.js';
 import { escapeHtml } from '../escape.js';
 import { renderStaticAdminPage } from './static-admin-page.js';
 import { condition, type CairnCondition } from '../diagnostics/conditions.js';
@@ -57,18 +54,18 @@ export function renderConditionResponse(
     case REASON_CONDITION.https: {
       const httpsUrl = new URL(ctx.url!);
       httpsUrl.protocol = 'https:';
-      return brandedAdminPage(400, httpsRequiredPage(httpsUrl.toString()));
+      return brandedAdminPage(400, refusalPage({ kind: 'https', httpsUrl: httpsUrl.toString() }));
     }
     case REASON_CONDITION.csrf:
-      return brandedAdminPage(403, csrfRequiredPage());
+      return brandedAdminPage(403, refusalPage({ kind: 'csrf' }));
     case REASON_CONDITION.bindings:
       // An operator fault, not a request fault: the Worker deployed without its bindings.
       return brandedAdminPage(500, conditionFaultPage(condition(id)));
     case REASON_CONDITION.identity:
-      return brandedAdminPage(403, identityUnresolvedPage(ctx.label));
+      return brandedAdminPage(403, refusalPage({ kind: 'identity-unresolved', label: ctx.label }));
     case IDENTITY_UNKNOWN_CONDITION:
-      return brandedAdminPage(403, identityUnknownPage(ctx.email ?? '', ctx.label));
+      return brandedAdminPage(403, refusalPage({ kind: 'identity-unknown', email: ctx.email ?? '', label: ctx.label }));
     default:
-      throw new Error(`no runtime renderer for condition: ${id}`);
+      throw new Error(`cairn: no runtime renderer for condition: ${id}`);
   }
 }

@@ -141,7 +141,9 @@ const LOGOUT_URL_FORBIDDEN = /[\\\x00-\x1f\x7f\s]/;
  */
 function validateLogoutUrl(logoutUrl: string): void {
   if (isSafeLogoutUrl(logoutUrl)) return;
-  throw new CairnError('config.declaration-invalid', { message: `cairn: identity.logoutUrl is not a safe redirect target: ${JSON.stringify(logoutUrl)}` });
+  throw new CairnError('config.declaration-invalid', {
+    message: `cairn: identity.logoutUrl is not a safe redirect target: ${JSON.stringify(logoutUrl)}`,
+  });
 }
 
 /**

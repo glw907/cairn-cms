@@ -36,7 +36,9 @@ export function normalizePublishActions(
   return entries.map((entry) => {
     if (!entry.label) throw new CairnError('config.declaration-invalid', { message: 'publishActions entry is missing a label' });
     if (seen.has(entry.label)) {
-      throw new CairnError('config.declaration-invalid', { message: `publishActions entry label "${entry.label}" is declared twice; each label must be unique` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `publishActions entry label "${entry.label}" is declared twice; each label must be unique`,
+      });
     }
     seen.add(entry.label);
     if (!entry.href) throw new CairnError('config.declaration-invalid', { message: `publishActions entry "${entry.label}" is missing an href` });

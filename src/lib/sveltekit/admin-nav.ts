@@ -110,27 +110,39 @@ export function validateNavLayout(
 
   function checkHref(href: string, where: string): void {
     if (seenEntryHrefs.has(href)) {
-      throw new CairnError('config.declaration-invalid', { message: `navLayout: href "${href}" is used by more than one entry (${where} duplicates an earlier one); give each entry a unique href` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `navLayout: href "${href}" is used by more than one entry (${where} duplicates an earlier one); give each entry a unique href`,
+      });
     }
     seenEntryHrefs.add(href);
   }
 
   function checkEngineRef(ref: NavLayoutEngineRef): void {
     if (!knownScreens.has(ref.screen)) {
-      throw new CairnError('config.declaration-invalid', { message: `navLayout: unknown screen "${ref.screen}"; use one of ${[...knownScreens].join(", ")}` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `navLayout: unknown screen "${ref.screen}"; use one of ${[...knownScreens].join(", ")}`,
+      });
     }
     if (ref.screen === 'nav' && ctx.navMenuCount === 0) {
-      throw new CairnError('config.declaration-invalid', { message: 'navLayout: screen "nav" is referenced but editor.nav declares no menu; add a menu to editor.nav, or drop the "nav" screen from navLayout' });
+      throw new CairnError('config.declaration-invalid', {
+        message: 'navLayout: screen "nav" is referenced but editor.nav declares no menu; add a menu to editor.nav, or drop the "nav" screen from navLayout',
+      });
     }
     if (ref.screen === 'nav' && ref.label !== undefined && ctx.navMenuCount > 1) {
-      throw new CairnError('config.declaration-invalid', { message: 'navLayout: screen "nav" places 2 or more menus, so it takes no label; set each menu\'s label in editor.nav' });
+      throw new CairnError('config.declaration-invalid', {
+        message: 'navLayout: screen "nav" places 2 or more menus, so it takes no label; set each menu\'s label in editor.nav',
+      });
     }
     if (seenScreens.has(ref.screen)) {
-      throw new CairnError('config.declaration-invalid', { message: `navLayout: screen "${ref.screen}" is referenced more than once` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `navLayout: screen "${ref.screen}" is referenced more than once`,
+      });
     }
     seenScreens.add(ref.screen);
     if (ref.label !== undefined && ref.label.trim() === '') {
-      throw new CairnError('config.declaration-invalid', { message: `navLayout: screen "${ref.screen}" has an empty relabel` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `navLayout: screen "${ref.screen}" has an empty relabel`,
+      });
     }
     if (ref.icon !== undefined && !ADMIN_NAV_ICON_NAMES.includes(ref.icon)) {
       throw new CairnError('config.declaration-invalid', {
@@ -142,18 +154,26 @@ export function validateNavLayout(
   for (const node of layout) {
     if (isNavLayoutSection(node)) {
       if (node.label.trim() === '') {
-        throw new CairnError('config.declaration-invalid', { message: 'navLayout: a section label cannot be blank' });
+        throw new CairnError('config.declaration-invalid', {
+          message: 'navLayout: a section label cannot be blank',
+        });
       }
       if (seenSectionLabels.has(node.label)) {
-        throw new CairnError('config.declaration-invalid', { message: `navLayout: two sections share the label "${node.label}"; give each section a unique label` });
+        throw new CairnError('config.declaration-invalid', {
+          message: `navLayout: two sections share the label "${node.label}"; give each section a unique label`,
+        });
       }
       seenSectionLabels.add(node.label);
       if (node.children.length === 0) {
-        throw new CairnError('config.declaration-invalid', { message: `navLayout: section "${node.label}" has no children` });
+        throw new CairnError('config.declaration-invalid', {
+          message: `navLayout: section "${node.label}" has no children`,
+        });
       }
       for (const child of node.children) {
         if (isNavLayoutSection(child)) {
-          throw new CairnError('config.declaration-invalid', { message: `navLayout: section "${node.label}" cannot contain a nested section` });
+          throw new CairnError('config.declaration-invalid', {
+            message: `navLayout: section "${node.label}" cannot contain a nested section`,
+          });
         }
         if (isNavLayoutEngineRef(child)) {
           checkEngineRef(child);

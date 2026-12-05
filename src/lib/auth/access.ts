@@ -34,30 +34,44 @@ function isHrefKey(key: string): boolean {
 function validateKeyShape(key: string): void {
   if (isHrefKey(key)) {
     if (!key.startsWith('/admin')) {
-      throw new CairnError('config.declaration-invalid', { message: `defineAccess: key '${key}' must be an /admin-prefixed path` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' must be an /admin-prefixed path`,
+      });
     }
     if (key === '/admin') {
-      throw new CairnError('config.declaration-invalid', { message: "defineAccess: key '/admin' may not name the admin root itself" });
+      throw new CairnError('config.declaration-invalid', {
+        message: "defineAccess: key '/admin' may not name the admin root itself",
+      });
     }
     if (key.includes('?') || key.includes('#')) {
-      throw new CairnError('config.declaration-invalid', { message: `defineAccess: key '${key}' may not carry a query or hash` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' may not carry a query or hash`,
+      });
     }
     if (key.endsWith('/')) {
-      throw new CairnError('config.declaration-invalid', { message: `defineAccess: key '${key}' may not carry a trailing slash` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' may not carry a trailing slash`,
+      });
     }
     return;
   }
   if (key.length === 0) {
-    throw new CairnError('config.declaration-invalid', { message: 'defineAccess: a screen-id key must be non-empty' });
+    throw new CairnError('config.declaration-invalid', {
+      message: 'defineAccess: a screen-id key must be non-empty',
+    });
   }
   if (key.includes('/')) {
-    throw new CairnError('config.declaration-invalid', { message: `defineAccess: key '${key}' is neither a screen id nor an /admin-prefixed path` });
+    throw new CairnError('config.declaration-invalid', {
+      message: `defineAccess: key '${key}' is neither a screen id nor an /admin-prefixed path`,
+    });
   }
   if (key.includes('(') || key.includes(')')) {
     // Closes off UNRESOLVED_ROUTE_TARGET's shape (below) at the first gate: a screen-id key
     // must never spell a parenthesized sentinel, so a site cannot accidentally (or deliberately)
     // grant a role the fail-closed target a null or all-groups route id resolves to.
-    throw new CairnError('config.declaration-invalid', { message: `defineAccess: key '${key}' may not contain '(' or ')'` });
+    throw new CairnError('config.declaration-invalid', {
+      message: `defineAccess: key '${key}' may not contain '(' or ')'`,
+    });
   }
 }
 
@@ -77,18 +91,24 @@ function validateKeyShape(key: string): void {
 export function defineAccess<const A extends AccessMap>(roles: RolesDeclaration | undefined, map: A): A {
   const keys = Object.keys(map);
   if (keys.length === 0) {
-    throw new CairnError('config.declaration-invalid', { message: 'defineAccess: the map must declare at least one entry' });
+    throw new CairnError('config.declaration-invalid', {
+      message: 'defineAccess: the map must declare at least one entry',
+    });
   }
   const vocabulary = new Set(Object.keys(roles ?? DEFAULT_ROLES));
   for (const key of keys) {
     validateKeyShape(key);
     const admitted = map[key];
     if (!Array.isArray(admitted) || admitted.length === 0) {
-      throw new CairnError('config.declaration-invalid', { message: `defineAccess: '${key}' must list at least one role (owner-only: ['owner'])` });
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: '${key}' must list at least one role (owner-only: ['owner'])`,
+      });
     }
     for (const role of admitted) {
       if (!vocabulary.has(role)) {
-        throw new CairnError('config.declaration-invalid', { message: `defineAccess: '${key}' names role '${role}', outside the given vocabulary` });
+        throw new CairnError('config.declaration-invalid', {
+          message: `defineAccess: '${key}' names role '${role}', outside the given vocabulary`,
+        });
       }
     }
   }

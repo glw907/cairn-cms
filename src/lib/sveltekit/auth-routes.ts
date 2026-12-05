@@ -216,7 +216,7 @@ async function signInRateLimited(
  */
 function scrubSendError(err: unknown, token: string): string {
   let text = String(err).replace(/([?&]token=)[^&\s"'<]+/g, '$1[redacted]');
-  for (const form of new Set([token, encodeURIComponent(token)])) {
+  for (const form of [token, encodeURIComponent(token)]) {
     if (form) text = text.replaceAll(form, '[redacted]');
   }
   return text.slice(0, 300);

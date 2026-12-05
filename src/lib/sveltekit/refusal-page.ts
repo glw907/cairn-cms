@@ -30,6 +30,8 @@ interface RefusalCopy {
   cta?: { href: string; label: string };
   fixHeading: string;
   fixHtml: string;
+  /** Text after the closing fix block; the HTTPS page has always ended on a blank line. */
+  tail?: string;
 }
 
 const DEFAULT_GATE_LABEL = "your organization's sign-in";
@@ -52,11 +54,10 @@ function copyFor(refusal: Refusal): RefusalCopy {
         lead: 'You opened this page over http. Sign-in only works over https, so open the secure version to continue.',
         cta: { href: escapeHtml(refusal.httpsUrl), label: 'Open over HTTPS' },
         fixHeading: 'If you run this site',
-        fixHtml: [
-          '<p>Turn on Always Use HTTPS in Cloudflare. It upgrades every request to https before it reaches the site:</p>',
-          '<span class="path">SSL/TLS<span class="arrow">&rsaquo;</span>Edge Certificates<span class="arrow">&rsaquo;</span>Always Use HTTPS</span>',
-          '<p>Keep HSTS on too. The browser then stays on https and sign-in works.</p>',
-        ].join('\n    '),
+        fixHtml: `<p>Turn on Always Use HTTPS in Cloudflare. It upgrades every request to https before it reaches the site:</p>
+    <span class="path">SSL/TLS<span class="arrow">&rsaquo;</span>Edge Certificates<span class="arrow">&rsaquo;</span>Always Use HTTPS</span>
+    <p>Keep HSTS on too. The browser then stays on https and sign-in works.</p>`,
+        tail: '\n',
       };
     case 'csrf':
       return {
@@ -102,8 +103,6 @@ export function refusalPage(refusal: Refusal): string {
   const cta = page.cta
     ? `  <a class="cta" href="${page.cta.href}">\n    ${page.cta.label}\n    ${ARROW}\n  </a>\n\n`
     : '';
-  // The HTTPS page has always closed on a blank line, and the served bytes are pinned by test.
-  const end = refusal.kind === 'https' ? '\n' : '';
   const inner = `
   <span class="eyebrow">
     ${page.icon}
@@ -115,6 +114,6 @@ export function refusalPage(refusal: Refusal): string {
 ${cta}  <div class="fix">
     <h2>${page.fixHeading}</h2>
     ${page.fixHtml}
-  </div>${end}`;
+  </div>${page.tail ?? ''}`;
   return renderStaticAdminPage({ title: page.title, innerHtml: inner });
 }

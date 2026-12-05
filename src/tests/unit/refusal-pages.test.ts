@@ -12,30 +12,52 @@ function fixture(name: string): string {
 }
 
 // One row per served page, with inputs that reach every interpolated slot, so an escaping change
-// shows as a byte difference.
-const REFUSALS = [
+// shows as a byte difference. `refusal` is the same page asked of the one function directly.
+const LABEL = 'Acme <SSO> & "co"';
+const REFUSALS: {
+  name: string;
+  id: string;
+  ctx: { url?: URL; email?: string; label?: string };
+  status: number;
+  refusal: Refusal;
+}[] = [
   {
     name: 'https-required',
     id: 'edge.https-not-forced',
     ctx: { url: new URL('http://test.dev/admin/login?next=%22%3E%3Cscript%3E') },
     status: 400,
+    refusal: { kind: 'https', httpsUrl: 'https://test.dev/admin/login?next=%22%3E%3Cscript%3E' },
   },
-  { name: 'csrf-required', id: 'auth.csrf-token-invalid', ctx: {}, status: 403 },
-  { name: 'identity-unresolved-default', id: 'auth.identity-unresolved', ctx: {}, status: 403 },
+  { name: 'csrf-required', id: 'auth.csrf-token-invalid', ctx: {}, status: 403, refusal: { kind: 'csrf' } },
+  {
+    name: 'identity-unresolved-default',
+    id: 'auth.identity-unresolved',
+    ctx: {},
+    status: 403,
+    refusal: { kind: 'identity-unresolved' },
+  },
   {
     name: 'identity-unresolved-label',
     id: 'auth.identity-unresolved',
-    ctx: { label: 'Acme <SSO> & "co"' },
+    ctx: { label: LABEL },
     status: 403,
+    refusal: { kind: 'identity-unresolved', label: LABEL },
   },
-  { name: 'identity-unknown-default', id: 'auth.identity-unknown', ctx: { email: 'ed@x.dev' }, status: 403 },
+  {
+    name: 'identity-unknown-default',
+    id: 'auth.identity-unknown',
+    ctx: { email: 'ed@x.dev' },
+    status: 403,
+    refusal: { kind: 'identity-unknown', email: 'ed@x.dev' },
+  },
   {
     name: 'identity-unknown-label',
     id: 'auth.identity-unknown',
-    ctx: { email: 'ed<b>@x.dev', label: 'Acme <SSO> & "co"' },
+    ctx: { email: 'ed<b>@x.dev', label: LABEL },
     status: 403,
+    refusal: { kind: 'identity-unknown', email: 'ed<b>@x.dev', label: LABEL },
   },
-] as const;
+];
 
 describe('refusal pages', () => {
   it.each(REFUSALS)('serves each refusal with the HTML it had: $name', async ({ name, id, ctx, status }) => {
@@ -45,21 +67,9 @@ describe('refusal pages', () => {
     expect(await res.text()).toBe(fixture(name));
   });
 
-  const PAGES: { name: string; refusal: Refusal }[] = [
-    { name: 'https-required', refusal: { kind: 'https', httpsUrl: 'https://test.dev/admin/login?next=%22%3E%3Cscript%3E' } },
-    { name: 'csrf-required', refusal: { kind: 'csrf' } },
-    { name: 'identity-unresolved-default', refusal: { kind: 'identity-unresolved' } },
-    { name: 'identity-unresolved-label', refusal: { kind: 'identity-unresolved', label: 'Acme <SSO> & "co"' } },
-    { name: 'identity-unknown-default', refusal: { kind: 'identity-unknown', email: 'ed@x.dev' } },
-    {
-      name: 'identity-unknown-label',
-      refusal: { kind: 'identity-unknown', email: 'ed<b>@x.dev', label: 'Acme <SSO> & "co"' },
-    },
-  ];
-
   // Imported here, not at the top, so the pins above still load and run against source that
   // predates the one page.
-  it.each(PAGES)('renders each of the four refusals through the one page: $name', async ({ name, refusal }) => {
+  it.each(REFUSALS)('renders each of the four refusals through the one page: $name', async ({ name, refusal }) => {
     const { refusalPage } = await import('../../lib/sveltekit/refusal-page.js');
     expect(refusalPage(refusal)).toBe(fixture(name));
   });

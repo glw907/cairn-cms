@@ -85,6 +85,17 @@ describe('navSaveAction', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers a refused menu with the message alone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const routes = createNavRoutes({ runtime: runtime() });
+    const result = (await routes.navSaveAction(
+      saveEvent(JSON.stringify([{ label: 'Home', url: 'javascript:alert(1)' }])),
+      'primary',
+    )) as unknown as { status: number; data: { error: string } };
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe('URL must start with /, #, http(s)://, mailto:, or tel:');
+  });
+
   it('refuses malformed JSON with generic copy, never reflecting the posted body into the alert', async () => {
     // JSON.parse's own SyntaxError embeds a snippet of the posted string in its message; that must
     // never reach the response, only fixed copy (the LOW7 review finding this pins).

@@ -15,6 +15,7 @@ import { buildCsrfCookieName } from '../auth/crypto.js';
 import { csrfHeaderVerdict, csrfFieldVerdict, csrfSecure } from './csrf.js';
 import { canReach, hasAccessRule, resolveNoRuleReason } from '../auth/access.js';
 import { log } from '../log/emit.js';
+import { CairnError } from '../diagnostics/error.js';
 import type { AccessMap } from '../auth/access.js';
 import type { AccessRefusedReason } from '../log/events.js';
 import type { Editor } from '../auth/types.js';
@@ -68,25 +69,6 @@ export interface AdminActionContext {
   editor: Editor;
   /** Emit one audit record. A mutating action that emits zero is a defect; see `createSectionAction`. */
   audit: (record: AdminActionAudit) => void;
-}
-
-/**
- * Thrown by a wrapped admin action for exactly one meaning: a handler that returned normally (not
- * `fail()`) having emitted zero `ctx.audit` records, thrown only when running under `esm-env`'s
- * `DEV`. It is a build-time author signal, not a production refusal: in production the same
- * condition logs `admin.action.unaudited` instead. A missing editor session or a CSRF mismatch
- * throws SvelteKit's `redirect()` or `error()` instead, which carry their status to the browser
- * directly and need no `handleError` mapping; this class carries no production status and never
- * stood for one.
- * @public
- */
-export class UnauditedActionError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
 }
 
 /**
@@ -188,7 +170,10 @@ function serializeThrownError(error: unknown): string {
  * assigns clean into a route's generated `Actions`.
  *
  * Every refusal in steps 1 and 2 throws SvelteKit's `redirect()` or `error()`, so none needs a
- * site `handleError` mapping; only the dev-only {@link UnauditedActionError} is not a kit shape.
+ * site `handleError` mapping. The one exception is a development signal: a handler that returns
+ * normally (not `fail()`) having emitted zero `ctx.audit` records throws a `CairnError` whose
+ * `conditionId` is `admin.action-unaudited`, only under `esm-env`'s `DEV`, which SvelteKit answers
+ * with 500. In production the same case logs `admin.action.unaudited` and the action resolves.
  */
 export function createAdminAction<T>(
   handler: (args: { event: CairnEvent; form: FormData; ctx: AdminActionContext }) => Promise<T>,
@@ -279,7 +264,9 @@ export function createAdminAction<T>(
     // precisely so callers never need to know that class's shape); a rejected request mutated
     // nothing, so it is exempt from the unaudited check below.
     if (emitted === 0 && !isActionFailure(result)) {
-      if (DEV) throw new UnauditedActionError(500, `unaudited admin action (${event.url.pathname})`);
+      if (DEV) {
+        throw new CairnError('admin.action-unaudited', { message: `unaudited admin action (${event.url.pathname})` });
+      }
       log.error('admin.action.unaudited', { path: event.url.pathname, editor: editor.email });
     }
     return result;

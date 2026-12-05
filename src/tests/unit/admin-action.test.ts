@@ -11,7 +11,7 @@ vi.mock('esm-env', () => ({
 }));
 
 import { error, fail, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
-import { createAdminAction, UnauditedActionError, type AdminActionAuditRecord } from '../../lib/sveltekit/admin-action.js';
+import { createAdminAction, type AdminActionAuditRecord } from '../../lib/sveltekit/admin-action.js';
 import { log } from '../../lib/log/emit.js';
 import type { CairnEvent, CookieJar, CookieSetOptions } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
@@ -57,16 +57,6 @@ function makeEvent(opts: {
     },
     setHeaders: () => {},
   };
-}
-
-async function statusOf(promise: Promise<unknown>): Promise<number> {
-  try {
-    await promise;
-    throw new Error('expected createAdminAction to throw');
-  } catch (err) {
-    expect(err).toBeInstanceOf(UnauditedActionError);
-    return (err as UnauditedActionError).status;
-  }
 }
 
 /** Assert the promise rejects with SvelteKit's own `redirect()`, and return its status and location. */
@@ -279,10 +269,20 @@ describe('createAdminAction: the required audit emit', () => {
     mocks.DEV = true;
   });
 
-  it('throws a 500 in dev when the handler emits zero audit records', async () => {
+  it('throws in dev when the handler emits zero audit records', async () => {
     const action = createAdminAction(async () => ({ ok: true }));
     const event = makeEvent({ cookie: 'MATCH', csrfField: 'MATCH' });
-    expect(await statusOf(action(event))).toBe(500);
+    await expect(action(event)).rejects.toMatchObject({ conditionId: 'admin.action-unaudited' });
+  });
+
+  it('names admin.action-unaudited when a handler skips the audit', async () => {
+    const action = createAdminAction(async () => ({ ok: true }));
+    const event = makeEvent({ cookie: 'MATCH', csrfField: 'MATCH' });
+    await expect(action(event)).rejects.toMatchObject({
+      name: 'CairnError',
+      conditionId: 'admin.action-unaudited',
+      detail: `unaudited admin action (${event.url.pathname})`,
+    });
   });
 
   it('logs admin.action.unaudited and still resolves in production', async () => {
@@ -315,7 +315,7 @@ describe('createAdminAction: the required audit emit', () => {
   it('still requires an audit on a normal (non-fail) success return', async () => {
     const action = createAdminAction(async () => ({ ok: true }));
     const event = makeEvent({ cookie: 'MATCH', csrfField: 'MATCH' });
-    expect(await statusOf(action(event))).toBe(500);
+    await expect(action(event)).rejects.toMatchObject({ conditionId: 'admin.action-unaudited' });
   });
 });
 

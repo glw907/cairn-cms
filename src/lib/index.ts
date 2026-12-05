@@ -104,6 +104,6 @@ export type { Backend, BackendProvider, GithubAppProvider } from './github/backe
 export type { FileChange } from './github/repo.js';
 
 // Nav tree and site-config helpers.
-export { parseSiteConfig, readMenu, readVocabulary, SiteConfigError } from './nav/site-config.js';
+export { parseSiteConfig, readMenu, readVocabulary } from './nav/site-config.js';
 // `CairnRuntime.tidy` names `TidyConfig`, whose `conventions` field names `TidyConventions`.
 export type { NavNode, SiteConfig, VocabularyEntry, TidyConfig, TidyConventions } from './nav/site-config.js';

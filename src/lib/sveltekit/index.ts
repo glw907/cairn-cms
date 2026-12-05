@@ -55,7 +55,6 @@ export type {
 } from '../site/nav-layout.js';
 export type { PublishActionEntry } from '../site/publish-actions.js';
 export {
-  UnauditedActionError,
   type AdminActionAudit,
   type AdminActionAuditRecord,
   type AdminActionAuditSink,

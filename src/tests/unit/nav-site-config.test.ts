@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateNavTree,
-  NavValidationError,
   parseSiteConfig,
-  SiteConfigError,
   readMenu,
   setMenu,
   setTidy,
@@ -14,6 +12,21 @@ import {
 } from '../../lib/nav/site-config.js';
 import { condition } from '../../lib/diagnostics/conditions.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
+
+/** Run `fn`, which must throw, and return what it threw. */
+function thrownBy(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (err) {
+    return err;
+  }
+  throw new Error('expected a throw');
+}
+
+/** The shape every site-config refusal carries: the one condition, and the bare message as `detail`. */
+function siteConfigInvalid(detail: string) {
+  return { name: 'CairnError', conditionId: 'config.site-config-invalid', detail };
+}
 
 describe('validateNavTree', () => {
   it('normalizes a nested tree and keeps only known keys', () => {
@@ -32,18 +45,13 @@ describe('validateNavTree', () => {
   });
 
   it('rejects a non-array', () => {
-    expect(() => validateNavTree({}, 1)).toThrow(NavValidationError);
+    expect(thrownBy(() => validateNavTree({}, 1))).toMatchObject(siteConfigInvalid('Navigation must be a list of items'));
   });
 
   it('carries the registered site-config condition id, as a CairnError', () => {
-    let thrown: unknown;
-    try {
-      validateNavTree({}, 1);
-    } catch (err) {
-      thrown = err;
-    }
+    const thrown = thrownBy(() => validateNavTree({}, 1));
     expect(thrown).toBeInstanceOf(CairnError);
-    expect((thrown as NavValidationError).conditionId).toBe('config.site-config-invalid');
+    expect((thrown as CairnError).conditionId).toBe('config.site-config-invalid');
   });
 
   it('rejects an item with no label', () => {
@@ -101,7 +109,14 @@ describe('parseSiteConfig', () => {
   });
 
   it('throws on a non-mapping root', () => {
-    expect(() => parseSiteConfig('- a\n- b\n')).toThrow(SiteConfigError);
+    expect(thrownBy(() => parseSiteConfig('- a\n- b\n'))).toMatchObject(siteConfigInvalid('Site config must be a YAML mapping'));
+  });
+
+  it('names config.site-config-invalid on a config that does not parse', () => {
+    const err = thrownBy(() => parseSiteConfig('siteName: S\ntypoKey: 1\n')) as CairnError;
+    expect(err.conditionId).toBe('config.site-config-invalid');
+    expect(err.message).toBe(`${err.detail}. ${condition('config.site-config-invalid').remediation}`);
+    expect(err.detail).toMatch(/^cairn: site config has an unrecognized key "typoKey"/);
   });
 
   it('throws when siteName is missing', () => {
@@ -153,21 +168,20 @@ describe('parseSiteConfig', () => {
   });
 });
 
-describe('SiteConfigError', () => {
+describe('the site-config condition', () => {
   it('carries the registered site-config condition id', () => {
-    const err = new SiteConfigError('bad');
-    expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(CairnError);
-    expect(err.name).toBe('SiteConfigError');
-    expect(err.message).toBe('bad');
+    const err = thrownBy(() => parseSiteConfig('description: x\n')) as CairnError;
+    expect(err.name).toBe('CairnError');
+    expect(err.detail).toBe('Site config needs a siteName');
     expect(condition(err.conditionId).id).toBe('config.site-config-invalid');
   });
 });
 
 describe('editor-facing validation errors', () => {
-  it('keep the message exactly as thrown, without the registry remediation', () => {
-    expect(new NavValidationError('too deep').message).toBe('too deep');
-    expect(new SiteConfigError('bad').conditionId).toBe('config.site-config-invalid');
+  it('keep the message exactly as thrown in detail, with the registry remediation only in message', () => {
+    const err = thrownBy(() => validateNavTree([{ label: 'x' }], 0)) as CairnError;
+    expect(err.detail).toBe('Navigation is nested deeper than 0 levels');
+    expect(err.message).toBe(`Navigation is nested deeper than 0 levels. ${condition('config.site-config-invalid').remediation}`);
   });
 });
 
@@ -198,7 +212,9 @@ describe('setMenu', () => {
   });
 
   it('throws when the root has no siteName', () => {
-    expect(() => setMenu('description: x\n', 'primary', [])).toThrow(SiteConfigError);
+    expect(thrownBy(() => setMenu('description: x\n', 'primary', []))).toMatchObject(
+      siteConfigInvalid('Site config must be a mapping with a siteName'),
+    );
   });
 });
 
@@ -264,7 +280,9 @@ describe('setTidy', () => {
   });
 
   it('throws when the root has no siteName', () => {
-    expect(() => setTidy('description: x\n', { oxfordComma: 'always' })).toThrow(SiteConfigError);
+    expect(thrownBy(() => setTidy('description: x\n', { oxfordComma: 'always' }))).toMatchObject(
+      siteConfigInvalid('Site config must be a mapping with a siteName'),
+    );
   });
 });
 
@@ -282,25 +300,33 @@ describe('validateVocabulary', () => {
   });
 
   it('throws on a non-array', () => {
-    expect(() => validateVocabulary({ value: 'a', label: 'A' })).toThrow(SiteConfigError);
+    expect(thrownBy(() => validateVocabulary({ value: 'a', label: 'A' }))).toMatchObject(
+      siteConfigInvalid('Vocabulary must be a list of entries'),
+    );
   });
 
   it('throws on a duplicate value', () => {
-    expect(() =>
-      validateVocabulary([
-        { value: 'web-design', label: 'Web Design' },
-        { value: 'web-design', label: 'Again' },
-      ]),
-    ).toThrow(SiteConfigError);
+    expect(
+      thrownBy(() =>
+        validateVocabulary([
+          { value: 'web-design', label: 'Web Design' },
+          { value: 'web-design', label: 'Again' },
+        ]),
+      ),
+    ).toMatchObject(siteConfigInvalid('Duplicate vocabulary value: web-design'));
   });
 
   it('throws on an empty label', () => {
-    expect(() => validateVocabulary([{ value: 'web-design', label: '' }])).toThrow(SiteConfigError);
+    expect(thrownBy(() => validateVocabulary([{ value: 'web-design', label: '' }]))).toMatchObject(
+      siteConfigInvalid('Each vocabulary entry needs a non-empty label'),
+    );
   });
 
   it('throws on a non-slug value', () => {
     for (const bad of ['Web Design', 'WebDesign', 'web design', '-x']) {
-      expect(() => validateVocabulary([{ value: bad, label: 'X' }])).toThrow(SiteConfigError);
+      expect(thrownBy(() => validateVocabulary([{ value: bad, label: 'X' }]))).toMatchObject(
+        siteConfigInvalid('Each vocabulary value must be a lowercase hyphenated slug (a-z, 0-9)'),
+      );
     }
   });
 });
@@ -328,6 +354,8 @@ describe('setVocabulary', () => {
   });
 
   it('throws when the root has no siteName', () => {
-    expect(() => setVocabulary('description: x\n', [{ value: 'a', label: 'A' }])).toThrow(SiteConfigError);
+    expect(thrownBy(() => setVocabulary('description: x\n', [{ value: 'a', label: 'A' }]))).toMatchObject(
+      siteConfigInvalid('Site config must be a mapping with a siteName'),
+    );
   });
 });

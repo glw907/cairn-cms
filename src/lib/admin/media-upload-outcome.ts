@@ -31,12 +31,11 @@ export type UploadOutcome =
   | { kind: 'session-expired' };
 
 /**
- * The shape a caller hands in: either a parsed SvelteKit action result (success or failure) or a
- *  bare response signal for the redirect and network-error cases. The caller deserializes the body
- *  for the success and failure cases and passes the raw `response.type`/`response.status` for the
- *  redirect case, so this one mapper covers every branch.
+ * A parsed SvelteKit action result, or a bare response signal for the redirect and network-error
+ *  cases. {@link readUploadResponse} answers an opaque or status-0 response before it parses, so
+ *  the `opaqueredirect` arm and a status-0 `error` arm are a second line behind it.
  */
-export type UploadEnvelope =
+type UploadEnvelope =
   | { type: 'success'; status?: number; data: UploadResult }
   | { type: 'failure'; status?: number; data?: { error?: string } }
   | { type: 'redirect'; status?: number }
@@ -65,7 +64,7 @@ const REFUSE_TO_FAILURE: Record<string, UploadFailureKind | 'session-expired'> =
  * 303) is a session-expired signal, as is any redirect-typed result. An error-typed result with
  * a real status is a generic failure.
  */
-export function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
+function uploadOutcome(envelope: UploadEnvelope): UploadOutcome {
   switch (envelope.type) {
     case 'success':
       return {

@@ -10,14 +10,12 @@
 // the only fuzzy one, and it is a rewrite/injection backstop only, never a voice safeguard. The
 // config-driven prompt is what protects voice.
 
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import { fenceScan, frontmatterSpan } from './markdown-directives.js';
 import { parseMediaToken } from '../content/media-reference.js';
 import { diffTokens, diffChanges, TOKEN } from './tidy-diff.js';
 import type { Change } from './tidy-diff.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 /**
  * The reason a tidy result was rejected. The caller branches on this; every value maps to the one
@@ -106,7 +104,7 @@ function directiveSignature(text: string): string {
  *  heading fails the comparison.
  */
 function headingSignature(text: string): string {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(text);
+  const tree = parseMdast(text, { gfm: true });
   const levels: number[] = [];
   visit(tree, 'heading', (node: { depth?: number }) => {
     if (typeof node.depth === 'number') levels.push(node.depth);
@@ -122,7 +120,7 @@ function headingSignature(text: string): string {
  *  `inlineCode` node is a span.
  */
 function codeContents(text: string): string[] {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(text);
+  const tree = parseMdast(text, { gfm: true });
   const values: string[] = [];
   visit(tree, (node: { type: string; value?: string }) => {
     if ((node.type === 'code' || node.type === 'inlineCode') && typeof node.value === 'string') {

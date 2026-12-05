@@ -2,12 +2,10 @@
 // whose href is `cairn:<concept>/<id>`, keyed to the target's filename stem so it
 // survives a slug, date, or permalink change (content-graph design). This module owns the
 // grammar; the render resolver (resolve-links.ts) reuses parseCairnToken.
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Link } from 'mdast';
 import { isValidId, splitConceptIdToken } from './ids.js';
+import { parseMdast } from './parse-mdast.js';
 
 /**
  * A resolved reference to a content entry by its concept and id.
@@ -55,7 +53,7 @@ export function escapeLinkText(text: string): string {
  *  Parses the body as mdast, so a token inside a code span or fence is never matched.
  */
 export function readCairnLinks(body: string): CairnRef[] {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(body);
+  const tree = parseMdast(body, { gfm: true });
   const seen = new Set<string>();
   const refs: CairnRef[] = [];
   visit(tree, 'link', (node: { url?: string }) => {
@@ -77,7 +75,7 @@ export function readCairnLinks(body: string): CairnRef[] {
  * last to first, replacing only the `](oldHref` run so the label and title stay exact.
  */
 export function rewriteCairnLink(doc: string, oldHref: string, newHref: string): string {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(doc);
+  const tree = parseMdast(doc, { gfm: true });
   const spans: { start: number; end: number }[] = [];
   visit(tree, 'link', (node: Link) => {
     if (node.url !== oldHref) return;

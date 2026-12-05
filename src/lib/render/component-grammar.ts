@@ -3,13 +3,13 @@
 // `parseComponent`/`parseComponentWithRawKeys` are inverses of each other over that one grammar, so
 // the editor's insert form and the validator round-trip through the same string shape.
 import { unified } from 'unified';
-import remarkParse from 'remark-parse';
 import remarkDirective from 'remark-directive';
 import remarkStringify from 'remark-stringify';
 import type { Root, RootContent } from 'mdast';
 import { previewValues } from './registry.js';
 import { isDirectiveLabel } from './remark-directives.js';
 import type { BlockDef, ComponentValues, SlotDef } from './registry.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 const COLON = ':';
 
@@ -109,7 +109,7 @@ function childrenToText(children: RootContent[]): string {
 // parseComponent, componentRoundTripSafety, and parseComponentWithRawKeys build on, so one parse
 // derives both the form values and the raw attribute keys.
 function findComponentRoot(markdown: string, def: BlockDef): (RootContent & DirectiveNode) | undefined {
-  const tree = unified().use(remarkParse).use(remarkDirective).parse(markdown) as Root;
+  const tree = parseMdast(markdown, { directives: true });
   return tree.children.find(
     (c): c is RootContent & DirectiveNode => isContainer(c) && (c as DirectiveNode).name === def.name,
   );

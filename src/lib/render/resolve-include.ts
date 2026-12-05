@@ -3,8 +3,8 @@
 // remarkDirectiveStamp, which unconditionally restores every leaf/text directive to literal prose
 // (remark-directives.ts:109-120). It is therefore the only step that ever sees the include directive
 // as a real node; every other leaf directive falls through to that restore untouched. A resolved
-// fragment's raw markdown is parsed with the same directive-aware pipeline (remark-parse + remark-gfm
-// + remark-directive) that media/rewrite.ts's parseFigureDoc uses, and its block nodes splice in
+// fragment's raw markdown is parsed with GFM and directives on, so its directive markup survives as
+// real nodes, and its block nodes splice in
 // place of the directive, so the fragment's markup (a registered component, a cairn: link, a
 // media: token) flows through the identical downstream chain (stamp, link/media resolution,
 // remark-rehype, the sanitize floor, dispatch) that a native entry does.
@@ -21,12 +21,9 @@
 import type { Paragraph, Root, RootContent } from 'mdast';
 import type { LeafDirective } from 'mdast-util-directive';
 import { visit, SKIP } from 'unist-util-visit';
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import type { VFile } from 'vfile';
 import { log } from '../log/emit.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 /** The VFile data key the renderer sets the per-call fragment resolver under. */
 export const FRAGMENT_RESOLVE = 'fragmentResolve';
@@ -93,14 +90,6 @@ function fragmentBoundaryNode(title: string, children: RootContent[]): RootConte
   } as unknown as RootContent;
 }
 
-/**
- * Parse a fragment body with the directive extension, so its directive markup survives as real
- *  nodes rather than literal text. Mirrors parseFigureDoc in media/rewrite.ts.
- */
-function parseFragmentBody(markdown: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(markdown) as Root;
-}
-
 /** The calm, id-naming notice block a missing fragment renders in place of the directive. */
 function missingFragmentNode(id: string): Paragraph {
   return {
@@ -156,7 +145,7 @@ export function remarkResolveIncludes() {
         parent.children.splice(index, 1, missingFragmentNode(id));
         return [SKIP, index + 1];
       }
-      const spliced = parseFragmentBody(body).children as RootContent[];
+      const spliced = parseMdast(body, { gfm: true, directives: true }).children;
       // resolve.previewTitle only exists on EditPage's client-side resolver, never on the
       // build-time createFragmentResolver, so this wrap is provably preview-only.
       const previewTitle = resolve.previewTitle;

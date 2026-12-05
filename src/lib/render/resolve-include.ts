@@ -21,12 +21,9 @@
 import type { Paragraph, Root, RootContent } from 'mdast';
 import type { LeafDirective } from 'mdast-util-directive';
 import { visit, SKIP } from 'unist-util-visit';
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import type { VFile } from 'vfile';
 import { log } from '../log/emit.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 /** The VFile data key the renderer sets the per-call fragment resolver under. */
 export const FRAGMENT_RESOLVE = 'fragmentResolve';
@@ -98,7 +95,7 @@ function fragmentBoundaryNode(title: string, children: RootContent[]): RootConte
  *  nodes rather than literal text. Mirrors parseFigureDoc in media/rewrite.ts.
  */
 function parseFragmentBody(markdown: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(markdown) as Root;
+  return parseMdast(markdown, { gfm: true, directives: true });
 }
 
 /** The calm, id-naming notice block a missing fragment renders in place of the directive. */

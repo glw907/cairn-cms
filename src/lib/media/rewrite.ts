@@ -16,10 +16,6 @@
 // node and is correctly never matched, matching readMediaRefs. It also lets the arm classify an
 // image inside a `:::figure` as a 'figure' placement.
 import { parseMarkdown } from '../content/frontmatter.js';
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import type { Image, Root } from 'mdast';
 import type { ContainerDirective } from 'mdast-util-directive';
@@ -33,6 +29,7 @@ import {
   frontmatterKeyRange,
   escapeForRegExp,
 } from '../content/frontmatter-region.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 /** One repointed reference: which surface it lived on, the old token as written, and the new token. */
 export interface RepointPlacement {
@@ -87,7 +84,7 @@ const MEDIA_TOKEN_SCAN = /media:[A-Za-z0-9._-]+/g;
  *  and can see the enclosing `:::figure` container. Mirrors parseFigureDoc in markdown-format.ts.
  */
 function parseFigureDoc(doc: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(doc) as Root;
+  return parseMdast(doc, { gfm: true, directives: true });
 }
 
 /**

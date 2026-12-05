@@ -2,13 +2,10 @@
 // graph reads only inline `link` nodes, so every other way of writing a cairn: href is invisible to
 // it and to the render resolver, and ships as a dead link. This names those, and the block directive
 // names, so the build can check them against the site's vocabulary.
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import type { Root } from 'mdast';
 import { parseCairnToken } from './links.js';
+import { parseMdast } from './parse-mdast.js';
 
 /** An html comment, closed or running to the end of the node. */
 const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
@@ -47,7 +44,7 @@ export interface BodyScan {
 
 /** Scan a markdown body. A token in a code span or fence is a code node, so it is never reported. */
 export function scanBody(body: string): BodyScan {
-  const tree = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(body) as Root;
+  const tree = parseMdast(body, { gfm: true, directives: true });
   const deadHrefs: string[] = [];
   const directives = new Set<string>();
   visit(tree, (node) => {

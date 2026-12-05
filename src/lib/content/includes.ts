@@ -4,17 +4,14 @@
 // without it a leaf directive parses as literal text, leaving no node to visit. This module reads
 // the grammar for the content graph; the render pipeline resolves the same directive separately
 // (resolve-include.ts).
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import type { Root } from 'mdast';
 import type { LeafDirective } from 'mdast-util-directive';
+import { parseMdast } from './parse-mdast.js';
 
 /** Every `::include` leaf directive's raw `fragment` attribute (possibly absent or empty), in source order. */
 function includeAttrs(body: string): (string | null | undefined)[] {
-  const tree = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(body) as Root;
+  const tree = parseMdast(body, { gfm: true, directives: true });
   const attrs: (string | null | undefined)[] = [];
   visit(tree, 'leafDirective', (node: LeafDirective) => {
     if (node.name === 'include') attrs.push(node.attributes?.fragment);
@@ -64,7 +61,7 @@ const FRAGMENT_ATTR = /\bfragment\s*=\s*(?:"[^"]*"|'[^']*'|[^\s}]+)/;
  * from that same body, so the rename would land a dangling include and break the next build.
  */
 export function rewriteIncludeDirective(doc: string, oldId: string, newId: string): string {
-  const tree = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(doc) as Root;
+  const tree = parseMdast(doc, { gfm: true, directives: true });
   const spans: { start: number; end: number }[] = [];
   visit(tree, 'leafDirective', (node: LeafDirective) => {
     if (node.name !== 'include' || node.attributes?.fragment !== oldId) return;

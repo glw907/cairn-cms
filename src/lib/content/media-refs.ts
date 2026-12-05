@@ -16,13 +16,11 @@
 //
 // Every match is keyed by the parsed hash, the immutable truth, never the cosmetic slug, so a bare
 // `media:<hash>` and a `media:<slug>.<hash>` for the same bytes collapse to one.
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import { parseMediaToken } from './media-reference.js';
 import type { FieldDescriptor } from './fields.js';
 import type { ImageValue, NamedField } from './types.js';
+import { parseMdast } from './parse-mdast.js';
 
 /**
  * Feed every image `src` a field's value holds to `add`. An `image` stores an ImageValue; an `object`
@@ -93,7 +91,7 @@ export function readMediaRefs(
   for (const field of fields) addFieldImages(field, frontmatter[field.name], add);
 
   // The body arm: every image node's url. A 3a figure's inner image is a real image node.
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(body);
+  const tree = parseMdast(body, { gfm: true });
   visit(tree, 'image', (node: { url?: string }) => {
     if (node.url) add(node.url);
   });

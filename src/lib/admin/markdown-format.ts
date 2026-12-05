@@ -3,15 +3,12 @@
  * selection range to a new document and a new selection, with no DOM. The MarkdownEditor view
  * dispatches the result; keeping the logic here lets it unit-test without a browser.
  */
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkGfm from 'remark-gfm';
-import remarkDirective from 'remark-directive';
 import { visit } from 'unist-util-visit';
 import type { Image, Link, Root, RootContent } from 'mdast';
 import type { ContainerDirective } from 'mdast-util-directive';
 import { escapeLinkText } from '../content/links.js';
 import { parseMediaToken } from '../content/media-reference.js';
+import { parseMdast } from '../content/parse-mdast.js';
 
 /**
  * Every toolbar format the editor applies through `EditorApi.format`.
@@ -215,7 +212,7 @@ export interface MediaImageNeedingAlt {
  * The bare `media:<hash>` form yields an empty slug.
  */
 export function findMediaImagesNeedingAlt(doc: string): MediaImageNeedingAlt[] {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(doc);
+  const tree = parseMdast(doc, { gfm: true });
   const hits: MediaImageNeedingAlt[] = [];
   visit(tree, 'image', (node: Image) => {
     const ref = parseMediaToken(node.url);
@@ -250,7 +247,7 @@ function linkText(node: Link): string {
  * is left in place.
  */
 export function unwrapCairnLink(doc: string, href: string): string {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(doc);
+  const tree = parseMdast(doc, { gfm: true });
   const spans: { start: number; end: number; text: string }[] = [];
   visit(tree, 'link', (node: Link) => {
     if (node.url !== href) return;
@@ -305,7 +302,7 @@ export interface FigureAtImage {
  *  agree with what renders. Container directives need remark-directive on top of the markdown base.
  */
 function parseFigureDoc(doc: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(doc) as Root;
+  return parseMdast(doc, { gfm: true, directives: true });
 }
 
 /**

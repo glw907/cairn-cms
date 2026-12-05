@@ -380,9 +380,7 @@ function checkTaxonomyMarker(record: Record<string, FieldDescriptor>): void {
 function checkLeafBounds(field: FieldDescriptor, where: string): void {
   if (field.type === 'text' || field.type === 'textarea') {
     const { min, max, length } = field;
-    if (min != null && max != null && min > max) throw new CairnError('config.declaration-invalid', {
-      message: `cairn: ${where} sets min ${min} above max ${max}.`,
-    });
+    if (min != null && max != null && min > max) throw new CairnError('config.declaration-invalid', { message: `cairn: ${where} sets min ${min} above max ${max}.` });
     if (length != null && ((min != null && length < min) || (max != null && length > max))) {
       throw new CairnError('config.declaration-invalid', {
         message: `cairn: ${where} sets length ${length}, which conflicts with its min or max.`,
@@ -437,9 +435,7 @@ function isLeaf(field: FieldDescriptor): boolean {
 // mis-decode at the edge, so fail here.
 function checkContainerNesting(record: Record<string, FieldDescriptor>): void {
   const checkKey = (k: string, where: string): void => {
-    if (k.includes('.')) throw new CairnError('config.declaration-invalid', {
-      message: `cairn: ${where} "${k}" must not contain a dot; field keys address the nested form by dotted path.`,
-    });
+    if (k.includes('.')) throw new CairnError('config.declaration-invalid', { message: `cairn: ${where} "${k}" must not contain a dot; field keys address the nested form by dotted path.` });
   };
   const checkObjectLeaves = (fieldsRecord: Record<string, FieldDescriptor>, where: string): void => {
     for (const [k, leaf] of Object.entries(fieldsRecord)) {

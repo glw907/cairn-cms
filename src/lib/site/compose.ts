@@ -42,9 +42,7 @@ export interface ComposeInput {
  * @scaffold
  */
 export function composeRuntime({ adapter, siteConfig }: ComposeInput): CairnRuntime {
-  if (!siteConfig) throw new CairnError('config.declaration-invalid', {
-    message: 'cairn: composeRuntime needs a site config for the site name and editor settings',
-  });
+  if (!siteConfig) throw new CairnError('config.declaration-invalid', { message: 'cairn: composeRuntime needs a site config for the site name and editor settings' });
   // Every reader of the access map (the guard, the dev handle, the admin routes, the nav) takes
   // this runtime, so checking the map's roles here covers them all at module evaluation.
   if (adapter.access) validateAccessRoles(adapter.access, adapter.roles);

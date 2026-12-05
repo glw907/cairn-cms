@@ -81,7 +81,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `SenderConfig`: { from: string; replyTo?: string }
 - `serializeMarkdown`: (frontmatter: object, body: string) => string
 - `SiteConfig`: { siteName: string; description?: string; author?: string; locale?: string; menus?: Record<string, unknown>; tidy?: TidyConfig; vocabulary?: VocabularyEntry[] }
-- `SiteConfigError`: typeof SiteConfigError
 - `SiteRender`: (input: RenderInput) => Promise<string>
 - `SlotDef`: { name: string; label: string; kind: "markdown" | "inline" | "repeatable"; required?: boolean; help?: string; itemFields?: Record<string, FieldDescriptor>; itemLabel?: ((item: Record<string, string | boolean>, index: number) => string) }
 - `TextareaField`: { type: "textarea"; rows?: number; min?: number; max?: number; length?: number; pattern?: string; label: string; help?: string; required?: boolean; default?: string }
@@ -290,7 +289,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `SettingsData`: { enabled: boolean; tidyEnabled: boolean; keyConfigured: boolean; keyStatus: TidyKeyProbeResult | "missing"; model: string; modelLabel: string; conventions: TidyConventions; saved: boolean }
 - `TidyClient`: { tidy: (request: { model: string; system: string; text: string; effort?: TidyEffort }, options?: { signal?: AbortSignal }) => Promise<{ corrected: string; refused: boolean; tokens: { input: number; output: number } }>; models?: { list(params?: { limit?: number }, options?: { signal?: AbortSignal }): Promise<unknown> } }
 - `TidyEffort`: "low" | "medium" | "high" | "xhigh" | "max"
-- `UnauditedActionError`: typeof UnauditedActionError
 - `VocabularyData`: { vocabulary: VocabularyEntry[]; usage: { [x: string]: number }; unlisted: { value: string; count: number }[]; saved: boolean }
 - `WelcomeData`: { displayName: string; siteName: string }
 

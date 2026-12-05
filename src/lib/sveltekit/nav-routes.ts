@@ -5,6 +5,7 @@
 import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { log } from '../log/emit.js';
 import { parseSiteConfig, readMenu, validateNavTree, setMenu, type NavNode } from '../nav/site-config.js';
+import { CairnError } from '../diagnostics/error.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';
 import type { ContentFormFailure } from './content-routes-shared.js';
@@ -148,12 +149,12 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
     } catch (err) {
       // A SyntaxError from JSON.parse embeds a snippet of the posted string in its message
       // (V8's diagnostic), so it gets fixed, generic copy rather than reflecting posted-body
-      // content into the alert; NavValidationError's messages are all engine-authored fixed
-      // strings, safe to surface directly.
+      // content into the alert. A validation refusal's `detail` is an engine-authored fixed string,
+      // safe to surface directly, and the editor reads it without the developer-facing remedy.
       if (err instanceof SyntaxError) {
         return fail(400, { error: 'That navigation could not be read. Reload and try again.' } satisfies ContentFormFailure);
       }
-      const message = err instanceof Error ? err.message : 'Invalid navigation';
+      const message = err instanceof CairnError ? err.detail : err instanceof Error ? err.message : 'Invalid navigation';
       return fail(400, { error: message } satisfies ContentFormFailure);
     }
 

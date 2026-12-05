@@ -31,8 +31,9 @@ route, so the screen gates its own reads and writes.
    gate never covers a POST. Use one `createSectionAction` wrapper per file; put `ownerOnly: true`
    on a destructive action.
 5. In each handler, call `ctx.audit` on every path that succeeds, before it returns. A path that
-   returns `fail()` owes no record. A success with no record throws `UnauditedActionError` (500)
-   in dev and logs `admin.action.unaudited` in production.
+   returns `fail()` owes no record. A success with no record throws in dev, an error whose
+   `conditionId` is `admin.action-unaudited` that SvelteKit answers with 500, and logs
+   `admin.action.unaudited` in production.
 6. Mount `<CsrfField />` from `@glw907/cairn-cms/admin` inside every `<form>` that posts to an
    action. Inside the shell it reads the token itself. Without it the guard answers 403 and logs
    `guard.refused` with `reason: csrf`.
@@ -288,7 +289,7 @@ The dev backend signs in an owner on every request and wires no sink.
 | The owner gets the admin's 403 page | No access-map rule for the route | Add the route's key to `access` |
 | An editor's delete succeeds | No `ownerOnly`, or the action is not wrapped | Wrap it and set `ownerOnly: true` |
 | Submit returns 403, log `guard.refused` `reason: csrf` | No `CsrfField` in the form | Mount it in every posting form |
-| 500 in dev, `UnauditedActionError` | A success path skipped `ctx.audit` | Audit before every success return |
+| 500 in dev, `conditionId` `admin.action-unaudited` | A success path skipped `ctx.audit` | Audit before every success return |
 | No `audit_log` row | Dev backend, no sink handle, or a failed insert | Use preview; check the handle; query `audit.sink.write_failed` |
 | A section action returns 500, log `admin.action.misconfigured` | `resolveDb` returned nothing, or no handle attached the access map | Bind the database; serve the route under `/admin` |
 | Shell does not fill the viewport; dev console names a width cap | The root layout wraps `/admin` in site chrome | `references/admin-mount.md` |

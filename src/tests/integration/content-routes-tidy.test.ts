@@ -9,6 +9,7 @@ import { createGithubApp } from '../../lib/index.js';
 import { createContentRoutesInternal, type TidyClient } from '../../lib/sveltekit/content-routes.js';
 import { isKeyKnownUnhealthy, markKeyUnhealthy, resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
 import { supportsEffort } from '../../lib/sveltekit/content-routes-tidy.js';
+import { createContentRoutesContext } from '../../lib/sveltekit/content-routes-context.js';
 import { log } from '../../lib/log/emit.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent, CookieJar } from '../../lib/sveltekit/types.js';
@@ -436,6 +437,15 @@ describe('tidy action: the optional @anthropic-ai/sdk peer (cleanup pass, Task 3
     expect(isKeyKnownUnhealthy()).toBe(false);
   });
 
+  it('names tidy.sdk-missing when the SDK is not installed', async () => {
+    sdkAbsent();
+    const client = createContentRoutesContext({ runtime: runtime() }).anthropicClient({ apiKey: 'sk-test' });
+    await expect(client.tidy({ model: 'claude-sonnet-5-5', system: 's', text: 't' })).rejects.toMatchObject({
+      conditionId: 'tidy.sdk-missing',
+      detail: '@anthropic-ai/sdk is not installed.',
+    });
+  });
+
   it('an injected client still succeeds unchanged with the SDK absent', async () => {
     sdkAbsent();
     const tidyFn = vi.fn<TidyClient['tidy']>(async () => cannedResult('the cat'));
@@ -478,6 +488,21 @@ describe('tidy action: a reply cut off at the output cap', () => {
     expect(res).not.toHaveProperty('corrected');
     expect(warn).toHaveBeenCalledWith('tidy.failed', expect.objectContaining({ reason: 'truncated' }));
     expect(isKeyKnownUnhealthy()).toBe(false);
+  });
+
+  it('names tidy.reply-truncated at the output cap', async () => {
+    const create = vi.fn(async () => ({
+      model: 'claude-sonnet-5-5',
+      stop_reason: 'max_tokens',
+      content: [{ type: 'text', text: 'A partial documen' }],
+      usage: { input_tokens: 4000, output_tokens: 16000 },
+    }));
+    vi.doMock('@anthropic-ai/sdk', () => ({ default: class { messages = { create }; } }));
+    const client = createContentRoutesContext({ runtime: runtime() }).anthropicClient({ apiKey: 'sk-test' });
+    await expect(client.tidy({ model: 'claude-sonnet-5-5', system: 's', text: 't' })).rejects.toMatchObject({
+      conditionId: 'tidy.reply-truncated',
+      detail: 'The tidy reply hit the output cap.',
+    });
   });
 });
 

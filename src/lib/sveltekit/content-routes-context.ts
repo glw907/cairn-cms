@@ -14,6 +14,7 @@ import type { PublishActionEntry } from '../site/publish-actions.js';
 import type { CairnEvent } from './types.js';
 import type { Editor } from '../auth/types.js';
 import { env } from './workers-env.js';
+import { CairnError } from '../diagnostics/error.js';
 // Deliberately absent from the imports above: @anthropic-ai/sdk. It is server-only (it carries the
 // API-key path and must never reach a browser bundle), and it is an OPTIONAL peer dependency, so a
 // static import here would be a build-time resolution every consumer had to satisfy whether or not
@@ -100,43 +101,12 @@ interface AnthropicWireClient {
 
 /**
  * The `max_tokens` ceiling the adapter sends on every tidy call. A reply that reaches it stops
- *  mid-response, and the adapter throws {@link TidyTruncatedError} rather than hand back a cut-off
- *  document. Sized to leave room for adaptive thinking ahead of the text on the default model
+ *  mid-response, and the adapter throws a `CairnError` naming `tidy.reply-truncated` rather than
+ *  hand back a cut-off document. Sized to leave room for adaptive thinking ahead of the text on the default model
  *  (`claude-sonnet-5-5`); how close a proofread near the input cap comes to it is unmeasured.
  *  Internal: the public {@link TidyClient} contract carries no vendor-shaped `max_tokens` field.
  */
 const MAX_OUTPUT_TOKENS = 16_000;
-
-/**
- * Thrown by the default tidy client when `@anthropic-ai/sdk` cannot be imported, which on a real
- *  site means the optional peer is not installed. It stays distinct from every other tidy failure
- *  because the remedy differs: an auth or model error is the site's key or Anthropic's problem,
- *  while this one is a missing install the developer fixes with one command, so the tidy action
- *  answers it with its refusal rather than the retryable "try again" voice. Engine-internal
- *  (no package subpath re-exports it), so the action's `instanceof` test is sound: only this
- *  module ever constructs one.
- */
-export class TidySdkMissingError extends Error {
-  constructor(cause: unknown) {
-    super('@anthropic-ai/sdk is not installed.', { cause });
-    this.name = 'TidySdkMissingError';
-  }
-}
-
-/**
- * Thrown by the default tidy client when the model stops at the output cap (`stop_reason`
- *  `max_tokens`), so the reply is a partial document that must never reach the editor as a
- *  correction. Distinct from every other failure because the call reached Anthropic and the key
- *  worked; the tidy action answers it with the too-long refusal. Engine-internal, like
- *  {@link TidySdkMissingError}: only the default client constructs one, so a gateway supplied
- *  through `tidyClient` owns its own truncation handling.
- */
-export class TidyTruncatedError extends Error {
-  constructor() {
-    super('The tidy reply hit the output cap.');
-    this.name = 'TidyTruncatedError';
-  }
-}
 
 /**
  * The default tidy client: the real SDK client, reached lazily so an uninstalled optional peer
@@ -144,9 +114,12 @@ export class TidyTruncatedError extends Error {
  *  returned object satisfies {@link TidyClient} synchronously, which is what keeps
  *  `ContentRoutesContext.anthropicClient` a plain synchronous factory and an injected fake
  *  interchangeable with this default. Each method awaits the import and builds a client from the
- *  key, so nothing is constructed until a call actually arrives. A failed import becomes
- *  {@link TidySdkMissingError}, which the tidy action maps to its install-instruction refusal and
- *  `probeTidyKey` degrades to an 'unknown' key verdict.
+ *  key, so nothing is constructed until a call actually arrives. A failed import becomes a
+ *  `CairnError` naming `tidy.sdk-missing`, which the tidy action maps to its install-instruction
+ *  refusal and `probeTidyKey` degrades to an 'unknown' key verdict. A reply stopped at the output
+ *  cap becomes one naming `tidy.reply-truncated`. Each stays distinct from every other tidy failure
+ *  because its remedy differs, and only this client raises either, so a gateway supplied through
+ *  `tidyClient` owns its own handling.
  */
 function lazyAnthropicClient(opts: { apiKey: string }): TidyClient {
   async function connect(): Promise<AnthropicWireClient> {
@@ -154,7 +127,7 @@ function lazyAnthropicClient(opts: { apiKey: string }): TidyClient {
     // cannot be widened by accident: a constructor failure from a real, installed SDK is not a
     // missing install and must keep its error for tidyClientErrorStatus to classify.
     const { default: Anthropic } = await import('@anthropic-ai/sdk').catch((err: unknown) => {
-      throw new TidySdkMissingError(err);
+      throw new CairnError('tidy.sdk-missing', { message: '@anthropic-ai/sdk is not installed.', cause: err });
     });
     // The SDK client satisfies AnthropicWireClient structurally; the cast names that to the compiler.
     return new Anthropic({ apiKey: opts.apiKey }) as unknown as AnthropicWireClient;
@@ -178,7 +151,9 @@ function lazyAnthropicClient(opts: { apiKey: string }): TidyClient {
         .filter((block) => block.type === 'text' && typeof block.text === 'string')
         .map((block) => block.text ?? '')
         .join('');
-      if (message.stop_reason === 'max_tokens') throw new TidyTruncatedError();
+      if (message.stop_reason === 'max_tokens') {
+        throw new CairnError('tidy.reply-truncated', { message: 'The tidy reply hit the output cap.' });
+      }
       return {
         corrected,
         refused: message.stop_reason === 'refusal',

@@ -7,7 +7,7 @@ import { log } from '../log/emit.js';
 import { r2Key } from '../media/naming.js';
 import { HASH_RE } from '../content/media-reference.js';
 import { r2Store } from '../media/store.js';
-import { parseMediaManifest, removeMediaEntry, serializeMediaManifest } from '../media/manifest.js';
+import { readMediaManifest, removeMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { buildUsageIndex } from '../media/usage.js';
 import type { UsageEntry } from '../media/usage.js';
 import { runReconcile, MEDIA_KEY_RE, type ReconcileBucket } from '../media/reconcile.js';
@@ -18,6 +18,7 @@ import { requireEditor, requireEngineAccess } from './guard.js';
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { resolveMediaBucket, MANIFEST_CONFLICT_MESSAGE, distinctEntryCount } from './content-routes-media-shared.js';
+import { commitFailure } from './commit-log.js';
 
 /**
  * A refused media delete: `fail(404)` for an asset not committed on the default branch, or
@@ -131,7 +132,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
     const commitFields = { scope: 'media' as const, id: hash, editor: editor.email };
     const head = await backend.branchHead(backend.defaultBranch);
     if (head === null) {
-      return ctx.commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
+      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
         error: MANIFEST_CONFLICT_MESSAGE,
         hash,
         usage: [],
@@ -141,7 +142,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
 
     // The asset must be committed on the default branch to be deletable here. A branch-only upload
     // (the common 2b case before publish) has no main row; removing it is a discard of the draft.
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
     const row = manifest[hash];
     if (!row) {
       return fail(404, {
@@ -211,7 +212,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE, hash, usage: [], foundIn } satisfies MediaDeleteFailure);
+      return commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE, hash, usage: [], foundIn } satisfies MediaDeleteFailure);
     }
     // THEN delete the object. An absent object is a no-op (the R2 contract), so a dead row clears.
     await store.delete(objectKey);
@@ -270,13 +271,13 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
     const commitFields = { scope: 'media' as const, id: 'bulk', editor: editor.email };
     const head = await backend.branchHead(backend.defaultBranch);
     if (head === null) {
-      return ctx.commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
+      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), {
         error: MANIFEST_CONFLICT_MESSAGE,
       } satisfies MediaBulkFailure);
     }
 
     // Read the fresh media manifest (the deletable rows come from here, by hash).
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
 
     // Resolve the R2 bucket before any write, so a media-off site or a missing binding refuses before
     // the commit, exactly like single delete.
@@ -316,7 +317,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE } satisfies MediaBulkFailure);
+      return commitFailure(commitFields, err, { error: MANIFEST_CONFLICT_MESSAGE } satisfies MediaBulkFailure);
     }
 
     // THEN delete each deletable hash's R2 object (the load-bearing order, see the docstring). Best
@@ -368,7 +369,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
     }
 
     // Read the fresh media manifest for the reconcile's manifest side.
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
 
     // THE detection-time fail-closed surface. The reconcile (an R2 list that must complete in full)
     // and the strict usage build (a branch read that must complete in full) are both unsafe to use
@@ -438,7 +439,7 @@ export function createMediaDeleteActions(ctx: ContentRoutesContext) {
     }
 
     // Re-derive fresh against the current manifest, so a key claimed since the scan is never purged.
-    const manifest = parseMediaManifest(ctx.parseMediaJson(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch)));
+    const manifest = readMediaManifest(await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch));
 
     // THE fail-closed gate for the whole batch: one shared strict cross-branch usage index, symmetric
     // with the scan and the bulk delete. STRICT mode rethrows a branch-read failure, so a transient

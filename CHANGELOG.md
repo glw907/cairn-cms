@@ -2,7 +2,13 @@
 
 <!-- release-size: minor -->
 
-<!-- entry: errors-readers -->
+- **The `entry.prior_read_failed` log event is now `entry.save_prior_read_failed`.** The event is the warning a save logs when it can't read the entry's current file. The save still answers 503 and keeps the editor's text. `CAIRN_LOG_EVENTS` is now the single list of event names, and the `CairnLogEvent` type derives from it. Neither export from `/log` changes shape.
+
+  Consumers must: rename `entry.prior_read_failed` to `entry.save_prior_read_failed` in any log query, alert, or event filter.
+
+- **`@glw907/cairn-cms-dev`'s two setup errors open with `cairn: `.** `devBackendHandle` now opens two setup errors with `cairn: ` instead of `cairn-cms-dev: `: the unknown-content-mode error and the error for the default content mode under workerd. The rest of each message is unchanged. Its deployed-host refusal behaves as before and now shares the engine's flag name, flag rule, host list, and message.
+
+  Consumers must: match `cairn: ` where a site test asserts the `cairn-cms-dev: ` prefix of either error.
 
 <!-- entry: errors-access -->
 

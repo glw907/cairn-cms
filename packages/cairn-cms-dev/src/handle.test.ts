@@ -210,6 +210,9 @@ test('with the dev flag set on a non-local host, the handle refuses with a 503 a
       });
       expect(resolved).toBe(false);
       expect(res.status).toBe(503);
+      expect(await res.text()).toBe(
+        'cairn: the dev backend flag is set in a deployed environment. Unset CAIRN_DEV_BACKEND.',
+      );
       expect(event.locals.cairnEditor).toBeUndefined();
     }
     const records = errorSpy.mock.calls.map((c) => JSON.parse(c[0] as string) as { event?: string; reason?: string });

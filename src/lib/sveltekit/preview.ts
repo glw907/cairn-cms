@@ -39,7 +39,7 @@ import type { SeoMeta } from '../delivery/seo.js';
 import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve, MarkedFragmentResolve } from '../render/resolve-include.js';
 import { createMediaResolver, type MediaResolve } from '../media/resolver.js';
-import { parseMediaManifest } from '../media/manifest.js';
+import { readMediaManifest } from '../media/manifest.js';
 import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';
 import type { ConceptDescriptor } from '../content/types.js';
@@ -226,16 +226,6 @@ function rejectPreview(reason: PreviewRejectedReason, fields: Record<string, unk
   throw error(404, NOT_FOUND_MESSAGE);
 }
 
-/** Parse a committed media.json body, degrading a missing or corrupt file to null (an empty manifest). */
-function safeParseJson(raw: string | null): unknown {
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
 /** The three resolvers `composeEntryData`'s `overrides` substitutes, built fresh per preview request. */
 interface PreviewResolvers {
   resolveLink: LinkResolve;
@@ -286,7 +276,7 @@ async function buildPreviewResolvers(
       ? await backend.readFile(runtime.mediaManifestPath, mediaBranch).catch(() => null)
       : null;
     const raw = branchRaw ?? (await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch).catch(() => null));
-    resolveMedia = createMediaResolver(runtime.media, parseMediaManifest(safeParseJson(raw)));
+    resolveMedia = createMediaResolver(runtime.media, readMediaManifest(raw));
   }
 
   return { resolveLink, resolveFragment, resolveMedia };

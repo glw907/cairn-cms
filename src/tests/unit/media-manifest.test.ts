@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   parseMediaManifest,
   readCommittedManifest,
+  readMediaManifest,
   parseMediaEntries,
   upsertMediaEntry,
   removeMediaEntry,
@@ -54,6 +55,18 @@ describe('parseMediaManifest', () => {
     expect(parseMediaManifest('not an object')).toEqual({});
     expect(parseMediaManifest(42)).toEqual({});
     expect(parseMediaManifest([ENTRY_A, ENTRY_B])).toEqual({});
+  });
+});
+
+describe('readMediaManifest', () => {
+  it('reads a committed media.json body as the manifest', () => {
+    const manifest = { [ENTRY_A.hash]: ENTRY_A };
+    expect(readMediaManifest(serializeMediaManifest(manifest))).toEqual(manifest);
+  });
+  it('reads a missing file, a body that does not parse, and a non-object body as {}', () => {
+    expect(readMediaManifest(null)).toEqual({});
+    expect(readMediaManifest(`{"${ENTRY_A.hash}": {`)).toEqual({});
+    expect(readMediaManifest('[1, 2]')).toEqual({});
   });
 });
 

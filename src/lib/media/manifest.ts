@@ -58,6 +58,22 @@ export function parseMediaManifest(json: unknown): MediaManifest {
 }
 
 /**
+ * Read a committed `media.json` body, as a backend read returns it. A missing file (`null`) or a
+ *  body that does not parse reads as an empty manifest. The committed file is always cairn's own
+ *  serialization, so the parse guard covers only a hand-edited or truncated file.
+ */
+export function readMediaManifest(raw: string | null): MediaManifest {
+  if (raw === null) return {};
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  return parseMediaManifest(json);
+}
+
+/**
  * Read the committed media manifest from an `import.meta.glob` eager result, degrading a missing
  *  file to an empty manifest. A static import of an absent `media.json` fails the Vite build before
  *  any runtime degrade can run, so a fresh site with no manifest cannot build. A glob result is the

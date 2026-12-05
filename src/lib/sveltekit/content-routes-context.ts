@@ -1,19 +1,16 @@
 // cairn-cms: the content routes' shared closure context. createContentRoutesContext builds this
-// object once per createContentRoutesInternal call (the backend resolver, the manifest and media-json
-// readers, the commit-failure handler, the tidy client), and every per-domain sibling module
-// (content-routes-shell.ts, -list.ts, -entry-read.ts, -entry-write.ts, -entry-destructive.ts,
+// object once per createContentRoutesInternal call (the backend resolver, the manifest reader, the
+// tidy client), and every per-domain sibling module (content-routes-shell.ts, -list.ts, -entry-read.ts, -entry-write.ts, -entry-destructive.ts,
 // -entry-revert.ts, -preview.ts, -media-library.ts, -media-ingest.ts, -media-delete.ts,
 // -media-metadata.ts, -tidy.ts, -settings.ts, -dictionary.ts) closes over it instead of re-deriving
 // these from `runtime`/`deps` itself. This is the seam a pure closure-lift produces: the domain
 // modules are unchanged in behavior, only in where their shared captures come from.
-import type { ActionFailure } from '@sveltejs/kit';
 import type { Backend } from '../github/backend.js';
 import { emptyManifest, parseManifest, type Manifest } from '../content/manifest.js';
 import type { CairnRuntime } from '../site/types.js';
 import { validateNavLayout, validateAccessComposition } from './admin-nav.js';
 import { normalizePublishActions } from './publish-actions.js';
 import type { PublishActionEntry } from '../site/publish-actions.js';
-import { commitFailure, type CommitLogFields } from './commit-log.js';
 import type { CairnEvent } from './types.js';
 import type { Editor } from '../auth/types.js';
 import { env } from './workers-env.js';
@@ -264,9 +261,9 @@ const DEFAULT_TIDY_TIMEOUT_MS = 30_000;
 
 /**
  * The shared captures every content-routes domain module closes over: the resolved runtime and deps,
- *  the tidy client and its deadline, and the small set of helpers (backend resolution, manifest and
- *  media-json reads, dictionary path, commit-failure handling) more than one domain needs. Built
- *  once by {@link createContentRoutesContext}; module-local, never exported from the package.
+ *  the tidy client and its deadline, and the small set of helpers (backend resolution, the manifest
+ *  read, dictionary path) more than one domain needs. Built once by
+ *  {@link createContentRoutesContext}; module-local, never exported from the package.
  */
 export interface ContentRoutesContext {
   runtime: CairnRuntime;
@@ -290,29 +287,13 @@ export interface ContentRoutesContext {
    *  Always read from main: pending branches carry no manifest copy.
    */
   readManifest(backend: Backend): Promise<Manifest>;
-  /**
-   * Parse a committed media.json body to a plain value, degrading a missing or corrupt file to
-   *  null (an empty manifest).
-   */
-  parseMediaJson(raw: string | null): unknown;
   /** The repo-relative personal-dictionary path, defaulting to the `.cairn/` content root. */
   dictionaryFilePath(): string;
-  /**
-   * The shared commit catch for the entry and media actions: log the failure, then answer a
-   *  conflict in place with `fail(409, payload)` carrying the caller's screen failure shape,
-   *  and rethrow anything else.
-   */
-  commitFailure<T>(
-    fields: CommitLogFields,
-    err: unknown,
-    payload: T,
-    opts?: { event?: 'commit.failed' | 'publish.failed' },
-  ): ActionFailure<T>;
 }
 
 /**
  * Build the shared closure context for one createContentRoutesInternal call: validate a declared navLayout, resolve the tidy client and its deadline from the
- *  injectable deps, and bind the backend/manifest/media-json/dictionary/commit-failure helpers
+ *  injectable deps, and bind the backend/manifest/dictionary helpers
  *  over `config.runtime`. Every per-domain sibling factory takes the returned object as its one
  *  argument.
  */
@@ -365,20 +346,6 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
     return raw === null ? emptyManifest() : parseManifest(raw);
   }
 
-  /**
-   * Parse a committed media.json body to a plain value for parseMediaManifest, degrading a missing
-   *  or corrupt file to null (an empty manifest). The committed file is always our serialization,
-   *  so the catch only guards a hand-edited or truncated file rather than a normal path.
-   */
-  function parseMediaJson(raw: string | null): unknown {
-    if (raw === null) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-
   /** The repo-relative personal-dictionary path, as composeRuntime set it. */
   function dictionaryFilePath(): string {
     return runtime.dictionaryPath;
@@ -392,8 +359,6 @@ export function createContentRoutesContext(config: ContentRoutesConfig): Content
     tidyTimeoutMs: DEFAULT_TIDY_TIMEOUT_MS,
     resolveBackend,
     readManifest,
-    parseMediaJson,
     dictionaryFilePath,
-    commitFailure,
   };
 }

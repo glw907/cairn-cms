@@ -84,7 +84,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
-<!-- entry: errors-readers -->
+A save that can't read the entry's current file now logs its warning as `entry.save_prior_read_failed`. The CHANGELOG's Unreleased section names the old event. A log query, alert, or filter on the old name matches nothing after the upgrade. Change each one to the new name. Update a site test that matches the `cairn-cms-dev: ` prefix of a `devBackendHandle` setup error to match `cairn: `.
 
 <!-- entry: errors-access -->
 

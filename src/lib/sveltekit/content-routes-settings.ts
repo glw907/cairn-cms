@@ -25,6 +25,7 @@ import { readCachedProbeResult, hasTidyKey, type TidyKeyProbeResult } from './ti
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
+import { commitFailure } from './commit-log.js';
 
 /**
  * The two-tier tidy settings load. The developer tier is read-only: `enabled`,
@@ -315,7 +316,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies SettingsSaveFailure);
+      return commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies SettingsSaveFailure);
     }
 
     throw redirect(303, '/admin/settings?saved=1');
@@ -453,7 +454,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies VocabularySaveFailure);
+      return commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies VocabularySaveFailure);
     }
 
     throw redirect(303, '/admin/vocabulary?saved=1');

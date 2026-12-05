@@ -33,9 +33,9 @@ import {
   type ManifestEntry,
 } from '../content/manifest.js';
 import { CommitConflictError, isConflict } from '../github/types.js';
-import { logCommitFailed } from './commit-log.js';
+import { commitFailure, logCommitFailed } from './commit-log.js';
 import { log } from '../log/emit.js';
-import { parseMediaEntries, parseMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
+import { parseMediaEntries, readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
 import { requireEditor } from './guard.js';
 import { canReach } from '../auth/access.js';
 import type { ConceptDescriptor } from '../content/types.js';
@@ -173,7 +173,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       const priorRaw = await backend.readFile(path, priorBranch);
       if (priorRaw !== null) priorData = parseMarkdown(priorRaw).frontmatter;
     } catch (err) {
-      log.warn('entry.prior_read_failed', {
+      log.warn('entry.save_prior_read_failed', {
         editor: editor.email,
         concept: concept.id,
         id,
@@ -252,7 +252,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       const records = parseMediaEntries(form.get('media'));
       if (records.length > 0) {
         const baseRaw = await backend.readFile(runtime.mediaManifestPath, backend.defaultBranch);
-        let mediaManifest = parseMediaManifest(ctx.parseMediaJson(baseRaw));
+        let mediaManifest = readMediaManifest(baseRaw);
         for (const record of records) {
           mediaManifest = upsertMediaEntry(mediaManifest, record);
         }
@@ -341,7 +341,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return ctx.commitFailure(
+      return commitFailure(
         commitFields,
         err,
         saveRefusal('This entry changed since you opened it. Re-read the draft and save again.', body),
@@ -437,7 +437,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       log.info('entry.published', { ...commitFields, batch: false });
     } catch (err) {
       // The branch already holds the just-committed edits, so a conflict here loses nothing.
-      return ctx.commitFailure(
+      return commitFailure(
         commitFields,
         err,
         saveRefusal('Your edits are saved. Publish again.', body),

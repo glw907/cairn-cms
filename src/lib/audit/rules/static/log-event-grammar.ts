@@ -11,7 +11,7 @@
 // template literal, or a re-exported logger, since none of those carry a string literal this
 // rule can read. Every finding says so, so a false positive is never mistaken for the engine
 // asserting the call is cairn's own.
-import { CAIRN_LOG_EVENTS } from '../../../log/events-list.js';
+import { CAIRN_LOG_EVENTS } from '../../../log/events.js';
 import { lineAt } from '../../markup.js';
 import type { Finding, SourceFile, StaticRule } from '../../types.js';
 import { LOG_CALL } from './utility.js';

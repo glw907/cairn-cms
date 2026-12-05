@@ -15,6 +15,12 @@ import { env, withEnv } from 'cloudflare:workers';
 import type { Backend, CairnRuntime } from '@glw907/cairn-cms';
 import { createLogger, type CairnLogEvent } from '@glw907/cairn-cms/log';
 import {
+  CAIRN_DEV_BACKEND_FLAG,
+  CAIRN_DEV_BACKEND_MESSAGE,
+  isDevBackendFlagSet,
+  isLocalHost,
+} from '@glw907/cairn-cms/internal';
+import {
   createDevBackend,
   seedEmptySite,
   seedMediaLibrary,
@@ -29,30 +35,6 @@ import { createFakeAppDb } from './fake-app-db.js';
 import { createFakeR2 } from './fake-r2.js';
 
 const log = createLogger<CairnLogEvent>();
-
-// WATCH: the flag name, its truthiness rule, the local-host list, and the refusal message mirror
-// the engine's src/lib/dev-flag.ts (CAIRN_DEV_BACKEND_FLAG, isDevBackendFlagSet, isLocalHost,
-// CAIRN_DEV_BACKEND_MESSAGE), which no public subpath exports. Change them together.
-const DEV_BACKEND_MESSAGE =
-  'cairn: the dev backend flag is set in a deployed environment. Unset CAIRN_DEV_BACKEND.';
-
-/** True when the Worker env carries the dev-backend flag in a form the engine counts as set. */
-function devFlagSet(): boolean {
-  const raw = (env as unknown as Record<string, unknown>).CAIRN_DEV_BACKEND;
-  return raw === '1' || raw === true;
-}
-
-/** True for a hostname that names a local development host. */
-function isLocalHost(hostname: string): boolean {
-  return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '0.0.0.0' ||
-    hostname === '::1' ||
-    hostname === '[::1]' ||
-    hostname.endsWith('.localhost')
-  );
-}
 
 /** True under Cloudflare's workerd runtime, where the working tree has no filesystem to read. */
 function underWorkerd(): boolean {
@@ -103,12 +85,12 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
   const content = config.content ?? 'repository';
   if (content !== 'repository' && content !== 'fixtures' && content !== 'empty') {
     throw new Error(
-      `cairn-cms-dev: unknown content mode ${JSON.stringify(content)}. Use 'repository' | 'fixtures' | 'empty'.`,
+      `cairn: unknown content mode ${JSON.stringify(content)}. Use 'repository' | 'fixtures' | 'empty'.`,
     );
   }
   if (content === 'repository' && underWorkerd()) {
     throw new Error(
-      "cairn-cms-dev: the dev backend's default content mode reads the working tree, which workerd cannot. " +
+      "cairn: the dev backend's default content mode reads the working tree, which workerd cannot. " +
         "Pass content: 'fixtures' to devBackendHandle when the site runs under wrangler dev.",
     );
   }
@@ -164,9 +146,10 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     // The refusal pairs the flag with the request's hostname, read on its own: on Cloudflare the
     // URL's host is the routed one, and PUBLIC_ORIGIN cannot witness here, since a scaffolded
     // site's wrangler.jsonc names its deployed origin while `npm run dev` runs on localhost.
-    if (devFlagSet() && !isLocalHost(event.url.hostname)) {
+    const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
+    if (isDevBackendFlagSet(flag) && !isLocalHost(event.url.hostname)) {
       log.error('guard.refused', { reason: 'dev_backend_in_prod', path });
-      return new Response(DEV_BACKEND_MESSAGE, { status: 503 });
+      return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
     }
     const isAdmin = path === '/admin' || path.startsWith('/admin/');
     const isMedia = path === '/media' || path.startsWith('/media/');

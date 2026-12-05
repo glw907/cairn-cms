@@ -269,6 +269,11 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#640** Fix the admin drawer overlay screenshot test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-04)*
+  `examples/showcase/e2e/admin-visual.spec.ts`, `admin drawer overlay — light — 390px`, failed once and
+  passed on retry in pull request 304's CI: the "Site content" dialog was not visible in time. The cause
+  is untraced. Left alone it can redden an unrelated pull request.
+  Placement: on touch `examples/showcase/e2e/admin-visual.spec.ts`.
 - [ ] **#637** Let a redirect or error thrown by the sign-in limiter call itself through `#bug` `#cairn-cms` *(2026-12-04)*
   `signInRateLimited` (`src/lib/sveltekit/auth-routes.ts:187`) rethrows only what the site's resolver
   throws. A `redirect()` or `error()` from `limit()` degrades to open, where `section-action.ts:333`

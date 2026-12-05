@@ -258,6 +258,11 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#636** Cap GitHub's response body in a `github.request-failed` message `#improvement` `#cairn-cms` *(2026-12-04)*
+  A refused head read on a save writes GitHub's whole response body into the `commit.failed` record's
+  `error` field, and a 5xx edge page can be large HTML. `src/lib/github/repo.ts`. Cap it near 300
+  characters, as `entry.save_prior_read_failed` does. Security review L1 (Low) on #301.
+  Placement: on touch `src/lib/github/`.
 - [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
   `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. The cause is untraced. Left alone it can redden an unrelated pull request.
   Placement: on touch `examples/showcase/e2e/media-library.spec.ts`.

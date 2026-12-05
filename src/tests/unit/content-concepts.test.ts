@@ -6,6 +6,8 @@ import { buildSiteDescriptors } from '../../lib/delivery/site-descriptors.js';
 import type { ConceptConfig } from '../../lib/content/types.js';
 import { fields } from '../../lib/content/fields.js';
 import { testAdapter, testSiteConfig } from './_content-fixture.js';
+import { createRenderer } from '../../lib/render/pipeline.js';
+import type { CairnError } from '../../lib/diagnostics/error.js';
 
 describe('normalizeConcepts', () => {
   it('normalizes the declared concepts in declaration order', () => {
@@ -372,5 +374,31 @@ describe('reserved concept ids', () => {
     } finally {
       mutable.delete('sharedprobe');
     }
+  });
+});
+
+describe('a declaration refusal', () => {
+  function refusal(declare: () => unknown): Partial<CairnError> {
+    try {
+      declare();
+    } catch (error) {
+      return error as CairnError;
+    }
+    return {};
+  }
+
+  it('names config.declaration-invalid on a concept, a field, and a block', () => {
+    const concept = refusal(() => normalizeConcepts({ posts: { dir: '/p', fields: {} } }));
+    expect(concept.conditionId).toBe('config.declaration-invalid');
+    expect(concept.detail).toBe('cairn: concept "posts" dir "/p" must have no leading or trailing slash');
+
+    const field = refusal(() => defineConcept({ dir: 'p', fields: { code: fields.text({ label: 'Code', pattern: '(' }) } }));
+    expect(field.conditionId).toBe('config.declaration-invalid');
+    expect(field.detail).toBe('cairn: field "Code" has an invalid pattern: (');
+    expect(field.cause).toMatchObject({ name: 'SyntaxError' });
+
+    const block = refusal(() => createRenderer({ components: [] } as never)); // idioms-allow: as-never  feeds the runtime guard a removed key
+    expect(block.conditionId).toBe('config.declaration-invalid');
+    expect(block.detail).toBe('cairn: createRenderer has no `components` key. Pass your block definitions as `blocks`, an array.');
   });
 });

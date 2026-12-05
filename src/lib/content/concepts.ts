@@ -8,6 +8,7 @@ import type { Fieldset } from './fieldset.js';
 import { fields as fieldKinds } from './fields.js';
 import type { FieldDescriptor } from './fields.js';
 import { hasPermalinkDateToken } from './url-policy.js';
+import { CairnError } from '../diagnostics/error.js';
 
 // Checks the raw draft flag of a concept whose fieldset declares none; see the validate wrapper below.
 const DRAFT_FLAG = defineFieldset({ draft: fieldKinds.boolean({ label: 'Draft' }) });
@@ -58,7 +59,9 @@ export const FRAGMENTS_CONCEPT_ID = 'fragments';
 export function resolveRouting(routing: ConceptConfig['routing'], id: string): RoutingRule {
   if (routing === undefined) return ROUTING_SHORTHANDS.page;
   if (!(routing in ROUTING_SHORTHANDS)) {
-    throw new Error(`cairn: concept "${id}" routing "${routing}" must be one of dated, page, embedded`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: concept "${id}" routing "${routing}" must be one of dated, page, embedded`,
+    });
   }
   return ROUTING_SHORTHANDS[routing];
 }
@@ -130,9 +133,9 @@ const DATE_PREFIXES = new Set<string>(['year', 'month', 'day']);
 function requireDateField(id: string, pattern: string, fields: Record<string, FieldDescriptor>): void {
   const date = fields.date;
   if (!date || date.type !== 'date') {
-    throw new Error(
-      `cairn: concept "${id}" permalink "${pattern}" uses a date token, so it must declare a field named "date" of type "date"`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: concept "${id}" permalink "${pattern}" uses a date token, so it must declare a field named "date" of type "date"`,
+    });
   }
   date.required = true;
 }
@@ -143,7 +146,9 @@ function requireDateField(id: string, pattern: string, fields: Record<string, Fi
  */
 function validateDir(id: string, dir: string): void {
   if (dir.startsWith('/') || dir.endsWith('/')) {
-    throw new Error(`cairn: concept "${id}" dir "${dir}" must have no leading or trailing slash`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: concept "${id}" dir "${dir}" must have no leading or trailing slash`,
+    });
   }
 }
 
@@ -157,18 +162,22 @@ function validateUrlPolicy(id: string, policy: ConceptUrlPolicy, dated: boolean,
   if (policy.permalink !== undefined) {
     const pattern = policy.permalink;
     if (!pattern.startsWith('/')) {
-      throw new Error(`cairn: concept "${id}" permalink "${pattern}" must start with "/"`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: concept "${id}" permalink "${pattern}" must start with "/"`,
+      });
     }
     for (const match of pattern.matchAll(/:(\w+)/g)) {
       const token = match[1];
       if (!KNOWN_TOKENS.has(token)) {
         const tokens = [...KNOWN_TOKENS].map((known) => `:${known}`).join(', ');
-        throw new Error(`cairn: concept "${id}" permalink "${pattern}" uses unknown token ":${token}"; use one of ${tokens}`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: concept "${id}" permalink "${pattern}" uses unknown token ":${token}"; use one of ${tokens}`,
+        });
       }
       if (DATE_TOKENS.has(token) && !dated) {
-        throw new Error(
-          `cairn: concept "${id}" is not dated, so permalink "${pattern}" cannot use the date token ":${token}"`,
-        );
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: concept "${id}" is not dated, so permalink "${pattern}" cannot use the date token ":${token}"`,
+        });
       }
     }
     if (hasPermalinkDateToken(pattern)) {
@@ -176,9 +185,9 @@ function validateUrlPolicy(id: string, policy: ConceptUrlPolicy, dated: boolean,
     }
   }
   if (policy.datePrefix !== undefined && !DATE_PREFIXES.has(policy.datePrefix)) {
-    throw new Error(
-      `cairn: concept "${id}" datePrefix "${policy.datePrefix}" must be one of year, month, day`,
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: concept "${id}" datePrefix "${policy.datePrefix}" must be one of year, month, day`,
+    });
   }
 }
 
@@ -199,18 +208,18 @@ export function normalizeConcepts(
     if (!config) continue;
     validateDir(id, config.dir);
     if (RESERVED_VIEW_IDS.has(id)) {
-      throw new Error(
-        `cairn: concept id "${id}" names an engine view under /admin; choose another id (reserved: ${[...RESERVED_VIEW_IDS].join(', ')})`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: concept id "${id}" names an engine view under /admin; choose another id (reserved: ${[...RESERVED_VIEW_IDS].join(', ')})`,
+      });
     }
     const fs = defineFieldset(config.fields, { validate: config.validate });
     const summaryFields = config.summaryFields ?? [];
     const declared = new Set(Object.keys(fs.fields));
     const undeclared = summaryFields.find((key) => !declared.has(key));
     if (undeclared !== undefined) {
-      throw new Error(
-        `cairn: concept "${id}" summaryFields key "${undeclared}" is not a declared field; declared fields: ${[...declared].join(", ")}`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: concept "${id}" summaryFields key "${undeclared}" is not a declared field; declared fields: ${[...declared].join(", ")}`,
+      });
     }
     // A reference (or array of reference) field names the concept it targets. Validate that concept at
     // declaration, so a typo fails loudly here rather than at the build's verifyReferences gate (or, in
@@ -224,15 +233,15 @@ export function normalizeConcepts(
             ? descriptor.item.concept
             : undefined;
       if (targetConcept !== undefined && !declaredConcepts.has(targetConcept)) {
-        throw new Error(
-          `cairn: concept "${id}" reference field "${name}" names concept "${targetConcept}", which is not declared under content`,
-        );
+        throw new CairnError('config.declaration-invalid', {
+          message: `cairn: concept "${id}" reference field "${name}" names concept "${targetConcept}", which is not declared under content`,
+        });
       }
     }
     if (id === FRAGMENTS_CONCEPT_ID && config.routing !== 'embedded') {
-      throw new Error(
-        `cairn: concept "${FRAGMENTS_CONCEPT_ID}" requires routing: 'embedded' (the include directive resolves against it)`,
-      );
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: concept "${FRAGMENTS_CONCEPT_ID}" requires routing: 'embedded' (the include directive resolves against it)`,
+      });
     }
     const conceptRouting = resolveRouting(config.routing, id);
     const policy: ConceptUrlPolicy = {

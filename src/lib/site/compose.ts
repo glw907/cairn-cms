@@ -5,6 +5,7 @@ import { normalizeConcepts } from '../content/concepts.js';
 import { normalizeMedia } from '../media/config.js';
 import { readVocabulary, type SiteConfig } from '../nav/site-config.js';
 import { validateAccessRoles } from '../auth/access.js';
+import { CairnError } from '../diagnostics/error.js';
 
 // The internal artifact paths the adapter does not carry. They share the `.cairn/` content root the
 // manifests use, so `composeRuntime` defaults them by convention rather than reading them off config.
@@ -41,7 +42,7 @@ export interface ComposeInput {
  * @scaffold
  */
 export function composeRuntime({ adapter, siteConfig }: ComposeInput): CairnRuntime {
-  if (!siteConfig) throw new Error('cairn: composeRuntime needs a site config for the site name and editor settings');
+  if (!siteConfig) throw new CairnError('config.declaration-invalid', { message: 'cairn: composeRuntime needs a site config for the site name and editor settings' });
   // Every reader of the access map (the guard, the dev handle, the admin routes, the nav) takes
   // this runtime, so checking the map's roles here covers them all at module evaluation.
   if (adapter.access) validateAccessRoles(adapter.access, adapter.roles);

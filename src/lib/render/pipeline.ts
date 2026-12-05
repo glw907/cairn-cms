@@ -25,6 +25,7 @@ import { rehypeDispatch } from './rehype-dispatch.js';
 import { defineRegistry, type BlockDef } from './registry.js';
 import { rehypeCollectHeadings, DOC_HEADINGS, type DocHeading } from './collect-headings.js';
 import type { LinkResolve } from '../content/links.js';
+import { CairnError } from '../diagnostics/error.js';
 
 export type { DocHeading } from './collect-headings.js';
 
@@ -124,10 +125,14 @@ export interface RendererConfig {
  */
 export function createRenderer(config: RendererConfig = {}): Renderer {
   if ('components' in config) {
-    throw new Error('cairn: createRenderer has no `components` key. Pass your block definitions as `blocks`, an array.');
+    throw new CairnError('config.declaration-invalid', {
+      message: 'cairn: createRenderer has no `components` key. Pass your block definitions as `blocks`, an array.',
+    });
   }
   if ('defs' in config) {
-    throw new Error('cairn: createRenderer takes an options object, not a registry. Pass your block definitions as `blocks`, an array.');
+    throw new CairnError('config.declaration-invalid', {
+      message: 'cairn: createRenderer takes an options object, not a registry. Pass your block definitions as `blocks`, an array.',
+    });
   }
   const options = config;
   const registry = defineRegistry({ blocks: config.blocks ?? [] });

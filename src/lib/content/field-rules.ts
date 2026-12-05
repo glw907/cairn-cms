@@ -1,13 +1,17 @@
 // cairn-cms: the shared field constraint rules the `defineFieldset` validator calls. They live apart from
 // the validator as pure helpers, so the constraint wording and the first-failing-rule-wins order are
 // stated once. No I/O and no clock reads, so the rules stay deterministic on Workers.
+import { CairnError } from '../diagnostics/error.js';
 
 /** Compile a field pattern once, throwing a labeled error when the source is not a valid regex. */
 export function compilePattern(source: string, label: string): RegExp {
   try {
     return new RegExp(source);
   } catch (cause) {
-    throw new Error(`cairn: field "${label}" has an invalid pattern: ${source}`, { cause });
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: field "${label}" has an invalid pattern: ${source}`,
+      cause,
+    });
   }
 }
 

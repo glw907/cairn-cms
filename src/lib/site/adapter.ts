@@ -5,6 +5,7 @@
 import { defineRegistry } from '../render/registry.js';
 import type { KeyedNavLayout } from './nav-layout.js';
 import type { CairnAdapter } from './types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 // Fail closed on an inconsistent island registry: a hydrate block with no live component, or a
 // registered island with no hydrate block. Either is a wiring mistake the site author should see at
@@ -14,12 +15,16 @@ function assertIslandsConsistent(rendering: CairnAdapter['rendering']): void {
   const hydrated = new Set((rendering.blocks ?? []).filter((d) => d.hydrate).map((d) => d.name));
   for (const name of hydrated) {
     if (!(name in islands)) {
-      throw new Error(`cairn: block '${name}' declares hydrate but rendering.islands has no entry for it.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: block '${name}' declares hydrate but rendering.islands has no entry for it.`,
+      });
     }
   }
   for (const name of Object.keys(islands)) {
     if (!hydrated.has(name)) {
-      throw new Error(`cairn: rendering.islands has '${name}' but no component declares hydrate for it.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: rendering.islands has '${name}' but no component declares hydrate for it.`,
+      });
     }
   }
 }
@@ -31,17 +36,23 @@ const MAX_NAV_MENUS = 8;
 function assertNavMenus(nav: unknown): void {
   if (nav === undefined) return;
   if (!Array.isArray(nav)) {
-    throw new Error("cairn: `editor.nav` is now a list of menus. Wrap the object in brackets: `nav: [{ menuName: 'primary', label: 'Navigation' }]`.");
+    throw new CairnError('config.declaration-invalid', {
+      message: "cairn: `editor.nav` is now a list of menus. Wrap the object in brackets: `nav: [{ menuName: 'primary', label: 'Navigation' }]`.",
+    });
   }
   const seen = new Set<string>();
   for (const menu of nav as { menuName: string }[]) {
     if (seen.has(menu.menuName)) {
-      throw new Error(`cairn: \`editor.nav\` declares the menu "${menu.menuName}" twice. Give each menu its own \`menuName\`.`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: \`editor.nav\` declares the menu "${menu.menuName}" twice. Give each menu its own \`menuName\`.`,
+      });
     }
     seen.add(menu.menuName);
   }
   if (nav.length > MAX_NAV_MENUS) {
-    throw new Error(`cairn: \`editor.nav\` declares ${nav.length} menus, and the limit is ${MAX_NAV_MENUS}. Remove a menu or edit it in \`site.config.yaml\`.`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: \`editor.nav\` declares ${nav.length} menus, and the limit is ${MAX_NAV_MENUS}. Remove a menu or edit it in \`site.config.yaml\`.`,
+    });
   }
 }
 
@@ -68,7 +79,9 @@ export function defineAdapter<const A extends CairnAdapter>(
   },
 ): A & Omit<CairnAdapter, keyof A> {
   if ('components' in adapter.rendering) {
-    throw new Error('cairn: the `components` key under `rendering` is gone. Pass your block definitions as `blocks`, an array.');
+    throw new CairnError('config.declaration-invalid', {
+      message: 'cairn: the `components` key under `rendering` is gone. Pass your block definitions as `blocks`, an array.',
+    });
   }
   assertNavMenus(adapter.editor?.nav);
   assertIslandsConsistent(adapter.rendering);

@@ -33,7 +33,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     failureCard,
     type IngestFailureCard,
   } from './client-ingest.js';
-  import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
+  import { readUploadResponse } from './media-upload-outcome.js';
   import { confirmGateMatches } from './typed-confirm.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import { postFormAction, createRequestGuard } from './client-action.js';
@@ -202,18 +202,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
       replaceUpload = { kind: 'failed', card: failureCard(ingestFailureKind(err)), retry: () => void runReplaceUpload(file) };
       return;
     }
-    // The guard's expired-session 303 under redirect:'manual' surfaces as an opaque, status-0 response.
-    if (res.type === 'opaqueredirect' || res.status === 0) {
-      genericFail();
-      return;
-    }
-    let outcome: ReturnType<typeof uploadOutcome>;
-    try {
-      outcome = uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
-    } catch {
-      genericFail();
-      return;
-    }
+    const outcome = await readUploadResponse(res, deserialize);
     if (outcome.kind !== 'inserted') {
       genericFail();
       return;

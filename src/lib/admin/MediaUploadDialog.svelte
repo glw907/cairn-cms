@@ -32,7 +32,7 @@ the new asset appears.
     firstImageFile,
     guardDropTarget,
   } from './client-ingest.js';
-  import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
+  import { readUploadResponse } from './media-upload-outcome.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
@@ -174,19 +174,7 @@ the new asset appears.
       fail(failureCard(ingestFailureKind(err)).message);
       return;
     }
-    // The guard's expired-session 303 under redirect:'manual' surfaces as an opaque, status-0 response.
-    if (res.type === 'opaqueredirect' || res.status === 0) {
-      fail(SESSION_EXPIRED_MESSAGE);
-      return;
-    }
-
-    let outcome: ReturnType<typeof uploadOutcome>;
-    try {
-      outcome = uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
-    } catch {
-      fail(GENERIC_UPLOAD_MESSAGE);
-      return;
-    }
+    const outcome = await readUploadResponse(res, deserialize);
     if (outcome.kind === 'session-expired') {
       fail(SESSION_EXPIRED_MESSAGE);
       return;

@@ -47,7 +47,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     firstImageFile,
   } from './client-ingest.js';
   import { deserialize } from '$app/forms';
-  import { uploadOutcome, type UploadEnvelope } from './media-upload-outcome.js';
+  import { readUploadResponse } from './media-upload-outcome.js';
   import { parseMediaToken } from '../content/media-reference.js';
   import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
   import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
@@ -320,18 +320,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       return;
     }
 
-    if (res.type === 'opaqueredirect' || res.status === 0) {
-      fail('Your session has expired. Please sign in again to add an image.');
-      return;
-    }
-
-    let outcome: ReturnType<typeof uploadOutcome>;
-    try {
-      outcome = uploadOutcome(deserialize(await res.text()) as UploadEnvelope);
-    } catch {
-      fail('The upload could not be completed. Please try again.');
-      return;
-    }
+    const outcome = await readUploadResponse(res, deserialize);
     if (outcome.kind === 'session-expired') {
       fail('Your session has expired. Please sign in again to add an image.');
       return;

@@ -3,12 +3,13 @@
 // width-constraining container (a `<main class="container">`) or renders its nav and footer around it
 // breaks the full-bleed admin shell. The engine cannot prevent that layout mistake, so it names it.
 // The check walks the ancestor chain once on mount and emits one console.error that points at the
-// route-structure doc. The public entry runs only in dev (esm-env's DEV), never throws, and changes
-// no rendering.
+// admin-mount reference of the packaged admin-screens skill. The public entry runs only in dev
+// (esm-env's DEV), never throws, and changes no rendering.
 
 import { DEV } from 'esm-env';
 
-const DOC = 'docs/admin-route-structure.md';
+const DOC =
+  'skills/cairn-building-admin-screens/references/admin-mount.md, "The root layout must be chrome-free"';
 
 // max-width values that do not actually constrain the admin below the viewport. A host that sets a
 // defensive `max-width: 100%` or `100vw` on a wrapper is not chrome, so skip those to avoid a spurious

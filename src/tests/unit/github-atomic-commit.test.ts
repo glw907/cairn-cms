@@ -125,7 +125,7 @@ describe('commitFiles', () => {
       REPO,
       [{ path: 'a.md', content: 'x' }],
       { message: 'm', author: { name: 'n', email: 'e' } },
-      'tok',
+      'ghs_commitTokenValue456',
     ).catch((e: unknown) => e);
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     logCommitFailed({ id: 'a', concept: 'posts', editor: 'e@t' }, err);
@@ -135,7 +135,7 @@ describe('commitFiles', () => {
     expect(text).toMatch(/^CairnError: GitHub ref main failed: 401 /);
     expect(text).toContain(body);
     expect(text.indexOf(body)).toBeLessThan(text.indexOf("GitHub App's install"));
-    expect(text).not.toContain('tok');
+    expect(text).not.toContain('ghs_commitTokenValue456');
   });
 
   it('throws with the status when tree creation fails', async () => {

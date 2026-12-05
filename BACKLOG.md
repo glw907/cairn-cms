@@ -15,9 +15,6 @@ Live defects, worked before the next milestone.
 - [ ] **#632** Make the bounded install's retry survive a hung browser install `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
   `.github/actions/bounded-install` retries after killing a stalled attempt, but the retry of `npx playwright install --with-deps chromium` then fails with "Could not get lock /var/lib/dpkg/lock-frontend", held by the first attempt's `apt-get`. The kill likely leaves that process running. It reddened `test` twice on 2026-12-03 (pull request 288's first run, and `main` at `fca4ef4e3`) before any test ran. Fix: end the leftover `apt-get` or wait for the lock before the retry.
   Placement: now.
-- [ ] **#625** Fix the four workflow pipes that shellcheck 0.12.0 rejects `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
-  `grep -q` in a pipe under pipefail trips SC2337 at `.github/workflows/catalog.yml:98` and `publish.yml:63`, `:133`, and `:361`. The workstation's shellcheck is 0.12.0, so `src/tests/unit/workflow-yaml.test.ts` "passes actionlint over every workflow" fails every local gate. CI passes only while its shellcheck is older. Fix: read from a here-string or process substitution. Found by the round `layers` tasks.
-  Placement: now.
 
 ## Milestones
 
@@ -35,15 +32,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 - [ ] **#611** Make the two delete-refusal messages one copy and fix "1 entry now link to it" `#bug` `#cairn-cms` *(2026-12-01)*
   Audit finding `admin-2-07`, which the delete spec declined because it changes rendered text. `src/lib/admin/ConceptList.svelte:311-312` and `:385-387` hold the same refusal twice, and the link arm has drifted: line 387 renders "1 entry now link to it" for a count of one. `EditPage` repeats the pair at `:1359-1360` and `:1917-1919`. Keep one copy, fix the grammar, and pin the text in a test (none matches `now link` today). Geoff placed it in round `editor` (2026-12-01).
-  Placement: milestone surface.
-- [ ] **#612** Retire `headCommitSha` for `branchHeadSha` `#improvement` `#cairn-cms` *(2026-12-01)*
-  Audit finding `github-1-11`, which the delete spec declined because it changes a log record. `headCommitSha` (`src/lib/github/repo.ts:172-178`) fetches the same ref as `branchHeadSha` (`src/lib/github/branches.ts:32-42`) and differs only in throwing on a 404. Swapping it in adds GitHub's response body to the `commit.failed` record's `error` field through `logCommitFailed`. Geoff placed it in round `errors` (2026-12-01), which settles what an error record carries.
-  Placement: milestone surface.
-- [ ] **#323** Rename the `entry.prior_read_failed` log event `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-17)*
-  The name reads as a read failure on an existing entry, but it logs a save that could not read the prior file (`src/lib/sveltekit/content-routes-entry-write.ts:175`). Decide whether `entry.save_prior_read_failed` says it better before the vocabulary freezes at 1.0. The name shipped in 0.99.0-rc.4 (`CHANGELOG.md:408`), so a rename is a disclosed vocabulary change. It touches `src/lib/log/events.ts:55`, `src/lib/log/events-list.ts:49`, the `log-events.md` table in `skills/cairn-extending-a-site/references/` and its `templates/waymark` mirror, the API surface snapshot, and `MIGRATION-NOTES.md`.
-  Placement: milestone surface.
-- [ ] **#320** Let a redirect or error thrown by the rate-limit resolver through `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  A throwing resolver is swallowed even when it throws a SvelteKit `redirect` or `error`, unlike `createSectionAction`. Found by the session-store security review.
   Placement: milestone surface.
 - [ ] **#298** Say where a create refusal goes when its dialog closed mid-request `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
   A refusal that arrives after the editor pressed Esc or Cancel now shows in the list's page banner, but that banner has no focus move and sits outside the list's polite region, so a screen reader announces it nowhere. An `error` result that lands after the close shows nothing at all, because it never reaches `form`. Block closing while the request runs, or route both to the polite region (`ConceptList.svelte`). Found by the `p2-p4` fold.
@@ -214,6 +202,16 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### release
 
+- [ ] **#643** Narrow the dev package's peer range on the engine `#bug` `#cairn-cms` *(2026-12-05)*
+  `packages/cairn-cms-dev/package.json:29` accepts any engine (`"*"`), and its handle now reads the
+  dev-flag name from the engine. An engine without `CAIRN_DEV_BACKEND_FLAG` could leave the name
+  undefined and turn the deployed-host refusal off. Nobody has run it. Security review (Low) on #300.
+  Placement: milestone release.
+- [ ] **#651** Point `is-it-working.md` readers at the section for build and admin errors `#improvement` `#cairn-cms` *(2026-12-05)*
+  Three gaps from #297: no entry for a failed GitHub request under "Install the GitHub App" (commit
+  76bd58eff carries proposed text), no line at the top that routes a build or admin error to the new
+  section, and "Each section covers one check" no longer fits. The docs go public at release.
+  Placement: milestone release.
 - [ ] **#639** Keep the sign-in token out of the HTTPS refusal page `#bug` `#cairn-cms` *(2026-12-04)*
   The page echoes the full request URL, query included (`src/lib/sveltekit/condition-response.ts:55`),
   so a plain-http hit on `/admin/auth/confirm?token=...` puts the token in the page. Predates #302.
@@ -269,6 +267,48 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#641** Report a committed manifest that isn't JSON as `content.manifest-invalid` `#bug` `#cairn-cms` *(2026-12-05)*
+  `parseManifest` calls `JSON.parse` with no handling (`src/lib/content/manifest.ts:212`), so a broken
+  file throws a bare `SyntaxError`, though the condition says it covers a manifest that doesn't parse.
+  The list screen (`src/lib/sveltekit/content-routes-list.ts`) also catches that failure bare, shows a
+  generic error, and logs nothing. Found on #297 and #305.
+  Placement: on touch `src/lib/content/manifest.ts`.
+- [ ] **#642** Keep the URL out of the `identity.logoutUrl` refusal `#bug` `#cairn-cms` *(2026-12-05)*
+  `validateLogoutUrl` (`src/lib/sveltekit/guard.ts:142`) puts the whole refused URL into the message
+  and `detail`, so a secret in its query lands in build logs. Predates the round; the value is trusted
+  config. Security review (Low) on #303.
+  Placement: on touch `src/lib/sveltekit/guard.ts`.
+- [ ] **#644** Test which hosts `isLocalHost` accepts, and read the dev flag one way `#improvement` `#cairn-cms` *(2026-12-05)*
+  `isLocalHost` (`src/lib/dev-flag.ts:35`) guards the dev handle's owner-session bypass with no table
+  test, and its doc says a hostname is never a deployment verdict while the handle uses it as one. The
+  showcase's `devBackendOptIn` also reads the flag from `process.env`, where the handle's refusal reads
+  the Worker env alone. Security review (Low) on #300.
+  Placement: on touch `src/lib/dev-flag.ts`.
+- [ ] **#645** Cap the error string the commit-failure log records `#improvement` `#cairn-cms` *(2026-12-05)*
+  `src/lib/sveltekit/commit-log.ts:41` logs `String(err)` uncapped. Security review (Low) on #300.
+  Placement: on touch `src/lib/sveltekit/commit-log.ts`.
+- [ ] **#646** Accept only a Cloudflare error code in `errorCode` `#improvement` `#cairn-cms` *(2026-12-05)*
+  `errorCode` (`src/lib/mail/send.ts:57`) logs any string `code` with no cap or scrub. Accepting only
+  `/^E_[A-Z_]{1,40}$/` would close it. Security review L2 (Low) on #302.
+  Placement: on touch `src/lib/mail/send.ts`.
+- [ ] **#647** Give the SvelteKit control-flow rethrow one helper `#improvement` `#cairn-cms` *(2026-12-05)*
+  Five catch blocks hand-write `if (isRedirect(err) || isHttpError(err)) throw err;`, in
+  `auth-routes.ts`, `cairn-admin.ts`, `admin-action.ts`, and twice in `section-action.ts`. A sixth
+  site can drop it, as #637 shows. Found on #302.
+  Placement: on touch `src/lib/sveltekit/section-action.ts`.
+- [ ] **#648** Read the media manifest in the dev seed tool through `readMediaManifest` `#improvement` `#cairn-cms` *(2026-12-05)*
+  `parseJsonOrNull` (`packages/cairn-cms-dev/src/media-seed/bin.ts:14`) repeats the missing-or-corrupt
+  rule, so the two can drift. Found on #300.
+  Placement: on touch `packages/cairn-cms-dev/src/media-seed/bin.ts`.
+- [ ] **#649** Share the file walk and `<script>` extraction between two checks `#improvement` `#tooling` `#cairn-cms` *(2026-12-05)*
+  `check-layers.mjs` and `check-errors.mjs` each hold `listFiles` and the script extraction, so a fix
+  to one misses the other. Move both to `scripts/checks/shared.mjs`. Found on #298.
+  Placement: on touch `scripts/checks/`.
+- [ ] **#650** Give the GitHub failures that a retry can't fix their own remedy `#bug` `#cairn-cms` *(2026-12-05)*
+  `github.request-failed` reads as transient while it blocks work. A tree cut at the listing cap
+  (`src/lib/github/repo.ts:57`) repeats every time, and a 422 on branch create (`branches.ts`) needs
+  a different fix. The round's spec fixed the wording, so it was left. Found on #297.
+  Placement: on touch `src/lib/github/`.
 - [ ] **#640** Fix the admin drawer overlay screenshot test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-04)*
   `examples/showcase/e2e/admin-visual.spec.ts`, `admin drawer overlay — light — 390px`, failed once and
   passed on retry in pull request 304's CI: the "Site content" dialog was not visible in time. The cause
@@ -283,6 +323,8 @@ Each item fires when a task changes the path it names, or when the event it name
   A refused head read on a save writes GitHub's whole response body into the `commit.failed` record's
   `error` field, and a 5xx edge page can be large HTML. `src/lib/github/repo.ts`. Cap it near 300
   characters, as `entry.save_prior_read_failed` does. Security review L1 (Low) on #301.
+  `CairnError.detail` can now carry that raw body too, and its doc comment invites showing it to an
+  editor. No screen does today (review L2).
   Placement: on touch `src/lib/github/`.
 - [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
   `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. The cause is untraced. Left alone it can redden an unrelated pull request.
@@ -293,9 +335,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
   The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.
   Placement: trigger an `@cloudflare/vite-plugin` release that pins the showcase's wrangler.
-- [ ] **#626** Redact the sign-in token by value in the send-failure log `#improvement` `#cairn-cms` *(2026-12-03)*
-  `scrubSendError` (`src/lib/sveltekit/auth-routes.ts:213`) redacts only a literal `?token=` or `&token=`. A transport error carrying a URL-encoded link would put the token in the log. Fix: also replace the token's own value. Geoff approved filing it at the `layers` sitting. Found by pull request 294's security review.
-  Placement: on touch `src/lib/sveltekit/auth-routes.ts`.
 - [ ] **#627** Warn when a site still passes the removed `auth.send` option `#improvement` `#cairn-cms` *(2026-12-03)*
   Pull request 294 removed `auth.send`. A JavaScript site that still passes it gets no error, and its mail goes through the `EMAIL` binding instead. Fix: log a warning once when the admin is built with the option present, with an event in the log vocabulary. Geoff approved filing it at the `layers` sitting.
   Placement: on touch `src/lib/sveltekit/cairn-admin.ts`.
@@ -320,9 +359,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#617** Give the share panel's URL field an id per instance `#improvement` `#cairn-cms` *(2026-12-02)*
   `src/lib/admin/ShareLinkPanel.svelte` (about lines 207 and 211) labels its URL input with the fixed id `cairn-preview-share-url`. Pull request 286 makes the Share preview group always render, so a page that mounts two panels gets duplicate ids, and the label then names the wrong field (WCAG 1.3.1 and 4.1.2). `EditPage` mounts one panel per key today, so no screen shows it yet. Fix: build the id from `$props.id()`, and move the selectors in `src/tests/component/ShareLinkPanel.test.ts` (about line 55), `examples/showcase/e2e/preview.spec.ts` (about line 127), and `examples/showcase/e2e/public-preview-tokens.spec.ts` (about line 160) to the field's label. Found by pull request 286's Svelte and accessibility reviews.
   Placement: on touch `src/lib/admin/ShareLinkPanel.svelte`.
-- [ ] **#615** Drop the removed `navFilter` from the `canReach` doc comment `#bug` `#cairn-cms` *(2026-12-02)*
-  `src/lib/auth/access.ts:152` says an unmatched href gives "the nav semantics a site relies on for `navFilter`-free visibility". Pull request 284 removed `navFilter`, so a reader looks for an option that no longer exists. The comment stays because the file is a sign-in path. Fix: end the clause at "admits any editor-capability session". Found by PR 284's Svelte review.
-  Placement: on touch `src/lib/auth/access.ts`.
 - [ ] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02)*
   `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
   Placement: on touch `examples/showcase/src/routes/admin/signups/+page.server.ts`.

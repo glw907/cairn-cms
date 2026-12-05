@@ -186,9 +186,9 @@ Declare `editor.nav` on the adapter as a list, `[{ menuName, label, maxDepth }]`
 at `/admin/nav/<menuName>`, and without the list every `/admin/nav` address 404s. Add each menu
 under `menus.<menuName>` in the site config, and read it in a server load with
 `readMenu(siteConfig, name, maxDepth)`. Nodes are `{ label, url?, children? }`; a URL starts with
-`/`, `#`, `http://`, `https://`, `mailto:`, or `tel:`. A broken node throws an error whose
-`conditionId` is `config.site-config-invalid`, the same condition as a malformed site config. Its
-`detail` names the fault without the remedy.
+`/`, `#`, `http://`, `https://`, `mailto:`, or `tel:`. A broken node throws the same error as a
+malformed site config, with the `conditionId` `config.site-config-invalid`. Its `detail` names the
+fault, and its `message` adds the remedy after it.
 
 The scaffold's root `+layout.server.ts` also reads `readMenu(siteConfig, 'actions', 1)`, the menu for
 call-to-action links such as a Join button. It returns `actions` in the layout data only when the menu
@@ -206,7 +206,7 @@ A menu becomes admin-editable once it joins the list.
 | `cairn: permalink "<p>" resolves to both "<a>" and "<b>"` | Change one slug or permalink |
 | `cairn: link target "cairn:<concept>/<id>" not found` | Fix or remove the body link |
 | Unseen prerenderable route | Exempt it in `handleUnseenRoutes` |
-| `<fault>. Correct site.config.yaml; …`, with `conditionId` `config.site-config-invalid` | Fix the menu node or key the fault names |
+| `<fault>. Correct site.config.yaml; …`, with `conditionId` `config.site-config-invalid` | Fix the menu node or config key that the message names |
 
 A route that exports no `prerender` renders on every request, and `cairn-audit` reports it with the
 advisory rule `public-route-prerender`. Export `prerender = true`, or `false` to choose per-request

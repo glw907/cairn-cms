@@ -72,15 +72,16 @@ describe('branches transport', () => {
 });
 
 describe('branches failure text', () => {
-  it('names the owner next step before the raw body on a plain failure', async () => {
+  it('names the owner next step after the raw body on a plain failure', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('raw-body', { status: 500 }));
     const err = await branchHeadSha(repo, 'main', 't').catch((e: Error) => e);
     const msg = (err as Error).message;
-    expect(msg).toContain('GitHub ref main failed: 500');
+    expect(msg).toContain('GitHub ref main failed: 500 raw-body');
     expect(msg).toMatch(/GitHub App's install on the repo/);
     expect(msg).toMatch(/status page/);
     expect(msg).toMatch(/403 or 429/);
-    expect(msg.indexOf('install on the repo')).toBeLessThan(msg.indexOf('raw-body'));
+    expect(msg.indexOf('raw-body')).toBeLessThan(msg.indexOf('install on the repo'));
+    expect(msg.match(/install on the repo/g)).toHaveLength(1);
   });
 
   it('gives a 422 that is not a collision its own text', async () => {
@@ -89,7 +90,9 @@ describe('branches failure text', () => {
     const msg = (err as Error).message;
     expect(msg).toContain('GitHub branch create bad..name failed: 422');
     expect(msg).toMatch(/branch name or source commit/);
-    expect(msg).not.toMatch(/GitHub App's install/);
     expect(msg).toContain('Reference name is invalid');
+    // The condition's remedy follows the 422's own text, as the fallback once that text is acted on.
+    expect(msg.indexOf('Reference name is invalid')).toBeLessThan(msg.indexOf("GitHub App's install"));
+    expect((err as { conditionId?: string }).conditionId).toBe('github.request-failed');
   });
 });

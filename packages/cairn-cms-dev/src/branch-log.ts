@@ -40,7 +40,7 @@ export function guardCommit<T>(
   changes: FileChange[],
   expectedHead: string | undefined
 ): void {
-  if (changes.length === 0) throw new Error('commitFiles: no changes to commit');
+  if (changes.length === 0) throw new Error('cairn: commitFiles: no changes to commit');
   if (expectedHead !== undefined && state.heads.get(branch) !== expectedHead) {
     throw new CommitConflictError(`${branch} (head moved)`);
   }

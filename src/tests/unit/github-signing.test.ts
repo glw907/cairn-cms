@@ -6,6 +6,20 @@ import {
   signingSelfTest,
 } from '../../lib/github/signing.js';
 
+// The fingerprint's key parse runs inside a catch that answers `{ ok: true }`, so its throw is seen
+// only by recording each CairnError the module builds.
+const built = vi.hoisted(() => [] as { conditionId: string; detail: string }[]);
+vi.mock('../../lib/diagnostics/error.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../lib/diagnostics/error.js')>();
+  class RecordingCairnError extends real.CairnError {
+    constructor(conditionId: string, options?: { cause?: unknown; message?: string }) {
+      super(conditionId, options);
+      built.push({ conditionId: this.conditionId, detail: this.detail });
+    }
+  }
+  return { ...real, CairnError: RecordingCairnError };
+});
+
 // A throwaway 2048-bit RSA keypair (NOT a real credential). The private key is PKCS#1, the
 // exact form GitHub issues, so verifying a JWT minted from it exercises the in-Worker
 // PKCS#1-to-PKCS#8 conversion Web Crypto's importKey requires.
@@ -170,5 +184,15 @@ describe('signingSelfTest', () => {
     const result = await signingSelfTest('3847496', btoa('not a pem'));
     expect(result.ok).toBe(false);
     expect(result.detail).toBeTruthy();
+  });
+
+  it('names github.app-unreachable on a key that does not parse', async () => {
+    // Web Crypto takes the key for signing, so only the fingerprint's own DER read meets the bytes:
+    // two bytes of a NULL, where the key's outer SEQUENCE belongs.
+    vi.spyOn(crypto.subtle, 'importKey').mockResolvedValue({} as CryptoKey);
+    vi.spyOn(crypto.subtle, 'sign').mockResolvedValue(new ArrayBuffer(8));
+    built.length = 0;
+    expect(await signingSelfTest('3847496', btoa(btoa('\x05\x00')))).toEqual({ ok: true });
+    expect(built).toEqual([{ conditionId: 'github.app-unreachable', detail: 'unexpected DER tag' }]);
   });
 });

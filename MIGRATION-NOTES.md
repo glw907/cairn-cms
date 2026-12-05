@@ -90,7 +90,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 <!-- entry: errors-classes -->
 
-<!-- entry: errors-github -->
+A GitHub failure is a `CairnError` with the condition `github.request-failed`, where it was a plain `Error`. A site that catches one can narrow on `conditionId` in place of the message. The remedy now follows GitHub's response body, so a log query that matched the text after `failed: <status>.` matches the body or the condition instead. A test that matched the empty change set's message `commitFiles: no changes to commit` exactly matches it with its new `cairn: ` prefix.
 
 <!-- entry: errors-declare -->
 

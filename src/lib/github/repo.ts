@@ -4,7 +4,9 @@
 // the authenticated rate limit and unlocks private repos; ecnordic's repo is public, 907's
 // is not.
 import { idFromFilename } from '../content/ids.js';
-import { API, GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './http.js';
+import { API, gitUrl, githubHeaders } from './http.js';
+import { branchHeadSha } from './branches.js';
+import { CairnError } from '../diagnostics/error.js';
 import { CommitConflictError } from './types.js';
 import type { BackendCommit, CommitAuthor, RepoFile, RepoRef } from './types.js';
 
@@ -50,9 +52,9 @@ export function markdownFilesIn(dir: string, tree: TreeEntry[]): RepoFile[] {
  */
 export async function listMarkdown(repo: RepoRef, dir: string, token?: string): Promise<RepoFile[]> {
   const res = await fetch(treeUrl(repo), { headers: githubHeaders(token) });
-  if (!res.ok) throw new Error(`GitHub tree ${repo.branch} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub tree ${repo.branch} failed: ${res.status}` });
   const body = (await res.json()) as { tree: TreeEntry[]; truncated: boolean };
-  if (body.truncated) throw new Error(`GitHub tree ${repo.branch} is truncated; ${dir} exceeds the listing cap`);
+  if (body.truncated) throw new CairnError('github.request-failed', { message: `GitHub tree ${repo.branch} is truncated; ${dir} exceeds the listing cap` });
   return markdownFilesIn(dir, body.tree);
 }
 
@@ -73,7 +75,7 @@ export async function readRaw(repo: RepoRef, path: string, token?: string): Prom
     await res.body?.cancel();
     return null;
   }
-  if (!res.ok) throw new Error(`GitHub read ${path} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub read ${path} failed: ${res.status}` });
   return res.text();
 }
 
@@ -126,7 +128,7 @@ export async function fetchCommitLog(
     await res.body?.cancel();
     return [];
   }
-  if (!res.ok) throw new Error(`GitHub commits ${path} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub commits ${path} failed: ${res.status} ${await res.text()}` });
   const body = (await res.json()) as CommitLogEntry[];
   return body.map((entry) => ({
     ref: entry.sha,
@@ -153,13 +155,14 @@ interface TreeChange {
   sha?: null;
 }
 
-/** The branch head commit sha, through the Git Data API single-ref read. */
-async function headCommitSha(repo: RepoRef, token: string): Promise<string> {
-  const res = await fetch(gitUrl(repo, `ref/heads/${encodeURIComponent(repo.branch)}`), {
-    headers: githubHeaders(token),
-  });
-  if (!res.ok) throw new Error(`GitHub ref ${repo.branch} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
-  return ((await res.json()) as { object: { sha: string } }).object.sha;
+/**
+ * The configured branch's head commit sha. A missing branch is a refused read here, since a commit
+ * needs a parent, so the 404 throws with no response body and any other refusal carries GitHub's.
+ */
+async function requireHead(repo: RepoRef, token: string): Promise<string> {
+  const head = await branchHeadSha(repo, repo.branch, token);
+  if (head === null) throw new CairnError('github.request-failed', { message: `GitHub ref ${repo.branch} failed: 404` });
+  return head;
 }
 
 /** The base tree sha of a commit. */
@@ -167,7 +170,7 @@ async function commitTreeSha(repo: RepoRef, commitSha: string, token: string): P
   const res = await fetch(gitUrl(repo, `commits/${commitSha}`), {
     headers: githubHeaders(token),
   });
-  if (!res.ok) throw new Error(`GitHub commit ${commitSha} failed: ${res.status}. ${GITHUB_NEXT_STEP}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub commit ${commitSha} failed: ${res.status}` });
   return ((await res.json()) as { tree: { sha: string } }).tree.sha;
 }
 
@@ -209,7 +212,7 @@ async function commitOnTree(
     // the same non-fast-forward conflict the ref PATCH surfaces, so the caller fails safe with the
     // reload-and-retry path instead of a raw 500.
     if (treeRes.status === 422) throw new CommitConflictError(`${repo.branch} (tree create)`);
-    throw new Error(`GitHub tree create failed: ${treeRes.status}. ${GITHUB_NEXT_STEP} ${await treeRes.text()}`);
+    throw new CairnError('github.request-failed', { message: `GitHub tree create failed: ${treeRes.status} ${await treeRes.text()}` });
   }
   const newTree = ((await treeRes.json()) as { sha: string }).sha;
 
@@ -218,7 +221,7 @@ async function commitOnTree(
     headers: githubHeaders(token, { json: true }),
     body: JSON.stringify({ message: opts.message, tree: newTree, parents: [parent], author: opts.author }),
   });
-  if (!commitRes.ok) throw new Error(`GitHub commit create failed: ${commitRes.status}. ${GITHUB_NEXT_STEP} ${await commitRes.text()}`);
+  if (!commitRes.ok) throw new CairnError('github.request-failed', { message: `GitHub commit create failed: ${commitRes.status} ${await commitRes.text()}` });
   const newCommit = ((await commitRes.json()) as { sha: string }).sha;
 
   const refRes = await fetch(gitUrl(repo, `refs/heads/${encodeURIComponent(repo.branch)}`), {
@@ -229,7 +232,7 @@ async function commitOnTree(
   if (refRes.ok) return { sha: newCommit };
   // A non-fast-forward means the branch moved; the caller decides whether to retry or fail closed.
   // Any other failure is not a race, so surface it.
-  if (refRes.status !== 422) throw new Error(`GitHub ref update failed: ${refRes.status}. ${GITHUB_NEXT_STEP} ${await refRes.text()}`);
+  if (refRes.status !== 422) throw new CairnError('github.request-failed', { message: `GitHub ref update failed: ${refRes.status} ${await refRes.text()}` });
   return { conflict: true };
 }
 
@@ -274,15 +277,15 @@ export async function commitFiles(
   token: string,
   expectedHead?: string,
 ): Promise<string> {
-  if (changes.length === 0) throw new Error('commitFiles: no changes to commit');
+  if (changes.length === 0) throw new Error('cairn: commitFiles: no changes to commit');
   const tree = treeChanges(changes);
   if (expectedHead !== undefined) {
-    const head = await headCommitSha(repo, token);
+    const head = await requireHead(repo, token);
     if (head !== expectedHead) throw new CommitConflictError(`${repo.branch} (head moved)`);
     return commitOnHead(repo, head, tree, opts, token);
   }
   for (let attempt = 0; attempt <= COMMIT_RETRIES; attempt++) {
-    const parent = await headCommitSha(repo, token);
+    const parent = await requireHead(repo, token);
     const result = await commitOnTree(repo, parent, tree, opts, token);
     // A non-fast-forward means the branch moved; retry on the new head so a concurrent commit
     // is preserved.

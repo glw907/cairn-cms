@@ -8,7 +8,7 @@
 
 <!-- entry: errors-classes -->
 
-<!-- entry: errors-github -->
+- **A GitHub failure names the condition `github.request-failed`, and a save reads the branch head one way.** Each GitHub read or commit that fails with an error status now throws a `CairnError` with that condition, where it threw a plain `Error`. Its message reads `GitHub <request> failed: <status>`, then GitHub's response body where it carried one before, and the remedy now comes once, last. A key that doesn't parse while the health check reads its fingerprint names `github.app-unreachable`. A save reads the branch head through the same read as the rest of the engine, so a refused head read other than a 404 now carries GitHub's response body into the `commit.failed` record, and a save to a branch that doesn't exist reads `GitHub ref <branch> failed: 404` as before. The `admin.action.failed` record of a GitHub failure gains `conditionId`. An empty change set's message, in the engine and in the dev package, opens `cairn: `.
 
 <!-- entry: errors-refusals -->
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { renderConditionResponse } from '../../lib/sveltekit/condition-response.js';
-import { refusalPage, type Refusal } from '../../lib/sveltekit/refusal-page.js';
+import type { Refusal } from '../../lib/sveltekit/refusal-page.js';
 
 /** The fixture folder that pins each refusal's HTML byte for byte. */
 const FIXTURES = join(__dirname, 'fixtures/refusal-pages');
@@ -57,7 +57,10 @@ describe('refusal pages', () => {
     },
   ];
 
-  it.each(PAGES)('renders each of the four refusals through the one page: $name', ({ name, refusal }) => {
+  // Imported here, not at the top, so the pins above still load and run against source that
+  // predates the one page.
+  it.each(PAGES)('renders each of the four refusals through the one page: $name', async ({ name, refusal }) => {
+    const { refusalPage } = await import('../../lib/sveltekit/refusal-page.js');
     expect(refusalPage(refusal)).toBe(fixture(name));
   });
 });

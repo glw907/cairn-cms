@@ -245,6 +245,16 @@ describe('vocabularySaveAction', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers a refused vocabulary with the message alone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const routes = createContentRoutesInternal({ runtime: runtime() });
+    const result = (await routes.vocabularySaveAction(
+      saveEvent('[{"value":"Not A Slug","label":"x"}]'),
+    )) as unknown as { status: number; data: { error: string } };
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe('Each vocabulary value must be a lowercase hyphenated slug (a-z, 0-9)');
+  });
+
   it('refuses malformed JSON with generic copy, never reflecting the posted body into the alert', async () => {
     // JSON.parse's own SyntaxError embeds a snippet of the posted string in its message; that must
     // never reach the response, only fixed copy (the LOW7 review finding this pins).

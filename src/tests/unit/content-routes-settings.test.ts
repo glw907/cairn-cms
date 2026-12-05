@@ -117,6 +117,16 @@ describe('settingsSaveAction', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers refused tidy settings with the message alone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const routes = createContentRoutesInternal({ runtime: runtime() });
+    const result = (await routes.settingsSaveAction(
+      saveEvent('{"oxfordComma":"sometimes"}'),
+    )) as unknown as { status: number; data: { error: string } };
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe('oxfordComma must be one of always, complex-only, never');
+  });
+
   it('reports a head-moved conflict as a reload prompt without overwriting', async () => {
     // The save is now head-guarded: settingsSaveAction reads the head, then commit(expectedHead) re-reads
     // it. Return a different head on the second ref read so the fail-closed commit raises

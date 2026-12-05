@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { defineAccess, canReach, hasAccessRule, resolveNoRuleReason } from '../../lib/auth/access.js';
 import { defineRoles } from '../../lib/auth/roles.js';
+import { validateNavLayout } from '../../lib/sveltekit/admin-nav.js';
 import type { Editor } from '../../lib/auth/types.js';
 
 const roles = defineRoles({
@@ -216,5 +217,42 @@ describe('resolveNoRuleReason', () => {
 
   it('reads no_rule for an absent map', () => {
     expect(resolveNoRuleReason(undefined, '/admin/x')).toBe('no_rule');
+  });
+});
+
+describe('declaration refusals', () => {
+  /** The condition id and detail of what `run` throws. */
+  function refused(run: () => unknown): { conditionId?: string; detail?: string; message?: string } {
+    try {
+      run();
+    } catch (err) {
+      const { conditionId, detail, message } = err as { conditionId?: string; detail?: string; message?: string };
+      return { conditionId, detail, message };
+    }
+    return {};
+  }
+
+  it('names config.declaration-invalid on a role, an access rule, and a nav layout', () => {
+    const remedy = "Correct the declaration in the site's code, then build again.";
+    const cases = [
+      {
+        run: () => defineRoles({ editor: 'editor' }),
+        detail: "defineRoles: the reserved 'owner' role must be declared; add owner: 'owner' to the vocabulary",
+      },
+      {
+        run: () => defineAccess(undefined, { '/admin': ['owner'] }),
+        detail: "defineAccess: key '/admin' may not name the admin root itself",
+      },
+      {
+        run: () => validateNavLayout([{ screen: 'bogus' }], { conceptIds: [], navMenuCount: 0 }),
+        detail: 'navLayout: unknown screen "bogus"; use one of ',
+      },
+    ];
+    for (const { run, detail } of cases) {
+      const got = refused(run);
+      expect(got.conditionId).toBe('config.declaration-invalid');
+      expect(got.detail?.startsWith(detail)).toBe(true);
+      expect(got.message).toBe(`${got.detail}. ${remedy}`);
+    }
   });
 });

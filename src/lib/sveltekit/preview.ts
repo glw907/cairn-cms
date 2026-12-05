@@ -361,10 +361,11 @@ export async function loadPreview<S extends SiteResolver>(
     ({ ...data, seo: stripPreviewSeo(data.seo), preview }) as unknown as PreviewData<S>;
 
   if (await isBuilding()) {
-    throw new Error(
-      'cairn: loadPreview ran during the build. A preview link is a bearer credential; prerendering ' +
+    throw new CairnError('config.declaration-invalid', {
+      message:
+        'cairn: loadPreview ran during the build. A preview link is a bearer credential; prerendering ' +
         'it would ship a token in a static asset. Add `export const prerender = false;` to this route.',
-    );
+    });
   }
 
   const token = event.params.token ?? '';

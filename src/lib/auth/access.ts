@@ -15,6 +15,7 @@
 // adapter's vocabulary, so a map can't outlive a role the site dropped.
 import { DEFAULT_ROLES, type RolesDeclaration } from './roles.js';
 import type { Editor } from './types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * A site's whole access declaration: a target (an engine screen id, or an `/admin`-prefixed route
@@ -33,30 +34,44 @@ function isHrefKey(key: string): boolean {
 function validateKeyShape(key: string): void {
   if (isHrefKey(key)) {
     if (!key.startsWith('/admin')) {
-      throw new Error(`defineAccess: key '${key}' must be an /admin-prefixed path`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' must be an /admin-prefixed path`,
+      });
     }
     if (key === '/admin') {
-      throw new Error("defineAccess: key '/admin' may not name the admin root itself");
+      throw new CairnError('config.declaration-invalid', {
+        message: "defineAccess: key '/admin' may not name the admin root itself",
+      });
     }
     if (key.includes('?') || key.includes('#')) {
-      throw new Error(`defineAccess: key '${key}' may not carry a query or hash`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' may not carry a query or hash`,
+      });
     }
     if (key.endsWith('/')) {
-      throw new Error(`defineAccess: key '${key}' may not carry a trailing slash`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: key '${key}' may not carry a trailing slash`,
+      });
     }
     return;
   }
   if (key.length === 0) {
-    throw new Error('defineAccess: a screen-id key must be non-empty');
+    throw new CairnError('config.declaration-invalid', {
+      message: 'defineAccess: a screen-id key must be non-empty',
+    });
   }
   if (key.includes('/')) {
-    throw new Error(`defineAccess: key '${key}' is neither a screen id nor an /admin-prefixed path`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `defineAccess: key '${key}' is neither a screen id nor an /admin-prefixed path`,
+    });
   }
   if (key.includes('(') || key.includes(')')) {
     // Closes off UNRESOLVED_ROUTE_TARGET's shape (below) at the first gate: a screen-id key
     // must never spell a parenthesized sentinel, so a site cannot accidentally (or deliberately)
     // grant a role the fail-closed target a null or all-groups route id resolves to.
-    throw new Error(`defineAccess: key '${key}' may not contain '(' or ')'`);
+    throw new CairnError('config.declaration-invalid', {
+      message: `defineAccess: key '${key}' may not contain '(' or ')'`,
+    });
   }
 }
 
@@ -76,18 +91,24 @@ function validateKeyShape(key: string): void {
 export function defineAccess<const A extends AccessMap>(roles: RolesDeclaration | undefined, map: A): A {
   const keys = Object.keys(map);
   if (keys.length === 0) {
-    throw new Error('defineAccess: the map must declare at least one entry');
+    throw new CairnError('config.declaration-invalid', {
+      message: 'defineAccess: the map must declare at least one entry',
+    });
   }
   const vocabulary = new Set(Object.keys(roles ?? DEFAULT_ROLES));
   for (const key of keys) {
     validateKeyShape(key);
     const admitted = map[key];
     if (!Array.isArray(admitted) || admitted.length === 0) {
-      throw new Error(`defineAccess: '${key}' must list at least one role (owner-only: ['owner'])`);
+      throw new CairnError('config.declaration-invalid', {
+        message: `defineAccess: '${key}' must list at least one role (owner-only: ['owner'])`,
+      });
     }
     for (const role of admitted) {
       if (!vocabulary.has(role)) {
-        throw new Error(`defineAccess: '${key}' names role '${role}', outside the given vocabulary`);
+        throw new CairnError('config.declaration-invalid', {
+          message: `defineAccess: '${key}' names role '${role}', outside the given vocabulary`,
+        });
       }
     }
   }
@@ -148,9 +169,8 @@ function resolveHrefMatch(access: AccessMap, target: string): { key: string | un
  * editor-capability session; present, it admits only the named roles. An href target matches the
  * deepest path-segment-prefix key in the map (`/admin/money` covers `/admin/money/refunds` unless
  * the deeper key is separately mapped; `/admin/moneyx` never matches `/admin/money`); an href with
- * no matching key admits any editor-capability session, the nav semantics a site relies on for
- * `navFilter`-free visibility. When the matched prefix's next segment is a route id's dynamic
- * parameter (`[id]`, `[...rest]`) and the map holds a key deeper than that prefix, the deeper key
+ * no matching key admits any editor-capability session. When the matched prefix's next segment is
+ * a route id's dynamic parameter (`[id]`, `[...rest]`) and the map holds a key deeper than that prefix, the deeper key
  * can never be reached (a dynamic segment's literal text never equals a concrete key's), so
  * the match refuses rather than falling back to the shallower rule ({@link resolveHrefMatch}); here
  * that reads as an unmatched target, the same permissive admit as no rule at all, since this
@@ -267,9 +287,9 @@ export function validateAccessRoles(access: AccessMap, roles: RolesDeclaration |
   for (const [key, admitted] of Object.entries(access)) {
     for (const role of admitted) {
       if (!Object.hasOwn(declared, role)) {
-        throw new Error(
-          `access: "${key}" names role "${role}", which the role vocabulary does not declare; declare "${role}" in defineRoles, or remove it from this rule`,
-        );
+        throw new CairnError('config.declaration-invalid', {
+          message: `access: "${key}" names role "${role}", which the role vocabulary does not declare; declare "${role}" in defineRoles, or remove it from this rule`,
+        });
       }
     }
   }

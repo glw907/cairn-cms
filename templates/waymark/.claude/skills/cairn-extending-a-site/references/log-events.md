@@ -50,7 +50,7 @@ Contents:
 | Event | Level | Fields | Meaning |
 |---|---|---|---|
 | `commit.succeeded` | info | `concept` (entry) or `scope` (nav, settings, vocabulary, media), `id`, `editor`, `branch` on a save | A commit landed. Never both `concept` and `scope`. |
-| `commit.failed` | warn or error | as above, plus `reason` or `error` | `warn` + `reason: conflict` is a 409: a stale-edit collision, the engine working, not a fault. `error` + `error` is a GitHub failure. |
+| `commit.failed` | warn or error | as above, plus `reason` or `error` | `warn` + `reason: conflict` is a 409: a stale-edit collision, the engine working, not a fault. `error` + `error` is a GitHub failure. `error` reads `CairnError: GitHub <request> failed: <status>`, then GitHub's response body where the request returns one, then the `github.request-failed` remedy. A save to a branch that doesn't exist reads `GitHub ref <branch> failed: 404` with no body. |
 | `commit.reverted` | info | `concept`, `id`, `editor`, `ref`, `branchSha` | `revertAction` committed an earlier publish onto the pending branch (alongside `commit.succeeded`). |
 | `entry.published` | info | `concept`, `id`, `editor`, `batch` | Edits landed on the default branch. `batch` is true for publish-all. |
 | `entry.discarded` | info | `concept`, `id`, `editor` | A pending branch was deleted. |
@@ -138,7 +138,7 @@ These never carry document content or an API key.
 | `admin.action.misconfigured` | error | `path`, `reason` | `createSectionAction` answered `fail(500)`. `db_not_bound`: `resolveDb` returned null or undefined. `access_map_not_attached`: a non-engine hook set `locals.cairnEditor` without `locals.cairnAccess`. |
 | `admin.action.unaudited` | error | `editor`, `path` | A `createSectionAction` handler returned without `ctx.audit` (production; dev throws). |
 | `admin.action.audited` | info | `actor`, `action`, `entity`, `entityId`, `detail` | `ctx.audit` was called. |
-| `admin.action.failed` | error | `action`, `concept`, `id`, `editor`, `error`, `conditionId` | An engine action threw unexpectedly. `conditionId: auth.store-roles-unmigrated` means `AUTH_DB` lacks `0001_roles.sql`. |
+| `admin.action.failed` | error | `action`, `concept`, `id`, `editor`, `error`, `conditionId` | An engine action threw unexpectedly. `conditionId: auth.store-roles-unmigrated` means `AUTH_DB` lacks `0001_roles.sql`. `conditionId: github.request-failed` means GitHub refused a read or a commit. |
 | `admin.action.rate_limit_absent` | warn | `path`, `action`, `entity` | Rate limit configured but its binding resolved to nothing; degrades to open. |
 | `admin.action.rate_limit_failed` | warn | `path`, `action`, `entity`, `error` | Binding present but `key()` or `limit()` threw; degrades to open. |
 | `admin.action.rate_limited` | warn | `path`, `action`, `entity`, `editor` | Over limit, `fail(429)`: the limit working. |

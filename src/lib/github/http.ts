@@ -1,16 +1,10 @@
 // The request setup every GitHub transport in this directory shares: the API origin, the
-// headers, the Git Data URL shape, and the next step a failure message appends.
+// headers, and the Git Data URL shape. A failure's next step is the `github.request-failed`
+// condition's remedy, which `CairnError` appends.
 import type { RepoRef } from './types.js';
 
 /** The GitHub REST API origin every transport in this directory calls. */
 export const API = 'https://api.github.com';
-
-/**
- * The owner-facing next step appended to a GitHub failure. Conditional so it holds for every
- * status: a one-off failure needs nothing, a repeating one points at the install, then GitHub.
- */
-export const GITHUB_NEXT_STEP =
-  "If this keeps happening, check the GitHub App's install on the repo, then GitHub's status page. A 403 or 429 can be a rate limit.";
 
 /**
  * The headers every GitHub API call sends: the pinned API version and a `User-Agent`, plus a JSON

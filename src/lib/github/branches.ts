@@ -2,7 +2,8 @@
 // branch is created lazily at first save, listed by the `cairn/` prefix to derive pending
 // state, and deleted by publish and discard. All three are covered by the App's contents
 // permission; no PRs are involved.
-import { GITHUB_NEXT_STEP, gitUrl, githubHeaders } from './http.js';
+import { gitUrl, githubHeaders } from './http.js';
+import { CairnError } from '../diagnostics/error.js';
 import { BranchExistsError } from './types.js';
 import type { RepoRef } from './types.js';
 
@@ -15,7 +16,7 @@ export async function branchHeadSha(repo: RepoRef, branch: string, token: string
     await res.body?.cancel();
     return null;
   }
-  if (!res.ok) throw new Error(`GitHub ref ${branch} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub ref ${branch} failed: ${res.status} ${await res.text()}` });
   return ((await res.json()) as { object: { sha: string } }).object.sha;
 }
 
@@ -23,7 +24,7 @@ export async function branchHeadSha(repo: RepoRef, branch: string, token: string
  * Create `branch` pointing at `fromSha`. GitHub's ref-create POST is create-only, so an existing
  * ref of the same name answers 422; that becomes a `BranchExistsError` rather than a raw failure,
  * since a caller (revert, a raced save) needs to catch the collision as a refusal. Any other
- * failure throws plain.
+ * failure throws `github.request-failed`.
  */
 export async function createBranch(repo: RepoRef, branch: string, fromSha: string, token: string): Promise<void> {
   const res = await fetch(gitUrl(repo, 'refs'), {
@@ -33,12 +34,12 @@ export async function createBranch(repo: RepoRef, branch: string, fromSha: strin
   });
   if (res.status === 422) {
     // 422 also covers other validation failures (a malformed ref, an unknown sha), so only the
-    // already-exists message becomes the typed collision; anything else stays a plain failure.
+    // already-exists message becomes the typed collision; anything else is a refused request.
     const body = await res.text();
     if (/already exists/i.test(body)) throw new BranchExistsError(branch);
-    throw new Error(`GitHub branch create ${branch} failed: 422. GitHub rejected the request, so check the branch name or source commit it was given. ${body}`);
+    throw new CairnError('github.request-failed', { message: `GitHub branch create ${branch} failed: 422. GitHub rejected the request, so check the branch name or source commit it was given. ${body}` });
   }
-  if (!res.ok) throw new Error(`GitHub branch create ${branch} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
+  if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub branch create ${branch} failed: ${res.status} ${await res.text()}` });
   await res.body?.cancel();
 }
 
@@ -49,7 +50,7 @@ export async function deleteBranch(repo: RepoRef, branch: string, token: string)
     headers: githubHeaders(token),
   });
   if (!res.ok && res.status !== 404) {
-    throw new Error(`GitHub branch delete ${branch} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
+    throw new CairnError('github.request-failed', { message: `GitHub branch delete ${branch} failed: ${res.status} ${await res.text()}` });
   }
   await res.body?.cancel();
 }
@@ -74,7 +75,7 @@ export async function listBranches(repo: RepoRef, prefix: string, token: string)
   let url: string | null = `${gitUrl(repo, `matching-refs/heads/${prefix}`)}?per_page=100`;
   while (url) {
     const res: Response = await fetch(url, { headers: githubHeaders(token) });
-    if (!res.ok) throw new Error(`GitHub matching-refs ${prefix} failed: ${res.status}. ${GITHUB_NEXT_STEP} ${await res.text()}`);
+    if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub matching-refs ${prefix} failed: ${res.status} ${await res.text()}` });
     const refs = (await res.json()) as { ref: string }[];
     names.push(...refs.map((r) => r.ref.replace(/^refs\/heads\//, '')));
     url = nextPageUrl(res.headers.get('Link'));

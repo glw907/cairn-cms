@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { commitFiles } from '../../lib/github/repo.js';
 import { CommitConflictError, type RepoRef } from '../../lib/github/types.js';
 import { GithubDouble } from './_github-double.js';
+import { logCommitFailed } from '../../lib/sveltekit/commit-log.js';
 
 const REPO: RepoRef = { owner: 'glw907', repo: 'ecnordic-ski', branch: 'main' };
 
@@ -98,6 +99,43 @@ describe('commitFiles', () => {
       { path: 'src/content/posts/old.md', mode: '100644', type: 'blob', sha: null },
       { path: 'src/content/.cairn/index.json', mode: '100644', type: 'blob', content: '[]' },
     ]);
+  });
+
+  it('refuses a commit to a missing branch with the 404 text and no response body', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ message: 'Not Found', status: '404' }, 404)); // GET ref
+    const err = await commitFiles(
+      REPO,
+      [{ path: 'a.md', content: 'x' }],
+      { message: 'm', author: { name: 'n', email: 'e' } },
+      'tok',
+    ).catch((e: Error) => e);
+    const msg = (err as Error).message;
+    expect(msg).toMatch(/^GitHub ref main failed: 404\. /);
+    expect(msg).toMatch(/GitHub App's install on the repo/);
+    expect(msg).not.toContain('Not Found');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries the response body of a refused ref read', async () => {
+    const body = JSON.stringify({ message: 'Bad credentials', documentation_url: 'https://docs.github.com/rest', status: '401' });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(body, { status: 401 })); // GET ref
+    const err = await commitFiles(
+      REPO,
+      [{ path: 'a.md', content: 'x' }],
+      { message: 'm', author: { name: 'n', email: 'e' } },
+      'ghs_commitTokenValue456',
+    ).catch((e: unknown) => e);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    logCommitFailed({ id: 'a', concept: 'posts', editor: 'e@t' }, err);
+    const record = error.mock.calls[0][0] as Record<string, unknown>;
+    expect(record.event).toBe('commit.failed');
+    const text = record.error as string;
+    expect(text).toMatch(/^CairnError: GitHub ref main failed: 401 /);
+    expect(text).toContain(body);
+    expect(text.indexOf(body)).toBeLessThan(text.indexOf("GitHub App's install"));
+    expect(text).not.toContain('ghs_commitTokenValue456');
   });
 
   it('throws with the status when tree creation fails', async () => {

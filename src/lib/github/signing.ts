@@ -5,6 +5,7 @@
 // Node built-ins the Worker bundle should not carry.
 import { API, githubHeaders } from './http.js';
 import type { AppCredentials } from './types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 const encoder = new TextEncoder();
 
@@ -144,7 +145,7 @@ export const cachedInstallationToken = createInstallationTokenCache();
 
 /** Read one DER TLV at `at`: its tag and the bounds of its content. Throws on a truncated value. */
 function readTlv(der: Uint8Array, at: number, tag: number): { start: number; end: number } {
-  if (der[at] !== tag) throw new Error('unexpected DER tag');
+  if (der[at] !== tag) throw new CairnError('github.app-unreachable', { message: 'unexpected DER tag' });
   let len = der[at + 1];
   let start = at + 2;
   if (len & 0x80) {
@@ -153,7 +154,7 @@ function readTlv(der: Uint8Array, at: number, tag: number): { start: number; end
     for (let i = 0; i < octets; i++) len = len * 256 + der[start++];
   }
   const end = start + len;
-  if (len === undefined || end > der.length) throw new Error('truncated DER value');
+  if (len === undefined || end > der.length) throw new CairnError('github.app-unreachable', { message: 'truncated DER value' });
   return { start, end };
 }
 

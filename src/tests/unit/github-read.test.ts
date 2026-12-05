@@ -5,7 +5,10 @@ import {
   listMarkdown,
   contentsUrl,
   readRaw,
+  fetchCommitLog,
 } from '../../lib/github/repo.js';
+import { listBranches } from '../../lib/github/branches.js';
+import type { CairnError } from '../../lib/diagnostics/error.js';
 import type { RepoRef } from '../../lib/github/types.js';
 
 const REPO: RepoRef = { owner: 'glw907', repo: 'ecnordic-ski', branch: 'main' };
@@ -132,5 +135,31 @@ describe('repo failure text', () => {
     expect(msg).toContain('GitHub tree main failed: 403');
     expect(msg).toMatch(/GitHub App's install on the repo/);
     expect(msg).toMatch(/status page/);
+  });
+
+  it('names github.request-failed on a refused read', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 502 }));
+    const err = (await readRaw(REPO, 'd/a.md', 't').catch((e: unknown) => e)) as CairnError;
+    expect(err.conditionId).toBe('github.request-failed');
+    expect(err.detail).toBe('GitHub read d/a.md failed: 502');
+    expect(err.message).toBe(`GitHub read d/a.md failed: 502. ${err.condition.remediation}`);
+  });
+
+  it("keeps the request's token out of a failed request's message", async () => {
+    const token = 'ghs_requestTokenValue123';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(JSON.stringify({ message: 'Bad credentials', status: '401' }), { status: 401 }),
+    );
+    const failures = await Promise.all([
+      readRaw(REPO, 'd/a.md', token).catch((e: Error) => e),
+      listMarkdown(REPO, 'd', token).catch((e: Error) => e),
+      fetchCommitLog(REPO, 'd/a.md', 'main', 5, token).catch((e: Error) => e),
+      listBranches(REPO, 'cairn/', token).catch((e: Error) => e),
+    ]);
+    for (const err of failures) {
+      expect((err as Error).message).toMatch(/failed: 401/);
+      expect((err as Error).message).not.toContain(token);
+      expect(String(err)).not.toContain(token);
+    }
   });
 });

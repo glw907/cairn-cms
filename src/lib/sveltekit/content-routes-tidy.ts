@@ -7,7 +7,8 @@ import { log } from '../log/emit.js';
 import { requireEditor, requireEngineAccess, requireCookieJar } from './guard.js';
 import { validateCsrfHeader } from './csrf.js';
 import { buildTidyPrompt } from './tidy-prompt.js';
-import { tidyClientErrorStatus, TidySdkMissingError, TidyTruncatedError } from './content-routes-context.js';
+import { tidyClientErrorStatus } from './content-routes-context.js';
+import { CairnError } from '../diagnostics/error.js';
 import { markKeyHealthy, markKeyUnhealthy } from './tidy-key-health.js';
 import type { ContentRoutesContext, TidyClient } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
@@ -104,8 +105,8 @@ export function createTidyActions(ctx: ContentRoutesContext) {
    *  the site developer and marks the shared key-health cache unhealthy so the next edit
    *  load hides the Tidy button rather than offering a control that will fail again; a missing
    *  `@anthropic-ai/sdk`, where the optional peer was never installed, which returns the install
-   *  command and leaves the cache alone; a reply cut off at the output cap (`TidyTruncatedError`),
-   *  which answers fail(413) with the too-long copy, marks the key healthy (the call reached
+   *  command and leaves the cache alone; a reply cut off at the output cap
+   *  (`tidy.reply-truncated`), which answers fail(413) with the too-long copy, marks the key healthy (the call reached
    *  Anthropic), and logs `reason: 'truncated'`; and a 400 `invalid_request_error`, where Anthropic
    *  rejected the request itself (typically an unsupported `tidy.model` setting), which names the
    *  model in the message and also leaves the key-health cache alone. Everything else (a deadline
@@ -194,7 +195,7 @@ export function createTidyActions(ctx: ContentRoutesContext) {
         { signal: controller.signal },
       );
     } catch (err) {
-      if (err instanceof TidySdkMissingError) {
+      if (err instanceof CairnError && err.conditionId === 'tidy.sdk-missing') {
         // First, because this error carries no `status`: the branches below would read it as a
         // transient model failure and hand the editor "Try again.", which reinstalling is the only
         // thing that fixes. No key was ever tried either, so the key-health cache stays untouched
@@ -204,7 +205,7 @@ export function createTidyActions(ctx: ContentRoutesContext) {
           error: 'Tidy is not configured: this site does not have @anthropic-ai/sdk installed. Run npm install @anthropic-ai/sdk.',
         } satisfies TidyFailure);
       }
-      if (err instanceof TidyTruncatedError) {
+      if (err instanceof CairnError && err.conditionId === 'tidy.reply-truncated') {
         // The call reached Anthropic and the key worked; only the reply was cut off, and a partial
         // document must never be offered as a correction. Same copy as the input cap.
         markKeyHealthy();

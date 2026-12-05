@@ -245,6 +245,16 @@ describe('vocabularySaveAction', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers a refused vocabulary with the message alone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const routes = createContentRoutesInternal({ runtime: runtime() });
+    const result = (await routes.vocabularySaveAction(
+      saveEvent('[{"value":"Not A Slug","label":"x"}]'),
+    )) as unknown as { status: number; data: { error: string } };
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe('Each vocabulary value must be a lowercase hyphenated slug (a-z, 0-9)');
+  });
+
   it('refuses malformed JSON with generic copy, never reflecting the posted body into the alert', async () => {
     // JSON.parse's own SyntaxError embeds a snippet of the posted string in its message; that must
     // never reach the response, only fixed copy (the LOW7 review finding this pins).
@@ -261,7 +271,7 @@ describe('vocabularySaveAction', () => {
   });
 
   it('refuses in place with generic copy on a malformed committed config, keeping the parser\'s own message in the log only', async () => {
-    // An unrecognized top-level key is the documented way to trigger SiteConfigError. The committed
+    // An unrecognized top-level key is the documented way to trigger config.site-config-invalid. The committed
     // file fails to parse before the delete-gate check, so the action must answer the posting screen
     // with a fail(500) (now that the screen renders a `form` prop) rather than the generic 500 an
     // uncaught throw would produce. The response carries fixed, generic copy: the parser's own

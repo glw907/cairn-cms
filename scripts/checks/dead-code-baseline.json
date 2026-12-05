@@ -60,7 +60,6 @@
   "src/lib/guidance/install.ts::exports::resolveSourceRoot",
   "src/lib/guidance/install.ts::exports::walkPackagedTree",
   "src/lib/media/reconcile.ts::exports::reconcileMedia",
-  "src/lib/nav/site-config.ts::exports::NavValidationError",
   "src/lib/sveltekit/auth-routes.ts::types::MagicLinkLoginData",
   "src/lib/sveltekit/cairn-admin.ts::exports::createCairnAdminInternal",
   "src/lib/sveltekit/content-routes-tidy.ts::exports::supportsEffort",

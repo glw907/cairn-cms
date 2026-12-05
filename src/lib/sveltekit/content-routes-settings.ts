@@ -10,12 +10,11 @@ import {
   parseSiteConfig,
   setTidy,
   validateTidyConventions,
-  TidyConventionsError,
   readVocabulary,
   setVocabulary,
   validateVocabulary,
-  SiteConfigError,
 } from '../nav/site-config.js';
+import { CairnError } from '../diagnostics/error.js';
 import type { SiteConfig, TidyConventions, VocabularyEntry } from '../nav/site-config.js';
 import { emptyManifest, parseManifest } from '../content/manifest.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
@@ -158,8 +157,8 @@ const CONFIG_CONFLICT_MESSAGE = 'Someone else changed these settings. Saving aga
 
 /**
  * Parse the committed site-config YAML, refusing in place with `fail(500, { error })` on a
- *  {@link SiteConfigError}. A malformed config is an operator fault (a misplaced or unrecognized
- *  key), not an editor mistake, but it still blocks this save, so it answers the screen that
+ *  `config.site-config-invalid` refusal. A malformed config is an operator fault (a misplaced or
+ *  unrecognized key), not an editor mistake, but it still blocks this save, so it answers the screen that
  *  posted rather than navigating away from the editor's unsaved work; both screens now receive
  *  `form`, so the refusal reaches them the same way a conflict does. The response carries generic
  *  copy rather than the parser's message, which can echo a misplaced key or value straight
@@ -174,7 +173,7 @@ function parseSiteConfigOrFail(raw: string, scope: 'settings' | 'vocabulary'): P
   try {
     return { ok: true, config: parseSiteConfig(raw) };
   } catch (err) {
-    if (!(err instanceof SiteConfigError)) throw err;
+    if (!(err instanceof CairnError && err.conditionId === 'config.site-config-invalid')) throw err;
     log.error('config.invalid', {
       scope,
       conditionId: 'config.site-config-invalid',
@@ -288,7 +287,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     try {
       conventions = validateTidyConventions(JSON.parse(String(form.get('conventions') ?? '{}')));
     } catch (err) {
-      const message = err instanceof TidyConventionsError ? err.message : 'Invalid tidy settings';
+      const message = err instanceof CairnError ? err.detail : 'Invalid tidy settings';
       return fail(400, { error: message } satisfies SettingsSaveFailure);
     }
 
@@ -404,12 +403,13 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     } catch (err) {
       // A SyntaxError from JSON.parse embeds a snippet of the posted string in its message
       // (V8's diagnostic), so it gets fixed, generic copy rather than reflecting posted-body
-      // content into the alert; SiteConfigError's messages stay safe to surface directly (each
-      // attacker-influenced value they name is already regex-constrained before it is embedded).
+      // content into the alert. A validation refusal's `detail` stays safe to surface directly (each
+      // attacker-influenced value it names is already regex-constrained before it is embedded), and
+      // the editor reads it without the developer-facing remedy that `message` carries.
       if (err instanceof SyntaxError) {
         return fail(400, { error: 'That vocabulary could not be read. Reload and try again.' } satisfies VocabularySaveFailure);
       }
-      const message = err instanceof Error ? err.message : 'Invalid vocabulary';
+      const message = err instanceof CairnError ? err.detail : 'Invalid vocabulary';
       return fail(400, { error: message } satisfies VocabularySaveFailure);
     }
 

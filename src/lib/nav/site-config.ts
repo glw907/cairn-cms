@@ -30,38 +30,30 @@ const SAFE_URL = /^(\/|#|https?:\/\/|mailto:|tel:)/i;
 /** A valid vocabulary `value`: lowercase alphanumeric segments joined by single hyphens, the stored token and filter key. */
 const SAFE_TAG_VALUE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** An untrusted nav tree fails validateNavTree's bounds; maps to the site-config diagnostic condition. */
-export class NavValidationError extends CairnError {
-  constructor(message: string) {
-    super('config.site-config-invalid', { message });
-    this.name = 'NavValidationError';
-    this.message = message;
-  }
-}
-
 /**
  * Validate and normalize an untrusted value into a NavNode[]: arrays only, non-empty labels, depth
  * within `maxDepth` (1 is flat), a bounded node count, and only the three known keys kept. Throws
- * NavValidationError on any violation. Used by navSaveAction before writing.
+ * a `CairnError` naming `config.site-config-invalid` on any violation, its `detail` the bare
+ * message. Used by navSaveAction before writing.
  */
 export function validateNavTree(value: unknown, maxDepth: number): NavNode[] {
   let count = 0;
 
   function walk(nodes: unknown, depth: number): NavNode[] {
-    if (!Array.isArray(nodes)) throw new NavValidationError('Navigation must be a list of items');
-    if (depth > maxDepth) throw new NavValidationError(`Navigation is nested deeper than ${maxDepth} levels`);
+    if (!Array.isArray(nodes)) throw new CairnError('config.site-config-invalid', { message: 'Navigation must be a list of items' });
+    if (depth > maxDepth) throw new CairnError('config.site-config-invalid', { message: `Navigation is nested deeper than ${maxDepth} levels` });
     return nodes.map((raw) => {
-      if (typeof raw !== 'object' || raw === null) throw new NavValidationError('Each item must be an object');
+      if (typeof raw !== 'object' || raw === null) throw new CairnError('config.site-config-invalid', { message: 'Each item must be an object' });
       const item = raw as Record<string, unknown>;
       const label = typeof item.label === 'string' ? item.label.trim() : '';
-      if (!label) throw new NavValidationError('Each item needs a label');
-      if (label.length > MAX_LABEL_LENGTH) throw new NavValidationError('Label is too long (max 500 characters)');
-      if (++count > MAX_NAV_NODES) throw new NavValidationError('Too many navigation items');
+      if (!label) throw new CairnError('config.site-config-invalid', { message: 'Each item needs a label' });
+      if (label.length > MAX_LABEL_LENGTH) throw new CairnError('config.site-config-invalid', { message: 'Label is too long (max 500 characters)' });
+      if (++count > MAX_NAV_NODES) throw new CairnError('config.site-config-invalid', { message: 'Too many navigation items' });
       const node: NavNode = { label };
       if (typeof item.url === 'string' && item.url.trim()) {
         const url = item.url.trim();
-        if (url.length > MAX_URL_LENGTH) throw new NavValidationError('URL is too long (max 2048 characters)');
-        if (!SAFE_URL.test(url)) throw new NavValidationError('URL must start with /, #, http(s)://, mailto:, or tel:');
+        if (url.length > MAX_URL_LENGTH) throw new CairnError('config.site-config-invalid', { message: 'URL is too long (max 2048 characters)' });
+        if (!SAFE_URL.test(url)) throw new CairnError('config.site-config-invalid', { message: 'URL must start with /, #, http(s)://, mailto:, or tel:' });
         node.url = url;
       }
       if (item.children !== undefined) {
@@ -211,39 +203,31 @@ const EM_DASH_VALUES = ['spaced', 'closed'] as const;
 const ELLIPSIS_VALUES = ['single-char', 'three-dots'] as const;
 const TIME_FORMAT_VALUES = ['5 PM', '5pm', '5 p.m.'] as const;
 
-/** A malformed tidy-conventions settings payload maps to the same diagnostic as a malformed config. */
-export class TidyConventionsError extends CairnError {
-  constructor(message: string) {
-    super('config.site-config-invalid', { message });
-    this.name = 'TidyConventionsError';
-    this.message = message;
-  }
-}
-
 /**
  * Validate and normalize an untrusted conventions object (from the settings form or the committed block) into a concrete
  * TidyConventions. This input is committed to the repo, so every field is bounded to its known set:
  * a boolean toggle must be a boolean, and a multi-position toggle must be one of its listed variants
  * or absent (off). An unknown key is dropped rather than carried, so the committed block can never
- * grow a junk key. Throws TidyConventionsError on a value outside its allowed set.
+ * grow a junk key. Throws a `CairnError` naming `config.site-config-invalid` on a value outside its
+ * allowed set.
  */
 export function validateTidyConventions(value: unknown): TidyConventions {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new TidyConventionsError('Tidy conventions must be an object');
+    throw new CairnError('config.site-config-invalid', { message: 'Tidy conventions must be an object' });
   }
   const input = value as Record<string, unknown>;
 
   function bool(key: string, fallback: boolean): boolean {
     const v = input[key];
     if (v === undefined) return fallback;
-    if (typeof v !== 'boolean') throw new TidyConventionsError(`${key} must be true or false`);
+    if (typeof v !== 'boolean') throw new CairnError('config.site-config-invalid', { message: `${key} must be true or false` });
     return v;
   }
   function variant<T extends string>(key: string, allowed: readonly T[]): T | undefined {
     const v = input[key];
     if (v === undefined || v === null || v === false) return undefined;
     if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) {
-      throw new TidyConventionsError(`${key} must be one of ${allowed.join(', ')}`);
+      throw new CairnError('config.site-config-invalid', { message: `${key} must be one of ${allowed.join(', ')}` });
     }
     return v as T;
   }
@@ -262,18 +246,6 @@ export function validateTidyConventions(value: unknown): TidyConventions {
   };
 }
 
-/**
- * Thrown by parseSiteConfig and the nav/tidy/vocabulary writers on a malformed site.config.yaml.
- * @public
- */
-export class SiteConfigError extends CairnError {
-  constructor(message: string) {
-    super('config.site-config-invalid', { message });
-    this.name = 'SiteConfigError';
-    this.message = message;
-  }
-}
-
 /** The top-level keys the engine reads from site.config.yaml. */
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   'siteName',
@@ -286,7 +258,8 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
 ]);
 
 /**
- * Parse the YAML site-config text into a typed object. Throws SiteConfigError on a malformed root.
+ * Parse the YAML site-config text into a typed object. Throws a `CairnError` whose `conditionId` is
+ * `config.site-config-invalid` on a malformed root.
  * @remarks
  * It enforces the boundary between `site.config.yaml` and `cairn.config.ts`: every top-level key
  * must be one the engine reads from the YAML (`siteName`, `description`, `author`, `locale`,
@@ -296,19 +269,17 @@ const KNOWN_TOP_LEVEL_KEYS = new Set([
 export function parseSiteConfig(raw: string): SiteConfig {
   const parsed = parseYaml(raw) as unknown;
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new SiteConfigError('Site config must be a YAML mapping');
+    throw new CairnError('config.site-config-invalid', { message: 'Site config must be a YAML mapping' });
   }
   const { siteName } = parsed as SiteConfig;
   if (typeof siteName !== 'string' || !siteName.trim()) {
-    throw new SiteConfigError('Site config needs a siteName');
+    throw new CairnError('config.site-config-invalid', { message: 'Site config needs a siteName' });
   }
   // The config boundary: every top-level key must be one the engine reads from the YAML. Fail on
   // the first offending key.
   for (const key of Object.keys(parsed as Record<string, unknown>)) {
     if (KNOWN_TOP_LEVEL_KEYS.has(key)) continue;
-    throw new SiteConfigError(
-      `cairn: site config has an unrecognized key "${key}"; known keys are ${[...KNOWN_TOP_LEVEL_KEYS].join(', ')}`,
-    );
+    throw new CairnError('config.site-config-invalid', { message: `cairn: site config has an unrecognized key "${key}"; known keys are ${[...KNOWN_TOP_LEVEL_KEYS].join(', ')}` });
   }
   return parsed as SiteConfig;
 }
@@ -332,7 +303,7 @@ export function readMenu(config: SiteConfig, name: string, maxDepth: number): Na
 export function setMenu(raw: string, name: string, tree: NavNode[]): string {
   const doc = parseDocument(raw);
   if (doc.get('siteName') === undefined) {
-    throw new SiteConfigError('Site config must be a mapping with a siteName');
+    throw new CairnError('config.site-config-invalid', { message: 'Site config must be a mapping with a siteName' });
   }
   doc.setIn(['menus', name], tree);
   return doc.toString();
@@ -350,7 +321,7 @@ export function setMenu(raw: string, name: string, tree: NavNode[]): string {
 export function setTidy(raw: string, conventions: Partial<TidyConventions>): string {
   const doc = parseDocument(raw);
   if (doc.get('siteName') === undefined) {
-    throw new SiteConfigError('Site config must be a mapping with a siteName');
+    throw new CairnError('config.site-config-invalid', { message: 'Site config must be a mapping with a siteName' });
   }
   // Drop undefined-valued keys (a collapsed multi-position toggle) so the committed YAML carries only
   // the enabled conventions; the resolver fills the rest back from defaults on read.
@@ -365,22 +336,23 @@ export function setTidy(raw: string, conventions: Partial<TidyConventions>): str
 /**
  * Validate and normalize an untrusted value into a VocabularyEntry[]: an array only, each element an
  * object with a non-empty string `label` and a non-empty string `value` matching SAFE_TAG_VALUE, no
- * duplicate `value`. Returns the entries in input order. Throws SiteConfigError on any violation. The
+ * duplicate `value`. Returns the entries in input order. Throws a `CairnError` naming
+ * `config.site-config-invalid` on any violation. The
  * committed config is the input, so a malformed vocabulary fails the build the same as a bad menu.
  */
 export function validateVocabulary(value: unknown): VocabularyEntry[] {
-  if (!Array.isArray(value)) throw new SiteConfigError('Vocabulary must be a list of entries');
+  if (!Array.isArray(value)) throw new CairnError('config.site-config-invalid', { message: 'Vocabulary must be a list of entries' });
   const seen = new Set<string>();
   return value.map((raw) => {
-    if (typeof raw !== 'object' || raw === null) throw new SiteConfigError('Each vocabulary entry must be an object');
+    if (typeof raw !== 'object' || raw === null) throw new CairnError('config.site-config-invalid', { message: 'Each vocabulary entry must be an object' });
     const entry = raw as Record<string, unknown>;
     if (typeof entry.label !== 'string' || !entry.label.trim()) {
-      throw new SiteConfigError('Each vocabulary entry needs a non-empty label');
+      throw new CairnError('config.site-config-invalid', { message: 'Each vocabulary entry needs a non-empty label' });
     }
     if (typeof entry.value !== 'string' || !SAFE_TAG_VALUE.test(entry.value)) {
-      throw new SiteConfigError('Each vocabulary value must be a lowercase hyphenated slug (a-z, 0-9)');
+      throw new CairnError('config.site-config-invalid', { message: 'Each vocabulary value must be a lowercase hyphenated slug (a-z, 0-9)' });
     }
-    if (seen.has(entry.value)) throw new SiteConfigError(`Duplicate vocabulary value: ${entry.value}`);
+    if (seen.has(entry.value)) throw new CairnError('config.site-config-invalid', { message: `Duplicate vocabulary value: ${entry.value}` });
     seen.add(entry.value);
     return { value: entry.value, label: entry.label };
   });
@@ -402,7 +374,7 @@ export function readVocabulary(config: SiteConfig): VocabularyEntry[] {
 export function setVocabulary(raw: string, vocab: VocabularyEntry[]): string {
   const doc = parseDocument(raw);
   if (doc.get('siteName') === undefined) {
-    throw new SiteConfigError('Site config must be a mapping with a siteName');
+    throw new CairnError('config.site-config-invalid', { message: 'Site config must be a mapping with a siteName' });
   }
   doc.setIn(['vocabulary'], vocab.map((v) => ({ value: v.value, label: v.label })));
   return doc.toString();

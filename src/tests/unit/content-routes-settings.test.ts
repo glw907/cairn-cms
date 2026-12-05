@@ -117,6 +117,16 @@ describe('settingsSaveAction', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('answers refused tidy settings with the message alone', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const routes = createContentRoutesInternal({ runtime: runtime() });
+    const result = (await routes.settingsSaveAction(
+      saveEvent('{"oxfordComma":"sometimes"}'),
+    )) as unknown as { status: number; data: { error: string } };
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe('oxfordComma must be one of always, complex-only, never');
+  });
+
   it('reports a head-moved conflict as a reload prompt without overwriting', async () => {
     // The save is now head-guarded: settingsSaveAction reads the head, then commit(expectedHead) re-reads
     // it. Return a different head on the second ref read so the fail-closed commit raises
@@ -147,7 +157,7 @@ describe('settingsSaveAction', () => {
   });
 
   it('refuses in place with generic copy on a malformed committed config, keeping the parser\'s own message in the log only', async () => {
-    // An unrecognized top-level key is the documented way to trigger SiteConfigError. The committed
+    // An unrecognized top-level key is the documented way to trigger config.site-config-invalid. The committed
     // file fails to parse before the write, so the action must answer the posting screen with a
     // fail(500) (now that the screen renders a `form` prop) rather than the generic 500 an uncaught
     // throw would produce. The response carries fixed, generic copy: the parser's own message can

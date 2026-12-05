@@ -100,6 +100,23 @@ describe('commitFiles', () => {
     ]);
   });
 
+  it('refuses a commit to a missing branch with the 404 text and no response body', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ message: 'Not Found', status: '404' }, 404)); // GET ref
+    const err = await commitFiles(
+      REPO,
+      [{ path: 'a.md', content: 'x' }],
+      { message: 'm', author: { name: 'n', email: 'e' } },
+      'tok',
+    ).catch((e: Error) => e);
+    const msg = (err as Error).message;
+    expect(msg).toMatch(/^GitHub ref main failed: 404\. /);
+    expect(msg).toMatch(/GitHub App's install on the repo/);
+    expect(msg).not.toContain('Not Found');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('throws with the status when tree creation fails', async () => {
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(json({ object: { sha: 'head1' } }))

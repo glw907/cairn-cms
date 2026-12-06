@@ -84,14 +84,18 @@ its `siteName` from the shell payload on `page.data.shell`. No styling or wrappe
     <ConceptList data={data.page} form={form as ContentFormFailure | null} />
   {/key}
 {:else if data.view === 'edit'}
-  <!-- siteName rides the shell payload (page.data.shell), an authed member at every edit route. -->
-  <EditPage
-    data={{ ...data.page, siteName: (page.data.shell as AdminShellData & { public: false }).siteName }}
-    render={rendering?.render}
-    {registry}
-    icons={rendering?.icons}
-    form={form as ContentFormFailure | null}
-  />
+  <!-- siteName rides the shell payload (page.data.shell), an authed member at every edit route.
+       The single mount reuses this component across a hop from one entry to another, so the
+       entry keys the edit screen: a hop remounts it and every field starts from the new entry. -->
+  {#key data.page.conceptId + '/' + data.page.id}
+    <EditPage
+      data={{ ...data.page, siteName: (page.data.shell as AdminShellData & { public: false }).siteName }}
+      render={rendering?.render}
+      {registry}
+      icons={rendering?.icons}
+      form={form as ContentFormFailure | null}
+    />
+  {/key}
 {:else if data.view === 'history'}
   <!-- Only revertAction's wrapped result (a RevertOutcome refusal, or viewAction's generic
        { error } catch-all) ever posts to this view, so the broader merged form union narrows

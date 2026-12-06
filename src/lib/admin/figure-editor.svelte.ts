@@ -1,17 +1,13 @@
 // cairn-cms: the figure-at-caret editing surface's state, out of EditPage.svelte.
 
-import { untrack } from 'svelte';
 import { unwrapFigure, updateFigure, wrapImageInFigure, type FigureAtImage, type FigureRole } from './markdown-format.js';
 import type { EditorApi } from './MarkdownEditor.svelte';
 
 /**
  * The host-supplied reads `createFigureEditor` needs. Every value is a getter, never a captured
  * snapshot: `caretComponent`/`mediaAtCaret` are written by the shell from `MarkdownEditor`'s
- * `onBlockAtCaret`/`onMediaImageAtCaret` callbacks and stay shell-owned; the shell resets both
- * to null in its entry-key `RESET_BLOCK` (rather than this module owning a reset for them),
- * since those callbacks fire only when the caret's reported identity changes from the last one
- * seen and an incoming entry whose caret lands off any component or image never fires either one.
- * The `EditorApi` grant is `$state.raw`, which loses reactivity when passed by value into a
+ * `onBlockAtCaret`/`onMediaImageAtCaret` callbacks and stay shell-owned. The
+ * `EditorApi` grant is `$state.raw`, which loses reactivity when passed by value into a
  * `.svelte.ts` module.
  */
 export interface FigureEditorParams {
@@ -23,8 +19,6 @@ export interface FigureEditorParams {
   getBody: () => string;
   /** Whether the insert controls are disabled (Preview, or a tidy review open). */
   getInsertDisabled: () => boolean;
-  /** The entry-scoping key (`conceptId/id`); a change resets the open dialog's prefill. */
-  getEntryKey: () => string;
 }
 
 /**
@@ -48,31 +42,6 @@ export function createFigureEditor(params: FigureEditorParams) {
     image: { from: number; to: number };
     figureRange: { from: number; to: number } | null;
   } | null>(null);
-
-  // The entry-key-scoped reset: an entry hop reuses this component instance, so a still-open figure
-  // dialog's prefill for the outgoing entry must not survive onto the incoming one. seededKey starts
-  // undefined so the first effect run (the initial mount) only adopts the key, never resets against it.
-  let seededKey: string | undefined;
-  $effect.pre(() => {
-    const key = params.getEntryKey();
-    if (seededKey === undefined) {
-      seededKey = key;
-      return;
-    }
-    if (key === seededKey) return;
-    seededKey = key;
-    untrack(() => {
-      // RESET_BLOCK_START (src/tests/unit/edit-page-state-reset-coverage.test.ts parses this
-      // span's assignment targets against the RESET_EXEMPT list below; every $state / $state.raw
-      // name this module declares must appear in one list or the other).
-      prefill = null;
-      // RESET_BLOCK_END
-    });
-  });
-
-  // No name is exempt here: the one $state/$state.raw this module declares (prefill) is reset
-  // above.
-  // RESET_EXEMPT:
 
   // Whether the Figure control is available: a media image sits at the caret and Preview is not
   // showing (the insert controls disable together with the Write surface). The control is always

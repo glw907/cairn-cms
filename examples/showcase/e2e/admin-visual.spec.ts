@@ -953,7 +953,12 @@ const DIALOGS: {
   {
     dialog: 'markdown-help',
     name: 'Markdown help',
-    open: (page) => clickWhenHydrated(page.getByRole('button', { name: 'Markdown help' })),
+    open: async (page) => {
+      // The sheet is taller than 900px, and daisyUI caps a modal box at the viewport's height, so
+      // a taller viewport keeps its last rows in the box instead of scrolled out of the shot.
+      await page.setViewportSize({ width: 1440, height: 1400 });
+      await clickWhenHydrated(page.getByRole('button', { name: 'Markdown help' }));
+    },
   },
   {
     dialog: 'web-link',
@@ -1040,6 +1045,8 @@ for (const { dialog, path, name, open } of DIALOGS) {
     await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
     const box = page.locator('dialog[open] .modal-box');
     await expect(box).toHaveCount(1);
+    // A box that scrolls would leave part of the dialog out of its shot.
+    expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
     await parkPointer(page);
     // daisyUI's spinner turns inside an SVG mask image that no style can pause, so it is masked.
     const mask = [box.locator('.loading')];

@@ -103,9 +103,9 @@ export function createTidyController(params: TidyControllerParams) {
     const text = useSelection ? selected : bodyNow;
 
     busy = true;
-    // Captured locally: the destroy cleanup (the effect above) nulls the module-level `controller`,
-    // but this run must keep reading its signal and must only clear the shared flags in `finally`
-    // if it is still the current run.
+    // Captured locally: a newer run or the destroy cleanup can replace or null the
+    // module-level `controller`, but this run must keep reading its signal and must only clear the
+    // shared flags in `finally` if it is still the current run.
     const ac = new AbortController();
     controller = ac;
     // The bounded client timeout: a slow call becomes a cancel/retry rather than hanging the review.
@@ -122,11 +122,9 @@ export function createTidyController(params: TidyControllerParams) {
           signal: ac.signal,
         },
       );
-      // Supersession guard, before any state write: the destroy cleanup can null the shared
-      // `controller` while this call is still in flight (its abort() does not
-      // guarantee the awaited fetch actually rejects; a stub or a race can still resolve it as a
-      // success). Once superseded, this run must never write review/mode/noop/message for a
-      // screen that is gone, nor hand its offsets to an editor.
+      // Supersession guard, before any state write: a run the destroy cleanup or a newer run has
+      // replaced can still resolve as a success (abort() does not guarantee the awaited fetch rejects), and must
+      // never write review/mode/noop/message or hand its offsets to the editor.
       if (controller !== ac) return;
       if (!outcome.ok) {
         // An abort (Cancel or the client timeout) resolves through the round-trip helper's
@@ -184,8 +182,7 @@ export function createTidyController(params: TidyControllerParams) {
       message = 'Tidy could not finish. Try again.';
     } finally {
       clearTimeout(timer);
-      // Supersession-safe: only clear the shared flags if this run is still the current one. A
-      // destroy cleanup that already nulled `controller` (or a newer run) owns those flags now.
+      // Supersession-safe: only clear the shared flags if this run is still the current one.
       if (controller === ac) {
         controller = null;
         busy = false;

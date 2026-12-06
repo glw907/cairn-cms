@@ -296,17 +296,24 @@ export function createWorkerMessageHandler(
   const queued: Array<AddWordMessage | IgnoreWordMessage> = [];
   const fail = (err: unknown) => post({ type: 'error', detail: err instanceof Error ? err.message : String(err) });
 
+  // Loads the engine and swaps in the handler. It runs synchronously up to the load call, so `load`
+  // starts in the same turn the init message arrives, and every failure lands in `fail`.
+  async function start(message: InitMessage): Promise<void> {
+    try {
+      const engine = await load(message);
+      const ready = createSpellcheckHandler(engine);
+      for (const held of queued.splice(0)) ready.handle(held, post);
+      handler = ready;
+      post({ type: 'ready' });
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   return (message) => {
     try {
       if (message.type === 'init') {
-        void load(message)
-          .then((engine) => {
-            const ready = createSpellcheckHandler(engine);
-            for (const held of queued.splice(0)) ready.handle(held, post);
-            handler = ready;
-            post({ type: 'ready' });
-          })
-          .catch(fail);
+        void start(message);
       } else if (!handler) {
         if (message.type === 'addWord' || message.type === 'ignoreWord') queued.push(message);
         else post({ type: 'error', detail: 'spellchecker not ready' });

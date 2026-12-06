@@ -228,6 +228,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The admin's media surfaces read one delivery address.** The media picker, the media library, the hero field, the markdown editor, and the edit page now take the media delivery base from one internal reader, so a mount that injects a base reaches each of them the same way. The spellcheck worker starts loading its engine in the turn its init message arrives, and the figure role list lives in one place. A site has nothing to do.
+
+  Consumers must: nothing.
+
 <!-- entry: editor-key -->
 
 <!-- entry: editor-dialog-list -->

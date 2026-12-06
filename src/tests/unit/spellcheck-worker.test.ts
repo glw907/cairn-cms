@@ -315,6 +315,55 @@ describe('createWorkerMessageHandler', () => {
     });
   });
 
+  it('calls load in the same turn the init message arrives', () => {
+    const load = vi.fn(() => new Promise<SpellEngine>(() => {}));
+    const receive = createWorkerMessageHandler(load, () => {});
+    receive(init);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith(init);
+  });
+
+  it('replays held words in the order they arrived', async () => {
+    const posted: OutboundMessage[] = [];
+    const touched: string[] = [];
+    // A getter records the turn each held message is read, which is the replay order.
+    const held = (name: string) => ({
+      type: 'addWord' as const,
+      get word() {
+        touched.push(name);
+        return name;
+      },
+    });
+    let resolveEngine!: (engine: SpellEngine) => void;
+    const receive = createWorkerMessageHandler(
+      () => new Promise<SpellEngine>((resolve) => (resolveEngine = resolve)),
+      (m) => posted.push(m),
+    );
+    receive(init);
+    receive(held('first'));
+    receive(held('second'));
+    receive(held('third'));
+    expect(touched).toEqual([]);
+    resolveEngine(fakeEngine([]));
+    await vi.waitFor(() => expect(posted).toEqual([{ type: 'ready' }]));
+    expect([...new Set(touched)]).toEqual(['first', 'second', 'third']);
+  });
+
+  it('reports a throw during the replay of held words through fail', async () => {
+    const posted: OutboundMessage[] = [];
+    let resolveEngine!: (engine: SpellEngine) => void;
+    const receive = createWorkerMessageHandler(
+      () => new Promise<SpellEngine>((resolve) => (resolveEngine = resolve)),
+      (m) => posted.push(m),
+    );
+    receive(init);
+    receive({ type: 'addWord', words: [42 as unknown as string] });
+    resolveEngine(fakeEngine([]));
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ type: 'error' });
+    expect(posted.some((m) => m.type === 'ready')).toBe(false);
+  });
+
   it('posts error, never ready, when the dictionary fetch is a 404', async () => {
     const wasm = new Response('wasm', { status: 200 });
     const missing = new Response('<html>', { status: 404 });

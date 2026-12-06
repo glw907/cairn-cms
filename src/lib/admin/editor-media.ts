@@ -22,12 +22,12 @@ import {
 } from '@codemirror/view';
 import { RangeSetBuilder, type Extension, type Range } from '@codemirror/state';
 import { parseMediaToken } from '../content/media-reference.js';
-import { publicPath } from '../media/naming.js';
 import { fenceScan, figureRoleAtLine } from './markdown-directives.js';
 import { docLines } from './editor-doc-lines.js';
 // The decoration reads MediaLibrary/MediaLibraryEntry (the shared node-safe projection) for the
 // thumbnail path, the display name, and the alt-empty test.
 import type { MediaLibrary, MediaLibraryEntry } from '../media/library-entry.js';
+import type { MediaUrl } from '../admin-toolkit/media-url.js';
 
 // Markdown image tokens whose URL is a media: reference. The capture groups split the alt (group 1,
 // author content that stays editable) from the URL token (group 2, the media: reference that becomes
@@ -59,7 +59,7 @@ interface MediaImageMatch {
 class MediaChipWidget extends WidgetType {
   constructor(
     readonly match: MediaImageMatch,
-    readonly mediaBase: string,
+    readonly url: MediaUrl['url'],
   ) {
     super();
   }
@@ -72,7 +72,7 @@ class MediaChipWidget extends WidgetType {
     // identity (its slug/ext/hash drive the thumbnail src and the name). Comparing those keeps the
     // widget stable across a rebuild that did not change the chip.
     return (
-      this.mediaBase === other.mediaBase &&
+      this.url === other.url &&
       a.token === b.token &&
       a.alt === b.alt &&
       a.figureRole === b.figureRole &&
@@ -91,7 +91,7 @@ class MediaChipWidget extends WidgetType {
     if (entry) {
       const img = document.createElement('img');
       img.className = 'cm-cairn-media-thumb';
-      img.src = publicPath(entry.slug, entry.hash, entry.ext, this.mediaBase);
+      img.src = this.url(entry);
       img.alt = '';
       img.setAttribute('aria-hidden', 'true');
       chip.appendChild(img);
@@ -214,12 +214,12 @@ function visibleMatches(view: EditorView, library: MediaLibrary): MediaImageMatc
 function buildMediaSets(
   view: EditorView,
   library: MediaLibrary,
-  mediaBase: string,
+  url: MediaUrl['url'],
 ): { decorations: DecorationSet; atomic: DecorationSet } {
   const chips = new RangeSetBuilder<Decoration>();
   const atomicRanges: Range<Decoration>[] = [];
   for (const match of visibleMatches(view, library)) {
-    chips.add(match.from, match.to, Decoration.replace({ widget: new MediaChipWidget(match, mediaBase) }));
+    chips.add(match.from, match.to, Decoration.replace({ widget: new MediaChipWidget(match, url) }));
     atomicRanges.push(Decoration.replace({}).range(match.from, match.to));
   }
   return { decorations: chips.finish(), atomic: Decoration.set(atomicRanges, true) };
@@ -233,16 +233,16 @@ function buildMediaSets(
  * this extension when the library changes, so a just-uploaded image decorates once it is in the
  * library. An empty library is valid: nothing decorates.
  *
- * This module is a CodeMirror extension, not a component, so it cannot read the media base from
- * Svelte context: MarkdownEditor reads that context and hands the resolved base in here.
+ * This module is a CodeMirror extension, not a component, so it cannot read Svelte context:
+ * MarkdownEditor reads the media address function at init and hands it in here.
  */
-export function cairnMediaDecorations(library: MediaLibrary, mediaBase: string): Extension {
+export function cairnMediaDecorations(library: MediaLibrary, url: MediaUrl['url']): Extension {
   const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       atomic: DecorationSet;
       constructor(view: EditorView) {
-        const sets = buildMediaSets(view, library, mediaBase);
+        const sets = buildMediaSets(view, library, url);
         this.decorations = sets.decorations;
         this.atomic = sets.atomic;
       }
@@ -250,7 +250,7 @@ export function cairnMediaDecorations(library: MediaLibrary, mediaBase: string):
         // A doc edit changes the tokens; a viewport change brings new lines into view. A caret move
         // alone changes neither, so it is not a rebuild trigger here.
         if (update.docChanged || update.viewportChanged) {
-          const sets = buildMediaSets(update.view, library, mediaBase);
+          const sets = buildMediaSets(update.view, library, url);
           this.decorations = sets.decorations;
           this.atomic = sets.atomic;
         }

@@ -50,11 +50,8 @@ host dialog or popover keeps its own dismiss.
 </script>
 
 <script lang="ts">
-  import { getContext } from 'svelte';
   import { formatMediaToken } from '../content/media-reference.js';
-  // The bare delivery path (the same path the source chip uses).
-  import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from './media-base-context.js';
+  import { useMediaUrl } from './media-url.js';
 
   interface Props {
     /** The committed media library projection, in the order the rows should list. */
@@ -65,9 +62,8 @@ host dialog or popover keeps its own dismiss.
 
   let { entries, onselect }: Props = $props();
 
-  // The delivery base the option thumbnails compose under. Only the reproductions module provides
-  // this key; every other mount resolves to the /media default publicPath already carries.
-  const mediaBase = getContext<string | undefined>(MEDIA_BASE_CONTEXT_KEY) ?? DEFAULT_MEDIA_BASE;
+  // The option thumbnails address their assets through the delivery base the mount injects.
+  const { url: mediaUrl } = useMediaUrl();
 
   // A stable id base so the listbox and each option carry unique ids the combobox can point at.
   // $props.id() is Svelte's deterministic, hydration-stable id source (the same value SSR and the
@@ -247,7 +243,7 @@ host dialog or popover keeps its own dismiss.
           onclick={() => select(entry)}
         >
           <img
-            src={publicPath(entry.slug, entry.hash, entry.ext, mediaBase)}
+            src={mediaUrl(entry)}
             alt=""
             aria-hidden="true"
             class="h-10 w-10 flex-none rounded-box border border-[var(--cairn-card-border)] object-cover"

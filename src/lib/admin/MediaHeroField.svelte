@@ -100,9 +100,8 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   // shell, where the empty token fails the guard's check, the intended fail-closed signal.
   const csrf = useCsrfToken();
 
-  // The delivery base every thumbnail below composes under (the resting row, a picked asset, and a
-  // just-uploaded one). Only the reproductions module provides this key; every other mount
-  // resolves to the /media default publicPath already carries.
+  // Every thumbnail below (the resting row, a picked asset, and a just-uploaded one) addresses its
+  // asset through the delivery base the mount injects.
   const { url: mediaUrl } = useMediaUrl();
 
   // A stable id base for the dialog's labelled regions.
@@ -133,11 +132,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 
   // The resting row's resolved entry, thumbnail, and display name.
   const committedEntry = $derived(hasHero ? entryForSrc(committedSrc) : null);
-  const committedThumb = $derived(
-    committedEntry
-      ? mediaUrl(committedEntry)
-      : '',
-  );
+  const committedThumb = $derived(committedEntry ? mediaUrl(committedEntry) : '');
   const committedName = $derived(
     committedEntry ? committedEntry.displayName || committedEntry.slug || committedEntry.hash : '',
   );

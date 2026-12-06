@@ -18,6 +18,7 @@ import { parse as parseYaml } from 'yaml';
 import { CairnError } from '../diagnostics/error.js';
 import type { SiteConfig, TidyConventions, VocabularyEntry } from '../nav/site-config.js';
 import { emptyManifest, parseManifest } from '../content/manifest.js';
+import { hashBytes } from '../media/naming.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { probeTidyKey } from './tidy-key-probe.js';
@@ -189,9 +190,8 @@ export const UNREAD_SECTION_VERSION = 'unread';
 export type SiteConfigSection = { menu: string } | 'tidy' | 'vocabulary';
 
 /** The lowercase hex SHA-256 of a string's UTF-8 bytes. */
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+function sha256Hex(text: string): Promise<string> {
+  return hashBytes(new TextEncoder().encode(text));
 }
 
 /**
@@ -315,11 +315,11 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     let version = '';
     if (enabled) {
       let raw: string | null = null;
-      let read = false;
+      version = UNREAD_SECTION_VERSION;
       try {
         const backend = ctx.resolveBackend(event);
         raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
-        read = true;
+        version = await siteConfigSectionVersion(raw, 'tidy');
         if (raw === null) log.warn('config.missing', { scope: 'settings', path: runtime.siteConfigPath });
         const committed = raw === null ? undefined : parseSiteConfig(raw).tidy?.conventions;
         // An absent file logs config.missing above; an absent or empty block keeps the deployed values
@@ -337,7 +337,6 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
           });
         }
       }
-      version = read ? await siteConfigSectionVersion(raw, 'tidy') : UNREAD_SECTION_VERSION;
     }
     return {
       enabled,

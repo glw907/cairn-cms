@@ -5,6 +5,8 @@ import { stringify as devalueStringify } from 'devalue';
 // portal, not in a header of their own; this harness mounts EditPage joined to that band the way
 // CairnAdmin/CairnAdminShell do.
 import EditPage from './_EditPageDesk.svelte';
+// The entry hop mounts through the same key CairnAdmin wraps the screen in.
+import EditPageKeyed from './_EditPageKeyed.svelte';
 import type { NamedField } from '../../lib/content/types.js';
 import type { LinkTarget } from '../../lib/content/manifest.js';
 
@@ -218,7 +220,7 @@ describe('EditPage Share preview', () => {
       status: 200,
       data: { url: 'https://example.com/preview/entry-a', expiresAt: Date.UTC(2026, 7, 20, 18, 30) },
     });
-    const screen = await render(EditPage, postProps());
+    const screen = await render(EditPageKeyed, postProps());
     await openDetails(screen);
     await screen.getByRole('button', { name: 'Share preview link' }).click();
     await expect.element(screen.getByLabelText('Preview link')).toBeInTheDocument();

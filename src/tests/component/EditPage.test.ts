@@ -39,8 +39,8 @@ vi.mock('../../lib/render/component-grammar.js', async () => {
 });
 // A controllable gate on the spellcheck module, the LAST of MarkdownEditor's own chained dynamic
 // imports before its onMount calls registerEditor. Defaults open (already resolved) so every
-// ordinary mount in this file proceeds immediately; the entry-key-reset test below holds it shut
-// to reproduce the real gap between a {#key} remount and the new entry's own registerEditor call.
+// ordinary mount in this file proceeds immediately; the remount-gap test below holds it shut to
+// reproduce the real gap between a keyed remount and the new entry's own registerEditor call.
 // `vi.hoisted` is required here (not a bare top-level `let`): the browser mocker reconstructs a
 // `vi.mock` factory in isolation and cannot close over an ordinary file-scope binding.
 const spellcheckGate = vi.hoisted(() => ({ promise: Promise.resolve() as Promise<void> }));
@@ -53,6 +53,8 @@ vi.mock('../../lib/admin/spellcheck.js', async (importOriginal) => {
 // mounts EditPage joined to that band the way CairnAdmin/CairnAdminShell do, so a standalone render
 // still exercises the desk controls. The band carries data-testid="cairn-band".
 import EditPage from './_EditPageDesk.svelte';
+// The tests that hop between entries mount through the same key CairnAdmin wraps the screen in.
+import EditPageKeyed from './_EditPageKeyed.svelte';
 import type { NamedField } from '../../lib/content/types.js';
 import type { SiteRender } from '../../lib/site/types.js';
 import type { LinkTarget } from '../../lib/content/manifest.js';
@@ -2513,7 +2515,7 @@ describe('EditPage', () => {
   });
 
   it('remounts the edit surface when navigation lands on another entry', async () => {
-    const screen = await render(EditPage, postProps({ body: 'first body' }));
+    const screen = await render(EditPageKeyed, postProps({ body: 'first body' }));
     await makeDirty(screen);
     await screen.rerender(postProps({ body: 'second body', id: '2026-06-other', slug: 'other' }));
     await expect
@@ -2524,14 +2526,13 @@ describe('EditPage', () => {
       .toBe('');
   });
 
-  // The entry-key reset re-seeds content state on remount and nulls the one EditorApi holder
-  // (`editor`, Task 11's holder collapse), but between the {#key} remount and entry B's own
-  // MarkdownEditor completing its async registerEditor call (its onMount awaits a long chain of
+  // A keyed remount starts entry B with a null EditorApi holder (`editor`), but between the
+  // remount and entry B's own MarkdownEditor completing its async registerEditor call (its onMount awaits a long chain of
   // dynamic imports), a toolbar action clicked in that window must still never reach entry A's
   // DESTROYED CodeMirror view or leak its content into entry B's fresh body: every consumer reads
   // through `editor` with an optional chain, so a null holder makes the click a clean no-op.
   it('never lets a toolbar action reach the destroyed prior-entry editor during the remount gap', async () => {
-    const screen = await render(EditPage, postProps({ body: 'first body' }));
+    const screen = await render(EditPageKeyed, postProps({ body: 'first body' }));
     await makeDirty(screen);
     let releaseGate: () => void = () => {};
     spellcheckGate.promise = new Promise((resolve) => {
@@ -2540,9 +2541,7 @@ describe('EditPage', () => {
     try {
       await screen.rerender(postProps({ body: 'second body', id: '2026-06-other', slug: 'other' }));
       // Entry B's MarkdownEditor is now parked mid-onMount, awaiting the held spellcheck import,
-      // so registerEditor has not yet delivered its grant: `editor` reads whatever the entry-key
-      // reset (or MarkdownEditor's own identity-guarded destroy revocation) left it as, null
-      // either way, so the click below is inert but must never throw or write entry A's content
+      // so registerEditor has not yet delivered its grant: entry B's fresh `editor` is still null, so the click below is inert but must never throw or write entry A's content
       // into entry B's body.
       const bold = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Bold (Ctrl+B)"]');
       expect(() => bold?.click()).not.toThrow();
@@ -2556,8 +2555,7 @@ describe('EditPage', () => {
       .toBe('second body');
   });
 
-  // Task 11's measured defect: uploadedRecords was missing from the entry-key reset, so a
-  // same-route link hop carried entry A's accumulated upload records into entry B's save payload
+  // Task 11's measured defect: a same-route link hop carried entry A's accumulated upload records into entry B's save payload
   // (the merged media library and the hidden `media` form field the save action reads).
   it('never carries a prior entry\'s uploaded media records into the next entry\'s save payload', async () => {
     const uploaded: MediaEntry = {
@@ -2595,7 +2593,7 @@ describe('EditPage', () => {
           }),
         }),
     } as unknown as Response);
-    const screen = await render(EditPage, postProps({ body: 'first body' }));
+    const screen = await render(EditPageKeyed, postProps({ body: 'first body' }));
 
     // Drive a real optimistic upload into entry A's uploadedRecords via the toolbar's Insert-media
     // control, the same recipe the preview-resolution test above uses.
@@ -2611,7 +2609,7 @@ describe('EditPage', () => {
       .poll(() => screen.container.querySelector<HTMLInputElement>('input[name="media"]')?.value ?? '[]')
       .not.toBe('[]');
 
-    // Hop to entry B on the same route (a {#key} remount, not a fresh mount). The save payload
+    // Hop to entry B on the same route (a keyed remount). The save payload
     // entry B would submit must carry none of entry A's records.
     await screen.rerender(postProps({ body: 'second body', id: '2026-06-other', slug: 'other' }));
     await expect
@@ -2620,15 +2618,9 @@ describe('EditPage', () => {
     expect(screen.container.querySelector<HTMLInputElement>('input[name="media"]')?.value).toBe('[]');
   });
 
-  // Task 12 (tidy-controller.svelte.ts, figure-editor.svelte.ts): each module owns its own
-  // entryKey-scoped reset now that its state no longer lives on the shell, so this proves the
-  // reset actually fires rather than relying on the {#key} remount to mask a stale value.
   it("resets tidy-controller's refused-tidy message on an entry hop", async () => {
-    // tidyMessage is read by an `{#if}` INSIDE the {#key entryKey} block, so a remount alone
-    // would not prove much either way: if tidy-controller's own reset did not clear the flag, the
-    // freshly remounted `{#if tidyController.tidyMessage}` would immediately re-render the SAME
-    // "Tidy could not run" dialog for entry B, driven by the still-truthy leftover from entry A's
-    // refusal, without the author ever touching Tidy on entry B. Asserting it is gone catches that.
+    // If the hop kept entry A's tidy controller, its still-truthy message would re-render the
+    // same "Tidy could not run" dialog over entry B without the author touching Tidy there.
     const body = '# Title\n\nA paragraph that is fine.';
     const spy = vi.fn(async () => ({
       type: 'basic',
@@ -2647,7 +2639,7 @@ describe('EditPage', () => {
     vi.stubGlobal('fetch', spy);
     try {
       const screen = await render(
-        EditPage,
+        EditPageKeyed,
         postProps({
           body,
           tidy: {
@@ -2666,7 +2658,7 @@ describe('EditPage', () => {
       tidyButton()!.click();
       await expect.poll(() => document.querySelector('[data-testid="tidy-message"]'), { timeout: 8000 }).not.toBeNull();
 
-      // Hop to entry B on the same route (a {#key} remount, not a fresh mount) without ever
+      // Hop to entry B on the same route (a keyed remount) without ever
       // dismissing entry A's message dialog.
       await screen.rerender(postProps({ body: 'second body', id: '2026-06-other', slug: 'other' }));
       await expect
@@ -2680,11 +2672,10 @@ describe('EditPage', () => {
 
   it('does not surface a stale tidy error on the new entry when an entry hop aborts an in-flight tidy', async () => {
     // Diff-review finding on Task 12: runTidy captured only the module-level `controller` and
-    // re-read it unguarded after its await. The entry-hop reset ($effect.pre above, keyed on
-    // entryKey) aborts and nulls that SAME `controller` while a tidy call for the outgoing entry
+    // re-read it unguarded after its await. The destroy cleanup aborts and nulls that SAME `controller` while a tidy call for the outgoing entry
     // is still in flight; the resumed continuation then dereferenced `controller.signal` on a
     // null, threw, and the outer catch folded that TypeError into the same generic retry message
-    // a real failure shows, setting it AFTER the reset had already cleared it to null. The result
+    // a real failure shows, setting it AFTER the hop had already cleared it. The result
     // popped entry A's tidy-error dialog over entry B's freshly-hopped-to state.
     const body = '# Title\n\nA paragraph that is fine.';
     let rejectFetch!: (err: unknown) => void;
@@ -2692,15 +2683,15 @@ describe('EditPage', () => {
       rejectFetch = reject;
     });
     const spy = vi.fn((_url: string, init?: RequestInit) => {
-      // A real fetch rejects with an AbortError once its signal fires; the entry-hop reset's
-      // controller.abort() call below drives this the same way.
+      // A real fetch rejects with an AbortError once its signal fires; the destroy
+      // cleanup's controller.abort() call below drives this the same way.
       init?.signal?.addEventListener('abort', () => rejectFetch(new DOMException('Aborted', 'AbortError')));
       return pendingFetch;
     });
     vi.stubGlobal('fetch', spy);
     try {
       const screen = await render(
-        EditPage,
+        EditPageKeyed,
         postProps({
           body,
           tidy: {
@@ -2738,12 +2729,11 @@ describe('EditPage', () => {
 
   it("resets figure-editor's open-dialog prefill on an entry hop", async () => {
     // The figure dialog's <h2> reads figureEditor.figurePrefill?.mode unconditionally (not gated
-    // behind figurePrefill's truthiness the way the form fields are), so a fresh remount's FIRST
-    // render still reflects a stale non-null prefill if figure-editor's own reset never ran, even
-    // though the {#key} block gives entry B a brand-new, closed <dialog> element.
+    // behind figurePrefill's truthiness the way the form fields are), so it would show a stale
+    // prefill if the hop kept entry A's figure editor.
     const hash = '0123456789abcdef';
     const screen = await render(
-      EditPage,
+      EditPageKeyed,
       postProps({ body: `plain prose\n\n:::figure\n![A cat](media:cat.${hash})\n\nA caption.\n:::\n\ntail prose` }),
     );
     await expect.poll(() => screen.container.querySelector('.cm-content'), { timeout: 20000 }).not.toBeNull();
@@ -2779,12 +2769,12 @@ describe('EditPage', () => {
     // straight from MarkdownEditor's onBlockAtCaret/onMediaImageAtCaret callbacks, which fire
     // only when the reported identity CHANGES from the last one seen (starting at null per
     // instance). Entry B's caret below never lands on any component or image, so neither callback
-    // fires for entry B, and without an explicit reset the Figure control would keep showing
+    // fires for entry B, and if the hop kept entry A's state the Figure control would keep showing
     // entry A's "Edit the figure at the cursor" label as enabled over entry B's plain body: a
     // content-corruption path (applying entry A's figure edit into entry B's buffer).
     const hash = '0123456789abcdef';
     const screen = await render(
-      EditPage,
+      EditPageKeyed,
       postProps({ body: `plain prose\n\n:::figure\n![A cat](media:cat.${hash})\n\nA caption.\n:::\n\ntail prose` }),
     );
     await expect.poll(() => screen.container.querySelector('.cm-content'), { timeout: 20000 }).not.toBeNull();
@@ -2897,10 +2887,10 @@ describe('EditPage', () => {
     const calls: { md: string; resolve: (html: string) => void }[] = [];
     const slowRender = ({ body }: { body: string }) =>
       new Promise<string>((resolve) => calls.push({ md: body, resolve }));
-    const screen = await render(EditPage, { ...postProps({ body: 'first body' }), render: slowRender });
+    const screen = await render(EditPageKeyed, { ...postProps({ body: 'first body' }), render: slowRender });
     await screen.getByRole('tab', { name: 'Preview' }).click();
     await expect.poll(() => calls.length).toBe(1);
-    // Navigate to entry B while A's render is still in flight; the entry-key reset remounts the
+    // Navigate to entry B while A's render is still in flight; the keyed remount starts the
     // surface back on Write with an empty preview.
     await screen.rerender({
       ...postProps({ body: 'second body', id: '2026-06-other', slug: 'other' }),
@@ -3640,8 +3630,8 @@ describe('EditPage', () => {
     it('discards a stale SUCCESS response when an entry hop lands while the tidy call is still in flight', async () => {
       // Round-2 review finding: runTidy's success branch (open the review, call
       // getEditor()?.tidy.enter(changes)) ran unguarded after the await, unlike the failure and
-      // finally paths 221e382d already guarded. An entry-hop reset aborts and nulls
-      // tidy-controller's own `controller`, but abort() alone does not guarantee the awaited
+      // finally paths 221e382d already guarded. The destroy cleanup aborts and nulls
+      // tidy-controller's `controller`, but abort() alone does not guarantee the awaited
       // fetch actually rejects (a stub, or a real race where the body has already fully arrived);
       // deferredTidyFetch below models exactly that by never observing the AbortSignal at all, so
       // only the supersession guard - never the abort - can stop entry A's review from opening
@@ -3649,15 +3639,15 @@ describe('EditPage', () => {
       const original = 'We can accomodate the crowd.';
       const corrected = 'We can accommodate the crowd.';
       const deferred = deferredTidyFetch();
-      const screen = await render(EditPage, tidyProps({ body: original }));
+      const screen = await render(EditPageKeyed, tidyProps({ body: original }));
       await expect.poll(() => screen.container.querySelector('.cm-content'), { timeout: 20000 }).not.toBeNull();
       await expect.poll(() => tidyButton(screen)).toBeTruthy();
       tidyButton(screen)!.click();
       const working = () => document.querySelector<HTMLDialogElement>('[data-testid="tidy-working"]');
       await expect.poll(working, { timeout: 8000 }).not.toBeNull();
 
-      // Hop to entry B on the same route while entry A's tidy call is still pending; the reset
-      // aborts and nulls the shared controller, but the deferred fetch below has not settled yet.
+      // Hop to entry B on the same route while entry A's tidy call is still pending; the destroy
+      // cleanup aborts and nulls the shared controller, but the deferred fetch below has not settled yet.
       await screen.rerender(tidyProps({ body: 'second body', id: '2026-06-other', slug: 'other' }));
       await expect
         .poll(() => screen.container.querySelector<HTMLInputElement>('input[name="body"]')?.value ?? '')

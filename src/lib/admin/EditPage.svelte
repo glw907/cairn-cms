@@ -30,7 +30,7 @@ island.
 @beta
 -->
 <script lang="ts">
-  import { flushSync, tick, untrack, getContext } from 'svelte';
+  import { flushSync, tick, untrack } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { applyAction, enhance, type SubmitFunction } from '$app/forms';
   import { page } from '$app/state';
@@ -85,8 +85,7 @@ island.
   import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
   import type { MediaEntry } from '../media/manifest.js';
   import { mediaLibraryEntry } from '../media/library-entry.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
-  import { DEFAULT_MEDIA_BASE } from '../media/naming.js';
+  import { useMediaUrl } from '../admin-toolkit/media-url.js';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
   import type { DiagnosticCounts } from './editor-diagnostics-announcer.js';
@@ -1435,10 +1434,8 @@ island.
       uploadedRecords.map((r) => [r.hash, { slug: r.slug, ext: r.ext, contentType: r.contentType }]),
     ),
   });
-  // The delivery base; only the reproductions module provides it, and every other mount uses the
-  // /media default, as MediaPicker does. The slug form matches the
-  // picker, since the delivery route reads hash and extension from the last path segment.
-  const mediaBase = getContext<string | undefined>(MEDIA_BASE_CONTEXT_KEY) ?? DEFAULT_MEDIA_BASE;
+  // The preview resolves media under the same delivery base the picker uses.
+  const { base: mediaBase } = useMediaUrl();
   const resolveMedia = $derived(manifestMediaResolver(resolveMediaTargets, mediaBase));
 
   // The fragment analog: it turns an ::include directive's fragment id into its raw markdown body

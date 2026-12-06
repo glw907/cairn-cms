@@ -2,6 +2,8 @@
 // styled distinctly so an editor can tell component scaffolding from prose). Pure functions; the
 // CodeMirror decoration plugin wraps them.
 
+import { FIGURE_ROLES } from './markdown-format.js';
+
 // A container fence: three or more colons, then an optional name, an optional [label], and
 // optional {attrs}, in remark-directive order. The name is captured so the depth scan below can
 // tell an opener (named) from a closer (bare colons), and the d flag records each group's span
@@ -175,12 +177,6 @@ export function containerRanges(scan: FenceScan): ContainerRange[] {
   }
   return out;
 }
-
-/**
- * The closed placement-role set for the reserved `figure` directive, mirroring remark-figure.ts.
- *  A class outside this set is the measure default, never passed through as a role.
- */
-const FIGURE_ROLES = new Set(['center', 'wide', 'full']);
 
 // The `.class` shorthands inside a directive's `{attrs}` group. mdast-util-directive folds every
 // `.class` into a space-joined node.attributes.class, and remark-figure honors a role only when

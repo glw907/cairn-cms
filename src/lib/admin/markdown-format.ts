@@ -269,7 +269,8 @@ export function unwrapCairnLink(doc: string, href: string): string {
  *  default (null), so the control never writes one. Mirrors the set in render/remark-figure.ts.
  */
 export type FigureRole = 'center' | 'wide' | 'full';
-const FIGURE_ROLES = new Set<string>(['center', 'wide', 'full']);
+/** The figure roles the editor recognizes, matching the roles the figure renderer accepts. */
+export const FIGURE_ROLES = new Set<string>(['center', 'wide', 'full']);
 
 /**
  * The media image at a caret, with the enclosing `:::figure` block when there is one. `imageFrom`

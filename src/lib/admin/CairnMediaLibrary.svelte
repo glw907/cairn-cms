@@ -41,13 +41,12 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { flushSync, getContext } from 'svelte';
+  import { flushSync } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaLibraryData, ContentFormFailure } from '../sveltekit/content-routes.js';
   import type { UsageEntry } from '../media/usage.js';
-  import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
   import { formatMediaToken } from '../content/media-reference.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
+  import { useMediaUrl } from '../admin-toolkit/media-url.js';
   import { segmentTintClass } from './segmented-control.js';
   import { confirmGateMatches } from './typed-confirm.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
@@ -588,13 +587,8 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
     return asset.ext.toUpperCase();
   }
 
-  // The delivery base the tile thumbnails compose under. Only the reproductions module provides
-  // this key; every other mount resolves to the /media default publicPath already carries.
-  const mediaBase = getContext<string | undefined>(MEDIA_BASE_CONTEXT_KEY) ?? DEFAULT_MEDIA_BASE;
-
-  function thumbSrc(asset: MediaLibraryEntry): string {
-    return publicPath(asset.slug, asset.hash, asset.ext, mediaBase);
-  }
+  // The tile thumbnails address their assets through the delivery base the mount injects.
+  const { url: thumbSrc } = useMediaUrl();
 
   function densityButtonClass(on: boolean): string {
     return `inline-flex items-center justify-center rounded-field p-1.5 hover:bg-base-content/[0.06] ${segmentTintClass(on)}`;

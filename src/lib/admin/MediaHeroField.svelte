@@ -34,7 +34,7 @@ save block; a decorative hero resolves alt to the empty string. The upload path 
 popover's runUpload but resolves to this field, not an editor placeholder.
 -->
 <script lang="ts">
-  import { getContext, tick, untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
     ingestFile,
@@ -49,8 +49,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   import { deserialize } from '$app/forms';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { parseMediaToken } from '../content/media-reference.js';
-  import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
+  import { useMediaUrl } from '../admin-toolkit/media-url.js';
   import type { MediaEntry } from '../media/manifest.js';
 
   interface Props {
@@ -104,7 +103,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   // The delivery base every thumbnail below composes under (the resting row, a picked asset, and a
   // just-uploaded one). Only the reproductions module provides this key; every other mount
   // resolves to the /media default publicPath already carries.
-  const mediaBase = getContext<string | undefined>(MEDIA_BASE_CONTEXT_KEY) ?? DEFAULT_MEDIA_BASE;
+  const { url: mediaUrl } = useMediaUrl();
 
   // A stable id base for the dialog's labelled regions.
   const uid = $props.id();
@@ -136,7 +135,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   const committedEntry = $derived(hasHero ? entryForSrc(committedSrc) : null);
   const committedThumb = $derived(
     committedEntry
-      ? publicPath(committedEntry.slug, committedEntry.hash, committedEntry.ext, mediaBase)
+      ? mediaUrl(committedEntry)
       : '',
   );
   const committedName = $derived(
@@ -240,7 +239,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
    *  and the manifest alt prefilled into describe mode when non-empty. */
   function onPick(sel: MediaSelection) {
     workRef = sel.ref;
-    workThumb = publicPath(sel.entry.slug, sel.entry.hash, sel.entry.ext, mediaBase);
+    workThumb = mediaUrl(sel.entry);
     workCaption = '';
     if (sel.alt.trim() !== '') {
       workAltMode = 'describe';
@@ -338,7 +337,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     onuploaded(outcome.record);
     const r = outcome.record;
     workRef = outcome.reference;
-    workThumb = publicPath(r.slug, r.hash, r.ext, mediaBase);
+    workThumb = mediaUrl(r);
     workAltMode = null;
     workAltText = '';
     workCaption = '';

@@ -172,14 +172,13 @@ Swapping the editor stays a one-file change.
 </script>
 
 <script lang="ts">
-  import { onMount, onDestroy, getContext } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { applyMarkdownFormat, figureAtImage, insertImage as insertImageFormat, insertInlineLink, type FormatResult } from './markdown-format.js';
   import { fenceScan, caretContainerRange, directiveOpenerName } from './markdown-directives.js';
   import { padInsertedBlock, paddedInsertSpan } from './insert-padding.js';
   import { firstImageFile, guardDropTarget } from './client-ingest.js';
   import { htmlToMarkdown } from './paste-html-to-markdown.js';
-  import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
-  import { DEFAULT_MEDIA_BASE } from '../media/naming.js';
+  import { useMediaUrl } from '../admin-toolkit/media-url.js';
 
   interface Props extends StableEditorProps, UnstableEditorProps {}
 
@@ -206,11 +205,9 @@ Swapping the editor stays a one-file change.
     registry,
   }: Props = $props();
 
-  // The delivery base the media chips compose their thumbnails under. editor-media.ts is a
-  // CodeMirror extension and cannot read Svelte context itself, so the base is read here at init and
-  // handed to it. Only the reproductions module provides this key; every other mount resolves to the
-  // /media default.
-  const mediaBase = getContext<string | undefined>(MEDIA_BASE_CONTEXT_KEY) ?? DEFAULT_MEDIA_BASE;
+  // editor-media.ts is a CodeMirror extension and cannot read Svelte context itself, so the address
+  // function is read here at init and handed to it.
+  const { url: mediaUrl } = useMediaUrl();
 
   let host = $state<HTMLDivElement | null>(null);
   let mounted = $state(false);
@@ -819,7 +816,7 @@ Swapping the editor stays a one-file change.
           // The media: source decoration, in its compartment so a mediaLibrary prop change
           // reconfigures it without rebuilding the editor. The chip and the atomic ranges read the
           // library; an empty library decorates nothing.
-          mediaCompartment.of(mediaMod.cairnMediaDecorations(mediaLibrary, mediaBase)),
+          mediaCompartment.of(mediaMod.cairnMediaDecorations(mediaLibrary, mediaUrl)),
           // The include: source decoration, in its compartment so a fragmentTitles prop change
           // reconfigures it without rebuilding the editor. A resolved include line always chips,
           // named by its title when the lookup has one and by its raw id otherwise.
@@ -1014,7 +1011,7 @@ Swapping the editor stays a one-file change.
     const library = mediaLibrary;
     if (!mounted || !view || !mediaMod || !mediaCompartment) return;
     view.dispatch({
-      effects: mediaCompartment.reconfigure(mediaMod.cairnMediaDecorations(library, mediaBase)),
+      effects: mediaCompartment.reconfigure(mediaMod.cairnMediaDecorations(library, mediaUrl)),
     });
   });
 

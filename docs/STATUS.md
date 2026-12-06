@@ -16,16 +16,17 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
 `docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Merging #291 released Waymark 1.2.1 and
 Pennant 1.0.1 to the catalog. Round `editor` is approved (`docs/internal/plans/2026-12-05-editor-spec.md`, Geoff,
-2026-12-05): 25 tasks, three Ask (`editor-calls`, `editor-head`, `editor-icons`). Geoff starts it from the main
-checkout with `claude-as chain`, which arms `/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
+2026-12-05): 25 tasks, three Ask (`editor-calls`, `editor-head`, `editor-icons`). Background session `editor-chain`
+(`f9b04d7a`, Sonnet) started 2026-12-05 and runs the ticks; Geoff's session merges the Ask pull requests at a sitting,
+after reading the chain's sitting note. If the chain session died, a `claude-as chain` session restarts it with
+`/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
 Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
 refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
-https://demo-pennant.cairn.pub/ serves the Pennant demo. Backlog #539 holds the banner-split hardening for Pennant
-1.0.2.
+https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.
 
 1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
    starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that

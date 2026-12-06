@@ -14,9 +14,11 @@ import {
   setVocabulary,
   validateVocabulary,
 } from '../nav/site-config.js';
+import { parse as parseYaml } from 'yaml';
 import { CairnError } from '../diagnostics/error.js';
 import type { SiteConfig, TidyConventions, VocabularyEntry } from '../nav/site-config.js';
 import { emptyManifest, parseManifest } from '../content/manifest.js';
+import { hashBytes } from '../media/naming.js';
 import { buildTagUsageIndex } from '../content/tag-usage-index.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { probeTidyKey } from './tidy-key-probe.js';
@@ -76,6 +78,12 @@ export interface SettingsData {
    *  the runtime config's values; the gate state needs no conventions.
    */
   conventions: TidyConventions;
+  /**
+   * The committed `tidy` block's version, which the screen posts back as the hidden `version` field
+   *  so a save made against an older block refuses. Empty while the gate is closed, since that
+   *  screen has no form to save.
+   */
+  version: string;
   /** The success flash a redirected save carries (`?saved=1`). */
   saved: boolean;
 }
@@ -93,14 +101,19 @@ export interface VocabularyData {
   usage: Record<string, number>;
   /** Tags in use but absent from the vocabulary, with their count, sorted: the seed candidates. */
   unlisted: { value: string; count: number }[];
+  /**
+   * The committed vocabulary's version, which the screen posts back as the hidden `version` field so
+   *  a save made against an older vocabulary refuses.
+   */
+  version: string;
   /** The success flash a redirected save carries (`?saved=1`). */
   saved: boolean;
 }
 
 /**
  * A refused tidy settings save: `fail(400)` on an invalid conventions payload, `fail(500)` on a
- *  malformed committed config, `fail(409)` when the config's head moved since the editor opened
- *  the page. Retired from the public surface; the module-level export stays, since
+ *  malformed committed config, `fail(409)` when the posted `version` names an older tidy block or
+ *  another commit moved the config's head during the save. Retired from the public surface; the module-level export stays, since
  *  `settingsSaveAction`'s return type composes into `createContentRoutesInternal`
  *  (`content-routes.ts`, a different module), which the `.d.ts` emitter must be able to name.
  */
@@ -110,8 +123,8 @@ export interface SettingsSaveFailure {
 
 /**
  * A refused tag-vocabulary save: `fail(400)` on an invalid vocabulary payload, `fail(500)` on a
- *  malformed committed config, `fail(409)` when a removed value is still in use or the config's
- *  head moved since the editor opened the page. Retired from the public surface;
+ *  malformed committed config, `fail(409)` when a removed value is still in use, the posted
+ *  `version` names an older vocabulary, or another commit moved the config's head during the save. Retired from the public surface;
  *  the module-level export stays, since `vocabularySaveAction`'s return type composes into
  *  `createContentRoutesInternal` (`content-routes.ts`, a different module), which the `.d.ts`
  *  emitter must be able to name.
@@ -152,8 +165,76 @@ type ParsedSiteConfig =
  */
 const CONFIG_INVALID_MESSAGE = 'This section is not available. Let your site developer know.';
 
-/** The fail(409) copy both saves in this module answer a stale site-config head with. */
-const CONFIG_CONFLICT_MESSAGE = 'Someone else changed these settings. Saving again replaces their change. To see it, reload, which drops your edits.';
+/**
+ * The fail(409) copy a site-config save answers a stale `version` with: another save changed this
+ *  section after the editor's screen loaded it, so saving again would only refuse again.
+ */
+export const STALE_SECTION_MESSAGE = 'Someone else changed these settings. Reload to see their change, which drops your edits.';
+
+/**
+ * The fail(409) copy a site-config save answers a lost commit race with: another commit moved the
+ *  default branch between this save's read and its commit, and a second try reads the new head.
+ */
+export const COMMIT_RACE_MESSAGE = 'Another change was saved at the same moment. Save again.';
+
+/** The `version` of a section the committed site config does not hold, or of a config that is absent. */
+const ABSENT_SECTION_VERSION = 'absent';
+
+/**
+ * The `version` a load answers when it could not read the config. It matches no computed version,
+ *  so a save from a screen that never saw the committed section refuses rather than overwrites it.
+ */
+export const UNREAD_SECTION_VERSION = 'unread';
+
+/** Which part of the committed site config a `version` covers. */
+export type SiteConfigSection = { menu: string } | 'tidy' | 'vocabulary';
+
+/** The lowercase hex SHA-256 of a string's UTF-8 bytes. */
+function sha256Hex(text: string): Promise<string> {
+  return hashBytes(new TextEncoder().encode(text));
+}
+
+/**
+ * The `version` of one section of the committed site config: the SHA-256 hex digest of the section
+ *  as the file holds it, or a fixed marker when the file or the section is absent. It reads the
+ *  committed YAML only, never a value the runtime resolves, so a deploy that changes a default
+ *  leaves every open screen's version current. A load and a save call this on the same raw read, so
+ *  equal text gives an equal version. A file that is not valid YAML, or whose section cannot be
+ *  serialized (a self-referencing alias), digests its whole text, which still changes when anyone
+ *  edits it.
+ */
+export async function siteConfigSectionVersion(raw: string | null, section: SiteConfigSection): Promise<string> {
+  if (raw === null) return ABSENT_SECTION_VERSION;
+  let serialized: string | undefined;
+  try {
+    const parsed: unknown = parseYaml(raw);
+    // Own keys only, so a menu named like an Object.prototype member (`constructor`) reads its entry.
+    const own = (node: unknown, key: string): unknown =>
+      typeof node === 'object' && node !== null && Object.hasOwn(node, key)
+        ? (node as Record<string, unknown>)[key]
+        : undefined;
+    const value = typeof section === 'object' ? own(own(parsed, 'menus'), section.menu) : own(parsed, section);
+    serialized = value === undefined ? undefined : JSON.stringify(value);
+  } catch {
+    return sha256Hex(`file:${raw}`);
+  }
+  if (serialized === undefined) return ABSENT_SECTION_VERSION;
+  return sha256Hex(`section:${serialized}`);
+}
+
+/**
+ * Whether a save may go ahead under the stale-copy check. A post with no `version`, or an empty one,
+ *  skips the check, so a site's own form that predates the field keeps saving.
+ */
+export async function postedVersionIsCurrent(
+  form: FormData,
+  raw: string | null,
+  section: SiteConfigSection,
+): Promise<boolean> {
+  const posted = form.get('version');
+  if (typeof posted !== 'string' || posted === '') return true;
+  return posted === (await siteConfigSectionVersion(raw, section));
+}
 
 /**
  * Parse the committed site-config YAML, refusing in place with `fail(500, { error })` on a
@@ -231,11 +312,14 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     }
     const enabled = tidyEnabled && keyPresent && keyStatus !== 'invalid';
     let conventions: TidyConventions = resolveTidyConventions(tidy?.conventions);
+    let version = '';
     if (enabled) {
       let raw: string | null = null;
+      version = UNREAD_SECTION_VERSION;
       try {
         const backend = ctx.resolveBackend(event);
         raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
+        version = await siteConfigSectionVersion(raw, 'tidy');
         if (raw === null) log.warn('config.missing', { scope: 'settings', path: runtime.siteConfigPath });
         const committed = raw === null ? undefined : parseSiteConfig(raw).tidy?.conventions;
         // An absent file logs config.missing above; an absent or empty block keeps the deployed values
@@ -262,6 +346,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       model,
       modelLabel: tidyModelLabel(model),
       conventions,
+      version,
       saved: event.url.searchParams.get('saved') === '1',
     };
   }
@@ -269,8 +354,9 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
   /**
    * Save the editor-tier tidy conventions: validate the posted block, then read-modify-commit it into
    *  the same committed YAML the nav editor writes, with the session editor as author. The transport is
-   *  the nav save's exactly: a form POST carrying the conventions JSON, a head-guarded
-   *  `backend.commit`, and a stale-head `isConflict` answered in place as a reload prompt. Only the conventions
+   *  the nav save's exactly: a form POST carrying the conventions JSON and the `version` its load
+   *  returned, a 409 when that version names an older tidy block, and a head-guarded `backend.commit`
+   *  whose lost race is answered in place with the save-again copy. Only the conventions
    *  block is written (setTidy leaves `tidy.enabled` and `tidy.model` untouched), so an editor's save can
    *  never flip the developer-tier deploy facts. The save refuses before any commit when tidy is not
    *  enabled, so the gate state's absent editor tier can never be saved past.
@@ -296,10 +382,14 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The settings write lands on the default branch and triggers a deploy, so it is
     // fail-closed: a concurrent commit to the config moves the head off this value and the commit
-    // throws a conflict, surfacing the reload-and-reapply prompt below rather than a last-writer-wins.
+    // throws a conflict, answered below with the save-again copy rather than a last-writer-wins. A
+    // change made since the screen loaded is the posted version's job, checked once the bytes are read.
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(path, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    if (!(await postedVersionIsCurrent(form, raw, 'tidy'))) {
+      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies SettingsSaveFailure);
+    }
     // Parse first so a malformed file fails before the write rather than committing onto a broken base.
     const parsedConfig = parseSiteConfigOrFail(raw, 'settings');
     if (!parsedConfig.ok) return parsedConfig.failure;
@@ -315,7 +405,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies SettingsSaveFailure);
+      return commitFailure(commitFields, err, { error: COMMIT_RACE_MESSAGE } satisfies SettingsSaveFailure);
     }
 
     throw redirect(303, '/admin/settings?saved=1');
@@ -337,11 +427,14 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
 
     let vocabulary: VocabularyEntry[] = [];
     let raw: string | null = null;
+    let version = UNREAD_SECTION_VERSION;
     try {
       raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
       if (raw === null) log.warn('config.missing', { scope: 'vocabulary', path: runtime.siteConfigPath });
+      version = await siteConfigSectionVersion(raw, 'vocabulary');
     } catch {
-      // An unreadable config degrades to an empty vocabulary; a save refuses until the file exists.
+      // An unreadable config degrades to an empty vocabulary; a save refuses until the file exists
+      // and the screen is reloaded, since the unread version matches nothing.
       raw = null;
     }
     if (raw !== null) {
@@ -380,15 +473,15 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       unlisted = [];
     }
 
-    return { vocabulary, usage, unlisted, saved: event.url.searchParams.get('saved') === '1' };
+    return { vocabulary, usage, unlisted, version, saved: event.url.searchParams.get('saved') === '1' };
   }
 
   /**
    * Save the tag vocabulary: validate the posted list, gate a delete on cross-branch usage
    *  failing closed, then read-modify-commit the `vocabulary` key into the same committed YAML the
    *  nav and settings saves write. The transport is settingsSaveAction's exactly: a form POST carrying the
-   *  vocabulary JSON, a head-guarded backend.commit, and a stale-head isConflict answered in place as
-   *  a reload prompt. The delete gate is the safety boundary: a removed value still in use anywhere the
+   *  vocabulary JSON and its `version`, a 409 for an older vocabulary, and a head-guarded
+   *  backend.commit whose lost race is answered in place with the save-again copy. The delete gate is the safety boundary: a removed value still in use anywhere the
    *  strict index reads (main plus open cairn/* branches) is rejected by name, so a still-used tag can
    *  never be deleted out from under a draft. Rename (label change, same value) and add always commit.
    */
@@ -418,10 +511,14 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The vocabulary write lands on the default branch and triggers a deploy, so it is
     // fail-closed: a concurrent commit to the config moves the head off this value and the commit
-    // throws a conflict, surfacing the reload-and-reapply prompt below rather than a last-writer-wins.
+    // throws a conflict, answered below with the save-again copy rather than a last-writer-wins. A
+    // change made since the screen loaded is the posted version's job, checked once the bytes are read.
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(path, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    if (!(await postedVersionIsCurrent(form, raw, 'vocabulary'))) {
+      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies VocabularySaveFailure);
+    }
 
     // The delete gate: any value in the current vocabulary but absent from the posted one is being
     // removed, and a removed value still in use anywhere the strict index reads must block the save.
@@ -454,7 +551,7 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return commitFailure(commitFields, err, { error: CONFIG_CONFLICT_MESSAGE } satisfies VocabularySaveFailure);
+      return commitFailure(commitFields, err, { error: COMMIT_RACE_MESSAGE } satisfies VocabularySaveFailure);
     }
 
     throw redirect(303, '/admin/vocabulary?saved=1');

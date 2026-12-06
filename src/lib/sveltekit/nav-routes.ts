@@ -8,6 +8,13 @@ import { parseSiteConfig, readMenu, validateNavTree, setMenu, type NavNode } fro
 import { CairnError } from '../diagnostics/error.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';
+import {
+  COMMIT_RACE_MESSAGE,
+  STALE_SECTION_MESSAGE,
+  UNREAD_SECTION_VERSION,
+  postedVersionIsCurrent,
+  siteConfigSectionVersion,
+} from './content-routes-settings.js';
 import type { ContentFormFailure } from './content-routes-shared.js';
 import type { CairnRuntime } from '../site/types.js';
 import type { Backend } from '../github/backend.js';
@@ -32,6 +39,11 @@ export interface NavData {
   menu: { name: string; label: string; maxDepth: number };
   tree: NavNode[];
   pages: NavPageOption[];
+  /**
+   * The committed menu's version, which the screen posts back as the hidden `version` field so a
+   *  save made against an older menu refuses. A change to another menu or section leaves it as is.
+   */
+  version: string;
   saved: boolean;
 }
 
@@ -98,13 +110,16 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
 
     let tree: NavNode[] = [];
     let raw: string | null = null;
+    let version = UNREAD_SECTION_VERSION;
     try {
       raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
       // An absent file degrades to an empty tree like an unreadable one, but a site still on the
       // pre-src/site layout would otherwise lose its menu with no trace.
       if (raw === null) log.warn('config.missing', { scope: 'nav', path: runtime.siteConfigPath });
+      version = await siteConfigSectionVersion(raw, { menu: navMenu.menuName });
     } catch {
-      // An unreadable config degrades to an empty tree; a save refuses until the file exists.
+      // An unreadable config degrades to an empty tree; a save refuses until the file exists and the
+      // screen is reloaded, since the unread version matches nothing.
       raw = null;
     }
     if (raw !== null) {
@@ -126,14 +141,15 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
       menu,
       tree,
       pages: await pageOptions(backend),
+      version,
       saved: event.url.searchParams.get('saved') === '1',
     };
   }
 
   /**
    * Save one menu's tree: validate, then read-modify-commit that menu with the session editor as
-   *  author. Refuses `fail(400)` on an invalid posted tree and `fail(409)` when the config's head
-   *  moved since the editor opened the page. The nav view shares the edit view's `save` action, so
+   *  author. Refuses `fail(400)` on an invalid posted tree, and `fail(409)` when the posted `version`
+   *  names an older copy of this menu or another commit moved the config's head during the save. The nav view shares the edit view's `save` action, so
    *  a refusal is a {@link ContentFormFailure}.
    */
   async function navSaveAction(event: CairnEvent, menuName: string): Promise<ActionFailure<ContentFormFailure>> {
@@ -162,11 +178,14 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
     // Read the head BEFORE the content, so this expectedHead is at-or-before the bytes the commit
     // merges. The nav write lands on the default branch and triggers a deploy, so it is fail-closed:
     // a concurrent commit to the config moves the head off this value and the commit throws a
-    // conflict, surfacing the notice below rather than a silent last-writer-wins. The form keeps the
-    // editor's working copy, so saving again replaces the other change and reloading drops the edits.
+    // conflict, answered below with the save-again copy rather than a silent last-writer-wins. A
+    // change made to this menu since the screen loaded is the posted version's job.
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    if (!(await postedVersionIsCurrent(form, raw, { menu: navMenu.menuName }))) {
+      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies ContentFormFailure);
+    }
 
     const commitFields = { scope: 'nav' as const, id: 'site-config', editor: editor.email };
     try {
@@ -179,9 +198,7 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return commitFailure(commitFields, err, {
-        error: 'Someone else changed these settings. Saving again replaces their change. To see it, reload, which drops your edits.',
-      } satisfies ContentFormFailure);
+      return commitFailure(commitFields, err, { error: COMMIT_RACE_MESSAGE } satisfies ContentFormFailure);
     }
 
     throw redirect(303, `/admin/nav/${encodeURIComponent(navMenu.menuName)}?saved=1`);

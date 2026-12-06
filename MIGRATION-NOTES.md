@@ -278,7 +278,9 @@ The template now builds on `@sveltejs/adapter-cloudflare` 9. A site can stay on 
 
 Adapter 9 also uploads source maps with each deploy unless `wrangler.jsonc` sets `upload_source_maps` to `false`; the template sets it to `true` so the choice is written down. It removes Cloudflare Pages support and the `fallback` option. Set `assets.not_found_handling` in `wrangler.jsonc` in place of `fallback`.
 
-<!-- entry: editor-head -->
+The navigation, tidy settings, and tags loads each return a new `version` field on `NavData`, `SettingsData`, and `VocabularyData`. The built-in screens post it back, so a save made against an older copy of its section refuses with a 409 and commits nothing. A site that posts its own form to one of these saves can post the `version` its load returned, as a hidden `version` field, to get the same refusal. A form that posts none saves as before, and a retry after a lost commit race still replaces any change made in between. Code that builds one of these data objects by hand, such as a test fixture, adds `version`.
+
+Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

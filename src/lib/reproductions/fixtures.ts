@@ -257,6 +257,7 @@ export const fixtureVocabulary: VocabularyData = {
   ],
   usage: { 'how-to': 2, gear: 0, 'community-news': 1 },
   unlisted: [{ value: 'member-spotlight', count: 3 }],
+  version: 'fixture',
   saved: false,
 };
 

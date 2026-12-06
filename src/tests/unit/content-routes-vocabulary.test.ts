@@ -310,7 +310,7 @@ describe('vocabularySaveAction', () => {
     expect(record).toMatchObject({ event: 'config.invalid', scope: 'vocabulary' });
   });
 
-  it('reports a head-moved conflict as a reload prompt without overwriting', async () => {
+  it('reports a head-moved conflict with the save-again copy without overwriting', async () => {
     // Serve the YAML and the manifest on raw reads, an empty branch list, but flip the ref head on the
     // second read so the head-guarded commit raises a conflict the save maps to the reload prompt.
     let refReads = 0;
@@ -340,6 +340,6 @@ describe('vocabularySaveAction', () => {
       saveEvent(posted),
     )) as unknown as { status: number; data: { error: string } };
     expect(result.status).toBe(409);
-    expect(result.data.error).toMatch(/someone else changed/i);
+    expect(result.data.error).toBe('Another change was saved at the same moment. Save again.');
   });
 });

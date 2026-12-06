@@ -134,6 +134,9 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   // The notice for a request that failed outright (no refusal came back to show). A fresh object
   // per failure keys the alert below, so a repeat failure takes focus again.
   let notice = $state<{ text: string } | null>(null);
+  // WATCH: no refreshAllOnFailure here. A refusal must keep `data.version` as loaded, so a stale
+  // save keeps refusing until a reload; refreshing on failure would post the new version under the
+  // old edits and overwrite the other change.
   const submitSave = refusalSubmit({
     isPending: () => saving,
     setPending: (pending) => (saving = pending),
@@ -379,6 +382,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   <form method="POST" action="?/vocabularySave" class="mt-6 flex items-center gap-3 pt-4" use:enhance={submitSave}>
     <CsrfField />
     <input type="hidden" name="vocabulary" value={vocabularyJson} />
+    <input type="hidden" name="version" value={data.version} />
     <span class="flex min-w-0 flex-1 items-center gap-1.5 type-meta leading-snug text-muted">
       Saving commits your tag list to the site config, so every editor shares it.
     </span>

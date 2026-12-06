@@ -65,17 +65,28 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-If the site changes while your save is in progress, **Save changes** refuses and shows this message:
+**Save changes** refuses if someone else saved the tag list after you opened this screen, or if another change is saved at the same moment as yours. The message says what to do.
+
+If someone changed the tag list after you opened this screen, you see this message:
 
 <!-- vale Microsoft.Contractions = NO -->
-<!-- The bolded message is quoted exactly as the product shows it, so a contraction rule cannot rewrite it. -->
-**Someone else changed these settings. Saving again replaces their change. To see it, reload, which drops your edits.**
+<!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
+**Someone else changed these settings. Reload to see their change, which drops your edits.**
 <!-- vale Microsoft.Contractions = YES -->
 
-Your edits stay on the screen, and the message takes focus. Choose one of these:
+A change someone made to a menu or to the tidy settings doesn't cause this message. Saving again gives the same message. To save your edits:
 
-- To keep your list, select **Save changes** again. Your list replaces the current tags, and the site's other settings stay as they are.
-- To see their change first, reload the screen, which drops your edits. Make your changes again, and then select **Save changes**.
+1. Reload the page. The tag list shows their change, and your edits are cleared.
+1. Make your changes again.
+1. Select **Save changes**.
+
+If another change was saved at the same moment as yours, you see this message:
+
+<!-- vale Microsoft.Contractions = NO -->
+**Another change was saved at the same moment. Save again.**
+<!-- vale Microsoft.Contractions = YES -->
+
+Your edits stay on the screen. Select **Save changes** again. If you then see the first message, follow its steps.
 
 ## Where to go next
 

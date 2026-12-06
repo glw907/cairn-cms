@@ -224,7 +224,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: when taking adapter 9, remove `main` and any `assets.directory` that names `.svelte-kit/cloudflare` from `wrangler.jsonc`, and move every top-level `await import()` into the function that uses it. A site that keeps the template's top-level dev-package imports answers 500 on every request when `wrangler dev` serves a dev-backend build; `vite dev` runs in Node and is unaffected. Source maps now upload with each deploy, which the template's `wrangler.jsonc` states with `upload_source_maps`.
 
-<!-- entry: editor-head -->
+- **A settings save made against an older copy refuses.** `NavData`, `SettingsData`, and `VocabularyData` gain `version`, the SHA-256 hex digest of the section the screen edits as the committed site config holds it: one menu, the `tidy` block, or the vocabulary. A section the file lacks has a fixed marker in place of a digest. The built-in navigation, tidy settings, and tags screens post it back as a hidden `version` field, and a save whose `version` no longer matches answers 409 with "Someone else changed these settings. Reload to see their change, which drops your edits." and commits nothing. A change to another section, another menu, or a runtime default leaves a version current. A post with no `version`, or an empty one, saves with no check. The fresh-head guard stays, and a commit that loses that race now reads "Another change was saved at the same moment. Save again." Saving again no longer replaces someone else's change.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-key -->
 

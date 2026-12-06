@@ -1159,6 +1159,9 @@ const MORE_DIALOGS: {
     name: 'Upload image',
     open: async (page, baseURL) => {
       await openLibrary(page, baseURL);
+      // The file input's onchange attaches in the hydration step that gives the header Upload
+      // button its onclick, and only the onclick is visible to the probe, so wait on the button.
+      await awaitClickHandler(page.getByRole('button', { name: 'Upload', exact: true }));
       // Choosing the file opens the capture dialog; nothing uploads until its submit.
       await page
         .locator('input[type="file"][aria-label="Upload image"]')

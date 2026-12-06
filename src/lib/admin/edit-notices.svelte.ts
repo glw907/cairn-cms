@@ -75,7 +75,10 @@ export function createEditNotices(params: EditNoticesParams) {
   );
   // A hero is a frontmatter value with no body offset, so its row focuses the field's alt input
   // instead of selecting a source range. The headline count sums both kinds.
-  const heroRows = $derived(imageFields.filter((f) => params.getHeroNeedsAlt()[f.name]));
+  const heroRows = $derived.by(() => {
+    const heroNeedsAlt = params.getHeroNeedsAlt();
+    return imageFields.filter((f) => heroNeedsAlt[f.name]);
+  });
   const needsAltCount = $derived(needsAlt.length + heroRows.length);
 
   // The advisory region renders the server's data-only advisories (a row carries an href) and the

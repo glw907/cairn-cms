@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { awaitClickHandler, clickWhenHydrated } from './editor-helpers.js';
 import type { Locator } from '@playwright/test';
 import { stringify } from 'devalue';
+import { openCreateDialog } from './editor-helpers.js';
 
 // The five-viewport responsive bar (320, 390, 768, 1440, 2560), in both color schemes. Signups
 // (the consumer's custom admin screen, the in-repo proof that a developer's route built on
@@ -1167,7 +1168,7 @@ const MORE_DIALOGS: {
   {
     dialog: 'media-delete',
     role: 'alertdialog',
-    name: /./,
+    name: `Delete ${MOUNTAIN_PASS}?`,
     open: async (page, baseURL) => {
       await openLibrary(page, baseURL);
       const panel = await openAssetPanel(page, MOUNTAIN_PASS);
@@ -1204,7 +1205,7 @@ const MORE_DIALOGS: {
       // The date field defaults to today, so the page's clock is fixed before it loads.
       await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
       await openAdmin(page, baseURL, '/admin/posts');
-      await clickWhenHydrated(page.getByRole('button', { name: 'New post' }).first());
+      await openCreateDialog(page);
     },
   },
 ];

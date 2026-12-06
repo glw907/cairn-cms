@@ -612,6 +612,27 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#191** Harden the eval harness's session sandbox further `#improvement` `#cairn-cms` `#initiative:shared-standards` *(2026-11-01)* *(swept 2026-11-13)*
   The session sandbox's read-only filters in `ALLOWED_TOOLS` still allow writes or execution through flags, so `DENIED_TOOLS` is advisory and the fixture sandbox is the boundary. The judge-prompt fence and `cp -a` landed. The deny-list half was written and then reverted, because the live `claude -p` probe it needed was refused by the worktree guard. What remains: deny `sed *`, `*--output*` under `git diff`, `git show`, and `git log`, `*-O*` and `*--open-files-in-pager*` under `git grep`, `sort *-*o*`, and `git difftool*`, with the `git -C` forms, take `sed -n` out of the allow list, and probe each from a session outside a worktree guard. `*-O*` over-matches `git grep ...-Open...` and `sort *-*o*` over-matches `a-o.txt`; narrow them first.
   Placement: unplaced.
+- [ ] **#653** Refuse a cross-origin URL in `sendAdminRequest` `#bug` `#cairn-cms` *(2026-12-06)*
+  `sendAdminRequest` sends the CSRF token with whatever URL its caller passes, so a future caller could post it to another origin. Fix: refuse a URL whose origin differs from the page's. Found by `editor-calls` (#309).
+  Placement: unplaced.
+- [ ] **#654** Name the cause in the Tags screen's stale-save sentence `#improvement` `#cairn-cms` *(2026-12-06)*
+  The sentence names no setting and doesn't say what to do. `register-check` proposed: "Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits." Found by `editor-head` (#311).
+  Placement: unplaced.
+- [ ] **#655** Log a stale settings refusal as `commit.refused` with `reason: stale` `#improvement` `#cairn-cms` *(2026-12-06)*
+  A stale settings refusal writes no log record. Add the event and its row in the `cairn-extending-a-site` skill's `references/log-events.md`. Found by `editor-head` (#311).
+  Placement: unplaced.
+- [ ] **#656** Give a screen that couldn't read the config its own message and event `#improvement` `#cairn-cms` *(2026-12-06)*
+  Such a screen shows the stale-save sentence on every save. A separate message and event is new behavior, so decide it with #654 and #655. Found by `editor-head` (#311).
+  Placement: unplaced.
+- [ ] **#657** Fix the media dialogs' rendering defects the baselines record `#bug` `#cairn-cms` *(2026-12-06)*
+  `MediaBulkDeleteDialog.svelte:187` reads "skipped.Each one" (Svelte trims the space before `{/if}`). `:240` sets no padding on the skipped list, so its row sits 40px in, as do the lists at `:329` and `:345`. `MediaOrphanTools.svelte:479` "Purge 0 files" looks enabled while disabled. The bulk-delete baseline records the first two, so the fixing task regenerates it. Found by `editor-shots-media` (#314).
+  Placement: unplaced.
+- [ ] **#658** Clear the stale `EditPage` references left by the keyed-mount change `#improvement` `#cairn-cms` *(2026-12-06)*
+  `DetailsPanel.svelte:13`, `ShareLinkPanel.svelte:9`, and `RepeatableField.svelte:12` and `:94` still cite `EditPage`'s `{#key entryKey}`. The `closeTidyReview` and `undoTidy` doc comments need the chip's caveat. A hop during a save runs the old instance's submit callback after destroy (`EditPage.svelte:404`). `bindEditorGrant`'s identity guard (`EditPage.svelte:686`) may be removable. Found by `editor-key` (#316).
+  Placement: unplaced.
+- [ ] **#659** Advance the preview arbiter when a media dialog closes `#bug` `#cairn-cms` *(2026-12-06)*
+  A preview in flight at close still lands. This predates `editor-calls` (#309). Five posts also lack `redirect: 'manual'`.
+  Placement: unplaced.
 
 ## Won't do
 

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { awaitClickHandler, clickWhenHydrated } from './editor-helpers.js';
+import type { Locator } from '@playwright/test';
+import { stringify } from 'devalue';
 
 // The five-viewport responsive bar (320, 390, 768, 1440, 2560), in both color schemes. Signups
 // (the consumer's custom admin screen, the in-repo proof that a developer's route built on
@@ -749,3 +751,163 @@ test.describe('empty first-run server', () => {
     }
   }
 });
+
+// The edit screen's states that the resting baselines above never reach: the open overflow menu,
+// the open details panel, the action bar below sm, and the banners. Each shot frames the region's
+// own element, never the page, so work elsewhere on the screen leaves it alone, and each holds
+// zero differing pixels. The light theme only.
+const EXACT = { maxDiffPixels: 0 };
+const EDIT_ENTRY = '/admin/posts/2026-06-hello';
+
+/** Open an entry in the light theme at a width, and wait for the editor to mount. */
+async function openEdit(page: Page, baseURL: string, width: number, path = EDIT_ENTRY) {
+  await page
+    .context()
+    .addCookies([{ name: 'cairn-admin-theme', value: 'cairn-admin', url: baseURL }]);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(path);
+  // CodeMirror mounts after hydration, so the form's enhanced submit is attached by now.
+  await expect(page.locator('.cm-content')).toBeVisible();
+}
+
+/** Park the pointer off every framed region, so no hover state reaches a shot. */
+async function parkPointer(page: Page) {
+  await page.mouse.move(0, 0);
+}
+
+/** Open the band's overflow menu and return it. */
+async function openOverflow(page: Page) {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.locator('#cairn-edit-actions-menu');
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+/**
+ * Submit the edit form and answer the save with a forged result, the way edit-save-failure.spec.ts
+ * does: a failure envelope carries `data`, and null aborts the request as a network failure.
+ */
+async function submitAnswered(page: Page, data: Record<string, unknown> | null) {
+  await page.route(
+    (url) => url.search.startsWith('?/save'),
+    (route) =>
+      data === null
+        ? route.abort('connectionreset')
+        : route.fulfill({
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({ type: 'failure', status: 409, data: stringify(data) }),
+          }),
+  );
+  await page.evaluate(() =>
+    (document.getElementById('cairn-edit-form') as HTMLFormElement).requestSubmit(),
+  );
+}
+
+for (const width of [1440, 390]) {
+  test(`admin-edit-overflow-${width} holds`, async ({ page, baseURL }) => {
+    await openEdit(page, baseURL!, width);
+    const menu = await openOverflow(page);
+    await parkPointer(page);
+    await expect(menu).toHaveScreenshot(`admin-edit-overflow-${width}.png`, EXACT);
+  });
+
+  test(`admin-edit-details-${width} holds`, async ({ page, baseURL }) => {
+    await openEdit(page, baseURL!, width);
+    // Below sm the standalone Details button folds into the overflow menu.
+    if (width < 640) {
+      const menu = await openOverflow(page);
+      await clickWhenHydrated(menu.getByRole('button', { name: 'Details' }));
+    } else {
+      await clickWhenHydrated(page.getByRole('button', { name: 'Details', exact: true }));
+    }
+    const panel = page.getByRole('region', { name: 'Entry details' });
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close details' })).toBeFocused();
+    await parkPointer(page);
+    await expect(panel).toHaveScreenshot(`admin-edit-details-${width}.png`, EXACT);
+  });
+}
+
+test('admin-edit-actionbar-390 holds', async ({ page, baseURL }) => {
+  await openEdit(page, baseURL!, 390);
+  const bar = page.getByTestId('cairn-edit-actionbar');
+  await expect(bar.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await parkPointer(page);
+  await expect(bar).toHaveScreenshot('admin-edit-actionbar-390.png', EXACT);
+});
+
+// Each banner at 1440. A banner the seed data reaches loads it: the post-save flags ride the
+// address, and the seed's 2026-06-first-empty entry holds a media image with no alt text. The
+// rest answer a save with a forged result, since each banner reads only the result's data. The
+// delete refusal is reached the same way: the delete dialog posts a full page, which a forged
+// answer can't turn back into this screen, and the banner reads the same `inboundLinks` field.
+const BANNERS: {
+  banner: string;
+  path?: string;
+  answer?: Record<string, unknown> | null;
+  frame: (page: Page) => Locator;
+}[] = [
+  {
+    banner: 'flash',
+    path: `${EDIT_ENTRY}?saved=1`,
+    frame: (page) => page.locator('.cairn-feedback'),
+  },
+  {
+    banner: 'failure',
+    answer: null,
+    frame: (page) => page.locator('.alert-warning', { hasText: 'Your text is still here' }),
+  },
+  {
+    banner: 'form-error',
+    answer: { error: 'That address is already taken. Choose another and save again.' },
+    frame: (page) => page.locator('#cairn-edit-error'),
+  },
+  {
+    banner: 'delete-refused',
+    answer: {
+      error: 'This post is linked from other entries.',
+      inboundKind: 'link',
+      inboundLinks: [
+        { concept: 'posts', id: '2026-02-20-second', title: 'The second post' },
+        { concept: 'pages', id: 'about', title: 'About' },
+      ],
+    },
+    frame: (page) => page.locator('.alert-error', { hasText: 'could not be deleted' }),
+  },
+  {
+    banner: 'broken-links',
+    answer: {
+      error: 'This entry links to entries that do not exist.',
+      brokenLinks: ['cairn:posts/2025-13-gone', 'cairn:pages/old-map'],
+    },
+    frame: (page) => page.locator('.alert-error', { hasText: "don't exist" }),
+  },
+  {
+    banner: 'advisory',
+    path: '/admin/posts/2026-06-first-empty',
+    frame: (page) => page.locator('[role="status"] .alert-warning'),
+  },
+  {
+    banner: 'draft-warning',
+    path: `${EDIT_ENTRY}?saved=1&drafts=${encodeURIComponent('cairn:posts/2026-02-20-second')}`,
+    frame: (page) => page.locator('.alert-warning', { hasText: "visitors can't reach yet" }),
+  },
+  {
+    banner: 'reference-warning',
+    path: `${EDIT_ENTRY}?saved=1&refs=${encodeURIComponent('pages/about')}`,
+    frame: (page) => page.locator('.alert-warning', { hasText: 'not yet published' }),
+  },
+];
+for (const { banner, path, answer, frame } of BANNERS) {
+  test(`admin-edit-banner-${banner} holds`, async ({ page, baseURL }) => {
+    await openEdit(page, baseURL!, 1440, path);
+    if (answer !== undefined) await submitAnswered(page, answer);
+    const region = frame(page);
+    await expect(region).toHaveCount(1);
+    await expect(region).toBeVisible();
+    await parkPointer(page);
+    await expect(region).toHaveScreenshot(`admin-edit-banner-${banner}.png`, EXACT);
+  });
+}

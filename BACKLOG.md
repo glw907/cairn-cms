@@ -275,6 +275,9 @@ This overrides the Fable default in `building-from-specs` "Models".
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#652** Drop `ConceptList`'s singular-noun fallback the type rules out `#improvement` `#cairn-cms` *(2026-12-06)*
+  `src/lib/admin/ConceptList.svelte:259`, `:264`, and `:522` still write `data.singular ?? data.label`, though `ListData.singular` is `singular: string` (`src/lib/sveltekit/content-routes-list.ts:46`). `EditPage` dropped the same fallback in task `editor-state-view` (pull request 318), so left alone the two screens trust one type two ways and a reader cannot tell which is right. Drop the three fallbacks.
+  Placement: on touch `src/lib/admin/ConceptList.svelte`.
 - [ ] **#641** Report a committed manifest that isn't JSON as `content.manifest-invalid` `#bug` `#cairn-cms` *(2026-12-05)*
   `parseManifest` calls `JSON.parse` with no handling (`src/lib/content/manifest.ts:212`), so a broken
   file throws a bare `SyntaxError`, though the condition says it covers a manifest that doesn't parse.

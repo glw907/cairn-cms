@@ -5,10 +5,9 @@ import type { EditorApi } from './MarkdownEditor.svelte';
 
 /**
  * The host-supplied reads `createFigureEditor` needs. Every value is a getter, never a captured
- * snapshot: `caretComponent`/`mediaAtCaret` are written by the shell from `MarkdownEditor`'s
- * `onBlockAtCaret`/`onMediaImageAtCaret` callbacks and stay shell-owned. The
- * `EditorApi` grant is `$state.raw`, which loses reactivity when passed by value into a
- * `.svelte.ts` module.
+ * snapshot: `mediaAtCaret` lives in the block-edit module (`edit-block.svelte.ts`), which the
+ * shell writes from `MarkdownEditor`'s `onMediaImageAtCaret` callback. The `EditorApi` grant is
+ * `$state.raw`, which loses reactivity when passed by value into a `.svelte.ts` module.
  */
 export interface FigureEditorParams {
   /** The live `EditorApi` grant, null before mount and after an identity-guarded revocation. */

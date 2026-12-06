@@ -50,7 +50,7 @@ island.
   import CsrfField from './CsrfField.svelte';
   import MarkdownEditor, { type EditorApi } from './MarkdownEditor.svelte';
   import EditorToolbar from './EditorToolbar.svelte';
-  import ComponentInsertDialog, { insertableDefs, hasSchema } from './ComponentInsertDialog.svelte';
+  import ComponentInsertDialog, { insertableDefs } from './ComponentInsertDialog.svelte';
   import LinkPicker from './LinkPicker.svelte';
   import FragmentPicker from './FragmentPicker.svelte';
   import WebLinkDialog from './WebLinkDialog.svelte';
@@ -67,31 +67,28 @@ island.
   import {
     findMediaImagesNeedingAlt,
     unwrapCairnLink,
-    type FigureAtImage,
     type FigureRole,
     type FormatKind,
   } from './markdown-format.js';
-  import { buildPreviewDoc, deviceLabel, previewDevice, previewDevices, type PreviewDeviceId } from './preview-doc.js';
+  import { deviceLabel } from './preview-doc.js';
   import { directiveLineKind, findInlineDirectives } from './markdown-directives.js';
   import { segmentTintClass } from './segmented-control.js';
-  import type { BlockRegistry, BlockDef } from '../render/registry.js';
-  import { parseComponent, componentRoundTripSafety } from '../render/component-grammar.js';
+  import type { BlockRegistry } from '../render/registry.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
   import type { SiteRender } from '../site/types.js';
-  import { manifestLinkResolver } from '../content/manifest.js';
-  import { manifestFragmentResolver } from '../render/resolve-include.js';
-  import { manifestMediaResolver } from '../media/resolver.js';
   import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
   import type { MediaEntry } from '../media/manifest.js';
   import { mediaLibraryEntry } from '../media/library-entry.js';
   import { useMediaUrl } from '../admin-toolkit/media-url.js';
-  import { postAdminAction, useCsrfToken } from './client-action.js';
-  import { arbitrateChecked } from './spellcheck.js';
+  import { useCsrfToken } from './client-action.js';
   import type { DiagnosticCounts } from './editor-diagnostics-announcer.js';
   import { createEditorPreferences } from './editor-preferences.svelte.js';
   import { createTidyController } from './tidy-controller.svelte.js';
   import { createFigureEditor } from './figure-editor.svelte.js';
+  import { createDictionaryCommit } from './edit-dictionary.js';
+  import { createEditPreview } from './edit-preview.svelte.js';
+  import { createBlockEdit } from './edit-block.svelte.js';
   import ShareLinkPanel from './ShareLinkPanel.svelte';
   import { FAILURE_NOTICE } from './refusal.js';
   import { warnLength } from './FieldInput.svelte';
@@ -206,7 +203,7 @@ island.
     // The surface goes read-only while the request runs, which drops its focus. An author who
     // saved from the keyboard gets the caret back if the attempt fails.
     const editorHadFocus = !!editorCard?.querySelector('.cm-editor')?.contains(document.activeElement);
-    await commitPendingDictionary();
+    await dictionary.commit();
     return async ({ result }) => {
       const destination = result.type === 'redirect' ? resolveRedirect(result.location) : null;
       if (destination?.onConcept) {
@@ -289,10 +286,9 @@ island.
   const publishActionable = $derived(dirty || data.pending || data.isNew);
   // Without JavaScript the edit form posts full-page, so a validation fail() re-runs editLoad at the
   // POST's URL, not the page's original one. A browser resolves an action of only "?/save"
-  // against the current document URL by replacing its whole query (RFC 3986 5.3), so `?new=1` (and
-  // the form's hidden field, which the load never reads) would otherwise vanish from the URL a
-  // fresh entry's first failed save reloads at: editLoad reads isNew from the URL alone, so it
-  // would 404 instead of rendering the failure and the draft would be lost. Carrying `&new=1` in
+  // against the current document URL by replacing its whole query (RFC 3986 5.3), so `?new=1`
+  // would otherwise vanish from the URL a fresh entry's first failed save reloads at: editLoad
+  // reads isNew from the URL alone, so it would 404 instead of rendering the failure and the draft would be lost. Carrying `&new=1` in
   // the action itself keeps the flag in the URL a fail() re-render actually sees. Both Publish
   // buttons (desktop and mobile) submit this same form, so they carry it too.
   const saveFormAction = $derived(data.isNew ? '?/save&new=1' : '?/save');
@@ -344,8 +340,8 @@ island.
       if (first === target && !detailsOpen) flushSync(() => (detailsOpen = true));
       return;
     }
-    if (mode === 'write') return;
-    flushSync(() => (mode = 'write'));
+    if (preview.mode === 'write') return;
+    flushSync(() => preview.setMode('write'));
   }
 
   // The error banner, which takes focus when a refusal names a field that has no single visible control.
@@ -371,8 +367,8 @@ island.
     }
     if (control.closest('aside')) {
       if (!detailsOpen) flushSync(() => (detailsOpen = true));
-    } else if (mode !== 'write') {
-      flushSync(() => (mode = 'write'));
+    } else if (preview.mode !== 'write') {
+      flushSync(() => preview.setMode('write'));
     }
     const otherDescriptions = () =>
       (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== ERROR_BANNER_ID);
@@ -457,7 +453,7 @@ island.
       if (e.altKey && key === 'p') {
         e.preventDefault();
         if (inDialog) return;
-        setMode(mode === 'write' ? 'preview' : 'write');
+        preview.setMode(preview.mode === 'write' ? 'preview' : 'write');
         return;
       }
       if (e.shiftKey && key === 'f') {
@@ -517,29 +513,17 @@ island.
   let discardDialog = $state<HTMLDialogElement | null>(null);
   // Where focus returns when the Discard window closes; plain, since nothing renders from it.
   let discardOrigin: HTMLElement | null = null;
-  // Which pane the editor card shows. The toolbar's tablist drives it; Write is always the
-  // landing tab. Preview is read-only, so the insert controls the page renders into the toolbar
-  // disable with the strip's format buttons; `insertDisabled` below (declared after
-  // `tidyController` exists, since it also reads the module's tidy-mode flag) is the shared
-  // derivation every insert control reads.
-  let mode = $state<'write' | 'preview'>('write');
-  let previewHtml = $state('');
-  // True after a render call threw, so the preview pane can say so instead of going blank.
-  let previewFailed = $state(false);
-  // The preview frame's device width, a per-browser preference under its key (the legacy
-  // 'cairn-admin:preview' key from the removed split-pane preview stays untouched). Desktop is
-  // the default; the storage read sits in an effect so it never runs during SSR, and it tracks
-  // nothing reactive, so it runs once.
-  const deviceStorageKey = 'cairn-editor-preview-device';
-  let device = $state<PreviewDeviceId>('desktop');
-  $effect(() => {
-    const stored = localStorage.getItem(deviceStorageKey);
-    if (previewDevices.some((d) => d.id === stored)) device = stored as PreviewDeviceId;
+  // The Write/Preview pane, the device width, and the debounced render (edit-preview.svelte.ts).
+  // Preview is read-only, so `insertDisabled` below reads its mode with the tidy and busy flags.
+  const { base: mediaBase } = useMediaUrl();
+  const preview = createEditPreview({
+    getData: () => data,
+    getBody: () => body,
+    getRender: () => render,
+    getUploadedRecords: () => uploadedRecords,
+    getMediaBase: () => mediaBase,
+    getEntryKey: () => entryKey,
   });
-  function setDevice(id: PreviewDeviceId) {
-    device = id;
-    localStorage.setItem(deviceStorageKey, id);
-  }
   // The writing modes (focus, typewriter, spellcheck), the prose/markup surface posture, and
   // zen: storage-backed per-browser preferences, owned by editor-preferences.svelte.ts.
   const prefs = createEditorPreferences();
@@ -553,50 +537,14 @@ island.
   // the below-sm overflow pick, which is the only one a phone editor can reach.
   const offersSpellcheckToggle = $derived(spellcheckOverride === undefined);
 
-  // The personal-dictionary pending additions, owned here and shared with MarkdownEditor's
-  // lint source: an add-to-dictionary choice records the lowercased word here (and clears the underline
-  // at once), and this host commits the set through the dictionaryAdd action at save time. An add
-  // that fails to commit stays here for the session and re-attempts on the next save, so the word is
-  // never silently dropped. A plain Set, not $state: the lint source mutates it, and nothing renders
-  // from it, so reactivity is unneeded.
-  const pendingAdditions = new Set<string>();
-  // The CSRF token getter from the admin layout context, for the raw-body dictionary commit.
+  // The CSRF token getter from the admin layout context.
   const csrf = useCsrfToken();
-
-  // How long a save waits on the dictionary commit before it goes out without it.
-  const DICTIONARY_COMMIT_TIMEOUT_MS = 5000;
-  /** Commit the pending personal-dictionary additions through the dictionaryAdd action, then drop
-   *  the words the server confirms from the pending set. The edit form's submit function awaits this
-   *  before the save or publish request is sent, so the dictionary commit and the entry commit never
-   *  race. It resolves rather than throws on every failure (a network throw, an expired session, a
-   *  parsed csrf/400/409 all leave the words pending for the next save, never dropped), so a failed
-   *  commit never blocks the save; the words stay live in the Worker for the session, so the author
-   *  sees no regression. The transport mirrors the media raw-body actions: a text/plain POST, the CSRF
-   *  token in the CSRF header, a JSON `{ words }` body, read back through the S3 round-trip helper. */
-  async function commitPendingDictionary(): Promise<void> {
-    if (pendingAdditions.size === 0) return;
-    const words = [...pendingAdditions];
-    const outcome = await postAdminAction<{ words?: unknown }>(
-      csrf,
-      `/admin/${data.conceptId}/${data.id}?/dictionaryAdd`,
-      {
-        method: 'POST',
-        redirect: 'manual',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ words }),
-        // The save waits on this request, so it gets a deadline: a stalled commit aborts, resolves
-        // fail-closed, keeps the words pending, and lets the save go out.
-        signal: AbortSignal.timeout(DICTIONARY_COMMIT_TIMEOUT_MS),
-      },
-    );
-    if (!outcome.ok) return;
-    const merged = outcome.data.words;
-    if (!Array.isArray(merged)) return;
-    // Reconcile: drop every now-committed word (matched lowercased, the form the action stored) from
-    // the pending set so it is not re-sent. A word the server did not confirm stays pending.
-    const committed = new Set(merged.filter((w): w is string => typeof w === 'string').map((w) => w.toLowerCase()));
-    for (const w of words) if (committed.has(w.toLowerCase())) pendingAdditions.delete(w);
-  }
+  // The personal-dictionary words added this session, shared with MarkdownEditor's lint source and
+  // committed before each save (edit-dictionary.ts).
+  const dictionary = createDictionaryCommit({
+    getActionUrl: () => `/admin/${data.conceptId}/${data.id}?/dictionaryAdd`,
+    getCsrf: () => csrf?.(),
+  });
   function setZen(on: boolean) {
     // Entering zen hides the band, the document title, the toolbar strip, and the footer. Focus on
     // any of those (a band action like Publish, a strip button, the title input, a footer toggle)
@@ -673,10 +621,6 @@ island.
   function ftrToggleClass(pressed: boolean): string {
     return `inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-field px-2 py-1 type-meta font-normal hover:bg-base-content/[0.06] ${pressed ? `${segmentTintClass(pressed)} tracking-small-semibold` : 'text-muted'}`;
   }
-  const activeDevice = $derived(previewDevice(device));
-  // The iframe document around the rendered html: the site's stylesheets from the adapter's
-  // preview knob, or a styleless document (behind the hint below) when the site sets none.
-  const previewDoc = $derived(buildPreviewDoc(previewHtml, data.preview));
   // The one holder for the buffer-scoped EditorApi registerEditor hands back on mount (the holder
   // collapse; docs/internal/engine-rulings.md, `audit-admin-markdowneditor`). Null before the
   // editor mounts and, identity-guarded, from the moment it is destroyed (see `bindEditorGrant`
@@ -748,7 +692,7 @@ island.
   // publish is in flight. The surface's read-only state does not stop a programmatic transaction,
   // so an insert dispatched mid-request would land after the text was sent and be dropped by the
   // reload a success ends in.
-  const insertDisabled = $derived(mode === 'preview' || tidyController.tidyMode || busy);
+  const insertDisabled = $derived(preview.mode === 'preview' || tidyController.tidyMode || busy);
 
   // The three tidy status dialogs (working, no-op, message). Each is promoted to the top layer with
   // showModal() the way TidyReview does, so the focus trap, Escape, and inert background come from the
@@ -768,30 +712,10 @@ island.
     if (tidyController.tidyMessage) tidyMessageDialog?.showModal();
   });
 
-  // True when tidy is enabled for the site (the developer-tier master switch). Gates the Tidy control.
-  // The optional chain mirrors the component's tolerance of a partial data load: a degraded load that
-  // omits the tidy block simply reads disabled rather than throwing.
-  const tidyEnabled = $derived(data.tidy?.enabled ?? false);
-
-  // The media insert seams, populated from EditorApi on mount, mirroring the range holders above.
-  // The popover drives the optimistic upload loop through them: the caret anchor, the focus
-  // restore, the placeholder api, and the direct-insert path for a picked image. The placeholder
-  // api type is referenced inline (import('...').Type), never a static `import type ... from`, so
-  // no static edge to the dynamically-imported editor-placeholder module sits in this component
-  // (the editor-boundary test bars that edge by a textual `from` scan).
-  function caretCoords(): { left: number; right: number; top: number; bottom: number } | null {
-    return editor?.caretCoords() ?? null;
-  }
-  function focus() {
-    editor?.focus();
-  }
-  const placeholders = $derived(editor?.imagePlaceholders ?? null);
-  function insertImageFn(alt: string, ref: string) {
-    editor?.insertImage(alt, ref);
-  }
-
   // A no-op placeholder api so the editor object handed to the popover is never null before the
-  // editor registers its real one on mount.
+  // editor registers its real one on mount. The type is referenced inline, never through a static
+  // `import type ... from`, so no static edge to the dynamically imported editor-placeholder module
+  // sits in this component (the editor-boundary test bars that edge by a textual `from` scan).
   const noopPlaceholders: import('./editor-placeholder.js').ImagePlaceholderApi = {
     begin: () => 0,
     progress: () => {},
@@ -799,13 +723,14 @@ island.
     cancel: () => {},
   };
 
-  // The editor object the popover drives, delegating through the single `editor` grant so it
-  // reads no-op or its declared default until a live grant exists, then the mounted instance.
+  // The media insert seams the popover drives for its optimistic upload loop: the caret anchor,
+  // the focus restore, the placeholder api, and the direct insert of a picked image. Each reads
+  // through the single `editor` grant, so it is a no-op or its default until a live grant exists.
   const editorApi = $derived({
-    caretCoords: () => caretCoords(),
-    focus: () => focus(),
-    placeholders: placeholders ?? noopPlaceholders,
-    insertImage: (alt: string, ref: string) => insertImageFn(alt, ref),
+    caretCoords: () => editor?.caretCoords() ?? null,
+    focus: () => editor?.focus(),
+    placeholders: editor?.imagePlaceholders ?? noopPlaceholders,
+    insertImage: (alt: string, ref: string) => editor?.insertImage(alt, ref),
   });
 
   // The headless media insert popover, opened from the toolbar control, paste, or drop.
@@ -875,18 +800,14 @@ island.
       : null,
   );
 
-  // The directive container at the editor caret, reported by MarkdownEditor whenever it changes
-  // (null outside any container). The Edit-block control resolves it against the registry and the
-  // round-trip safety gate below; its identity is the key the async gate guards against a stale
-  // result. The reporter's name+markdown+from+to shape; declared locally because MarkdownEditor's
-  // matching interface is not exported.
-  type CaretComponent = { name: string | null; markdown: string; from: number; to: number };
-  let caretComponent = $state<CaretComponent | null>(null);
-
-  // The media image at the editor caret, reported by MarkdownEditor whenever it changes (null off any
-  // media image). The Figure control reads it to wrap a bare image or edit an existing figure; it
-  // writes source through the replaceRange seam. The figure dialog is mounted headless below.
-  let mediaAtCaret = $state<FigureAtImage | null>(null);
+  // What sits at the editor caret, as MarkdownEditor reports it, and the Edit-block control that
+  // reopens a block in its form (edit-block.svelte.ts). The figure editor reads the media image at
+  // the caret through it.
+  const blockEdit = createBlockEdit({
+    getRegistry: () => registry,
+    getInsertDisabled: () => insertDisabled,
+    getInsertDialog: () => insertDialog,
+  });
   // The figure control's host <dialog>, opened by the toolbar control. Mounted outside the edit form
   // (a form nested in a form is invalid HTML), the Edit-block dialog pattern. Kept here, not in
   // figure-editor.svelte.ts: a `.svelte.ts` module has no template to bind:this a native ref into.
@@ -897,104 +818,10 @@ island.
   // wrappers below still own showModal()/close() around it.
   const figureEditor = createFigureEditor({
     getEditor: () => editor,
-    getMediaAtCaret: () => mediaAtCaret,
+    getMediaAtCaret: () => blockEdit.mediaAtCaret,
     getBody: () => body,
     getInsertDisabled: () => insertDisabled,
   });
-  // A def is actionable for guided edit when it has a schema (the same notion the insert catalog
-  // lists by): a template-only def has no form to re-open into. Reuses the dialog's exported
-  // hasSchema so the two surfaces can never drift on what counts as editable.
-  function editableDef(name: string | null): BlockDef | undefined {
-    if (!name) return undefined;
-    const def = registry?.get(name);
-    if (!def) return undefined;
-    return hasSchema(def) ? def : undefined;
-  }
-  // The resolved editability: the def, the source range, and the validated markdown when the caret
-  // sits on a known, schema-bearing component whose round-trip safety check passed for the CURRENT
-  // caret; null otherwise. The def, range, and markdown are captured from one caretComponent
-  // snapshot, so editBlock() never mixes a newer markdown with an older range. The Edit-block
-  // control enables only when this is set.
-  let editable = $state<{ def: BlockDef; range: { from: number; to: number }; markdown: string } | null>(null);
-  // Why edit is unavailable, distinguishing "not on a component" from "on an unsafe one" so the
-  // disabled tooltip is honest. 'none' covers both no-caret-component and an unknown/template-only
-  // one (no guided form either way); 'unsafe' is a known component the safety gate refused.
-  let editReason = $state<'none' | 'unsafe'>('none');
-  // Resolve editability when the caret-component changes, async-safe. componentRoundTripSafety is
-  // async, so a slow check could resolve after a newer caret move; guard latest-wins on the
-  // shared SeqArbiter shape, only applying a result when no newer caret move has started a fresh
-  // check. The arbiter alone is not enough: it is bumped only when the effect itself reruns
-  // (the teardown below, or the next run's call), which Svelte schedules asynchronously, so a
-  // slow check for the block the caret just left can still resolve before that rerun happens. The
-  // live `caretComponent` read is the belt to the arbiter's suspenders: it reflects the caret's
-  // real position the instant it changes, independent of when the effect gets around to noticing.
-  // A block whose check did not pass for the current caret never enables edit.
-  const editableArbiter = arbitrateChecked();
-  $effect(() => {
-    const current = caretComponent;
-    const def = editableDef(current?.name ?? null);
-    if (!current || !def) {
-      editable = null;
-      editReason = 'none';
-      return;
-    }
-    const run = editableArbiter.next();
-    void componentRoundTripSafety(current.markdown, def)
-      .then((result) => {
-        if (!editableArbiter.accept(run) || caretComponent !== current) return;
-        if (result.safe) {
-          editable = { def, range: { from: current.from, to: current.to }, markdown: current.markdown };
-          editReason = 'none';
-        } else {
-          editable = null;
-          editReason = 'unsafe';
-        }
-      })
-      .catch(() => {
-        // A parse throw during the safety check must never leave a stale block enabled. Guarded by
-        // the same arbiter and live caret identity, fall back to the safe default of no editable
-        // block.
-        if (!editableArbiter.accept(run) || caretComponent !== current) return;
-        editable = null;
-        editReason = 'none';
-      });
-    return () => {
-      editableArbiter.next();
-    };
-  });
-  // The Edit-block control's tooltip. The accessible name is always "Edit block"; this text, enabled
-  // or not, rides in the tooltip, which Tooltip points aria-describedby at, so the name never
-  // changes under a screen-reader user and every state's text is still announced. The reasons are honest about why, including when Preview hides
-  // the Write surface (the Write pane stays mounted under Preview, so editable survives the tab
-  // switch, and the reason must not promise an action Preview has made inert). editReason, driven
-  // purely by the caret, is unaffected by Preview: an unsafe block stays unsafe, and switching to
-  // Write would not change that, so its reason is left as-is.
-  const editBlockReason = $derived(
-    editable
-      ? insertDisabled
-        ? 'Switch to Write to edit this block'
-        : 'Edit the block at the cursor'
-      : editReason === 'unsafe'
-        ? 'This block can’t be edited in the form. Edit it as markdown.'
-        : insertDisabled
-          ? 'Switch to Write and place the cursor in an editable block to edit it'
-          : 'Place the cursor in an editable block to edit it',
-  );
-  // Whether the Edit-block control is unavailable: either Preview hides the Write surface, or the
-  // caret is not on a safe, schema-bearing component. The control stays focusable and announced in
-  // this state (aria-disabled, not the native disabled attribute), so its reason reaches assistive
-  // technology; the dead click is made inert in editBlock().
-  const editBlockUnavailable = $derived(insertDisabled || !editable);
-  // Activate edit: parse the block into form values, then open the dialog in edit mode over the
-  // stored source range. Guarded by editable AND the preview-mode disable, so the control is inert
-  // unless the gate passed and the editor is on the Write tab. The def, range, and markdown all come
-  // from the one editable snapshot, so a newer caret markdown is never paired with an older range.
-  async function editBlock() {
-    if (insertDisabled || !editable) return;
-    const values = await parseComponent(editable.markdown, editable.def);
-    insertDialog?.editComponent(editable.def, values, editable.range);
-  }
-
   // Open the figure control over the media image at the caret: prepare the prefill through
   // figureEditor, then show the dialog it renders from. figureEditor never touches figureDialog
   // itself (see its doc comment), so the shell composes the DOM call around the state prep, the
@@ -1169,13 +996,6 @@ island.
       : []),
   ]);
 
-  // The entry's singular noun, defaulting to label the way ConceptList's refusedNoun/createNoun
-  // do (EditData.singular is typed required, but this is the one path an author already hit
-  // something going wrong on: a plain-JS caller that skips the type and omits it should degrade to
-  // the plural rather than throw mid-refusal). Every read of the entry's singular noun below shares
-  // this one fallback, so EditPage and ConceptList agree on the convention.
-  const singularNoun = $derived(data.singular ?? data.label);
-
   // The delete guard's inbound linkers, from a refused delete (fail 409). Empty when the delete was
   // not refused. When set, a delete was blocked by a link that appeared since the page loaded.
   const deleteRefusedLinks = $derived(form?.inboundLinks ?? []);
@@ -1253,7 +1073,7 @@ island.
       const detail = deleteRefusedByInclusion
         ? `${count} ${count === 1 ? 'entry includes' : 'entries include'} it.`
         : `${count} ${count === 1 ? 'entry links' : 'entries link'} to it.`;
-      return `This ${singularNoun.toLowerCase()} could not be deleted. ${detail}`;
+      return `This ${data.singular.toLowerCase()} could not be deleted. ${detail}`;
     }
     if (visibleBrokenLinks.length) {
       const count = visibleBrokenLinks.length;
@@ -1324,38 +1144,6 @@ island.
     issueCount === 0 ? 'Nothing to review' : issueCount === 1 ? '1 to review' : `${issueCount} to review`,
   );
 
-  // The manifest-backed resolver turns a cairn: link into its live permalink in the preview, and
-  // returns undefined for a missing target so the render step marks it cairn-broken-link.
-  const resolveLink = $derived(manifestLinkResolver(data.linkTargets));
-
-  // The media analog: it turns a media: reference into its delivery path in the preview, and
-  // returns undefined for a missing target so the render step marks it cairn-broken-media. The
-  // committed mediaTargets projection is merged with this session's uploaded records (the same
-  // override the picker's library does), so a just-uploaded image renders its thumbnail in the live
-  // preview before the next save commits it, rather than reading as a broken reference.
-  const resolveMediaTargets = $derived({
-    ...data.mediaTargets,
-    ...Object.fromEntries(
-      uploadedRecords.map((r) => [r.hash, { slug: r.slug, ext: r.ext, contentType: r.contentType }]),
-    ),
-  });
-  // The preview resolves media under the same delivery base the picker uses.
-  const { base: mediaBase } = useMediaUrl();
-  const resolveMedia = $derived(manifestMediaResolver(resolveMediaTargets, mediaBase));
-
-  // The fragment analog: it turns an ::include directive's fragment id into its raw markdown body
-  // in the preview, so an included fragment's content renders in place, the way a native entry's
-  // markdown does. Undefined whenever nothing here can include one (no fragments concept declared,
-  // or this entry is itself a fragment) leaves every include directive unresolved, the pipeline's
-  // inert literal-prose fallback, which is exactly what the build ships for those bodies; a
-  // dangling id resolves to undefined too, which the render step turns into the missing-fragment
-  // notice. previewTitle rides alongside the same lookup: it is the marker resolve-include.ts reads
-  // to know this is the preview's resolver (never the build's), so the spliced blocks gain the
-  // preview-only boundary cue (ratified 4B). A resolver-not-found title falls back to the id inside
-  // resolve-include.ts, not here, so both paths share the same fallback rule. The entry key rides
-  // along too, so an include.missing raised from this preview names the entry being edited.
-  const resolveFragment = $derived(manifestFragmentResolver(data.fragmentTargets, entryKey));
-
   // The picker's library, the committed projection merged with this session's uploaded records,
   // keyed by content hash. An uploaded record overrides a committed entry on a hash match (the same
   // hash is the same bytes, so the override is harmless). This is what the editor decorates with, so
@@ -1374,10 +1162,6 @@ island.
 
   // The [[ autocomplete source over the same link targets, handed to the editor's generic seam.
   const completionSources = $derived([cairnLinkCompletionSource(data.linkTargets)]);
-
-  function setMode(m: 'write' | 'preview') {
-    mode = m;
-  }
 
   // The editor card's keyboard shortcuts. Bound to the card so they fire wherever focus sits in the
   // strip or the surface, without claiming the keys page-wide. The listener attaches
@@ -1431,55 +1215,6 @@ island.
     }
     if (e.key.toLowerCase() === 'e') return 'code';
     return null;
-  }
-
-  // Render the design-accurate preview as the body changes, debounced. The site's render is the
-  // floored engine pipeline, so its output is already sanitized; the preview mirrors the page.
-  // The preview call threads the same entry context the public route passes (concept and
-  // frontmatter), so a custom entry-aware renderer's preview matches its page. The body is the live
-  // editor content; frontmatter is the loaded snapshot, which is faithful for the saved state.
-  // previewArbiter is the shared SeqArbiter latest-wins guard: if a slow earlier async render call
-  // resolves after a newer one has started, the stale result is discarded.
-  const previewArbiter = arbitrateChecked();
-  $effect(() => {
-    if (mode !== 'preview' || !render) return;
-    const md = body;
-    const resolve = resolveLink; // tracked read in the effect body
-    const resolveMediaRef = resolveMedia; // tracked read in the effect body
-    const resolveFragmentRef = resolveFragment; // tracked read in the effect body
-    const run = previewArbiter.next();
-    const handle = setTimeout(async () => {
-      try {
-        const html = await render({
-          body: md,
-          concept: data.conceptId,
-          frontmatter: data.frontmatter,
-          resolveLink: resolve,
-          resolveMedia: resolveMediaRef,
-          resolveFragment: resolveFragmentRef,
-        });
-        if (previewArbiter.accept(run)) {
-          previewHtml = html;
-          previewFailed = false;
-        }
-      } catch {
-        if (previewArbiter.accept(run)) {
-          previewHtml = '';
-          previewFailed = true;
-        }
-      }
-    }, 150);
-    return () => {
-      clearTimeout(handle);
-      // Every re-run and the final teardown invalidate the in-flight render: bumping the arbiter
-      // with no waiting caller makes any earlier accept() call report stale, so a slow render
-      // never writes into the pane after the screen is gone.
-      previewArbiter.next();
-    };
-  });
-
-  function str(v: unknown): string {
-    return v == null ? '' : String(v);
   }
 
   // The eyebrow legend each sidebar group opens with, one class string for all three.
@@ -1800,7 +1535,7 @@ island.
 {/if}
 {#if deleteRefusedLinks.length}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p class="font-medium">This {singularNoun.toLowerCase()} could not be deleted.</p>
+    <p class="font-medium">This {data.singular.toLowerCase()} could not be deleted.</p>
     {#if deleteRefusedByInclusion}
       <p>{deleteRefusedLinks.length} {deleteRefusedLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
     {:else}
@@ -1930,7 +1665,6 @@ island.
   oninvalidcapture={onFormInvalid}
 >
   <CsrfField />
-  {#if data.isNew}<input type="hidden" name="new" value="1" />{/if}
 
   <!-- In Write mode the card hugs the manuscript: the column caps near the 70ch measure and
        centers, so the card frame never spans emptiness on a wide window. Preview keeps the full
@@ -1938,7 +1672,7 @@ island.
        measure (49rem covers it at the prose type step), markup puts the ceiling near 89ch of
        the base face for tables, attributed directives, and long URLs. The toggle lives in the
        card footer with the other writing preferences. -->
-  <div class={mode === 'preview' ? '' : `mx-auto w-full ${prefs.surface === 'prose' ? 'max-w-[49rem]' : 'max-w-[56rem]'}`}>
+  <div class={preview.mode === 'preview' ? '' : `mx-auto w-full ${prefs.surface === 'prose' ? 'max-w-[49rem]' : 'max-w-[56rem]'}`}>
     <!-- The page's accessible name. The visible title is a borderless input, so a real heading
          lives here for assistive tech (the band no longer carries one). -->
     <h1 class="sr-only">{data.title}</h1>
@@ -1964,7 +1698,7 @@ island.
         <input
           class="cairn-doc-title w-full border-0 bg-transparent text-[1.875rem]/[2.25rem] font-bold font-[family-name:var(--font-display)] placeholder:text-muted {prefs.focusMode ? 'cairn-doc-title-dim' : ''}"
           name="title"
-          value={str(data.frontmatter.title)}
+          value={String(data.frontmatter.title ?? '')}
           placeholder={titleField.label}
           aria-label={titleField.label}
           required={titleField.required}
@@ -1984,10 +1718,10 @@ island.
       {#if !prefs.zen}
       <EditorToolbar
         {format}
-        {mode}
-        onMode={setMode}
-        {device}
-        onDevice={setDevice}
+        mode={preview.mode}
+        onMode={preview.setMode}
+        device={preview.device}
+        onDevice={preview.setDevice}
         onHelp={() => helpDialog?.open()}
       >
         {#snippet insertControls()}
@@ -2017,15 +1751,15 @@ island.
                  give the dimmed look (the Figure control's pattern below), never .btn-disabled, which
                  sets pointer-events: none and would suppress the tooltip a mouse user reads for the
                  why. That reason text is the wrapping Tooltip's, never a native title attribute. -->
-            <Tooltip text={editBlockReason}>
+            <Tooltip text={blockEdit.editBlockReason}>
               <button
                 type="button"
                 class="btn btn-sm btn-ghost btn-square cairn-btn-guarded"
-                class:cursor-not-allowed={editBlockUnavailable}
+                class:cursor-not-allowed={blockEdit.editBlockUnavailable}
                 aria-haspopup="dialog"
                 aria-label="Edit block"
-                aria-disabled={editBlockUnavailable}
-                onclick={editBlock}
+                aria-disabled={blockEdit.editBlockUnavailable}
+                onclick={blockEdit.editBlock}
               >
                 <SquarePenIcon class="h-4 w-4" aria-hidden="true" />
               </button>
@@ -2085,7 +1819,7 @@ island.
               </svg>
             </button>
           </Tooltip>
-          {#if tidyEnabled}
+          {#if data.tidy.enabled}
             <!-- Tidy: the single desk entry point for the light copy-edit. A labelled
                  accent-quiet action (something you invoke, not a format you toggle). Disabled in
                  Preview, while a review is open, and while a request is in flight. -->
@@ -2139,8 +1873,8 @@ island.
                moreItems picks do. sm:hidden on every <li> here keeps them out of the way at sm
                and up, where the real controls stand on their own. -->
           {@render moreDivider()}
-          {@render moreToggle('Write', mode === 'write', () => { setMode('write'); closeMenu(); })}
-          {@render moreToggle('Preview', mode === 'preview', () => { setMode('preview'); closeMenu(); })}
+          {@render moreToggle('Write', preview.mode === 'write', () => { preview.setMode('write'); closeMenu(); })}
+          {@render moreToggle('Preview', preview.mode === 'preview', () => { preview.setMode('preview'); closeMenu(); })}
           {@render moreDivider()}
           {@render moreToggle('Prose', prefs.surface === 'prose', () => { prefs.setSurface('prose'); closeMenu(); })}
           {@render moreToggle('Wide', prefs.surface === 'markup', () => { prefs.setSurface('markup'); closeMenu(); })}
@@ -2162,14 +1896,14 @@ island.
            position, and undo history across the tab switch. The surface takes the read-only posture
            of an open tidy review while a save or publish is in flight too: a success reloads the
            document from what was sent, so a keystroke typed meanwhile would be dropped. -->
-      <div id="cairn-pane-write" role="tabpanel" aria-labelledby="cairn-tab-write" class:hidden={mode === 'preview'}>
+      <div id="cairn-pane-write" role="tabpanel" aria-labelledby="cairn-tab-write" class:hidden={preview.mode === 'preview'}>
         <MarkdownEditor
           bind:value={body}
           name="body"
           surface={prefs.surface}
           registerEditor={bindEditorGrant()}
-          onBlockAtCaret={(info) => (caretComponent = info)}
-          onMediaImageAtCaret={(info) => (mediaAtCaret = info)}
+          onBlockAtCaret={(info) => (blockEdit.caretComponent = info)}
+          onMediaImageAtCaret={(info) => (blockEdit.mediaAtCaret = info)}
           tidyMode={tidyController.tidyMode || busy}
           onImageIngest={(file) => mediaPopover?.open('capture', file)}
           onDiagnosticsCounts={(counts) => (diagnosticsCounts = counts)}
@@ -2180,7 +1914,7 @@ island.
           typewriter={prefs.typewriter}
           {spellcheck}
           siteDictionary={data.siteDictionary}
-          {pendingAdditions}
+          pendingAdditions={dictionary.pending}
           foldOnMount
           {registry}
         />
@@ -2188,7 +1922,7 @@ island.
              reads `media` and merges these records into media.json (publish submits the same form). -->
         <input type="hidden" name="media" value={JSON.stringify(uploadedRecords)} />
       </div>
-      {#if mode === 'preview'}
+      {#if preview.mode === 'preview'}
         <!-- The preview ground: recessed under the floating frame card so the page reads as a
              sheet on the desk. tabindex 0 only while a message shows in place of the iframe;
              with the iframe up the frame itself is the pane's focusable content (the tabpanel
@@ -2197,7 +1931,7 @@ island.
           id="cairn-pane-preview"
           role="tabpanel"
           aria-labelledby="cairn-tab-preview"
-          tabindex={previewHtml && !previewFailed ? undefined : 0}
+          tabindex={preview.previewHtml && !preview.previewFailed ? undefined : 0}
           class="bg-base-200 px-4 py-6 lg:px-8"
         >
           <!-- The frame column: centered, sized by the picked device (capped at the pane). The
@@ -2205,11 +1939,11 @@ island.
                property the admin's motion language does not transition. -->
           <div
             class="cairn-preview-frame mx-auto max-w-full"
-            style:width={activeDevice.width === null ? '100%' : `${activeDevice.width}px`}
+            style:width={preview.activeDevice.width === null ? '100%' : `${preview.activeDevice.width}px`}
           >
-            {#if activeDevice.width !== null}
+            {#if preview.activeDevice.width !== null}
               <p class="mb-2 text-right type-label font-semibold uppercase tracking-[0.08em] text-muted">
-                {deviceLabel(activeDevice)}
+                {deviceLabel(preview.activeDevice)}
               </p>
             {/if}
             {#if !data.preview}
@@ -2218,9 +1952,9 @@ island.
               </p>
             {/if}
             <div class="card-shell overflow-hidden card-shadow">
-              {#if previewFailed}
+              {#if preview.previewFailed}
                 <p class="flex h-[70vh] items-center justify-center p-4 text-center type-body text-muted">The preview could not render this content.</p>
-              {:else if !previewHtml}
+              {:else if !preview.previewHtml}
                 <p class="flex h-[70vh] items-center justify-center p-4 text-center type-body text-muted">Nothing to preview yet.</p>
               {:else}
                 <!-- The site's render pipeline already sanitized the html (the floor strips
@@ -2233,7 +1967,7 @@ island.
                      a11y rule reads any tabindex on a non-interactive element as a smell, but
                      a scrollable region is the recognized exception. -->
                 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                <iframe sandbox="" tabindex="0" title="Page preview" srcdoc={previewDoc} class="block h-[70vh] w-full"></iframe>
+                <iframe sandbox="" tabindex="0" title="Page preview" srcdoc={preview.previewDoc} class="block h-[70vh] w-full"></iframe>
               {/if}
             </div>
           </div>
@@ -2620,7 +2354,7 @@ island.
   bind:this={renameDialog}
   conceptId={data.conceptId}
   id={data.id}
-  singular={singularNoun}
+  singular={data.singular}
   slug={data.slug}
   routable={data.routable}
   onsubmitting={() => (leaving = true)}
@@ -2704,7 +2438,7 @@ island.
   bind:this={deleteDialog}
   conceptId={data.conceptId}
   id={data.id}
-  singular={singularNoun}
+  singular={data.singular}
   inboundLinks={data.inboundLinks}
   inboundKind={data.conceptId === FRAGMENTS_CONCEPT_ID ? 'include' : 'link'}
   pending={data.pending}

@@ -14,12 +14,11 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
-`docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Merging #291 released Waymark 1.2.1 and
-Pennant 1.0.1 to the catalog. Round `editor` is approved (`docs/internal/plans/2026-12-05-editor-spec.md`, Geoff,
-2026-12-05): 25 tasks, three Ask (`editor-calls`, `editor-head`, `editor-icons`). Background session `editor-chain`
-(`f9b04d7a`, Sonnet) started 2026-12-05 and runs the ticks; Geoff's session merges the Ask pull requests at a sitting,
-after reading the chain's sitting note. If the chain session died, a `claude-as chain` session restarts it with
-`/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
+`docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor` is approved
+(`docs/internal/plans/2026-12-05-editor-spec.md`): 25 tasks, three Ask. Geoff paused its chain on 2026-12-06 to restart
+on current tooling. Eleven tasks are merged, through `editor-state-view` (#318); `editor-state-notices` is stopped with
+draft #319. `docs/internal/plans/2026-12-06-editor-chain-handoff.md` holds the restart steps and unfiled findings. A
+`claude-as chain` session arms `/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
 Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
 refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm

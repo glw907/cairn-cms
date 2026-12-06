@@ -188,7 +188,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   });
   const groups = $derived(groupDefs(filtered));
 
-  /** Clear the four preview-coupled state cells so no stale preview HTML or settle state survives a
+  /** Clear the preview-coupled state cells so no stale preview HTML or settle state survives a
    *  re-open, a step back, or a fresh pick. Called from every transition that leaves the configure
    *  step or starts a new one. */
   function resetPreview() {

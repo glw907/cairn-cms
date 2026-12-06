@@ -36,11 +36,9 @@ function collectClasses(node: unknown, found: Set<string>): void {
   if (entry.type === 'ClassSelector') found.add(entry.name as string);
   if (entry.type === 'ComplexSelector') {
     // Everything after a bare `:global` in a selector is global.
-    for (const relative of entry.children as { selectors: Record<string, unknown>[] }[]) {
-      for (const simple of relative.selectors) {
-        if (isBareGlobal(simple)) return;
-        collectClasses(simple, found);
-      }
+    for (const simple of simpleSelectors(entry)) {
+      if (isBareGlobal(simple)) return;
+      collectClasses(simple, found);
     }
     return;
   }
@@ -51,13 +49,18 @@ function collectClasses(node: unknown, found: Set<string>): void {
   for (const value of Object.values(entry)) collectClasses(value, found);
 }
 
+function simpleSelectors(complex: unknown): Record<string, unknown>[] {
+  const { children } = complex as { children: { selectors: Record<string, unknown>[] }[] };
+  return children.flatMap((relative) => relative.selectors);
+}
+
 function isBareGlobal(simple: Record<string, unknown>): boolean {
   return simple.type === 'PseudoClassSelector' && simple.name === 'global' && !simple.args;
 }
 
 function opensGlobalBlock(rule: Record<string, unknown>): boolean {
-  const prelude = rule.prelude as { children: { children: { selectors: Record<string, unknown>[] }[] }[] };
-  return prelude.children.every((complex) => complex.children.some((relative) => relative.selectors.some(isBareGlobal)));
+  const prelude = rule.prelude as { children: unknown[] };
+  return prelude.children.every((complex) => simpleSelectors(complex).some(isBareGlobal));
 }
 
 function daisyClassNames(): Set<string> {
@@ -65,7 +68,8 @@ function daisyClassNames(): Set<string> {
   for (const file of readdirSync(DAISY_DIR).filter((name) => name.endsWith('.css'))) {
     collectClasses(parseCss(readFileSync(join(DAISY_DIR, file), 'utf8')), found);
   }
-  return found;
+  // An escaped name is a responsive variant (`sm\:alert`), which would pad the count below.
+  return new Set([...found].filter((name) => !name.includes('\\')));
 }
 
 function scopedClassNames(source: string): Set<string> {

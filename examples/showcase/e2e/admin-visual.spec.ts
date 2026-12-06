@@ -846,6 +846,7 @@ test('admin-edit-actionbar-390 holds', async ({ page, baseURL }) => {
 const BANNERS: {
   banner: string;
   path?: string;
+  /** The forged save answer: failure data, null for a network failure, or absent for no save. */
   answer?: Record<string, unknown> | null;
   frame: (page: Page) => Locator;
 }[] = [

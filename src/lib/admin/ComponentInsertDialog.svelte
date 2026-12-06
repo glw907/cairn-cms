@@ -61,7 +61,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   import type { SiteRender } from '../site/types.js';
   import { serializeComponent } from '../render/component-grammar.js';
   import { buildPreviewDoc } from './preview-doc.js';
-  import ComponentForm from './ComponentForm.svelte';
+  import ComponentForm, { emptyRequiredLabels } from './ComponentForm.svelte';
   import { arbitrateChecked } from './spellcheck.js';
 
   interface Props {
@@ -111,30 +111,9 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   let previewState = $state<PreviewState>('settled');
   let previewDoc = $state('');
 
-  // The required regions left empty, named for the incomplete-state callout. A boolean attribute is
-  // always met; a text/select/icon attribute or a slot is unmet when empty.
-  const emptyRequired = $derived.by(() => {
-    if (!picked || !formValues) return [] as string[];
-    const out: string[] = [];
-    for (const [name, field] of Object.entries(picked.attributes ?? {})) {
-      // Deliberate no-op for the non-boolean checked/unmet decision: only `boolean` is skipped
-      // here, since it is the one ATTRIBUTE_TYPES member whose false is a real, non-empty choice.
-      if (!field.required || field.type === 'boolean') continue;
-      const v = formValues.attributes[name];
-      // A scalar attribute always carries a label; the `?? name` only satisfies the union type, whose
-      // object/array members have an optional label that checkComponentAttributes already rejects.
-      if (typeof v !== 'string' || v === '') out.push(field.label ?? name);
-    }
-    for (const slot of picked.slots ?? []) {
-      if (!slot.required) continue;
-      const v = formValues.slots[slot.name];
-      const filled = Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
-      if (!filled) out.push(slot.label);
-    }
-    return out;
-  });
-  // ComponentForm disables Insert by the same rule, so the preview's incomplete state and the
-  // form's disabled Insert always agree.
+  // The required regions left empty, named for the incomplete-state callout. ComponentForm reads
+  // the same function to disable Insert, so the callout and the disabled Insert always agree.
+  const emptyRequired = $derived(picked && formValues ? emptyRequiredLabels(picked, formValues) : []);
   const formIncomplete = $derived(emptyRequired.length > 0);
 
   // The debounced, latest-wins preview render, the same shape EditPage's preview effect uses: a

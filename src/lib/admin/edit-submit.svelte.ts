@@ -7,7 +7,7 @@ import { applyAction, type SubmitFunction } from '$app/forms';
 import { FAILURE_NOTICE } from './refusal.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
 
-/** The error banner's id, which a refused field's `aria-describedby` points at. */
+/** The error banner's id: a refused field's `aria-describedby` points at it, and a refusal with no single control focuses it. */
 export const ERROR_BANNER_ID = 'cairn-edit-error';
 
 const SESSION_ENDED_NOTICE = 'Your session ended. Please sign in again in a new tab, then save. Your text is still here.';
@@ -34,8 +34,6 @@ export interface EditSubmitParams {
   revealDetails: () => void;
   /** Show the Write pane synchronously, so a field inside it can take focus. */
   revealWrite: () => void;
-  /** Focus the error banner, for a refused field with no single visible control. */
-  focusErrorBanner: () => void;
 }
 
 /**
@@ -206,7 +204,7 @@ export function createEditSubmit(params: EditSubmitParams) {
         ? found
         : null;
     if (!control || control.type === 'hidden') {
-      params.focusErrorBanner();
+      document.getElementById(ERROR_BANNER_ID)?.focus();
       return;
     }
     if (control.closest('aside')) params.revealDetails();
@@ -228,27 +226,28 @@ export function createEditSubmit(params: EditSubmitParams) {
     control.focus();
   }
 
+  // Whether leaving now would lose an edit. A successful save's reload passes through because the
+  // submit callback sets leaving first, and a non-edit POST's because leaving does. While the
+  // request is in flight busy covers the guard.
+  const guardsLeave = () => dirty && !busy && !leaving;
+
   // The SvelteKit half of the leave guard, registered during the caller's component init
-  // (beforeNavigate wraps onMount) and unregistered on destroy. A successful save's reload passes
-  // through because the submit callback sets leaving first, and a non-edit POST's because leaving
-  // does. While the request is in flight busy covers the guard.
+  // (beforeNavigate wraps onMount) and unregistered on destroy.
   beforeNavigate((navigation) => {
     // A full-page unload (refresh, tab close, external link): per SvelteKit semantics, cancel()
     // on a leave navigation is what asks the browser for its native dialog, so no confirm()
-    // here or two prompts would stack. The beforeunload listener below is deliberate
+    // there or two prompts would stack. The beforeunload listener below is deliberate
     // belt-and-braces, not the dialog's source.
-    if (navigation.willUnload) {
-      if (dirty && !busy && !leaving) navigation.cancel();
-      return;
+    if (guardsLeave() && (navigation.willUnload || !confirm('You have unsaved changes. Leave anyway?'))) {
+      navigation.cancel();
     }
-    if (dirty && !busy && !leaving && !confirm('You have unsaved changes. Leave anyway?')) navigation.cancel();
   });
 
   // The browser half of the leave guard. The handlers read the current values at event time, so
   // the effect itself tracks nothing and runs once.
   $effect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirty && !busy && !leaving) e.preventDefault();
+      if (guardsLeave()) e.preventDefault();
     };
     // A page the browser restores from its back-forward cache comes back exactly as it left, mid
     // navigation: a successful save kept Save and Publish disabled and the leave guard off for the

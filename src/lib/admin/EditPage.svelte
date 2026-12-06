@@ -163,7 +163,6 @@ island.
     revealWrite: () => {
       if (preview.mode !== 'write') flushSync(() => preview.setMode('write'));
     },
-    focusErrorBanner: () => errorBanner?.focus(),
   });
 
   // The edit form element, for the Ctrl/Cmd+S shortcut's requestSubmit.
@@ -173,8 +172,6 @@ island.
   // always renders now, so this ref always exists; the chord guards on publishActionable itself,
   // the same condition the button's aria-disabled reads.
   let publishButton = $state<HTMLButtonElement | null>(null);
-  // The error banner, which takes focus when a refusal names a field that has no single visible control.
-  let errorBanner = $state<HTMLElement | null>(null);
 
 
   // The page-wide keyboard chords. The handler reads the current values at event time, so the
@@ -1097,7 +1094,7 @@ island.
     {/if}
   </div>
 {:else if notices.formError}
-  <div bind:this={errorBanner} id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
+  <div id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
 {/if}
 {#if notices.deleteRefusedLinks.length}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
@@ -1915,7 +1912,7 @@ island.
 </dialog>
 
 <!-- The lifecycle dialogs, mounted headless: the header's overflow menu drives them through their
-     exported open(). Their POST forms flip the leaving flag so the leave guard stands down. -->
+     exported open(). Their POST forms call submit.markLeaving so the leave guard stands down. -->
 <RenameDialog
   bind:this={renameDialog}
   conceptId={data.conceptId}

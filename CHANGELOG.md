@@ -224,6 +224,24 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: when taking adapter 9, remove `main` and any `assets.directory` that names `.svelte-kit/cloudflare` from `wrangler.jsonc`, and move every top-level `await import()` into the function that uses it. A site that keeps the template's top-level dev-package imports answers 500 on every request when `wrangler dev` serves a dev-backend build; `vite dev` runs in Node and is unaffected. Source maps now upload with each deploy, which the template's `wrangler.jsonc` states with `upload_source_maps`.
 
+<!-- entry: editor-head -->
+
+<!-- entry: editor-key -->
+
+<!-- entry: editor-dialog-list -->
+
+<!-- entry: editor-list -->
+
+<!-- entry: editor-ids -->
+
+<!-- entry: editor-nav -->
+
+<!-- entry: editor-focus -->
+
+<!-- entry: editor-layout -->
+
+<!-- entry: editor-glyphs -->
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

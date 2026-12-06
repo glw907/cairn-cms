@@ -278,6 +278,8 @@ The template now builds on `@sveltejs/adapter-cloudflare` 9. A site can stay on 
 
 Adapter 9 also uploads source maps with each deploy unless `wrangler.jsonc` sets `upload_source_maps` to `false`; the template sets it to `true` so the choice is written down. It removes Cloudflare Pages support and the `fallback` option. Set `assets.not_found_handling` in `wrangler.jsonc` in place of `fallback`.
 
+<!-- entry: editor-head -->
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

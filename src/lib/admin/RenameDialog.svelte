@@ -76,6 +76,10 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
       </h2>
       <button type="button" class="btn btn-ghost btn-sm" aria-label="Close" onclick={close}>✕</button>
     </div>
+    <!-- A full-page post on purpose. A rename ends in a 303 to the entry's new address, since the
+         page's own URL names the old one, or in a fail() whose message the hosting page renders
+         from its form prop, and a document load carries either one with no client code. The
+         pageshow reset above exists for this navigation. -->
     <form method="POST" action="?/rename" class="flex flex-col gap-3" onsubmit={() => {
       renaming = true;
       onsubmitting?.();

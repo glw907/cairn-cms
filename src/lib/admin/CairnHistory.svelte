@@ -131,6 +131,9 @@ what moved, and an unexpected failure falls back to its bare message.
               </td>
               <td class="hidden py-2 type-subtitle text-muted sm:table-cell">{formatTimestamp(entry.date)}</td>
               <td class="px-2 py-2 text-right">
+                <!-- A full-page post on purpose. A revert ends in a 303 to the entry's edit
+                     screen on its new draft, or in a fail() this screen renders from its form
+                     prop, and a document load carries either one with no client code. -->
                 <form method="POST" action="?/revert">
                   <CsrfField />
                   <input type="hidden" name="ref" value={entry.ref} />

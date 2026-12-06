@@ -61,7 +61,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   import type { SiteRender } from '../site/types.js';
   import { serializeComponent } from '../render/component-grammar.js';
   import { buildPreviewDoc } from './preview-doc.js';
-  import ComponentForm from './ComponentForm.svelte';
+  import ComponentForm, { emptyRequiredLabels } from './ComponentForm.svelte';
   import { arbitrateChecked } from './spellcheck.js';
 
   interface Props {
@@ -98,10 +98,8 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   let editRange = $state<{ from: number; to: number } | null>(null);
   const editing = $derived(editValues !== null);
 
-  // The form's live values and its required-empty state, bound out of ComponentForm so the preview
-  // pane can render from them and mirror the incomplete state.
+  // The form's live values, bound out of ComponentForm so the preview pane can render from them.
   let formValues = $state<ComponentValues | undefined>(undefined);
-  let formIncomplete = $state(false);
 
   // Two-pane configure is opt-in: it appears only when the picked component declares a `preview`
   // AND a render function is threaded. Otherwise the configure step stays single column.
@@ -113,28 +111,10 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   let previewState = $state<PreviewState>('settled');
   let previewDoc = $state('');
 
-  // The required regions left empty, named for the incomplete-state callout. A boolean attribute is
-  // always met; a text/select/icon attribute or a slot is unmet when empty.
-  const emptyRequired = $derived.by(() => {
-    if (!picked || !formValues) return [] as string[];
-    const out: string[] = [];
-    for (const [name, field] of Object.entries(picked.attributes ?? {})) {
-      // Deliberate no-op for the non-boolean checked/unmet decision: only `boolean` is skipped
-      // here, since it is the one ATTRIBUTE_TYPES member whose false is a real, non-empty choice.
-      if (!field.required || field.type === 'boolean') continue;
-      const v = formValues.attributes[name];
-      // A scalar attribute always carries a label; the `?? name` only satisfies the union type, whose
-      // object/array members have an optional label that checkComponentAttributes already rejects.
-      if (typeof v !== 'string' || v === '') out.push(field.label ?? name);
-    }
-    for (const slot of picked.slots ?? []) {
-      if (!slot.required) continue;
-      const v = formValues.slots[slot.name];
-      const filled = Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
-      if (!filled) out.push(slot.label);
-    }
-    return out;
-  });
+  // The required regions left empty, named for the incomplete-state callout. ComponentForm reads
+  // the same function to disable Insert, so the callout and the disabled Insert always agree.
+  const emptyRequired = $derived(picked && formValues ? emptyRequiredLabels(picked, formValues) : []);
+  const formIncomplete = $derived(emptyRequired.length > 0);
 
   // The debounced, latest-wins preview render, the same shape EditPage's preview effect uses: a
   // setTimeout debounce (~200ms) guarded by the shared SeqArbiter so a slow earlier render that
@@ -187,12 +167,11 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   });
   const groups = $derived(groupDefs(filtered));
 
-  /** Clear the four preview-coupled state cells so no stale preview HTML or settle state survives a
+  /** Clear the preview-coupled state cells so no stale preview HTML or settle state survives a
    *  re-open, a step back, or a fresh pick. Called from every transition that leaves the configure
    *  step or starts a new one. */
   function resetPreview() {
     formValues = undefined;
-    formIncomplete = false;
     previewState = 'settled';
     previewDoc = '';
     editValues = null;
@@ -309,7 +288,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 <!-- The guided form, identical in either layout: the two-pane case wraps it in the left column, the
      single-column case renders it bare. One snippet keeps the prop wiring in one place. -->
 {#snippet configureForm(def: BlockDef)}
-  <ComponentForm {def} {icons} onInsert={onSubmit} initial={editValues ?? undefined} submitLabel={editing ? 'Update' : 'Insert'} bind:values={formValues} bind:incomplete={formIncomplete} />
+  <ComponentForm {def} {icons} onInsert={onSubmit} initial={editValues ?? undefined} submitLabel={editing ? 'Update' : 'Insert'} bind:values={formValues} />
 {/snippet}
 
 {#if defs.length > 0}

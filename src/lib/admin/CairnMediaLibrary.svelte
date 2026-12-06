@@ -197,12 +197,11 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 
   // --- the client pagination window (a growing visible count, never infinite scroll) ---
   const PAGE = 24;
-  let shown = $state(PAGE);
-  // Reset the window whenever the filtered set changes so a narrowing filter never strands the
-  // window past the result count. (Reading `sorted.length` ties this to filter/sort/search.)
-  $effect(() => {
+  // The window falls back to the first page whenever the sorted set recomputes, so a narrowing
+  // filter never strands it past the result count. Load more overrides it until the next change.
+  let shown = $derived.by(() => {
     void sorted.length;
-    shown = PAGE;
+    return PAGE;
   });
   const visible = $derived(sorted.slice(0, shown));
   const hasMore = $derived(shown < sorted.length);
@@ -415,28 +414,18 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   }
 
   // --- the default alt box ---
-  // Seeded from the selected asset each time the slide-over opens. The Library has no stored
-  // decorative flag, so an empty alt reads as unset (needs-alt), matching MediaCaptureCard.
-  let altText = $state('');
-  let nameInput = $state('');
-  let slugInput = $state('');
-  // Reseed the editable fields whenever the selected asset changes.
-  $effect(() => {
-    const a = selected;
-    if (!a) return;
-    altText = a.alt;
-    nameInput = a.displayName;
-    slugInput = a.slug;
-  });
+  // Seeded from the selected asset each time it changes, and edited in place until the next
+  // selection reseeds them. The Library has no stored decorative flag, so an empty alt reads as
+  // unset (needs-alt), matching MediaCaptureCard.
+  let altText = $derived(selected?.alt ?? '');
+  let nameInput = $derived(selected?.displayName ?? '');
+  let slugInput = $derived(selected?.slug ?? '');
   // --- the roving tabindex over the grid's visible tiles ---
   // One tabstop for the listbox: the active index is the only option with tabindex 0; arrows,
-  // Home, and End move it; Enter/Space activate. The active index is clamped as filtering changes
-  // the visible set, so a focused option that filters out moves to a valid neighbor.
+  // Home, and End move it; Enter/Space activate. The tabstop reads the index clamped to the
+  // visible set, so a focused option that filters out hands the tabstop to the last one left.
   let activeIndex = $state(0);
-  $effect(() => {
-    const max = Math.max(0, visible.length - 1);
-    if (activeIndex > max) activeIndex = max;
-  });
+  const activeTile = $derived(Math.min(activeIndex, Math.max(0, visible.length - 1)));
 
   let tileEls = $state<HTMLElement[]>([]);
   function focusTile(i: number) {
@@ -491,6 +480,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   }
   // Drop any selected hash that has filtered out of the visible set so the count and the bar's scope
   // never count an asset the user can no longer see. Reassign only when the set actually shrinks.
+  // This stays an effect on purpose: a derived intersection of the selection and the visible set
+  // would select a hidden asset again the moment its filter lifts, and a pruned asset must stay
+  // unselected.
   $effect(() => {
     const live = new Set(visible.map((a) => a.hash));
     let changed = false;
@@ -727,7 +719,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
             bind:this={tileEls[i]}
             role="option"
             aria-selected={picked}
-            tabindex={i === activeIndex ? 0 : -1}
+            tabindex={i === activeTile ? 0 : -1}
             aria-label="{asset.displayName}. {missing ? 'Needs alt text' : 'Described'}. {used > 0 ? `Found in ${used} ${used === 1 ? 'entry' : 'entries'}` : 'No references found'}."
             class="relative flex cursor-pointer flex-col overflow-hidden card-shell outline-hidden transition-shadow focus-visible:ring-2 focus-visible:ring-primary/70 {picked ? 'ring-2 ring-primary/70' : selected?.hash === asset.hash ? 'ring-2 ring-primary/40' : ''}"
             onclick={(e) => openAsset(asset, e.currentTarget)}

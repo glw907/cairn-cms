@@ -8,11 +8,40 @@ Submit serializes and validates through buildComponentInsert and calls onInsert 
 A check that throws, or a refusal keyed to no attribute or slot, shows in one alert above Insert.
 This is not a nested HTML form; Insert calls a callback. The dialog owns the header (the Insert >
 group breadcrumb and the Back control) and, in the two-pane case, the preview pane; this component
-binds out its live `values` and `incomplete` so the dialog can render that preview.
+binds out its live `values` so the dialog can render that preview.
 -->
+<script module lang="ts">
+  import type { BlockDef, ComponentValues } from '../render/registry.js';
+
+  /** True when a slot's value is a non-empty string, or a repeatable list with a non-empty item. */
+  function slotValueFilled(v: unknown): boolean {
+    return Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
+  }
+
+  /**
+   * The labels of the required attributes and slots that `values` leaves empty, in schema order.
+   * A boolean attribute is always met, since its false is a real choice. The form disables Insert
+   * while this is non-empty, and the insert dialog names the same fields in its preview callout.
+   */
+  export function emptyRequiredLabels(def: BlockDef, values: ComponentValues): string[] {
+    const out: string[] = [];
+    for (const [name, field] of Object.entries(def.attributes ?? {})) {
+      if (!field.required || field.type === 'boolean') continue;
+      const v = values.attributes[name];
+      // A scalar attribute always carries a label; the `?? name` only satisfies the union type, whose
+      // object/array members have an optional label that checkComponentAttributes already rejects.
+      if (typeof v !== 'string' || v === '') out.push(field.label ?? name);
+    }
+    for (const slot of def.slots ?? []) {
+      if (slot.required && !slotValueFilled(values.slots[slot.name])) out.push(slot.label);
+    }
+    return out;
+  }
+</script>
+
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { previewValues, type BlockDef, type ComponentValues, type SlotDef } from '../render/registry.js';
+  import { previewValues, type SlotDef } from '../render/registry.js';
   import { buildComponentInsert } from '../render/component-insert.js';
   import type { IconSet } from '../render/glyph.js';
   import type { FieldDescriptor } from '../content/fields.js';
@@ -25,9 +54,6 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     onInsert: (markdown: string) => void;
     /** The live working values, bound out so a host (the dialog) can render a preview from them. */
     values?: ComponentValues;
-    /** True while a required attribute or slot is still empty, bound out so the host's preview can
-     *  show the incomplete state and the host can mirror the disabled Insert. */
-    incomplete?: boolean;
     /** Seed the working values from these instead of the schema's preview sample. The dialog passes
      *  it in edit mode to re-open a placed component into its values; the catalog insert path
      *  leaves it unset and keeps the previewValues seed. */
@@ -42,7 +68,6 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     icons,
     onInsert,
     values = $bindable(),
-    incomplete = $bindable(),
     initial,
     submitLabel = 'Insert',
   }: Props = $props();
@@ -58,10 +83,10 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
   // seed as a deliberate one-time read, not a reactive miss. previewValues falls back to
   // emptyValues when no preview.
   let working = $state(untrack(() => initial ?? previewValues(def)));
-  // Mirror the working values out to the bindable prop so the dialog's preview reads them live.
-  $effect(() => {
-    values = working;
-  });
+  // Hand the host the working proxy itself, once. Every edit mutates that proxy in place, so the
+  // dialog's preview reads each change through it with no mirror to keep in step. That holds only
+  // while `working` is never reassigned: the host remounts the form for each pick instead.
+  values = working;
 
   const attributes = $derived(Object.entries(def.attributes ?? {}));
   const flatSlots = $derived((def.slots ?? []).filter((s) => s.kind !== 'repeatable'));
@@ -192,33 +217,14 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     }
   }
 
-  // A slot is filled when its string is non-empty or its repeatable list has a non-empty item. The
-  // incomplete state and the required-empty errors both read this one rule.
+  // The incomplete state and the required-empty errors read the one slot rule the module script
+  // holds, so the two never disagree about a field.
   function slotFilled(name: string): boolean {
-    const v = working.slots[name];
-    return Array.isArray(v) ? v.some((i) => i !== '') : typeof v === 'string' && v !== '';
+    return slotValueFilled(working.slots[name]);
   }
 
-  // A required attribute is unmet only for a text/select/icon field left empty; a boolean is always
-  // met (its false is a real choice). A required slot is unmet when its string is empty or its
-  // repeatable list has no non-empty item. This drives the asterisk-marked fields, the disabled
-  // Insert, and (through the bound `incomplete`) the dialog's incomplete preview state.
-  const incompleteState = $derived.by(() => {
-    for (const [name, field] of attributes) {
-      // Deliberate no-op for the non-boolean unmet decision: only `boolean` is skipped here,
-      // since it is the one ATTRIBUTE_TYPES member whose false is a real, non-empty choice.
-      if (!field.required || field.type === 'boolean') continue;
-      if (asString(name) === '') return true;
-    }
-    for (const slot of def.slots ?? []) {
-      if (!slot.required) continue;
-      if (!slotFilled(slot.name)) return true;
-    }
-    return false;
-  });
-  $effect(() => {
-    incomplete = incompleteState;
-  });
+  // True while a required field is empty. It disables Insert.
+  const incompleteState = $derived(emptyRequiredLabels(def, working).length > 0);
 
   // Field-keyed validation errors from the last submit (pattern, validate, select-domain), keyed by
   // attribute key or slot name.

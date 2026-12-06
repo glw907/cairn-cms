@@ -64,12 +64,7 @@ island.
   import TidyReview from './TidyReview.svelte';
   import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import { cairnLinkCompletionSource } from './link-completion.js';
-  import {
-    findMediaImagesNeedingAlt,
-    unwrapCairnLink,
-    type FigureRole,
-    type FormatKind,
-  } from './markdown-format.js';
+  import { type FigureRole, type FormatKind } from './markdown-format.js';
   import { deviceLabel } from './preview-doc.js';
   import { directiveLineKind, findInlineDirectives } from './markdown-directives.js';
   import { segmentTintClass } from './segmented-control.js';
@@ -89,6 +84,7 @@ island.
   import { createDictionaryCommit } from './edit-dictionary.js';
   import { createEditPreview } from './edit-preview.svelte.js';
   import { createBlockEdit } from './edit-block.svelte.js';
+  import { createEditNotices, type RenderNotice } from './edit-notices.svelte.js';
   import ShareLinkPanel from './ShareLinkPanel.svelte';
   import { FAILURE_NOTICE } from './refusal.js';
   import { warnLength } from './FieldInput.svelte';
@@ -120,11 +116,6 @@ island.
   // The entry this surface is editing. CairnAdmin keys the mount on the same value, so a hop to
   // another entry mounts a fresh screen and every field below starts from that entry's data.
   const entryKey = $derived(data.conceptId + '/' + data.id);
-
-  /** One action row in an advisory notice: an `href` row renders a link, an `onAct` row a button. */
-  type AdvisoryRow = { rowLabel?: string; rowCode?: boolean; label: string; href?: string; onAct?: () => void };
-  /** A notice ready to render: the server advisory and the client needs-alt notice both map to this. */
-  type RenderNotice = { kind: string; message: string; detail?: string; rows: AdvisoryRow[] };
 
   // The topbar context portal (CairnAdminShell owns the holder). The desk snippet below carries the
   // document's status and action clusters; this effect registers it into the band on mount and
@@ -247,9 +238,9 @@ island.
       } else {
         failureNotice = FAILURE_NOTICE;
       }
-      // No new `form` arrives on this path, so the nonce effect below would not fire: bump it here
-      // so a repeat of the same failure is announced again.
-      assertiveNonce++;
+      // No new `form` arrives on this path, so the counter would not bump on its own. A repeat of
+      // the same failure is announced again.
+      notices.reannounce();
     };
   };
   // Guards the Publish button's click: aria-disabled blocks nothing by itself (it is not the
@@ -781,25 +772,6 @@ island.
   // that rule rather than offering a control the save would bounce.
   const fragmentPickerAvailable = $derived(data.fragmentTargets !== null && data.conceptId !== FRAGMENTS_CONCEPT_ID);
 
-  // The publish blast-radius line (ratified verdict 5): only a fragment being published carries a
-  // count, since publishing any other concept never ripples into another entry's rendered output.
-  // data.inboundLinks already holds this fragment's includers (content-routes-entry-read.ts's editLoad
-  // reads inboundIncludes for the Fragments concept, the same data the sidebar's Included in
-  // group renders), so this reuses that load rather than a new fetch. It renders in the role="status"
-  // notice region below, the same publish-adjacent-awareness recipe the needs-alt notice uses: an
-  // always-present live region, non-blocking, muted rather than alert-warning since this is not a
-  // problem to fix, just information the author should have before they click Publish. Composing it
-  // there (not the header band) keeps it clear at every width, including 320, where the band itself
-  // has no room for a sentence.
-  const fragmentIncludeCount = $derived(
-    data.conceptId === FRAGMENTS_CONCEPT_ID ? data.inboundLinks.length : 0,
-  );
-  const fragmentBlastRadiusLine = $derived(
-    fragmentIncludeCount > 0
-      ? `Publishing updates ${fragmentIncludeCount} ${fragmentIncludeCount === 1 ? 'entry that includes' : 'entries that include'} this fragment.`
-      : null,
-  );
-
   // What sits at the editor caret, as MarkdownEditor reports it, and the Edit-block control that
   // reopens a block in its form (edit-block.svelte.ts). The figure editor reads the media image at
   // the caret through it.
@@ -904,6 +876,10 @@ island.
     flushSync(() => (detailsOpen = true));
     detailsClose?.focus();
   }
+  // Open the panel synchronously, so a field inside it can take focus this tick.
+  function revealDetails() {
+    if (!detailsOpen) flushSync(() => (detailsOpen = true));
+  }
   function closeDetails() {
     detailsOpen = false;
     detailsTrigger?.focus();
@@ -921,192 +897,23 @@ island.
     if (actionsMenu?.matches(':popover-open')) actionsMenu.hidePopover();
   }
 
-  // The save guard's broken links, from the blocked action result. The fix unwraps a link in the
-  // local body, which the bound editor reconciles, so the author re-saves clean.
-  const brokenLinks = $derived(form?.brokenLinks ?? []);
-  // Track the hrefs the author has already fixed this session. The banner reads the immutable action
-  // result, so without this a fixed row would linger and "Remove link" would read as a no-op.
-  let removedLinks = $state<string[]>([]);
-  const visibleBrokenLinks = $derived(brokenLinks.filter((h) => !removedLinks.includes(h)));
-  function removeBrokenLink(href: string) {
-    // Hide the row only when the unwrap changed the body. A genuine no-op keeps the row honest.
-    const next = unwrapCairnLink(body, href);
-    if (next !== body) {
-      body = next;
-      removedLinks = [...removedLinks, href];
-    }
-  }
-
-  // The media images in the live body that carry no alt text, recomputed as the author types. Alt is
-  // accessibility debt, never a render or publish failure, so this drives a non-blocking warning the
-  // author can act on or leave; the count drops and the notice clears as each alt is filled.
-  const needsAlt = $derived(findMediaImagesNeedingAlt(body));
-
-  // The declared image (hero) fields, for labelling the needs-alt notice's frontmatter rows. Only
-  // top-level image fields are enumerated. A nested image (an array(image) gallery item or an object
-  // image sub-field) is intentionally out of scope for the needs-alt notice, a recorded
-  // carry-forward, so the flat top-level scan is deliberate, not an oversight.
-  const imageFields = $derived(
-    data.fields.filter((f) => f.type === 'image').map((f) => ({ name: f.name, label: f.label })),
-  );
-  // The frontmatter-hero needs-alt rows: each image field whose hero reports a needs-alt signal. The
-  // row's action focuses the field's alt input (the body scanner and its source-range jump cannot
-  // reach a frontmatter value). The headline count sums these with the body scanner's hits.
-  const heroRows = $derived(imageFields.filter((f) => heroNeedsAlt[f.name]));
-  const needsAltCount = $derived(needsAlt.length + heroRows.length);
-
-  // The advisory region renders two notice sources through one shape: the server's data-only
-  // advisories (an action carries an href) and the client-derived needs-alt notice (its rows carry
-  // callbacks the editor must run, so they cannot ride the serializable server shape). Both map into
-  // this local render type, where the snippet draws an href row as a link and an onAct row as a button.
-  const renderNotices = $derived<RenderNotice[]>([
-    ...data.advisories.map((notice) => ({
-      kind: notice.kind,
-      message: notice.message,
-      rows: (notice.actions ?? []).map((action) => ({ label: action.label, href: action.href })),
-    })),
-    ...(needsAltCount
-      ? [
-          {
-            kind: 'needs-alt',
-            message: `${needsAltCount} ${needsAltCount === 1 ? 'image needs' : 'images need'} alt text`,
-            detail:
-              'Alt text describes an image for readers who cannot see it. Add it now, or save and come back to it.',
-            rows: [
-              ...needsAlt.map((item) => ({
-                rowLabel: item.ref,
-                rowCode: true,
-                label: 'Add alt text',
-                onAct: () => selectRange(item.from, item.to),
-              })),
-              ...heroRows.map((hero) => ({
-                rowLabel: hero.label,
-                label: 'Add alt text',
-                // A hero's alt input lives in the details aside, which starts `hidden`: a
-                // display:none subtree cannot take focus, so the jump must open the panel first
-                // (the same flushSync reveal onFormInvalid uses) before focusing the field.
-                onAct: () => {
-                  if (!detailsOpen) flushSync(() => (detailsOpen = true));
-                  detailsPanel?.focusHeroAlt(hero.name);
-                },
-              })),
-            ],
-          },
-        ]
-      : []),
-  ]);
-
-  // The delete guard's inbound linkers, from a refused delete (fail 409). Empty when the delete was
-  // not refused. When set, a delete was blocked by a link that appeared since the page loaded.
-  const deleteRefusedLinks = $derived(form?.inboundLinks ?? []);
-  // Which gate refused, read straight from the refusal. Deriving this from the concept would
-  // misreport a fragment the links gate blocked (that gate runs first, and a fragment can itself be
-  // a link target), naming an include the author would search for and never find.
-  const deleteRefusedByInclusion = $derived(form?.inboundKind === 'include');
-
-  // The shared failure summary, rendered only when no richer banner claims the failure: the save
-  // and delete guards get their banners from brokenLinks and inboundLinks below, so this
-  // surfaces the rest (a rename refusal, today).
-  const formError = $derived(
-    form?.error && !form.brokenLinks?.length && !form.inboundLinks?.length ? form.error : '',
-  );
-
-  // Reads one post-save redirect flag off the search string as a display list. page.url is
-  // reactive kit state, so a client-side navigation that swaps the search string re-derives every
-  // caller. A prerendered route cannot depend on a query string, so SvelteKit throws on this read
-  // during prerendering; `building` guards it, since a real SSR request (building is false) still
-  // needs the search-string-derived flash.
-  function redirectFlagList(key: string): string {
-    if (building) return '';
-    const flag = page.url.searchParams.get(key);
-    return flag ? flag.split(',').filter(Boolean).join(', ') : '';
-  }
-
-  // After a save that links to a draft target, the redirect carries ?drafts=<tokens>.
-  const draftWarning = $derived(failedInPlace ? '' : redirectFlagList('drafts'));
-
-  // A save whose frontmatter references an absent or draft target carries ?refs=<concept/id list>,
-  // the advisory reference warning the save threads through (mirroring ?drafts=). It never blocks the
-  // save; the build's verifyReferences is the integrity authority, so this only advises.
-  const referenceWarning = $derived(failedInPlace ? '' : redirectFlagList('refs'));
-
-  // The banner and the polite live region read this one string. Removing the reference covers an
-  // absent target, which has nothing to publish.
-  const referenceBody = $derived.by(() => {
-    const many = referenceWarning.includes(',');
-    return `Note: this entry references ${many ? 'entries' : 'an entry'} (${referenceWarning}) not yet published. Publish ${many ? 'them' : 'it'} or remove the ${many ? 'references' : 'reference'} before you publish this entry.`;
+  // The notices, banners, and live-region messages (edit-notices.svelte.ts). The hero rows open
+  // the details panel before focusing an alt input, which a hidden panel cannot take.
+  const notices = createEditNotices({
+    getData: () => data,
+    getForm: () => form,
+    getBody: () => body,
+    setBody: (next) => (body = next),
+    getFailedInPlace: () => failedInPlace,
+    getFailureNotice: () => failureNotice,
+    getHeroNeedsAlt: () => heroNeedsAlt,
+    // A prerendered route cannot depend on a query string, so SvelteKit throws on this read while
+    // building. A real SSR request still reads the flags.
+    getRedirectFlag: (key) => (building ? null : page.url.searchParams.get(key)),
+    selectRange,
+    revealDetails,
+    focusHeroAlt: (name) => detailsPanel?.focusHeroAlt(name),
   });
-  const referenceNotice = $derived(`Saved. ${referenceBody}`);
-  // The draft clause, shared by the banner and the announcement, singular or plural by target count.
-  const draftBody = $derived(
-    `Note: this entry links to ${draftWarning.includes(',') ? 'entries' : 'an entry'} that visitors can't reach yet (${draftWarning}).`,
-  );
-
-  // The one transient feedback strip under the sticky header.
-  // A saved flash with a draft or reference warning yields to the warning alert below.
-  const flash = $derived.by(() => {
-    if (failedInPlace) return '';
-    if (data.flash === 'saved' && !draftWarning && !referenceWarning)
-      return 'Saved. Your site keeps showing the published version until you publish.';
-    if (data.flash === 'published') return 'Published. The live site shows this change once the site rebuilds.';
-    if (data.flash === 'discarded') return 'Changes discarded.';
-    if (data.flash === 'renamed') return `The address is now ${data.slug}.`;
-    return '';
-  });
-
-  // One persistent live region announces the current message, since a {#if}-gated role element
-  // inserted fresh is announced inconsistently. A polite region carries the success and draft
-  // notices (the flash, plus the draft notice the strip yields to); an assertive region carries
-  // the errors. The visible banners below keep their styling but drop their roles, so a message
-  // is announced once.
-  const politeMessage = $derived.by(() => {
-    if (draftWarning && referenceWarning) return `Saved. ${draftBody} ${referenceBody}`;
-    if (draftWarning) return `Saved. ${draftBody}`;
-    if (referenceWarning) return referenceNotice;
-    return flash;
-  });
-  const assertiveMessage = $derived.by(() => {
-    if (failureNotice) return failureNotice;
-    if (formError) return formError;
-    if (deleteRefusedLinks.length) {
-      const count = deleteRefusedLinks.length;
-      const detail = deleteRefusedByInclusion
-        ? `${count} ${count === 1 ? 'entry includes' : 'entries include'} it.`
-        : `${count} ${count === 1 ? 'entry links' : 'entries link'} to it.`;
-      return `This ${data.singular.toLowerCase()} could not be deleted. ${detail}`;
-    }
-    if (visibleBrokenLinks.length) {
-      const count = visibleBrokenLinks.length;
-      return `This entry links to ${count} missing ${count === 1 ? 'entry' : 'entries'}.`;
-    }
-    return '';
-  });
-
-  // The assertive region's text re-announces only when it changes, so a repeated identical
-  // refusal (a second Delete click blocked by the same still-unresolved links) would go silent.
-  // An invisible nonce flips on every fresh submit so the region text always mutates and the
-  // screen reader speaks again. This is one of seven admin screens (ConceptList, CairnTidySettings,
-  // ManageEditors, NavTree, VocabularyAdmin, TidyReview, this one) that hand-roll the identical
-  // idiom rather than share it; no accessibility helper module exists yet to hold it. The nonce is
-  // a zero-width space, never voiced, so the heard sentence is unchanged.
-  let assertiveNonce = $state(0);
-  function assertiveNonceMark(): string {
-    return assertiveNonce % 2 === 0 ? '' : '​';
-  }
-  // Each submit hands a fresh `form` object, so the nonce bumps once per submit, keying the
-  // re-announce to the submit rather than to a string change the live region would swallow. The
-  // guard reads a plain non-reactive `lastAssertiveSubmit`, so the bump fires only when the submit
-  // identity changes, never on the re-render the bump itself causes.
-  let lastAssertiveSubmit: unknown;
-  $effect(() => {
-    const submit = form ?? data;
-    if (submit !== lastAssertiveSubmit) {
-      lastAssertiveSubmit = submit;
-      if (assertiveMessage) assertiveNonce++;
-    }
-  });
-  const assertiveAnnouncement = $derived(assertiveMessage ? `${assertiveMessage}${assertiveNonceMark()}` : '');
-
   // One line of body text reduced to its prose: inline directives drop wholesale, then the
   // markdown marker characters become spaces. Spacing rather than deleting keeps "[text](url)"
   // as two words instead of mashing the link text into its destination, so a link counts its
@@ -1501,14 +1308,14 @@ island.
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
 </svelte:head>
 
-<div class="sr-only" aria-live="polite">{politeMessage}</div>
-<div class="sr-only" aria-live="assertive">{assertiveAnnouncement}</div>
+<div class="sr-only" aria-live="polite">{notices.politeMessage}</div>
+<div class="sr-only" aria-live="assertive">{notices.assertiveAnnouncement}</div>
 
 <!-- The feedback strip slides in directly under the one header band: @starting-style drives the
      entry, so the motion is pure CSS and the admin sheet's prefers-reduced-motion rule squashes it. -->
-{#if flash}
+{#if notices.flash}
   <div class="cairn-feedback alert alert-success mb-4 type-body transition-[opacity,translate] duration-(--cairn-dur-base) starting:-translate-y-2 starting:opacity-0">
-    {flash}
+    {notices.flash}
   </div>
 {/if}
 <!-- The site's publish-actions next-step links (`publishActions` on `createCairnAdmin`):
@@ -1530,19 +1337,19 @@ island.
       <a class="link" href={signInHref} target="_blank" rel="noopener">Sign in</a>
     {/if}
   </div>
-{:else if formError}
-  <div bind:this={errorBanner} id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{formError}</div>
+{:else if notices.formError}
+  <div bind:this={errorBanner} id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
 {/if}
-{#if deleteRefusedLinks.length}
+{#if notices.deleteRefusedLinks.length}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
     <p class="font-medium">This {data.singular.toLowerCase()} could not be deleted.</p>
-    {#if deleteRefusedByInclusion}
-      <p>{deleteRefusedLinks.length} {deleteRefusedLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
+    {#if notices.deleteRefusedByInclusion}
+      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
     {:else}
-      <p>{deleteRefusedLinks.length} {deleteRefusedLinks.length === 1 ? 'entry' : 'entries'} now link to it. Remove or repoint the {deleteRefusedLinks.length === 1 ? 'link' : 'links'} listed below, then delete again.</p>
+      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry' : 'entries'} now link to it. Remove or repoint the {notices.deleteRefusedLinks.length === 1 ? 'link' : 'links'} listed below, then delete again.</p>
     {/if}
     <ul class="mt-1 w-full">
-      {#each deleteRefusedLinks as link (link.concept + '/' + link.id)}
+      {#each notices.deleteRefusedLinks as link (link.concept + '/' + link.id)}
         <li>
           <a class="link" href={`/admin/${link.concept}/${link.id}`}>{link.title}</a>
         </li>
@@ -1550,14 +1357,14 @@ island.
     </ul>
   </div>
 {/if}
-{#if visibleBrokenLinks.length && !failureNotice}
+{#if notices.visibleBrokenLinks.length && !failureNotice}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p>This entry links to {visibleBrokenLinks.length === 1 ? 'an entry' : 'entries'} that {visibleBrokenLinks.length === 1 ? "doesn't" : "don't"} exist. Remove the broken {visibleBrokenLinks.length === 1 ? 'link' : 'links'} and save again.</p>
+    <p>This entry links to {notices.visibleBrokenLinks.length === 1 ? 'an entry' : 'entries'} that {notices.visibleBrokenLinks.length === 1 ? "doesn't" : "don't"} exist. Remove the broken {notices.visibleBrokenLinks.length === 1 ? 'link' : 'links'} and save again.</p>
     <ul role="list" class="mt-1 w-full">
-      {#each visibleBrokenLinks as href (href)}
+      {#each notices.visibleBrokenLinks as href (href)}
         <li class="flex items-center justify-between gap-2" role="listitem">
           <code class="type-meta">{href}</code>
-          <button type="button" class="btn btn-xs" onclick={() => removeBrokenLink(href)}>Remove link</button>
+          <button type="button" class="btn btn-xs" onclick={() => notices.removeBrokenLink(href)}>Remove link</button>
         </li>
       {/each}
     </ul>
@@ -1639,19 +1446,19 @@ island.
      verdict 5) shares this region rather than getting a separate one: a plain muted line, not an
      alert-warning box, since it names a fact rather than a problem to fix. -->
 <div role="status">
-  {@render advisoryNotices(renderNotices)}
-  {#if fragmentBlastRadiusLine}
-    <p class="mb-4 type-body text-muted">{fragmentBlastRadiusLine}</p>
+  {@render advisoryNotices(notices.renderNotices)}
+  {#if notices.fragmentBlastRadiusLine}
+    <p class="mb-4 type-body text-muted">{notices.fragmentBlastRadiusLine}</p>
   {/if}
 </div>
-{#if draftWarning}
+{#if notices.draftWarning}
   <div class="alert alert-warning mb-4 type-body">
-    Saved. {draftBody}
+    Saved. {notices.draftBody}
   </div>
 {/if}
-{#if referenceWarning}
+{#if notices.referenceWarning}
   <div class="alert alert-warning mb-4 type-body">
-    {draftWarning ? referenceBody : referenceNotice}
+    {notices.draftWarning ? notices.referenceBody : notices.referenceNotice}
   </div>
 {/if}
 

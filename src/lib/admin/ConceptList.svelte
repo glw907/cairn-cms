@@ -32,6 +32,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // itemNoun retired from the `/admin-toolkit` barrel (zero external consumers), so this internal
   // caller reaches it at its module instead of through the subpath a site importer would use.
   import { itemNoun } from '../admin-toolkit/format.js';
+  import { createReannounce } from './reannounce.svelte.js';
 
   interface Props {
     /** The list load's data: the concept, its entries, and any inline or form errors. */
@@ -311,29 +312,10 @@ Filtering, sorting, and paging run over the loaded entries in component state.
     return `This ${refusedNoun} could not be deleted. ${blocker}`;
   });
 
-  // The polite live region's text re-announces only when it changes, so a repeated identical error
-  // would go silent. An invisible nonce flips on every fresh outcome so the region text always
-  // mutates and the screen reader speaks again. This screen, EditPage, and TidyReview each hand-roll
-  // this few-line nonce idiom; the other admin screens move focus to their refusal instead. The
-  // nonce is a zero-width space and is never voiced.
-  let announceNonce = $state(0);
-  function nonce(): string {
-    return announceNonce % 2 === 0 ? '' : '​';
-  }
-  // The outcome's source is the `form` a delete refusal arrives on, else the `data` a load hands
-  // over. The nonce bumps once per fresh source, and a create refusal does not re-announce a load
-  // error. The first run bumps too: a refusal that arrived with a full-page post is heard when
-  // hydration changes the region's text. The guard reads a plain non-reactive `lastSource`, which
-  // keeps the bump from firing on the re-render it causes and the effect from looping.
-  let lastSource: unknown;
-  $effect(() => {
-    const source = deleteRefused ? form : data;
-    if (source !== lastSource) {
-      lastSource = source;
-      if (lifecycleError) announceNonce++;
-    }
-  });
-  const liveError = $derived(lifecycleError ? `${lifecycleError}${nonce()}` : '');
+  // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
+  // source is the `form` a delete refusal arrives on, else the `data` a load hands over, so a
+  // create refusal does not re-announce a load error.
+  const live = createReannounce({ getSource: () => (deleteRefused ? form : data), getMessage: () => lifecycleError });
 </script>
 
 <!-- The office natural-measure rule (design arc 2026-07-15): a document list composes at 3xl
@@ -354,7 +336,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 <div class="sr-only" aria-live="polite">{publishedAllMessage}</div>
 <!-- One persistent polite region announces the lifecycle errors, re-announcing a repeat through the
      nonce. The visible alerts below keep their styling and carry no live `role`. -->
-<div class="sr-only" aria-live="polite">{liveError}</div>
+<div class="sr-only" aria-live="polite">{live.text}</div>
 {#if publishedAllMessage}
   <div class="alert alert-success mb-4 type-body">{publishedAllMessage}</div>
 {/if}

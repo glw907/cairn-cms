@@ -24,8 +24,6 @@ rule). The CSRF token is read from the admin context.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext } from 'svelte';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
@@ -36,6 +34,7 @@ rule). The CSRF token is read from the admin context.
     failureCard,
     type IngestFailureCard,
   } from './client-ingest.js';
+  import { useCsrfToken } from './client-action.js';
   import { deserialize } from '$app/forms';
   import { readUploadResponse, type UploadFailureKind } from './media-upload-outcome.js';
   import type { MediaEntry } from '../media/manifest.js';
@@ -69,7 +68,7 @@ rule). The CSRF token is read from the admin context.
 
   // The CSRF token getter from the admin context (CairnAdminShell provides it). Undefined outside the
   // shell, where the empty token fails the guard's check, the intended fail-closed signal.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   // The view the popover shows. 'capture' is the one-step card with bytes in hand; 'chooser' leads
   // with upload and the picker; null is closed.
@@ -231,7 +230,6 @@ rule). The CSRF token is read from the admin context.
       id,
       bytes: ingested.blob,
       contentType: ingested.contentType,
-      csrf: csrf?.() ?? '',
       filename: record.file.name,
       alt: record.alt,
       displayName: record.displayName,
@@ -241,7 +239,7 @@ rule). The CSRF token is read from the admin context.
 
     let res: Response;
     try {
-      res = await sendUpload(url, init);
+      res = await sendUpload(url, init, csrf);
     } catch (err) {
       fail(failureCard(ingestFailureKind(err)));
       return;

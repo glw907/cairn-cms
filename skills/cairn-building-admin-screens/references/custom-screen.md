@@ -275,9 +275,10 @@ guard screens every unsafe-method `/admin` request whose content type is urlenco
 bodiless or untyped `fetch` to a site's `+server.ts` endpoint sends the header too. A JSON POST
 is not screened: such an endpoint verifies the token itself. The
 response is SvelteKit's action envelope (`{ type, status, data }`) at the `fail()` status, so
-read the envelope whatever the status. The engine's media upload client,
-`node_modules/@glw907/cairn-cms/dist/admin/client-ingest.js` (`buildUploadRequest`), is the
-working example; it is internal, so copy the shape rather than importing it.
+read the envelope whatever the status. The engine's own client is the working example:
+`node_modules/@glw907/cairn-cms/dist/admin/client-action.js` (`sendAdminRequest`) adds the
+header, and `client-ingest.js` (`buildUploadRequest`) builds an upload's raw `text/plain` body.
+Both are internal, so copy the shape rather than importing them.
 
 ## Verify and fix
 

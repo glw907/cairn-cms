@@ -85,10 +85,9 @@ island.
   import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
   import type { MediaEntry } from '../media/manifest.js';
   import { mediaLibraryEntry } from '../media/library-entry.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import { MEDIA_BASE_CONTEXT_KEY } from '../admin-toolkit/media-base-context.js';
   import { DEFAULT_MEDIA_BASE } from '../media/naming.js';
-  import { postFormAction } from './client-action.js';
+  import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
   import type { DiagnosticCounts } from './editor-diagnostics-announcer.js';
   import { createEditorPreferences } from './editor-preferences.svelte.js';
@@ -564,7 +563,7 @@ island.
   // from it, so reactivity is unneeded.
   const pendingAdditions = new Set<string>();
   // The CSRF token getter from the admin layout context, for the raw-body dictionary commit.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   // How long a save waits on the dictionary commit before it goes out without it.
   const DICTIONARY_COMMIT_TIMEOUT_MS = 5000;
@@ -575,16 +574,17 @@ island.
    *  parsed csrf/400/409 all leave the words pending for the next save, never dropped), so a failed
    *  commit never blocks the save; the words stay live in the Worker for the session, so the author
    *  sees no regression. The transport mirrors the media raw-body actions: a text/plain POST, the CSRF
-   *  token in X-Cairn-CSRF, a JSON `{ words }` body, read back through the S3 round-trip helper. */
+   *  token in the CSRF header, a JSON `{ words }` body, read back through the S3 round-trip helper. */
   async function commitPendingDictionary(): Promise<void> {
     if (pendingAdditions.size === 0) return;
     const words = [...pendingAdditions];
-    const outcome = await postFormAction<{ words?: unknown }>(
+    const outcome = await postAdminAction<{ words?: unknown }>(
+      csrf,
       `/admin/${data.conceptId}/${data.id}?/dictionaryAdd`,
       {
         method: 'POST',
         redirect: 'manual',
-        headers: { 'Content-Type': 'text/plain', 'X-Cairn-CSRF': csrf?.() ?? '' },
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({ words }),
         // The save waits on this request, so it gets a deadline: a stalled commit aborts, resolves
         // fail-closed, keeps the words pending, and lets the save go out.

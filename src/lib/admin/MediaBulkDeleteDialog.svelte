@@ -15,7 +15,7 @@ moment so a background re-render never shifts the dry-run.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { refreshAll } from '$app/navigation';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaUsageInfo } from '../sveltekit/content-routes-media-library.js';
@@ -23,8 +23,7 @@ moment so a background re-render never shifts the dry-run.
   import type { BulkDeleteSkippedAsset } from '../media/bulk-delete-plan.js';
   import { usageCount as usageCountOf } from './media-library-helpers.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
-  import { postFormAction } from './client-action.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
+  import { postAdminAction, useCsrfToken } from './client-action.js';
   import { Trash2Icon, XIcon, CheckIcon, ClockIcon, GitBranchIcon, RefreshCwIcon, TriangleAlertIcon } from './admin-icons.js';
 
   interface Props {
@@ -40,7 +39,7 @@ moment so a background re-render never shifts the dry-run.
   let { assets, usage, onfinished }: Props = $props();
 
   // The CSRF token getter comes from the admin context, the same seam the insert popover reads.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   /** The distinct-entry usage count for an asset, read against the prop usage overlay. */
   function usageCount(hash: string): number {
@@ -136,7 +135,7 @@ moment so a background re-render never shifts the dry-run.
   }
 
   // Apply: send every SELECTED hash (repeated `hash` fields) so the server is the gate; it re-checks
-  // each one strictly and skips the in-use ones authoritatively. The CSRF token rides the X-Cairn-CSRF
+  // each one strictly and skips the in-use ones authoritatively. The CSRF token rides the CSRF
   // header (the guard accepts it for any unsafe POST), and the ActionResult envelope is read through
   // deserialize. A success carries the MediaBulkDeleteResult; a fail-closed 503 or a network throw
   // routes to the error phase and a role="alert".
@@ -145,9 +144,8 @@ moment so a background re-render never shifts the dry-run.
     bulkError = null;
     const formData = new FormData();
     for (const h of bulkHashes) formData.append('hash', h);
-    const outcome = await postFormAction<MediaBulkDeleteResult>(BULK_DELETE_URL, {
+    const outcome = await postAdminAction<MediaBulkDeleteResult>(csrf, BULK_DELETE_URL, {
       method: 'POST',
-      headers: { 'X-Cairn-CSRF': csrf?.() ?? '' },
       body: formData,
     });
     if (outcome.ok) {

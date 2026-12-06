@@ -15,14 +15,13 @@ restores there on close.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { refreshAll } from '$app/navigation';
   import type { MediaOrphanScanResult } from '../media/orphan-scan.js';
   import type { MediaOrphanPurgeResult, MediaBulkFailure } from '../sveltekit/content-routes-media-delete.js';
   import { confirmGateMatches } from './typed-confirm.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
-  import { postFormAction } from './client-action.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
+  import { postAdminAction, useCsrfToken } from './client-action.js';
   import { DatabaseIcon, RefreshCwIcon, TriangleAlertIcon, XIcon, CheckIcon, Trash2Icon, GitBranchIcon, ImageOffIcon } from './admin-icons.js';
 
   interface Props {
@@ -35,7 +34,7 @@ restores there on close.
   let { brokenWhereUsed }: Props = $props();
 
   // The CSRF token getter comes from the admin context, the same seam the insert popover reads.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   type OrphanPhase = 'idle' | 'scanning' | 'result' | 'blocked';
   const ORPHAN_SCAN_URL = '?/mediaOrphanScan';
@@ -139,9 +138,8 @@ restores there on close.
   async function runOrphanScan() {
     orphanPhase = 'scanning';
     orphanBlockedError = '';
-    const outcome = await postFormAction<MediaOrphanScanResult>(ORPHAN_SCAN_URL, {
+    const outcome = await postAdminAction<MediaOrphanScanResult>(csrf, ORPHAN_SCAN_URL, {
       method: 'POST',
-      headers: { 'X-Cairn-CSRF': csrf?.() ?? '' },
       body: new FormData(),
     });
     if (outcome.ok) {
@@ -195,7 +193,7 @@ restores there on close.
 
   // The purge: POST ?/mediaOrphanPurge with each selected key as a repeated `key` field plus `confirm` set to
   // the typed count. The server re-derives fresh and skips any key claimed since the scan, so the
-  // selection here is advisory. The CSRF token rides the X-Cairn-CSRF header; the ActionResult envelope
+  // selection here is advisory. The CSRF token rides the CSRF header; the ActionResult envelope
   // is read through deserialize. A success carries the MediaOrphanPurgeResult; a fail or a network throw
   // surfaces a role="alert".
   async function applyOrphanPurge() {
@@ -205,9 +203,8 @@ restores there on close.
     const formData = new FormData();
     for (const key of orphanKeys) formData.append('key', key);
     formData.append('confirm', orphanConfirmInput);
-    const outcome = await postFormAction<MediaOrphanPurgeResult>(ORPHAN_PURGE_URL, {
+    const outcome = await postAdminAction<MediaOrphanPurgeResult>(csrf, ORPHAN_PURGE_URL, {
       method: 'POST',
-      headers: { 'X-Cairn-CSRF': csrf?.() ?? '' },
       body: formData,
     });
     orphanPurgeBusy = false;

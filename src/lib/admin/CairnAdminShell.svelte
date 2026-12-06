@@ -416,25 +416,16 @@ a screen reader announces it once.
     paletteCommands.filter((c) => c.label.toLowerCase().includes(paletteQuery.trim().toLowerCase())),
   );
 
-  // Keep the active index in range as paletteResults narrows; a filter that drops the active row
-  // clears the active descendant rather than pointing at a gone option (MediaPicker's rule).
-  $effect(() => {
-    if (paletteActiveIndex >= paletteResults.length) {
-      paletteActiveIndex = paletteResults.length === 0 ? -1 : paletteResults.length - 1;
-    }
-  });
+  // The active row, held in range as paletteResults narrows: a filter that drops it moves the
+  // active row to the last result left, or to none when nothing matches (MediaPicker's rule).
+  // Everything below reads this clamped index, never the raw one the keys move.
+  const paletteActive = $derived(Math.min(paletteActiveIndex, paletteResults.length - 1));
 
-  const paletteActiveCmd = $derived(
-    paletteActiveIndex >= 0 ? (paletteResults[paletteActiveIndex] ?? null) : null,
-  );
-  const paletteActiveDescendant = $derived(
-    paletteActiveCmd ? paletteOptionId(paletteActiveIndex) : undefined,
-  );
+  const paletteActiveCmd = $derived(paletteActive >= 0 ? (paletteResults[paletteActive] ?? null) : null);
+  const paletteActiveDescendant = $derived(paletteActiveCmd ? paletteOptionId(paletteActive) : undefined);
   // The active-row narration text, kept in its live region so it never clobbers the count.
   const paletteActiveNarration = $derived(
-    paletteActiveCmd
-      ? `${paletteActiveCmd.label}, ${paletteActiveIndex + 1} of ${paletteResults.length}`
-      : '',
+    paletteActiveCmd ? `${paletteActiveCmd.label}, ${paletteActive + 1} of ${paletteResults.length}` : '',
   );
 
   function openPalette() {
@@ -453,18 +444,18 @@ a screen reader announces it once.
   // prior behavior of taking the first result, so a type-and-Enter user loses nothing.
   function submitPalette() {
     const options = paletteList?.querySelectorAll<HTMLElement>('a, button') ?? [];
-    const target = paletteActiveIndex >= 0 ? options[paletteActiveIndex] : options[0];
+    const target = paletteActive >= 0 ? options[paletteActive] : options[0];
     target?.click();
   }
   function onPaletteInputKeydown(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (paletteResults.length === 0) return;
-      paletteActiveIndex = Math.min(paletteActiveIndex + 1, paletteResults.length - 1);
+      paletteActiveIndex = Math.min(paletteActive + 1, paletteResults.length - 1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (paletteResults.length === 0) return;
-      paletteActiveIndex = Math.max(paletteActiveIndex - 1, 0);
+      paletteActiveIndex = Math.max(paletteActive - 1, 0);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       submitPalette();
@@ -475,8 +466,8 @@ a screen reader announces it once.
   // not), so the highlighted row needs to follow into view itself; 'nearest' avoids jumping the
   // whole dialog when the option is already visible.
   $effect(() => {
-    if (paletteActiveIndex < 0) return;
-    document.getElementById(paletteOptionId(paletteActiveIndex))?.scrollIntoView({ block: 'nearest' });
+    if (paletteActive < 0) return;
+    document.getElementById(paletteOptionId(paletteActive))?.scrollIntoView({ block: 'nearest' });
   });
 
   interface Crumb {
@@ -1000,12 +991,12 @@ a screen reader announces it once.
                     <a
                       id={paletteOptionId(i)}
                       role="option"
-                      aria-selected={i === paletteActiveIndex}
+                      aria-selected={i === paletteActive}
                       tabindex="-1"
                       href={cmd.href}
                       target={cmd.external ? '_blank' : undefined}
                       rel={cmd.external ? 'noopener' : undefined}
-                      class={i === paletteActiveIndex ? 'bg-base-content/[0.08]' : ''}
+                      class={i === paletteActive ? 'bg-base-content/[0.08]' : ''}
                       onclick={cmd.external ? () => paletteDialog?.close() : undefined}
                     >
                       <cmd.icon class="h-4 w-4 text-muted" aria-hidden="true" />
@@ -1016,10 +1007,10 @@ a screen reader announces it once.
                     <button
                       id={paletteOptionId(i)}
                       role="option"
-                      aria-selected={i === paletteActiveIndex}
+                      aria-selected={i === paletteActive}
                       tabindex="-1"
                       type="button"
-                      class={i === paletteActiveIndex ? 'bg-base-content/[0.08]' : ''}
+                      class={i === paletteActive ? 'bg-base-content/[0.08]' : ''}
                       onclick={() => runCommand(cmd)}
                     >
                       <cmd.icon class="h-4 w-4 text-muted" aria-hidden="true" />
@@ -1053,7 +1044,10 @@ a screen reader announces it once.
                 </ul>
               {/each}
               <!-- The publishAll named action posts to the absolute /admin catch-all, so the shell's
-                   confirm works from every /admin/** route, not just the office views. -->
+                   confirm works from every /admin/** route, not just the office views. A full-page
+                   post on purpose. Every outcome ends in a 303 to a list with a query flag the
+                   list renders, and the posting /admin route never renders a form prop, so a
+                   document load carries each answer with no client code. -->
               <form method="POST" action="/admin?/publishAll" class="mt-4 flex justify-end gap-2">
                 <CsrfField token={data.csrf} />
                 <button type="button" class="btn btn-sm" onclick={() => publishAllDialog?.close()}>Cancel</button>

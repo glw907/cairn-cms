@@ -8,7 +8,7 @@ Submit serializes and validates through buildComponentInsert and calls onInsert 
 A check that throws, or a refusal keyed to no attribute or slot, shows in one alert above Insert.
 This is not a nested HTML form; Insert calls a callback. The dialog owns the header (the Insert >
 group breadcrumb and the Back control) and, in the two-pane case, the preview pane; this component
-binds out its live `values` and `incomplete` so the dialog can render that preview.
+binds out its live `values` so the dialog can render that preview.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -25,9 +25,6 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     onInsert: (markdown: string) => void;
     /** The live working values, bound out so a host (the dialog) can render a preview from them. */
     values?: ComponentValues;
-    /** True while a required attribute or slot is still empty, bound out so the host's preview can
-     *  show the incomplete state and the host can mirror the disabled Insert. */
-    incomplete?: boolean;
     /** Seed the working values from these instead of the schema's preview sample. The dialog passes
      *  it in edit mode to re-open a placed component into its values; the catalog insert path
      *  leaves it unset and keeps the previewValues seed. */
@@ -42,7 +39,6 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
     icons,
     onInsert,
     values = $bindable(),
-    incomplete = $bindable(),
     initial,
     submitLabel = 'Insert',
   }: Props = $props();
@@ -58,10 +54,9 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
   // seed as a deliberate one-time read, not a reactive miss. previewValues falls back to
   // emptyValues when no preview.
   let working = $state(untrack(() => initial ?? previewValues(def)));
-  // Mirror the working values out to the bindable prop so the dialog's preview reads them live.
-  $effect(() => {
-    values = working;
-  });
+  // Hand the host the working proxy itself, once. Every edit mutates that proxy in place, so the
+  // dialog's preview reads each change through it with no mirror to keep in step.
+  values = working;
 
   const attributes = $derived(Object.entries(def.attributes ?? {}));
   const flatSlots = $derived((def.slots ?? []).filter((s) => s.kind !== 'repeatable'));
@@ -202,7 +197,7 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
   // A required attribute is unmet only for a text/select/icon field left empty; a boolean is always
   // met (its false is a real choice). A required slot is unmet when its string is empty or its
   // repeatable list has no non-empty item. This drives the asterisk-marked fields, the disabled
-  // Insert, and (through the bound `incomplete`) the dialog's incomplete preview state.
+  // Insert.
   const incompleteState = $derived.by(() => {
     for (const [name, field] of attributes) {
       // Deliberate no-op for the non-boolean unmet decision: only `boolean` is skipped here,
@@ -215,9 +210,6 @@ binds out its live `values` and `incomplete` so the dialog can render that previ
       if (!slotFilled(slot.name)) return true;
     }
     return false;
-  });
-  $effect(() => {
-    incomplete = incompleteState;
   });
 
   // Field-keyed validation errors from the last submit (pattern, validate, select-domain), keyed by

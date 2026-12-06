@@ -98,10 +98,8 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   let editRange = $state<{ from: number; to: number } | null>(null);
   const editing = $derived(editValues !== null);
 
-  // The form's live values and its required-empty state, bound out of ComponentForm so the preview
-  // pane can render from them and mirror the incomplete state.
+  // The form's live values, bound out of ComponentForm so the preview pane can render from them.
   let formValues = $state<ComponentValues | undefined>(undefined);
-  let formIncomplete = $state(false);
 
   // Two-pane configure is opt-in: it appears only when the picked component declares a `preview`
   // AND a render function is threaded. Otherwise the configure step stays single column.
@@ -135,6 +133,9 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     }
     return out;
   });
+  // ComponentForm disables Insert by the same rule, so the preview's incomplete state and the
+  // form's disabled Insert always agree.
+  const formIncomplete = $derived(emptyRequired.length > 0);
 
   // The debounced, latest-wins preview render, the same shape EditPage's preview effect uses: a
   // setTimeout debounce (~200ms) guarded by the shared SeqArbiter so a slow earlier render that
@@ -192,7 +193,6 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
    *  step or starts a new one. */
   function resetPreview() {
     formValues = undefined;
-    formIncomplete = false;
     previewState = 'settled';
     previewDoc = '';
     editValues = null;
@@ -309,7 +309,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 <!-- The guided form, identical in either layout: the two-pane case wraps it in the left column, the
      single-column case renders it bare. One snippet keeps the prop wiring in one place. -->
 {#snippet configureForm(def: BlockDef)}
-  <ComponentForm {def} {icons} onInsert={onSubmit} initial={editValues ?? undefined} submitLabel={editing ? 'Update' : 'Insert'} bind:values={formValues} bind:incomplete={formIncomplete} />
+  <ComponentForm {def} {icons} onInsert={onSubmit} initial={editValues ?? undefined} submitLabel={editing ? 'Update' : 'Insert'} bind:values={formValues} />
 {/snippet}
 
 {#if defs.length > 0}

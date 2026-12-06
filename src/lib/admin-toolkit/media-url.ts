@@ -1,20 +1,14 @@
 import { getContext } from 'svelte';
 import { DEFAULT_MEDIA_BASE, publicPath } from '../media/naming.js';
+import type { MediaLibraryEntry } from '../media/library-entry.js';
 import { MEDIA_BASE_CONTEXT_KEY } from './media-base-context.js';
-
-/** The three fields that name a stored asset's public file. */
-export interface MediaAsset {
-  readonly slug: string;
-  readonly hash: string;
-  readonly ext: string;
-}
 
 /** What a media surface reads once: the delivery base and the function that addresses an asset under it. */
 export interface MediaUrl {
   /** The delivery base the mounting context injected, or the `/media` default. */
   readonly base: string;
   /** The asset's public path under {@link MediaUrl.base}. */
-  url(asset: MediaAsset): string;
+  url(asset: Pick<MediaLibraryEntry, 'slug' | 'hash' | 'ext'>): string;
 }
 
 /**

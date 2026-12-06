@@ -1,18 +1,27 @@
 // cairn-cms: the edit screen's caret reports and the Edit-block control, out of EditPage.svelte.
 
 import { hasSchema } from './ComponentInsertDialog.svelte';
+import type ComponentInsertDialog from './ComponentInsertDialog.svelte';
 import { arbitrateChecked } from './spellcheck.js';
 import { parseComponent, componentRoundTripSafety } from '../render/component-grammar.js';
 import type { FigureAtImage } from './markdown-format.js';
-import type { BlockDef, BlockRegistry, ComponentValues } from '../render/registry.js';
+import type { BlockDef, BlockRegistry } from '../render/registry.js';
 
 /** The directive container at the editor caret, as `MarkdownEditor` reports it. */
 export type CaretComponent = { name: string | null; markdown: string; from: number; to: number };
 
 /** The insert dialog's edit entry point, which the Edit-block control opens. */
-type ComponentEditor = {
-  editComponent: (def: BlockDef, values: ComponentValues, range: { from: number; to: number }) => void;
-};
+type ComponentEditor = Pick<ComponentInsertDialog, 'editComponent'>;
+
+/**
+ * The block at the caret, as the round-trip check left it. `none` covers no block and a block
+ * with no form, `unsafe` a block the check refused, and `ok` carries the def, range, and markdown
+ * from one caret snapshot, so editBlock never pairs a newer markdown with an older range.
+ */
+type BlockCheck =
+  | { kind: 'none' }
+  | { kind: 'unsafe' }
+  | { kind: 'ok'; def: BlockDef; range: { from: number; to: number }; markdown: string };
 
 /** The host-supplied reads `createBlockEdit` needs, each a getter. */
 export interface BlockEditParams {
@@ -34,12 +43,8 @@ export interface BlockEditParams {
 export function createBlockEdit(params: BlockEditParams) {
   let caretComponent = $state<CaretComponent | null>(null);
   let mediaAtCaret = $state<FigureAtImage | null>(null);
-  // The def, range, and markdown come from one caret snapshot, so editBlock never pairs a newer
-  // markdown with an older range.
-  let editable = $state<{ def: BlockDef; range: { from: number; to: number }; markdown: string } | null>(null);
-  // 'none' covers no block at the caret and a block with no form; 'unsafe' is a block the check
-  // refused. The split keeps the disabled tooltip honest.
-  let editReason = $state<'none' | 'unsafe'>('none');
+  let check = $state<BlockCheck>({ kind: 'none' });
+  const editable = $derived(check.kind === 'ok' ? check : null);
 
   /** The def a form can edit: a registered block with a schema, the insert catalog's own test. */
   function editableDef(name: string | null): BlockDef | undefined {
@@ -57,27 +62,18 @@ export function createBlockEdit(params: BlockEditParams) {
     const current = caretComponent;
     const def = editableDef(current?.name ?? null);
     if (!current || !def) {
-      editable = null;
-      editReason = 'none';
+      check = { kind: 'none' };
       return;
     }
     const run = editableArbiter.next();
     void componentRoundTripSafety(current.markdown, def)
+      // A parse throw during the check never leaves a stale block enabled.
+      .catch(() => null)
       .then((result) => {
         if (!editableArbiter.accept(run) || caretComponent !== current) return;
-        if (result.safe) {
-          editable = { def, range: { from: current.from, to: current.to }, markdown: current.markdown };
-          editReason = 'none';
-        } else {
-          editable = null;
-          editReason = 'unsafe';
-        }
-      })
-      .catch(() => {
-        // A parse throw during the check never leaves a stale block enabled.
-        if (!editableArbiter.accept(run) || caretComponent !== current) return;
-        editable = null;
-        editReason = 'none';
+        if (!result) check = { kind: 'none' };
+        else if (!result.safe) check = { kind: 'unsafe' };
+        else check = { kind: 'ok', def, range: { from: current.from, to: current.to }, markdown: current.markdown };
       });
     return () => {
       editableArbiter.next();
@@ -92,7 +88,7 @@ export function createBlockEdit(params: BlockEditParams) {
       ? params.getInsertDisabled()
         ? 'Switch to Write to edit this block'
         : 'Edit the block at the cursor'
-      : editReason === 'unsafe'
+      : check.kind === 'unsafe'
         ? 'This block can’t be edited in the form. Edit it as markdown.'
         : params.getInsertDisabled()
           ? 'Switch to Write and place the cursor in an editable block to edit it'

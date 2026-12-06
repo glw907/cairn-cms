@@ -67,14 +67,13 @@ island.
   import {
     findMediaImagesNeedingAlt,
     unwrapCairnLink,
-    type FigureAtImage,
     type FigureRole,
     type FormatKind,
   } from './markdown-format.js';
   import { deviceLabel } from './preview-doc.js';
   import { directiveLineKind, findInlineDirectives } from './markdown-directives.js';
   import { segmentTintClass } from './segmented-control.js';
-  import type { BlockRegistry, BlockDef } from '../render/registry.js';
+  import type { BlockRegistry } from '../render/registry.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
   import type { SiteRender } from '../site/types.js';
@@ -538,7 +537,7 @@ island.
   // the below-sm overflow pick, which is the only one a phone editor can reach.
   const offersSpellcheckToggle = $derived(spellcheckOverride === undefined);
 
-  // The CSRF token getter from the admin layout context, for the raw-body dictionary commit.
+  // The CSRF token getter from the admin layout context.
   const csrf = useCsrfToken();
   // The personal-dictionary words added this session, shared with MarkdownEditor's lint source and
   // committed before each save (edit-dictionary.ts).

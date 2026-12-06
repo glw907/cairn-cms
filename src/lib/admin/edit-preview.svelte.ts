@@ -63,13 +63,17 @@ export function createEditPreview(params: EditPreviewParams) {
   const resolveLink = $derived(manifestLinkResolver(params.getData().linkTargets));
   // The committed media targets merged with this session's uploads, so a just-uploaded image
   // renders before the next save commits it rather than reading as a broken reference.
-  const resolveMediaTargets = $derived({
-    ...params.getData().mediaTargets,
-    ...Object.fromEntries(
-      params.getUploadedRecords().map((r) => [r.hash, { slug: r.slug, ext: r.ext, contentType: r.contentType }]),
+  const resolveMedia = $derived(
+    manifestMediaResolver(
+      {
+        ...params.getData().mediaTargets,
+        ...Object.fromEntries(
+          params.getUploadedRecords().map((r) => [r.hash, { slug: r.slug, ext: r.ext, contentType: r.contentType }]),
+        ),
+      },
+      params.getMediaBase(),
     ),
-  });
-  const resolveMedia = $derived(manifestMediaResolver(resolveMediaTargets, params.getMediaBase()));
+  );
   // An include resolves to the fragment's raw body, so it renders in place. With no fragments
   // concept, or on a fragment itself, every include stays unresolved, which is what the build
   // ships. The resolver marks the spliced blocks with the preview-only boundary cue, and the

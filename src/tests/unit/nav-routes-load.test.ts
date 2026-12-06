@@ -139,7 +139,7 @@ describe('navLoad', () => {
     expect(data.saved).toBe(true);
   });
 
-  it('404s when no navMenu is configured', async () => {
+  it('404s when no navMenus are configured', async () => {
     const routes = createNavRoutes({ runtime: runtime([]) });
     await expect(routes.navLoad(loadEvent(), 'primary')).rejects.toMatchObject({ status: 404 });
   });

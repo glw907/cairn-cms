@@ -61,17 +61,17 @@ function flatLayoutWith(
   customNav: NavLayout,
   overrides: {
     concepts?: { id: string; label: string }[];
-    navMenuLabel?: string | null;
+    navMenusLabel?: string | null;
   } = {},
 ): NavLayout {
   const concepts = overrides.concepts ?? [{ id: 'posts', label: 'Posts' }, { id: 'pages', label: 'Pages' }];
-  const navMenuLabel = overrides.navMenuLabel ?? null;
+  const navMenusLabel = overrides.navMenusLabel ?? null;
   return [
     ...concepts.map((c) => ({ screen: c.id })),
     ...customNav,
     { screen: 'media' },
     { screen: 'vocabulary' },
-    ...(navMenuLabel !== null ? [{ screen: 'nav' }] : []),
+    ...(navMenusLabel !== null ? [{ screen: 'nav' }] : []),
     { screen: 'settings' },
     { screen: 'editors' },
   ];
@@ -86,8 +86,8 @@ function dataWithLayout(
     pathname?: string;
     capability?: 'owner' | 'editor' | 'none';
     role?: 'owner' | 'editor';
-    navMenuLabel?: string | null;
-    /** Several declared menus; wins over `navMenuLabel`. */
+    navMenusLabel?: string | null;
+    /** Several declared menus; wins over `navMenusLabel`. */
     navMenus?: { name: string; label: string }[];
     concepts?: { id: string; label: string }[];
     /**
@@ -103,14 +103,14 @@ function dataWithLayout(
   const capability = overrides.capability ?? 'owner';
   const role = overrides.role ?? (capability === 'owner' ? 'owner' : 'editor');
   const concepts = overrides.concepts ?? [{ id: 'posts', label: 'Posts' }, { id: 'pages', label: 'Pages' }];
-  const navMenuLabel = overrides.navMenuLabel ?? null;
+  const navMenusLabel = overrides.navMenusLabel ?? null;
   const editor = { displayName: 'Ed', email: 'ed@example.com', role, capability };
   return {
     public: false as const,
     siteName: 'Test Site',
     user: editor,
     concepts: capability === 'none' ? [] : concepts,
-    nav: resolveNavLayout({ layout, concepts, navMenus: overrides.navMenus ?? (navMenuLabel === null ? [] : [{ name: 'primary', label: navMenuLabel }]), editor }),
+    nav: resolveNavLayout({ layout, concepts, navMenus: overrides.navMenus ?? (navMenusLabel === null ? [] : [{ name: 'primary', label: navMenusLabel }]), editor }),
     pathname: overrides.pathname ?? '/admin/posts',
     theme: 'cairn-admin' as const,
     collapsedNav: overrides.collapsedNav ?? null,
@@ -426,10 +426,10 @@ describe('CairnAdminShell', () => {
     // shell, but every engine screen (Library, Tags, the nav-menu editor, Settings, Help) 403s it,
     // so the sidebar carries only the site's own custom nav.
     const layout = flatLayoutWith([{ label: 'Roster', icon: 'inbox', href: '/admin/roster' }], {
-      navMenuLabel: 'Primary nav',
+      navMenusLabel: 'Primary nav',
     });
     const screen = await render(CairnAdminShell, {
-      data: dataWithLayout(layout, { capability: 'none', pathname: '/admin/roster', navMenuLabel: 'Primary nav' }),
+      data: dataWithLayout(layout, { capability: 'none', pathname: '/admin/roster', navMenusLabel: 'Primary nav' }),
       children: child,
     });
     const sidebar = screen.getByRole('navigation', { name: 'Site content' });
@@ -482,7 +482,7 @@ describe('CairnAdminShell', () => {
       { name: 'primary', label: 'Navigation' },
       { name: 'actions', label: 'Action links' },
     ];
-    const layout = flatLayoutWith([], { navMenuLabel: 'Navigation' });
+    const layout = flatLayoutWith([], { navMenusLabel: 'Navigation' });
     const screen = await render(CairnAdminShell, {
       data: dataWithLayout(layout, { pathname: '/admin/nav/actions', navMenus }),
       children: child,
@@ -1236,10 +1236,10 @@ describe('CairnAdminShell', () => {
     // unreferenced, so it resolves into the fallback foot band. A declared layout that reproduces
     // that shape and splices in a site's own entry after the concepts keeps the same order.
     const layout = flatLayoutWith([{ label: 'Signups', icon: 'inbox', href: '/admin/signups' }], {
-      navMenuLabel: 'Primary nav',
+      navMenusLabel: 'Primary nav',
     });
     const screen = await render(CairnAdminShell, {
-      data: dataWithLayout(layout, { navMenuLabel: 'Primary nav' }),
+      data: dataWithLayout(layout, { navMenusLabel: 'Primary nav' }),
       children: child,
     });
     const sidebar = screen.getByRole('navigation', { name: 'Site content' }).element() as HTMLElement;
@@ -1426,10 +1426,10 @@ describe('CairnAdminShell', () => {
     // A site's own custom entry is not an engine screen, so it survives capability filtering and
     // still renders as a loose top-level link, even though every engine door beside it is gone.
     const layout = flatLayoutWith([{ label: 'Roster', icon: 'inbox', href: '/admin/roster' }], {
-      navMenuLabel: 'Primary nav',
+      navMenusLabel: 'Primary nav',
     });
     const screen = await render(CairnAdminShell, {
-      data: dataWithLayout(layout, { capability: 'none', pathname: '/admin/roster', navMenuLabel: 'Primary nav' }),
+      data: dataWithLayout(layout, { capability: 'none', pathname: '/admin/roster', navMenusLabel: 'Primary nav' }),
       children: child,
     });
     const sidebar = screen.getByRole('navigation', { name: 'Site content' }).element() as HTMLElement;

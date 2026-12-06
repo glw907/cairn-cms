@@ -145,7 +145,7 @@ describe('shellLoad', () => {
     ]);
     expect(shell.pathname).toBe('/admin/posts');
     // The flat default arrangement: loose top-level nodes (the concepts, then the engine screens;
-    // no `nav` door since no navMenu is configured), Help left unreferenced into fallback.
+    // no `nav` door since no navMenus are configured), Help left unreferenced into fallback.
     expect(shell.nav.items).toEqual([
       { screen: 'posts', label: 'Posts', href: '/admin/posts', dated: true },
       { screen: 'pages', label: 'Pages', href: '/admin/pages', dated: false },
@@ -253,7 +253,7 @@ describe('shellLoad', () => {
     await shell.pendingEntries;
   });
 
-  it('exposes the nav label when a navMenu is configured', async () => {
+  it('exposes the nav label when navMenus are configured', async () => {
     const rt = runtime();
     rt.navMenus = [{ menuName: 'primary', label: 'Primary nav', maxDepth: 2 }];
     const { shell } = await createContentRoutesInternal({ runtime: rt }).shellLoad(event('/admin/nav', 'editor', quickFailBackend()));

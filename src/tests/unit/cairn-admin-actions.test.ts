@@ -608,7 +608,7 @@ describe('save on the nav view', () => {
     await expect(admin.actions.save(event)).rejects.toMatchObject({ status: 403 });
   });
 
-  it('404s when the runtime configures no navMenu', async () => {
+  it('404s when the runtime configures no navMenus', async () => {
     const admin = createCairnAdmin({ runtime: runtime(), ...deps });
     const event = actionEvent('/admin/nav/primary', { form: { tree: '[]' } });
     await expect(admin.actions.save(event)).rejects.toMatchObject({ status: 404 });
@@ -927,7 +927,7 @@ describe('unexpected admin action failures (admin.action.failed, no raw 500)', (
   });
 
   it('an HttpError thrown by an action (its own deliberate 404) still propagates untouched, with no log', async () => {
-    // No navMenu configured, so the nav branch of save's delegate throws error(404) itself.
+    // No navMenus configured, so the nav branch of save's delegate throws error(404) itself.
     const admin = createCairnAdmin({ runtime: runtime(), ...deps });
     const errorSpy = vi.spyOn(log, 'error').mockImplementation(() => {});
     const event = actionEvent('/admin/nav/primary', { form: { tree: '[]' } });

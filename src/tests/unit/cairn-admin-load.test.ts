@@ -227,7 +227,7 @@ describe('authed views', () => {
     expect(data.page.editors.map((e) => e.email)).toEqual(['ed@t', 'own@t']);
   });
 
-  it('404s the nav view when the runtime configures no navMenu', async () => {
+  it('404s the nav view when the runtime configures no navMenus', async () => {
     const admin = createCairnAdmin({ runtime: runtime(), ...deps });
     await expect(admin.load(adminEvent('/admin/nav/primary'))).rejects.toMatchObject({ status: 404 });
   });

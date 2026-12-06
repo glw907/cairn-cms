@@ -155,7 +155,7 @@ describe('resolveNavLayout: capability gates', () => {
     expect(resolved.items).not.toContainEqual(expect.objectContaining({ screen: 'editors' }));
   });
 
-  it('omits the nav screen from the default arrangement when no navMenu is configured', () => {
+  it('omits the nav screen from the default arrangement when no navMenus are configured', () => {
     const resolved = resolveNavLayout(opts({ navMenus: [] }));
     expect(resolved.items).not.toContainEqual(expect.objectContaining({ screen: 'nav' }));
     expect(resolved.fallback).not.toContainEqual(expect.objectContaining({ screen: 'nav' }));

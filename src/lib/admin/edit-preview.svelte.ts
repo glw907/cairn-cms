@@ -87,8 +87,9 @@ export function createEditPreview(params: EditPreviewParams) {
   // newer one started.
   const previewArbiter = arbitrateChecked();
   $effect(() => {
+    if (mode !== 'preview') return;
     const render = params.getRender();
-    if (mode !== 'preview' || !render) return;
+    if (!render) return;
     // The tracked reads: the body and the three resolvers.
     const body = params.getBody();
     const links = resolveLink;

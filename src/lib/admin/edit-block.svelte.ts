@@ -66,15 +66,16 @@ export function createBlockEdit(params: BlockEditParams) {
       return;
     }
     const run = editableArbiter.next();
+    const settle = (result: { safe: boolean } | null) => {
+      if (!editableArbiter.accept(run) || caretComponent !== current) return;
+      if (!result) check = { kind: 'none' };
+      else if (!result.safe) check = { kind: 'unsafe' };
+      else check = { kind: 'ok', def, range: { from: current.from, to: current.to }, markdown: current.markdown };
+    };
+    // A throw during the check never leaves a stale block enabled.
     void componentRoundTripSafety(current.markdown, def)
-      // A parse throw during the check never leaves a stale block enabled.
-      .catch(() => null)
-      .then((result) => {
-        if (!editableArbiter.accept(run) || caretComponent !== current) return;
-        if (!result) check = { kind: 'none' };
-        else if (!result.safe) check = { kind: 'unsafe' };
-        else check = { kind: 'ok', def, range: { from: current.from, to: current.to }, markdown: current.markdown };
-      });
+      .then(settle)
+      .catch(() => settle(null));
     return () => {
       editableArbiter.next();
     };

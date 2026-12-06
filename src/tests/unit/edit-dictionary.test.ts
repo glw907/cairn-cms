@@ -7,7 +7,7 @@ import { stringify as devalueStringify } from 'devalue';
 // two parse steps the real deserialize runs on an action envelope.
 vi.mock('$app/forms', () => import('../component/_app-forms.js'));
 
-const { createDictionaryCommit, DICTIONARY_COMMIT_TIMEOUT_MS } = await import('../../lib/admin/edit-dictionary.js');
+const { createDictionaryCommit } = await import('../../lib/admin/edit-dictionary.js');
 
 /** A success envelope carrying the merged dictionary, as the dictionaryAdd action answers. */
 function merged(words: unknown): Response {
@@ -80,7 +80,8 @@ describe('createDictionaryCommit', () => {
     deadline.abort();
     await expect(committing).resolves.toBeUndefined();
 
-    expect(timeout).toHaveBeenCalledWith(DICTIONARY_COMMIT_TIMEOUT_MS);
+    // The save waits five seconds at most.
+    expect(timeout).toHaveBeenCalledWith(5000);
     expect([...dictionary.pending]).toEqual(['colour']);
   });
 

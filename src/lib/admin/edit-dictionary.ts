@@ -3,7 +3,7 @@
 import { postAdminAction } from './client-action.js';
 
 /** How long a save waits on the dictionary commit before it goes out without it. */
-export const DICTIONARY_COMMIT_TIMEOUT_MS = 5000;
+const DICTIONARY_COMMIT_TIMEOUT_MS = 5000;
 
 /** The host-supplied reads `createDictionaryCommit` needs, each read fresh at commit time. */
 export interface DictionaryCommitParams {

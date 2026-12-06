@@ -20,7 +20,6 @@ the new asset appears.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext } from 'svelte';
   import { deserialize } from '$app/forms';
   import { goto } from '$app/navigation';
   import {
@@ -32,15 +31,15 @@ the new asset appears.
     firstImageFile,
     guardDropTarget,
   } from './client-ingest.js';
+  import { useCsrfToken } from './client-action.js';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import { UploadIcon, XIcon, TriangleAlertIcon } from './admin-icons.js';
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host
   // (the Replace/Alt-fill sibling recipe).
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   const GENERIC_UPLOAD_MESSAGE = 'The upload could not be completed. Please try again.';
   // The media-scoped upload action URL, relative to /admin/media. The Library has no entry to
@@ -159,7 +158,6 @@ the new asset appears.
       id: '',
       bytes: ingested.blob,
       contentType: ingested.contentType,
-      csrf: csrf?.() ?? '',
       filename: record.file.name,
       alt: record.alt,
       displayName: record.displayName,
@@ -169,7 +167,7 @@ the new asset appears.
 
     let res: Response;
     try {
-      res = await sendUpload(LIBRARY_UPLOAD_URL, built.init);
+      res = await sendUpload(LIBRARY_UPLOAD_URL, built.init, csrf);
     } catch (err) {
       fail(failureCard(ingestFailureKind(err)).message);
       return;

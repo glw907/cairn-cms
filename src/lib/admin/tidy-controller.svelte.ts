@@ -1,7 +1,7 @@
 // cairn-cms: the tidy flow's state and action driver, out of EditPage.svelte.
 
 import { untrack } from 'svelte';
-import { postFormAction } from './client-action.js';
+import { postAdminAction, type CsrfToken } from './client-action.js';
 import { validateTidy, TIDY_REJECTION_MESSAGE } from './tidy-validate.js';
 import type { Change } from './tidy-diff.js';
 import type { EditorApi } from './MarkdownEditor.svelte';
@@ -37,7 +37,7 @@ export interface TidyControllerParams {
    */
   getTidy: () => { enabled: boolean; model: string } | undefined;
   /** The CSRF token reader from the admin layout context. */
-  getCsrf: () => string | undefined;
+  getCsrf: CsrfToken;
 }
 
 /**
@@ -150,12 +150,13 @@ export function createTidyController(params: TidyControllerParams) {
     // The bounded client timeout: a slow call becomes a cancel/retry rather than hanging the review.
     const timer = setTimeout(() => ac.abort(), TIDY_CLIENT_TIMEOUT_MS);
     try {
-      const outcome = await postFormAction<{ corrected?: unknown; model?: unknown }>(
+      const outcome = await postAdminAction<{ corrected?: unknown; model?: unknown }>(
+        params.getCsrf,
         `/admin/${params.getConceptId()}/${params.getId()}?/tidy`,
         {
           method: 'POST',
           redirect: 'manual',
-          headers: { 'Content-Type': 'text/plain', 'X-Cairn-CSRF': params.getCsrf() ?? '' },
+          headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({ text, scope: useSelection ? 'selection' : 'document' }),
           signal: ac.signal,
         },

@@ -15,7 +15,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { deserialize } from '$app/forms';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type {
@@ -24,7 +24,6 @@ form's full-page POST to `?/mediaReplace` navigates away.
     MediaReplacePreviewEntry,
   } from '../sveltekit/content-routes-media-metadata.js';
   import type { MediaEntry } from '../media/manifest.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import {
     ingestFile,
     buildUploadRequest,
@@ -36,7 +35,8 @@ form's full-page POST to `?/mediaReplace` navigates away.
   import { readUploadResponse } from './media-upload-outcome.js';
   import { confirmGateMatches } from './typed-confirm.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
-  import { postFormAction, createRequestGuard } from './client-action.js';
+  import { postAdminAction, useCsrfToken } from './client-action.js';
+  import { arbitrateChecked } from './spellcheck.js';
   import CsrfField from './CsrfField.svelte';
   import {
     UploadIcon,
@@ -70,7 +70,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
   let { brokenHashes, markBroken, thumbSrc, dimensions, formatBytes, headerLabel }: Props = $props();
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   // --- the Replace flow: a two-step alertdialog (upload, then impact review) over the pinned asset ---
   // Replace uploads a new file for the pinned asset; cairn is content-addressed, so the new file has a
@@ -190,14 +190,13 @@ form's full-page POST to `?/mediaReplace` navigates away.
       id: '',
       bytes: ingested.blob,
       contentType: ingested.contentType,
-      csrf: csrf?.() ?? '',
       filename: file.name,
       width: ingested.width,
       height: ingested.height,
     });
     let res: Response;
     try {
-      res = await sendUpload(REPLACE_UPLOAD_URL, built.init);
+      res = await sendUpload(REPLACE_UPLOAD_URL, built.init, csrf);
     } catch (err) {
       replaceUpload = { kind: 'failed', card: failureCard(ingestFailureKind(err)), retry: () => void runReplaceUpload(file) };
       return;
@@ -213,30 +212,30 @@ form's full-page POST to `?/mediaReplace` navigates away.
     await runReplacePreview();
   }
 
-  // A per-call request guard drops the preview fetch's response if it lands on a closed or reopened
-  // dialog. Svelte reactivity does not track reads below the first `await`, so each call pins its
-  // token at entry and bails after the await if a newer call (a reopen, or a "Check usage again"
+  // A latest-wins arbiter drops the preview fetch's response if a newer call has started. Svelte
+  // reactivity does not track reads below the first `await`, so each call takes a seq at entry and
+  // bails after the await if a newer call (a reopen and a fresh upload, or a "Check usage again"
   // double-click) has since superseded it.
-  const replacePreviewGuard = createRequestGuard();
+  const replacePreviewSeq = arbitrateChecked();
 
   // The preview fetch: POST the (oldHash, newHash, slug) tuple in the 2a transport (a text/plain
-  // body, the CSRF token in the X-Cairn-CSRF header), parse the SvelteKit ActionResult envelope, and
+  // body, the CSRF token in the CSRF header), parse the SvelteKit ActionResult envelope, and
   // route to the review step (a plan) or the fail-closed blocked step (a failure). Re-runnable from the
   // blocked step's "Check usage again". The slug is the OLD asset's: a replace keeps the name and
   // changes only the content hash, so the repointed token carries the existing slug, not the new file's.
   async function runReplacePreview() {
     if (!replaceAsset || !replaceRecord) return;
     const hash = replaceAsset.hash;
-    const token = replacePreviewGuard.next();
+    const seq = replacePreviewSeq.next();
     const body = JSON.stringify({ oldHash: hash, newHash: replaceRecord.hash, slug: replaceAsset.slug });
-    const outcome = await postFormAction<MediaReplacePreviewPlan>(REPLACE_PREVIEW_URL, {
+    const outcome = await postAdminAction<MediaReplacePreviewPlan>(csrf, REPLACE_PREVIEW_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain', 'X-Cairn-CSRF': csrf?.() ?? '' },
+      headers: { 'Content-Type': 'text/plain' },
       body,
     });
-    // The dialog was closed or reopened (for another asset, or via a re-run) while this fetch was in
+    // A newer preview call (a fresh upload, or a re-run) superseded this fetch while it was in
     // flight, so a stale response is ignored rather than clobbering the live state.
-    if (replacePreviewGuard.isStale(token)) return;
+    if (!replacePreviewSeq.accept(seq)) return;
     if (outcome.ok) {
       setReplacePlan(outcome.data);
       replaceFailure = null;

@@ -14,6 +14,7 @@
 // upload (the uploadAction), so this helper exists for UX (a correct preview, no dead wait),
 // never for security.
 import { sniffMediaType } from '../media/sniff.js';
+import { sendAdminRequest, type AdminRequestInit, type CsrfToken } from './client-action.js';
 
 // ---------------------------------------------------------------------------
 // Pure exports (unit-tested below the seam)
@@ -192,7 +193,6 @@ export interface UploadRequestOpts {
   id: string;
   bytes: Uint8Array | Blob;
   contentType: string;
-  csrf: string;
   filename: string;
   alt?: string;
   displayName?: string;
@@ -201,24 +201,23 @@ export interface UploadRequestOpts {
 }
 
 /**
- * Construct the upload request the helper will `fetch`: a `POST` to the named SvelteKit form action
+ * Construct the upload request `sendUpload` sends: a `POST` to the named SvelteKit form action
  * `/admin/<conceptId>/<id>?/upload`, the raw bytes as the body, `redirect: 'manual'` so the guard's
  * expired-session 303 surfaces as an opaque, status-0 response (which the caller detects by
  * `response.type === 'opaqueredirect'`) instead of being silently followed, and the `X-Cairn-*`
- * headers the
- * uploadAction reads. The filename, alt, and display name are percent-encoded so a unicode value
- * survives header transport; width and height ride only when present. Pure: it returns the request
- * shape and never calls `fetch`, so a test can assert the URL, method, and headers.
+ * file headers the uploadAction reads. The CSRF header is added at send time. The filename, alt,
+ * and display name are percent-encoded so a unicode value survives header transport; width and
+ * height ride only when present. Pure: it returns the request shape and sends nothing, so a test
+ * can assert the URL, method, and headers.
  */
-export function buildUploadRequest(opts: UploadRequestOpts): { url: string; init: RequestInit } {
+export function buildUploadRequest(opts: UploadRequestOpts): { url: string; init: AdminRequestInit } {
   const url = `/admin/${opts.conceptId}/${opts.id}?/upload`;
   // The body rides as text/plain, not the image's real type. The upload is a SvelteKit form action
   // (?/upload), and SvelteKit 415s a POST whose content type is not form-encoded before the action
   // runs; text/plain is the one form content type that carries raw bytes without field encoding. The
-  // server ignores this label and sniffs the real type from the bytes. The CSRF token rides the
-  // X-Cairn-CSRF header so the guard clears the request without cloning the body.
+  // server ignores this label and sniffs the real type from the bytes. The CSRF token rides the CSRF
+  // header, which `sendUpload` adds, so the guard clears the request without cloning the body.
   const headers: Record<string, string> = {
-    'X-Cairn-CSRF': opts.csrf,
     'Content-Type': 'text/plain',
     'X-Cairn-Filename': encodeURIComponent(opts.filename),
   };
@@ -231,7 +230,7 @@ export function buildUploadRequest(opts: UploadRequestOpts): { url: string; init
 
   // BodyInit accepts a Blob or a BufferSource; a Uint8Array is a BufferSource. The cast keeps the
   // public BodyInit type while letting either input through.
-  const init: RequestInit = {
+  const init: AdminRequestInit = {
     method: 'POST',
     redirect: 'manual',
     headers,
@@ -352,14 +351,14 @@ export function ingestFailureKind(error: unknown): IngestFailureKind {
 }
 
 /**
- * Send a built upload request and return its raw `Response`, mapping a fetch rejection (the network
- * down, the request aborted) to a `network` IngestError. The caller reads the SvelteKit action result
- * from the response; this thin wrapper exists only so the tests can build a request without invoking
- * `fetch`.
+ * Send a built upload request with the CSRF header through `sendAdminRequest` and return its raw
+ * `Response`, mapping a rejection (the network down, the request aborted) to a `network`
+ * IngestError. The caller reads the SvelteKit action result from the response; this thin wrapper
+ * exists so a component test can stub the send without stubbing the request builder.
  */
-export async function sendUpload(url: string, init: RequestInit): Promise<Response> {
+export async function sendUpload(url: string, init: AdminRequestInit, csrf: CsrfToken): Promise<Response> {
   try {
-    return await fetch(url, init);
+    return await sendAdminRequest(csrf, url, init);
   } catch {
     throw new IngestError('network');
   }

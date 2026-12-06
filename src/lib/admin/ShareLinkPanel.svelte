@@ -12,7 +12,7 @@ entry's minted link from surviving onto another entry's panel.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { postFormAction, type ActionOutcome } from './client-action.js';
+  import { postAdminAction, type ActionOutcome, type CsrfToken } from './client-action.js';
 
   interface Props {
     /** The entry's concept id, for the action URL. */
@@ -20,7 +20,7 @@ entry's minted link from surviving onto another entry's panel.
     /** The entry's id, for the action URL. */
     entryId: string;
     /** The CSRF token getter from the admin layout context. */
-    csrf: (() => string) | undefined;
+    csrf: CsrfToken;
   }
   let { conceptId, entryId, csrf }: Props = $props();
 
@@ -48,10 +48,10 @@ entry's minted link from surviving onto another entry's panel.
    *  `redirect: 'manual'` so the guard's expired-session 303 arrives as `sessionExpired` instead
    *  of a followed redirect (the tidy and dictionary calls the shell makes post the same way). */
   function postPreviewAction<T>(action: 'previewMint' | 'previewRevoke'): Promise<ActionOutcome<T>> {
-    return postFormAction<T>(`/admin/${conceptId}/${entryId}?/${action}`, {
+    return postAdminAction<T>(csrf, `/admin/${conceptId}/${entryId}?/${action}`, {
       method: 'POST',
       redirect: 'manual',
-      headers: { 'Content-Type': 'text/plain', 'X-Cairn-CSRF': csrf?.() ?? '' },
+      headers: { 'Content-Type': 'text/plain' },
       body: '',
     });
   }

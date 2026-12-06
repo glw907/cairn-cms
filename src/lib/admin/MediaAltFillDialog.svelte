@@ -15,13 +15,12 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
-  import { getContext } from 'svelte';
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaAltPreviewPlan, MediaAltPropagateFailure } from '../sveltekit/content-routes-media-metadata.js';
   import type { AltPlacement } from '../media/rewrite.js';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
-  import { postFormAction, createRequestGuard } from './client-action.js';
+  import { postAdminAction, useCsrfToken } from './client-action.js';
+  import { arbitrateChecked } from './spellcheck.js';
   import CsrfField from './CsrfField.svelte';
   import {
     CheckIcon,
@@ -37,14 +36,14 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   } from './admin-icons.js';
 
   // The CSRF token getter comes from the admin context, re-fetched independently of the host.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   // --- the apply-default-alt flow: a one-step review dialog (the everyday register) over the pinned asset ---
   // Alt propagation pushes the asset's default alt into published placements that lack it, with one
   // bucket-level opt-in to also overwrite placements that carry a custom alt. It is reversible and
   // frequent, so the dialog carries no alertdialog role and no typed-slug gate; apply is always
   // enabled. The preview fetch reuses the 2a transport (a text/plain body, the CSRF token in the
-  // X-Cairn-CSRF header) and fails closed to a blocked surface when usage cannot be verified.
+  // CSRF header) and fails closed to a blocked surface when usage cannot be verified.
   type AltStep = 'review' | 'blocked';
   const ALT_PREVIEW_URL = '?/mediaAltPreview';
 
@@ -91,23 +90,23 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
     altOrigin = refocusDialogOrigin(altOrigin);
   }
 
-  // The per-call request guard for the alt preview, mirroring the Replace guard: a stale response
-  // from a closed or reopened dialog (or a "Check usage again" double-click) is dropped after the await.
-  const altPreviewGuard = createRequestGuard();
+  // The latest-wins arbiter for the alt preview, mirroring the Replace one: a stale response from a
+  // reopened dialog (or a "Check usage again" double-click) is dropped after the await.
+  const altPreviewSeq = arbitrateChecked();
 
   // The preview fetch: POST the hash in the 2a transport, parse the ActionResult envelope, and route to
   // the review step (a plan) or the fail-closed blocked step (a failure). Re-runnable from the blocked
   // step's "Check usage again".
   async function runAltPreview() {
     if (!altAsset) return;
-    const token = altPreviewGuard.next();
-    const outcome = await postFormAction<MediaAltPreviewPlan>(ALT_PREVIEW_URL, {
+    const seq = altPreviewSeq.next();
+    const outcome = await postAdminAction<MediaAltPreviewPlan>(csrf, ALT_PREVIEW_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain', 'X-Cairn-CSRF': csrf?.() ?? '' },
+      headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ hash: altAsset.hash }),
     });
     // Stale-response guard: a reopen or a re-run superseded this fetch while it was in flight.
-    if (altPreviewGuard.isStale(token)) return;
+    if (!altPreviewSeq.accept(seq)) return;
     if (outcome.ok) {
       setAltPlan(outcome.data);
       altFailure = null;

@@ -197,11 +197,11 @@ delete. Never point the purge at a real asset.
    ```
    The guard checks the token two ways: `csrfHeaderVerdict` compares an `X-Cairn-CSRF` request
    header straight against the cookie, and only when no header was sent, `csrfTokenVerdict` reads
-   the `csrf` field from a cloned form body. The Media Library component itself
-   always uses the header (`src/lib/admin/CairnMediaLibrary.svelte`'s `applyBulkDelete`,
-   `runOrphanScan`, and `applyOrphanPurge` each set `'X-Cairn-CSRF': csrf?.() ?? ''` and post a
-   plain `FormData` with no `csrf` field), so the recipes below match that transport, not the
-   field fallback.
+   the `csrf` field from a cloned form body. The Media Library itself always uses the header: its
+   bulk delete (`MediaBulkDeleteDialog.svelte`), scan, and purge (`MediaOrphanTools.svelte`) each
+   post a plain `FormData` with no `csrf` field through `postAdminAction` in
+   `src/lib/admin/client-action.ts`, which adds the header. The recipes below match that
+   transport, not the field fallback.
 
 2. **Seed a throwaway orphan, for the scan and purge.** Put an object straight into R2, bypassing
    the app, at a key with no matching `media.json` row: exactly what `reconcileMedia`
@@ -232,7 +232,7 @@ delete. Never point the purge at a real asset.
 4. **Decode the `ActionResult` envelope.** A no-`Accept` POST answers with SvelteKit's serialized
    action JSON, `{"type":...,"status":...,"data":...}`, where `data` is itself a devalue-encoded
    string, not plain JSON (the browser client runs `$app/forms`'s `deserialize` on it; see
-   `src/lib/admin/client-action.ts`'s `postFormAction`). Decode the same way from a shell
+   `src/lib/admin/client-action.ts`'s `postAdminAction`). Decode the same way from a shell
    with the `devalue` package (a `package.json` devDependency here, and a transitive dependency
    of `@sveltejs/kit` in any site, so it resolves even unlisted):
    ```bash

@@ -12,6 +12,10 @@ import {
   MAX_SHORT_SIDE,
 } from '../../lib/admin/client-ingest.js';
 
+// client-ingest sends through client-action, which imports $app/forms. The real module exists only
+// inside a kit app, and nothing here reads an action result, so an empty stand-in serves.
+vi.mock('$app/forms', () => ({ deserialize: () => ({}) }));
+
 // The leading bytes of each fixture mirror the sniff test's magics: the helper detects HEIC by the
 // ftyp box and brand, never the filename or a browser-supplied MIME string.
 
@@ -182,13 +186,12 @@ describe('failureCard', () => {
 });
 
 describe('buildUploadRequest', () => {
-  it('builds the POST upload request with the CSRF header and a manual redirect', () => {
+  it('builds the POST upload request with a manual redirect, leaving the CSRF header to the send', () => {
     const { url, init } = buildUploadRequest({
       conceptId: 'posts',
       id: 'my-entry',
       bytes: new Uint8Array([1, 2, 3]),
       contentType: 'image/webp',
-      csrf: 'tok-123',
       filename: 'our-trip.webp',
       alt: 'café au lait',
       displayName: 'Our trip',
@@ -199,7 +202,8 @@ describe('buildUploadRequest', () => {
     expect(init.method).toBe('POST');
     expect(init.redirect).toBe('manual');
     const headers = new Headers(init.headers);
-    expect(headers.get('x-cairn-csrf')).toBe('tok-123');
+    // sendUpload adds the CSRF header at send time, through the admin's one request module.
+    expect(headers.has('x-cairn-csrf')).toBe(false);
     // The body rides as text/plain so the SvelteKit form action accepts it; the server sniffs the
     // real type from the bytes, not this label.
     expect(headers.get('content-type')).toBe('text/plain');
@@ -217,7 +221,6 @@ describe('buildUploadRequest', () => {
       id: 'about',
       bytes: new Uint8Array([0]),
       contentType: 'image/gif',
-      csrf: 'tok',
       filename: 'anim.gif',
     });
     const headers = new Headers(init.headers);

@@ -35,7 +35,6 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 -->
 <script lang="ts">
   import { getContext, tick, untrack } from 'svelte';
-  import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
     ingestFile,
@@ -46,6 +45,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     proposedNameFor,
     firstImageFile,
   } from './client-ingest.js';
+  import { useCsrfToken } from './client-action.js';
   import { deserialize } from '$app/forms';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { parseMediaToken } from '../content/media-reference.js';
@@ -99,7 +99,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 
   // The CSRF token getter from the admin context (CairnAdminShell provides it). Undefined outside the
   // shell, where the empty token fails the guard's check, the intended fail-closed signal.
-  const csrf = getContext<(() => string) | undefined>(CSRF_CONTEXT_KEY);
+  const csrf = useCsrfToken();
 
   // The delivery base every thumbnail below composes under (the resting row, a picked asset, and a
   // just-uploaded one). Only the reproductions module provides this key; every other mount
@@ -302,7 +302,6 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       id,
       bytes: ingested.blob,
       contentType: ingested.contentType,
-      csrf: csrf?.() ?? '',
       filename: file.name,
       // The hero alt is a frontmatter value set in the placement view, independent of the manifest
       // alt, so the upload carries an empty manifest alt.
@@ -314,7 +313,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 
     let res: Response;
     try {
-      res = await sendUpload(url, init);
+      res = await sendUpload(url, init, csrf);
     } catch (err) {
       fail(failureCard(ingestFailureKind(err)).message);
       return;

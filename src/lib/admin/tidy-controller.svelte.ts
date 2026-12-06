@@ -63,7 +63,8 @@ export function createTidyController(params: TidyControllerParams) {
   });
 
   // The Undo tidy chip shows while the text is the text Apply produced. An edit hides it, and
-  // undoing that edit by hand shows it again, since one Undo still reverses the whole tidy then.
+  // getting back to that text shows it again. The chip compares text, not undo history: after an
+  // edit typed and deleted by hand, its Undo reverses that edit first, not the tidy.
   const applied = $derived(appliedBody !== null && params.getBody() === appliedBody);
 
   /**

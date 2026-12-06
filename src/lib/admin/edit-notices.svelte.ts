@@ -6,7 +6,7 @@ import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
 
 /** One action row in an advisory notice: an `href` row renders a link, an `onAct` row a button. */
-export type AdvisoryRow = { rowLabel?: string; rowCode?: boolean; label: string; href?: string; onAct?: () => void };
+type AdvisoryRow = { rowLabel?: string; rowCode?: boolean; label: string; href?: string; onAct?: () => void };
 /** A notice ready to render: the server advisory and the client needs-alt notice both map to this. */
 export type RenderNotice = { kind: string; message: string; detail?: string; rows: AdvisoryRow[] };
 

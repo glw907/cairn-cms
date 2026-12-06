@@ -73,10 +73,12 @@ export function createEditSubmit(params: EditSubmitParams) {
   // Set when the Discard form submits so a double click sends one POST; pageshow clears it.
   let discarding = $state(false);
 
-  /** Resolve a redirect result's location against this page. `href` is the absolute URL the
-   *  navigation must use, so the value checked is the value followed. `onConcept` says whether it
-   *  lands on one of this concept's entries, which is how a save or publish that went through
-   *  answers. Null for a location that does not parse or points off this origin. */
+  /**
+   * Resolve a redirect result's location against this page. `href` is the absolute URL the
+   * navigation must use, so the value checked is the value followed. `onConcept` says whether it
+   * lands on one of this concept's entries, which is how a save or publish that went through
+   * answers. Null for a location that does not parse or points off this origin.
+   */
   function resolveRedirect(location: string): { href: string; onConcept: boolean } | null {
     try {
       const destination = new URL(location, window.location.href);
@@ -329,8 +331,10 @@ export function createEditSubmit(params: EditSubmitParams) {
       return publishGuardName;
     },
     onEditSubmit,
-    /** Cancel a guarded Publish click: aria-disabled blocks nothing by itself, so a guarded click
-     *  must stop the button's default action before it submits the form. */
+    /**
+     * Cancel a guarded Publish click: aria-disabled blocks nothing by itself, so a guarded click
+     * must stop the button's default action before it submits the form.
+     */
     onPublishClick(e: MouseEvent) {
       if (!publishActionable) e.preventDefault();
     },

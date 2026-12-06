@@ -730,9 +730,8 @@ island.
   // DetailsPanel owns the hero fields' refs (for the needs-alt notice's "Add alt text" action,
   // exposed as focusHeroAlt); this holds only their reported needs-alt signals, keyed by field
   // name. A hero is a frontmatter value with no body offset, so its needs-alt signal comes from
-  // the field, not the body scanner (findMediaImagesNeedingAlt), and its remediation focuses the
-  // alt input, never a source range (selectRange). The records are keyed by field name, and
-  // heroRows below reads only the names the concept's imageFields declare.
+  // the field rather than the body scanner. The notices module reads only the names the concept's
+  // image fields declare.
   let heroNeedsAlt = $state<Record<string, boolean>>({});
   // DetailsPanel.svelte's focusHeroAlt/registerHeroField pair, bound below.
   let detailsPanel = $state<DetailsPanel | null>(null);

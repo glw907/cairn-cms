@@ -334,8 +334,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
      {#if}-gated role element inserted fresh is announced inconsistently, so the visible alert
      below keeps its styling without a role and the message is announced once. -->
 <div class="sr-only" aria-live="polite">{publishedAllMessage}</div>
-<!-- One persistent polite region announces the lifecycle errors, re-announcing a repeat through the
-     nonce. The visible alerts below keep their styling and carry no live `role`. -->
+<!-- One persistent polite region announces the lifecycle errors, re-announcing a repeat
+     (reannounce.svelte.ts). The visible alerts below keep their styling and carry no live `role`. -->
 <div class="sr-only" aria-live="polite">{live.text}</div>
 {#if publishedAllMessage}
   <div class="alert alert-success mb-4 type-body">{publishedAllMessage}</div>

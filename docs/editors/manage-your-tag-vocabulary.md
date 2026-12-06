@@ -65,7 +65,7 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-**Save changes** refuses when someone else saves at about the same time as you. The message tells you what to do, and it takes focus.
+**Save changes** refuses if someone else saved the tag list after you opened this screen, or if another change is saved at the same moment as yours. The message says what to do.
 
 If someone changed the tag list after you opened this screen, you see this message:
 
@@ -74,7 +74,11 @@ If someone changed the tag list after you opened this screen, you see this messa
 **Someone else changed these settings. Reload to see their change, which drops your edits.**
 <!-- vale Microsoft.Contractions = YES -->
 
-Saving again gives the same message. Reload the screen to see their change, make your changes again, and then select **Save changes**. A change someone made to a menu or to the tidy settings doesn't stop your save.
+A change someone made to a menu or to the tidy settings doesn't cause this message. Saving again gives the same message. To save your edits:
+
+1. Reload the page. The tag list shows their change, and your edits are cleared.
+1. Make your changes again.
+1. Select **Save changes**.
 
 If another change was saved at the same moment as yours, you see this message:
 
@@ -82,7 +86,7 @@ If another change was saved at the same moment as yours, you see this message:
 **Another change was saved at the same moment. Save again.**
 <!-- vale Microsoft.Contractions = YES -->
 
-Your edits stay on the screen. Select **Save changes** again.
+Your edits stay on the screen. Select **Save changes** again. If you then see the first message, follow its steps.
 
 ## Where to go next
 

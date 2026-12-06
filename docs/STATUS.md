@@ -22,7 +22,7 @@ after reading the chain's sitting note. If the chain session died, a `claude-as 
 `/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
 Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
 refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
-The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
+The records plan follows the cleanup, its spec written on Fable (spec models: `BACKLOG.md` "Milestones"); `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
 settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 

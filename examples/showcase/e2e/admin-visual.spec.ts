@@ -912,3 +912,136 @@ for (const { banner, path, answer, frame } of BANNERS) {
     await expect(region).toHaveScreenshot(`admin-edit-banner-${banner}.png`, EXACT);
   });
 }
+
+// Each dialog the edit screen opens, framed by its open `modal-box` at 1440 in the light theme.
+// The tidy states answer the tidy request with a forged or stalled response, as the banners above
+// answer a save. The seed's copyedit entry is the one tidy.spec.ts reviews, the first-empty entry
+// holds a media image for the figure control, and the draft gallery is pending, so its overflow
+// menu offers the discard.
+const COPYEDIT_ENTRY = '/admin/posts/2026-06-copyedit';
+
+/** Run tidy with its request answered by a forged result, or left unanswered when null. */
+async function runTidyAnswered(page: Page, result: { type: string; data: unknown } | null) {
+  const status = result?.type === 'success' ? 200 : 400;
+  await page.route(
+    (url) => url.search.startsWith('?/tidy'),
+    async (route) => {
+      if (result === null) return;
+      await route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: result.type, status, data: stringify(result.data) }),
+      });
+    },
+  );
+  await clickWhenHydrated(page.getByRole('button', { name: 'Tidy', exact: true }));
+}
+
+const DIALOGS: {
+  dialog: string;
+  path?: string;
+  /** The open dialog's accessible name, checked before the shot so a wrong dialog fails loudly. */
+  name: string;
+  open: (page: Page) => Promise<void>;
+}[] = [
+  {
+    dialog: 'shortcuts',
+    name: 'Keyboard shortcuts',
+    open: (page) => page.keyboard.press('ControlOrMeta+/'),
+  },
+  {
+    dialog: 'markdown-help',
+    name: 'Markdown help',
+    open: (page) => clickWhenHydrated(page.getByRole('button', { name: 'Markdown help' })),
+  },
+  {
+    dialog: 'web-link',
+    name: 'Add a web link',
+    open: (page) => clickWhenHydrated(page.getByRole('button', { name: 'Web link (Ctrl+K)' })),
+  },
+  {
+    dialog: 'rename',
+    name: "Change this post's address",
+    open: async (page) => {
+      await clickWhenHydrated(page.getByRole('button', { name: 'Details', exact: true }));
+      await expect(page.getByRole('region', { name: 'Entry details' })).toBeVisible();
+      await clickWhenHydrated(page.getByRole('button', { name: 'Change address' }));
+    },
+  },
+  {
+    dialog: 'link-picker',
+    name: 'Link to a page',
+    open: (page) => clickWhenHydrated(page.getByRole('button', { name: 'Link to page' })),
+  },
+  {
+    dialog: 'figure',
+    path: '/admin/posts/2026-06-first-empty',
+    name: 'Wrap in a figure',
+    open: async (page) => {
+      await page.locator('.cm-cairn-media-chip').first().click();
+      const wrap = page.getByRole('button', { name: 'Wrap the image at the cursor in a figure' });
+      await expect(wrap).toBeVisible();
+      await wrap.click();
+    },
+  },
+  {
+    dialog: 'tidy-working',
+    path: COPYEDIT_ENTRY,
+    name: 'Tidying your text',
+    open: (page) => runTidyAnswered(page, null),
+  },
+  {
+    dialog: 'tidy-noop',
+    path: COPYEDIT_ENTRY,
+    name: 'Nothing to fix',
+    open: (page) => runTidyAnswered(page, { type: 'success', data: { corrected: '' } }),
+  },
+  {
+    dialog: 'tidy-message',
+    path: COPYEDIT_ENTRY,
+    name: 'Tidy could not run',
+    open: (page) =>
+      runTidyAnswered(page, {
+        type: 'failure',
+        data: { error: 'Tidy is busy right now. Try again in a minute.' },
+      }),
+  },
+  {
+    dialog: 'tidy-review',
+    path: COPYEDIT_ENTRY,
+    name: 'Review tidy',
+    open: async (page) => {
+      await clickWhenHydrated(page.getByRole('button', { name: 'Tidy', exact: true }));
+      await expect(page.getByTestId('tidy-review')).toContainText('2 changes', {
+        timeout: 15_000,
+      });
+    },
+  },
+  {
+    dialog: 'discard',
+    path: '/admin/posts/2026-05-draft-gallery',
+    name: 'Discard the unpublished changes?',
+    open: async (page) => {
+      await openOverflow(page);
+      await page.getByRole('button', { name: 'Discard changes' }).click();
+    },
+  },
+  {
+    dialog: 'component-insert',
+    name: 'Insert a block',
+    open: (page) => clickWhenHydrated(page.getByRole('button', { name: 'Insert block' })),
+  },
+];
+for (const { dialog, path, name, open } of DIALOGS) {
+  test(`admin-dialog-${dialog} holds`, async ({ page, baseURL }) => {
+    await openEdit(page, baseURL!, 1440, path);
+    await open(page);
+    await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
+    const box = page.locator('dialog[open] .modal-box');
+    await expect(box).toHaveCount(1);
+    await parkPointer(page);
+    // daisyUI's spinner turns inside an SVG mask image that no style can pause, so it is masked.
+    const mask = [box.locator('.loading')];
+    await expect(box).toHaveScreenshot(`admin-dialog-${dialog}.png`, { ...EXACT, mask });
+  });
+}

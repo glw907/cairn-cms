@@ -199,27 +199,27 @@ function sha256Hex(text: string): Promise<string> {
  *  as the file holds it, or a fixed marker when the file or the section is absent. It reads the
  *  committed YAML only, never a value the runtime resolves, so a deploy that changes a default
  *  leaves every open screen's version current. A load and a save call this on the same raw read, so
- *  equal text gives an equal version. A file that is not valid YAML digests its whole text, which
- *  still changes when anyone edits it.
+ *  equal text gives an equal version. A file that is not valid YAML, or whose section cannot be
+ *  serialized (a self-referencing alias), digests its whole text, which still changes when anyone
+ *  edits it.
  */
 export async function siteConfigSectionVersion(raw: string | null, section: SiteConfigSection): Promise<string> {
   if (raw === null) return ABSENT_SECTION_VERSION;
-  let parsed: unknown;
+  let serialized: string | undefined;
   try {
-    parsed = parseYaml(raw);
+    const parsed: unknown = parseYaml(raw);
+    // Own keys only, so a menu named like an Object.prototype member (`constructor`) reads its entry.
+    const own = (node: unknown, key: string): unknown =>
+      typeof node === 'object' && node !== null && Object.hasOwn(node, key)
+        ? (node as Record<string, unknown>)[key]
+        : undefined;
+    const value = typeof section === 'object' ? own(own(parsed, 'menus'), section.menu) : own(parsed, section);
+    serialized = value === undefined ? undefined : JSON.stringify(value);
   } catch {
     return sha256Hex(`file:${raw}`);
   }
-  const root = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-  let value: unknown;
-  if (typeof section === 'object') {
-    const menus = root.menus;
-    value = typeof menus === 'object' && menus !== null ? (menus as Record<string, unknown>)[section.menu] : undefined;
-  } else {
-    value = root[section];
-  }
-  if (value === undefined) return ABSENT_SECTION_VERSION;
-  return sha256Hex(`section:${JSON.stringify(value)}`);
+  if (serialized === undefined) return ABSENT_SECTION_VERSION;
+  return sha256Hex(`section:${serialized}`);
 }
 
 /**

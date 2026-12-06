@@ -72,6 +72,9 @@ bespoke: a single-use control, not a repeated device.
   // The notice for a request that failed outright (no refusal came back to show). A fresh object
   // per failure keys the alert below, so a repeat failure takes focus again.
   let notice = $state<{ text: string } | null>(null);
+  // WATCH: no refreshAllOnFailure here. A refusal must keep `data.version` as loaded, so a stale
+  // save keeps refusing until a reload; refreshing on failure would post the new version under the
+  // old edits and overwrite the other change.
   const submitSave = refusalSubmit({
     isPending: () => saving,
     setPending: (pending) => (saving = pending),

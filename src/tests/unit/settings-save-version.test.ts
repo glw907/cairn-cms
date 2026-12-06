@@ -12,6 +12,7 @@ import { resetKeyHealthForTest } from '../../lib/sveltekit/tidy-key-health.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { TidyClient } from '../../lib/sveltekit/content-routes.js';
+import { siteConfigSectionVersion } from '../../lib/sveltekit/content-routes-settings.js';
 
 const CONFIG_PATH = 'src/lib/site.config.yaml';
 const STALE = 'Someone else changed these settings. Reload to see their change, which drops your edits.';
@@ -255,5 +256,21 @@ describe('a commit that loses the race', () => {
     expect(result.status).toBe(409);
     expect(result.data.error).toBe(RACE);
     expect(gh.read('main', CONFIG_PATH)).not.toContain('label: Home');
+  });
+});
+
+describe('the section version', () => {
+  it('reads a menu named like an object member from the file, not the prototype', async () => {
+    const before = await siteConfigSectionVersion('siteName: S\nmenus:\n  constructor:\n    - label: A\n', { menu: 'constructor' });
+    const after = await siteConfigSectionVersion('siteName: S\nmenus:\n  constructor:\n    - label: B\n', { menu: 'constructor' });
+    expect(before).not.toBe(after);
+    expect(await siteConfigSectionVersion('siteName: S\nmenus: {}\n', { menu: 'constructor' })).toBe('absent');
+  });
+
+  it('digests the whole file when a section refers to itself', async () => {
+    const raw = 'siteName: S\nvocabulary: &v\n  - value: x\n    nested: *v\n';
+    const version = await siteConfigSectionVersion(raw, 'vocabulary');
+    expect(version).toMatch(/^[0-9a-f]{64}$/);
+    expect(await siteConfigSectionVersion(`${raw}# edited\n`, 'vocabulary')).not.toBe(version);
   });
 });

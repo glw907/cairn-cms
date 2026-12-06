@@ -73,6 +73,11 @@ describe('postAdminAction', () => {
     expect(sentHeaders()).toEqual({ 'X-Cairn-Filename': 'a.png', Accept: 'application/json', 'X-Cairn-CSRF': 'tok' });
   });
 
+  it('replaces a CSRF header the caller passes, whatever its letter case', async () => {
+    await postAdminAction(() => 'tok', '?/x', { method: 'POST', headers: { 'x-cairn-csrf': 'forged', Accept: 'text/plain' } });
+    expect(sentHeaders()).toEqual({ Accept: 'text/plain', 'X-Cairn-CSRF': 'tok' });
+  });
+
   it('answers a network failure as a miss', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     expect(await postAdminAction(() => 'tok', '?/x', { method: 'POST' })).toEqual({ ok: false });

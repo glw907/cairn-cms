@@ -35,14 +35,21 @@ export function useCsrfToken(): CsrfToken {
   return getContext<CsrfToken>(CSRF_CONTEXT_KEY);
 }
 
+const CSRF_HEADER = 'X-Cairn-CSRF';
+
 /**
  * Send `init` to `url` with the CSRF header added beside the caller's headers, and return the raw
- * response. The getter is called here, at send time, so a token rotated since the component's init
- * is the one sent; a missing getter sends an empty token, which the guard refuses. A network
+ * response. The token sent is always the getter's: a CSRF header the caller passes, in any letter
+ * case, is replaced. The getter is called at send time. A token rotated since the component's init
+ * is the one sent. A missing getter sends an empty token, which the guard refuses. A network
  * failure rejects, as `fetch` does.
  */
 export function sendAdminRequest(csrf: CsrfToken, url: string, init: AdminRequestInit): Promise<Response> {
-  return fetch(url, { ...init, headers: { ...init.headers, 'X-Cairn-CSRF': csrf?.() ?? '' } });
+  const headers = Object.fromEntries(
+    Object.entries(init.headers ?? {}).filter(([name]) => name.toLowerCase() !== CSRF_HEADER.toLowerCase()),
+  );
+  headers[CSRF_HEADER] = csrf?.() ?? '';
+  return fetch(url, { ...init, headers });
 }
 
 /**

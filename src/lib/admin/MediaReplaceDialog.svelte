@@ -233,7 +233,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
       headers: { 'Content-Type': 'text/plain' },
       body,
     });
-    // The dialog was closed or reopened (for another asset, or via a re-run) while this fetch was in
+    // A newer preview call (a fresh upload, or a re-run) superseded this fetch while it was in
     // flight, so a stale response is ignored rather than clobbering the live state.
     if (!replacePreviewSeq.accept(seq)) return;
     if (outcome.ok) {

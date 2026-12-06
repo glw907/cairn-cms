@@ -926,6 +926,7 @@ async function runTidyAnswered(page: Page, result: { type: string; data: unknown
   await page.route(
     (url) => url.search.startsWith('?/tidy'),
     async (route) => {
+      // Left pending on purpose, so the working dialog stays open for the shot.
       if (result === null) return;
       await route.fulfill({
         status,

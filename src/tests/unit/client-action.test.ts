@@ -3,18 +3,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { stringify as devalueStringify } from 'devalue';
 
-// The real $app/forms exists only inside a kit app. This stand-in runs the same two parse steps
-// the real deserialize runs on an action envelope.
-vi.mock('$app/forms', async () => {
-  const { parse } = await import('devalue');
-  return {
-    deserialize(text: string) {
-      const parsed = JSON.parse(text);
-      if (parsed.data) parsed.data = parse(parsed.data);
-      return parsed;
-    },
-  };
-});
+// The real $app/forms exists only inside a kit app. The component project's stand-in runs the same
+// two parse steps the real deserialize runs on an action envelope.
+vi.mock('$app/forms', () => import('../component/_app-forms.js'));
 
 const { postAdminAction, sendAdminRequest } = await import('../../lib/admin/client-action.js');
 const { buildUploadRequest, sendUpload } = await import('../../lib/admin/client-ingest.js');

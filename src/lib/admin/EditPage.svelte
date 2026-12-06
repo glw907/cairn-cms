@@ -30,9 +30,8 @@ island.
 @beta
 -->
 <script lang="ts">
-  import { flushSync, tick, untrack } from 'svelte';
-  import { beforeNavigate } from '$app/navigation';
-  import { applyAction, enhance, type SubmitFunction } from '$app/forms';
+  import { flushSync, untrack } from 'svelte';
+  import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import { building } from '$app/env';
   import BlocksIcon from '@lucide/svelte/icons/blocks';
@@ -85,8 +84,8 @@ island.
   import { createEditPreview } from './edit-preview.svelte.js';
   import { createBlockEdit } from './edit-block.svelte.js';
   import { createEditNotices, type RenderNotice } from './edit-notices.svelte.js';
+  import { createEditSubmit, ERROR_BANNER_ID } from './edit-submit.svelte.js';
   import ShareLinkPanel from './ShareLinkPanel.svelte';
-  import { FAILURE_NOTICE } from './refusal.js';
   import { warnLength } from './FieldInput.svelte';
 
   interface Props {
@@ -147,165 +146,25 @@ island.
   // body, so it falls back to the committed data.body. untrack() captures the initial value without
   // subscribing to future prop changes.
   let body = $state(untrack(() => form?.body ?? data.body));
-  // True from the moment the save form submits until the server answers, so the Save button shows a
-  // calm "Saving…" state instead of looking inert. A success redirects and reloads the document; every
-  // other answer clears it and leaves the author editing.
-  let saving = $state(false);
-  // The same working state for the Publish button, which rides the edit form via formaction. The
-  // submit function reads the submitter to flip the right one, so Save never reads "Saving…" while
-  // a publish is in flight.
-  let publishing = $state(false);
-  // True once a save or publish has failed without leaving the page. The document did not reload, so
-  // the page-load facts it carries (the saved flash, the draft and reference warnings, an echoed body
-  // a refusal returned) describe an earlier request and no longer describe the editor. Cleared only
-  // by the reload a successful save ends in, or by hopping to another entry.
-  let failedInPlace = $state(false);
-  // The editor's message for a failure the server did not word: a network failure, a non-JSON
-  // answer, a refusal that carries no text, or a redirect that sent the request to sign-in. Cleared
-  // when the next attempt starts.
-  let failureNotice = $state('');
-  // The sign-in page an expired session's redirect pointed at, offered as a new-tab link beside the
-  // notice so the author can sign in again without leaving the unsaved text. Empty otherwise.
-  let signInHref = $state('');
-  const SESSION_ENDED_NOTICE = 'Your session ended. Please sign in again in a new tab, then save. Your text is still here.';
-  /** Resolve a redirect result's location against this page. `href` is the absolute URL the
-   *  navigation must use, so the value checked is the value followed. `onConcept` says whether it
-   *  lands on one of this concept's entries, which is how a save or publish that went through
-   *  answers. Null for a location that does not parse or points off this origin. */
-  function resolveRedirect(location: string): { href: string; onConcept: boolean } | null {
-    try {
-      const destination = new URL(location, window.location.href);
-      if (destination.origin !== window.location.origin) return null;
-      return { href: destination.href, onConcept: destination.pathname.startsWith(`/admin/${data.conceptId}/`) };
-    } catch {
-      return null;
-    }
-  }
-  // The edit form submits through the enhanced path, so a failed save answers in place and the
-  // author keeps the text. The request waits for the pending personal-dictionary commit, which
-  // resolves fail-closed (an add that does not land stays pending for the next save) under its
-  // deadline, so the wait never blocks the save on a dictionary failure or a stalled request.
-  const onEditSubmit: SubmitFunction = async ({ submitter }) => {
-    const formaction = submitter?.getAttribute('formaction');
-    if (formaction?.startsWith('?/publish')) publishing = true;
-    else saving = true;
-    failureNotice = '';
-    signInHref = '';
-    // The surface goes read-only while the request runs, which drops its focus. An author who
-    // saved from the keyboard gets the caret back if the attempt fails.
-    const editorHadFocus = !!editorCard?.querySelector('.cm-editor')?.contains(document.activeElement);
-    await dictionary.commit();
-    return async ({ result }) => {
-      const destination = result.type === 'redirect' ? resolveRedirect(result.location) : null;
-      if (destination?.onConcept) {
-        // The save or publish went through: reload the document so the load and the dirty reset
-        // run as they did when the form posted full-page. `saving` and
-        // `publishing` stay set, so Save, Publish, and their shortcuts stay disabled while the
-        // navigation runs; the pageshow listener clears them if the browser restores this page from
-        // its back-forward cache. `leaving` keeps the leave guard quiet for a navigation the author
-        // just asked for.
-        leaving = true;
-        window.location.assign(destination.href);
-        return;
-      }
-      saving = false;
-      publishing = false;
-      failedInPlace = true;
-      const failure = result.type === 'failure' ? (result.data as ContentFormFailure | undefined) : undefined;
-      // Focus returns only when it was left on nothing at settle time (the read-only surface dropped
-      // it), so an author who moved to another field while the request ran keeps it there. A refusal
-      // that names a field moves focus there instead, so the editor does not take it first.
-      if (!failure?.field && editorHadFocus && (document.activeElement === document.body || document.activeElement === null)) {
-        // Wait for the surface to take edits again before focusing it.
-        await tick();
-        editor?.focus();
-      }
-      if (result.type === 'failure') {
-        if (!failure?.error && !failure?.brokenLinks?.length) failureNotice = FAILURE_NOTICE;
-        // Applies the failure's data as `form` without running a load.
-        await applyAction(result);
-        await tick();
-        if (failure?.field) pointAtRefusedField(failure.field);
-        return;
-      }
-      // An error result (a thrown fetch, an action that threw, a non-JSON answer) or a redirect away
-      // from the entry: nothing to apply, and the error page applyAction would render replaces the
-      // editor. A same-origin redirect off this concept is the guard sending an expired session to
-      // sign in, which a retry here can never get past.
-      if (destination) {
-        failureNotice = SESSION_ENDED_NOTICE;
-        signInHref = destination.href;
-      } else {
-        failureNotice = FAILURE_NOTICE;
-      }
-      // No new `form` arrives on this path, so the counter would not bump on its own. A repeat of
-      // the same failure is announced again.
-      notices.reannounce();
-    };
-  };
-  // Guards the Publish button's click: aria-disabled blocks nothing by itself (it is not the
-  // native disabled attribute), so a guarded click must cancel the button's default action here,
-  // before it submits the form via its ?/publish formaction. An actionable click passes through
-  // untouched and reaches onEditSubmit as an ordinary submit.
-  function onPublishClick(e: MouseEvent) {
-    if (!publishActionable) e.preventDefault();
-  }
-  // Either in-flight submit disables both buttons, so a second click cannot fire a second POST
-  // while the first is still pending.
-  const busy = $derived(saving || publishing);
-  // True once a non-edit POST (discard, delete, rename) submits. Those forms navigate the
-  // document without flipping busy, so without this the leave guard would fire mid-discard while
-  // the page is still dirty, which is the primary discard scenario.
-  let leaving = $state(false);
-  // Set when the Discard form submits so a double click sends one POST; pageshow clears it.
-  let discarding = $state(false);
-
-  // Dirty tracking. The body compares against the text the page loaded with (or the edited body a
-  // full-page blocked save returned, which seeded the editor); the uncontrolled sidebar fields flip
-  // a flag on any input event, and the navigation a save triggers reloads the page, which resets
-  // both. After a failure answered in place the baseline is the loaded text whatever the refusal
-  // echoed: the echo is the editor's unsaved text, not something committed.
-  const bodyBaseline = $derived(failedInPlace ? data.body : (form?.body ?? data.body));
-  const bodyDirty = $derived(body !== bodyBaseline);
-  let fieldsDirty = $state(false);
-  const dirty = $derived(bodyDirty || fieldsDirty);
-  const saveState = $derived(dirty ? 'Unsaved changes' : data.flash === 'saved' && !failedInPlace ? 'Saved' : '');
-  // Whether Publish has anything to take live: a body/field edit, a held draft branch, or a
-  // brand-new entry that has never been saved. Otherwise the button is guarded rather than hidden
-  // (the grounding survey: six of eight comparable editors keep Publish permanently visible), so
-  // the control stays discoverable and its reason reaches assistive technology.
-  const publishActionable = $derived(dirty || data.pending || data.isNew);
-  // Without JavaScript the edit form posts full-page, so a validation fail() re-runs editLoad at the
-  // POST's URL, not the page's original one. A browser resolves an action of only "?/save"
-  // against the current document URL by replacing its whole query (RFC 3986 5.3), so `?new=1`
-  // would otherwise vanish from the URL a fresh entry's first failed save reloads at: editLoad
-  // reads isNew from the URL alone, so it would 404 instead of rendering the failure and the draft would be lost. Carrying `&new=1` in
-  // the action itself keeps the flag in the URL a fail() re-render actually sees. Both Publish
-  // buttons (desktop and mobile) submit this same form, so they carry it too.
-  const saveFormAction = $derived(data.isNew ? '?/save&new=1' : '?/save');
-  const publishFormAction = $derived(data.isNew ? '?/publish&new=1' : '?/publish');
-  // The guarded reason, undefined while actionable so the button carries no extra title or
-  // aria-label beyond its "Publish"/"Publishing…" text. The accessible name keeps the visible
-  // "Publish" label in front of the reason (WCAG 2.5.3, label in name), so a focused guarded
-  // button still announces what it is before why it is inactive; the title carries the bare
-  // reason, since the tooltip renders beside the visible label.
-  const publishGuardReason = $derived(publishActionable ? undefined : 'Nothing new to publish');
-  const publishGuardName = $derived(publishActionable ? undefined : 'Publish: nothing new to publish');
-  function onFormInput(e: Event) {
-    const target = e.target as Element | null;
-    // Two kinds of input event bubble through the form without being frontmatter edits: the link
-    // picker's search box (its dialog sits in the toolbar snippet) and the editing surface's
-    // contenteditable. Skipping the surface keeps body edits owned by bodyDirty, so undoing back
-    // to the committed text reads clean again.
-    if (target?.closest('dialog, #cairn-pane-write')) return;
-    fieldsDirty = true;
-  }
-  // Mark the details fields dirty without a form input event. The hero field writes its value to
-  // hidden inputs, whose programmatic value changes do not fire the form's oninput, so it signals
-  // dirty through this helper instead.
-  function markFieldsDirty() {
-    fieldsDirty = true;
-  }
+  // The save and publish requests, the dirty tracking and the one Save guard, the refused-field
+  // pointer, and the leave guard (edit-submit.svelte.ts). Built here, during init, so its
+  // beforeNavigate registers. The `.cm-` reads stay in this file, so the module takes them as
+  // callbacks.
+  const submit = createEditSubmit({
+    getData: () => data,
+    getForm: () => form,
+    getBody: () => body,
+    getEditForm: () => editForm,
+    editorHasFocus: () => !!editorCard?.querySelector('.cm-editor')?.contains(document.activeElement),
+    focusEditor: () => editor?.focus(),
+    commitDictionary: () => dictionary.commit(),
+    reannounce: () => notices.reannounce(),
+    revealDetails,
+    revealWrite: () => {
+      if (preview.mode !== 'write') flushSync(() => preview.setMode('write'));
+    },
+    focusErrorBanner: () => errorBanner?.focus(),
+  });
 
   // The edit form element, for the Ctrl/Cmd+S shortcut's requestSubmit.
   let editForm = $state<HTMLFormElement | null>(null);
@@ -314,93 +173,13 @@ island.
   // always renders now, so this ref always exists; the chord guards on publishActionable itself,
   // the same condition the button's aria-disabled reads.
   let publishButton = $state<HTMLButtonElement | null>(null);
-
-  // An invalid field hidden from the browser's validation report cannot take it: an invisible
-  // control is unfocusable, so the browser cancels the save silently with no message. Two surfaces
-  // can hide an invalid field, so this capture-phase invalid listener reveals whichever holds the
-  // invalid control before the report that follows fires. A field in the write pane needs Preview
-  // flipped back to Write; a field in the details slide-over needs the panel opened. flushSync
-  // forces the reveal inside the event, so the report lands on a now-visible control.
-  function onFormInvalid(e: Event) {
-    const target = e.target as Element | null;
-    if (target?.closest('aside')) {
-      // Open Details only for the control the browser is about to focus, the first invalid one in
-      // the form. A title that is also invalid sits earlier and keeps focus, so a narrow screen
-      // is not covered by the panel over the field the report points at.
-      const first = editForm?.querySelector('input:invalid, textarea:invalid, select:invalid');
-      if (first === target && !detailsOpen) flushSync(() => (detailsOpen = true));
-      return;
-    }
-    if (preview.mode === 'write') return;
-    flushSync(() => preview.setMode('write'));
-  }
-
   // The error banner, which takes focus when a refusal names a field that has no single visible control.
   let errorBanner = $state<HTMLElement | null>(null);
-  const ERROR_BANNER_ID = 'cairn-edit-error';
 
-  // Points the author at the field the server refused. The control is looked up among the form's
-  // controls by `name` alone (`namedItem` would also match an `id`), so no name needs escaping; it
-  // counts only when the name resolves to exactly one non-hidden control. It is revealed the way
-  // onFormInvalid reveals one, then focused, and until the next input it is marked invalid and
-  // described by the banner, so the reason is read with the field. With no such control (a hero's
-  // hidden inputs, a media field, a checkbox group, a nested key) the banner takes focus instead.
-  function pointAtRefusedField(field: string) {
-    const named = editForm ? [...editForm.elements].filter((el) => (el as HTMLInputElement).name === field) : [];
-    const found = named.length === 1 ? named[0] : null;
-    const control =
-      found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement || found instanceof HTMLSelectElement
-        ? found
-        : null;
-    if (!control || control.type === 'hidden') {
-      errorBanner?.focus();
-      return;
-    }
-    if (control.closest('aside')) {
-      if (!detailsOpen) flushSync(() => (detailsOpen = true));
-    } else if (preview.mode !== 'write') {
-      flushSync(() => preview.setMode('write'));
-    }
-    const otherDescriptions = () =>
-      (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== ERROR_BANNER_ID);
-    control.setAttribute('aria-invalid', 'true');
-    control.setAttribute('aria-describedby', [...otherDescriptions(), ERROR_BANNER_ID].join(' '));
-    control.addEventListener(
-      'input',
-      () => {
-        control.removeAttribute('aria-invalid');
-        const rest = otherDescriptions();
-        if (rest.length) control.setAttribute('aria-describedby', rest.join(' '));
-        else control.removeAttribute('aria-describedby');
-      },
-      { once: true },
-    );
-    control.focus();
-  }
 
-  // The SvelteKit half of the leave guard. Registered at component init (beforeNavigate wraps
-  // onMount, so it must run synchronously here) and auto-unregistered on destroy. A successful
-  // save's reload passes through because the submit callback sets leaving first, and a non-edit
-  // POST's because leaving does. While the request is in flight busy covers the guard.
-  beforeNavigate((navigation) => {
-    // A full-page unload (refresh, tab close, external link): per SvelteKit semantics, cancel()
-    // on a leave navigation is what asks the browser for its native dialog, so no confirm()
-    // here or two prompts would stack. The beforeunload listener below is deliberate
-    // belt-and-braces, not the dialog's source.
-    if (navigation.willUnload) {
-      if (dirty && !busy && !leaving) navigation.cancel();
-      return;
-    }
-    if (dirty && !busy && !leaving && !confirm('You have unsaved changes. Leave anyway?'))
-      navigation.cancel();
-  });
-
-  // The browser half of the leave guard plus the page-wide save shortcut. The handlers read the
-  // current dirty and busy values at event time, so the effect itself tracks nothing and runs once.
+  // The page-wide keyboard chords. The handler reads the current values at event time, so the
+  // effect itself tracks nothing and runs once.
   $effect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (dirty && !busy && !leaving) e.preventDefault();
-    };
     // Guard-clause style on purpose: see src/tests/unit/peer-deps.test.ts for the correctness
     // floor this shape guards, which the ^5.56.10 peer range now sits comfortably above.
     const onWindowKeydown = (e: KeyboardEvent) => {
@@ -437,7 +216,7 @@ island.
         // flags follow the existing submit path; the chord mirrors the button's guard
         // (publishActionable), so it no-ops when there is nothing new to publish.
         e.preventDefault();
-        if (busy || inDialog || !publishActionable) return;
+        if (submit.busy || inDialog || !submit.publishActionable) return;
         editForm?.requestSubmit(publishButton);
         return;
       }
@@ -473,32 +252,13 @@ island.
       if (key !== 's') return;
       // Always claim the shortcut so the browser's save-page dialog never opens over the admin.
       e.preventDefault();
-      // Gate the submit itself: an in-flight POST must not race a second one, a clean page has
-      // nothing to save (a no-op save would still cut a pending branch), and a save from inside
-      // an open modal would act on a surface the author cannot see.
-      if (busy) return;
-      if (!dirty && !data.isNew) return;
-      if (inDialog) return;
+      // Gate the submit itself on the Save guard, and on an open modal: a save from inside one
+      // would act on a surface the author cannot see.
+      if (submit.saveBlocked || inDialog) return;
       editForm?.requestSubmit();
     };
-    // A page the browser restores from its back-forward cache comes back exactly as it left, mid
-    // navigation: a successful save kept Save and Publish disabled and the leave guard off for the
-    // reload it started. A restored page is editable again, so clear them all.
-    const onPageShow = (e: PageTransitionEvent) => {
-      if (!e.persisted) return;
-      saving = false;
-      publishing = false;
-      leaving = false;
-      discarding = false;
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('keydown', onWindowKeydown);
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      window.removeEventListener('pageshow', onPageShow);
-      window.removeEventListener('keydown', onWindowKeydown);
-    };
+    return () => window.removeEventListener('keydown', onWindowKeydown);
   });
   // The discard confirm, on the DeleteDialog pattern: a native <dialog> holding the POST form.
   let discardDialog = $state<HTMLDialogElement | null>(null);
@@ -683,7 +443,7 @@ island.
   // publish is in flight. The surface's read-only state does not stop a programmatic transaction,
   // so an insert dispatched mid-request would land after the text was sent and be dropped by the
   // reload a success ends in.
-  const insertDisabled = $derived(preview.mode === 'preview' || tidyController.tidyMode || busy);
+  const insertDisabled = $derived(preview.mode === 'preview' || tidyController.tidyMode || submit.busy);
 
   // The three tidy status dialogs (working, no-op, message). Each is promoted to the top layer with
   // showModal() the way TidyReview does, so the focus trap, Escape, and inert background come from the
@@ -832,7 +592,7 @@ island.
   // spells the same three signals out as one phrase (e.g. "Published, hidden, unsaved changes"),
   // so the accessible name says everything the two dropped badges used to say on their own.
   const pillAriaLabel = $derived(
-    [status, data.frontmatter.draft === true ? 'hidden' : null, saveState ? saveState.toLowerCase() : null]
+    [status, data.frontmatter.draft === true ? 'hidden' : null, submit.saveState ? submit.saveState.toLowerCase() : null]
       .filter((part): part is string => !!part)
       .join(', '),
   );
@@ -903,8 +663,8 @@ island.
     getForm: () => form,
     getBody: () => body,
     setBody: (next) => (body = next),
-    getFailedInPlace: () => failedInPlace,
-    getFailureNotice: () => failureNotice,
+    getFailedInPlace: () => submit.failedInPlace,
+    getFailureNotice: () => submit.failureNotice,
     getHeroNeedsAlt: () => heroNeedsAlt,
     // A prerendered route cannot depend on a query string, so SvelteKit throws on this read while
     // building. A real SSR request still reads the flags.
@@ -1082,7 +842,7 @@ island.
           {#if data.frontmatter.draft === true}<EyeOffIcon class="h-3 w-3" aria-hidden="true" />{/if}
           <StatusChip label={status} />
         </span>
-        {#if dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
+        {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
       </div>
     {:else}
       <!-- The document status, fenced off by a hairline on its left. sm and up only (see the
@@ -1096,11 +856,11 @@ island.
              squashes the transition for editors who asked for that. -->
         <span
           class="cairn-save-state flex items-center gap-1.5 type-meta text-muted transition-opacity"
-          class:opacity-0={!saveState}
+          class:opacity-0={!submit.saveState}
           aria-live="off"
         >
-          {#if dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
-          <span>{saveState}</span>
+          {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
+          <span>{submit.saveState}</span>
         </span>
         {#if tidyController.tidyApplied}
           <!-- The session-level Undo tidy (graft 6): surfaced right after Apply, dismissed on the next
@@ -1128,7 +888,7 @@ island.
         class="sr-only"
         tabindex="-1"
         aria-hidden="true"
-        disabled={busy || (!dirty && !data.isNew)}
+        disabled={submit.saveBlocked}
       >
         Save
       </button>
@@ -1261,26 +1021,26 @@ island.
              only while guarded so the two never contradict. onPublishClick cancels a guarded click's
              submit, since aria-disabled alone blocks nothing. The guard reason reaches a mouse
              and a keyboard user through the wrapping Tooltip, never a native title attribute. -->
-        <Tooltip text={publishGuardReason ?? ''}>
+        <Tooltip text={submit.publishGuardReason ?? ''}>
           <button
             bind:this={publishButton}
             type="submit"
             form="cairn-edit-form"
-            formaction={publishFormAction}
+            formaction={submit.publishFormAction}
             class="btn btn-outline btn-primary btn-sm cairn-btn-guarded tracking-small-semibold shrink-0"
-            class:cursor-not-allowed={!publishActionable}
-            aria-disabled={publishActionable ? undefined : true}
-            aria-label={publishGuardName}
-            disabled={busy}
-            onclick={onPublishClick}
+            class:cursor-not-allowed={!submit.publishActionable}
+            aria-disabled={submit.publishActionable ? undefined : true}
+            aria-label={submit.publishGuardName}
+            disabled={submit.busy}
+            onclick={submit.onPublishClick}
           >
-            {#if publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
+            {#if submit.publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
           </button>
         </Tooltip>
         <!-- Save sleeps while the page is clean, agreeing with the band indicator; a new entry
              stays saveable so it can be created as loaded. -->
-        <button type="submit" form="cairn-edit-form" class="btn btn-primary btn-sm tracking-small-semibold shrink-0" disabled={busy || (!dirty && !data.isNew)}>
-          {#if saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
+        <button type="submit" form="cairn-edit-form" class="btn btn-primary btn-sm tracking-small-semibold shrink-0" disabled={submit.saveBlocked}>
+          {#if submit.saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
         </button>
       </div>
     </div>
@@ -1320,7 +1080,7 @@ island.
 <!-- The site's publish-actions next-step links (`publishActions` on `createCairnAdmin`):
      quiet links beside the publish-success strip, never their alert. They render only alongside
      the published flash, so a mid-edit reload of a previously published entry never shows a stale set. -->
-{#if !failedInPlace && data.flash === 'published' && data.publishActions.length}
+{#if !submit.failedInPlace && data.flash === 'published' && data.publishActions.length}
   <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 type-body">
     {#each data.publishActions as action (action.label)}
       <a class="link link-primary" href={action.href}>{action.label}</a>
@@ -1329,11 +1089,11 @@ island.
 {/if}
 <!-- The editor's failure notice describes the latest attempt, so while it shows, the earlier
      attempt's server message and broken-link list stand down rather than read as current. -->
-{#if failureNotice}
+{#if submit.failureNotice}
   <div class="alert alert-warning mb-4 type-body">
-    <span>{failureNotice}</span>
-    {#if signInHref}
-      <a class="link" href={signInHref} target="_blank" rel="noopener">Sign in</a>
+    <span>{submit.failureNotice}</span>
+    {#if submit.signInHref}
+      <a class="link" href={submit.signInHref} target="_blank" rel="noopener">Sign in</a>
     {/if}
   </div>
 {:else if notices.formError}
@@ -1356,7 +1116,7 @@ island.
     </ul>
   </div>
 {/if}
-{#if notices.visibleBrokenLinks.length && !failureNotice}
+{#if notices.visibleBrokenLinks.length && !submit.failureNotice}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
     <p>This entry links to {notices.visibleBrokenLinks.length === 1 ? 'an entry' : 'entries'} that {notices.visibleBrokenLinks.length === 1 ? "doesn't" : "don't"} exist. Remove the broken {notices.visibleBrokenLinks.length === 1 ? 'link' : 'links'} and save again.</p>
     <ul role="list" class="mt-1 w-full">
@@ -1463,12 +1223,12 @@ island.
 
 <form
   method="POST"
-  action={saveFormAction}
+  action={submit.saveFormAction}
   id="cairn-edit-form"
   bind:this={editForm}
-  use:enhance={onEditSubmit}
-  oninput={onFormInput}
-  oninvalidcapture={onFormInvalid}
+  use:enhance={submit.onEditSubmit}
+  oninput={submit.onFormInput}
+  oninvalidcapture={submit.onFormInvalid}
 >
   <CsrfField />
 
@@ -1710,7 +1470,7 @@ island.
           registerEditor={bindEditorGrant()}
           onBlockAtCaret={(info) => (blockEdit.caretComponent = info)}
           onMediaImageAtCaret={(info) => (blockEdit.mediaAtCaret = info)}
-          tidyMode={tidyController.tidyMode || busy}
+          tidyMode={tidyController.tidyMode || submit.busy}
           onImageIngest={(file) => mediaPopover?.open('capture', file)}
           onDiagnosticsCounts={(counts) => (diagnosticsCounts = counts)}
           {completionSources}
@@ -1936,7 +1696,7 @@ island.
         fields={detailFields}
         frontmatter={data.frontmatter}
         targets={data.linkTargets}
-        markFieldsDirty={markFieldsDirty}
+        markFieldsDirty={submit.markFieldsDirty}
         mediaLibrary={mediaLibrary}
         conceptId={data.conceptId}
         id={data.id}
@@ -2031,24 +1791,24 @@ island.
     hidden={!narrow}
     inert={!narrow}
   >
-    <Tooltip text={publishGuardReason ?? ''}>
+    <Tooltip text={submit.publishGuardReason ?? ''}>
       <button
         bind:this={publishButton}
         type="submit"
         form="cairn-edit-form"
-        formaction={publishFormAction}
+        formaction={submit.publishFormAction}
         class="btn btn-outline btn-primary cairn-btn-guarded tracking-small-semibold min-h-11 flex-1"
-        class:cursor-not-allowed={!publishActionable}
-        aria-disabled={publishActionable ? undefined : true}
-        aria-label={publishGuardName}
-        disabled={busy}
-        onclick={onPublishClick}
+        class:cursor-not-allowed={!submit.publishActionable}
+        aria-disabled={submit.publishActionable ? undefined : true}
+        aria-label={submit.publishGuardName}
+        disabled={submit.busy}
+        onclick={submit.onPublishClick}
       >
-        {#if publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
+        {#if submit.publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
       </button>
     </Tooltip>
-    <button type="submit" form="cairn-edit-form" class="btn btn-primary tracking-small-semibold min-h-11 flex-1" disabled={busy || (!dirty && !data.isNew)}>
-      {#if saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
+    <button type="submit" form="cairn-edit-form" class="btn btn-primary tracking-small-semibold min-h-11 flex-1" disabled={submit.saveBlocked}>
+      {#if submit.saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
     </button>
   </div>
 {/if}
@@ -2066,8 +1826,8 @@ island.
     inert={!prefs.zen}
   >
     <span class="cairn-save-state flex items-center gap-1.5" aria-live="off">
-      {#if dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{:else}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true"></span>{/if}
-      {dirty ? 'Unsaved changes' : 'Saved'}
+      {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{:else}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true"></span>{/if}
+      {submit.dirty ? 'Unsaved changes' : 'Saved'}
     </span>
     <span class="opacity-50" aria-hidden="true">·</span>
     <button
@@ -2163,7 +1923,7 @@ island.
   singular={data.singular}
   slug={data.slug}
   routable={data.routable}
-  onsubmitting={() => (leaving = true)}
+  onsubmitting={submit.markLeaving}
 />
 <MarkdownHelpDialog bind:this={helpDialog} />
 <ShortcutsDialog bind:this={shortcutsDialog} />
@@ -2248,7 +2008,7 @@ island.
   inboundLinks={data.inboundLinks}
   inboundKind={data.conceptId === FRAGMENTS_CONCEPT_ID ? 'include' : 'link'}
   pending={data.pending}
-  onsubmitting={() => (leaving = true)}
+  onsubmitting={submit.markLeaving}
 />
 
 {#if data.pending}
@@ -2264,13 +2024,12 @@ island.
         <p class="mb-3 type-body">This entry has never been published, so discarding deletes it. Nothing can be recovered.</p>
       {/if}
       <form method="POST" action="?/discard" class="flex justify-end gap-2" onsubmit={() => {
-        leaving = true;
-        discarding = true;
+        submit.markDiscarding();
       }}>
         <CsrfField />
         <button type="button" class="btn btn-sm" onclick={() => discardDialog?.close()}>Cancel</button>
-        <button type="submit" class="btn btn-sm btn-error" disabled={discarding}>
-          {#if discarding}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Discarding…{:else}Discard{/if}
+        <button type="submit" class="btn btn-sm btn-error" disabled={submit.discarding}>
+          {#if submit.discarding}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Discarding…{:else}Discard{/if}
         </button>
       </form>
     </div>

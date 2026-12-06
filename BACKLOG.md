@@ -20,20 +20,13 @@ Live defects, worked before the next milestone.
 
 In the order they run. A milestone's spec sweeps its items at design.
 
-Each round's spec is written on the model named after it (Geoff, 2026-12-05). Fable writes a spec
-that sets a sign-in or data path, a seam that becomes 1.0 contract, or an architecture later rounds
-build on. Opus at high writes the rest. "Fable read" means a fresh Fable reader checks the Opus
-draft against the route and the rulings before Geoff approves it. The records plan's spec is Fable.
-This overrides the Fable default in `building-from-specs` "Models".
-
 1. `surface`: route round `surface`, then `layers`, `errors`, and `editor`, with the audit's
    changes.
-2. `setup design`: the rebuilt `cairn` command, route rounds `command` (Fable), `site-cmds` (Opus
-   at high), and `setup` (Fable).
-3. `theme rounds`: route rounds `stock` (Opus at high, Fable read), `themes` (Opus at high),
-   `made-site` (Opus at high), `features` (Fable), `basics` (Opus at high), `access` (Fable), and
-   `survey` (Opus at high). The 907.life installer step, if it gets its own spec, is Opus at high.
-4. `release`: route round `release` (Opus at high, Fable read) and the stable cut it makes.
+2. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and
+   `setup`.
+3. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `features`, `basics`, `access`,
+   and `survey`. The 907.life installer step may get its own spec.
+4. `release`: route round `release` and the stable cut it makes.
 
 
 ### surface

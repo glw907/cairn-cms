@@ -158,6 +158,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
 <form method="POST" action="?/save" bind:this={formEl} use:enhance={submitSave}>
   <CsrfField />
   <input type="hidden" name="tree" value={treeJson} />
+  <input type="hidden" name="version" value={data.version} />
 
   {#if rows.length === 0}
     <EmptyState

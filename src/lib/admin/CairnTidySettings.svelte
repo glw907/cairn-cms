@@ -420,6 +420,7 @@ bespoke: a single-use control, not a repeated device.
     <form method="POST" action="?/settingsSave" use:enhance={submitSave}>
       <CsrfField />
       <input type="hidden" name="conventions" value={conventionsJson} />
+      <input type="hidden" name="version" value={data.version} />
 
       <!-- SECTION: FIXES (the objective errors, always on) -->
       <section class="mb-6">

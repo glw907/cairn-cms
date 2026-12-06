@@ -116,6 +116,7 @@ function settingsData(over: Partial<SettingsData> = {}): SettingsData {
     model: 'claude-sonnet-5',
     modelLabel: 'Claude Sonnet 5',
     conventions: resolveTidyConventions(undefined),
+    version: 'v1',
     saved: false,
     ...over,
   };

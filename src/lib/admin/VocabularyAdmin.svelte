@@ -379,6 +379,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   <form method="POST" action="?/vocabularySave" class="mt-6 flex items-center gap-3 pt-4" use:enhance={submitSave}>
     <CsrfField />
     <input type="hidden" name="vocabulary" value={vocabularyJson} />
+    <input type="hidden" name="version" value={data.version} />
     <span class="flex min-w-0 flex-1 items-center gap-1.5 type-meta leading-snug text-muted">
       Saving commits your tag list to the site config, so every editor shares it.
     </span>

@@ -88,6 +88,7 @@ function navData(): AdminData {
       menu: { name: 'primary', label: 'Primary nav', maxDepth: 2 },
       tree: [{ label: 'Home', url: '/' }],
       pages: [{ label: 'about', url: '/about' }],
+      version: 'v1',
       saved: false,
     },
   };
@@ -104,6 +105,7 @@ function settingsData(): AdminData {
       model: 'claude-sonnet-5',
       modelLabel: 'Claude Sonnet 5',
       conventions: { enDashRanges: false, smartQuotes: false, brandCaps: false },
+      version: 'v1',
       saved: false,
     },
   };

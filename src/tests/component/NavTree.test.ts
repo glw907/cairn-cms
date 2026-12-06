@@ -12,6 +12,7 @@ function data(over = {}) {
       { label: 'Guides', children: [{ label: 'Start', url: '/start' }] },
     ],
     pages: [{ label: 'about', url: '/about' }],
+    version: 'v1',
     saved: false,
     ...over,
   };

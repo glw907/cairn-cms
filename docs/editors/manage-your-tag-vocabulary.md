@@ -65,17 +65,24 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-If the site changes while your save is in progress, **Save changes** refuses and shows this message:
+**Save changes** refuses when someone else saves at about the same time as you. The message tells you what to do, and it takes focus.
+
+If someone changed the tag list after you opened this screen, you see this message:
 
 <!-- vale Microsoft.Contractions = NO -->
-<!-- The bolded message is quoted exactly as the product shows it, so a contraction rule cannot rewrite it. -->
-**Someone else changed these settings. Saving again replaces their change. To see it, reload, which drops your edits.**
+<!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
+**Someone else changed these settings. Reload to see their change, which drops your edits.**
 <!-- vale Microsoft.Contractions = YES -->
 
-Your edits stay on the screen, and the message takes focus. Choose one of these:
+Saving again gives the same message. Reload the screen to see their change, make your changes again, and then select **Save changes**. A change someone made to a menu or to the tidy settings doesn't stop your save.
 
-- To keep your list, select **Save changes** again. Your list replaces the current tags, and the site's other settings stay as they are.
-- To see their change first, reload the screen, which drops your edits. Make your changes again, and then select **Save changes**.
+If another change was saved at the same moment as yours, you see this message:
+
+<!-- vale Microsoft.Contractions = NO -->
+**Another change was saved at the same moment. Save again.**
+<!-- vale Microsoft.Contractions = YES -->
+
+Your edits stay on the screen. Select **Save changes** again.
 
 ## Where to go next
 

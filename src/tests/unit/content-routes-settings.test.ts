@@ -127,7 +127,7 @@ describe('settingsSaveAction', () => {
     expect(result.data.error).toBe('oxfordComma must be one of always, complex-only, never');
   });
 
-  it('reports a head-moved conflict as a reload prompt without overwriting', async () => {
+  it('reports a head-moved conflict with the save-again copy without overwriting', async () => {
     // The save is now head-guarded: settingsSaveAction reads the head, then commit(expectedHead) re-reads
     // it. Return a different head on the second ref read so the fail-closed commit raises
     // CommitConflictError, which settingsSaveAction maps to the reload prompt. The raw read serves the YAML.
@@ -147,7 +147,7 @@ describe('settingsSaveAction', () => {
       saveEvent('{"fixes":true}'),
     )) as unknown as { status: number; data: { error: string } };
     expect(result.status).toBe(409);
-    expect(result.data.error).toMatch(/someone else changed/i);
+    expect(result.data.error).toBe('Another change was saved at the same moment. Save again.');
   });
 
   it('404s when the config file is gone at save time', async () => {

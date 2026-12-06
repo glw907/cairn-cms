@@ -117,7 +117,7 @@ describe('navSaveAction', () => {
     await expect(routes.navSaveAction(saveEvent(JSON.stringify([{ label: 'Home' }])), 'primary')).rejects.toMatchObject({ status: 404 });
   });
 
-  it('reports a head-moved conflict as a reload prompt without overwriting', async () => {
+  it('reports a head-moved conflict with the save-again copy without overwriting', async () => {
     // The save is now head-guarded: navSaveAction reads the head, then commit(expectedHead) re-reads it.
     // Return a different head on the second ref read so the fail-closed commit raises
     // CommitConflictError, which navSaveAction maps to the reload prompt. The raw read serves the YAML.
@@ -139,7 +139,7 @@ describe('navSaveAction', () => {
       saveEvent(JSON.stringify([{ label: 'Home', url: '/' }])), 'primary',
     )) as unknown as { status: number; data: { error: string } };
     expect(result.status).toBe(409);
-    expect(result.data.error).toMatch(/someone else changed/i);
+    expect(result.data.error).toBe('Another change was saved at the same moment. Save again.');
   });
 
   it('saves actions under menus.actions only, naming the menu in the commit message', async () => {

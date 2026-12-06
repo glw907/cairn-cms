@@ -938,11 +938,11 @@ describe('the fast lane', () => {
   });
 
   it('adds the unit tests whose text names a changed src path, beyond the import graph', () => {
-    const path = 'src/lib/admin/tidy-controller.svelte.ts';
+    const path = 'src/lib/admin/EditPage.svelte';
     const [line1] = decideFastGate([path], { selected: [] }).lines;
-    expect(line1).toContain('src/tests/unit/edit-page-state-reset-coverage.test.ts');
+    expect(line1).toContain('src/tests/unit/audit/run.test.ts');
     const [other] = decideFastGate(['src/lib/log/index.ts'], { selected: [] }).lines;
-    expect(other).not.toContain('edit-page-state-reset-coverage');
+    expect(other).not.toContain('src/tests/unit/audit/run.test.ts');
   });
 
   it('runs unit-dist-spawn after the unit leg when src/lib/internal.ts changes, and not otherwise', () => {

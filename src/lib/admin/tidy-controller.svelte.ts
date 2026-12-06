@@ -1,6 +1,5 @@
 // cairn-cms: the tidy flow's state and action driver, out of EditPage.svelte.
 
-import { untrack } from 'svelte';
 import { postAdminAction, type CsrfToken } from './client-action.js';
 import { validateTidy, TIDY_REJECTION_MESSAGE } from './tidy-validate.js';
 import type { Change } from './tidy-diff.js';
@@ -14,8 +13,8 @@ const TIDY_CLIENT_TIMEOUT_MS = 45_000;
 /**
  * The host-supplied reads and identifiers `createTidyController` needs. Every value is a getter,
  * never a captured snapshot: `$state.raw` values (the editor grant) lose reactivity when passed by
- * value into a `.svelte.ts` module, and `data` itself is replaced on a same-route entry hop, so a
- * captured `tidy`/`conceptId`/`id` would go stale under the reused page component.
+ * value into a `.svelte.ts` module, and `data` itself is replaced when the page reloads after a save,
+ * so a captured `tidy` would go stale.
  */
 export interface TidyControllerParams {
   /** The live `EditorApi` grant, null before mount and after an identity-guarded revocation. */
@@ -25,8 +24,6 @@ export interface TidyControllerParams {
    *  original.
    */
   getBody: () => string;
-  /** The entry-scoping key (`conceptId/id`); a change resets this controller's state. */
-  getEntryKey: () => string;
   /** The entry's concept id, for the tidy action's URL. */
   getConceptId: () => string;
   /** The entry's id, for the tidy action's URL. */
@@ -53,57 +50,21 @@ export function createTidyController(params: TidyControllerParams) {
   let review = $state.raw<{ changes: Change[]; original: string; model: string } | null>(null);
   let message = $state<string | null>(null);
   let noop = $state(false);
-  let applied = $state(false);
   let appliedBody = $state<string | null>(null);
   // The in-flight controller, for Cancel and the bounded client timeout.
   let controller: AbortController | null = null;
 
-  // The entry-key-scoped reset: an entry hop reuses this component instance, so a pending or applied
-  // tidy for the outgoing entry must not survive onto the incoming one. seededKey starts undefined so
-  // the first effect run (the initial mount) only adopts the key, never resets against it; `getEntryKey`
-  // is not safe to call eagerly at construction time since the host declares `entryKey` itself as a
-  // reactive value read lazily by effects, not a plain value available before the host script finishes.
-  let seededKey: string | undefined;
-  $effect.pre(() => {
-    const key = params.getEntryKey();
-    if (seededKey === undefined) {
-      seededKey = key;
-      return;
-    }
-    if (key === seededKey) return;
-    seededKey = key;
-    untrack(() => {
-      // RESET_BLOCK_START (src/tests/unit/edit-page-state-reset-coverage.test.ts parses this
-      // span's assignment targets against the RESET_EXEMPT list below; every $state / $state.raw
-      // name this module declares must appear in one list or the other). `controller` is a plain
-      // `let`, not `$state` (see its declaration above), so its abort/null here is outside
-      // the gate's scope, not a name the enumeration test tracks.
-      mode = false;
-      busy = false;
-      review = null;
-      message = null;
-      noop = false;
-      applied = false;
-      appliedBody = null;
-      // RESET_BLOCK_END
-      controller?.abort();
-      controller = null;
-    });
+  // A request still in flight when the screen is destroyed is aborted, so a hop to another entry
+  // never leaves the outgoing entry's call running. The keyed mount gives the next entry a fresh
+  // controller, so nothing else needs clearing.
+  $effect(() => () => {
+    controller?.abort();
+    controller = null;
   });
 
-  // No name is exempt here: every $state/$state.raw this module declares (mode, busy, review,
-  // message, noop, applied, appliedBody) is reset above.
-  // RESET_EXEMPT:
-
-  // The applied-tidy dismissal: the Undo-tidy chip clears itself once the body diverges from the
-  // snapshot Apply produced (any further edit).
-  $effect(() => {
-    const current = params.getBody();
-    if (applied && appliedBody !== null && current !== appliedBody) {
-      applied = false;
-      appliedBody = null;
-    }
-  });
+  // The Undo tidy chip shows while the text is the text Apply produced. An edit hides it, and
+  // undoing that edit by hand shows it again, since one Undo still reverses the whole tidy then.
+  const applied = $derived(appliedBody !== null && params.getBody() === appliedBody);
 
   /**
    * Run tidy over the whole document or the current selection. The action receives only
@@ -117,7 +78,7 @@ export function createTidyController(params: TidyControllerParams) {
     if (!tidy?.enabled || busy || mode) return;
     message = null;
     noop = false;
-    applied = false;
+    appliedBody = null;
     // Scope: a non-empty selection tidies that range; otherwise the whole body. The offset is where
     // the selected text begins in the full document, so the diff positions map back. The range seam
     // carries the exact selection offsets, so a passage that repeats earlier in the body still maps
@@ -142,9 +103,9 @@ export function createTidyController(params: TidyControllerParams) {
     const text = useSelection ? selected : bodyNow;
 
     busy = true;
-    // Captured locally: the entry-hop reset (the effect above) nulls the module-level `controller`
-    // on an entry hop, but this run must keep reading its signal and must only clear the shared
-    // flags in `finally` if it is still the current run (a reset already tore down a superseded one).
+    // Captured locally: the destroy cleanup (the effect above) nulls the module-level `controller`,
+    // but this run must keep reading its signal and must only clear the shared flags in `finally`
+    // if it is still the current run.
     const ac = new AbortController();
     controller = ac;
     // The bounded client timeout: a slow call becomes a cancel/retry rather than hanging the review.
@@ -161,11 +122,11 @@ export function createTidyController(params: TidyControllerParams) {
           signal: ac.signal,
         },
       );
-      // Supersession guard, before any state write: an entry-hop reset can null the shared
-      // `controller` while this call is still in flight (the reset's abort() does not
+      // Supersession guard, before any state write: the destroy cleanup can null the shared
+      // `controller` while this call is still in flight (its abort() does not
       // guarantee the awaited fetch actually rejects; a stub or a race can still resolve it as a
-      // success). Once superseded, this run must never write review/mode/noop/message for an
-      // entry the host has already navigated away from, nor hand its offsets to the new editor.
+      // success). Once superseded, this run must never write review/mode/noop/message for a
+      // screen that is gone, nor hand its offsets to an editor.
       if (controller !== ac) return;
       if (!outcome.ok) {
         // An abort (Cancel or the client timeout) resolves through the round-trip helper's
@@ -223,8 +184,8 @@ export function createTidyController(params: TidyControllerParams) {
       message = 'Tidy could not finish. Try again.';
     } finally {
       clearTimeout(timer);
-      // Supersession-safe: only clear the shared flags if this run is still the current one. An
-      // entry-hop reset that already nulled `controller` (or started a new run) owns those flags now.
+      // Supersession-safe: only clear the shared flags if this run is still the current one. A
+      // destroy cleanup that already nulled `controller` (or a newer run) owns those flags now.
       if (controller === ac) {
         controller = null;
         busy = false;
@@ -246,8 +207,7 @@ export function createTidyController(params: TidyControllerParams) {
   function closeTidyReview(wasApplied: boolean) {
     mode = false;
     review = null;
-    applied = wasApplied;
-    // Record the body the apply produced, so the next edit (a different body) dismisses the Undo chip.
+    // Record the body the apply produced; the chip shows while the text still matches it.
     appliedBody = wasApplied ? params.getBody() : null;
   }
 
@@ -257,7 +217,6 @@ export function createTidyController(params: TidyControllerParams) {
    */
   function undoTidy() {
     params.getEditor()?.undo();
-    applied = false;
     appliedBody = null;
   }
 

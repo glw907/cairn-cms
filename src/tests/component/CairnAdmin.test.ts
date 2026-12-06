@@ -111,7 +111,7 @@ function settingsData(): AdminData {
   };
 }
 
-function editData(): AdminData {
+function editData(pageOver = {}): AdminData {
   return {
     view: 'edit',
     page: {
@@ -140,6 +140,7 @@ function editData(): AdminData {
       tidy: { enabled: false, model: 'claude-sonnet-4-6', conventions: { enDashRanges: false, smartQuotes: false, brandCaps: false } },
       advisories: [],
       orphanTags: [],
+      ...pageOver,
     },
   };
 }
@@ -222,6 +223,45 @@ describe('CairnAdmin', () => {
   it('forwards the action result to the rendered view', async () => {
     const screen = await render(CairnAdmin, { data: loginData(), form: { outcome: 'sent' } });
     await expect.element(screen.getByText(/check your email/i)).toBeInTheDocument();
+  });
+
+  describe('the edit screen mount', () => {
+    // The edit screen's form element, read fresh each time: a remount replaces it, and a kept
+    // mount leaves the same element connected.
+    const editForm = (screen: { container: HTMLElement }) =>
+      screen.container.querySelector<HTMLFormElement>('#cairn-edit-form');
+
+    it('remounts the edit screen when the id changes', async () => {
+      page.data = { shell: shell() };
+      const screen = await render(CairnAdmin, { data: editData() });
+      await expect.poll(() => editForm(screen)).not.toBeNull();
+      const before = editForm(screen)!;
+      await screen.rerender({ data: editData({ id: '2026-06-other', slug: 'other', body: 'Other body.' }) });
+      await expect.poll(() => before.isConnected).toBe(false);
+      expect(editForm(screen)).not.toBeNull();
+      expect(screen.container.querySelector<HTMLInputElement>('input[name="body"]')?.value).toBe('Other body.');
+    });
+
+    it('remounts the edit screen when the concept changes and the id stays', async () => {
+      page.data = { shell: shell() };
+      const screen = await render(CairnAdmin, { data: editData() });
+      await expect.poll(() => editForm(screen)).not.toBeNull();
+      const before = editForm(screen)!;
+      await screen.rerender({ data: editData({ conceptId: 'pages', label: 'Pages', singular: 'Page', body: 'Page body.' }) });
+      await expect.poll(() => before.isConnected).toBe(false);
+      expect(editForm(screen)).not.toBeNull();
+      expect(screen.container.querySelector<HTMLInputElement>('input[name="body"]')?.value).toBe('Page body.');
+    });
+
+    it('keeps the edit screen mounted when only its data changes', async () => {
+      page.data = { shell: shell() };
+      const screen = await render(CairnAdmin, { data: editData() });
+      await expect.poll(() => editForm(screen)).not.toBeNull();
+      const before = editForm(screen)!;
+      await screen.rerender({ data: editData({ pending: true, published: false }) });
+      expect(before.isConnected).toBe(true);
+      expect(editForm(screen)).toBe(before);
+    });
   });
 
   it('resets the list state when navigation crosses to another concept', async () => {

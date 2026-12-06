@@ -232,7 +232,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-key -->
+- **The edit screen starts fresh on each entry.** `CairnAdmin` now mounts the edit screen under a key on the entry's concept and id, so a hop from one entry to another builds a new screen in place of resetting the old one field by field. A tidy request still running when the screen goes away is aborted. After a tidy, the **Undo tidy** button now comes back when an edit is undone and the text matches the tidied text again. A site that mounts `CairnAdmin` has nothing to do.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-dialog-list -->
 

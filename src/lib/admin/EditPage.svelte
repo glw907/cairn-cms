@@ -120,9 +120,8 @@ island.
 
   let { data, registry, render, icons, form, spellcheckOverride }: Props = $props();
 
-  // The entry this surface is editing (declared here, above every other reader, so a
-  // `.svelte.ts` module created anywhere below can close over a `getEntryKey` getter without
-  // depending on script order; the same value the entry-hop reset effect further down keys on).
+  // The entry this surface is editing. CairnAdmin keys the mount on the same value, so a hop to
+  // another entry mounts a fresh screen and every field below starts from that entry's data.
   const entryKey = $derived(data.conceptId + '/' + data.id);
 
   /** One action row in an advisory notice: an `href` row renders a link, an `onAct` row a button. */
@@ -211,8 +210,8 @@ island.
     return async ({ result }) => {
       const destination = result.type === 'redirect' ? resolveRedirect(result.location) : null;
       if (destination?.onConcept) {
-        // The save or publish went through: reload the document so the load, the {#key} remount, and
-        // the dirty reset all run as they did when the form posted full-page. `saving` and
+        // The save or publish went through: reload the document so the load and the dirty reset
+        // run as they did when the form posted full-page. `saving` and
         // `publishing` stay set, so Save, Publish, and their shortcuts stay disabled while the
         // navigation runs; the pageshow listener clears them if the browser restores this page from
         // its back-forward cache. `leaving` keeps the leave guard quiet for a navigation the author
@@ -687,7 +686,7 @@ island.
   let editor = $state.raw<EditorApi | null>(null);
 
   /** Builds one `registerEditor` handler for a single `MarkdownEditor` mount, so revocation stays
-   *  identity-guarded: `{#key entryKey}` gives every mount its fresh call to
+   *  identity-guarded: every `MarkdownEditor` mount gets its fresh call to
    *  this factory (proven non-reactive, so it runs exactly once per mount, never re-invoked for an
    *  unrelated reactive update on the parent), and the closure it returns remembers only the api
    *  reference IT granted. On mount it both records that reference and updates the shared holder;
@@ -734,12 +733,11 @@ island.
   }
 
   // The tidy request/review/undo flow, out of this shell (tidy-controller.svelte.ts):
-  // every read it needs is a getter, since `data` is replaced on a same-route entry hop and
+  // every read it needs is a getter, since `data` is replaced when the page reloads and
   // `editor`'s $state.raw grant would lose reactivity if passed by value.
   const tidyController = createTidyController({
     getEditor: () => editor,
     getBody: () => body,
-    getEntryKey: () => entryKey,
     getConceptId: () => data.conceptId,
     getId: () => data.id,
     getTidy: () => data.tidy,
@@ -817,11 +815,8 @@ island.
   // exposed as focusHeroAlt); this holds only their reported needs-alt signals, keyed by field
   // name. A hero is a frontmatter value with no body offset, so its needs-alt signal comes from
   // the field, not the body scanner (findMediaImagesNeedingAlt), and its remediation focuses the
-  // alt input, never a source range (selectRange). The records are keyed by field name; a stale
-  // key from a same-route concept hop never lingers, since heroRows below filters against the
-  // INCOMING concept's imageFields and each surviving MediaHeroField re-reports its
-  // needs-alt status on mount, so a key an outgoing concept's fields no longer name is simply
-  // never read (no per-key cleanup on unmount is needed).
+  // alt input, never a source range (selectRange). The records are keyed by field name, and
+  // heroRows below reads only the names the concept's imageFields declare.
   let heroNeedsAlt = $state<Record<string, boolean>>({});
   // DetailsPanel.svelte's focusHeroAlt/registerHeroField pair, bound below.
   let detailsPanel = $state<DetailsPanel | null>(null);
@@ -905,7 +900,6 @@ island.
     getMediaAtCaret: () => mediaAtCaret,
     getBody: () => body,
     getInsertDisabled: () => insertDisabled,
-    getEntryKey: () => entryKey,
   });
   // A def is actionable for guided edit when it has a schema (the same notion the insert catalog
   // lists by): a template-only def has no form to re-open into. Reuses the dialog's exported
@@ -1197,95 +1191,6 @@ island.
     form?.error && !form.brokenLinks?.length && !form.inboundLinks?.length ? form.error : '',
   );
 
-  // SvelteKit reuses the page component across a same-route navigation (the delete-refused and
-  // broken-link banners link entry to entry), so the per-entry state seeded at init would survive
-  // the hop and show entry A's body over entry B's data with the dirty indicator armed. When
-  // entryKey (declared above, near the props) changes, re-seed the state here; the {#key} block
-  // around the template remounts the DOM to match (CodeMirror with its undo history, the
-  // uncontrolled sidebar fields, any open dialog). The leave guard still protects the hop:
-  // beforeNavigate runs before the navigation completes, so it reads the old dirty value.
-  let seededKey = untrack(() => entryKey);
-  $effect.pre(() => {
-    const key = entryKey;
-    if (key === seededKey) return;
-    seededKey = key;
-    untrack(() => {
-      // RESET_BLOCK_START (src/tests/unit/edit-page-state-reset-coverage.test.ts parses this
-      // span's assignment targets against the RESET_EXEMPT list below; every shell $state /
-      // $state.raw name must appear in one list or the other).
-      body = form?.body ?? data.body;
-      saving = false;
-      publishing = false;
-      failedInPlace = false;
-      failureNotice = '';
-      signInHref = '';
-      leaving = false;
-      discarding = false;
-      fieldsDirty = false;
-      mode = 'write';
-      detailsOpen = false;
-      previewHtml = '';
-      previewFailed = false;
-      removedLinks = [];
-      // A same-route link hop otherwise carries entry A's accumulated upload records into entry
-      // B's save payload (:1400ish media-library merge, the hidden `media` form field, and the
-      // save action's read of it): uploadedRecords is per-entry content, not chrome.
-      uploadedRecords = [];
-      // ShareLinkPanel owns its share/revoke state and mounts inside the {#key} block below,
-      // so an entry hop clears it by remount, not by an explicit reset here. tidyController and
-      // figureEditor (both born once, not remounted) own their entry-key-scoped resets
-      // internally instead, keyed on this same entryKey through their getEntryKey getter.
-      // The one EditorApi holder: the {#key} block this reset backs remounts MarkdownEditor
-      // itself, destroying the outgoing entry's CodeMirror view. Nulling it here covers the
-      // ordinary case; MarkdownEditor's identity-guarded null delivery on destroy (see
-      // `bindEditorGrant` below) is what closes the gap for the case this reset cannot see, a
-      // toolbar action clicked between this remount and the incoming entry's async
-      // registerEditor call (MarkdownEditor's onMount awaits a long chain of dynamic imports
-      // before it fires).
-      editor = null;
-      // caretComponent/mediaAtCaret do NOT reliably re-report themselves on the new editor: they
-      // change only when MarkdownEditor's onBlockAtCaret/onMediaImageAtCaret callbacks fire,
-      // and those fire only when the caret's component/image identity actually differs from the
-      // last reported one, which starts at null per instance. An incoming entry whose caret lands
-      // on plain text (no component, no image) never fires either callback, so without this reset
-      // the outgoing entry's stale value survives, and editable/editReason (derived from
-      // caretComponent) and the Figure control's enabled state (derived from mediaAtCaret) would
-      // both keep pointing at entry A's ranges over entry B's buffer.
-      caretComponent = null;
-      mediaAtCaret = null;
-      editable = null;
-      editReason = 'none';
-      // RESET_BLOCK_END
-    });
-  });
-
-  // Reset-exempt $state/$state.raw names (verified against this file 2026-09-04): a name here is
-  // a deliberate decision the source-enumeration test below treats as accounted for, not a name
-  // the reset above silently drops. Two groups: (1) bind:this DOM/component refs, which Svelte
-  // nulls out itself when the {#key} remount destroys the bound node (tidyWorkingDialog,
-  // tidyNoopDialog, tidyMessageDialog, and figureDialog are this group: the tidy and figure STATE
-  // that used to sit beside them moved fully into tidy-controller.svelte.ts and
-  // figure-editor.svelte.ts, each owning its entry-key-scoped reset there, so their
-  // names no longer appear in this file's declared list at all; detailsPanel joins this group the
-  // same way: heroFieldRefs moved fully into DetailsPanel.svelte, which resets by remount
-  // since it mounts inside the {#key entryKey} block below, so its name is also gone from this
-  // file's declared list); and (2) transient UI-only state that is never entry content and never
-  // caret-derived, either re-reporting itself independently of the caret (a diagnostics count, a
-  // per-field needs-alt flag) or never entry-scoped to begin with (a viewport-width match, a
-  // preview device pick, a menu's open flag, an announcer nonce). caretComponent, mediaAtCaret,
-  // editable, and editReason are NOT in this group: MarkdownEditor's onBlockAtCaret/
-  // onMediaImageAtCaret callbacks fire only when the caret's reported identity changes from the
-  // last one seen, so an incoming entry whose caret lands off any component or image never fires
-  // either callback and the outgoing entry's value would otherwise survive; they are reset
-  // explicitly in RESET_BLOCK above instead.
-  //
-  // RESET_EXEMPT: editForm, publishButton, discardDialog, editorCard, actionsMenu, detailsTrigger,
-  // detailsClose, mediaPopover, webLinkDialog, linkPicker, fragmentPicker, insertDialog,
-  // actionsTrigger, deleteDialog, renameDialog, helpDialog, shortcutsDialog, figureDialog, tidyWorkingDialog,
-  // tidyNoopDialog, tidyMessageDialog, detailsPanel,
-  // heroNeedsAlt, actionsOpen, narrow, device, assertiveNonce,
-  // diagnosticsCounts, chipMounted, errorBanner
-
   // Reads one post-save redirect flag off the search string as a display list. page.url is
   // reactive kit state, so a client-side navigation that swaps the search string re-derives every
   // caller. A prerendered route cannot depend on a query string, so SvelteKit throws on this read
@@ -1567,9 +1472,8 @@ island.
     return () => {
       clearTimeout(handle);
       // Every re-run and the final teardown invalidate the in-flight render: bumping the arbiter
-      // with no waiting caller makes any earlier accept() call report stale. The entry-key reset
-      // above cannot reach this arbiter, so without the bump a slow render for entry A could
-      // resolve after a same-route hop and write A's html into entry B's pane.
+      // with no waiting caller makes any earlier accept() call report stale, so a slow render
+      // never writes into the pane after the screen is gone.
       previewArbiter.next();
     };
   });
@@ -1862,10 +1766,6 @@ island.
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
 </svelte:head>
 
-<!-- The whole edit surface remounts when navigation lands on another entry (see the entryKey
-     reset above); script-level state and the beforeNavigate registration sit outside the block,
-     so only the template rebuilds. -->
-{#key entryKey}
 <div class="sr-only" aria-live="polite">{politeMessage}</div>
 <div class="sr-only" aria-live="assertive">{assertiveAnnouncement}</div>
 
@@ -2839,7 +2739,6 @@ island.
     </form>
   </dialog>
 {/if}
-{/key}
 
 <style>
   /* Naming hooks with no visual role of their own: each element's real styling rides on the

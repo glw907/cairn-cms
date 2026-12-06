@@ -1053,3 +1053,175 @@ for (const { dialog, path, name, open } of DIALOGS) {
     await expect(box).toHaveScreenshot(`admin-dialog-${dialog}.png`, { ...EXACT, mask });
   });
 }
+
+// The dialogs the rest of the admin opens, framed the same way: the media library's six, the hero
+// field's picker, the shell's publish-all confirm, and the list's create dialog. Each test only
+// opens its dialog and commits nothing, so the seed's media and pending entries stay as the earlier
+// baselines read them. First light carries a default alt and two placements, Mountain pass is in
+// use by the hello post, and Pass C unused is in use nowhere.
+const FIRST_LIGHT = 'First light';
+const MOUNTAIN_PASS = 'Mountain pass';
+const PASS_C_UNUSED = 'Pass C unused';
+
+// A decodable 8x8 PNG for the upload dialog's preview, the media-library spec's upload fixture.
+const DIALOG_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAHElEQVR4nGMQ6Vnw/1mF3H9cNAM+SRDNMCxMAADWK5dBjSjqrgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Open an admin route in the light theme at 1440. */
+async function openAdmin(page: Page, baseURL: string, path: string) {
+  await page
+    .context()
+    .addCookies([{ name: 'cairn-admin-theme', value: 'cairn-admin', url: baseURL }]);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(path);
+}
+
+/** Open the media library, and wait for its grid. */
+async function openLibrary(page: Page, baseURL: string) {
+  await openAdmin(page, baseURL, '/admin/media');
+  await expect(page.getByRole('listbox', { name: 'Media library' })).toBeVisible();
+}
+
+/** Open an asset's detail panel from the library grid, and return the panel. */
+async function openAssetPanel(page: Page, name: string) {
+  const grid = page.getByRole('listbox', { name: 'Media library' });
+  // The tile's option holds the click handler, and its name opens with the display name.
+  await clickWhenHydrated(grid.getByRole('option', { name: `${name}.` }));
+  const panel = page.getByRole('region', { name: `${name} details` });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+const MORE_DIALOGS: {
+  dialog: string;
+  /** The open dialog's role and accessible name, checked before the shot. */
+  role: 'dialog' | 'alertdialog';
+  name: string | RegExp;
+  open: (page: Page, baseURL: string) => Promise<void>;
+}[] = [
+  {
+    dialog: 'alt-fill',
+    role: 'dialog',
+    name: /^Fill alt on 1 placement/,
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      const panel = await openAssetPanel(page, FIRST_LIGHT);
+      await panel.getByRole('button', { name: 'Apply default alt to entries' }).click();
+      await expect(page.getByTestId('cairn-alt-dialog')).toContainText('Light on the early track');
+    },
+  },
+  {
+    dialog: 'bulk-delete',
+    role: 'alertdialog',
+    name: /^Delete 2 selected images/,
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      const grid = page.getByRole('listbox', { name: 'Media library' });
+      for (const name of [PASS_C_UNUSED, MOUNTAIN_PASS]) {
+        const pick = grid.getByRole('option', { name }).locator('input[type="checkbox"]');
+        await awaitClickHandler(pick);
+        await pick.check();
+      }
+      const bar = page.getByRole('region', { name: 'Selection actions' });
+      await bar.getByRole('button', { name: /^Delete 2/ }).click();
+      await expect(page.getByTestId('cairn-bulk-dialog')).toContainText(
+        'will be skipped, still in use',
+      );
+    },
+  },
+  {
+    dialog: 'orphan',
+    role: 'dialog',
+    name: 'Orphaned files and broken references',
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      await clickWhenHydrated(page.getByRole('button', { name: 'Find orphaned files' }));
+      await expect(page.getByTestId('cairn-broken-refs')).toBeVisible();
+    },
+  },
+  {
+    dialog: 'replace',
+    role: 'alertdialog',
+    name: `Replace ${FIRST_LIGHT}`,
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      const panel = await openAssetPanel(page, FIRST_LIGHT);
+      await panel.getByRole('button', { name: 'Replace image' }).click();
+    },
+  },
+  {
+    dialog: 'upload',
+    role: 'dialog',
+    name: 'Upload image',
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      // Choosing the file opens the capture dialog; nothing uploads until its submit.
+      await page
+        .locator('input[type="file"][aria-label="Upload image"]')
+        .setInputFiles({ name: 'teal-checker.png', mimeType: 'image/png', buffer: DIALOG_PNG });
+    },
+  },
+  {
+    dialog: 'media-delete',
+    role: 'alertdialog',
+    name: /./,
+    open: async (page, baseURL) => {
+      await openLibrary(page, baseURL);
+      const panel = await openAssetPanel(page, MOUNTAIN_PASS);
+      await panel.getByRole('button', { name: 'Delete' }).click();
+      await expect(page.getByRole('alertdialog').getByText('These would break')).toBeVisible();
+    },
+  },
+  {
+    dialog: 'hero-picker',
+    role: 'dialog',
+    name: 'Add hero image',
+    open: async (page, baseURL) => {
+      await openEdit(page, baseURL, 1440, COPYEDIT_ENTRY);
+      await clickWhenHydrated(page.getByRole('button', { name: 'Details', exact: true }));
+      const details = page.getByRole('region', { name: 'Entry details' });
+      await expect(details).toBeVisible();
+      await details.getByRole('button', { name: 'Add hero image' }).click();
+    },
+  },
+  {
+    dialog: 'publish-all',
+    role: 'dialog',
+    name: 'Publish the whole site?',
+    open: async (page, baseURL) => {
+      await openAdmin(page, baseURL, '/admin/posts');
+      await clickWhenHydrated(page.getByRole('button', { name: /^Publish all \(/ }));
+    },
+  },
+  {
+    dialog: 'create',
+    role: 'dialog',
+    name: 'New post',
+    open: async (page, baseURL) => {
+      // The date field defaults to today, so the page's clock is fixed before it loads.
+      await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
+      await openAdmin(page, baseURL, '/admin/posts');
+      await clickWhenHydrated(page.getByRole('button', { name: 'New post' }).first());
+    },
+  },
+];
+for (const { dialog, role, name, open } of MORE_DIALOGS) {
+  test(`admin-dialog-${dialog} holds`, async ({ page, baseURL }) => {
+    await open(page, baseURL!);
+    await expect(page.getByRole(role, { name })).toBeVisible();
+    const box = page.locator('dialog[open] .modal-box');
+    await expect(box).toHaveCount(1);
+    // A box that scrolls would leave part of the dialog out of its shot.
+    expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    // A picture still loading would paint as an empty frame.
+    await expect
+      .poll(() => box.evaluate((el) => [...el.querySelectorAll('img')].every((i) => i.complete)))
+      .toBe(true);
+    await parkPointer(page);
+    const mask = [box.locator('.loading')];
+    await expect(box).toHaveScreenshot(`admin-dialog-${dialog}.png`, { ...EXACT, mask });
+  });
+}

@@ -36,9 +36,9 @@ function props(over: Partial<Props> = {}): Props {
     hasComponents: true,
     fragmentPickerAvailable: true,
     tidyEnabled: true,
-    blockEdit: { editBlockReason: 'Put the caret in a block to edit it', editBlockUnavailable: true, editBlock: vi.fn() },
+    blockEdit: { editBlockReason: 'Place the cursor in an editable block to edit it', editBlockUnavailable: true, editBlock: vi.fn() },
     tidy: { tidyBusy: false, runTidy: vi.fn() },
-    figure: { figureLabel: 'Figure', figureAvailable: true },
+    figure: { figureLabel: 'Wrap the image at the cursor in a figure', figureAvailable: true },
     oninsertblock: vi.fn(),
     onweblink: vi.fn(),
     onlinkpage: vi.fn(),
@@ -66,7 +66,7 @@ describe('EditInsertControls', () => {
     expect(p.onimage).toHaveBeenCalledOnce();
     await screen.getByRole('button', { name: 'Tidy' }).click();
     expect(p.tidy.runTidy).toHaveBeenCalledOnce();
-    await screen.getByRole('button', { name: 'Figure' }).click();
+    await screen.getByRole('button', { name: 'Wrap the image at the cursor in a figure' }).click();
     expect(p.onfigure).toHaveBeenCalledOnce();
   });
 
@@ -84,12 +84,12 @@ describe('EditInsertControls', () => {
   it('disables the insert triggers and guards the caret controls with aria-disabled', async () => {
     const screen = await render(
       EditInsertControls,
-      props({ insertDisabled: true, figure: { figureLabel: 'Figure', figureAvailable: false } }),
+      props({ insertDisabled: true, figure: { figureLabel: 'Place the cursor on an image to add a figure', figureAvailable: false } }),
     );
     for (const name of ['Insert block', 'Web link (Ctrl+K)', 'Link to page', 'Include a fragment', 'Insert image', 'Tidy']) {
       await expect.element(screen.getByRole('button', { name, exact: true })).toBeDisabled();
     }
-    for (const name of ['Edit block', 'Figure']) {
+    for (const name of ['Edit block', 'Place the cursor on an image to add a figure']) {
       const button = screen.getByRole('button', { name, exact: true });
       await expect.element(button).toHaveAttribute('aria-disabled', 'true');
       expect((button.element() as HTMLButtonElement).disabled).toBe(false);

@@ -87,7 +87,7 @@ describe('EditDetails', () => {
       props({
         data: data({
           conceptId: FRAGMENTS_CONCEPT_ID,
-          inboundLinks: [{ concept: 'posts', id: 'a', title: 'A post' }],
+          inboundLinks: [{ concept: 'posts', id: 'a', title: 'A post', permalink: '/a' }],
         }),
       }),
     );

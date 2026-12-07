@@ -98,8 +98,8 @@ describe('EditNotices', () => {
 
   it('words the delete refusal by link or include', async () => {
     const links = [
-      { concept: 'posts', id: 'a', title: 'A' },
-      { concept: 'posts', id: 'b', title: 'B' },
+      { concept: 'posts', id: 'a', title: 'A', permalink: '/a' },
+      { concept: 'posts', id: 'b', title: 'B', permalink: '/b' },
     ];
     const linked = await render(EditNotices, props({ notices: notices({ deleteRefusedLinks: links }) }));
     expect(linked.container.textContent).toContain('This post could not be deleted.');

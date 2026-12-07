@@ -3,12 +3,12 @@
 The Delete modal, which the host opens through the exported open(). With no inbound links it is a plain confirm that posts to the
 ?/delete action. With inbound links it blocks: it names how many entries link to (or include) this
 one and lists them, each linking to its edit page, so the author clears those references first.
-Built on a native <dialog>, following the LinkPicker a11y conventions.
+Built on AdminDialog, following the LinkPicker a11y conventions.
 @beta
 -->
 <script lang="ts">
   import CsrfField from './CsrfField.svelte';
-  import { refocusDialogOrigin, resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import type { EntryRef } from '../content/manifest.js';
 
   interface Props {
@@ -38,7 +38,7 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
 
   let { conceptId, id, singular, inboundLinks, inboundKind = 'link', entryTitle, pending = false, onsubmitting }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   const blocked = $derived(inboundLinks.length > 0);
   // The deleted entry's noun, for "Delete this X?" and the confirm prompts only.
   const noun = $derived(singular.toLowerCase());
@@ -55,7 +55,6 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
   // points here.
   const entryNoun = $derived(single ? 'entry' : 'entries');
 
-  let deleteOrigin: HTMLElement | null = null;
   // Set when the confirm submits so a double click sends one POST. open() and a bfcache restore
   // (pageshow) clear it, so a back navigation does not leave the button dead.
   let deleting = $state(false);
@@ -66,9 +65,8 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
    * click, so the active element alone is not enough); omitted, the active element is used.
    */
   export function open(origin?: HTMLElement | null) {
-    deleteOrigin = resolveDialogOrigin(origin);
     deleting = false;
-    dialog?.showModal();
+    dialog?.open(origin);
   }
   function close() {
     dialog?.close();
@@ -79,14 +77,12 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
 
 <!-- No backdrop form: a destructive alertdialog does not light-dismiss, so a stray click outside
      cannot close it. Escape, the X, and Cancel still do. -->
-<dialog
-  class="modal"
+<AdminDialog
   role="alertdialog"
   aria-modal="true"
   aria-labelledby="cairn-delete-dialog-title"
   aria-describedby="cairn-delete-dialog-desc"
   bind:this={dialog}
-  onclose={() => (deleteOrigin = refocusDialogOrigin(deleteOrigin))}
 >
   <div class="modal-box">
     <div class="mb-3 flex items-center justify-between">
@@ -136,4 +132,4 @@ Built on a native <dialog>, following the LinkPicker a11y conventions.
       </form>
     {/if}
   </div>
-</dialog>
+</AdminDialog>

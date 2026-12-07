@@ -3,10 +3,12 @@
 The Web link modal: the way to link out to an ordinary web address, beside the
 Link to page picker that handles internal targets. Two fields, the address and an optional display
 text; when the editor holds a selection it arrives as the default text, and the insert seam wraps
-that selection either way. Built on a native <dialog>, following the LinkPicker a11y conventions,
-and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
+that selection either way. Built on AdminDialog, following the LinkPicker a11y conventions, and
+opened by the host's Ctrl/Cmd+K shortcut through the exported open().
 -->
 <script lang="ts">
+  import AdminDialog from './AdminDialog.svelte';
+
   interface Props {
     /** Insert an inline link at the editor cursor; the editor's EditorApi.insertLink seam. */
     insert: (href: string, title: string) => void;
@@ -16,7 +18,7 @@ and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
 
   let { insert, selection }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   let hrefInput = $state<HTMLInputElement | null>(null);
   let href = $state('');
   let text = $state('');
@@ -25,8 +27,8 @@ and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
   export function open() {
     href = '';
     text = selection?.() ?? '';
-    dialog?.showModal();
-    // showModal() lands focus on the first focusable element (the header Close button), so move
+    dialog?.open();
+    // Opening lands focus on the first focusable element (the header Close button), so move
     // it to the address input the dialog exists for (WCAG 2.4.3). A microtask defers past the
     // dialog's focus handling, the RenameDialog recipe.
     queueMicrotask(() => hrefInput?.focus());
@@ -43,7 +45,7 @@ and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
   }
 </script>
 
-<dialog class="modal" aria-labelledby="cairn-web-link-dialog-title" bind:this={dialog}>
+<AdminDialog aria-labelledby="cairn-web-link-dialog-title" backdrop bind:this={dialog}>
   <div class="modal-box">
     <div class="mb-3 flex items-center justify-between">
       <h2 id="cairn-web-link-dialog-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Add a web link</h2>
@@ -64,7 +66,4 @@ and opened by the host's Ctrl/Cmd+K shortcut through the exported open().
       </div>
     </form>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1" aria-label="Close">close</button>
-  </form>
-</dialog>
+</AdminDialog>

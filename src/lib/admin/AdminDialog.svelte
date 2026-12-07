@@ -48,8 +48,7 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
   function handleClose(e: Event & { currentTarget: EventTarget & HTMLDialogElement }) {
     const active = document.activeElement;
     const untouched = !active || active === document.body || active === openedFrom || e.currentTarget.contains(active);
-    if (untouched) origin = refocusDialogOrigin(origin);
-    origin = null;
+    origin = untouched ? refocusDialogOrigin(origin) : null;
     openedFrom = null;
     onclose?.(e);
   }

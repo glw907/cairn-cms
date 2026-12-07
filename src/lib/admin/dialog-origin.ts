@@ -1,7 +1,7 @@
-// cairn-cms: the origin-refocus dialog lifecycle shared by every admin dialog that is opened from
-// more than one trigger. Each dialog's open()/close() still owns its feature state (the step,
-// the fetched plan, the typed-confirm input); only the two focus-restore edges are common, so this
-// stays two plain functions rather than a stateful factory.
+// cairn-cms: the two focus-restore edges of an admin dialog. AdminDialog calls them for every
+// dialog rendered through it, and a dialog that still draws its own element calls them from its
+// open() and close(). Each dialog keeps its feature state (the step, the fetched plan, the
+// typed-confirm input), so this stays two plain functions rather than a stateful factory.
 
 /**
  * Resolve the focus-restore origin for a dialog open: the explicitly passed element (the click

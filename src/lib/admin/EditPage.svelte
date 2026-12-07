@@ -34,31 +34,22 @@ island.
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import { building } from '$app/env';
-  import BlocksIcon from '@lucide/svelte/icons/blocks';
-  import SquarePenIcon from '@lucide/svelte/icons/square-pen';
-  import LinkIcon from '@lucide/svelte/icons/link';
-  import FileSymlinkIcon from '@lucide/svelte/icons/file-symlink';
-  import PuzzleIcon from '@lucide/svelte/icons/puzzle';
   import ImageIcon from '@lucide/svelte/icons/image';
-  import { Tooltip } from '../admin-toolkit/index.js';
   import { useTopbar } from './topbar-context.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import CsrfField from './CsrfField.svelte';
   import MarkdownEditor, { type EditorApi } from './MarkdownEditor.svelte';
-  import EditorToolbar from './EditorToolbar.svelte';
   import ComponentInsertDialog, { insertableDefs } from './ComponentInsertDialog.svelte';
   import LinkPicker from './LinkPicker.svelte';
   import FragmentPicker from './FragmentPicker.svelte';
   import WebLinkDialog from './WebLinkDialog.svelte';
   import MediaInsertPopover from './MediaInsertPopover.svelte';
-  import DetailsPanel from './DetailsPanel.svelte';
   import MediaFigureControl from './MediaFigureControl.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
   import RenameDialog from './RenameDialog.svelte';
   import MarkdownHelpDialog from './MarkdownHelpDialog.svelte';
   import ShortcutsDialog from './ShortcutsDialog.svelte';
   import TidyReview from './TidyReview.svelte';
-  import SparklesIcon from '@lucide/svelte/icons/sparkles';
   import { cairnLinkCompletionSource } from './link-completion.js';
   import { type FigureRole, type FormatKind } from './markdown-format.js';
   import { deviceLabel } from './preview-doc.js';
@@ -79,12 +70,14 @@ island.
   import { createDictionaryCommit } from './edit-dictionary.js';
   import { createEditPreview } from './edit-preview.svelte.js';
   import { createBlockEdit } from './edit-block.svelte.js';
-  import { createEditNotices, type RenderNotice } from './edit-notices.svelte.js';
-  import { createEditSubmit, ERROR_BANNER_ID } from './edit-submit.svelte.js';
-  import ShareLinkPanel from './ShareLinkPanel.svelte';
+  import { createEditNotices } from './edit-notices.svelte.js';
+  import { createEditSubmit } from './edit-submit.svelte.js';
   import EditDesk from './EditDesk.svelte';
   import EditFooter from './EditFooter.svelte';
   import EditActionBar from './EditActionBar.svelte';
+  import EditNotices from './EditNotices.svelte';
+  import EditDetails from './EditDetails.svelte';
+  import EditInsertControls from './EditInsertControls.svelte';
   import { warnLength } from './FieldInput.svelte';
 
   interface Props {
@@ -427,13 +420,13 @@ island.
   let mediaPopover = $state<MediaInsertPopover | null>(null);
 
   // DetailsPanel owns the hero fields' refs (for the needs-alt notice's "Add alt text" action,
-  // exposed as focusHeroAlt); this holds only their reported needs-alt signals, keyed by field
-  // name. A hero is a frontmatter value with no body offset, so its needs-alt signal comes from
+  // exposed through EditDetails as focusHeroAlt); this holds only their reported needs-alt
+  // signals, keyed by field name. A hero is a frontmatter value with no body offset, so its needs-alt signal comes from
   // the field rather than the body scanner. The notices module reads only the names the concept's
   // image fields declare.
   let heroNeedsAlt = $state<Record<string, boolean>>({});
-  // DetailsPanel.svelte's focusHeroAlt/registerHeroField pair, bound below.
-  let detailsPanel = $state<DetailsPanel | null>(null);
+  // The details slide-over, for its focusClose and focusHeroAlt.
+  let details = $state<EditDetails | null>(null);
 
   // The server-owned records from each successful upload this session. They ride the save form as
   // the hidden `media` field, so the save action merges them into media.json.
@@ -442,7 +435,7 @@ island.
   type DialogHandle = { open: () => void };
   // The toolbar's insert dialogs. Each holds its <form>, so they mount outside the edit form
   // (a form nested in a form is invalid HTML the parser repairs by dropping the outer tag, which
-  // breaks SSR and hydration); the toolbar snippet renders plain triggers that open them here.
+  // breaks SSR and hydration); EditInsertControls renders plain triggers that open them here.
   let webLinkDialog = $state<DialogHandle | null>(null);
   let linkPicker = $state<DialogHandle | null>(null);
   let fragmentPicker = $state<DialogHandle | null>(null);
@@ -527,7 +520,7 @@ island.
     return () => query.removeEventListener('change', onChange);
   });
 
-  // The details slide-over. The aside below carries the frontmatter groups; it stays physically
+  // The details slide-over. EditDetails below carries the frontmatter groups; it stays physically
   // inside the edit form (so the uncontrolled fields submit) but presents as a fixed panel under
   // the band, hidden when closed so it leaves the a11y tree and the tab order while its
   // display:none fields still post. Focus moves into the panel on open and returns to the trigger
@@ -535,12 +528,11 @@ island.
   // dialog at the pass gate).
   let detailsOpen = $state(false);
   let detailsTrigger = $state<HTMLButtonElement | null>(null);
-  let detailsClose = $state<HTMLButtonElement | null>(null);
   function openDetails() {
     // flushSync removes the panel's `hidden` attribute synchronously; a hidden element cannot
     // take focus, so the close button must be visible before we move focus to it.
     flushSync(() => (detailsOpen = true));
-    detailsClose?.focus();
+    details?.focusClose();
   }
   // Open the panel synchronously, so a field inside it can take focus this tick.
   function revealDetails() {
@@ -570,7 +562,7 @@ island.
     getRedirectFlag: (key) => (building ? null : page.url.searchParams.get(key)),
     selectRange,
     revealDetails,
-    focusHeroAlt: (name) => detailsPanel?.focusHeroAlt(name),
+    focusHeroAlt: (name) => details?.focusHeroAlt(name),
   });
   // One line of body text reduced to its prose: inline directives drop wholesale, then the
   // markdown marker characters become spaces. Spacing rather than deleting keeps "[text](url)"
@@ -677,10 +669,6 @@ island.
     return null;
   }
 
-  // The eyebrow legend each sidebar group opens with, one class string for all three.
-  const eyebrowClass =
-    'mb-2 type-label font-semibold uppercase tracking-[0.08em] text-muted';
-
   // The sidebar's grouping. The title field hoists above the editor card as the document title,
   // and a boolean named draft becomes the Visibility group's Hidden toggle (both production
   // adapters use that name); everything else is a Details field.
@@ -736,159 +724,9 @@ island.
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
 </svelte:head>
 
-<div class="sr-only" aria-live="polite">{notices.politeMessage}</div>
-<div class="sr-only" aria-live="assertive">{notices.assertiveAnnouncement}</div>
-
-<!-- The feedback strip slides in directly under the one header band: @starting-style drives the
-     entry, so the motion is pure CSS and the admin sheet's prefers-reduced-motion rule squashes it. -->
-{#if notices.flash}
-  <div class="cairn-feedback alert alert-success mb-4 type-body transition-[opacity,translate] duration-(--cairn-dur-base) starting:-translate-y-2 starting:opacity-0">
-    {notices.flash}
-  </div>
-{/if}
-<!-- The site's publish-actions next-step links (`publishActions` on `createCairnAdmin`):
-     quiet links beside the publish-success strip, never their alert. They render only alongside
-     the published flash, so a mid-edit reload of a previously published entry never shows a stale set. -->
-{#if !submit.failedInPlace && data.flash === 'published' && data.publishActions.length}
-  <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 type-body">
-    {#each data.publishActions as action (action.label)}
-      <a class="link link-primary" href={action.href}>{action.label}</a>
-    {/each}
-  </div>
-{/if}
-<!-- The editor's failure notice describes the latest attempt, so while it shows, the earlier
-     attempt's server message and broken-link list stand down rather than read as current. -->
-{#if submit.failureNotice}
-  <div class="alert alert-warning mb-4 type-body">
-    <span>{submit.failureNotice}</span>
-    {#if submit.signInHref}
-      <a class="link" href={submit.signInHref} target="_blank" rel="noopener">Sign in</a>
-    {/if}
-  </div>
-{:else if notices.formError}
-  <div id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
-{/if}
-{#if notices.deleteRefusedLinks.length}
-  <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p class="font-medium">This {data.singular.toLowerCase()} could not be deleted.</p>
-    {#if notices.deleteRefusedByInclusion}
-      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
-    {:else}
-      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry' : 'entries'} now link to it. Remove or repoint the {notices.deleteRefusedLinks.length === 1 ? 'link' : 'links'} listed below, then delete again.</p>
-    {/if}
-    <ul class="mt-1 w-full">
-      {#each notices.deleteRefusedLinks as link (link.concept + '/' + link.id)}
-        <li>
-          <a class="link" href={`/admin/${link.concept}/${link.id}`}>{link.title}</a>
-        </li>
-      {/each}
-    </ul>
-  </div>
-{/if}
-{#if notices.visibleBrokenLinks.length && !submit.failureNotice}
-  <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p>This entry links to {notices.visibleBrokenLinks.length === 1 ? 'an entry' : 'entries'} that {notices.visibleBrokenLinks.length === 1 ? "doesn't" : "don't"} exist. Remove the broken {notices.visibleBrokenLinks.length === 1 ? 'link' : 'links'} and save again.</p>
-    <ul role="list" class="mt-1 w-full">
-      {#each notices.visibleBrokenLinks as href (href)}
-        <li class="flex items-center justify-between gap-2" role="listitem">
-          <code class="type-meta">{href}</code>
-          <button type="button" class="btn btn-xs" onclick={() => notices.removeBrokenLink(href)}>Remove link</button>
-        </li>
-      {/each}
-    </ul>
-  </div>
-{/if}
-<!-- The shared advisory notices: one live-region surface for every non-blocking editor warning. It
-     carries the server's address-collision advisory and the client-derived needs-alt notice through
-     one snippet. Each renders as one alert-warning row: the caution glyph, the message, an optional
-     detail sentence, and a list of action rows. Each is a warning, never a block: the author can act
-     on it or save without it. The leading glyph carries the state alongside the message, so the
-     caution reads without relying on hue. A row with an href is a server advisory's link; a row with
-     onAct is the needs-alt jump that runs an editor callback (selecting the image source, or focusing
-     a hero alt input). -->
-<!-- Keyed by index, not by notice.kind: the kind is a free string with no uniqueness constraint, so
-     two notices of one kind would otherwise throw each_key_duplicate. The list is append-only and
-     never reordered, so the index is a stable key here. -->
-{#snippet advisoryNotices(notices: RenderNotice[])}
-  {#each notices as notice, i (i)}
-    <div class="alert alert-warning mb-4 flex-col items-start type-body">
-      <p class="flex items-center gap-2 font-medium">
-        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-        </svg>
-        <span>{notice.message}</span>
-      </p>
-      {#if notice.detail}
-        <p>{notice.detail}</p>
-      {/if}
-      {#if notice.rows.length}
-        <ul role="list" class="mt-1 w-full">
-          {#each notice.rows as row, i (i)}
-            <li class="flex items-center justify-between gap-2" role="listitem">
-              {#if row.rowLabel}
-                <!-- A body needs-alt row labels with its source reference in a code span; a hero row
-                     and any future labelled row use a plain label. -->
-                {#if row.rowCode}
-                  <code class="type-meta">{row.rowLabel}</code>
-                {:else}
-                  <span class="type-meta font-medium">{row.rowLabel}</span>
-                {/if}
-              {/if}
-              {#if row.href}
-                <a class="btn btn-xs" href={row.href}>{row.label}</a>
-              {:else}
-                <button type="button" class="btn btn-xs" onclick={row.onAct}>{row.label}</button>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-  {/each}
-{/snippet}
-
-<!-- The toolbar's below-sm More popover items, shared so every fold-in control keeps
-     one shape. moreCheck is the same active-state glyph ConceptList's check() draws; moreToggle
-     renders one aria-pressed <li>, its `act` closure carrying both the state change and the passed
-     closeMenu; moreDivider is the sm-hidden separator between clusters. -->
-{#snippet moreCheck()}
-  <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-{/snippet}
-{#snippet moreDivider()}
-  <li class="menu-divider sm:hidden my-1 h-px bg-[var(--cairn-card-border)]" role="separator" aria-hidden="true"></li>
-{/snippet}
-{#snippet moreToggle(label: string, active: boolean, act: () => void)}
-  <li class="sm:hidden">
-    <button type="button" aria-pressed={active} onclick={act}>
-      {#if active}{@render moreCheck()}{/if}
-      {label}
-    </button>
-  </li>
-{/snippet}
-
-<!-- The role="status" live region renders unconditionally (present and empty at load), so when the
-     first notice appears it announces; a region conditionally mounted with its first content may not
-     be observed by assistive tech (WCAG 4.1.3). The notices gate on their presence, so an empty
-     region shows nothing. A plain wrapper (not display:contents) carries the role, since some
-     assistive tech drops a role off a display:contents box. The fragment blast-radius line (ratified
-     verdict 5) shares this region rather than getting a separate one: a plain muted line, not an
-     alert-warning box, since it names a fact rather than a problem to fix. -->
-<div role="status">
-  {@render advisoryNotices(notices.renderNotices)}
-  {#if notices.fragmentBlastRadiusLine}
-    <p class="mb-4 type-body text-muted">{notices.fragmentBlastRadiusLine}</p>
-  {/if}
-</div>
-{#if notices.draftWarning}
-  <div class="alert alert-warning mb-4 type-body">
-    Saved. {notices.draftBody}
-  </div>
-{/if}
-{#if notices.referenceWarning}
-  <div class="alert alert-warning mb-4 type-body">
-    {notices.draftWarning ? notices.referenceBody : notices.referenceNotice}
-  </div>
-{/if}
+<!-- The live regions, the flash, the failure and refusal banners, and the advisory notices
+     (EditNotices.svelte). -->
+<EditNotices {data} {notices} {submit} />
 
 <form
   method="POST"
@@ -951,181 +789,32 @@ island.
       aria-label="Editor"
     >
       {#if !prefs.zen}
-      <EditorToolbar
+      <!-- The toolbar and its insert and below-sm More controls (EditInsertControls.svelte). The
+           dialogs its triggers open hold their <form> elements, so they mount outside the edit
+           form at the bottom of this component. -->
+      <EditInsertControls
         {format}
-        mode={preview.mode}
-        onMode={preview.setMode}
-        device={preview.device}
-        onDevice={preview.setDevice}
-        onHelp={() => helpDialog?.open()}
-      >
-        {#snippet insertControls()}
-          <!-- Plain triggers only: the dialogs they open hold their <form> elements, so the
-               dialogs themselves mount outside the edit form at the bottom of this component.
-               Icon buttons like the format strip beside them: the labels live in aria-label and
-               a Tooltip, so the Insert group reads as part of one instrument strip. -->
-          {#if hasComponents}
-            <Tooltip text="Insert block">
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost btn-square"
-                aria-haspopup="dialog"
-                aria-label="Insert block"
-                disabled={insertDisabled}
-                onclick={() => insertDialog?.open()}
-              >
-                <BlocksIcon class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <!-- Edit block re-opens the component at the caret into the guided form. It is
-                 unavailable while Preview shows (like the insert controls) and whenever the caret is
-                 not on a safe, schema-bearing component; the tooltip names the reason in each state.
-                 The unavailable state uses aria-disabled, not the native disabled attribute, so the
-                 control stays focusable and its reason reaches assistive technology; editBlock()
-                 early-returns so the dead click is inert. cairn-btn-guarded and cursor-not-allowed
-                 give the dimmed look (the Figure control's pattern below), never .btn-disabled, which
-                 sets pointer-events: none and would suppress the tooltip a mouse user reads for the
-                 why. That reason text is the wrapping Tooltip's, never a native title attribute. -->
-            <Tooltip text={blockEdit.editBlockReason}>
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost btn-square cairn-btn-guarded"
-                class:cursor-not-allowed={blockEdit.editBlockUnavailable}
-                aria-haspopup="dialog"
-                aria-label="Edit block"
-                aria-disabled={blockEdit.editBlockUnavailable}
-                onclick={blockEdit.editBlock}
-              >
-                <SquarePenIcon class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          {/if}
-          <Tooltip text="Web link (Ctrl+K)">
-            <button
-              type="button"
-              class="btn btn-sm btn-ghost btn-square"
-              aria-haspopup="dialog"
-              aria-label="Web link (Ctrl+K)"
-              disabled={insertDisabled}
-              onclick={() => webLinkDialog?.open()}
-            >
-              <LinkIcon class="h-4 w-4" aria-hidden="true" />
-            </button>
-          </Tooltip>
-          <Tooltip text="Link to page">
-            <button
-              type="button"
-              class="btn btn-sm btn-ghost btn-square"
-              aria-haspopup="dialog"
-              aria-label="Link to page"
-              disabled={insertDisabled}
-              onclick={() => linkPicker?.open()}
-            >
-              <FileSymlinkIcon class="h-4 w-4" aria-hidden="true" />
-            </button>
-          </Tooltip>
-          {#if fragmentPickerAvailable}
-            <Tooltip text="Include a fragment">
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost btn-square"
-                aria-haspopup="dialog"
-                aria-label="Include a fragment"
-                disabled={insertDisabled}
-                onclick={() => fragmentPicker?.open()}
-              >
-                <PuzzleIcon class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          {/if}
-          <Tooltip text="Insert image">
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm btn-square max-sm:min-h-11 max-sm:min-w-11"
-              disabled={insertDisabled}
-              aria-haspopup="dialog"
-              aria-label="Insert image"
-              onclick={() => mediaPopover?.open('chooser')}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-              </svg>
-            </button>
-          </Tooltip>
-          {#if data.tidy.enabled}
-            <!-- Tidy: the single desk entry point for the light copy-edit. A labelled
-                 accent-quiet action (something you invoke, not a format you toggle). Disabled in
-                 Preview, while a review is open, and while a request is in flight. -->
-            <Tooltip text="Tidy: a light copy-edit you review before accepting">
-              <button
-                type="button"
-                class="btn btn-sm btn-ghost gap-1.5"
-                aria-label="Tidy"
-                disabled={insertDisabled || tidyController.tidyBusy}
-                onclick={tidyController.runTidy}
-              >
-                <SparklesIcon class="h-4 w-4" aria-hidden="true" />Tidy
-              </button>
-            </Tooltip>
-          {/if}
-          <!-- The Figure control: always rendered, enabled only when the caret sits on a media image
-               (and the Write surface is up). It never mounts or unmounts on caret movement; only its
-               enabled state changes (the Edit-block pattern). The unavailable state uses aria-disabled,
-               not the native disabled attribute, so the control stays focusable and its reason reaches
-               assistive technology; openFigure() early-returns so the dead click is inert. The dimming
-               rides daisyUI's [aria-disabled] treatment (icon color, plus the cairn-btn-guarded
-               background raise in cairn-admin.css for this ghost variant), like Publish; no opacity
-               utility rides on top, since a second dimming here is what read as a rendering gap
-               (audit finding 7). cursor-not-allowed still names the non-interactive state, and never
-               .btn-disabled, which sets pointer-events: none and would suppress the tooltip a mouse
-               user reads for the why. That reason text is the wrapping Tooltip's, never a native
-               title attribute. -->
-          <Tooltip text={figureEditor.figureLabel}>
-            <button
-              type="button"
-              class="btn btn-sm btn-ghost btn-square cairn-btn-guarded"
-              class:cursor-not-allowed={!figureEditor.figureAvailable}
-              aria-haspopup="dialog"
-              aria-label={figureEditor.figureLabel}
-              aria-disabled={!figureEditor.figureAvailable}
-              onclick={openFigure}
-            >
-              <ImageIcon class="h-4 w-4" aria-hidden="true" />
-            </button>
-          </Tooltip>
-        {/snippet}
-        {#snippet moreExtra(closeMenu: () => void)}
-          <!-- Below sm only: the toolbar's one overflow is where Write/Preview, the
-               postures, the writing modes, and the word count all land once the card footer stops
-               rendering at this width (see the footer's sm:flex gate above). Markdown help
-               does NOT fold in here: the toolbar's persistent "?" control
-               already reaches it at every width, so this popover would otherwise carry a second,
-               redundant "Markdown help" affordance. Each remaining item mirrors an existing
-               sm-and-up control's handler exactly, so picking one here has the identical effect as
-               its standing counterpart; closeMenu dismisses the popover the way EditorToolbar's
-               moreItems picks do. sm:hidden on every <li> here keeps them out of the way at sm
-               and up, where the real controls stand on their own. -->
-          {@render moreDivider()}
-          {@render moreToggle('Write', preview.mode === 'write', () => { preview.setMode('write'); closeMenu(); })}
-          {@render moreToggle('Preview', preview.mode === 'preview', () => { preview.setMode('preview'); closeMenu(); })}
-          {@render moreDivider()}
-          {@render moreToggle('Prose', prefs.surface === 'prose', () => { prefs.setSurface('prose'); closeMenu(); })}
-          {@render moreToggle('Wide', prefs.surface === 'markup', () => { prefs.setSurface('markup'); closeMenu(); })}
-          {@render moreDivider()}
-          {@render moreToggle('Focus mode', prefs.focusMode, () => { prefs.setFocusMode(!prefs.focusMode); closeMenu(); })}
-          {@render moreToggle('Typewriter', prefs.typewriter, () => { prefs.setTypewriter(!prefs.typewriter); closeMenu(); })}
-          {#if offersSpellcheckToggle}
-            {@render moreToggle('Spellcheck', spellcheck, () => { prefs.setSpellcheck(!spellcheck); closeMenu(); })}
-          {/if}
-          {@render moreToggle('Zen', prefs.zen, () => { setZen(!prefs.zen); closeMenu(); })}
-          {@render moreDivider()}
-          <li class="sm:hidden">
-            <span class="pointer-events-none px-3 py-1.5 type-meta text-muted tabular-nums">{wordLabel}</span>
-          </li>
-        {/snippet}
-      </EditorToolbar>
+        {preview}
+        {prefs}
+        {spellcheck}
+        {offersSpellcheckToggle}
+        {setZen}
+        {wordLabel}
+        {insertDisabled}
+        {hasComponents}
+        {fragmentPickerAvailable}
+        tidyEnabled={data.tidy.enabled}
+        {blockEdit}
+        tidy={tidyController}
+        figure={figureEditor}
+        oninsertblock={() => insertDialog?.open()}
+        onweblink={() => webLinkDialog?.open()}
+        onlinkpage={() => linkPicker?.open()}
+        onfragment={() => fragmentPicker?.open()}
+        onimage={() => mediaPopover?.open('chooser')}
+        onfigure={openFigure}
+        onhelp={() => helpDialog?.open()}
+      />
       {/if}
       <!-- The Write pane stays mounted while Preview shows, so CodeMirror keeps its caret, scroll
            position, and undo history across the tab switch. The surface takes the read-only posture
@@ -1217,8 +906,8 @@ island.
            duplicate of an affordance that already reaches every width from one place. sm and up
            only: below sm this composition drops the strip outright (its toolbar row already
            scrolls, so wrapping it further was the wrong fix) and moves every one of its remaining
-           controls, word count included, into the toolbar's More popover (EditorToolbar's
-           moreExtra snippet above), so nothing here is lost, only relocated. Gated on the live
+           controls, word count included, into the toolbar's More popover (the moreExtra items in
+           EditInsertControls.svelte), so nothing here is lost, only relocated. Gated on the live
            `narrow` match rather than a CSS hidden/sm:flex toggle: a plain-text query (getByText)
            does not consult computed visibility, so a CSS-hidden word count here would read as a
            second, ambiguous copy of the popover's moreExtra line even while this strip sits
@@ -1237,101 +926,23 @@ island.
     </div>
   </div>
 
-  <!-- The details slide-over: a fixed panel below the band, the frontmatter groups behind a
-       Details/close header. It stays physically inside the edit form so its uncontrolled fields
-       submit; `hidden` when closed takes it out of the a11y tree and the tab order while its
-       display:none fields still post. role="region" with aria-label names it for assistive tech;
-       focus moves to the close button on open and back to the trigger on close (the
-       region-with-focus-management pattern). Its top offset follows the band: top-16 at sm and up,
-       max-sm:top-12 below sm, matching the desk route's 48px band (EditPage is always a desk
-       route, so the narrower offset applies unconditionally). -->
-  <aside
-    role="region"
-    aria-label="Entry details"
-    hidden={!detailsOpen}
-    class="fixed right-0 top-16 max-sm:top-12 bottom-0 z-30 w-[19rem] overflow-y-auto border-l border-[var(--cairn-card-border)] bg-base-100 p-4 max-sm:pb-24 shadow-[var(--cairn-shadow)]"
-  >
-    <!-- The panel header: the Details eyebrow and the close button. The eyebrow is a plain span
-         (not a legend), so the three group legends below still read as the only sidebar legends. -->
-    <div class="mb-3.5 flex items-center justify-between">
-      <span class="type-label font-semibold uppercase tracking-[0.08em] text-muted">Details</span>
-      <button
-        bind:this={detailsClose}
-        type="button"
-        class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11"
-        aria-label="Close details"
-        onclick={closeDetails}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-    </div>
-    <!-- Three labeled groups. Each group is its fieldset so its eyebrow is a real legend that
-         screen readers announce with the fields it holds. -->
-    <div class="flex flex-col gap-section">
-      <DetailsPanel
-        bind:this={detailsPanel}
-        fields={detailFields}
-        frontmatter={data.frontmatter}
-        targets={data.linkTargets}
-        markFieldsDirty={submit.markFieldsDirty}
-        mediaLibrary={mediaLibrary}
-        conceptId={data.conceptId}
-        id={data.id}
-        onuploaded={(record) => (uploadedRecords = [...uploadedRecords, record])}
-        onheroneedsalt={(name, n) => (heroNeedsAlt = { ...heroNeedsAlt, [name]: n })}
-        {icons}
-        orphanTags={data.orphanTags}
-      />
-      {#if draftField}
-      <fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
-      <legend class={eyebrowClass}>Visibility</legend>
-        <label class="label cursor-pointer justify-start gap-2">
-          <input class="checkbox checkbox-sm" type="checkbox" name="draft" checked={data.frontmatter.draft === true} />
-          <span class="type-body">Hidden</span>
-        </label>
-        <p class="type-meta text-muted">Hidden entries stay off the site's lists and feeds, even when published.</p>
-      </fieldset>
-      {/if}
-      <fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
-      <legend class={eyebrowClass}>{data.routable ? 'Address' : 'Name'}</legend>
-        <div class="flex items-center justify-between gap-2">
-          <code class="min-w-0 break-all type-meta text-muted">{data.routable ? `/${data.slug}` : data.slug}</code>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm shrink-0"
-            aria-haspopup="dialog"
-            onclick={() => renameDialog?.open()}
-          >
-            {data.routable ? 'Change address' : 'Rename'}
-          </button>
-        </div>
-      </fieldset>
-      <ShareLinkPanel conceptId={data.conceptId} entryId={data.id} {csrf} />
-      {#if data.conceptId === FRAGMENTS_CONCEPT_ID}
-        <!-- The where-used surface (spec section on reuse): a fragment's edit screen names its
-             consumers, the same data.inboundLinks the delete guard blocks on, so an author sees the
-             blast radius before publishing rather than only when a delete refuses. Read-only, no new
-             colors or badges, following the group idiom above. -->
-        <fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
-          <legend class={eyebrowClass}>Included in</legend>
-          {#if data.inboundLinks.length}
-            <p class="type-meta text-muted">
-              Included in {data.inboundLinks.length} {data.inboundLinks.length === 1 ? 'entry' : 'entries'}.
-            </p>
-            <ul role="list" class="flex list-none flex-col gap-1 p-0">
-              {#each data.inboundLinks as link (link.concept + '/' + link.id)}
-                <li>
-                  <a class="link type-meta" href={`/admin/${link.concept}/${link.id}`}>{link.title}</a>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="type-meta text-muted">Not included anywhere yet.</p>
-          {/if}
-        </fieldset>
-      {/if}
-    </div>
-  </aside>
+  <!-- The details slide-over, a fixed panel below the band (EditDetails.svelte). It stays
+       physically inside the edit form so its uncontrolled fields submit. -->
+  <EditDetails
+    bind:this={details}
+    {data}
+    open={detailsOpen}
+    fields={detailFields}
+    hasDraft={!!draftField}
+    {mediaLibrary}
+    {icons}
+    {csrf}
+    markFieldsDirty={submit.markFieldsDirty}
+    onuploaded={(record) => (uploadedRecords = [...uploadedRecords, record])}
+    onheroneedsalt={(name, n) => (heroNeedsAlt = { ...heroNeedsAlt, [name]: n })}
+    onrename={() => renameDialog?.open()}
+    onclose={closeDetails}
+  />
 </form>
 
 <!-- The below-sm bottom action bar and the floating zen chip; see EditActionBar.svelte. -->
@@ -1339,7 +950,7 @@ island.
 
 <!-- The toolbar's insert dialogs, mounted headless outside the edit form: each holds its
      <form>, and a form nested in a form is invalid HTML the parser repairs by dropping the outer
-     tag, which breaks the SSR'd document and hydration. The toolbar snippet's triggers drive them
+     tag, which breaks the SSR'd document and hydration. EditInsertControls' triggers drive them
      through their exported open(). -->
 <ComponentInsertDialog
   bind:this={insertDialog}
@@ -1541,13 +1152,7 @@ island.
      utilities the cascade layers otherwise protect. This is a co-located, self-documenting
      declaration of the class name, replacing a JSON allowlist entry a rename would silently
      orphan. */
-  .cairn-feedback,
   .cairn-preview-frame {
-    --cairn-naming-hook: true;
-  }
-
-  /* EditorToolbar.svelte's .menu-divider carries the identical naming hook and reason. */
-  .menu-divider {
     --cairn-naming-hook: true;
   }
 

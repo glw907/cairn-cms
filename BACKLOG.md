@@ -549,6 +549,13 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#660** Publish from the keyboard under zen instead of saving `#bug` `#cairn-cms` *(2026-12-06)*
+  Zen unmounts both Publish buttons (the shell drops the band, and `EditActionBar.svelte`'s `{#if !zen}` drops the bottom bar), so `publishButton` goes null and the Ctrl/Cmd+Shift+S chord's `editForm?.requestSubmit(publishButton)` in `src/lib/admin/EditPage.svelte` submits with no submitter. The form then posts `?/save`, and an author who asked to publish gets a save. Fix: an always-mounted hidden `?/publish` submitter inside the form, or a no-op while the ref is null; pin it with a component test that enters zen and fires the chord. Found by pull request 323's Svelte review; it predates that move. May belong to milestone `surface`.
+  Placement: unplaced.
+- [ ] **#661** Return focus to More actions when the Details panel closes below sm `#bug` `#cairn-cms` *(2026-12-06)*
+  Below sm the standalone Details trigger is `max-sm:hidden`, and the panel opens from the More actions menu. `closeDetails` in `src/lib/admin/EditPage.svelte` calls `detailsTrigger?.focus()` on the hidden button, so focus drops to the body (WCAG 2.4.3). Fix: pass an origin through `ontoggledetails` the way `ondiscard` and `ondelete` do, and return focus there. Found by pull request 323's Svelte review; it predates that move. May belong to milestone `surface`.
+  Placement: unplaced.
+
 - [ ] **#629** Check whether a public preview's links can reveal another draft `#bug` `#cairn-cms` *(2026-12-03)*
   The preview's link targets include draft manifest rows, carried over unchanged through pull request 296. Whether `manifestLinkResolver` can then show another draft's title or permalink to a preview-link holder is untraced. Found by pull request 296's security review.
   Placement: unplaced.

@@ -101,6 +101,19 @@ describe('EditDetails', () => {
     expect(post.container.textContent).not.toContain('Included in');
   });
 
+  it('forwards the needs-alt jump to the named hero field', async () => {
+    const screen = await render(
+      EditDetails,
+      props({
+        fields: [{ type: 'image', name: 'cover', label: 'Cover' }],
+        data: data({ frontmatter: { title: 'Hello', cover: { src: 'media:hero.jpg', alt: '' } } }),
+      }),
+    );
+    screen.component.focusHeroAlt('cover');
+    // The hero's alt input sits in its placement dialog, so focus lands on an input inside one.
+    await expect.poll(() => document.activeElement?.matches('dialog input')).toBe(true);
+  });
+
   it('carries the share link panel', async () => {
     const screen = await render(EditDetails, props());
     await expect.element(screen.getByRole('group', { name: 'Share preview' })).toBeInTheDocument();

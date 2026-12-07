@@ -549,6 +549,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#662** Clear a leftover hover tooltip before each EditDesk test clicks `#bug` `#cairn-cms` *(2026-12-07)*
+  In a whole-project component run, three tests in `src/tests/component/EditDesk.test.ts` (the More actions delete origin, the Discard pick, and the Details toggle) time out on `click()`. A "Nothing new to publish" tooltip from an earlier hover covers the Details and More buttons at the page's top-left corner. Each file passes alone and beside its neighbours, so the whole-project lane fails on a test the change never touched. Fix: move the pointer away in the file's `beforeEach`, after its `page.viewport` call. Found in pull request 325's fast lane.
+  Placement: unplaced.
 - [ ] **#660** Publish from the keyboard under zen instead of saving `#bug` `#cairn-cms` *(2026-12-06)*
   Zen unmounts both Publish buttons (the shell drops the band, and `EditActionBar.svelte`'s `{#if !zen}` drops the bottom bar), so `publishButton` goes null and the Ctrl/Cmd+Shift+S chord's `editForm?.requestSubmit(publishButton)` in `src/lib/admin/EditPage.svelte` submits with no submitter. The form then posts `?/save`, and an author who asked to publish gets a save. Fix: an always-mounted hidden `?/publish` submitter inside the form, or a no-op while the ref is null; pin it with a component test that enters zen and fires the chord. Found by pull request 323's Svelte review; it predates that move. May belong to milestone `surface`.
   Placement: unplaced.

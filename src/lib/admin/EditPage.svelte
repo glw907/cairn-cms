@@ -906,8 +906,8 @@ island.
            duplicate of an affordance that already reaches every width from one place. sm and up
            only: below sm this composition drops the strip outright (its toolbar row already
            scrolls, so wrapping it further was the wrong fix) and moves every one of its remaining
-           controls, word count included, into the toolbar's More popover (EditInsertControls'
-           moreExtra items above), so nothing here is lost, only relocated. Gated on the live
+           controls, word count included, into the toolbar's More popover (the moreExtra items in
+           EditInsertControls.svelte), so nothing here is lost, only relocated. Gated on the live
            `narrow` match rather than a CSS hidden/sm:flex toggle: a plain-text query (getByText)
            does not consult computed visibility, so a CSS-hidden word count here would read as a
            second, ambiguous copy of the popover's moreExtra line even while this strip sits

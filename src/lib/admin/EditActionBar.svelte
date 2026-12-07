@@ -25,23 +25,11 @@ bar back through a stale-condition gap.
 -->
 <script lang="ts">
   import { Tooltip } from '../admin-toolkit/index.js';
-  import type { createEditSubmit } from './edit-submit.svelte.js';
+  import type { EditSubmitPair } from './edit-submit.svelte.js';
 
   interface Props {
     /** The save and publish state the bar's pair and the chip's save state read. */
-    submit: Pick<
-      ReturnType<typeof createEditSubmit>,
-      | 'dirty'
-      | 'saveBlocked'
-      | 'busy'
-      | 'saving'
-      | 'publishing'
-      | 'publishActionable'
-      | 'publishFormAction'
-      | 'publishGuardReason'
-      | 'publishGuardName'
-      | 'onPublishClick'
-    >;
+    submit: EditSubmitPair;
     /** True below the sm breakpoint, the only width where the bar is reachable. */
     narrow: boolean;
     /** True under zen, which drops the bar and shows the chip. */

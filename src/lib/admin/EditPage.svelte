@@ -115,8 +115,8 @@ island.
   // another entry mounts a fresh screen and every field below starts from that entry's data.
   const entryKey = $derived(data.conceptId + '/' + data.id);
 
-  // The topbar context portal (CairnAdminShell owns the holder). The desk snippet below carries the
-  // document's status and action clusters; this effect registers it into the band on mount and
+  // The topbar context portal (CairnAdminShell owns the holder). The desk snippet below renders EditDesk,
+  // the document's status and action clusters; this effect registers it into the band on mount and
   // nulls it on teardown, so CairnAdmin's view switch (which unmounts EditPage) clears the band.
   // The holder is absent only when EditPage renders outside CairnAdminShell (it always renders inside
   // it in the app); the optional chaining keeps that case inert.

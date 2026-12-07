@@ -381,3 +381,18 @@ export function createEditSubmit(params: EditSubmitParams) {
     },
   };
 }
+
+/** What a Save and guarded-Publish pair reads: the band's pair and the bottom bar's. */
+export type EditSubmitPair = Pick<
+  ReturnType<typeof createEditSubmit>,
+  | 'dirty'
+  | 'saveBlocked'
+  | 'busy'
+  | 'saving'
+  | 'publishing'
+  | 'publishActionable'
+  | 'publishFormAction'
+  | 'publishGuardReason'
+  | 'publishGuardName'
+  | 'onPublishClick'
+>;

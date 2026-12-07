@@ -16,27 +16,14 @@ state, since nothing outside the band reads it.
   import PanelRightIcon from '@lucide/svelte/icons/panel-right';
   import { StatusChip, Tooltip } from '../admin-toolkit/index.js';
   import type { EditData } from '../sveltekit/content-routes.js';
-  import type { createEditSubmit } from './edit-submit.svelte.js';
+  import type { createEditSubmit, EditSubmitPair } from './edit-submit.svelte.js';
   import type { createTidyController } from './tidy-controller.svelte.js';
 
   interface Props {
     /** The entry the screen edits: its concept, id, labels, frontmatter, and publish state. */
     data: Pick<EditData, 'conceptId' | 'id' | 'label' | 'title' | 'frontmatter' | 'pending' | 'published'>;
     /** The save and publish state the band's status and lifecycle pair read. */
-    submit: Pick<
-      ReturnType<typeof createEditSubmit>,
-      | 'dirty'
-      | 'saveState'
-      | 'saveBlocked'
-      | 'busy'
-      | 'saving'
-      | 'publishing'
-      | 'publishActionable'
-      | 'publishFormAction'
-      | 'publishGuardReason'
-      | 'publishGuardName'
-      | 'onPublishClick'
-    >;
+    submit: EditSubmitPair & Pick<ReturnType<typeof createEditSubmit>, 'saveState'>;
     /** The tidy flow, for the Undo tidy chip shown right after an apply. */
     tidy: Pick<ReturnType<typeof createTidyController>, 'tidyApplied' | 'undoTidy'>;
     /** True below the sm breakpoint, where the compact band and the bottom action bar take over. */

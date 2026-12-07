@@ -1,0 +1,108 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type { ComponentProps } from 'svelte';
+import EditDetails from '../../lib/admin/EditDetails.svelte';
+import { FRAGMENTS_CONCEPT_ID } from '../../lib/content/concepts.js';
+
+// The details slide-over in isolation: hidden but mounted when closed, the Visibility, Address,
+// share, and Included-in groups, and the focus and rename seams EditPage drives.
+
+type Props = ComponentProps<typeof EditDetails>;
+
+function data(over: Partial<Props['data']> = {}): Props['data'] {
+  return {
+    conceptId: 'posts',
+    id: '2026-05-hello',
+    frontmatter: { title: 'Hello', draft: true },
+    linkTargets: [],
+    orphanTags: [],
+    routable: true,
+    slug: 'hello',
+    inboundLinks: [],
+    ...over,
+  };
+}
+
+function props(over: Partial<Props> = {}): Props {
+  return {
+    data: data(),
+    open: true,
+    fields: [],
+    hasDraft: true,
+    mediaLibrary: {},
+    csrf: () => 'token',
+    markFieldsDirty: vi.fn(),
+    onuploaded: vi.fn(),
+    onheroneedsalt: vi.fn(),
+    onrename: vi.fn(),
+    onclose: vi.fn(),
+    ...over,
+  };
+}
+
+const panel = (container: HTMLElement) => container.querySelector('aside[aria-label="Entry details"]') as HTMLElement;
+
+describe('EditDetails', () => {
+  it('stays mounted and hidden when closed, so its fields still post', async () => {
+    const screen = await render(EditDetails, props({ open: false }));
+    expect(panel(screen.container).hidden).toBe(true);
+    const draft = screen.container.querySelector('input[name="draft"]') as HTMLInputElement;
+    expect(draft.checked).toBe(true);
+  });
+
+  it('shows the Visibility group only when the concept declares a draft field', async () => {
+    const withDraft = await render(EditDetails, props());
+    await expect.element(withDraft.getByRole('group', { name: 'Visibility' })).toBeInTheDocument();
+    withDraft.unmount();
+    const without = await render(EditDetails, props({ hasDraft: false }));
+    expect(without.container.querySelector('input[name="draft"]')).toBeNull();
+  });
+
+  it('names the address group by whether the entry is routable', async () => {
+    const routable = await render(EditDetails, props());
+    expect(routable.container.querySelector('code')?.textContent).toBe('/hello');
+    await expect.element(routable.getByRole('button', { name: 'Change address' })).toBeInTheDocument();
+    routable.unmount();
+    const named = await render(EditDetails, props({ data: data({ routable: false }) }));
+    expect(named.container.querySelector('code')?.textContent).toBe('hello');
+    await expect.element(named.getByRole('group', { name: 'Name' })).toBeInTheDocument();
+    await expect.element(named.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
+  });
+
+  it('calls back to rename and close, and focuses its close button on request', async () => {
+    const onrename = vi.fn();
+    const onclose = vi.fn();
+    const screen = await render(EditDetails, props({ onrename, onclose }));
+    await screen.getByRole('button', { name: 'Change address' }).click();
+    expect(onrename).toHaveBeenCalledOnce();
+    screen.component.focusClose();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Close details');
+    await screen.getByRole('button', { name: 'Close details' }).click();
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it('lists where a fragment is included, and only on a fragment', async () => {
+    const fragment = await render(
+      EditDetails,
+      props({
+        data: data({
+          conceptId: FRAGMENTS_CONCEPT_ID,
+          inboundLinks: [{ concept: 'posts', id: 'a', title: 'A post' }],
+        }),
+      }),
+    );
+    expect(fragment.container.textContent).toContain('Included in 1 entry.');
+    await expect.element(fragment.getByRole('link', { name: 'A post' })).toHaveAttribute('href', '/admin/posts/a');
+    fragment.unmount();
+    const unused = await render(EditDetails, props({ data: data({ conceptId: FRAGMENTS_CONCEPT_ID }) }));
+    expect(unused.container.textContent).toContain('Not included anywhere yet.');
+    unused.unmount();
+    const post = await render(EditDetails, props());
+    expect(post.container.textContent).not.toContain('Included in');
+  });
+
+  it('carries the share link panel', async () => {
+    const screen = await render(EditDetails, props());
+    await expect.element(screen.getByRole('group', { name: 'Share preview' })).toBeInTheDocument();
+  });
+});

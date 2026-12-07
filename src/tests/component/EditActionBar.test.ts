@@ -1,11 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import type { ComponentProps } from 'svelte';
 import EditActionBar from '../../lib/admin/EditActionBar.svelte';
 
 // The bottom action bar and the zen chip in isolation: which one shows, which one a reader can
 // reach, and the chip staying mounted through its exit fade.
 
-function submit(over: Record<string, unknown> = {}) {
+type Props = ComponentProps<typeof EditActionBar>;
+
+function submit(over: Partial<Props['submit']> = {}): Props['submit'] {
   return {
     dirty: false,
     saveBlocked: false,
@@ -21,7 +24,7 @@ function submit(over: Record<string, unknown> = {}) {
   };
 }
 
-function props(over: Record<string, unknown> = {}) {
+function props(over: Partial<Props> = {}): Props {
   return { submit: submit(), narrow: true, zen: false, onexitzen: vi.fn(), ...over };
 }
 

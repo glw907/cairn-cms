@@ -1,24 +1,27 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import type { ComponentProps } from 'svelte';
 import EditDesk from '../../lib/admin/EditDesk.svelte';
 
 // The desk band in isolation: the status cluster, the overflow menu's picks, and the lifecycle
 // pair, each driven by plain props the way EditPage hands its state modules down.
 
-function props(over: Record<string, unknown> = {}) {
+type Props = ComponentProps<typeof EditDesk>;
+
+function props(over: Partial<Props> = {}): Props {
   return {
     data: {
       conceptId: 'posts',
       id: '2026-05-hello',
       label: 'Posts',
       title: 'Hello',
-      frontmatter: { title: 'Hello' } as Record<string, unknown>,
+      frontmatter: { title: 'Hello' },
       pending: false,
       published: true,
     },
     submit: {
       dirty: false,
-      saveState: 'Saved' as const,
+      saveState: 'Saved',
       saveBlocked: true,
       busy: false,
       saving: false,
@@ -26,7 +29,7 @@ function props(over: Record<string, unknown> = {}) {
       publishActionable: false,
       publishFormAction: '?/publish',
       publishGuardReason: 'Nothing new to publish',
-      publishGuardName: 'Publish (nothing new to publish)',
+      publishGuardName: 'Publish: nothing new to publish',
       onPublishClick: (e: MouseEvent) => e.preventDefault(),
     },
     tidy: { tidyApplied: false, undoTidy: () => {} },
@@ -108,7 +111,7 @@ describe('EditDesk', () => {
 
   it('guards Publish and sleeps Save on a clean, published entry', async () => {
     const screen = await render(EditDesk, props());
-    const publish = screen.getByRole('button', { name: 'Publish (nothing new to publish)' });
+    const publish = screen.getByRole('button', { name: 'Publish: nothing new to publish' });
     await expect.element(publish).toHaveAttribute('aria-disabled', 'true');
     const save = screen.container.querySelector<HTMLButtonElement>(
       'button[type="submit"]:not([formaction]):not(.sr-only)',

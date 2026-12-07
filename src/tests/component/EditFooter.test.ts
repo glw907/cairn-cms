@@ -1,13 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import type { ComponentProps } from 'svelte';
 import EditFooter from '../../lib/admin/EditFooter.svelte';
 
 // The editor card's footer in isolation: the two counts, the posture pair, and the writing-mode
 // toggles, each pressed state carrying its check glyph beside the tint.
 
-function prefs(over: Record<string, unknown> = {}) {
+type Props = ComponentProps<typeof EditFooter>;
+
+function prefs(over: Partial<Props['prefs']> = {}) {
   return {
-    surface: 'prose' as 'prose' | 'markup',
+    surface: 'prose' as Props['prefs']['surface'],
     focusMode: false,
     typewriter: false,
     zen: false,
@@ -19,7 +22,7 @@ function prefs(over: Record<string, unknown> = {}) {
   };
 }
 
-function props(over: Record<string, unknown> = {}) {
+function props(over: Partial<Props> = {}): Props {
   return {
     wordLabel: '12 words',
     diagnosticsCounts: { spelling: 0, style: 0 },

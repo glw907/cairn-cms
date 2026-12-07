@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import EditDesk from '../../lib/admin/EditDesk.svelte';
@@ -43,6 +44,12 @@ function props(over: Partial<Props> = {}): Props {
 }
 
 describe('EditDesk', () => {
+  // The band's quiet pair and lifecycle pair hide below sm, and an earlier test file can leave the
+  // shared browser at a phone width, so each test starts wide.
+  beforeEach(async () => {
+    await page.viewport(1280, 720);
+  });
+
   it('shows the status, the Hidden badge, and the save state at sm and up', async () => {
     const base = props();
     const screen = await render(EditDesk, {

@@ -38,12 +38,9 @@ island.
   import SquarePenIcon from '@lucide/svelte/icons/square-pen';
   import LinkIcon from '@lucide/svelte/icons/link';
   import FileSymlinkIcon from '@lucide/svelte/icons/file-symlink';
-  import PanelRightIcon from '@lucide/svelte/icons/panel-right';
   import PuzzleIcon from '@lucide/svelte/icons/puzzle';
   import ImageIcon from '@lucide/svelte/icons/image';
-  import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
-  import EyeOffIcon from '@lucide/svelte/icons/eye-off';
-  import { StatusChip, Tooltip } from '../admin-toolkit/index.js';
+  import { Tooltip } from '../admin-toolkit/index.js';
   import { useTopbar } from './topbar-context.js';
   import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
   import CsrfField from './CsrfField.svelte';
@@ -66,7 +63,6 @@ island.
   import { type FigureRole, type FormatKind } from './markdown-format.js';
   import { deviceLabel } from './preview-doc.js';
   import { directiveLineKind, findInlineDirectives } from './markdown-directives.js';
-  import { segmentTintClass } from './segmented-control.js';
   import type { BlockRegistry } from '../render/registry.js';
   import type { IconSet } from '../render/glyph.js';
   import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
@@ -86,6 +82,9 @@ island.
   import { createEditNotices, type RenderNotice } from './edit-notices.svelte.js';
   import { createEditSubmit, ERROR_BANNER_ID } from './edit-submit.svelte.js';
   import ShareLinkPanel from './ShareLinkPanel.svelte';
+  import EditDesk from './EditDesk.svelte';
+  import EditFooter from './EditFooter.svelte';
+  import EditActionBar from './EditActionBar.svelte';
   import { warnLength } from './FieldInput.svelte';
 
   interface Props {
@@ -124,7 +123,7 @@ island.
   const topbar = useTopbar();
   // The narrow-width theme-toggle fold (audit finding 2): CairnAdminShell mirrors the live theme
   // and its toggle into the same holder, in the reverse direction from desk/zen above, so the
-  // overflow menu below can offer the control the shell hides past its width cutoff.
+  // EditDesk's overflow menu can offer the control the shell hides past its width cutoff.
   const themeToggleFold = $derived(topbar?.toggleTheme);
   const currentTheme = $derived(topbar?.theme);
   $effect(() => {
@@ -312,63 +311,6 @@ island.
       (editorCard?.querySelector('.cm-content') as HTMLElement | null)?.focus();
     }
   }
-  // The zen chip's mount lifecycle, kept apart from setZen() above so that function's
-  // flushSync focus sequence stays untouched. Entering zen mounts the chip at once, the same
-  // instant an `{#if prefs.zen}` gate would; leaving zen keeps it mounted through its CSS
-  // exit fade and unmounts only once that fade has had time to play, so the exit the chip's
-  // style block describes is a transition a reader actually sees rather than an instant removal.
-  // The wait is a fixed timer rather than a `transitionend` listener: the class removal that
-  // starts the fade and the effect that would attach the listener both run inside the same
-  // reactive flush, which can race the browser's transition-start bookkeeping and drop the
-  // event under load, where a timer cannot be dropped. The margin sits just past the exit
-  // duration token above (110ms), not the CSS transition itself, so a JS scheduling delay never
-  // truncates the fade a reader actually sees, while keeping the chip's dead-click tail
-  // (mitigated separately by `pointer-events: none` on the exiting chip, see the style block
-  // below) as short as the fade allows. A reduced-motion reader gets no fade in either direction
-  // and unmounts at once instead of waiting out a timer with nothing to show.
-  const CHIP_EXIT_WAIT_MS = 200;
-  let chipMounted = $state(false);
-  $effect(() => {
-    if (prefs.zen) {
-      chipMounted = true;
-      return;
-    }
-    if (!chipMounted) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    if (reduced) {
-      chipMounted = false;
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      chipMounted = false;
-    }, CHIP_EXIT_WAIT_MS);
-    return () => window.clearTimeout(timer);
-  });
-  // The footer controls dress as what they are (the spec's rule). Each helper returns a verbatim
-  // Tailwind class string: the admin CSS build's @source scan reads this file as raw text, so the
-  // utilities must appear whole, never assembled from fragments.
-  //
-  // A segment of the bordered posture control (the mockup's .seg). The shared group border carries
-  // the pick-one semantics, so a segment stays borderless; the active one tints and bolds. The
-  // admin's scoped button reset (cairn-admin.css) already strips the UA border and fill.
-  // shrink-0 and whitespace-nowrap hold each segment to its single-line footprint: at
-  // phone widths the footer wraps whole controls onto new rows (below) rather than letting flex
-  // shrink a segment until its label wraps mid-word.
-  // Both footer-strip helpers below carry tracking-small-semibold on their pressed (semibold)
-  // state: the E3 tracking scale keys to a piece of text's measured optical size + weight, and
-  // this footer's type-meta (13px) segment/toggle labels sit in the <= 13px semibold band once
-  // pressed (design arc 2026-07-15). The pressed wash and hairline itself is the shared
-  // segmentTintClass grammar (segmented-control.ts); each helper composes it with its layout
-  // and hover classes rather than restating the tint literally, so a future tune of the tint
-  // reaches this footer too.
-  function segButtonClass(pressed: boolean): string {
-    return `inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-1 type-meta font-normal ${pressed ? `${segmentTintClass(pressed)} tracking-small-semibold` : 'text-muted hover:bg-base-content/[0.06]'}`;
-  }
-  // A standalone writing-mode toggle (the mockup's .ftr-toggle): field-radius, transparent until hover,
-  // check-and-tint when pressed. Same shrink-0/whitespace-nowrap discipline as segButtonClass.
-  function ftrToggleClass(pressed: boolean): string {
-    return `inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-field px-2 py-1 type-meta font-normal hover:bg-base-content/[0.06] ${pressed ? `${segmentTintClass(pressed)} tracking-small-semibold` : 'text-muted'}`;
-  }
   // The one holder for the buffer-scoped EditorApi registerEditor hands back on mount (the holder
   // collapse; docs/internal/engine-rulings.md, `audit-admin-markdowneditor`). Null before the
   // editor mounts and, identity-guarded, from the moment it is destroyed (see `bindEditorGrant`
@@ -509,9 +451,6 @@ island.
   let insertDialog = $state<ComponentInsertDialog | null>(null);
   // The lifecycle dialogs, opened from the header's overflow menu.
   let deleteDialog = $state<{ open: (origin?: HTMLElement | null) => void } | null>(null);
-  // The More actions button: the delete dialog restores focus here, since the menu item that opened
-  // it is gone once the popover closes.
-  let actionsTrigger = $state<HTMLButtonElement | null>(null);
   let renameDialog = $state<DialogHandle | null>(null);
   // The Markdown cheat sheet, opened from the editor card's footer.
   let helpDialog = $state<DialogHandle | null>(null);
@@ -570,35 +509,6 @@ island.
     figureDialog?.close();
   }
 
-  // The header's status badge, in ConceptList's vocabulary, four states: New (never landed on
-  // main, whether or not it has a pending branch yet), Edited (a pending branch over a published
-  // copy), and Published (main matches, nothing pending). `data.pending` alone cannot carry this:
-  // a brand-new entry is `pending: false, published: false` and must still read New, not Published.
-  // All three render on StatusChip's quiet register, the same mapping ConceptList's status
-  // column uses: the label text itself carries the distinguishing signal, not a fill color, so the
-  // desk band and the concept list speak one chip vocabulary instead of two.
-  const status = $derived.by(() => {
-    if (data.pending) return data.published ? 'Edited' : 'New';
-    return data.published ? 'Published' : 'New';
-  });
-
-  // The below-sm compact band has room for exactly one status pill, never the
-  // desktop's separate status badge, Hidden badge, and save-state text side by side (audit
-  // finding 1's 320px triple: Published + Hidden + a dirty edit). The pill's visible content
-  // carries the eye-off glyph and the dirty dot (see the desk snippet below); this aria-label
-  // spells the same three signals out as one phrase (e.g. "Published, hidden, unsaved changes"),
-  // so the accessible name says everything the two dropped badges used to say on their own.
-  const pillAriaLabel = $derived(
-    [status, data.frontmatter.draft === true ? 'hidden' : null, submit.saveState ? submit.saveState.toLowerCase() : null]
-      .filter((part): part is string => !!part)
-      .join(', '),
-  );
-
-  // The band overflow menu's popover element and its open state, mirrored from the toggle
-  // event into aria-expanded on the trigger.
-  let actionsMenu = $state<HTMLUListElement | null>(null);
-  let actionsOpen = $state(false);
-
   // Tracks the sm breakpoint live (CairnAdminShell's matchesLg/matchesXl pattern). Both the
   // band's lifecycle pair and the bottom action bar render unconditionally at every width, so
   // paint is governed by the responsive display utilities alone and the first paint on a phone
@@ -643,14 +553,6 @@ island.
   function toggleDetails() {
     if (detailsOpen) closeDetails();
     else openDetails();
-  }
-
-  // An overflow-menu pick runs its action, then dismisses the popover menu. Opening a modal
-  // dialog already closes an auto popover, so the explicit hide fires only when the menu is
-  // still up.
-  function pickAction(action: () => void) {
-    action();
-    if (actionsMenu?.matches(':popover-open')) actionsMenu.hidePopover();
   }
 
   // The notices, banners, and live-region messages (edit-notices.svelte.ts). The hero rows open
@@ -698,14 +600,9 @@ island.
   const wordCount = $derived(countedBody.trim() ? countedBody.trim().split(/\s+/).length : 0);
   const wordLabel = $derived(wordCount === 1 ? '1 word' : `${wordCount} words`);
 
-  // The visible issue count: the same settled spelling-plus-style diagnostics the
-  // announcer speaks, read off its identical debounced report rather than a second, independently
-  // timed pass over the document. Starts at zero before the editor's first report lands.
+  // The editor's settled spelling and style counts, as its debounced report lands; the footer
+  // shows them as the issue count. Starts at zero before the first report.
   let diagnosticsCounts = $state<DiagnosticCounts>({ spelling: 0, style: 0 });
-  const issueCount = $derived(diagnosticsCounts.spelling + diagnosticsCounts.style);
-  const issueLabel = $derived(
-    issueCount === 0 ? 'Nothing to review' : issueCount === 1 ? '1 to review' : `${issueCount} to review`,
-  );
 
   // The picker's library, the committed projection merged with this session's uploaded records,
   // keyed by content hash. An uploaded record overrides a committed entry on a hash match (the same
@@ -798,250 +695,25 @@ island.
 </script>
 
 <!-- The desk controls live in the one header band: CairnAdminShell renders this snippet through the
-     topbar context portal, to the right of the breadcrumb (the way back). Two clusters: the
-     document status behind a hairline (status badge, save-state) and the actions split by a
-     second hairline into the quiet pair (Details, overflow) and the lifecycle pair
-     (Publish, Save). The breadcrumb itself stays in CairnAdminShell, so the duplicate is gone. -->
+     topbar context portal (EditDesk.svelte holds the markup). -->
 {#snippet desk()}
-  <div class="ml-2 flex min-w-0 flex-1 items-center gap-3 max-sm:ml-0 max-sm:gap-1">
-    {#if narrow}
-      <!-- The below-sm compact band (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-07-15-design-arc-log.md):
-           the way back to the concept list, the document title as read-only truncating text (not
-           the input, which lives with the manuscript), and one status pill. The pill folds the
-           Hidden signal in as the eye-off glyph and carries the dirty dot beside it, so the rare
-           Published + Hidden + dirty triple that used to need three widgets in the 320px band
-           needs exactly one here; pillAriaLabel spells the same triple out as a full phrase for
-           assistive tech. This replaces the desktop status cluster below outright (an `{#if}`, not
-           a CSS-hidden duplicate): a fixed control living twice in the DOM with the same
-           accessible name is ambiguous to any role- or text-based query regardless of which copy
-           CSS would show, so exactly one of the two renders at a time, driven by the live `narrow`
-           match. -->
-      <div class="flex min-w-0 flex-1 items-center gap-1.5">
-        <Tooltip text={`Back to ${data.label}`}>
-          <a
-            href={`/admin/${data.conceptId}`}
-            class="btn btn-ghost btn-square min-h-11 min-w-11 shrink-0"
-            aria-label={`Back to ${data.label}`}
-          >
-            <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />
-          </a>
-        </Tooltip>
-        <span class="min-w-0 flex-1 truncate type-body font-semibold">{data.title}</span>
-        <!-- The chip is now the toolkit's StatusChip, which publishes no `role` and no
-             `aria-label` prop, so both live on this wrapping span instead. `role="status"` gives
-             the wrapper a non-generic role so `aria-label` actually reaches assistive tech:
-             ARIA-in-HTML drops aria-label on a plain span's default `generic` role, and nothing
-             else here carries the accessible name. `status` is also the right semantics (a live
-             summary of transient document state), unlike StatusChip's sr-only-legend pattern,
-             which fits a self-explanatory visible label plus optional clarifying text rather than
-             a name that must fully replace three icon-only signals at once. -->
-        <span class="inline-flex shrink-0 items-center gap-1" role="status" aria-label={pillAriaLabel}>
-          {#if data.frontmatter.draft === true}<EyeOffIcon class="h-3 w-3" aria-hidden="true" />{/if}
-          <StatusChip label={status} />
-        </span>
-        {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
-      </div>
-    {:else}
-      <!-- The document status, fenced off by a hairline on its left. sm and up only (see the
-           `{#if narrow}` branch above for the below-sm compact pill this replaces). -->
-      <div class="flex min-w-0 items-center gap-2.5 border-l border-[var(--cairn-card-border)] pl-3">
-        <StatusChip label={status} />
-        {#if data.frontmatter.draft === true}
-          <StatusChip label="Hidden" register="outline" />
-        {/if}
-        <!-- The save-state indicator eases in and out; the admin sheet's prefers-reduced-motion rule
-             squashes the transition for editors who asked for that. -->
-        <span
-          class="cairn-save-state flex items-center gap-1.5 type-meta text-muted transition-opacity"
-          class:opacity-0={!submit.saveState}
-          aria-live="off"
-        >
-          {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
-          <span>{submit.saveState}</span>
-        </span>
-        {#if tidyController.tidyApplied}
-          <!-- The session-level Undo tidy (graft 6): surfaced right after Apply, dismissed on the next
-               edit. Ordinary editor Undo covers it mechanically (the apply is one history entry); this
-               chip names it so the author knows the whole tidy is one move back. -->
-          <span class="flex items-center gap-2 border-l border-[var(--cairn-card-border)] pl-3 type-meta text-muted" data-testid="tidy-undo-chip">
-            <span class="inline-flex items-center gap-1 font-semibold cairn-text-success">Tidy applied</span>
-            <button type="button" class="underline decoration-[color-mix(in_oklab,currentColor_40%,transparent)] underline-offset-2 hover:text-primary" onclick={tidyController.undoTidy}>Undo tidy</button>
-          </span>
-        {/if}
-      </div>
-    {/if}
-
-    <div class="ml-auto flex items-center gap-2 border-l border-[var(--cairn-card-border)] pl-3 max-sm:gap-1 max-sm:border-0 max-sm:pl-0">
-      <!-- The form's default button, FIRST in the actions cluster (and so first among the form's
-           submit buttons in tree order, since the band precedes the form). The default button for
-           implicit submission (Enter in a single-line field) is the first form-owned submit button
-           in tree order; without this the Publish button would claim it and Enter in the title
-           would publish a half-finished edit. This sr-only button carries no formaction (so an
-           implicit submit posts ?/save) and mirrors Save's disabled state, so Enter on a clean
-           page submits nothing. -->
-      <button
-        type="submit"
-        form="cairn-edit-form"
-        class="sr-only"
-        tabindex="-1"
-        aria-hidden="true"
-        disabled={submit.saveBlocked}
-      >
-        Save
-      </button>
-
-      <!-- The quiet pair: the Details panel trigger and the overflow menu. The trigger toggles
-           the slide-over; aria-expanded mirrors its state and focus returns here on close. Below
-           the sm cutoff the band has no room for both this trigger and the badge/actions beside
-           it (the desk band collision fix, audit finding 2), so Details folds into the overflow
-           menu below and the standalone trigger hides rather than overlapping its neighbors. -->
-      <Tooltip text="Details">
-        <button
-          bind:this={detailsTrigger}
-          type="button"
-          class="btn btn-ghost btn-sm btn-square min-h-11 min-w-11 max-sm:hidden"
-          aria-label="Details"
-          aria-expanded={detailsOpen}
-          onclick={toggleDetails}
-        >
-          <PanelRightIcon class="h-4 w-4" aria-hidden="true" />
-        </button>
-      </Tooltip>
-      <!-- The overflow menu is the same DaisyUI v5 popover dropdown recipe EditorToolbar's More
-           menu uses (click to open, Escape/light-dismiss via the Popover API, anchor-name/
-           position-anchor placement). -->
-      <Tooltip text="More actions">
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm btn-square min-h-11 min-w-11 shrink-0"
-          aria-label="More actions"
-          aria-expanded={actionsOpen}
-          popovertarget="cairn-edit-actions-menu"
-          bind:this={actionsTrigger}
-          style="anchor-name:--cairn-edit-actions"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 12h.01" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 12h.01" />
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 12h.01" />
-          </svg>
-        </button>
-      </Tooltip>
-      <!-- role="list"/"listitem": daisyUI's .menu :where(li) renders every item at
-           display: flex, which strips the implicit list role in WebKit/VoiceOver. The two menu-divider <li> keep their role="separator"
-           instead: that role is a deliberate, different reading, not a listitem. -->
-      <ul
-        bind:this={actionsMenu}
-        popover="auto"
-        id="cairn-edit-actions-menu"
-        style="position-anchor:--cairn-edit-actions"
-        ontoggle={(e) => (actionsOpen = e.newState === 'open')}
-        class="dropdown dropdown-end menu menu-sm bg-base-100 rounded-box w-44 border border-[var(--cairn-card-border)] p-1 shadow-[var(--cairn-shadow)]"
-        role="list"
-      >
-        <!-- The narrow-width fold: below sm this is the only way to reach Details and the theme
-             toggle, mirroring the hidden standalone controls above (Details here) and in
-             CairnAdminShell (the theme toggle, folded through the topbar holder). Hidden at sm
-             and up, where both controls stand on their own. -->
-        <li class="sm:hidden" role="listitem">
-          <button type="button" aria-expanded={detailsOpen} onclick={() => pickAction(toggleDetails)}>
-            Details
-          </button>
-        </li>
-        {#if themeToggleFold}
-          <li class="sm:hidden" role="listitem">
-            <button type="button" onclick={() => pickAction(themeToggleFold)}>
-              {currentTheme === 'cairn-admin' ? 'Switch to dark mode' : 'Switch to light mode'}
-            </button>
-          </li>
-        {/if}
-        <li class="menu-divider sm:hidden my-1 h-px bg-[var(--cairn-card-border)]" role="separator" aria-hidden="true"></li>
-        {#if data.published || data.pending}
-          <!-- historyLoad 404s for an entry with neither a main file nor a branch, so a brand-new
-               entry that has never been saved hides this link rather than offering a dead one.
-               History is a plain navigation, not an action, so it stays a link rather than a
-               pickAction button: clicking it does not itself dismiss the popover (an anchor click
-               inside a popover carries no dismiss behavior of its own), but CairnAdmin's view-branch
-               swap unmounts EditPage, and this popover along with it, as part of that navigation.
-               A leave guard that cancels the navigation (an unsaved dirty edit) correctly leaves the
-               menu open, since nothing unmounted. -->
-          <li role="listitem">
-            <a href={`/admin/${data.conceptId}/${data.id}/history`}>History</a>
-          </li>
-          <li class="menu-divider my-1 h-px bg-[var(--cairn-card-border)]" role="separator" aria-hidden="true"></li>
-        {/if}
-        {#if data.pending}
-          <li role="listitem">
-            <button type="button" aria-haspopup="dialog" onclick={() => pickAction(() => {
-              discardOrigin = resolveDialogOrigin(actionsTrigger);
-              discardDialog?.showModal();
-            })}>
-              Discard changes
-            </button>
-          </li>
-        {/if}
-        <li role="listitem">
-          <button type="button" class="text-error" aria-haspopup="dialog" onclick={() => pickAction(() => deleteDialog?.open(actionsTrigger))}>
-            Delete
-          </button>
-        </li>
-      </ul>
-
-      <!-- The lifecycle pair, sm and up only: this composition moves Save and Publish out of the
-           band below sm, onto the fixed bottom action bar near the end of this component's
-           template (both buttons ride the same form="cairn-edit-form" this pair does, so the
-           guarded-Publish pattern is identical). Both branches render unconditionally, so paint
-           at every width is a first-paint CSS decision (max-sm:hidden here, its sm:hidden
-           counterpart on the bottom bar) rather than a post-mount swap. `hidden` states the
-           intent for a reader of the markup, but the admin sheet compiles with no Preflight
-           (scripts/build/admin-css.input.css imports only tailwindcss/theme.css and
-           tailwindcss/utilities.css), so the shipped dist/admin/cairn-admin.css carries no
-           [hidden] rule at all and hidden does not itself compute to display: none here; `inert`
-           is what actually removes this branch from the accessibility tree and from role-based
-           test locators when `narrow`, independently of computed display, so exactly one live
-           Save/Publish pair is ever reachable regardless of which branch CSS happens to show. -->
-      <div
-        class="flex items-center gap-2 border-l border-[var(--cairn-card-border)] pl-3 max-sm:hidden"
-        hidden={narrow}
-        inert={narrow}
-      >
-        <!-- Publish always renders (the grounding survey favors permanent visibility over hiding
-             the control until a draft exists). Outline keeps Save the single solid primary action;
-             Publish reads as its peer. With nothing new to publish it guards rather than hides,
-             on the figure-control pattern this repo already owns: aria-disabled (never the native
-             attribute, so the control stays focusable and its reason reaches assistive technology),
-             the cairn-btn-guarded marker so the tooltip survives DaisyUI's pointer-events
-             kill, and a not-allowed cursor rather than .btn-disabled. DaisyUI's [aria-disabled]
-             rule supplies the dimming, so no opacity utility rides on top (a second dimming would
-             halve the focus ring on this still-focusable control). Native disabled is reserved for
-             busy (mid-submit), the one case the guidance sanctions, and aria-disabled is emitted
-             only while guarded so the two never contradict. onPublishClick cancels a guarded click's
-             submit, since aria-disabled alone blocks nothing. The guard reason reaches a mouse
-             and a keyboard user through the wrapping Tooltip, never a native title attribute. -->
-        <Tooltip text={submit.publishGuardReason ?? ''}>
-          <button
-            bind:this={publishButton}
-            type="submit"
-            form="cairn-edit-form"
-            formaction={submit.publishFormAction}
-            class="btn btn-outline btn-primary btn-sm cairn-btn-guarded tracking-small-semibold shrink-0"
-            class:cursor-not-allowed={!submit.publishActionable}
-            aria-disabled={submit.publishActionable ? undefined : true}
-            aria-label={submit.publishGuardName}
-            disabled={submit.busy}
-            onclick={submit.onPublishClick}
-          >
-            {#if submit.publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
-          </button>
-        </Tooltip>
-        <!-- Save sleeps while the page is clean, agreeing with the band indicator; a new entry
-             stays saveable so it can be created as loaded. -->
-        <button type="submit" form="cairn-edit-form" class="btn btn-primary btn-sm tracking-small-semibold shrink-0" disabled={submit.saveBlocked}>
-          {#if submit.saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
-        </button>
-      </div>
-    </div>
-  </div>
+  <EditDesk
+    {data}
+    {submit}
+    tidy={tidyController}
+    {narrow}
+    {detailsOpen}
+    ontoggledetails={toggleDetails}
+    {themeToggleFold}
+    {currentTheme}
+    ondiscard={(origin) => {
+      discardOrigin = resolveDialogOrigin(origin);
+      discardDialog?.showModal();
+    }}
+    ondelete={(origin) => deleteDialog?.open(origin)}
+    bind:detailsTrigger
+    bind:publishButton
+  />
 {/snippet}
 
 <!-- The below-sm fixed bottom action bar must stay above an open on-screen
@@ -1546,113 +1218,21 @@ island.
            only: below sm this composition drops the strip outright (its toolbar row already
            scrolls, so wrapping it further was the wrong fix) and moves every one of its remaining
            controls, word count included, into the toolbar's More popover (EditorToolbar's
-           moreExtra snippet below), so nothing here is lost, only relocated. Gated on the live
+           moreExtra snippet above), so nothing here is lost, only relocated. Gated on the live
            `narrow` match rather than a CSS hidden/sm:flex toggle: a plain-text query (getByText)
            does not consult computed visibility, so a CSS-hidden word count here would read as a
            second, ambiguous copy of the popover's moreExtra line even while this strip sits
            display:none (the same reasoning EditorToolbar's moreExtra mount-gate documents for the
            More popover). -->
       {#if !prefs.zen && !narrow}
-      <!-- Chrome fade, the carve-out band: the footer strip leaves but stays nearby, ready to
-           reappear, so it fades at quick on the admin root's default standard curve rather than
-           the exit curve's one-band reduction the offset itself takes. cairn-chrome-fade's rule
-           (cairn-admin.css) keys the transition and its @starting-style entrance under the
-           drawer content's data-cairn-zen-used marker, so the fade plays only on the return from
-           zen, never on the first paint that mounts this strip with nothing to return from. The
-           departure is instant, since the strip leaves the DOM outright. -->
-      <div
-        data-testid="cairn-editor-footer"
-        class="cairn-chrome-fade flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--cairn-card-border)] px-3 py-1 type-meta text-muted"
-      >
-        <span class="flex shrink-0 items-center gap-1.5">
-          <span class="tabular-nums">{wordLabel}</span>
-          <!-- Visually shown but not screen-reader announced: the diagnostics-summary announcer
-               already speaks this settled count in its polite live region, so exposing this
-               span too would announce the same information twice (WCAG 4.1.3 speaks to exactly
-               this: one designed channel per piece of status information). -->
-          <span aria-hidden="true" class="opacity-50">·</span>
-          <span aria-hidden="true" data-testid="cairn-issue-count">{issueLabel}</span>
-        </span>
-        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-          <!-- The posture pair is one bordered segmented control: the shared border carries the
-               pick-one semantics, so no group label is needed (the spec considered and declined
-               them). The pressed check is the non-color state cue (WCAG 1.4.1): the segments share
-               weight outside the active one, so hue alone never carries the state. -->
-          <div
-            role="group"
-            aria-label="Editing surface"
-            class="bg-base-100 inline-flex shrink-0 items-center overflow-hidden rounded-field border border-[var(--cairn-card-border)]"
-          >
-            <button
-              type="button"
-              class={segButtonClass(prefs.surface === 'prose')}
-              aria-pressed={prefs.surface === 'prose'}
-              onclick={() => prefs.setSurface('prose')}
-            >
-              {#if prefs.surface === 'prose'}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Prose
-            </button>
-            <button
-              type="button"
-              class="{segButtonClass(prefs.surface === 'markup')} border-l border-[var(--cairn-card-border)]"
-              aria-pressed={prefs.surface === 'markup'}
-              onclick={() => prefs.setSurface('markup')}
-            >
-              {#if prefs.surface === 'markup'}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Wide
-            </button>
-          </div>
-          <!-- Focus mode and Typewriter are standalone check-and-tint toggles, no border. This
-               group also wraps its toggles onto a further row if the group's whole natural
-               width still does not fit its line, so a single toggle never shrinks below its
-               single-line footprint even at the narrowest supported phone width. -->
-          <div class="flex shrink-0 flex-wrap items-center gap-0.5">
-            <button
-              type="button"
-              class={ftrToggleClass(prefs.focusMode)}
-              aria-pressed={prefs.focusMode}
-              onclick={() => prefs.setFocusMode(!prefs.focusMode)}
-            >
-              {#if prefs.focusMode}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Focus mode
-            </button>
-            <button
-              type="button"
-              class={ftrToggleClass(prefs.typewriter)}
-              aria-pressed={prefs.typewriter}
-              onclick={() => prefs.setTypewriter(!prefs.typewriter)}
-            >
-              {#if prefs.typewriter}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Typewriter
-            </button>
-            <!-- Spellcheck: the markdown-aware lint underlines. Off reconfigures the lint compartment
-                 to empty and idles the Worker. Same check-and-tint grammar as the modes beside it.
-                 Absent under a mounting context's override, which owns the posture outright. -->
-            {#if offersSpellcheckToggle}
-            <button
-              type="button"
-              class={ftrToggleClass(spellcheck)}
-              aria-pressed={spellcheck}
-              onclick={() => prefs.setSpellcheck(!spellcheck)}
-            >
-              {#if spellcheck}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Spellcheck
-            </button>
-            {/if}
-            <!-- Zen enters from the footer (and Ctrl+Shift+.); it reads as a peer writing-mode
-                 toggle here, but once on it hides the whole footer, so the chip carries the way out. -->
-            <button
-              type="button"
-              class={ftrToggleClass(prefs.zen)}
-              aria-pressed={prefs.zen}
-              onclick={() => setZen(!prefs.zen)}
-            >
-              {#if prefs.zen}<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{/if}
-              Zen
-            </button>
-          </div>
-        </div>
-      </div>
+        <EditFooter
+          {wordLabel}
+          {diagnosticsCounts}
+          {prefs}
+          {spellcheck}
+          {offersSpellcheckToggle}
+          {setZen}
+        />
       {/if}
     </div>
   </div>
@@ -1754,91 +1334,8 @@ island.
   </aside>
 </form>
 
-<!-- The below-sm fixed bottom action bar: Save and Publish leave the band below sm
-     (audit finding 1: the top-right pair measured 31-32px there, under the 44px floor, and sat in
-     the one-handed dead zone) for a bar fixed to the bottom of the visual viewport, each button at
-     least 44px tall (min-h-11). Both ride form="cairn-edit-form" the way the band's pair does
-     (see the desk snippet above), including the identical guarded-Publish pattern and reason
-     (publishButton binds here too; both Publish buttons carry the same formaction, so it makes
-     no difference which one a `bind:this` on two always-mounted elements lands on). Both branches
-     render unconditionally now, so which one is reachable is a `narrow`-driven `inert`, not a
-     `{#if}`: `inert` removes this branch from the accessibility tree and from role-based test
-     locators when not narrow, independently of computed display, so a role- or text-based test
-     locator, and a real screen reader, never sees two controls sharing one accessible name. The
-     sr-only default submit in the band always precedes this bar in tree order (the band renders
-     ahead of this form-external bar), so Enter-in-a-field keeps saving rather than publishing
-     either way. The bar's vertical padding plus env(safe-area-inset-bottom) keeps it off the
-     physical screen edge (a bar flush against the bottom edge reads as hard-smashed); staying
-     above an open keyboard depends on the interactive-widget viewport hint above. The `{#if}`
-     here gates only zen, which drops the whole chrome (topbar, sidebar, this bar) at every width
-     per the design system's context model, the same gate the band and the footer strip use;
-     narrowing the composition below sm stays an attribute, not a second condition on this gate,
-     so a phone under zen never gets this bar back through a stale-condition gap. -->
-{#if !prefs.zen}
-  <!-- Chrome fade, the carve-out band: the bar leaves but stays nearby, ready to reappear, so it
-       fades at quick on the admin root's default standard curve rather than the exit curve's
-       one-band reduction the offset itself takes. cairn-chrome-fade's rule (cairn-admin.css)
-       keys the transition and its @starting-style entrance under the drawer content's
-       data-cairn-zen-used marker, so the fade plays only on the return from zen, never on the
-       first paint that mounts this bar with nothing to return from. The departure is instant,
-       since the bar leaves the DOM outright. -->
-  <div
-    data-testid="cairn-edit-actionbar"
-    class="cairn-chrome-fade fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-[var(--cairn-card-border)] bg-base-100 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:hidden"
-    hidden={!narrow}
-    inert={!narrow}
-  >
-    <Tooltip text={submit.publishGuardReason ?? ''}>
-      <button
-        bind:this={publishButton}
-        type="submit"
-        form="cairn-edit-form"
-        formaction={submit.publishFormAction}
-        class="btn btn-outline btn-primary cairn-btn-guarded tracking-small-semibold min-h-11 flex-1"
-        class:cursor-not-allowed={!submit.publishActionable}
-        aria-disabled={submit.publishActionable ? undefined : true}
-        aria-label={submit.publishGuardName}
-        disabled={submit.busy}
-        onclick={submit.onPublishClick}
-      >
-        {#if submit.publishing}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Publishing…{:else}Publish{/if}
-      </button>
-    </Tooltip>
-    <button type="submit" form="cairn-edit-form" class="btn btn-primary tracking-small-semibold min-h-11 flex-1" disabled={submit.saveBlocked}>
-      {#if submit.saving}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Save{/if}
-    </button>
-  </div>
-{/if}
-
-<!-- The floating zen chip (the mockup's .zen-chip): fixed top-right, it carries the two things the
-     WordPress/Ghost rule says never disappear under zen, the live save state and the way out. The
-     save-state span mirrors the band's, so the warning dot flips with `dirty` live; the Exit button
-     restores the chrome, with the Esc hint as the secondary cue. It mounts on entering zen and
-     stays mounted, `inert`, through its exit fade before the chipMounted effect above unmounts
-     it, so it never disappears mid-fade the way an `{#if prefs.zen}` gate would. -->
-{#if chipMounted}
-  <div
-    class="cairn-zen-chip fixed right-4.5 top-3.5 z-40 flex items-center gap-2 rounded-box border border-[var(--cairn-card-border)] bg-base-100 px-2.5 py-1.5 type-meta text-muted shadow-[var(--cairn-shadow)]"
-    class:zen-active={prefs.zen}
-    inert={!prefs.zen}
-  >
-    <span class="cairn-save-state flex items-center gap-1.5" aria-live="off">
-      {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{:else}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true"></span>{/if}
-      {submit.dirty ? 'Unsaved changes' : 'Saved'}
-    </span>
-    <span class="opacity-50" aria-hidden="true">·</span>
-    <button
-      type="button"
-      class="inline-flex items-center cursor-pointer text-muted underline [text-decoration-color:color-mix(in_oklab,currentColor_40%,transparent)] [text-underline-offset:2px] hover:text-[var(--color-primary)]"
-      onclick={() => setZen(false)}
-    >
-      <!-- The Esc hint is meaningless on a touch device (no Esc key to press), so it gates on
-           pointer:coarse rather than hiding by viewport width, which does not track touch capability
-           on a tablet. -->
-      Exit zen<kbd class="ml-1.5 inline-block rounded-field border border-[var(--cairn-card-border)] px-1 type-chip no-underline pointer-coarse:hidden" aria-hidden="true">Esc</kbd>
-    </button>
-  </div>
-{/if}
+<!-- The below-sm bottom action bar and the floating zen chip; see EditActionBar.svelte. -->
+<EditActionBar {submit} {narrow} zen={prefs.zen} onexitzen={() => setZen(false)} bind:publishButton />
 
 <!-- The toolbar's insert dialogs, mounted headless outside the edit form: each holds its
      <form>, and a form nested in a form is invalid HTML the parser repairs by dropping the outer
@@ -2044,7 +1541,6 @@ island.
      utilities the cascade layers otherwise protect. This is a co-located, self-documenting
      declaration of the class name, replacing a JSON allowlist entry a rename would silently
      orphan. */
-  .cairn-save-state,
   .cairn-feedback,
   .cairn-preview-frame {
     --cairn-naming-hook: true;
@@ -2059,43 +1555,5 @@ island.
      preference key of the same name (coincidence, not a dependency). */
   .cairn-editor-zen {
     --cairn-naming-hook: true;
-  }
-
-  /* The zen chip's real entrance and exit, the two things WordPress/Ghost say never disappear
-     under zen carried on a surface that itself appears and disappears. The zen-active class
-     (bound to prefs.zen, not to whether the chip is mounted) carries the direction: its absence
-     is the resting-hidden state the chip's script keeps the element mounted through on the
-     way out, at quick on the exit curve with no delay, since the finger that opened the exit is
-     already on the glass; its presence is the state the chip animates to on mount, at base on
-     the entrance curve after a 110ms delay so the chip does not compete with the chrome regions
-     leaving the same frame. @starting-style targets only the zen-active state, since that is the
-     one a fresh mount actually reaches (the chip only ever mounts already zen-active). The
-     entrance delay lives inside a prefers-reduced-motion: no-preference guard; a reduced-motion
-     reader gets transition: none in both directions and the chip's script unmounts it at
-     once rather than waiting out a fade timer with nothing to show. */
-  .cairn-zen-chip {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--cairn-dur-quick) var(--cairn-ease-exit);
-  }
-  .cairn-zen-chip.zen-active {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  @starting-style {
-    .cairn-zen-chip.zen-active {
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .cairn-zen-chip.zen-active {
-      transition: opacity var(--cairn-dur-base) var(--cairn-ease-entrance) 110ms;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .cairn-zen-chip,
-    .cairn-zen-chip.zen-active {
-      transition: none;
-    }
   }
 </style>

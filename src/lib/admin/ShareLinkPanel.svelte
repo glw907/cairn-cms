@@ -23,6 +23,8 @@ entry's minted link from surviving onto another entry's panel.
     csrf: CsrfToken;
   }
   let { conceptId, entryId, csrf }: Props = $props();
+  // Scopes the field's id so two mounted panels never share one.
+  const urlId = $props.id();
 
   const eyebrowClass = 'mb-2 type-label font-semibold uppercase tracking-[0.08em] text-muted';
 
@@ -204,11 +206,11 @@ entry's minted link from surviving onto another entry's panel.
          on every copy. Its "Copied to clipboard" confirmation instead renders as a plain text
          line inside the region. -->
     <div class="flex flex-col gap-1.5">
-      <label class="type-meta font-medium" for="cairn-preview-share-url">Preview link</label>
+      <label class="type-meta font-medium" for={urlId}>Preview link</label>
       <div class="flex items-center gap-1.5">
         <input
           bind:this={shareUrlInput}
-          id="cairn-preview-share-url"
+          id={urlId}
           type="text"
           readonly
           autocomplete="off"
@@ -224,8 +226,7 @@ entry's minted link from surviving onto another entry's panel.
   {/if}
   <!-- One always-mounted role="status" region, so a later first result still announces (the
        needs-alt notice's live-region rule). Text only: the mint/expiry confirmation, the copy
-       confirmation, and the revoke count; errors below are separate role="alert" lines,
-       following ComponentForm's inline validation-message idiom. -->
+       confirmation, and the revoke count; errors below are separate role="alert" lines. -->
   <div role="status" aria-live="polite" class="flex flex-col gap-2">
     {#if shareResult}
       <p class="type-meta text-muted">Expires {expiryLabel(shareResult.expiresAt)}.</p>

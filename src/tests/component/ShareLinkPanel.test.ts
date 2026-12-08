@@ -52,8 +52,8 @@ describe('ShareLinkPanel: the Clipboard-absent copy path', () => {
     try {
       const screen = await mount();
       await screen.getByRole('button', { name: /share preview link/i }).click();
-      await expect.poll(() => screen.container.querySelector('#cairn-preview-share-url')).not.toBeNull();
-      const input = screen.container.querySelector<HTMLInputElement>('#cairn-preview-share-url')!;
+      await expect.element(screen.getByLabelText('Preview link')).toBeInTheDocument();
+      const input = screen.getByLabelText('Preview link').element() as HTMLInputElement;
       const selectSpy = vi.spyOn(input, 'select');
       await screen.getByRole('button', { name: /^copy$/i }).click();
       expect(selectSpy).toHaveBeenCalled();
@@ -61,5 +61,44 @@ describe('ShareLinkPanel: the Clipboard-absent copy path', () => {
       Object.defineProperty(navigator, 'clipboard', { value: originalClipboard, configurable: true });
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('ShareLinkPanel: two instances on one page', () => {
+  /** Mount two panels, mint a link in each, and run the assertions over both. */
+  async function withTwoMinted(assert: (containers: HTMLElement[]) => void) {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      type: 'basic',
+      status: 200,
+      text: async () =>
+        JSON.stringify({ type: 'success', status: 200, data: devalueStringify({ url: 'https://x/p/1', expiresAt: 0 }) }),
+    }) as unknown as Response));
+    try {
+      const containers: HTMLElement[] = [(await mount()).container, (await mount()).container];
+      for (const container of containers) {
+        container.querySelector('button')!.click();
+        await expect.poll(() => container.querySelector('input')).not.toBeNull();
+      }
+      assert(containers);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it('gives two share panels on one page two field ids', async () => {
+    await withTwoMinted((containers) => {
+      const ids = containers.map((c) => c.querySelector('input')!.id);
+      expect(ids.every(Boolean)).toBe(true);
+      expect(new Set(ids).size).toBe(2);
+    });
+  });
+
+  it('labels each share field with its own label', async () => {
+    await withTwoMinted((containers) => {
+      for (const container of containers) {
+        const input = container.querySelector('input')!;
+        expect([...input.labels!]).toEqual([container.querySelector('label')]);
+      }
+    });
   });
 });

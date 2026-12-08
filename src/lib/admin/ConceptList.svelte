@@ -231,8 +231,11 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   let closedCreateForm = $state<ContentFormFailure | null>(null);
   // A create refusal or failure that landed after the editor closed the dialog, in the words the
   // dialog would have shown. No alert takes focus then, so the polite region speaks it. A fresh
-  // object per result lets a repeat speak again; reopening the dialog clears it.
-  let lateCreate = $state<{ text: string } | null>(null);
+  // object per result lets a repeat speak again, since an `error` result brings no new `form`. It
+  // holds only over the load it landed on (raw, so it keeps that load itself and not a proxy), and
+  // reopening the dialog clears it.
+  let lateCreate = $state.raw<{ text: string; over: ListData } | null>(null);
+  const lateCreateCurrent = $derived(lateCreate?.over === data ? lateCreate : null);
   const submitCreate = refusalSubmit({
     isPending: () => creating,
     setPending: (pending) => (creating = pending),
@@ -240,9 +243,9 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       createRefused = createDialog?.isOpen() ?? false;
       createNotice = result.type === 'error' ? { text: FAILURE_NOTICE } : null;
       if (createRefused || result.type === 'success') return;
-      const refusal = result.type === 'failure' && typeof result.data?.error === 'string' ? result.data.error : form?.error;
-      const text = createNotice?.text ?? refusal ?? '';
-      lateCreate = text ? { text } : null;
+      const refused = result.type === 'failure' && typeof result.data?.error === 'string' ? result.data.error : undefined;
+      const text = createNotice?.text ?? refused ?? form?.error;
+      lateCreate = text ? { text, over: data } : null;
     },
   });
   function openCreate(e: MouseEvent & { currentTarget: HTMLElement }) {
@@ -317,7 +320,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // stays out: its alert takes focus, which speaks it. The delete announcement carries the
   // blocker count, so a screen reader hears the magnitude before navigating to the list.
   const lifecycleError = $derived.by(() => {
-    if (!deleteRefused) return lateCreate?.text ?? data.formError ?? data.error ?? '';
+    if (!deleteRefused) return lateCreateCurrent?.text ?? data.formError ?? data.error ?? '';
     const count = deleteRefused.inboundLinks.length;
     const blocker =
       deleteRefused.inboundKind === 'include'
@@ -330,7 +333,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // source is the `form` a delete refusal arrives on, else the late create result, else the `data`
   // a load hands over, so a create refusal does not re-announce a load error.
   const live = createReannounce({
-    getSource: () => (deleteRefused ? form : (lateCreate ?? data)),
+    getSource: () => (deleteRefused ? form : (lateCreateCurrent ?? data)),
     getMessage: () => lifecycleError,
   });
 </script>

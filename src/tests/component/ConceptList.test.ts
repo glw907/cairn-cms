@@ -299,15 +299,31 @@ describe('ConceptList', () => {
     const politeRegion = (screen: Screen) => screen.container.querySelectorAll('[aria-live="polite"]')[1];
 
     it('announces a create refusal that lands after the dialog closed', async () => {
-      const screen = await render(ConceptList, { data: data({ entries: [] }), form: null });
+      // A refusal applies `form` and leaves the load as it was, so the list keeps one `data`.
+      const listData = data({ entries: [] });
+      const screen = await render(ConceptList, { data: listData, form: null });
       const { dialog } = await submitCreate(screen);
       dialog.close();
       await expect.poll(() => dialog.open).toBe(false);
 
       settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
-      await screen.rerender({ data: data({ entries: [] }), form: { error: REFUSAL } });
+      await screen.rerender({ data: listData, form: { error: REFUSAL } });
       await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(REFUSAL);
       expect(dialog.querySelector('.alert-error')).toBeNull();
+    });
+
+    it('hands the polite region back to a later load after a late create refusal', async () => {
+      const listData = data({ entries: [] });
+      const screen = await render(ConceptList, { data: listData, form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+      settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
+      await screen.rerender({ data: listData, form: { error: REFUSAL } });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(REFUSAL);
+
+      await screen.rerender({ data: data({ entries: [], error: 'Could not load.' }), form: null });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain('Could not load.');
     });
 
     it('announces a create error that lands after the dialog closed', async () => {

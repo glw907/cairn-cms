@@ -647,7 +647,6 @@ min-h-[56vh]
 min-h-0
 min-h-11
 min-h-16
-min-h-5
 min-h-6
 min-h-64
 min-h-full

@@ -252,7 +252,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   {#if working.length === 0}
     <!-- The wrapper caps the empty state's height. Its full-page default would push the seed
          section and Save below the fold, and the add card above already carries the screen. -->
-    <div class="[&>div]:min-h-0 [&>div]:py-6">
+    <div class="vocab-empty">
       <EmptyState
         heading="No tags yet"
         message={seedCandidates.length
@@ -408,3 +408,13 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     {/if}
   </form>
 </div>
+
+<style>
+  /* EmptyState's root holds a full-page minimum height and generous padding. Here the add card
+     already fills the screen's top, so the wrapper trims both and the seed section and Save stay
+     in view. */
+  .vocab-empty > :global(div) {
+    min-height: 0;
+    padding-block: 1.5rem;
+  }
+</style>

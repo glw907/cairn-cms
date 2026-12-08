@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
@@ -276,17 +276,16 @@ describe('VocabularyAdmin focus', () => {
 describe('VocabularyAdmin layout (compiled CSS)', () => {
   let sheet: HTMLStyleElement;
 
-  beforeEach(() => {
+  beforeAll(() => {
     document.documentElement.setAttribute('data-theme', 'cairn-admin');
     sheet = document.createElement('style');
     sheet.textContent = compiledAdminCss;
     document.head.appendChild(sheet);
   });
 
-  afterEach(async () => {
+  afterAll(() => {
     document.documentElement.removeAttribute('data-theme');
     sheet.remove();
-    await page.viewport(1280, 720);
   });
 
   it('reserves no height for an empty tag status line', async () => {
@@ -317,23 +316,27 @@ describe('VocabularyAdmin layout (compiled CSS)', () => {
 
   it('keeps a hyphenated tag on one line at 320', async () => {
     await page.viewport(320, 720);
-    const screen = await render(VocabularyAdmin, {
-      data: data({
-        vocabulary: [{ value: 'weather-notes', label: 'Weather notes' }],
-        usage: { 'weather-notes': 2 },
-        unlisted: [{ value: 'trail-conditions-update', count: 1 }],
-      }),
-    });
-    const codes = [...screen.container.querySelectorAll('code')].filter(
-      (code) => getComputedStyle(code).display !== 'none' && (code.textContent ?? '').includes('-'),
-    );
-    // The ledger's stacked meta line and the seed row each show one.
-    expect(codes.map((code) => code.textContent)).toEqual(['weather-notes', 'trail-conditions-update']);
-    for (const code of codes) {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-      expect(lineTops.size, code.textContent ?? '').toBe(1);
+    try {
+      const screen = await render(VocabularyAdmin, {
+        data: data({
+          vocabulary: [{ value: 'weather-notes', label: 'Weather notes' }],
+          usage: { 'weather-notes': 2 },
+          unlisted: [{ value: 'trail-conditions-update', count: 1 }],
+        }),
+      });
+      const codes = [...screen.container.querySelectorAll('code')].filter(
+        (code) => getComputedStyle(code).display !== 'none' && (code.textContent ?? '').includes('-'),
+      );
+      // The ledger's stacked meta line and the seed row each show one.
+      expect(codes.map((code) => code.textContent)).toEqual(['weather-notes', 'trail-conditions-update']);
+      for (const code of codes) {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        expect(lineTops.size, code.textContent ?? '').toBe(1);
+      }
+    } finally {
+      await page.viewport(1280, 720);
     }
   });
 
@@ -365,6 +368,7 @@ describe('VocabularyAdmin layout (compiled CSS)', () => {
       expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
     } finally {
       frame.remove();
+      await page.viewport(1280, 720);
     }
   });
 });

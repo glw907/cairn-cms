@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import EditDesk from '../../lib/admin/EditDesk.svelte';
+import { composite, contrastRatio, resolveColors, type RenderedPage } from '../unit/_canvas-color.js';
 
 // The desk band in isolation: the status cluster, the overflow menu's picks, and the lifecycle
 // pair, each driven by plain props the way EditPage hands its state modules down.
@@ -155,32 +156,14 @@ describe('EditDesk', () => {
   });
 });
 
-// Resolves any CSS color the browser accepts (the theme writes oklch) to sRGB channels by painting
-// it on a canvas, then applies the WCAG 2 relative luminance formula.
-function luminance(color: string): number {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => {
-    const c = channel / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
+// The component test runs inside the page, so the shared readback's `evaluate` calls its function
+// in place.
+const inPage: RenderedPage = { evaluate: async (fn, arg) => fn(arg as never) };
 
 describe('EditDesk overflow button (compiled CSS)', () => {
   let sheet: HTMLStyleElement;
 
-  beforeEach(async () => {
-    await page.viewport(1280, 720);
+  beforeEach(() => {
     document.documentElement.setAttribute('data-theme', 'cairn-admin');
     sheet = document.createElement('style');
     sheet.textContent = compiledAdminCss;
@@ -203,24 +186,24 @@ describe('EditDesk overflow button (compiled CSS)', () => {
       // At rest: not hovered, not focused, menu closed.
       expect(button.matches(':hover, :focus')).toBe(false);
       expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(getComputedStyle(button).opacity).toBe('1');
       const svg = button.querySelector('svg')!;
       const marks = [...svg.querySelectorAll<SVGGeometryElement>('circle, path')];
       expect(marks.length).toBeGreaterThan(0);
-      const background = getComputedStyle(band).backgroundColor;
+      const [background] = await resolveColors(inPage, [getComputedStyle(band).backgroundColor]);
       // Screen pixels per viewBox unit: the stroke is in viewBox units.
       const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
       for (const mark of marks) {
         const style = getComputedStyle(mark);
-        const ratio = contrast(style.stroke, background);
-        console.info(`overflow glyph contrast ${ratio.toFixed(2)}:1`);
-        expect(ratio).toBeGreaterThanOrEqual(3);
+        const [stroke] = await resolveColors(inPage, [style.stroke]);
+        const ratio = contrastRatio(composite(stroke!, background!), background!);
+        expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
         // A dot under 2px across antialiases to a far lighter gray than its stroke color, which is
         // what a read of the rendered pixels measures. The painted width is the geometry plus the
         // stroke's reach on each side.
         const painted = (mark.getBBox().width + parseFloat(style.strokeWidth)) * scale;
         expect(painted).toBeGreaterThanOrEqual(2);
       }
-      expect(getComputedStyle(button).opacity).toBe('1');
     } finally {
       band.remove();
     }

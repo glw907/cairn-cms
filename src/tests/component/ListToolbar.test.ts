@@ -980,38 +980,42 @@ describe('ListToolbar layout (compiled CSS)', () => {
     }
   });
 
-  // Below sm the segmented group scrolls, and its scroll cue is the group's own background: it adds
-  // nothing to the row's width, so a group whose options fit is exactly as wide as its options.
-  it('adds no width to a filter row that fits', async () => {
+  // A two-option segmented filter at a phone width, where the group scrolls and draws its cue.
+  async function renderNarrowFilter() {
     await page.viewport(320, 720);
+    const screen = await render(ListToolbar, {
+      search: '',
+      onSearch: () => {},
+      filters: [
+        {
+          id: 'publish-state',
+          label: 'Publish state',
+          display: 'segmented',
+          options: [
+            { value: 'all', label: 'All' },
+            { value: 'published', label: 'Published' },
+          ],
+          value: 'all',
+          onChange: () => {},
+        },
+      ],
+      count: 6,
+      itemLabel: 'entries',
+    });
+    return { screen, group: screen.container.querySelector('.toolkit-toolbar-segmented') as HTMLElement };
+  }
+
+  // Below sm the scroll cue is the group's background: it adds nothing to the row's width, so a
+  // group whose options fit is exactly as wide as its options.
+  it('adds no width to a filter row that fits', async () => {
     try {
-      const screen = await render(ListToolbar, {
-        search: '',
-        onSearch: () => {},
-        filters: [
-          {
-            id: 'publish-state',
-            label: 'Publish state',
-            display: 'segmented',
-            options: [
-              { value: 'all', label: 'All' },
-              { value: 'published', label: 'Published' },
-            ],
-            value: 'all',
-            onChange: () => {},
-          },
-        ],
-        count: 6,
-        itemLabel: 'entries',
-      });
-      const group = screen.container.querySelector('.toolkit-toolbar-segmented') as HTMLElement;
+      const { group } = await renderNarrowFilter();
       const options = [...group.querySelectorAll('[role="radio"]')] as HTMLElement[];
       const style = getComputedStyle(group);
       const optionsWidth = options.reduce((sum, option) => sum + option.getBoundingClientRect().width, 0);
       const inner = group.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       expect(group.scrollWidth).toBe(group.clientWidth);
       expect(Math.abs(inner - optionsWidth)).toBeLessThanOrEqual(1);
-      expect(getComputedStyle(group, '::after').content).toMatch(/^(none|normal)$/);
       expect(style.backgroundAttachment).toContain('local');
     } finally {
       await page.viewport(1280, 720);
@@ -1020,37 +1024,17 @@ describe('ListToolbar layout (compiled CSS)', () => {
 
   // The narrow group has no padding for the ring to sit in, so the ring draws inside the segment.
   it("keeps a focused segment's ring inside the narrow scrolling group at 320", async () => {
-    await page.viewport(320, 720);
     try {
-      const screen = await render(ListToolbar, {
-        search: '',
-        onSearch: () => {},
-        filters: [
-          {
-            id: 'publish-state',
-            label: 'Publish state',
-            display: 'segmented',
-            options: [
-              { value: 'all', label: 'All' },
-              { value: 'published', label: 'Published' },
-            ],
-            value: 'all',
-            onChange: () => {},
-          },
-        ],
-        count: 6,
-        itemLabel: 'entries',
-      });
-      const container = screen.container.querySelector('.toolkit-toolbar-segmented')!;
+      const { screen, group } = await renderNarrowFilter();
       const option = screen.getByRole('radio', { name: 'All' }).element() as HTMLElement;
       await userEvent.tab();
       option.focus();
       expect(option.matches(':focus-visible')).toBe(true);
       const outlineStyle = getComputedStyle(option);
       const ringReach = parseFloat(outlineStyle.outlineWidth) + parseFloat(outlineStyle.outlineOffset);
-      const containerStyle = getComputedStyle(container);
+      const groupStyle = getComputedStyle(group);
       for (const side of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const) {
-        expect(parseFloat(containerStyle[side])).toBeGreaterThanOrEqual(ringReach);
+        expect(parseFloat(groupStyle[side])).toBeGreaterThanOrEqual(ringReach);
       }
     } finally {
       await page.viewport(1280, 720);

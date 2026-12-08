@@ -496,7 +496,8 @@ reflows its neighboring characters.
      border box. The 4px `padding` gives that ring the exact room it needs on every side
      (2px offset plus 2px width), and the matching `-4px` `margin` pulls the box back by the same
      amount so the padding adds no visible space and the join's on-screen position and the
-     320px one-row fit are both unchanged. */
+     320px one-row fit are both unchanged. Below sm the scroll shadow takes this padding's place,
+     as the next rule says. */
   .toolkit-toolbar-segmented {
     flex: 0 1 auto;
     min-width: 0;
@@ -506,55 +507,39 @@ reflows its neighboring characters.
     margin: -4px;
   }
 
-  /* Below sm the join scrolls. Its scroll cue is a scroll shadow painted as the group's background,
-     which takes no width. The two `scroll` layers are shadows pinned to the scrollport's edges.
-     The two `local` layers ride with the content and cover a shadow once its end is reached. A
-     shadow therefore shows at each end that has more to scroll. The last `local` layer is the
-     segments' resting fill. The resting segments hand it to the group (`--btn-bg: transparent`)
-     so the shadow shows through them, and the covers use the same fill: the cue fades to the
-     surface it sits on. The selected segment keeps its 7% wash as a tint over that fill, the
-     same mix the admin sheet gives it opaque, so the shadow shows through it too, and the first
-     option is most often the selected one. A background reaches only the padding edge. Here the group drops its
-     focus-ring padding and the ring draws inside the segment, keeping the shadow flush with the
-     clipped edge. `scroll-padding-inline` lets `scrollIntoView` bring a focused option clear of
-     either shadow. */
+  /* Below sm the scroll cue is a scroll shadow painted as the group's background, so it takes no
+     width. The `scroll` layers are shadows pinned to the scrollport's edges. The `local` covers
+     ride with the content and hide a shadow once its end is reached. The background color is the
+     segments' fill, which the segments leave to the group so the shadow shows through them: a
+     resting segment goes transparent, and the selected one keeps its 7% wash as a tint over the
+     fill. A background stops at the padding edge, so the group drops its ring padding here and the
+     ring draws inside the segment, keeping the shadow flush with the clipped edge. */
   @media (width < 40rem) {
     .toolkit-toolbar-segmented {
+      --segment-fill: var(--color-base-100);
+      --segment-shadow: color-mix(in oklab, var(--color-base-content) 30%, transparent);
       padding: 0;
       margin: 0;
       border-radius: var(--radius-field);
       scroll-padding-inline: 1rem;
-      background-image:
-        linear-gradient(to right, var(--color-base-100) 50%, transparent),
-        linear-gradient(to left, var(--color-base-100) 50%, transparent),
-        linear-gradient(to right, color-mix(in oklab, var(--color-base-content) 30%, transparent), transparent),
-        linear-gradient(to left, color-mix(in oklab, var(--color-base-content) 30%, transparent), transparent),
-        linear-gradient(var(--color-base-100), var(--color-base-100));
-      background-position:
-        left center,
-        right center,
-        left center,
-        right center,
-        center;
-      background-size:
-        2rem 100%,
-        2rem 100%,
-        1.25rem 100%,
-        1.25rem 100%,
-        100% 100%;
-      background-repeat: no-repeat;
-      background-attachment: local, local, scroll, scroll, local;
+      background:
+        linear-gradient(to right, var(--segment-fill) 50%, transparent) left / 2rem 100% no-repeat,
+        linear-gradient(to left, var(--segment-fill) 50%, transparent) right / 2rem 100% no-repeat,
+        linear-gradient(to right, var(--segment-shadow), transparent) left / 1.25rem 100% no-repeat,
+        linear-gradient(to left, var(--segment-shadow), transparent) right / 1.25rem 100% no-repeat,
+        var(--segment-fill);
+      background-attachment: local, local, scroll, scroll;
     }
 
-    .toolkit-toolbar-segmented > .btn:not([aria-checked='true'], :hover, :active) {
+    .toolkit-toolbar-segmented > [role='radio']:not([aria-checked='true'], :hover, :active) {
       --btn-bg: transparent;
     }
 
-    .toolkit-toolbar-segmented > .btn[aria-checked='true'] {
+    .toolkit-toolbar-segmented > [role='radio'][aria-checked='true'] {
       --btn-bg: color-mix(in oklab, var(--color-base-content) 7%, transparent);
     }
 
-    .toolkit-toolbar-segmented > .btn:focus-visible {
+    .toolkit-toolbar-segmented > [role='radio']:focus-visible {
       outline-offset: -2px;
     }
   }

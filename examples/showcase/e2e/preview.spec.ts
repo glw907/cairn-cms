@@ -124,7 +124,7 @@ async function openDetails(page: Page) {
 async function mintPreview(page: Page): Promise<{ url: string; token: string }> {
   const details = await openDetails(page);
   await details.getByRole('button', { name: 'Share preview link' }).click();
-  const urlInput = page.locator('#cairn-preview-share-url');
+  const urlInput = page.getByLabel('Preview link');
   await expect(urlInput).toBeVisible({ timeout: 10_000 });
   const url = await urlInput.inputValue();
   const token = new URL(url).pathname.replace(/^\/preview\//, '');

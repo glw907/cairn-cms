@@ -157,7 +157,7 @@ test.describe('preview surfaces read the theme tokens', () => {
     const editUrl = page.url();
     const details = await openDetails(page);
     await details.getByRole('button', { name: 'Share preview link' }).click();
-    const urlInput = page.locator('#cairn-preview-share-url');
+    const urlInput = page.getByLabel('Preview link');
     await expect(urlInput).toBeVisible({ timeout: 10_000 });
     // The share URL's origin is the configured PUBLIC_ORIGIN, which need not be the port this run
     // serves on; the path alone reaches the server under test.

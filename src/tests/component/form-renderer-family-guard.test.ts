@@ -13,7 +13,7 @@ import type { NamedField } from '../../lib/content/types.js';
 // conventions are deliberately different and the charter keeps both: FieldInput does native form
 // participation (name-carrying uncontrolled inputs, native `required`, an aria-describedby HINT), and
 // ComponentForm does controlled state with inline touched-tracking validation (no form `name`, an
-// asterisk, aria-invalid, a role=alert error span, live values bound out for the dialog preview). The
+// asterisk, aria-invalid, an inline error span, live values bound out for the dialog preview). The
 // per-instance focus behavior of the repeatable arms is the phase-3a hazard the merge must preserve.
 
 const shared = () => ({
@@ -225,16 +225,16 @@ describe('ComponentForm validation convention (controlled state + inline touched
     expect(screen.container.querySelectorAll('[data-testid="cairn-pk-req"]').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows a role=alert error span linked by aria-describedby once a required field is touched-empty', async () => {
+  it('shows an error span linked by aria-describedby once a required field is touched-empty', async () => {
     const screen = await render(ComponentForm, { def: iconDef, icons, onInsert: () => {} });
     const title = screen.getByRole('textbox', { name: /title/i });
     await title.fill('x');
     await title.fill('');
-    const alert = screen.container.querySelector('[role="alert"]')!;
-    expect(alert).not.toBeNull();
-    expect(alert.textContent).toMatch(/title is required/i);
     await expect.element(title).toHaveAttribute('aria-invalid', 'true');
-    expect(title.element().getAttribute('aria-describedby')).toBe(alert.id);
+    const error = document.getElementById(title.element().getAttribute('aria-describedby')!)!;
+    expect(error.textContent).toMatch(/title is required/i);
+    // The message is the field's description, not a live region of its own.
+    expect(error.getAttribute('role')).toBeNull();
   });
 
   it('binds the working values out live so the host preview reads each keystroke (controlled coupling)', async () => {

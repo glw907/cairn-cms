@@ -244,7 +244,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-ids -->
+- **The block insert form announces one message, and the preview link field's id is unique.** A refused submit now raises one alert above the submit button, where before each refused field raised another. When a field is refused, the alert says "Check the fields that show an error." Each field keeps its message as its description, so a screen reader reads it with the field and no longer announces it the moment it appears. The preview link field no longer has the fixed id `cairn-preview-share-url`.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-nav -->
 

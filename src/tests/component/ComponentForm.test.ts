@@ -167,6 +167,41 @@ describe('ComponentForm validate hook', () => {
   });
 });
 
+describe('ComponentForm refused fields', () => {
+  const refusing = defineBlock({
+    ...base, name: 'refusing', label: 'Refusing',
+    attributes: { tone: fields.text({ label: 'Tone', help: 'Sets the colour.' }) },
+    slots: [
+      { name: 'title', label: 'Title', kind: 'inline' },
+      { name: 'points', label: 'Points', kind: 'repeatable', itemFields: { text: fields.text({ label: 'Item' }) } },
+    ],
+    validate: () => ({ tone: 'Tone must be loud.', title: 'Title is too long.', points: 'Add a point.' }),
+  });
+
+  it('announces one message when several fields are refused', async () => {
+    const onInsert = vi.fn();
+    const screen = await render(ComponentForm, { def: refusing, onInsert });
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByText('Tone must be loud.')).toBeInTheDocument();
+    const live = screen.container.querySelectorAll('[role="alert"], [aria-live]');
+    expect(live.length).toBe(1);
+    expect(live[0].textContent?.trim()).toBe('Check the fields that show an error.');
+    await expect.element(screen.getByRole('alert')).toHaveFocus();
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('ties each refused field to its message', async () => {
+    const screen = await render(ComponentForm, { def: refusing, onInsert: () => {} });
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByText('Tone must be loud.')).toBeInTheDocument();
+    const described = (el: Element) =>
+      el.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent?.trim());
+    expect(described(screen.getByRole('textbox', { name: 'Tone' }).element())).toEqual(['Tone must be loud.', 'Sets the colour.']);
+    expect(described(screen.getByRole('textbox', { name: 'Title' }).element())).toEqual(['Title is too long.']);
+    expect(described(screen.container.querySelector('fieldset')!)).toEqual(['Add a point.']);
+  });
+});
+
 describe('ComponentForm required-field marking and Insert gating', () => {
   it('marks a required field with an asterisk and aria-required', async () => {
     const screen = await render(ComponentForm, { def: callout, onInsert: () => {} });

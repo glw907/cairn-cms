@@ -5,7 +5,7 @@ working ComponentValues, seeded from previewValues(def) (the emptyValues base wi
 preview sample overlaid), and renders attribute fields and the title/body and other slots. Required
 fields carry an asterisk and aria-required, and Insert disables while any required field is empty.
 Submit serializes and validates through buildComponentInsert and calls onInsert with the markdown.
-A check that throws, or a refusal keyed to no attribute or slot, shows in one alert above Insert.
+A refused submit announces one alert above Insert; a field's own message is only its description.
 This is not a nested HTML form; Insert calls a callback. The dialog owns the header (the Insert >
 group breadcrumb and the Back control) and, in the two-pane case, the preview pane; this component
 binds out its live `values` so the dialog can render that preview.
@@ -77,6 +77,9 @@ binds out its live `values` so the dialog can render that preview.
   // The form-level message for a check that throws, most often the block's validate hook. The editor
   // can't fix either, so the copy points at the developer.
   const CHECK_FAILED = "Couldn't check this block's fields. Ask your site's developer for help.";
+  // The alert's line for a refusal that fields show, so such a submit still announces something.
+  // It names no action, since the button reads Insert or Update.
+  const FIELDS_REFUSED = 'Check the fields that show an error.';
 
   // Working values, seeded once from `initial` in edit mode, otherwise from the schema and any
   // declared preview sample. $state makes the nested records deeply reactive. untrack marks the
@@ -265,8 +268,8 @@ binds out its live `values` so the dialog can render that preview.
     untrack(() => formEl!.querySelector<HTMLElement>('input, select, textarea')?.focus());
   });
 
-  // The form-level messages from the last submit: a thrown validate hook, or an error keyed to no
-  // declared attribute or slot, which no field can show.
+  // The form-level messages from the last submit: a thrown validate hook, the pointer to refused
+  // fields, and any error keyed to no declared attribute or slot, which no field can show.
   let formErrors = $state<string[]>([]);
 
   // The attribute keys and slot names a field-keyed error can attach to.
@@ -283,8 +286,9 @@ binds out its live `values` so the dialog can render that preview.
   // Serialize and validate through the pure helper. Each submit first clears the last messages,
   // so a repeated failure re-mounts its alert and is announced again. On success emit the markdown.
   // On failure keep each field-keyed error on its field and lift any other key to the form-level
-  // message. A throw, from the block's validate hook or anywhere in the check, shows one
-  // form-level message and no field errors, since none of them describe the values.
+  // message, which also points at the refused fields. A throw, from the block's validate hook or
+  // anywhere in the check, shows one form-level message and no field errors, since none of them
+  // describe the values.
   async function submit() {
     if (pending) return;
     pending = true;
@@ -296,9 +300,10 @@ binds out its live `values` so the dialog can render that preview.
         onInsert(result.markdown);
       } else {
         submitErrors = Object.fromEntries(Object.entries(result.errors).filter(([key]) => fieldKeys.has(key)));
-        formErrors = Object.entries(result.errors)
+        const unplaced = Object.entries(result.errors)
           .filter(([key]) => !fieldKeys.has(key))
           .map(([, message]) => message);
+        formErrors = Object.keys(submitErrors).length ? [FIELDS_REFUSED, ...unplaced] : unplaced;
       }
     } catch {
       formErrors = [CHECK_FAILED];
@@ -376,7 +381,7 @@ binds out its live `values` so the dialog can render that preview.
       </label>
     {/if}
     {#if field.help}<p id={`${uid}-hint-${name}`} class="type-body text-muted mt-1">{field.help}</p>{/if}
-    {#if errors[name]}<span id={`${uid}-err-${name}`} role="alert" class="text-error type-meta">{errors[name]}</span>{/if}
+    {#if errors[name]}<span id={`${uid}-err-${name}`} class="text-error type-meta">{errors[name]}</span>{/if}
   {/each}
 
   {#each flatSlots as slot (slot.name)}
@@ -415,7 +420,7 @@ binds out its live `values` so the dialog can render that preview.
       </label>
     {/if}
     {#if slot.help}<p id={`${uid}-hint-${slot.name}`} class="type-body text-muted mt-1">{slot.help}</p>{/if}
-    {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} role="alert" class="text-error type-meta">{errors[slot.name]}</span>{/if}
+    {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} class="text-error type-meta">{errors[slot.name]}</span>{/if}
   {/each}
 
   {#each repeatableSlots as slot (slot.name)}
@@ -438,7 +443,7 @@ binds out its live `values` so the dialog can render that preview.
       {/each}
       <button type="button" class="btn btn-sm self-start" onclick={() => addItem(slot.name)}>Add item</button>
       {#if slot.help}<p id={`${uid}-hint-${slot.name}`} class="type-body text-muted mt-1">{slot.help}</p>{/if}
-      {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} role="alert" class="text-error type-meta">{errors[slot.name]}</span>{/if}
+      {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} class="text-error type-meta">{errors[slot.name]}</span>{/if}
     </fieldset>
   {/each}
 

@@ -94,6 +94,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
     const tr = formElement.closest('tr');
     return tr ? [...(tr.parentElement?.children ?? [])].indexOf(tr) : 0;
   }
+  // A row button that carries an aria-label drops it while it reads "Saving…", so a screen reader
+  // hears the words on the button.
   const isSaving = (email: string, action: Acting['action']) =>
     busy && acting?.email === email && acting.action === action;
 
@@ -209,7 +211,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy} aria-label={`Toggle role for ${editor.displayName}`}>
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(editor.email, 'role') ? undefined : `Toggle role for ${editor.displayName}`}>
                     {#if isSaving(editor.email, 'role')}Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
@@ -235,7 +237,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
               <form method="POST" action="?/editorRemove" use:enhance={submitRemove(editor.email)}>
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
-                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={busy} aria-label={`Remove ${editor.displayName}`}>
+                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(editor.email, 'remove') ? undefined : `Remove ${editor.displayName}`}>
                   {#if isSaving(editor.email, 'remove')}Saving…{:else}Remove{/if}
                 </button>
               </form>

@@ -90,20 +90,26 @@ describe('the settings screens while a request is pending', () => {
   it('Editors: the row button reads Saving… while its action is pending', async () => {
     const screen = await render(ManageEditors, { data: editorsData(), form: null });
     const button = (label: string) => screen.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
-    button('Remove Ed Two').click();
+    const remove = button('Remove Ed Two');
+    remove.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
-    await expect.poll(() => text(button('Remove Ed Two'))).toBe('Saving…');
+    await expect.poll(() => text(remove)).toBe('Saving…');
+    // The label gives way to the button's words, so a screen reader hears "Saving…" too.
+    expect(remove.hasAttribute('aria-label')).toBe(false);
     // Only the control that acted says so; the rest of the table is disabled and keeps its words.
     expect(text(button('Remove Cy Three'))).toBe('Remove');
     expect(text(button('Toggle role for Ed Two'))).toBe('Make owner');
     settleEnhance(ok);
-    await expect.poll(() => text(button('Remove Ed Two'))).toBe('Remove');
+    await expect.poll(() => text(remove)).toBe('Remove');
+    expect(remove.getAttribute('aria-label')).toBe('Remove Ed Two');
 
-    button('Toggle role for Cy Three').click();
+    const toggle = button('Toggle role for Cy Three');
+    toggle.click();
     await expect.poll(() => enhanceRuns.length).toBe(2);
-    await expect.poll(() => text(button('Toggle role for Cy Three'))).toBe('Saving…');
+    await expect.poll(() => text(toggle)).toBe('Saving…');
+    expect(toggle.hasAttribute('aria-label')).toBe(false);
     settleEnhance(ok);
-    await expect.poll(() => text(button('Toggle role for Cy Three'))).toBe('Make owner');
+    await expect.poll(() => text(toggle)).toBe('Make owner');
   });
 
   it('Editors: Add editor reads Saving… while it is pending', async () => {

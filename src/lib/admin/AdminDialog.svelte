@@ -17,7 +17,12 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
     children: Snippet;
     /** Render the `method="dialog"` backdrop, so a click outside the box closes the dialog. */
     backdrop?: boolean;
-    /** While true, a `cancel` (Escape) is refused, so a running request is not cut off. */
+    // WATCH: a dialog that holds open during a request must also guard its own close path, since a
+    // second Escape gets past the cancel hold.
+    /**
+     * While true, the shell prevents each `cancel` (Escape), so a running request is not cut off.
+     * Chromium honors that only once between user activations, and a second Escape still closes.
+     */
     holdOpen?: boolean;
   }
 

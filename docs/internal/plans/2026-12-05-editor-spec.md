@@ -734,7 +734,7 @@ Load `cairn-pass`. Build task editor-dialog-list of docs/internal/plans/2026-12-
 1. The pins: FIRST adds three tests to ATTRS, `grep -cE "keeps its dialog attributes'" ATTRS` prints 23, and the pin rule holds: `git diff FIRST HEAD -- ATTRS | wc -l` prints 0.
 2. One shell: `grep -rl '<dialog' src/lib/admin --include=*.svelte` prints src/lib/admin/AdminDialog.svelte alone (today 18 files).
 3. Every dialog opens in it: `grep -cE "in the admin dialog shell'" HOSTS` prints 23, and `npx vitest run --project component HOSTS ATTRS src/tests/component/AdminDialog.test.ts` exits 0.
-4. One opener: `git grep -l 'showModal(' -- src/lib/admin` prints src/lib/admin/AdminDialog.svelte alone (today 19 files), and `git grep -lE 'refocusDialogOrigin|resolveDialogOrigin' -- src/lib/admin | wc -l` prints 2 (today 9).
+4. One opener: `git grep -l 'showModal(' -- src/lib/admin` prints src/lib/admin/AdminDialog.svelte alone (today 19 files), and `git grep -lE 'refocusDialogOrigin|resolveDialogOrigin' -- src/lib/admin ':!src/lib/admin/CairnMediaLibrary.svelte' | wc -l` prints 2 (today 7).
 5. #298: each of these titles greps to 1 in src/tests/component/ConceptList.test.ts (today 0): 'announces a create refusal that lands after the dialog closed', 'announces a create error that lands after the dialog closed', 'shows a create refusal in the dialog while it is open'. Each of the first two closes the dialog, answers the request, and reads the words in the element that carries `aria-live="polite"`.
 6. The palette and the list hold: `npx vitest run --project component src/tests/component/CairnAdminShell.test.ts src/tests/component/ConceptList.test.ts` exits 0, and `git diff <base>...HEAD -- src/tests/component | grep -cE "^-\s*(it|test)\("` prints 0.
 7. The anchor guard holds for CHANGELOG.md.
@@ -815,7 +815,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: editor-nav  
 Tier: show  
-Files: `src/lib/admin/NavTree.svelte`, `src/lib/sveltekit/nav-routes.ts`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Files: `src/lib/admin/NavTree.svelte`, `src/lib/sveltekit/nav-routes.ts`, `src/lib/site/nav-layout.ts`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
 Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
 Parent: editor-ids, editor-head  
 Launch: Opus at medium
@@ -832,15 +832,16 @@ Load `cairn-pass`. Build task editor-nav of docs/internal/plans/2026-12-05-edito
 1. The copy: `git grep -nE "Save navigation|Navigation saved|Navigation items" -- src/lib src/tests examples/showcase/e2e | wc -l` prints 0 (today 16).
 2. The title: each of these titles greps to 1 under src/tests (today 0): 'titles the screen with the navLayout relabel when one menu is declared', 'keeps each menu label when two menus are declared', 'names the menu in the saved message and the list label'.
 3. The save is as it was: `git diff <base>...HEAD -- src/lib/sveltekit/nav-routes.ts | grep -cE '^[+-].*(backend\.commit|branchHead|version)'` prints 0.
-4. The words went through `register-check`, and the pull request quotes its verdict.
-5. The baseline rule holds: every changed baseline is named in the pull request, and `git diff --name-only <base>...HEAD -- examples/showcase/e2e | grep -- '-snapshots/' | grep -vc 'admin-zero-nav'` prints 0.
-6. The anchor guard holds for CHANGELOG.md.
-7. The test guard holds.
-8. `gh pr checks` exits 0, on a commit the session pushed.
-9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
-10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
-11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-nav --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
+4. The relabel's doc comment tells the new behavior (#545): `grep -c "Relabels the screen's sidebar link\. \*/" src/lib/site/nav-layout.ts` prints 0 (today 1). The comment on `label` says a relabel of the `nav` screen also titles that screen when the site declares one menu, and the review checks it against `navLoad`.
+5. The words went through `register-check`, and the pull request quotes its verdict.
+6. The baseline rule holds: every changed baseline is named in the pull request, and `git diff --name-only <base>...HEAD -- examples/showcase/e2e | grep -- '-snapshots/' | grep -vc 'admin-zero-nav'` prints 0.
+7. The anchor guard holds for CHANGELOG.md.
+8. The test guard holds.
+9. `gh pr checks` exits 0, on a commit the session pushed.
+10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-nav --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 130 minutes.
 ```
 
@@ -1075,6 +1076,12 @@ names `github-actions[bot]` alone.
   `dialog-origin.ts`, because its item 4 counts the files that import the origin helpers, and
   four end-to-end files that find its three dialogs. `editor-list` lists the editors' page that
   quotes the refusal. `editor-glyphs` lists the two scripts that draw an SVG and the logo.
+- `editor-dialog-list` item 4 leaves `CairnMediaLibrary.svelte` out of its count (amended
+  2026-12-07). That file calls the origin helpers for its details slide-over, a panel and not a
+  dialog, and it did so when the research file counted 9, so the count as approved could not
+  reach 2.
+- `editor-nav` lists `src/lib/site/nav-layout.ts`, whose doc comment on a `navLayout` relabel
+  changes with #545.
 - Twenty-two tasks are Show, since their files reach no Ask-only path. `editor-head` is Ask
   because it changes what a save refuses and the public snapshot. `editor-icons` is Ask because
   the design system sits under `.claude/**`, and the "Dialog" recipe waits for it.

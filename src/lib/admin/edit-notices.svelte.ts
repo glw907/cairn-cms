@@ -2,6 +2,7 @@
 
 import { findMediaImagesNeedingAlt, unwrapCairnLink } from './markdown-format.js';
 import { createReannounce } from './reannounce.svelte.js';
+import { deleteRefusalText } from './refusal.js';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
 
@@ -124,7 +125,12 @@ export function createEditNotices(params: EditNoticesParams) {
   // from the refusal: deriving it from the concept would misreport a fragment the links gate
   // blocked, since that gate runs first and a fragment can itself be a link target.
   const deleteRefusedLinks = $derived(form?.inboundLinks ?? []);
-  const deleteRefusedByInclusion = $derived(form?.inboundKind === 'include');
+  // The refusal's words, which the banner shows and the assertive region speaks.
+  const deleteRefusal = $derived(
+    deleteRefusedLinks.length
+      ? deleteRefusalText(data.singular, deleteRefusedLinks.length, form?.inboundKind ?? 'link')
+      : null,
+  );
 
   // The shared failure summary, shown only when no richer banner claims the failure. The save and
   // delete guards have banners of their own, so this surfaces the rest (a rename refusal, today).
@@ -181,13 +187,7 @@ export function createEditNotices(params: EditNoticesParams) {
     const failureNotice = params.getFailureNotice();
     if (failureNotice) return failureNotice;
     if (formError) return formError;
-    if (deleteRefusedLinks.length) {
-      const count = deleteRefusedLinks.length;
-      const detail = deleteRefusedByInclusion
-        ? `${count} ${count === 1 ? 'entry includes' : 'entries include'} it.`
-        : `${count} ${count === 1 ? 'entry links' : 'entries link'} to it.`;
-      return `This ${data.singular.toLowerCase()} could not be deleted. ${detail}`;
-    }
+    if (deleteRefusal) return deleteRefusal.announcement;
     if (visibleBrokenLinks.length) {
       const count = visibleBrokenLinks.length;
       return `This entry links to ${count} missing ${count === 1 ? 'entry' : 'entries'}.`;
@@ -220,9 +220,9 @@ export function createEditNotices(params: EditNoticesParams) {
     get deleteRefusedLinks() {
       return deleteRefusedLinks;
     },
-    /** Whether the refused delete was blocked by an include rather than a link. */
-    get deleteRefusedByInclusion() {
-      return deleteRefusedByInclusion;
+    /** A refused delete's words, or null when no delete was refused. */
+    get deleteRefusal() {
+      return deleteRefusal;
     },
     /** The failure summary no richer banner claims, or empty. */
     get formError() {

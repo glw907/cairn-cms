@@ -17,7 +17,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   import DeleteDialog from './DeleteDialog.svelte';
   import { tick } from 'svelte';
   import { enhance } from '$app/forms';
-  import { FAILURE_NOTICE, focusOnMount, refusalSubmit } from './refusal.js';
+  import { FAILURE_NOTICE, deleteRefusalText, focusOnMount, refusalSubmit } from './refusal.js';
   import { SearchIcon, ArrowUpIcon, ArrowDownIcon, ChevronsUpDownIcon, PlusIcon, Trash2Icon } from './admin-icons.js';
   import EyeOffIcon from '@lucide/svelte/icons/eye-off';
   import {
@@ -89,7 +89,6 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // Newest first by default: a dated concept reads most-recent-on-top, the usual CMS convention.
   let sortAsc = $state(false);
   let pageSize = $state(10);
-  let page = $state(1);
 
   // Triage counts over the full loaded set, each axis counted independently. Pending is new +
   // edited (status !== 'published'); Published is every entry that is live, edited or not
@@ -135,17 +134,17 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 
   function setPartition(next: string) {
     partition = next as Partition;
-    page = 1;
+    goToPage(1);
   }
 
   function setHiddenOnly(next: string) {
     hiddenOnly = next === 'hidden';
-    page = 1;
+    goToPage(1);
   }
 
   function clearSearch() {
     query = '';
-    page = 1;
+    goToPage(1);
   }
 
   // The toolbar's two independent segmented filters (the admin toolkit's ListToolbar): the
@@ -202,9 +201,20 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   );
 
   const pageCount = $derived(Math.max(1, Math.ceil(sorted.length / pageSize)));
-  // The page shown, clamped when the result set shrinks below the requested page.
-  const currentPage = $derived(Math.min(page, pageCount));
-  const pageRows = $derived(sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize));
+  // The page shown. Paging, a filter, a search, a sort, or a page-size change sets it through
+  // `goToPage`. When a load shrinks the list below it, the page count changes and the page clamps
+  // to the last one, and the clamp is kept as the page asked for, so a later grow stays where
+  // the editor is looking. `asked` is plain, not `$state`, because only the page count drives the
+  // recompute. An empty list renders no pager, so nothing reads the page and `asked` keeps its value.
+  // WATCH: the derived writes `asked`, which is safe only while a derived run is never discarded; if
+  // the package adopts Svelte's async mode, re-check this clamp.
+  let asked = 1;
+  let page = $derived.by(() => (asked = Math.min(asked, pageCount)));
+  function goToPage(next: number) {
+    asked = next;
+    page = next;
+  }
+  const pageRows = $derived(sorted.slice((page - 1) * pageSize, page * pageSize));
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) sortAsc = !sortAsc;
@@ -212,7 +222,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       sortKey = key;
       sortAsc = true;
     }
-    page = 1;
+    goToPage(1);
   }
 
   // --- create form state, shown in a header-triggered dialog ---
@@ -272,10 +282,13 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // for a `singular`-less older caller on the descriptor's default, which is the label (plural).
   const createNoun = $derived(itemNoun(1, data.singular ?? data.label));
   // A delete refusal is about the one entry the author tried to delete, so its copy reads in the
-  // singular too ("This post could not be deleted."), on the same fallback as the create noun
-  // above. The announcement and the visible banner below share this one resolution so they never
-  // drift apart.
-  const refusedNoun = $derived((data.singular ?? data.label).toLowerCase());
+  // singular too ("This post ..."), on the same fallback as the create noun
+  // above. The announcement and the visible banner below read these same words.
+  const deleteRefusal = $derived(
+    deleteRefused
+      ? deleteRefusalText(data.singular ?? data.label, deleteRefused.inboundLinks.length, deleteRefused.inboundKind)
+      : null,
+  );
 
   // Shared column-header typography: small uppercase muted labels. The sort buttons add their
   // flex layout and a hover affordance on top of this.
@@ -314,17 +327,11 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // The one lifecycle outcome to announce (the visible alerts below keep their styling). A blocked
   // delete leads, then a create result that landed after its dialog closed, then the publish-all
   // survivor's relayed formError, then a load error. A create refused while its dialog is open
-  // stays out: its alert takes focus, which speaks it. The delete announcement carries the
-  // blocker count, so a screen reader hears the magnitude before navigating to the list.
-  const lifecycleError = $derived.by(() => {
-    if (!deleteRefused) return lateCreateCurrent?.text ?? data.formError ?? data.error ?? '';
-    const count = deleteRefused.inboundLinks.length;
-    const blocker =
-      deleteRefused.inboundKind === 'include'
-        ? `${count} ${count === 1 ? 'entry includes' : 'entries include'} it.`
-        : `${count} ${count === 1 ? 'entry links' : 'entries link'} to it.`;
-    return `This ${refusedNoun} could not be deleted. ${blocker}`;
-  });
+  // stays out: its alert takes focus, which speaks it. The delete announcement speaks the banner's
+  // words, blocker count included, so a screen reader hears the magnitude before reaching the list.
+  const lifecycleError = $derived(
+    deleteRefusal?.announcement ?? lateCreateCurrent?.text ?? data.formError ?? data.error ?? '',
+  );
 
   // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
   // source is the `form` a delete refusal arrives on, else the late create result, else the `data`
@@ -364,7 +371,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   <div class="alert alert-warning mb-4 type-body">{data.error}</div>
 {/if}
 
-{#if deleteRefused}
+{#if deleteRefusal && deleteRefused}
   <!-- A `?/delete` was refused: name the blockers up front, matching the editor's refusal banner,
        so the author sees why without re-opening a dialog. The polite region above announces it, so
        the box itself carries no role or label (a bare div with an aria-label gets no accessible name).
@@ -377,12 +384,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
        items and so stacks on top of the grid's 1rem gap, roughly tripling the title-to-body
        space. -->
   <div class="alert alert-error mb-4 max-sm:grid-flow-row max-sm:grid-cols-1 items-start type-body">
-    <p class="m-0 font-medium">This {refusedNoun} could not be deleted.</p>
-    {#if deleteRefused.inboundKind === 'include'}
-      <p class="m-0">{deleteRefused.inboundLinks.length} {deleteRefused.inboundLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
-    {:else}
-      <p class="m-0">{deleteRefused.inboundLinks.length} {deleteRefused.inboundLinks.length === 1 ? 'entry' : 'entries'} now link to it. Remove or repoint the {deleteRefused.inboundLinks.length === 1 ? 'link' : 'links'} listed below, then delete again.</p>
-    {/if}
+    <p class="m-0 font-medium">{deleteRefusal.title}</p>
+    <p class="m-0">{deleteRefusal.detail}</p>
     <ul class="mt-1 w-full">
       {#each deleteRefused.inboundLinks as link (link.concept + '/' + link.id)}
         <li>
@@ -397,7 +400,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   <div class="mb-3">
     <ListToolbar
       search={query}
-      onSearch={(value) => { query = value; page = 1; }}
+      onSearch={(value) => { query = value; goToPage(1); }}
       searchLabel={`Search ${data.label}`}
       filters={[partitionFilter, hiddenFilter]}
       count={sorted.length}
@@ -526,14 +529,14 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   />
   <div class="mb-4">
     <Pagination
-      page={currentPage}
+      page={page}
       pageCount={pageCount}
-      onPageChange={(next) => (page = next)}
+      onPageChange={goToPage}
       totalItems={sorted.length}
       pageSize={pageSize}
       itemLabel={data.label.toLowerCase()}
       pageSizeOptions={[10, 25, 50]}
-      onPageSizeChange={(size) => { pageSize = size; page = 1; }}
+      onPageSizeChange={(size) => { pageSize = size; goToPage(1); }}
     />
   </div>
 {/if}

@@ -903,6 +903,37 @@ describe('EditPage', () => {
     expect(region().textContent).not.toBe(first);
   });
 
+  // One inbound link: the banner and the assertive region both read the singular count sentence.
+  function oneLinkRefusal() {
+    const props = postProps();
+    (props as Record<string, unknown>).form = {
+      error: 'Cannot delete 2026-05-hi: 1 entry links to it.',
+      inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
+      id: '2026-05-hi',
+    };
+    return props;
+  }
+  const refusalBanner = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('.alert')).find((el) =>
+      (el.textContent ?? '').includes('could not be deleted.'),
+    );
+
+  it('shows the edit screen its delete refusal with one inbound link as 1 entry now links to it', async () => {
+    const screen = await render(EditPage, oneLinkRefusal());
+    const lines = Array.from(refusalBanner(screen.container)!.querySelectorAll('p')).map((p) => p.textContent);
+    expect(lines).toEqual([
+      'This post could not be deleted.',
+      '1 entry now links to it. Remove or repoint the link listed below, then delete again.',
+    ]);
+  });
+
+  it('announces the edit screen its delete refusal in the same words', async () => {
+    const screen = await render(EditPage, oneLinkRefusal());
+    const lines = Array.from(refusalBanner(screen.container)!.querySelectorAll('p')).map((p) => p.textContent);
+    const region = screen.container.querySelector('[aria-live="assertive"]')!;
+    expect(region.textContent ?? '').toContain(lines.join(' '));
+  });
+
   it('surfaces a refused fragment delete with inclusion-naming copy', async () => {
     // `label` plural ("Fragments") against `singular` ("Fragment") makes a wrong plural-noun
     // render unambiguous, the same defect the post-concept case above pins.
@@ -941,7 +972,7 @@ describe('EditPage', () => {
       (el.textContent ?? '').includes('This fragment could not be deleted.'),
     );
     expect(banner).toBeTruthy();
-    expect(banner!.textContent ?? '').toMatch(/link to it/i);
+    expect(banner!.textContent ?? '').toMatch(/1 entry now links to it/i);
     expect(banner!.textContent ?? '').not.toMatch(/includes it/i);
     expect(banner!.textContent ?? '').not.toMatch(/remove the include first/i);
   });

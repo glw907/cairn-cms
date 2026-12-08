@@ -240,7 +240,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-list -->
+- **A delete refusal reads the same on both screens, and the list keeps its page.** When one entry links to an entry an editor tries to delete, the refusal now reads "1 entry now links to it." on the list and on the edit screen, and the link instruction is singular too. The live region now speaks the whole refusal, including the instruction, in the banner's words. The list also stays on the page it shows when a reload shortens it and then lengthens it again, so the editor is not moved back to a page they had left. A site has nothing to do.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-ids -->
 

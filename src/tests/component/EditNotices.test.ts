@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import EditNotices from '../../lib/admin/EditNotices.svelte';
+import { deleteRefusalText } from '../../lib/admin/refusal.js';
 
 // The edit screen's notices in isolation: the two live regions, the flash and its publish
 // actions, the failure banner standing down the earlier attempt's messages, the delete refusal,
@@ -16,7 +17,7 @@ function notices(over: Partial<Props['notices']> = {}): Props['notices'] {
     flash: '',
     formError: '',
     deleteRefusedLinks: [],
-    deleteRefusedByInclusion: false,
+    deleteRefusal: null,
     visibleBrokenLinks: [],
     removeBrokenLink: vi.fn(),
     renderNotices: [],
@@ -32,7 +33,7 @@ function notices(over: Partial<Props['notices']> = {}): Props['notices'] {
 
 function props(over: Partial<Props> = {}): Props {
   return {
-    data: { flash: null, publishActions: [], singular: 'Post' },
+    data: { flash: null, publishActions: [] },
     notices: notices(),
     submit: { failedInPlace: false, failureNotice: '', signInHref: '' },
     ...over,
@@ -62,14 +63,14 @@ describe('EditNotices', () => {
     const publishActions = [{ label: 'View the post', href: '/hello' }];
     const published = await render(
       EditNotices,
-      props({ data: { flash: 'published', publishActions, singular: 'Post' }, notices: notices({ flash: 'Published.' }) }),
+      props({ data: { flash: 'published', publishActions }, notices: notices({ flash: 'Published.' }) }),
     );
     expect(published.container.querySelector('.cairn-feedback')?.textContent?.trim()).toBe('Published.');
     await expect.element(published.getByRole('link', { name: 'View the post' })).toBeInTheDocument();
     published.unmount();
     const saved = await render(
       EditNotices,
-      props({ data: { flash: 'saved', publishActions, singular: 'Post' }, notices: notices({ flash: 'Saved.' }) }),
+      props({ data: { flash: 'saved', publishActions }, notices: notices({ flash: 'Saved.' }) }),
     );
     expect(saved.container.querySelector('a')).toBeNull();
   });
@@ -101,14 +102,14 @@ describe('EditNotices', () => {
       { concept: 'posts', id: 'a', title: 'A', permalink: '/a' },
       { concept: 'posts', id: 'b', title: 'B', permalink: '/b' },
     ];
-    const linked = await render(EditNotices, props({ notices: notices({ deleteRefusedLinks: links }) }));
+    const linked = await render(EditNotices, props({ notices: notices({ deleteRefusedLinks: links, deleteRefusal: deleteRefusalText('Post', 2, 'link') }) }));
     expect(linked.container.textContent).toContain('This post could not be deleted.');
     expect(linked.container.textContent).toContain('2 entries now link to it.');
     await expect.element(linked.getByRole('link', { name: 'B' })).toHaveAttribute('href', '/admin/posts/b');
     linked.unmount();
     const included = await render(
       EditNotices,
-      props({ notices: notices({ deleteRefusedLinks: links.slice(0, 1), deleteRefusedByInclusion: true }) }),
+      props({ notices: notices({ deleteRefusedLinks: links.slice(0, 1), deleteRefusal: deleteRefusalText('Post', 1, 'include') }) }),
     );
     expect(included.container.textContent).toContain('1 entry includes it.');
   });

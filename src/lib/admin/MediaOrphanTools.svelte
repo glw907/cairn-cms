@@ -20,7 +20,6 @@ restores there on close.
   import type { MediaOrphanScanResult } from '../media/orphan-scan.js';
   import type { MediaOrphanPurgeResult, MediaBulkFailure } from '../sveltekit/content-routes-media-delete.js';
   import { confirmGateMatches } from './typed-confirm.js';
-  import { resolveDialogOrigin } from './dialog-origin.js';
   import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { DatabaseIcon, RefreshCwIcon, TriangleAlertIcon, XIcon, CheckIcon, Trash2Icon, GitBranchIcon, ImageOffIcon } from './admin-icons.js';
@@ -85,7 +84,6 @@ restores there on close.
 
   /** Open the scan, over the given click origin so focus restores there on close. */
   export function open(origin?: HTMLElement | null) {
-    const from = resolveDialogOrigin(origin);
     orphanPhase = 'scanning';
     orphanScan = null;
     orphanBlockedError = '';
@@ -96,7 +94,7 @@ restores there on close.
     orphanPurgeError = '';
     orphanPurgeBusy = false;
     void afterRender(() => {
-      orphanDialog?.open(from);
+      orphanDialog?.open(origin);
       orphanTitle?.focus();
     });
     void runOrphanScan();

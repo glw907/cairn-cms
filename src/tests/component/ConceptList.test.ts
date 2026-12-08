@@ -295,6 +295,44 @@ describe('ConceptList', () => {
       expect(dialog.querySelector('.alert-error')).toBeNull();
     });
 
+    // The lifecycle region: the second polite region, after the publish-all flash's.
+    const politeRegion = (screen: Screen) => screen.container.querySelectorAll('[aria-live="polite"]')[1];
+
+    it('announces a create refusal that lands after the dialog closed', async () => {
+      const screen = await render(ConceptList, { data: data({ entries: [] }), form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+
+      settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
+      await screen.rerender({ data: data({ entries: [] }), form: { error: REFUSAL } });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(REFUSAL);
+      expect(dialog.querySelector('.alert-error')).toBeNull();
+    });
+
+    it('announces a create error that lands after the dialog closed', async () => {
+      const screen = await render(ConceptList, { data: data({ entries: [] }), form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+
+      settleEnhance({ type: 'error', error: new Error('boom') });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(FAILURE_NOTICE);
+      expect(dialog.querySelector('.alert-error')).toBeNull();
+    });
+
+    it('shows a create refusal in the dialog while it is open', async () => {
+      const screen = await render(ConceptList, { data: data({ entries: [] }), form: null });
+      const { dialog } = await submitCreate(screen);
+
+      settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
+      await screen.rerender({ data: data({ entries: [] }), form: { error: REFUSAL } });
+      await expect.poll(() => dialog.querySelector('.alert-error')?.textContent).toContain(REFUSAL);
+      expect(dialog.open).toBe(true);
+      // Its alert takes focus, which speaks it, so the polite region stays quiet.
+      expect(politeRegion(screen).textContent ?? '').toBe('');
+    });
+
     it('keeps the banner, with no focus taken, for a refusal that is not a create', async () => {
       const screen = await render(ConceptList, { data: data({ entries: [] }), form: { error: 'Publish all failed.' } });
       const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;

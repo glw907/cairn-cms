@@ -1,7 +1,7 @@
-// cairn-cms: the two focus-restore edges of an admin dialog. AdminDialog calls them for every
-// dialog rendered through it, and a dialog that still draws its own element calls them from its
-// open() and close(). Each dialog keeps its feature state (the step, the fetched plan, the
-// typed-confirm input), so this stays two plain functions rather than a stateful factory.
+// cairn-cms: the two focus-restore edges of an admin overlay. AdminDialog calls them for every
+// dialog, and the media library's details slide-over, a panel rather than a dialog, calls them
+// from its own open and close. Each caller keeps its feature state, so this stays two plain
+// functions rather than a stateful factory.
 
 /**
  * Resolve the focus-restore origin for a dialog open: the explicitly passed element (the click

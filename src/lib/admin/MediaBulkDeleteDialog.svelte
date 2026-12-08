@@ -22,7 +22,6 @@ moment so a background re-render never shifts the dry-run.
   import type { MediaBulkDeleteResult, MediaBulkFailure } from '../sveltekit/content-routes-media-delete.js';
   import type { BulkDeleteSkippedAsset } from '../media/bulk-delete-plan.js';
   import { usageCount as usageCountOf } from './media-library-helpers.js';
-  import { resolveDialogOrigin } from './dialog-origin.js';
   import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { Trash2Icon, XIcon, CheckIcon, ClockIcon, GitBranchIcon, RefreshCwIcon, TriangleAlertIcon } from './admin-icons.js';
@@ -97,13 +96,12 @@ moment so a background re-render never shifts the dry-run.
   /** Open over the given hashes, pinned for the whole review, and the click origin to refocus on close. */
   export function open(hashes: string[], origin?: HTMLElement | null) {
     if (hashes.length === 0) return;
-    const from = resolveDialogOrigin(origin);
     bulkHashes = [...hashes];
     bulkPhase = 'review';
     bulkResult = null;
     bulkError = null;
     void afterRender(() => {
-      bulkDialog?.open(from);
+      bulkDialog?.open(origin);
       bulkCancelButton?.focus();
     });
   }

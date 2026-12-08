@@ -12,6 +12,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 <script lang="ts">
   import { slugify } from '../content/ids.js';
   import type { ContentFormFailure, EntrySummary, ListData } from '../sveltekit/content-routes.js';
+  import AdminDialog from './AdminDialog.svelte';
   import CsrfField from './CsrfField.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
   import { tick } from 'svelte';
@@ -215,7 +216,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   }
 
   // --- create form state, shown in a header-triggered dialog ---
-  let createDialog = $state<HTMLDialogElement>();
+  let createDialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   // Pending from submit until the result lands, so the button shows a calm working state. A create
   // that goes through navigates away, so the flag clears only on a refusal.
   let creating = $state(false);
@@ -228,14 +229,26 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   let createNotice = $state<{ text: string } | null>(null);
   // The `form` a closed dialog was showing, so the page banner does not take its refusal over.
   let closedCreateForm = $state<ContentFormFailure | null>(null);
+  // A create refusal or failure that landed after the editor closed the dialog, in the words the
+  // dialog would have shown. No alert takes focus then, so the polite region speaks it. A fresh
+  // object per result lets a repeat speak again; reopening the dialog clears it.
+  let lateCreate = $state<{ text: string } | null>(null);
   const submitCreate = refusalSubmit({
     isPending: () => creating,
     setPending: (pending) => (creating = pending),
     onResult: (result) => {
-      createRefused = createDialog?.open ?? false;
+      createRefused = createDialog?.isOpen() ?? false;
       createNotice = result.type === 'error' ? { text: FAILURE_NOTICE } : null;
+      if (createRefused || result.type === 'success') return;
+      const refusal = result.type === 'failure' && typeof result.data?.error === 'string' ? result.data.error : form?.error;
+      const text = createNotice?.text ?? refusal ?? '';
+      lateCreate = text ? { text } : null;
     },
   });
+  function openCreate(e: MouseEvent & { currentTarget: HTMLElement }) {
+    lateCreate = null;
+    createDialog?.open(e.currentTarget);
+  }
   const createError = $derived(createNotice?.text ?? form?.error ?? '');
   function onCreateClose() {
     if (createRefused) closedCreateForm = form;
@@ -299,11 +312,12 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   );
 
   // The one lifecycle outcome to announce (the visible alerts below keep their styling). A blocked
-  // delete leads, then the publish-all survivor's relayed formError, then a load error. A refused
-  // create stays out: its alert takes focus, which speaks it. The delete announcement carries the
+  // delete leads, then a create result that landed after its dialog closed, then the publish-all
+  // survivor's relayed formError, then a load error. A create refused while its dialog is open
+  // stays out: its alert takes focus, which speaks it. The delete announcement carries the
   // blocker count, so a screen reader hears the magnitude before navigating to the list.
   const lifecycleError = $derived.by(() => {
-    if (!deleteRefused) return data.formError ?? data.error ?? '';
+    if (!deleteRefused) return lateCreate?.text ?? data.formError ?? data.error ?? '';
     const count = deleteRefused.inboundLinks.length;
     const blocker =
       deleteRefused.inboundKind === 'include'
@@ -313,9 +327,12 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   });
 
   // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
-  // source is the `form` a delete refusal arrives on, else the `data` a load hands over, so a
-  // create refusal does not re-announce a load error.
-  const live = createReannounce({ getSource: () => (deleteRefused ? form : data), getMessage: () => lifecycleError });
+  // source is the `form` a delete refusal arrives on, else the late create result, else the `data`
+  // a load hands over, so a create refusal does not re-announce a load error.
+  const live = createReannounce({
+    getSource: () => (deleteRefused ? form : (lateCreate ?? data)),
+    getMessage: () => lifecycleError,
+  });
 </script>
 
 <!-- The office natural-measure rule (design arc 2026-07-15): a document list composes at 3xl
@@ -323,7 +340,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 <div class="mx-auto w-full max-w-3xl">
 
 {#snippet headerAction()}
-  <button type="button" class="btn btn-sm w-full shrink-0 btn-neutral tracking-small-semibold sm:w-auto" aria-haspopup="dialog" onclick={() => createDialog?.showModal()}>
+  <button type="button" class="btn btn-sm w-full shrink-0 btn-neutral tracking-small-semibold sm:w-auto" aria-haspopup="dialog" onclick={openCreate}>
     <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
   </button>
 {/snippet}
@@ -393,7 +410,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   <!-- The empty state owns the content area (no card): the cairn mark, concept-named copy, and the
        create CTA centered on a tall fill, so a first-run office reads as composed. -->
   {#snippet emptyAction()}
-    <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" aria-haspopup="dialog" onclick={() => createDialog?.showModal()}>
+    <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" aria-haspopup="dialog" onclick={openCreate}>
       <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
     </button>
   {/snippet}
@@ -522,7 +539,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 {/if}
 </div>
 
-<dialog class="modal" aria-labelledby="cairn-create-dialog-title" bind:this={createDialog} onclose={onCreateClose}>
+<AdminDialog aria-labelledby="cairn-create-dialog-title" backdrop bind:this={createDialog} onclose={onCreateClose}>
   <div class="modal-box">
     <div class="mb-3 flex items-center justify-between">
       <h2 id="cairn-create-dialog-title" class="type-heading font-bold font-[family-name:var(--font-display)]">New {createNoun}</h2>
@@ -565,7 +582,4 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       </div>
     </form>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1" aria-label="Close">close</button>
-  </form>
-</dialog>
+</AdminDialog>

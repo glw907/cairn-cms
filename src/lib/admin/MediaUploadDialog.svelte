@@ -33,7 +33,6 @@ the new asset appears.
   } from './client-ingest.js';
   import { useCsrfToken } from './client-action.js';
   import { readUploadResponse } from './media-upload-outcome.js';
-  import { resolveDialogOrigin } from './dialog-origin.js';
   import AdminDialog from './AdminDialog.svelte';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import { UploadIcon, XIcon, TriangleAlertIcon } from './admin-icons.js';
@@ -64,11 +63,10 @@ the new asset appears.
 
   /** Open the capture dialog on a chosen or dropped file. */
   function openLibraryUpload(file: File, origin: HTMLElement | null) {
-    const from = resolveDialogOrigin(origin);
     uploadCaptureFile = file;
     uploadStatus = { kind: 'idle' };
     void afterRender(() => {
-      uploadDialog?.open(from);
+      uploadDialog?.open(origin);
       uploadCancelButton?.focus();
     });
   }

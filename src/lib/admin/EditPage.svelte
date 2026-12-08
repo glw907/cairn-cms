@@ -36,7 +36,7 @@ island.
   import { building } from '$app/env';
   import ImageIcon from '@lucide/svelte/icons/image';
   import { useTopbar } from './topbar-context.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import CsrfField from './CsrfField.svelte';
   import MarkdownEditor, { type EditorApi } from './MarkdownEditor.svelte';
   import ComponentInsertDialog, { insertableDefs } from './ComponentInsertDialog.svelte';
@@ -249,10 +249,8 @@ island.
     window.addEventListener('keydown', onWindowKeydown);
     return () => window.removeEventListener('keydown', onWindowKeydown);
   });
-  // The discard confirm, on the DeleteDialog pattern: a native <dialog> holding the POST form.
-  let discardDialog = $state<HTMLDialogElement | null>(null);
-  // Where focus returns when the Discard window closes; plain, since nothing renders from it.
-  let discardOrigin: HTMLElement | null = null;
+  // The discard confirm, on the DeleteDialog pattern: an AdminDialog holding the POST form.
+  let discardDialog = $state<AdminDialog | null>(null);
   // The Write/Preview pane, the device width, and the debounced render (edit-preview.svelte.ts).
   // Preview is read-only, so `insertDisabled` below reads its mode with the tidy and busy flags.
   const { base: mediaBase } = useMediaUrl();
@@ -377,22 +375,22 @@ island.
   // reload a success ends in.
   const insertDisabled = $derived(preview.mode === 'preview' || tidyController.tidyMode || submit.busy);
 
-  // The three tidy status dialogs (working, no-op, message). Each is promoted to the top layer with
-  // showModal() the way TidyReview does, so the focus trap, Escape, and inert background come from the
-  // platform. The $effect below opens each when its flag flips and closes it when the flag clears; the
+  // The three tidy status dialogs (working, no-op, message). Each opens as a modal through its
+  // AdminDialog the way TidyReview does, so the focus trap, Escape, and inert background come from the
+  // platform. The $effect below opens each when its flag flips, and the {#if} unmounts it when the flag clears; the
   // {#if} mounts the element, so the ref is set before the effect reads it. The dialog refs stay here
   // (a `.svelte.ts` module has no template to bind:this into); tidyController owns only the flags.
-  let tidyWorkingDialog = $state<HTMLDialogElement | null>(null);
-  let tidyNoopDialog = $state<HTMLDialogElement | null>(null);
-  let tidyMessageDialog = $state<HTMLDialogElement | null>(null);
+  let tidyWorkingDialog = $state<AdminDialog | null>(null);
+  let tidyNoopDialog = $state<AdminDialog | null>(null);
+  let tidyMessageDialog = $state<AdminDialog | null>(null);
   $effect(() => {
-    if (tidyController.tidyBusy) tidyWorkingDialog?.showModal();
+    if (tidyController.tidyBusy) tidyWorkingDialog?.open();
   });
   $effect(() => {
-    if (tidyController.tidyNoop) tidyNoopDialog?.showModal();
+    if (tidyController.tidyNoop) tidyNoopDialog?.open();
   });
   $effect(() => {
-    if (tidyController.tidyMessage) tidyMessageDialog?.showModal();
+    if (tidyController.tidyMessage) tidyMessageDialog?.open();
   });
 
   // A no-op placeholder api so the editor object handed to the popover is never null before the
@@ -468,14 +466,14 @@ island.
     getInsertDisabled: () => insertDisabled,
     getInsertDialog: () => insertDialog,
   });
-  // The figure control's host <dialog>, opened by the toolbar control. Mounted outside the edit form
+  // The figure control's host dialog, opened by the toolbar control. Mounted outside the edit form
   // (a form nested in a form is invalid HTML), the Edit-block dialog pattern. Kept here, not in
-  // figure-editor.svelte.ts: a `.svelte.ts` module has no template to bind:this a native ref into.
-  let figureDialog = $state<HTMLDialogElement | null>(null);
+  // figure-editor.svelte.ts: a `.svelte.ts` module has no template to bind:this a ref into.
+  let figureDialog = $state<AdminDialog | null>(null);
   // The Figure control's availability, label, and open-dialog prefill, which carries the decorative
   // read (out of this shell, figure-editor.svelte.ts). Writes reach the buffer through
   // editor?.replaceRange/selectRange only; the module never touches figureDialog, so the shell
-  // wrappers below still own showModal()/close() around it.
+  // wrappers below still own open() and close() around it.
   const figureEditor = createFigureEditor({
     getEditor: () => editor,
     getMediaAtCaret: () => blockEdit.mediaAtCaret,
@@ -488,7 +486,7 @@ island.
   // same split setZen uses for its DOM choreography.
   function openFigure() {
     figureEditor.openFigure();
-    if (figureEditor.figurePrefill) figureDialog?.showModal();
+    if (figureEditor.figurePrefill) figureDialog?.open();
   }
   // Apply the control's choice, then close: figureEditor writes through the editor seam, the shell
   // closes the dialog (its native `close` event then clears the prefill through onclose below).
@@ -694,10 +692,7 @@ island.
     ontoggledetails={toggleDetails}
     {themeToggleFold}
     {currentTheme}
-    ondiscard={(origin) => {
-      discardOrigin = resolveDialogOrigin(origin);
-      discardDialog?.showModal();
-    }}
+    ondiscard={(origin) => discardDialog?.open(origin)}
     ondelete={(origin) => deleteDialog?.open(origin)}
     bind:detailsTrigger
     bind:publishButton
@@ -984,12 +979,12 @@ island.
 <!-- The figure control's host dialog, mounted headless outside the edit form (the control holds its
      <form>). The toolbar Figure control opens it through openFigure(), pre-filled from the caret
      snapshot. The control is keyed on figureEditor.figurePrefill so it remounts fresh per open,
-     seeding its fields from the new caption/role. The native <dialog> gives the focus trap and Escape
+     seeding its fields from the new caption/role. The native dialog element gives the focus trap and Escape
      for free, and the close event (the X, the backdrop, Escape, and the apply path all fire it) clears
      the snapshot so the host state matches the closed dialog. -->
-<dialog
-  class="modal"
+<AdminDialog
   aria-labelledby="cairn-figure-dialog-title"
+  backdrop
   bind:this={figureDialog}
   onclose={() => figureEditor.closePrefill()}
 >
@@ -1014,10 +1009,7 @@ island.
       {/key}
     {/if}
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1" aria-label="Close">close</button>
-  </form>
-</dialog>
+</AdminDialog>
 
 <!-- The lifecycle dialogs, mounted headless: the header's overflow menu drives them through their
      exported open(). Their POST forms call submit.markLeaving so the leave guard stands down. -->
@@ -1052,8 +1044,7 @@ island.
 <!-- The tidy working state: a cancelable dialog wired to the real abort (an AbortController
      plus the bounded client timeout). Shown while the model call is in flight. -->
 {#if tidyController.tidyBusy}
-  <dialog
-    class="modal"
+  <AdminDialog
     aria-labelledby="cairn-tidy-working-title"
     data-testid="tidy-working"
     bind:this={tidyWorkingDialog}
@@ -1067,13 +1058,12 @@ island.
       </p>
       <button type="button" class="btn btn-sm" onclick={() => tidyWorkingDialog?.close()}>Cancel</button>
     </div>
-  </dialog>
+  </AdminDialog>
 {/if}
 
 <!-- The no-op confirmation: tidy found nothing to fix. Quiet, never an empty review. -->
 {#if tidyController.tidyNoop}
-  <dialog
-    class="modal"
+  <AdminDialog
     aria-labelledby="cairn-tidy-noop-title"
     data-testid="tidy-noop"
     bind:this={tidyNoopDialog}
@@ -1084,13 +1074,12 @@ island.
       <p class="max-w-prose type-body text-muted">Tidy read your text and found nothing to change.</p>
       <button type="button" class="btn btn-sm btn-primary" onclick={() => tidyNoopDialog?.close()}>Close</button>
     </div>
-  </dialog>
+  </AdminDialog>
 {/if}
 
 <!-- A refused, failed, or rejected tidy: the honest message; the document is unchanged. -->
 {#if tidyController.tidyMessage}
-  <dialog
-    class="modal"
+  <AdminDialog
     aria-labelledby="cairn-tidy-message-title"
     data-testid="tidy-message"
     bind:this={tidyMessageDialog}
@@ -1103,7 +1092,7 @@ island.
         <button type="button" class="btn btn-sm btn-primary" onclick={() => tidyMessageDialog?.close()}>Close</button>
       </div>
     </div>
-  </dialog>
+  </AdminDialog>
 {/if}
 <DeleteDialog
   bind:this={deleteDialog}
@@ -1117,7 +1106,7 @@ island.
 />
 
 {#if data.pending}
-  <dialog class="modal" aria-labelledby="cairn-discard-dialog-title" bind:this={discardDialog} onclose={() => (discardOrigin = refocusDialogOrigin(discardOrigin))}>
+  <AdminDialog aria-labelledby="cairn-discard-dialog-title" backdrop bind:this={discardDialog}>
     <div class="modal-box">
       <div class="mb-3 flex items-center justify-between">
         <h2 id="cairn-discard-dialog-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Discard the unpublished changes?</h2>
@@ -1138,10 +1127,7 @@ island.
         </button>
       </form>
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button tabindex="-1" aria-label="Close">close</button>
-    </form>
-  </dialog>
+  </AdminDialog>
 {/if}
 
 <style>

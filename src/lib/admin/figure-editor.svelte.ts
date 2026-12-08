@@ -24,8 +24,8 @@ export interface FigureEditorParams {
  * Owns the Figure control's availability, label, and open-dialog prefill (spec: figures), plus the
  * apply/unwrap transforms. Every write reaches the buffer through `EditorApi.replaceRange`/
  * `selectRange`, read fresh off `getEditor()` at each call so a mid-flow revocation or remount is
- * never observed as a stale reference. Never touches the host's `<dialog>` element: the host still
- * owns `figureDialog` (`showModal()`/`close()`), since a native ref cannot cross the getter seam;
+ * never observed as a stale reference. Never touches the host's dialog: the host still owns
+ * `figureDialog` and its `open()` and `close()`, since a component ref cannot cross the getter seam;
  * this module only prepares and clears the prefill the dialog renders from.
  */
 export function createFigureEditor(params: FigureEditorParams) {

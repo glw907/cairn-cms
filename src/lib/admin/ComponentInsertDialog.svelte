@@ -2,8 +2,9 @@
 @component
 The Insert block modal, which the host opens through the exported open(). The picker lists each actionable component with its description and
 intended use. A component with a schema opens the guided ComponentForm; a template-only component
-inserts directly; a component with neither is not listed. Built on a native <dialog> for focus
-trapping and Escape, following the dropdown's a11y conventions used elsewhere in the admin.
+inserts directly; a component with neither is not listed. Renders through AdminDialog, so the
+native dialog element supplies focus trapping and Escape, following the dropdown's a11y conventions
+used elsewhere in the admin.
 -->
 <script module lang="ts">
   import type { BlockRegistry, BlockDef } from '../render/registry.js';
@@ -62,6 +63,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   import { serializeComponent } from '../render/component-grammar.js';
   import { buildPreviewDoc } from './preview-doc.js';
   import ComponentForm, { emptyRequiredLabels } from './ComponentForm.svelte';
+  import AdminDialog from './AdminDialog.svelte';
   import { arbitrateChecked } from './spellcheck.js';
 
   interface Props {
@@ -86,7 +88,9 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 
   let { registry, insert, update, icons, render, preview = null }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<AdminDialog | null>(null);
+  // The box, which holds every catalog row the search box arrows into.
+  let box = $state<HTMLDivElement | null>(null);
   let picked = $state<BlockDef | null>(null);
   let query = $state('');
   let searchInput = $state<HTMLInputElement | null>(null);
@@ -183,7 +187,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     picked = null;
     query = '';
     resetPreview();
-    dialog?.showModal();
+    dialog?.open();
     // Focus the search box on open when it shows, so an editor with a large catalog types straight
     // into the filter. The dialog's focus trap already lands focus on the first row otherwise.
     if (showSearch) {
@@ -203,7 +207,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     editValues = values;
     editRange = range;
     picked = def;
-    dialog?.showModal();
+    dialog?.open();
   }
 
   function back() {
@@ -239,7 +243,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     close();
   }
 
-  // The native <dialog> turns Escape into a close. At the configure step Escape should step back to
+  // The native dialog element turns Escape into a close. At the configure step Escape should step back to
   // the catalog instead (one level), matching the catalog's Back control; from the catalog it
   // closes. Handling cancel (the event the dialog fires on Escape) lets us preventDefault and
   // intercept the first level.
@@ -253,7 +257,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
   }
 
   // Arrow keys roam the rows: each row is a real <button>, so Enter chooses for free and Escape
-  // closes through the native <dialog>. Up/Down (and Left/Right) move focus between the row buttons
+  // closes through the native dialog element. Up/Down (and Left/Right) move focus between the row buttons
   // in DOM order across every group, wrapping at the ends, the list-navigation model an editor
   // expects. The handler sits on each row button (an interactive element), and finds its siblings
   // through the shared scroll region so navigation crosses group boundaries.
@@ -278,7 +282,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
     const isNext = e.key === 'ArrowDown';
     const isPrev = e.key === 'ArrowUp';
     if (!isNext && !isPrev) return;
-    const rows = dialog?.querySelectorAll<HTMLButtonElement>('[data-testid="cairn-pk-row"]');
+    const rows = box?.querySelectorAll<HTMLButtonElement>('[data-testid="cairn-pk-row"]');
     if (!rows || rows.length === 0) return;
     e.preventDefault();
     rows[isNext ? 0 : rows.length - 1].focus();
@@ -292,12 +296,12 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
 {/snippet}
 
 {#if defs.length > 0}
-  <dialog class="modal" aria-labelledby="cairn-insert-dialog-title" bind:this={dialog} onclose={onClose} oncancel={onCancel}>
+  <AdminDialog aria-labelledby="cairn-insert-dialog-title" backdrop bind:this={dialog} onclose={onClose} oncancel={onCancel}>
     <!-- The box caps at 85vh and is a flex column so its header holds while only the body scrolls,
          per the design system's dialog-sizing recipe. The cap rides Tailwind utilities (the utilities
          layer) so it beats DaisyUI's `.modal-box` max-height: 100vh; a components-layer rule loses the
          cascade. overflow-hidden keeps the box from being a second scroll container. Matches TidyReview. -->
-    <div class="modal-box flex max-h-[85vh] flex-col overflow-hidden {twoPane ? 'max-w-3xl' : ''}">
+    <div class="modal-box flex max-h-[85vh] flex-col overflow-hidden {twoPane ? 'max-w-3xl' : ''}" bind:this={box}>
       <!-- The shared header: at the configure step it carries the Back control and the
            "Insert > group" eyebrow breadcrumb above the component label; while browsing it is the
            plain "Insert a block" title. It holds (flex-none) while the body scrolls, per the
@@ -443,10 +447,7 @@ trapping and Escape, following the dropdown's a11y conventions used elsewhere in
         {/if}
       {/if}
     </div>
-    <form method="dialog" class="modal-backdrop">
-      <button tabindex="-1" aria-label="Close">close</button>
-    </form>
-  </dialog>
+  </AdminDialog>
 {/if}
 
 <style>

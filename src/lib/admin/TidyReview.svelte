@@ -1,7 +1,7 @@
 <!--
 @component
-The tidy review surface. A native `<dialog>` opened with
-`showModal()`, so the focus trap, Escape, and inert background come from the platform. It shows the
+The tidy review surface. It renders through AdminDialog and opens as a modal on mount, so the focus
+trap, Escape, and inert background come from the platform. It shows the
 proposed copy-edit as a git-style diff, one hunk per change, ranked by safety: objective hunks
 (spelling, doubled word, whitespace, punctuation) read quiet and come pre-kept; judgment hunks (a
 declared normalization, or a grammar reword) carry the review-this treatment, default to undecided,
@@ -36,6 +36,7 @@ must never make, so no such count exists.
   import type { TidyConventions } from '../nav/site-config.js';
   import { segmentTintClass } from './segmented-control.js';
   import { Tooltip } from '../admin-toolkit/index.js';
+  import AdminDialog from './AdminDialog.svelte';
 
   interface Props {
     /** The validated change set, the unit the surface accepts and rejects. */
@@ -158,11 +159,13 @@ must never make, so no such count exists.
   const reviewCount = $derived(hunks.filter((h) => dispositions[h.index] === 'undecided').length);
   const skipCount = $derived(hunks.filter((h) => dispositions[h.index] === 'rejected').length);
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<AdminDialog | null>(null);
+  // Set once the review applies or cancels, so the close that follows is not taken for a second cancel.
+  let settled = false;
 
   $effect(() => {
-    // Open the dialog once on mount; showModal supplies the focus trap and Escape.
-    dialog?.showModal();
+    // Open the dialog once on mount; the modal supplies the focus trap and Escape.
+    dialog?.open();
   });
 
   function setDisposition(index: number, next: Disposition) {
@@ -212,16 +215,21 @@ must never make, so no such count exists.
   function apply() {
     const keptIndexes = hunks.filter((h) => dispositions[h.index] === 'kept').map((h) => h.index);
     api.acceptMany(keptIndexes);
-    api.exit();
-    dialog?.close();
-    onclose(true);
+    settle(true);
   }
 
-  // Cancel: write nothing, clear the decorations, leave the document byte-identical.
+  // Cancel: write nothing, clear the decorations, leave the document byte-identical. A click on the
+  // backdrop closes the dialog first and reaches here through its close event.
   function cancel() {
+    settle(false);
+  }
+
+  function settle(applied: boolean) {
+    if (settled) return;
+    settled = true;
     api.exit();
     dialog?.close();
-    onclose(false);
+    onclose(applied);
   }
 
   function showInText(h: Hunk) {
@@ -279,10 +287,11 @@ must never make, so no such count exists.
   }
 </script>
 
-<dialog
+<AdminDialog
   bind:this={dialog}
-  class="modal"
   aria-labelledby="cairn-tidy-title"
+  backdrop
+  onclose={cancel}
   oncancel={onDialogCancel}
   onkeydown={onListKeydown}
   data-testid="tidy-review"
@@ -466,7 +475,4 @@ must never make, so no such count exists.
     <span class="sr-only" role="status" data-testid="tidy-tally-live">{tallyMessage}</span>
     <span class="sr-only" aria-live="polite" data-testid="tidy-action-live">{actionMessage}</span>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button type="button" tabindex="-1" aria-label="Close" onclick={cancel}>close</button>
-  </form>
-</dialog>
+</AdminDialog>

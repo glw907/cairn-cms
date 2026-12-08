@@ -244,7 +244,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-ids -->
+- **The insert form announces one message, and each share field has its own id.** When the form refuses a block, a screen reader now hears one alert, which reads "Check the fields that show an error." for a refused field. Each field's message is still read with its field. The preview link field no longer uses the id `cairn-preview-share-url`. A site test that used that id can find the field by its "Preview link" label.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-nav -->
 

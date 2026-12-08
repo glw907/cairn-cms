@@ -506,22 +506,56 @@ reflows its neighboring characters.
     margin: -4px;
   }
 
-  /* Below sm the join scrolls, and the sticky `::after` is its scroll cue: an empty gradient to the
-     app background (base-200, so it vanishes where the join does not overflow) that covers the clipped edge at scroll start. At scroll end it rests past the last
-     option, so it covers nothing. It takes no pointer events, and the row's `scroll-padding-right`
-     lets `scrollIntoView` bring a focused option to the cue's start rather than under it. */
+  /* Below sm the join scrolls. Its scroll cue is a scroll shadow painted as the group's background,
+     which takes no width. The two `scroll` layers are shadows pinned to the scrollport's edges.
+     The two `local` layers ride with the content and cover a shadow once its end is reached. A
+     shadow therefore shows at each end that has more to scroll. The last `local` layer is the
+     segments' resting fill. The resting segments hand it to the group (`--btn-bg: transparent`)
+     so the shadow shows through them, and the covers use the same fill: the cue fades to the
+     surface it sits on. The selected segment keeps its 7% wash as a tint over that fill, the
+     same mix the admin sheet gives it opaque, so the shadow shows through it too, and the first
+     option is most often the selected one. A background reaches only the padding edge. Here the group drops its
+     focus-ring padding and the ring draws inside the segment, keeping the shadow flush with the
+     clipped edge. `scroll-padding-inline` lets `scrollIntoView` bring a focused option clear of
+     either shadow. */
   @media (width < 40rem) {
     .toolkit-toolbar-segmented {
-      scroll-padding-right: 2rem;
+      padding: 0;
+      margin: 0;
+      border-radius: var(--radius-field);
+      scroll-padding-inline: 1rem;
+      background-image:
+        linear-gradient(to right, var(--color-base-100) 50%, transparent),
+        linear-gradient(to left, var(--color-base-100) 50%, transparent),
+        linear-gradient(to right, color-mix(in oklab, var(--color-base-content) 30%, transparent), transparent),
+        linear-gradient(to left, color-mix(in oklab, var(--color-base-content) 30%, transparent), transparent),
+        linear-gradient(var(--color-base-100), var(--color-base-100));
+      background-position:
+        left center,
+        right center,
+        left center,
+        right center,
+        center;
+      background-size:
+        2rem 100%,
+        2rem 100%,
+        1.25rem 100%,
+        1.25rem 100%,
+        100% 100%;
+      background-repeat: no-repeat;
+      background-attachment: local, local, scroll, scroll, local;
     }
 
-    .toolkit-toolbar-segmented::after {
-      content: '';
-      position: sticky;
-      right: 0;
-      flex: 0 0 2rem;
-      pointer-events: none;
-      background: linear-gradient(to right, transparent, var(--color-base-200));
+    .toolkit-toolbar-segmented > .btn:not([aria-checked='true'], :hover, :active) {
+      --btn-bg: transparent;
+    }
+
+    .toolkit-toolbar-segmented > .btn[aria-checked='true'] {
+      --btn-bg: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    }
+
+    .toolkit-toolbar-segmented > .btn:focus-visible {
+      outline-offset: -2px;
     }
   }
 

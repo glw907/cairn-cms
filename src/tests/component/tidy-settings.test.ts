@@ -3,8 +3,10 @@
 // order, and the honest gate note renders; when enabled-with-key the convention list renders with the
 // check-and-tint toggles and the radiogroup variant choosers, and a toggle updates the summary
 // role="status" region. The "reset to safe default" control returns the safe resting state.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import CairnTidySettings from '../../lib/admin/CairnTidySettings.svelte';
 import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
 import { resolveTidyConventions, type TidyConventions } from '../../lib/nav/site-config.js';
@@ -269,5 +271,44 @@ describe('CairnTidySettings: the broken-key state (save-500-honest-errors, Task 
       data: data({ enabled: true, keyConfigured: true, keyStatus: 'unknown' }),
     });
     expect(screen.container.querySelector('form[action="?/settingsSave"]')).not.toBeNull();
+  });
+});
+
+// The layout half needs the compiled sheet's real utilities, so this suite injects it and sets the
+// admin theme, the same seam the media library's width suites use.
+describe('CairnTidySettings: the Not yet available note at a phone width', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(() => {
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    sheet = document.createElement('style');
+    sheet.textContent = compiledAdminCss;
+    document.head.appendChild(sheet);
+  });
+
+  afterEach(async () => {
+    document.documentElement.removeAttribute('data-theme');
+    sheet.remove();
+    await page.viewport(1280, 720);
+  });
+
+  it('stacks a Not yet available row under its label at 320', async () => {
+    await page.viewport(320, 720);
+    const screen = await render(CairnTidySettings, { data: data() });
+    const note = [...screen.container.querySelectorAll('.border-dashed')].find((el) =>
+      (el.textContent ?? '').includes('Not yet available'),
+    )!;
+    const rows = [...note.querySelectorAll('li')];
+    expect(rows.length).toBe(2);
+    for (const row of rows) {
+      const [label, , description] = [...row.children] as HTMLElement[];
+      const labelBox = label.getBoundingClientRect();
+      const descriptionBox = description.getBoundingClientRect();
+      // Under the label, from the same left edge, and as wide as the row: a squeezed column
+      // beside the label would start right of it and take a fraction of the width.
+      expect(descriptionBox.top).toBeGreaterThanOrEqual(labelBox.bottom - 1);
+      expect(Math.abs(descriptionBox.left - labelBox.left)).toBeLessThanOrEqual(1);
+      expect(descriptionBox.width).toBeGreaterThan(row.getBoundingClientRect().width * 0.9);
+    }
   });
 });

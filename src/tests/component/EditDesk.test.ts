@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
+import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import EditDesk from '../../lib/admin/EditDesk.svelte';
 
 // The desk band in isolation: the status cluster, the overflow menu's picks, and the lifecycle
@@ -151,5 +152,77 @@ describe('EditDesk', () => {
     const screen = await render(EditDesk, props({ tidy: { tidyApplied: true, undoTidy } }));
     await screen.getByRole('button', { name: 'Undo tidy' }).click();
     expect(undoTidy).toHaveBeenCalledOnce();
+  });
+});
+
+// Resolves any CSS color the browser accepts (the theme writes oklch) to sRGB channels by painting
+// it on a canvas, then applies the WCAG 2 relative luminance formula.
+function luminance(color: string): number {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('EditDesk overflow button (compiled CSS)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(async () => {
+    await page.viewport(1280, 720);
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    sheet = document.createElement('style');
+    sheet.textContent = compiledAdminCss;
+    document.head.appendChild(sheet);
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    sheet.remove();
+  });
+
+  it('draws the overflow button at 3 to 1 or better against the band in the light theme', async () => {
+    // The desk renders into the shell's topbar, a `navbar bg-base-100` band.
+    const band = document.createElement('div');
+    band.className = 'navbar bg-base-100';
+    document.body.appendChild(band);
+    try {
+      const screen = await render(EditDesk, { target: band, props: props() });
+      const button = screen.getByRole('button', { name: 'More actions' }).element() as HTMLElement;
+      // At rest: not hovered, not focused, menu closed.
+      expect(button.matches(':hover, :focus')).toBe(false);
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      const svg = button.querySelector('svg')!;
+      const marks = [...svg.querySelectorAll<SVGGeometryElement>('circle, path')];
+      expect(marks.length).toBeGreaterThan(0);
+      const background = getComputedStyle(band).backgroundColor;
+      // Screen pixels per viewBox unit: the stroke is in viewBox units.
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      for (const mark of marks) {
+        const style = getComputedStyle(mark);
+        const ratio = contrast(style.stroke, background);
+        console.info(`overflow glyph contrast ${ratio.toFixed(2)}:1`);
+        expect(ratio).toBeGreaterThanOrEqual(3);
+        // A dot under 2px across antialiases to a far lighter gray than its stroke color, which is
+        // what a read of the rendered pixels measures. The painted width is the geometry plus the
+        // stroke's reach on each side.
+        const painted = (mark.getBBox().width + parseFloat(style.strokeWidth)) * scale;
+        expect(painted).toBeGreaterThanOrEqual(2);
+      }
+      expect(getComputedStyle(button).opacity).toBe('1');
+    } finally {
+      band.remove();
+    }
   });
 });

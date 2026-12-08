@@ -16,7 +16,8 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
 `docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor` is approved
 (`docs/internal/plans/2026-12-05-editor-spec.md`): 25 tasks, three Ask. Seventeen are merged, through
-`editor-dialog-media` (#328). The chain is paused with `editor-dialog-list` next, and Geoff brainstorms an overnight run.
+`editor-dialog-media` (#328). Geoff chose an overnight run on 2026-12-07, and amendment #330 leaves test files out of
+the remaining Show tasks' 400-line count. The chain waits for its restart, with `editor-dialog-list` launching first.
 `docs/internal/plans/2026-12-06-editor-chain-handoff.md` holds the restart steps and what the run showed. A
 `claude-as chain` session arms `/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
 Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a

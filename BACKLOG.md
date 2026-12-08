@@ -268,6 +268,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#663** Keep a held dialog open on a second Escape while its request runs `#bug` `#cairn-cms` *(2026-12-07)*
+  The bulk delete, orphan purge, replace, and upload dialogs pass `holdOpen` to `AdminDialog`, which prevents the `cancel` event (`src/lib/admin/AdminDialog.svelte`, `handleCancel`). Chromium honors a prevented cancel once per user activation, so a second real Escape closes the dialog while the request still runs, and the component stays in its working state behind a closed dialog. Two `userEvent` Escapes during a bulk delete at `c50455967`, before the shell move, read `open` as `[true, false]`; the move keeps that behavior. Fix: the shell refuses a close while `holdOpen` (reopen it, or skip the close path), with a test that sends two real Escapes. Found by task `editor-dialog-media` (pull request 328).
+  Placement: on touch `src/lib/admin/AdminDialog.svelte`.
 - [ ] **#652** Drop `ConceptList`'s singular-noun fallback the type rules out `#improvement` `#cairn-cms` *(2026-12-06)*
   `src/lib/admin/ConceptList.svelte:259`, `:264`, and `:522` still write `data.singular ?? data.label`, though `ListData.singular` is `singular: string` (`src/lib/sveltekit/content-routes-list.ts:46`). `EditPage` dropped the same fallback in task `editor-state-view` (pull request 318), so left alone the two screens trust one type two ways and a reader cannot tell which is right. Drop the three fallbacks.
   Placement: on touch `src/lib/admin/ConceptList.svelte`.

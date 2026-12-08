@@ -521,7 +521,7 @@ reflows its neighboring characters.
       padding: 0;
       margin: 0;
       border-radius: var(--radius-field);
-      scroll-padding-inline: 1rem;
+      scroll-padding-inline: 1.25rem;
       background:
         linear-gradient(to right, var(--segment-fill) 50%, transparent) left / 2rem 100% no-repeat,
         linear-gradient(to left, var(--segment-fill) 50%, transparent) right / 2rem 100% no-repeat,
@@ -529,6 +529,12 @@ reflows its neighboring characters.
         linear-gradient(to left, var(--segment-shadow), transparent) right / 1.25rem 100% no-repeat,
         var(--segment-fill);
       background-attachment: local, local, scroll, scroll;
+    }
+
+    /* On dark the deepest tone is the app background, not the text color, so the shadow mixes
+       toward it. */
+    :global([data-theme='cairn-admin-dark']) .toolkit-toolbar-segmented {
+      --segment-shadow: color-mix(in oklab, var(--color-base-200) 85%, transparent);
     }
 
     .toolkit-toolbar-segmented > [role='radio']:not([aria-checked='true'], :hover, :active) {

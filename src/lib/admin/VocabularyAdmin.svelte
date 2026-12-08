@@ -307,7 +307,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
                 <span class="whitespace-nowrap text-subtle">Unused</span>
               {/if}
             </div>
-            <code class="hidden whitespace-nowrap font-mono type-meta text-muted sm:block">{entry.value}</code>
+            <code class="hidden max-w-[16rem] truncate font-mono type-meta text-muted sm:block" title={entry.value}>{entry.value}</code>
             {#if count > 0}
               <span class="hidden whitespace-nowrap type-meta tabular-nums text-subtle sm:inline"
                 >{count} {count === 1 ? 'entry' : 'entries'}</span

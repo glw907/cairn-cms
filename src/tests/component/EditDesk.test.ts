@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
@@ -48,8 +48,15 @@ function props(over: Partial<Props> = {}): Props {
 describe('EditDesk', () => {
   // The band's quiet pair and lifecycle pair hide below sm, and an earlier test file can leave the
   // shared browser at a phone width, so each test starts wide.
+  // An earlier file can also leave the pointer where this unstyled band draws Publish, and the
+  // hover opens Publish's tooltip over the Details button, so the pointer starts in a far corner.
   beforeEach(async () => {
     await page.viewport(1280, 720);
+    const corner = document.createElement('div');
+    corner.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 4px; height: 4px';
+    document.body.appendChild(corner);
+    await userEvent.hover(corner);
+    corner.remove();
   });
 
   it('shows the status, the Hidden badge, and the save state at sm and up', async () => {

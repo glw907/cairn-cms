@@ -158,7 +158,12 @@ describe('EditDesk', () => {
 
 // The component test runs inside the page, so the shared readback's `evaluate` calls its function
 // in place.
-const inPage: RenderedPage = { evaluate: async (fn, arg) => fn(arg as never) };
+const inPage: RenderedPage = {
+  async evaluate<T, Arg>(fn: (arg: Arg) => T, arg?: Arg): Promise<T> {
+    // `resolveColors` always passes its argument, so `arg` is set whenever `fn` reads it.
+    return fn(arg as Arg);
+  },
+};
 
 describe('EditDesk overflow button (compiled CSS)', () => {
   let sheet: HTMLStyleElement;

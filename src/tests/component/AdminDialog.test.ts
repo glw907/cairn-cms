@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import Harness from './_AdminDialogHarness.svelte';
+
+function dialogOf(container: HTMLElement): HTMLDialogElement {
+  return container.querySelector('dialog')!;
+}
+
+describe('AdminDialog', () => {
+  it('opens as a modal and closes', async () => {
+    const screen = await render(Harness);
+    const dialog = dialogOf(screen.container);
+    expect(dialog.open).toBe(false);
+    await screen.getByRole('button', { name: 'Open' }).click();
+    expect(dialog.open).toBe(true);
+    expect(dialog.matches(':modal')).toBe(true);
+    await screen.getByRole('button', { name: 'Done', exact: true }).click();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('returns focus to the control that opened it', async () => {
+    const screen = await render(Harness);
+    const dialog = dialogOf(screen.container);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await opener.click();
+    await screen.getByRole('textbox', { name: 'Field' }).click();
+    await userEvent.keyboard('{Escape}');
+    expect(dialog.open).toBe(false);
+    await expect.poll(() => document.activeElement).toBe(opener.element());
+
+    // A menu item that hands over its menu's trigger sends focus to the trigger, not to itself.
+    await screen.getByRole('button', { name: 'Menu item' }).click();
+    await screen.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect.poll(() => document.activeElement).toBe(screen.getByRole('button', { name: 'Actions' }).element());
+  });
+
+  it('leaves focus where the caller moved it on close', async () => {
+    const screen = await render(Harness);
+    await screen.getByRole('button', { name: 'Open' }).click();
+    await screen.getByRole('button', { name: 'Done and move' }).click();
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' }).element();
+    // The close event lands after the click; give it a frame before reading focus.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('passes its other attributes to the dialog element', async () => {
+    const screen = await render(Harness, {
+      dialogProps: { 'aria-describedby': 'harness-desc', 'data-testid': 'harness', class: 'extra' },
+    });
+    const dialog = dialogOf(screen.container);
+    expect(dialog.getAttribute('aria-labelledby')).toBe('harness-title');
+    expect(dialog.getAttribute('aria-describedby')).toBe('harness-desc');
+    expect(dialog.getAttribute('data-testid')).toBe('harness');
+    expect(dialog.hasAttribute('data-cairn-dialog')).toBe(true);
+    expect([...dialog.classList]).toEqual(expect.arrayContaining(['modal', 'extra']));
+    // A plain dialog gets no role or aria-modal it did not ask for.
+    expect(dialog.getAttribute('role')).toBeNull();
+    expect(dialog.getAttribute('aria-modal')).toBeNull();
+  });
+
+  it('renders a backdrop only when asked', async () => {
+    const plain = await render(Harness);
+    expect(dialogOf(plain.container).querySelector('form.modal-backdrop')).toBeNull();
+    plain.unmount();
+
+    const screen = await render(Harness, { backdrop: true });
+    const dialog = dialogOf(screen.container);
+    const backdrop = dialog.querySelector<HTMLFormElement>(':scope > form.modal-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop!.getAttribute('method')).toBe('dialog');
+    await screen.getByRole('button', { name: 'Open' }).click();
+    backdrop!.querySelector('button')!.click();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('refuses cancel while the caller holds it open', async () => {
+    let cancels = 0;
+    const screen = await render(Harness, { holdOpen: true, dialogProps: { oncancel: () => cancels++ } });
+    const dialog = dialogOf(screen.container);
+    await screen.getByRole('button', { name: 'Open' }).click();
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    // The caller's own handler still runs.
+    expect(cancels).toBe(1);
+    await userEvent.keyboard('{Escape}');
+    expect(dialog.open).toBe(true);
+
+    await screen.rerender({ holdOpen: false, dialogProps: { oncancel: () => cancels++ } });
+    const free = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(free);
+    expect(free.defaultPrevented).toBe(false);
+  });
+
+  it('keeps role alertdialog and aria-modal when a caller sets them', async () => {
+    const screen = await render(Harness, { dialogProps: { role: 'alertdialog', 'aria-modal': 'true' } });
+    const dialog = dialogOf(screen.container);
+    await screen.getByRole('button', { name: 'Open' }).click();
+    expect(dialog.getAttribute('role')).toBe('alertdialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    await expect.element(screen.getByRole('alertdialog', { name: 'Harness' })).toBeVisible();
+  });
+});

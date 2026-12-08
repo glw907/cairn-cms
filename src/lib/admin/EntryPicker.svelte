@@ -5,11 +5,12 @@ reference field picker. It lists link targets from the committed manifest, group
 Pages first then Posts then any other concept, each post showing its date and each draft marked, and
 fires choose() with the picked target. It knows nothing about cairn: tokens or the editor cursor; the
 host decides what a chosen target means. An optional conceptFilter narrows the list to one concept,
-and selectedIds marks rows the host already holds. Built on a native <dialog>, following the component
+and selectedIds marks rows the host already holds. Built on AdminDialog, following the component
 dialog's a11y conventions. It renders no trigger: the host opens it through the exported open().
 -->
 <script lang="ts">
   import type { LinkTarget } from '../content/manifest.js';
+  import AdminDialog from './AdminDialog.svelte';
 
   // Per-instance, because more than one EntryPicker mounts on a single edit page (the link picker,
   // the fragment picker, and one per reference field). A constant id here would give every dialog
@@ -51,7 +52,7 @@ dialog's a11y conventions. It renders no trigger: the host opens it through the 
     noMatchText = 'Nothing matches that search.',
   }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   let searchInput = $state<HTMLInputElement | null>(null);
   let query = $state('');
 
@@ -89,8 +90,8 @@ dialog's a11y conventions. It renders no trigger: the host opens it through the 
   /** Open the picker; the host's own control calls it. */
   export function open() {
     query = '';
-    dialog?.showModal();
-    // showModal() lands focus on the first focusable element (the header Close button), so move it
+    dialog?.open();
+    // Opening lands focus on the first focusable element (the header Close button), so move it
     // to the search box the picker exists for (WCAG 2.4.3). A microtask defers past the dialog's
     // focus handling, matching RenameDialog.
     queueMicrotask(() => searchInput?.focus());
@@ -105,7 +106,7 @@ dialog's a11y conventions. It renders no trigger: the host opens it through the 
   }
 </script>
 
-<dialog class="modal" aria-labelledby={titleId} bind:this={dialog}>
+<AdminDialog aria-labelledby={titleId} backdrop bind:this={dialog}>
   <div class="modal-box">
     <div class="mb-3 flex items-center justify-between">
       <h2 id={titleId} class="type-heading font-bold font-[family-name:var(--font-display)]">{dialogHeading}</h2>
@@ -155,7 +156,4 @@ dialog's a11y conventions. It renders no trigger: the host opens it through the 
       {/each}
     {/if}
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1" aria-label="Close">close</button>
-  </form>
-</dialog>
+</AdminDialog>

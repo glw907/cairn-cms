@@ -3,12 +3,13 @@
 The Change address modal, which the host opens through the exported open(). The author edits the address slug; on submit the ?/rename action
 moves the entry and rewrites every inbound cairn link in one commit, so no internal link breaks. A
 dated post keeps its date; only the slug changes. A non-routable concept (routable={false}) renames
-a name rather than a URL, and its inbound edges are includes rather than links. Built on a native
-<dialog>, following the DeleteDialog a11y conventions.
+a name rather than a URL, and its inbound edges are includes rather than links. Built on
+AdminDialog, following the DeleteDialog a11y conventions.
 @beta
 -->
 <script lang="ts">
   import CsrfField from './CsrfField.svelte';
+  import AdminDialog from './AdminDialog.svelte';
 
   interface Props {
     /** The concept this entry belongs to, e.g. "posts". Posted with the confirm. */
@@ -38,7 +39,7 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
   // The entry's noun, for the title and the non-routable "Entries that include this X" copy.
   const noun = $derived(singular.toLowerCase());
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   let slugInput = $state<HTMLInputElement | null>(null);
   // Seeded on open() rather than from the prop at declaration, so the input prefills with the
   // current slug each time the dialog opens without capturing only the initial prop value.
@@ -48,8 +49,8 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
   export function open() {
     nextSlug = slug;
     renaming = false;
-    dialog?.showModal();
-    // showModal() lands focus on the first focusable element (the header Close button), so move
+    dialog?.open();
+    // Opening lands focus on the first focusable element (the header Close button), so move
     // it to the slug input the dialog exists for, and select the prefill so the author can replace
     // it in one keystroke (WCAG 2.4.3). A microtask defers past the dialog's focus handling.
     queueMicrotask(() => {
@@ -68,7 +69,7 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
 
 <svelte:window onpageshow={(e) => { if (e.persisted) renaming = false; }} />
 
-<dialog class="modal" aria-labelledby="cairn-rename-dialog-title" bind:this={dialog}>
+<AdminDialog aria-labelledby="cairn-rename-dialog-title" backdrop bind:this={dialog}>
   <div class="modal-box">
     <div class="mb-3 flex items-center justify-between">
       <h2 id="cairn-rename-dialog-title" class="type-heading font-bold font-[family-name:var(--font-display)]">
@@ -108,7 +109,4 @@ a name rather than a URL, and its inbound edges are includes rather than links. 
       </div>
     </form>
   </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1" aria-label="Close">close</button>
-  </form>
-</dialog>
+</AdminDialog>

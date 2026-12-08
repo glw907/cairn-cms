@@ -202,6 +202,18 @@ describe('ConceptList', () => {
       await screen.rerender({ data: sized(25) });
       await expect.element(screen.getByText(/showing 11.20 of 25 posts/i)).toBeInTheDocument();
     });
+
+    it('returns to page 1 on a page-size change and stays there when the list shrinks and grows', async () => {
+      // 60 entries at 25 a page still have a page 3, so only the page asked for keeps page 1.
+      const screen = await render(ConceptList, { data: sized(60) });
+      await screen.getByRole('button', { name: /next page/i }).click();
+      await screen.getByRole('button', { name: /next page/i }).click();
+      await expect.element(screen.getByText(/showing 21.30 of 60 posts/i)).toBeInTheDocument();
+      await screen.getByRole('combobox').selectOptions('25');
+      await expect.element(screen.getByText(/showing 1.25 of 60 posts/i)).toBeInTheDocument();
+      await screen.rerender({ data: sized(30) });
+      await expect.element(screen.getByText(/showing 1.25 of 30 posts/i)).toBeInTheDocument();
+    });
   });
 
   it('sorts by title when the Title header is toggled', async () => {

@@ -128,7 +128,7 @@ export function createEditNotices(params: EditNoticesParams) {
   // The refusal's words, which the banner shows and the assertive region speaks.
   const deleteRefusal = $derived(
     deleteRefusedLinks.length
-      ? deleteRefusalText(data.singular, deleteRefusedLinks.length, form?.inboundKind === 'include' ? 'include' : 'link')
+      ? deleteRefusalText(data.singular, deleteRefusedLinks.length, form?.inboundKind ?? 'link')
       : null,
   );
 

@@ -205,7 +205,9 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // `goToPage`. When a load shrinks the list below it, the page count changes and the page clamps
   // to the last one, and the clamp is kept as the page asked for, so a later grow stays where
   // the editor is looking. `asked` is plain, not `$state`, because only the page count drives the
-  // recompute.
+  // recompute. An empty list renders no pager, so nothing reads the page and `asked` keeps its value.
+  // WATCH: the derived writes `asked`, which is safe only while a derived run is never discarded; if
+  // the package adopts Svelte's async mode, re-check this clamp.
   let asked = 1;
   let page = $derived.by(() => (asked = Math.min(asked, pageCount)));
   function goToPage(next: number) {

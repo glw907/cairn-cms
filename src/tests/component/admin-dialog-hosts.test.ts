@@ -1,4 +1,5 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { stringify as devalueStringify } from 'devalue';
@@ -180,17 +181,31 @@ describe('admin dialog hosts', () => {
     expect(exit).toHaveBeenCalledTimes(1);
   });
 
+  const callout = defineBlock({
+    build: () => ({ type: 'element' as const, tagName: 'div', properties: {}, children: [] }),
+    name: 'callout',
+    label: 'Callout',
+    description: 'A highlighted note.',
+    attributes: { tone: fields.select({ label: 'Tone', required: true, options: ['note', 'warning'] }) },
+  });
+
   it('ComponentInsertDialog opens in the admin dialog shell', async () => {
-    const callout = defineBlock({
-      build: () => ({ type: 'element' as const, tagName: 'div', properties: {}, children: [] }),
-      name: 'callout',
-      label: 'Callout',
-      description: 'A highlighted note.',
-      attributes: { tone: fields.select({ label: 'Tone', required: true, options: ['note', 'warning'] }) },
-    });
     const screen = await render(ComponentInsertDialog, { registry: defineRegistry({ blocks: [callout] }), insert: () => {}, icons: {} });
     screen.component.open();
     expectShellOpen(screen.container);
+  });
+
+  it('ComponentInsertDialog steps back to the catalog on Escape from its form', async () => {
+    const screen = await render(ComponentInsertDialog, { registry: defineRegistry({ blocks: [callout] }), insert: () => {}, icons: {} });
+    screen.component.open();
+    await screen.getByRole('button', { name: /Callout/ }).click();
+    const heading = () => screen.container.querySelector('#cairn-insert-dialog-title')?.textContent?.trim();
+    await expect.poll(heading).toBe('Callout');
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(heading).toBe('Insert a block');
+    expect(screen.container.querySelector('dialog')!.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.container.querySelector('dialog')!.open).toBe(false);
   });
 
   it('the edit screen figure dialog opens in the admin dialog shell', async () => {

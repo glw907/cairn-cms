@@ -377,7 +377,7 @@ island.
 
   // The three tidy status dialogs (working, no-op, message). Each opens as a modal through its
   // AdminDialog the way TidyReview does, so the focus trap, Escape, and inert background come from the
-  // platform. The $effect below opens each when its flag flips and closes it when the flag clears; the
+  // platform. The $effect below opens each when its flag flips, and the {#if} unmounts it when the flag clears; the
   // {#if} mounts the element, so the ref is set before the effect reads it. The dialog refs stay here
   // (a `.svelte.ts` module has no template to bind:this into); tidyController owns only the flags.
   let tidyWorkingDialog = $state<AdminDialog | null>(null);

@@ -743,7 +743,7 @@ Load `cairn-pass`. Build task editor-dialog-list of docs/internal/plans/2026-12-
 10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-dialog-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-dialog-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -777,7 +777,7 @@ Load `cairn-pass`. Build task editor-list of docs/internal/plans/2026-12-05-edit
 9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
 
@@ -807,7 +807,7 @@ Load `cairn-pass`. Build task editor-ids of docs/internal/plans/2026-12-05-edito
 7. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 8. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 9. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-10. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-ids --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+10. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-ids --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
 
@@ -840,7 +840,7 @@ Load `cairn-pass`. Build task editor-nav of docs/internal/plans/2026-12-05-edito
 9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-nav --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-nav --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 130 minutes.
 ```
 
@@ -875,7 +875,7 @@ Load `cairn-pass`. Build task editor-focus of docs/internal/plans/2026-12-05-edi
 9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-focus --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-focus --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -914,7 +914,7 @@ Load `cairn-pass`. Build task editor-layout of docs/internal/plans/2026-12-05-ed
 11. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 12. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 13. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-14. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-layout --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+14. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-layout --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
@@ -952,7 +952,7 @@ Load `cairn-pass`. Build task editor-glyphs of docs/internal/plans/2026-12-05-ed
 10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
 11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
 12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
-13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-glyphs --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size). When `current` fails, merge `origin/main` into the branch, push, and review again.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-glyphs --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 

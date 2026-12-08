@@ -16,8 +16,7 @@ snippet so the strip stays free of picker wiring. While Preview shows, a device 
 Write/Preview segmented capsule (inside the scrolling region, right end, hidden below sm) and
 opens a popover menu of preview widths, reported to the host through `onDevice`. The writing-mode
 toggles live in the host's card footer (the bottom strip carries the writing environment; this
-strip acts on the text). The glyphs are stroke SVG icons in the admin's house style (24x24
-viewBox, `currentColor`, round caps).
+strip acts on the text). The glyphs are Lucide icons at the admin's house stroke.
 
 Below sm the scrolling region becomes
 one horizontally scrolling row instead of wrapping, every square control grows to a 44px floor,

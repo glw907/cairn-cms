@@ -1,65 +1,47 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { parseComponent } from '../../lib/audit/markup.js';
+import { walk } from '../../../scripts/walk-files.mjs';
 
 // The admin's icon scale: every Lucide glyph renders at 12, 14, 16, 20, 24, or 32px, written as
 // Tailwind's spacing steps 3, 3.5, 4, 5, 6, and 8. A size between steps drifts the admin's optical
 // rhythm one icon at a time, so this test reads every icon tag the admin and the toolkit render.
+// It reads the markup through cairn-audit's svelte/compiler substrate, so a tag that spans lines,
+// a bound class, or a class written in a template literal reads the same as a plain one.
 const SCALE = new Set(['3', '3.5', '4', '5', '6', '8']);
 const DIRS = ['src/lib/admin', 'src/lib/admin-toolkit'];
+const STEP = /^(size|h|w)-([\d.]+)$/;
 
 type IconTag = { file: string; line: number; name: string; size: string | null };
 
-/** Returns each tag whose component name ends in `Icon`, its attributes read across lines. */
+/** Returns each component tag whose name ends in `Icon`, with the size its class list gives it. */
 function readIconTags(source: string, file = '<inline>'): IconTag[] {
-  const tags: IconTag[] = [];
-  const open = /<([A-Za-z][\w.]*Icon)(?=[\s/>])/g;
-  for (const match of source.matchAll(open)) {
-    const start = match.index + match[0].length;
-    const attrs = readAttributes(source, start);
-    tags.push({
+  const parsed = parseComponent(file, source);
+  return parsed.nodes
+    .filter((node) => node.name?.endsWith('Icon') && node.attributes)
+    .map((node) => ({
       file,
-      line: source.slice(0, match.index).split('\n').length,
-      name: match[1],
-      size: readSize(attrs),
-    });
-  }
-  return tags;
-}
-
-/** Reads from just past a tag name to its closing `>`, skipping quoted text and `{...}` blocks. */
-function readAttributes(source: string, from: number): string {
-  let depth = 0;
-  let quote: string | null = null;
-  for (let i = from; i < source.length; i++) {
-    const c = source[i];
-    if (quote) {
-      if (c === quote) quote = null;
-    } else if (c === '"' || c === "'" || c === '`') {
-      quote = c;
-    } else if (c === '{') {
-      depth++;
-    } else if (c === '}') {
-      depth--;
-    } else if (c === '>' && depth === 0) {
-      return source.slice(from, i);
-    }
-  }
-  return source.slice(from);
+      line: node.startLine,
+      name: node.name as string,
+      size: readSize(parsed.classTokens.filter((token) => token.elementStart === node.start).map((token) => token.value)),
+    }));
 }
 
 /**
- * Reads an icon's size from its class list: `size-N`, or an `h-N w-N` pair in either order with one
- * value. A pair that disagrees reads as `h-N/w-M`, off the scale by construction. Variant-prefixed
- * classes (`sm:h-5`) are not the base size and are skipped.
+ * Reads an icon's size from its class tokens: `size-N`, or an `h-N w-N` pair in either order with
+ * one value. A pair that disagrees reads as `h-N/w-M`, off the scale by construction. A
+ * variant-prefixed class (`sm:h-5`) is not the base size, and the exact match skips it.
  */
-function readSize(attrs: string): string | null {
-  const classAttr = attrs.match(/\bclass=("[^"]*"|\{[^}]*\})/)?.[1] ?? '';
-  const step = (prefix: string) => classAttr.match(new RegExp(`(?:^|[\\s"'\`{])${prefix}-([\\d.]+)(?=[\\s"'\`}]|$)`))?.[1];
-  const size = step('size');
+function readSize(classes: string[]): string | null {
+  const steps = new Map<string, string>();
+  for (const value of classes) {
+    const match = STEP.exec(value);
+    if (match) steps.set(match[1], match[2]);
+  }
+  const size = steps.get('size');
   if (size) return size;
-  const h = step('h');
-  const w = step('w');
+  const h = steps.get('h');
+  const w = steps.get('w');
   if (h && w) return h === w ? h : `h-${h}/w-${w}`;
   return null;
 }
@@ -71,16 +53,9 @@ function offScale(tags: IconTag[]): string[] {
     .map((tag) => `${tag.file}:${tag.line} <${tag.name}> ${tag.size === null ? 'has no size' : `is ${tag.size}`}`);
 }
 
-function readTree(): IconTag[] {
-  return DIRS.flatMap((dir) =>
-    readdirSync(dir)
-      .filter((name) => name.endsWith('.svelte'))
-      .flatMap((name) => {
-        const file = join(dir, name);
-        return readIconTags(readFileSync(file, 'utf8'), file);
-      }),
-  );
-}
+const tree = DIRS.flatMap((dir) => walk(dir, (name) => name.endsWith('.svelte'))).flatMap((file) =>
+  readIconTags(readFileSync(file, 'utf8'), file),
+);
 
 describe('the admin icon scale', () => {
   it('reads an icon tag that spans several lines', () => {
@@ -115,10 +90,10 @@ describe('the admin icon scale', () => {
   });
 
   it('reads at least 177 icons in the admin and the toolkit', () => {
-    expect(readTree().length).toBeGreaterThanOrEqual(177);
+    expect(tree.length).toBeGreaterThanOrEqual(177);
   });
 
   it('passes the admin and the toolkit', () => {
-    expect(offScale(readTree())).toEqual([]);
+    expect(offScale(tree)).toEqual([]);
   });
 });

@@ -41,9 +41,10 @@ import {
 } from './markdown-directives.js';
 import { docLines } from './editor-doc-lines.js';
 
-// One chevron glyph, Lucide's chevron-down at the admin's 1.75 stroke. CSS rotates it (down open,
-// right folded) and reveals it on gutter hover. The gutter is the fixed-x home, so the chevron no
-// longer encodes depth by position.
+// One chevron glyph. A CodeMirror gutter marker is built in the DOM, so its path is copied from
+// Lucide's chevron-down and drawn at the admin's 1.75 stroke. CSS rotates it (down open, right
+// folded) and reveals it on gutter hover. The gutter is the fixed-x home, so the chevron no longer
+// encodes depth by position.
 const CHEVRON_DOWN = 'm6 9 6 6 6-6';
 
 function chevronSvg(): SVGSVGElement {

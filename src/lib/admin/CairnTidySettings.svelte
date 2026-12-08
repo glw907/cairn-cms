@@ -585,7 +585,9 @@ bespoke: a single-use control, not a repeated device.
         <span class="flex min-w-0 flex-1 items-center gap-1.5 type-meta leading-snug text-muted">
           <ArrowRightIcon class="h-3.5 w-3.5 flex-none" aria-hidden="true" />Saving applies your choices for every editor on this site.
         </span>
-        <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save changes</button>
+        <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+          {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
+        </button>
       </div>
     </form>
   {:else if data.keyStatus === 'invalid'}

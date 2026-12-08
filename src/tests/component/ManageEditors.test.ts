@@ -287,3 +287,38 @@ describe('ManageEditors vocabulary-driven role control', () => {
     expect(screen.container.querySelector('.alert-error')?.textContent).toContain('Choose a valid role');
   });
 });
+
+describe('ManageEditors focus', () => {
+  it('keeps focus in the editors table after a row action succeeds', async () => {
+    const third = { email: 'cy@t', displayName: 'Cy Three', role: 'editor' as const, capability: 'editor' as const };
+    type Row = { email: string; displayName: string; role: 'owner' | 'editor'; capability: 'owner' | 'editor' };
+    const props = (editors: Row[], form: { ok?: boolean } | null) => ({ data: { ...data(), editors }, form });
+    const [owner, ed] = data().editors;
+    const screen = await render(ManageEditors, props([owner, ed, third], null));
+    const table = screen.container.querySelector('table')!;
+
+    // A role change keeps its row, so focus comes back to the control that acted.
+    const toggle = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Toggle role for Ed Two"]')!;
+    toggle.focus();
+    toggle.click();
+    await expect.poll(() => enhanceRuns.length).toBe(1);
+    settleEnhance({ type: 'success', status: 200, data: { ok: true } }, async () => {
+      await screen.rerender(props([owner, { ...ed, role: 'owner', capability: 'owner' }, third], { ok: true }));
+    });
+    await expect.poll(() => toggle.textContent?.trim()).toBe('Make editor');
+    await expect.poll(() => document.activeElement === toggle).toBe(true);
+
+    // A removal takes its row away, so focus lands on the Remove button of the row now in its place.
+    const remove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Ed Two"]')!;
+    remove.focus();
+    remove.click();
+    await expect.poll(() => enhanceRuns.length).toBe(2);
+    settleEnhance({ type: 'success', status: 200, data: { ok: true } }, async () => {
+      await screen.rerender(props([owner, third], { ok: true }));
+    });
+    await expect.poll(() => screen.container.querySelector('button[aria-label="Remove Ed Two"]')).toBeNull();
+    const next = screen.container.querySelector('button[aria-label="Remove Cy Three"]');
+    await expect.poll(() => document.activeElement === next).toBe(true);
+    expect(table.contains(document.activeElement)).toBe(true);
+  });
+});

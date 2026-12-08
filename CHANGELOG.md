@@ -252,7 +252,13 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-focus -->
+- **The settings screens keep focus and show a pending save.** Removing the last item on the menu screen moves focus to **Add item**, and removing the last tag moves it to the **Add a tag** field. When a role change or a removal on the editors screen succeeds, focus returns to the button that was selected. After a removal, focus moves to the row that takes the removed person's place. While a save runs, **Save changes** on the menu, tags, and tidy settings screens reads "Saving…". On the editors screen, **Add editor** and the row button that was selected read "Saving…" while their request runs. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The edit screen checks a saved value's length when it opens.** A text field or title whose saved value is already too long or too short now blocks **Save** from the moment the screen opens, and shows its message when the editor tries to save. Before, the check ran only after the editor typed in the field. A title the server refuses now shows a red outline. A site has nothing to do.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-layout -->
 

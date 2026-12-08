@@ -78,7 +78,7 @@ island.
   import EditNotices from './EditNotices.svelte';
   import EditDetails from './EditDetails.svelte';
   import EditInsertControls from './EditInsertControls.svelte';
-  import { warnLength } from './FieldInput.svelte';
+  import { checkLength } from './FieldInput.svelte';
 
   interface Props {
     /** The edit load's data, plus the site name for the heading. */
@@ -764,13 +764,13 @@ island.
       <div class={prefs.surface === 'prose' ? 'cairn-chrome-fade mb-4 mx-auto w-full max-w-[72ch] px-5 text-[1.125rem] font-[family-name:var(--font-editor,ui-monospace,monospace)]' : 'cairn-chrome-fade mb-4 w-full px-5'}>
         <!-- cairn-audit-disable-next-line type-scale -- the editor canvas sets its type scale for the document title, deliberately larger than the admin chrome's type-heading. -->
         <input
-          class="cairn-doc-title w-full border-0 bg-transparent text-[1.875rem]/[2.25rem] font-bold font-[family-name:var(--font-display)] placeholder:text-muted {prefs.focusMode ? 'cairn-doc-title-dim' : ''}"
+          class="cairn-doc-title validator w-full border-0 bg-transparent text-[1.875rem]/[2.25rem] font-bold font-[family-name:var(--font-display)] placeholder:text-muted aria-invalid:outline-1 aria-invalid:-outline-offset-1 aria-invalid:outline-error user-invalid:outline-1 user-invalid:-outline-offset-1 user-invalid:outline-error {prefs.focusMode ? 'cairn-doc-title-dim' : ''}"
           name="title"
           value={String(data.frontmatter.title ?? '')}
           placeholder={titleField.label}
           aria-label={titleField.label}
           required={titleField.required}
-          oninput={titleBounds ? (e) => warnLength(e.currentTarget, titleBounds, titleBounds.label) : undefined}
+          {@attach titleBounds && checkLength(titleBounds, titleBounds.label, String(data.frontmatter.title ?? ''))}
         />
       </div>
     {/if}

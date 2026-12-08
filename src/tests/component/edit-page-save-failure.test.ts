@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, afterAll } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import EditPage from './_EditPageDesk.svelte';
 import type { NamedField } from '../../lib/content/types.js';
 import type { EditData } from '../../lib/sveltekit/content-routes.js';
@@ -522,4 +523,36 @@ describe('EditPage refusal points at its field', () => {
       expect(banner(screen).getAttribute('tabindex')).toBe('-1');
     });
   }
+});
+
+describe('EditPage: a refused title', () => {
+  // The compiled admin sheet, so the test reads the outline the refusal draws.
+  let styleEl: HTMLStyleElement;
+  beforeAll(() => {
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    styleEl = document.createElement('style');
+    styleEl.textContent = compiledAdminCss;
+    document.head.appendChild(styleEl);
+  });
+  afterAll(() => {
+    document.documentElement.removeAttribute('data-theme');
+    styleEl.remove();
+  });
+  beforeEach(resetEnhance);
+
+  it('marks a refused title as invalid', async () => {
+    const screen = await render(EditPage, props());
+    const title = screen.container.querySelector<HTMLInputElement>('input[name="title"]')!;
+    expect(getComputedStyle(title).outlineStyle).toBe('none');
+    await makeDirty(screen);
+    saveButton(screen).click();
+    await expect.poll(() => enhanceRuns.length).toBe(1);
+    settleEnhance({ type: 'failure', status: 400, data: { error: 'A post with this title exists', field: 'title' } });
+
+    await expect.poll(() => title.getAttribute('aria-invalid')).toBe('true');
+    expect(title.classList.contains('validator')).toBe(true);
+    // Focus also draws an outline, so blur first: what remains is the refusal's own mark.
+    title.blur();
+    expect(getComputedStyle(title).outlineStyle).toBe('solid');
+  });
 });

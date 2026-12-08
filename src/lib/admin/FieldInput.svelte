@@ -16,21 +16,43 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
 `array(reference)` stays on `ReferenceField`.
 -->
 <script module lang="ts">
+  import type { Attachment } from 'svelte/attachments';
   import { stringLengthError } from '../content/field-rules.js';
 
+  type LengthBounds = { min?: number; max?: number; length?: number };
+
+  // The trimmed value is checked with the rule the save enforces. An empty value passes, since
+  // `required` owns emptiness and an absent optional field is never length-checked.
+  function lengthMessage(value: string, bounds: LengthBounds, label: string): string {
+    const trimmed = value.trim();
+    return trimmed === '' ? '' : (stringLengthError(trimmed, bounds, label) ?? '');
+  }
+
   /**
-   * Input handler for a length-bounded text control: the trimmed value is checked with the rule the
-   *  save enforces, and the message goes to `setCustomValidity` so a paste stays whole while Save is
-   *  blocked. An empty value clears it, since `required` owns emptiness and an absent optional field
-   *  is never length-checked.
+   * Attachment for a length-bounded text control. It checks the control when it mounts, and again
+   *  whenever code writes a new `value`, so a stored value already out of bounds blocks Save before
+   *  anyone types; then it checks each edit. The message goes to `setCustomValidity`, so a paste stays
+   *  whole while Save is blocked.
    */
-  export function warnLength(
-    el: HTMLInputElement | HTMLTextAreaElement,
-    bounds: { min?: number; max?: number; length?: number },
+  export function checkLength(
+    bounds: LengthBounds,
     label: string,
-  ): void {
-    const trimmed = el.value.trim();
-    el.setCustomValidity(trimmed === '' ? '' : (stringLengthError(trimmed, bounds, label) ?? ''));
+    // Read only so the attachment reruns when code writes a new value.
+    value: string,
+  ): Attachment<HTMLInputElement | HTMLTextAreaElement> {
+    void value;
+    return (el) => {
+      const check = () => el.setCustomValidity(lengthMessage(el.value, bounds, label));
+      // An attachment runs before Svelte writes the new value into the control, and it also reruns
+      // when only the bounds object changes, so the check waits for the write and reads the control:
+      // what the editor typed survives a rerun that brought no new value.
+      queueMicrotask(check);
+      el.addEventListener('input', check);
+      return () => {
+        el.removeEventListener('input', check);
+        el.setCustomValidity('');
+      };
+    };
   }
 </script>
 
@@ -249,7 +271,7 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   {@const hint = hintText(f.help, boundsHint(f, 'character'))}
   <label class="flex flex-col gap-label">
     <span class="type-body font-medium">{f.label}</span>
-    <textarea class="textarea textarea-sm validator" {name} aria-label={f.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} rows={f.rows ?? 3} required={f.required} oninput={(e) => warnLength(e.currentTarget, f, f.label)}>{str(frontmatter[f.name])}</textarea>
+    <textarea class="textarea textarea-sm validator" {name} aria-label={f.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} rows={f.rows ?? 3} required={f.required} {@attach checkLength(f, f.label, str(frontmatter[f.name]))}>{str(frontmatter[f.name])}</textarea>
     {#if hint}
       {@render fieldHint(hintBase, hint)}
     {/if}
@@ -410,7 +432,7 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   {@const hint = hintText(field.help, bounds ? boundsHint(bounds, 'character') : undefined)}
   <label class="flex flex-col gap-label">
     <span class="type-body font-medium">{field.label}</span>
-    <input class="input input-sm validator" type={inputType(field.type)} {name} aria-label={field.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} value={str(frontmatter[field.name])} required={field.required} oninput={bounds ? (e) => warnLength(e.currentTarget, bounds, field.label) : undefined} />
+    <input class="input input-sm validator" type={inputType(field.type)} {name} aria-label={field.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} value={str(frontmatter[field.name])} required={field.required} {@attach bounds && checkLength(bounds, field.label, str(frontmatter[field.name]))} />
     {#if hint}
       {@render fieldHint(hintBase, hint)}
     {/if}

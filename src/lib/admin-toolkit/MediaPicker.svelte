@@ -34,6 +34,7 @@ host dialog or popover keeps its own dismiss.
   // names it, so the `/admin-toolkit` barrel publishes both from one place and the insert popover
   // keeps importing it from here.
   import type { MediaLibraryEntry } from '../media/library-entry.js';
+  import SearchIcon from '@lucide/svelte/icons/search';
   export type { MediaLibraryEntry };
 
   /** The picked asset the picker emits to its host: the library entry, its media: reference token,
@@ -187,7 +188,7 @@ host dialog or popover keeps its own dismiss.
 
   <!-- The combobox: focus stays in this input; aria-activedescendant tracks the active option. -->
   <div class="flex items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-100 px-3 py-2">
-    <svg class="cairn-glyph h-4 w-4 text-muted" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.7 218.3 179.6 168.2A92.2 92.2 0 1 0 168.2 179.6l50.1 50.1a8 8 0 0 0 11.4-11.4ZM40 112a72 72 0 1 1 72 72 72.1 72.1 0 0 1-72-72Z" /></svg>
+    <SearchIcon class="h-4 w-4 text-muted" aria-hidden="true" />
     <input
       bind:value={query}
       onkeydown={onKeydown}

@@ -264,7 +264,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: if your own admin markup uses `min-h-5`, define that class in your own stylesheet.
 
-<!-- entry: editor-glyphs -->
+- **Every admin icon is drawn the same way.** The icons the admin drew by hand are now Lucide glyphs at the admin's 1.75 stroke, so the checks, warning triangles, close buttons, search fields, toolbar buttons, and help page icons match the rest of the admin. Every icon is now 12, 14, 16, 20, 24, or 32 pixels: the alt-text status marks grow from 11 to 12 pixels, the figure dialog's marks from 13 to 14, the fold chevron from 11 to 12, and the media library's missing-image mark shrinks from 28 to 24. The logo, the stone stack on the help page, and a site's own block glyphs stay as drawn. A site has nothing to do.
+
+  Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

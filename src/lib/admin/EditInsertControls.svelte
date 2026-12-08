@@ -10,6 +10,7 @@ them outside the edit form and this component reaches them only through its call
 -->
 <script lang="ts">
   import BlocksIcon from '@lucide/svelte/icons/blocks';
+  import CheckIcon from '@lucide/svelte/icons/check';
   import SquarePenIcon from '@lucide/svelte/icons/square-pen';
   import LinkIcon from '@lucide/svelte/icons/link';
   import FileSymlinkIcon from '@lucide/svelte/icons/file-symlink';
@@ -103,7 +104,7 @@ them outside the edit form and this component reaches them only through its call
      <li>, its `act` closure carrying both the state change and the passed closeMenu; moreDivider is
      the sm-hidden separator between clusters. -->
 {#snippet moreCheck()}
-  <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+  <CheckIcon class="h-3 w-3" aria-hidden="true" />
 {/snippet}
 {#snippet moreDivider()}
   <li class="menu-divider sm:hidden my-1 h-px bg-[var(--cairn-card-border)]" role="separator" aria-hidden="true"></li>
@@ -211,11 +212,7 @@ them outside the edit form and this component reaches them only through its call
         aria-label="Insert image"
         onclick={onimage}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-        </svg>
+        <ImageIcon class="h-4 w-4" aria-hidden="true" />
       </button>
     </Tooltip>
     {#if tidyEnabled}

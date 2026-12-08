@@ -35,6 +35,12 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import CheckIcon from '@lucide/svelte/icons/check';
+  import EyeOffIcon from '@lucide/svelte/icons/eye-off';
+  import ImageIcon from '@lucide/svelte/icons/image';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+  import UploadIcon from '@lucide/svelte/icons/upload';
+  import XIcon from '@lucide/svelte/icons/x';
   import MediaPicker, { type MediaLibraryEntry, type MediaSelection } from '../admin-toolkit/MediaPicker.svelte';
   import {
     ingestFile,
@@ -397,7 +403,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
         <img
           src={committedThumb}
           alt={committedStatus === 'decorative' ? '' : committedAlt}
-          class="h-9 w-[3.25rem] flex-none rounded-field border border-[var(--cairn-card-border)] object-cover"
+          class="h-9 w-13 flex-none rounded-field border border-[var(--cairn-card-border)] object-cover"
         />
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="truncate type-meta font-medium">{committedName}</span>
@@ -406,17 +412,17 @@ popover's runUpload but resolves to this field, not an editor placeholder.
                  as quiet confirmation, not a green accent, matching the Media Library's
                  Described chip. -->
             <span class="inline-flex w-max items-center gap-1 type-label font-medium text-base-content">
-              <svg class="h-[0.6875rem] w-[0.6875rem] text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <CheckIcon class="h-3 w-3 text-muted" aria-hidden="true" />
               <span>Described</span>
             </span>
           {:else if committedStatus === 'needs-alt'}
             <span class="inline-flex w-max items-center gap-1 type-label font-medium cairn-text-warning">
-              <svg class="h-[0.6875rem] w-[0.6875rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+              <TriangleAlertIcon class="h-3 w-3" aria-hidden="true" />
               <span>Needs alt</span>
             </span>
           {:else}
             <span class="inline-flex w-max items-center gap-1 type-label font-medium text-muted">
-              <svg class="h-[0.6875rem] w-[0.6875rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" y1="2" x2="22" y2="22" /></svg>
+              <EyeOffIcon class="h-3 w-3" aria-hidden="true" />
               <span>Decorative</span>
             </span>
           {/if}
@@ -459,7 +465,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       ondragleave={onDropzoneDragleave}
     >
       <span class="flex h-7 w-7 flex-none items-center justify-center rounded-field bg-[color-mix(in_oklab,var(--color-primary)_10%,transparent)] text-[var(--color-primary)]" aria-hidden="true">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>
+        <ImageIcon class="h-4 w-4" />
       </span>
       <span class="flex min-w-0 flex-col gap-px">
         <span class="type-meta font-medium">Add {field.label.toLowerCase()}</span>
@@ -493,7 +499,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
         {view === 'chooser' ? `Add ${field.label.toLowerCase()}` : field.label}
       </h2>
       <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close" onclick={closeDialog}>
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </div>
 
@@ -584,7 +590,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       <div class="flex flex-col gap-3">
         <div class="flex flex-col items-center gap-1.5 rounded-box border border-dashed border-base-300 px-4 py-4 text-center text-muted">
           <span class="text-[var(--color-primary)]" aria-hidden="true">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M17 8l-5-5-5 5" /><path d="M12 3v12" /></svg>
+            <UploadIcon class="h-5 w-5" />
           </span>
           <span class="type-body font-medium text-base-content">Drop an image, or upload</span>
           <span class="type-meta">PNG, JPEG, WebP, GIF, or HEIC. We convert HEIC for you.</span>

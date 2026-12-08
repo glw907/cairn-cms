@@ -762,7 +762,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
               {/if}
               {#if brokenHashes.has(asset.hash)}
                 <span class="flex flex-col items-center gap-1 text-subtle">
-                  <ImageOffIcon class="h-7 w-7" aria-hidden="true" />
+                  <ImageOffIcon class="h-6 w-6" aria-hidden="true" />
                   <span class="type-chip">Image missing</span>
                 </span>
               {:else}

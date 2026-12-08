@@ -41,8 +41,9 @@ import {
 } from './markdown-directives.js';
 import { docLines } from './editor-doc-lines.js';
 
-// One chevron glyph; CSS rotates it (down open, right folded) and reveals it on gutter hover. The
-// gutter is the fixed-x home, so the chevron no longer encodes depth by position.
+// One chevron glyph, Lucide's chevron-down at the admin's 1.75 stroke. CSS rotates it (down open,
+// right folded) and reveals it on gutter hover. The gutter is the fixed-x home, so the chevron no
+// longer encodes depth by position.
 const CHEVRON_DOWN = 'm6 9 6 6 6-6';
 
 function chevronSvg(): SVGSVGElement {
@@ -50,7 +51,7 @@ function chevronSvg(): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.5');
+  svg.setAttribute('stroke-width', '1.75');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');

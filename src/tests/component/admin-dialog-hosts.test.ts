@@ -148,18 +148,22 @@ describe('admin dialog hosts', () => {
     await expect.poll(() => document.activeElement).toBe(screen.getByRole('button', { name: 'Actions' }).element());
   });
 
-  it('TidyReview opens in the admin dialog shell', async () => {
-    const api = { enter() {}, acceptOne() {}, rejectOne() {}, acceptMany() {}, rejectAll() {}, exit() {} } as unknown as TidyApi;
-    const screen = await render(TidyReview, {
+  // A one-change review over a stub apply seam, since these tests read only the dialog.
+  function tidyReviewProps(exit = () => {}, onclose = (_applied: boolean) => {}) {
+    return {
       changes: diffChanges('We can accomodate the crowd.', 'We can accommodate the crowd.'),
       original: 'We can accomodate the crowd.',
       conventions: resolveTidyConventions(undefined),
       model: 'claude-sonnet-4-6',
       title: 'Hello',
-      api,
-      onclose: () => {},
+      api: { enter() {}, acceptOne() {}, rejectOne() {}, acceptMany() {}, rejectAll() {}, exit } as unknown as TidyApi,
+      onclose,
       onshow: () => {},
-    });
+    };
+  }
+
+  it('TidyReview opens in the admin dialog shell', async () => {
+    const screen = await render(TidyReview, tidyReviewProps());
     await expect.poll(() => screen.container.querySelector<HTMLDialogElement>('dialog')?.open).toBe(true);
     expectShellOpen(screen.container);
   });
@@ -167,17 +171,7 @@ describe('admin dialog hosts', () => {
   it('TidyReview cancels once when its backdrop closes it', async () => {
     const exit = vi.fn();
     const onclose = vi.fn();
-    const api = { enter() {}, acceptOne() {}, rejectOne() {}, acceptMany() {}, rejectAll() {}, exit } as unknown as TidyApi;
-    const screen = await render(TidyReview, {
-      changes: diffChanges('We can accomodate the crowd.', 'We can accommodate the crowd.'),
-      original: 'We can accomodate the crowd.',
-      conventions: resolveTidyConventions(undefined),
-      model: 'claude-sonnet-4-6',
-      title: 'Hello',
-      api,
-      onclose,
-      onshow: () => {},
-    });
+    const screen = await render(TidyReview, tidyReviewProps(exit, onclose));
     const dialog = () => screen.container.querySelector<HTMLDialogElement>('dialog');
     await expect.poll(() => dialog()?.open).toBe(true);
     dialog()!.querySelector<HTMLButtonElement>(':scope > form.modal-backdrop button')!.click();

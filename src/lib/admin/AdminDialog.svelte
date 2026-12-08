@@ -28,7 +28,8 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
 
   let { children, backdrop = false, holdOpen = false, class: className, onclose, oncancel, ...rest }: Props = $props();
 
-  let dialog = $state<HTMLDialogElement | null>(null);
+  // Plain, so a caller that opens the dialog from an effect does not track the element ref.
+  let dialog: HTMLDialogElement | null = null;
   // The control focus returns to on close, and the element that held focus when the dialog opened.
   // The browser restores focus to the second on close, so finding it there means no caller moved
   // focus, and the origin may still differ from it (a menu item that hands over its menu's trigger).

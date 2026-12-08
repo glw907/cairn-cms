@@ -40,7 +40,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
   onMount(() => {
     mounted = true;
   });
-  const savedAnnouncement = $derived(mounted && data.saved ? 'Navigation saved.' : '');
+  const savedAnnouncement = $derived(mounted && data.saved ? `${data.menu.label} saved.` : '');
 
   // A flat, ordered working model is simpler to reorder than a recursive one: each row carries an
   // explicit depth, and the nested tree is rebuilt from order plus depth only at submit time.
@@ -146,7 +146,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
      place, so it takes focus on mount; the key remounts it for each fresh result. -->
 <div role="status" class="sr-only">{savedAnnouncement}</div>
 {#if data.saved}
-  <div class="alert alert-success mb-4 type-body">Navigation saved.</div>
+  <div class="alert alert-success mb-4 type-body">{data.menu.label} saved.</div>
 {/if}
 {#key notice ?? form}
   {#if lifecycleError}
@@ -175,7 +175,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
     </div>
 
     <div class="card-shell p-2 card-shadow" style="min-height:2.5rem">
-      <SortableList.Root ondragend={handleDragEnd} aria-label="Navigation items">
+      <SortableList.Root ondragend={handleDragEnd} aria-label={`${data.menu.label} items`}>
         {#each rows as row, index (row.id)}
           <SortableList.Item id={row.id} {index} aria-label={`${row.label || 'Untitled'}, level ${row.depth + 1}`}>
             <div class="flex items-center gap-2 p-2" style={`margin-left:${row.depth * 1.5}rem`}>
@@ -206,7 +206,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
 
   {#if rows.length > 0 || data.tree.length > 0}
     <div class="mt-4">
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save navigation</button>
+      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save changes</button>
     </div>
   {/if}
 </form>

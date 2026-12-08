@@ -17,6 +17,7 @@ import {
 } from './content-routes-settings.js';
 import type { ContentFormFailure } from './content-routes-shared.js';
 import type { CairnRuntime } from '../site/types.js';
+import type { NavLayout } from '../site/nav-layout.js';
 import type { Backend } from '../github/backend.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
@@ -55,6 +56,15 @@ export interface NavData {
 export interface NavRoutesConfig {
   /** The composed runtime the nav routes close over: the site's menus, roles, and backend. */
   runtime: CairnRuntime;
+}
+
+/** The relabel a navLayout gives its `nav` reference, top-level or inside a section, or undefined. */
+function navScreenRelabel(layout: NavLayout | undefined): string | undefined {
+  for (const node of layout ?? []) {
+    const refs = 'children' in node ? node.children : [node];
+    for (const ref of refs) if ('screen' in ref && ref.screen === 'nav') return ref.label;
+  }
+  return undefined;
 }
 
 /**
@@ -104,7 +114,10 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
     requireEngineAccess(runtime.access, editor, 'nav');
     const navMenu = findMenu(menuName);
     const maxDepth = navMenu.maxDepth ?? 2;
-    const menu = { name: navMenu.menuName, label: navMenu.label, maxDepth };
+    // A one-menu site's navLayout relabel names the sidebar link, so the screen takes the same
+    // name. Validation refuses a relabel when two or more menus are declared.
+    const relabel = runtime.navMenus.length === 1 ? navScreenRelabel(runtime.navLayout) : undefined;
+    const menu = { name: navMenu.menuName, label: relabel ?? navMenu.label, maxDepth };
 
     const backend = resolveBackend(event);
 

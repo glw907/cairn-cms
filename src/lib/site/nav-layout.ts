@@ -89,7 +89,11 @@ export interface NavLayoutEngineRef {
    *  is valid only when the adapter configures a nav menu.
    */
   screen: EngineScreenId;
-  /** Relabels the screen's sidebar link. */
+  /**
+   * Relabels the screen's sidebar link. A relabel of the `nav` screen also titles that screen when
+   *  the site declares one menu. With two or more menus, each link keeps its menu's label, and a
+   *  relabel of `nav` throws at validation.
+   */
   label?: string;
   /** Removes the screen's sidebar link; the route stays live. */
   hidden?: boolean;

@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { stringify } from 'devalue';
 import { openCreateDialog } from './editor-helpers';
 
+/** The showcase's primary menu is labeled "Navigation", and the nav screen names its menu when it saves. */
+const PRIMARY_LABEL = 'Navigation';
+const PRIMARY_SAVED = `${PRIMARY_LABEL} saved.`;
+
 // A refused settings form keeps the working copy and puts focus on the refusal. Each screen below
 // submits through `use:enhance`, so a refusal answers in place: the rows, tags, toggles, and typed
 // values survive, and the alert takes focus. The server refusals are real wherever the screen's
@@ -61,14 +65,14 @@ test('Nav: a refused save keeps the rows and their order, and focuses the alert 
   await open(page, '/admin/nav/primary');
   const expected = await addBlankNavRow(page);
 
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const alert = page.locator('.alert-error');
   await expect(alert).toContainText('Each item needs a label');
   expect(await navLabels(page)).toEqual(expected);
   await expect(alert).toBeFocused();
 
   // The click moves focus to the button, so a second refusal proves the alert takes focus again.
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   expect(await navLabels(page)).toEqual(expected);
   await expect(page.locator('.alert-error')).toBeFocused();
 });
@@ -165,13 +169,13 @@ test('Nav refused from ?saved=1 shows no saved banner, keeps its rows, and focus
   page,
 }) => {
   await open(page, '/admin/nav/primary?saved=1');
-  await expect(page.getByText('Navigation saved.').first()).toBeVisible();
+  await expect(page.getByText(PRIMARY_SAVED).first()).toBeVisible();
   const expected = await addBlankNavRow(page);
 
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const alert = page.locator('.alert-error');
   await expect(alert).toContainText('Each item needs a label');
-  await expect(page.getByText('Navigation saved.')).toHaveCount(0);
+  await expect(page.getByText(PRIMARY_SAVED)).toHaveCount(0);
   expect(await navLabels(page)).toEqual(expected);
   await expect(alert).toBeFocused();
 });
@@ -203,7 +207,7 @@ test('Nav: an error result keeps the rows and shows the notice', async ({ page }
   await open(page, '/admin/nav/primary');
   const expected = await addBlankNavRow(page);
 
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const alert = page.locator('.alert-error');
   await expect(alert).toContainText(FAILURE_NOTICE);
   expect(await navLabels(page)).toEqual(expected);
@@ -230,7 +234,7 @@ test('Nav: a double click on Save sends one POST', async ({ page }) => {
       posts++;
   });
 
-  await page.getByRole('button', { name: 'Save navigation' }).dblclick();
+  await page.getByRole('button', { name: 'Save changes' }).dblclick();
   await expect(page).toHaveURL(/saved=1/);
   expect(posts).toBe(1);
 });
@@ -267,7 +271,7 @@ test('Nav: a save redirects through a document load and the status region reads'
 }) => {
   await open(page, '/admin/nav/primary');
   await page.getByRole('button', { name: 'Add item' }).first().click();
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(/saved=1/);
   await page.waitForLoadState('networkidle');
 
@@ -276,8 +280,8 @@ test('Nav: a save redirects through a document load and the status region reads'
   await markWindow(page);
   await Promise.all([
     page.waitForEvent('domcontentloaded'),
-    page.getByRole('button', { name: 'Save navigation' }).click(),
+    page.getByRole('button', { name: 'Save changes' }).click(),
   ]);
   expect(await markerSurvived(page)).toBe(false);
-  await expect(page.getByRole('status')).toHaveText('Navigation saved.');
+  await expect(page.getByRole('status')).toHaveText(PRIMARY_SAVED);
 });

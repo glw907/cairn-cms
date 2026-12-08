@@ -78,7 +78,7 @@ island.
   import EditNotices from './EditNotices.svelte';
   import EditDetails from './EditDetails.svelte';
   import EditInsertControls from './EditInsertControls.svelte';
-  import { warnLength, checkLength } from './FieldInput.svelte';
+  import { checkLength } from './FieldInput.svelte';
 
   interface Props {
     /** The edit load's data, plus the site name for the heading. */
@@ -770,7 +770,6 @@ island.
           placeholder={titleField.label}
           aria-label={titleField.label}
           required={titleField.required}
-          oninput={titleBounds ? (e) => warnLength(e.currentTarget, titleBounds, titleBounds.label) : undefined}
           {@attach titleBounds && checkLength(titleBounds, titleBounds.label, String(data.frontmatter.title ?? ''))}
         />
       </div>

@@ -29,16 +29,10 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   }
 
   /**
-   * Input handler for a length-bounded text control. The message goes to `setCustomValidity`, so a
-   *  paste stays whole while Save is blocked.
-   */
-  export function warnLength(el: HTMLInputElement | HTMLTextAreaElement, bounds: LengthBounds, label: string): void {
-    el.setCustomValidity(lengthMessage(el.value, bounds, label));
-  }
-
-  /**
-   * Attachment that runs the same check on `value` when the control mounts and again whenever code
-   *  writes a new value, so a stored value already out of bounds blocks Save before anyone types.
+   * Attachment for a length-bounded text control. It checks `value` when the control mounts, and
+   *  again whenever code writes a new one, so a stored value already out of bounds blocks Save before
+   *  anyone types; then it checks each edit. The message goes to `setCustomValidity`, so a paste stays
+   *  whole while Save is blocked.
    */
   export function checkLength(
     bounds: LengthBounds,
@@ -47,6 +41,9 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   ): Attachment<HTMLInputElement | HTMLTextAreaElement> {
     return (el) => {
       el.setCustomValidity(lengthMessage(value, bounds, label));
+      const onInput = () => el.setCustomValidity(lengthMessage(el.value, bounds, label));
+      el.addEventListener('input', onInput);
+      return () => el.removeEventListener('input', onInput);
     };
   }
 </script>
@@ -266,7 +263,7 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   {@const hint = hintText(f.help, boundsHint(f, 'character'))}
   <label class="flex flex-col gap-label">
     <span class="type-body font-medium">{f.label}</span>
-    <textarea class="textarea textarea-sm validator" {name} aria-label={f.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} rows={f.rows ?? 3} required={f.required} oninput={(e) => warnLength(e.currentTarget, f, f.label)} {@attach checkLength(f, f.label, str(frontmatter[f.name]))}>{str(frontmatter[f.name])}</textarea>
+    <textarea class="textarea textarea-sm validator" {name} aria-label={f.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} rows={f.rows ?? 3} required={f.required} {@attach checkLength(f, f.label, str(frontmatter[f.name]))}>{str(frontmatter[f.name])}</textarea>
     {#if hint}
       {@render fieldHint(hintBase, hint)}
     {/if}
@@ -427,7 +424,7 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   {@const hint = hintText(field.help, bounds ? boundsHint(bounds, 'character') : undefined)}
   <label class="flex flex-col gap-label">
     <span class="type-body font-medium">{field.label}</span>
-    <input class="input input-sm validator" type={inputType(field.type)} {name} aria-label={field.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} value={str(frontmatter[field.name])} required={field.required} oninput={bounds ? (e) => warnLength(e.currentTarget, bounds, field.label) : undefined} {@attach bounds && checkLength(bounds, field.label, str(frontmatter[field.name]))} />
+    <input class="input input-sm validator" type={inputType(field.type)} {name} aria-label={field.label} aria-describedby={hint ? `${hintBase}-hint` : undefined} value={str(frontmatter[field.name])} required={field.required} {@attach bounds && checkLength(bounds, field.label, str(frontmatter[field.name]))} />
     {#if hint}
       {@render fieldHint(hintBase, hint)}
     {/if}

@@ -174,8 +174,8 @@ every task:
 
 Stops: one sitting left, as of 2026-12-07, when seventeen tasks have merged, `editor-calls` and
 `editor-head` among them. `editor-icons` is Geoff's merge, which nothing waits on. The other seven
-merge on Show, in this order: `editor-dialog-list`, `editor-list`, `editor-ids`, `editor-nav`,
-`editor-focus`, `editor-layout`, `editor-glyphs`.
+merge on Show, one at a time in this order: `editor-dialog-list`, `editor-list`, `editor-ids`,
+`editor-nav`, `editor-focus`, `editor-layout`, `editor-glyphs`.
 
 ### Send every scripted admin request through `postAdminAction`
 
@@ -787,7 +787,7 @@ Name: editor-ids
 Tier: show  
 Files: `src/lib/admin/ShareLinkPanel.svelte`, `src/lib/admin/ComponentForm.svelte`, `src/tests/**`, `examples/showcase/e2e/preview.spec.ts`, `examples/showcase/e2e/public-preview-tokens.spec.ts`, `CHANGELOG.md`  
 Exempt: `src/tests/**`, `examples/showcase/e2e/preview.spec.ts`, `examples/showcase/e2e/public-preview-tokens.spec.ts`  
-Parent: editor-dialog-list  
+Parent: editor-list  
 Launch: Sonnet at medium
 
 Minutes: 60, time clause 120. Risk class: `ordinary`. Build #617: `ShareLinkPanel` builds its
@@ -817,7 +817,7 @@ Name: editor-nav
 Tier: show  
 Files: `src/lib/admin/NavTree.svelte`, `src/lib/sveltekit/nav-routes.ts`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
 Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
-Parent: editor-dialog-list, editor-head  
+Parent: editor-ids, editor-head  
 Launch: Opus at medium
 
 Minutes: 65, time clause 130. Risk class: `ordinary`. The baseline rule applies. Build #545:
@@ -1112,7 +1112,10 @@ names `github-actions[bot]` alone.
   32 icons from 12px to 14. The scale test arrives with the glyphs and tightens with the
   rewrite.
 - The polish tasks that change a baseline run one after another, since two branches can't both
-  rewrite one PNG. `editor-list` and `editor-ids` change none and run beside them.
+  rewrite one PNG. From 2026-12-07 `editor-ids` waits on `editor-list` and `editor-nav` on
+  `editor-ids`, so the last seven run one at a time. Each writes `CHANGELOG.md`, and
+  `claude-show-merge`'s `current` check refuses a pull request when `main` changed one of its
+  paths since its merge base, so a second sibling would come back an ask.
 - Sonnet builds `editor-tests`, `editor-media`, `editor-ids`, and `editor-icons`, where the spec
   names each change. Opus builds the rest.
 - No base run is used. `git restore --source` was refused in two errors tasks. A pin must fail

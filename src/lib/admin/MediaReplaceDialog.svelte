@@ -34,7 +34,6 @@ form's full-page POST to `?/mediaReplace` navigates away.
   } from './client-ingest.js';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { confirmGateMatches } from './typed-confirm.js';
-  import { resolveDialogOrigin } from './dialog-origin.js';
   import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
@@ -113,10 +112,9 @@ form's full-page POST to `?/mediaReplace` navigates away.
 
   /** Open over the pinned asset, and the click origin to refocus on close. */
   export function open(asset: MediaLibraryEntry, origin?: HTMLElement | null) {
-    // The entry-point button passed from the click (focus restores here on close), falling back to the
-    // active element. A programmatic .click() does not focus its target, so the explicit origin is the
-    // reliable restore point.
-    const from = resolveDialogOrigin(origin);
+    // The entry-point button passed from the click is where focus restores on close. Without one,
+    // the shell takes the element focused when the dialog shows. A programmatic .click() does not
+    // focus its target, so the explicit origin is the reliable restore point.
     replaceAsset = asset;
     replaceStep = 'upload';
     replaceUpload = { kind: 'idle' };
@@ -126,7 +124,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     replaceConfirmInput = '';
     // Show the dialog after the step state flushes, then move focus to Cancel.
     void afterRender(() => {
-      replaceDialog?.open(from);
+      replaceDialog?.open(origin);
       replaceCancelButton?.focus();
     });
   }

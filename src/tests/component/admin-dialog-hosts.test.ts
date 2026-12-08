@@ -28,6 +28,10 @@ import MediaOrphanTools from '../../lib/admin/MediaOrphanTools.svelte';
 import MediaHeroField from '../../lib/admin/MediaHeroField.svelte';
 import CairnMediaLibrary from '../../lib/admin/CairnMediaLibrary.svelte';
 import type { MediaLibraryEntry } from '../../lib/media/library-entry.js';
+import { createRawSnippet } from 'svelte';
+import CairnAdminShell from '../../lib/admin/CairnAdminShell.svelte';
+import ConceptList from '../../lib/admin/ConceptList.svelte';
+import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
 
 // Each admin dialog renders through AdminDialog, which marks its element `data-cairn-dialog`.
 function expectShellOpen(container: HTMLElement) {
@@ -350,5 +354,60 @@ describe('media dialog hosts', () => {
     });
     await screen.getByRole('button', { name: /add hero image/i }).click();
     expectShellOpen(screen.container);
+  });
+});
+
+// The shell's payload for an owner, with one entry pending so the publish-all trigger renders.
+function shellData() {
+  const concepts = [{ id: 'posts', label: 'Posts' }];
+  const editor = { displayName: 'Ed', email: 'ed@example.com', role: 'owner' as const, capability: 'owner' as const };
+  return {
+    public: false as const,
+    siteName: 'Test Site',
+    user: editor,
+    concepts,
+    nav: resolveNavLayout({ layout: undefined, concepts, navMenus: [], editor }),
+    pathname: '/admin/posts',
+    theme: 'cairn-admin' as const,
+    collapsedNav: null as string[] | null,
+    csrf: 'test-csrf-token',
+    pendingEntries: Promise.resolve([{ concept: 'posts', id: '2026-05-01-a', title: 'First post' }]),
+    attention: {},
+  };
+}
+const shellChild = createRawSnippet(() => ({ render: () => '<p>page body</p>' }));
+
+describe('list dialog hosts', () => {
+  it('the command palette opens in the admin dialog shell', async () => {
+    const screen = await render(CairnAdminShell, { data: shellData(), children: shellChild });
+    await screen.getByRole('button', { name: /search or jump to/i }).click();
+    await expectShellOpenAmong(screen.container);
+    expect(screen.container.querySelector('dialog[open]')!.getAttribute('aria-label')).toBe('Commands');
+  });
+
+  it('the publish-all dialog opens in the admin dialog shell', async () => {
+    const screen = await render(CairnAdminShell, { data: shellData(), children: shellChild });
+    await screen.getByRole('button', { name: 'Publish all (1)' }).click();
+    await expectShellOpenAmong(screen.container);
+    expect(screen.container.querySelector('dialog[open]')!.id).toBe('cairn-shell-publish-all');
+  });
+
+  it('the create dialog opens in the admin dialog shell', async () => {
+    const screen = await render(ConceptList, {
+      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', dated: true, routable: true, entries: [], error: null, formError: null, publishedAll: null },
+    });
+    await screen.getByRole('button', { name: /new post/i }).first().click();
+    await expectShellOpenAmong(screen.container);
+    expect(screen.container.querySelector('dialog[open]')!.getAttribute('aria-labelledby')).toBe('cairn-create-dialog-title');
+  });
+
+  it('the command palette returns focus to its trigger on Escape', async () => {
+    const screen = await render(CairnAdminShell, { data: shellData(), children: shellChild });
+    const trigger = screen.getByRole('button', { name: /search or jump to/i });
+    await trigger.click();
+    await expectShellOpenAmong(screen.container);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.container.querySelectorAll('dialog[open]').length).toBe(0);
+    await expect.poll(() => document.activeElement).toBe(trigger.element());
   });
 });

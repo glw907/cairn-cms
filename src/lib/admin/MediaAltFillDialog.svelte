@@ -18,7 +18,6 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaAltPreviewPlan, MediaAltPropagateFailure } from '../sveltekit/content-routes-media-metadata.js';
   import type { AltPlacement } from '../media/rewrite.js';
-  import { resolveDialogOrigin } from './dialog-origin.js';
   import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
@@ -68,14 +67,13 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 
   /** Open over the pinned asset, and the click origin to refocus on close. */
   export function open(asset: MediaLibraryEntry, origin?: HTMLElement | null) {
-    const from = resolveDialogOrigin(origin);
     altAsset = asset;
     altStep = 'review';
     setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
     void afterRender(() => {
-      altDialog?.open(from);
+      altDialog?.open(origin);
       altCancelButton?.focus();
     });
     void runAltPreview();

@@ -236,7 +236,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-dialog-list -->
+- **A create refusal that lands after its dialog closed is announced.** When an editor closes the **New** dialog before the create answers, a refusal or a failed request is now spoken in the list's polite live region, in the words the dialog would have shown. A refusal still shows in the page banner as before. The command palette, the publish-all dialog, and the create dialog now open through the admin's one dialog element, with the same labels, backdrop, and focus return. A site has nothing to do.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-list -->
 

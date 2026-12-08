@@ -378,9 +378,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   // success, so a present `form` is always a failure to re-surface.
   //
   // The dialog is always mounted and its body reads breakingRows/deleteInUse reactively, so set the
-  // state then call showModal() directly. afterRender (NOT flushSync, which Svelte's
+  // state then open the dialog directly. afterRender (NOT flushSync, which Svelte's
   // flush_sync_in_effect guard rejects inside an effect on a newer 5.x) flushes the new `selected`
-  // before showModal so the dialog body renders the fresh asset.
+  // before the dialog opens, so its body renders the fresh asset.
   $effect(() => {
     if (!form || !form.hash) return;
     const target = data.assets.find((a) => a.hash === form!.hash);

@@ -27,6 +27,7 @@ a screen reader announces it once.
   import { onMount, setContext, untrack, type Component, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import type { AdminShellData } from '../sveltekit/content-routes.js';
+  import AdminDialog from './AdminDialog.svelte';
   import CsrfField from './CsrfField.svelte';
   import { CSRF_CONTEXT_KEY } from './csrf-context.js';
   import { provideTopbar, type TopbarHolder } from './topbar-context.js';
@@ -347,7 +348,7 @@ a screen reader announces it once.
     action?: () => void;
   }
 
-  let paletteDialog = $state<HTMLDialogElement>();
+  let paletteDialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   let paletteList = $state<HTMLUListElement>();
   let paletteQuery = $state('');
   // The active option within paletteResults, or -1 for none active yet: the combobox pattern
@@ -369,7 +370,7 @@ a screen reader announces it once.
   // The site-wide publish action. The trigger and its confirm render only while entries are pending;
   // the count streams as a deferred promise, so the topbar resolves it through an `{#await}` block
   // rather than a synchronous derived (a null resolution hides the action rather than lying).
-  let publishAllDialog = $state<HTMLDialogElement>();
+  let publishAllDialog = $state<ReturnType<typeof AdminDialog> | null>(null);
 
   // Group the pending rows under their concept's nav label, in first-seen order. A ref whose concept
   // is not in the nav (an unconfigured key) falls back to the raw key. Each row keeps its id as the
@@ -428,11 +429,13 @@ a screen reader announces it once.
     paletteActiveCmd ? `${paletteActiveCmd.label}, ${paletteActive + 1} of ${paletteResults.length}` : '',
   );
 
-  function openPalette() {
-    if (paletteDialog?.open) return; // showModal throws on an already-open dialog
+  // The trigger passes itself as the origin focus returns to; the shortcut leaves it to the shell,
+  // which takes the element focused when it opens.
+  function openPalette(from?: HTMLElement) {
+    if (paletteDialog?.isOpen()) return; // a second open would reset the query under the editor
     paletteQuery = '';
     paletteActiveIndex = -1;
-    paletteDialog?.showModal();
+    paletteDialog?.open(from);
   }
   // An action command (theme toggle). Link commands are real <a> elements that navigate on click, so
   // the Enter shortcut clicks the first result element and both paths share the one navigation.
@@ -865,7 +868,7 @@ a screen reader announces it once.
           <div class="flex min-w-0 flex-1 justify-center">
             <button
               type="button"
-              onclick={openPalette}
+              onclick={(e) => openPalette(e.currentTarget)}
               aria-haspopup="dialog"
               class="flex max-sm:w-auto w-full max-w-md items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-200/70 px-3 py-1.5 type-body text-muted transition-colors hover:bg-base-200 hover:text-base-content"
             >
@@ -884,7 +887,7 @@ a screen reader announces it once.
           {#await data.pendingEntries then pending}
             {#if pending && pending.length > 0}
               <div class="flex-none">
-                <button type="button" class="btn btn-sm btn-soft btn-primary" aria-haspopup="dialog" aria-controls="cairn-shell-publish-all" onclick={() => publishAllDialog?.showModal()}>
+                <button type="button" class="btn btn-sm btn-soft btn-primary" aria-haspopup="dialog" aria-controls="cairn-shell-publish-all" onclick={(e) => publishAllDialog?.open(e.currentTarget)}>
                   Publish all ({pending.length})
                 </button>
               </div>
@@ -927,7 +930,7 @@ a screen reader announces it once.
         {/if}
       </main>
 
-      <dialog bind:this={paletteDialog} class="modal" aria-label="Commands">
+      <AdminDialog bind:this={paletteDialog} aria-label="Commands" backdrop>
         <!-- `pt-1` (4px) matches the page-wide `:focus-visible` ring's outward reach (a 2px
              outline at a 2px offset): with `p-0` otherwise flush, the search input's ring, focused
              on load, would clip against this scrolling box's top edge with no room above it. -->
@@ -1022,13 +1025,12 @@ a screen reader announces it once.
             {/if}
           </ul>
         </div>
-        <form method="dialog" class="modal-backdrop"><button tabindex="-1" aria-label="Close">close</button></form>
-      </dialog>
+      </AdminDialog>
 
       {#await data.pendingEntries then pending}
         {#if pending && pending.length > 0}
           {@const groups = groupPending(pending)}
-          <dialog bind:this={publishAllDialog} id="cairn-shell-publish-all" class="modal" aria-labelledby="cairn-shell-publish-all-title">
+          <AdminDialog bind:this={publishAllDialog} id="cairn-shell-publish-all" aria-labelledby="cairn-shell-publish-all-title" backdrop>
             <div class="modal-box">
               <div class="mb-3 flex items-center justify-between">
                 <h2 id="cairn-shell-publish-all-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Publish the whole site?</h2>
@@ -1054,8 +1056,7 @@ a screen reader announces it once.
                 <button type="submit" class="btn btn-sm btn-primary">Publish all</button>
               </form>
             </div>
-            <form method="dialog" class="modal-backdrop"><button tabindex="-1" aria-label="Close">close</button></form>
-          </dialog>
+          </AdminDialog>
         {/if}
       {/await}
     </div>

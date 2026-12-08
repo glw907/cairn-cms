@@ -268,6 +268,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#664** Handle a delete refusal once, so a later refresh doesn't reopen the delete dialog `#bug` `#cairn-cms` *(2026-12-07)*
+  The form-failure effect in `src/lib/admin/CairnMediaLibrary.svelte` (the `$effect` that reopens the delete dialog on an in-use refusal) tracks `form` and `data.assets`. SvelteKit keeps `form` across `invalidateAll`, so after an editor cancels the reopened dialog, a later action that refreshes `data.assets` (bulk delete's Done, the orphan purge's Done) reruns the effect on the same stale refusal and reopens the dialog unasked. Not reproduced yet; found by the Svelte review of task `editor-dialog-media` (pull request 328), and it predates that change. Fix: remember the handled `form` in a plain variable and skip it, or read `data.assets` under `untrack`, with a test that refreshes after a cancelled refusal.
+  Placement: on touch `src/lib/admin/CairnMediaLibrary.svelte`.
 - [ ] **#663** Keep a held dialog open on a second Escape while its request runs `#bug` `#cairn-cms` *(2026-12-07)*
   The bulk delete, orphan purge, replace, and upload dialogs pass `holdOpen` to `AdminDialog`, which prevents the `cancel` event (`src/lib/admin/AdminDialog.svelte`, `handleCancel`). Chromium honors a prevented cancel once per user activation, so a second real Escape closes the dialog while the request still runs, and the component stays in its working state behind a closed dialog. Two `userEvent` Escapes during a bulk delete at `c50455967`, before the shell move, read `open` as `[true, false]`; the move keeps that behavior. Fix: the shell refuses a close while `holdOpen` (reopen it, or skip the close path), with a test that sends two real Escapes. Found by task `editor-dialog-media` (pull request 328).
   Placement: on touch `src/lib/admin/AdminDialog.svelte`.

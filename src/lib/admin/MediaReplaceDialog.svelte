@@ -112,9 +112,9 @@ form's full-page POST to `?/mediaReplace` navigates away.
 
   /** Open over the pinned asset, and the click origin to refocus on close. */
   export function open(asset: MediaLibraryEntry, origin?: HTMLElement | null) {
-    // The entry-point button passed from the click (focus restores here on close), falling back to the
-    // active element. A programmatic .click() does not focus its target, so the explicit origin is the
-    // reliable restore point.
+    // The entry-point button passed from the click is where focus restores on close. Without one,
+    // the shell takes the element focused when the dialog shows. A programmatic .click() does not
+    // focus its target, so the explicit origin is the reliable restore point.
     replaceAsset = asset;
     replaceStep = 'upload';
     replaceUpload = { kind: 'idle' };

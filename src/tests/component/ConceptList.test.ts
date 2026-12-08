@@ -312,6 +312,22 @@ describe('ConceptList', () => {
       expect(dialog.querySelector('.alert-error')).toBeNull();
     });
 
+    it('keeps the polite region still when the dialog reopens after a late create refusal', async () => {
+      const listData = data({ entries: [], formError: 'Publish all failed.' });
+      const screen = await render(ConceptList, { data: listData, form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+      settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
+      await screen.rerender({ data: listData, form: { error: REFUSAL } });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(REFUSAL);
+      const before = politeRegion(screen).textContent;
+
+      await screen.getByRole('button', { name: /new posts/i }).first().click();
+      await expect.poll(() => dialog.open).toBe(true);
+      expect(politeRegion(screen).textContent).toBe(before);
+    });
+
     it('hands the polite region back to a later load after a late create refusal', async () => {
       const listData = data({ entries: [] });
       const screen = await render(ConceptList, { data: listData, form: null });

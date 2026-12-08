@@ -230,10 +230,11 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // The `form` a closed dialog was showing, so the page banner does not take its refusal over.
   let closedCreateForm = $state<ContentFormFailure | null>(null);
   // A create refusal or failure that landed after the editor closed the dialog, in the words the
-  // dialog would have shown. No alert takes focus then, so the polite region speaks it. A fresh
-  // object per result lets a repeat speak again, since an `error` result brings no new `form`. It
-  // holds only over the load it landed on (raw, so it keeps that load itself and not a proxy), and
-  // reopening the dialog clears it.
+  // dialog would have shown. No alert takes focus then. The polite region speaks it instead.
+  // An `error` result brings no new `form`, so each result is a fresh object and a repeat speaks
+  // again. It holds only over the load it landed on, and it is raw because a proxy of that load
+  // would never match it. Reopening the dialog leaves it in place: clearing it there would change
+  // the region's text and re-speak an older message under the modal.
   let lateCreate = $state.raw<{ text: string; over: ListData } | null>(null);
   const lateCreateCurrent = $derived(lateCreate?.over === data ? lateCreate : null);
   const submitCreate = refusalSubmit({
@@ -248,10 +249,6 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       lateCreate = text ? { text, over: data } : null;
     },
   });
-  function openCreate(e: MouseEvent & { currentTarget: HTMLElement }) {
-    lateCreate = null;
-    createDialog?.open(e.currentTarget);
-  }
   const createError = $derived(createNotice?.text ?? form?.error ?? '');
   function onCreateClose() {
     if (createRefused) closedCreateForm = form;
@@ -343,7 +340,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 <div class="mx-auto w-full max-w-3xl">
 
 {#snippet headerAction()}
-  <button type="button" class="btn btn-sm w-full shrink-0 btn-neutral tracking-small-semibold sm:w-auto" aria-haspopup="dialog" onclick={openCreate}>
+  <button type="button" class="btn btn-sm w-full shrink-0 btn-neutral tracking-small-semibold sm:w-auto" aria-haspopup="dialog" onclick={(e) => createDialog?.open(e.currentTarget)}>
     <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
   </button>
 {/snippet}
@@ -413,7 +410,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   <!-- The empty state owns the content area (no card): the cairn mark, concept-named copy, and the
        create CTA centered on a tall fill, so a first-run office reads as composed. -->
   {#snippet emptyAction()}
-    <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" aria-haspopup="dialog" onclick={openCreate}>
+    <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" aria-haspopup="dialog" onclick={(e) => createDialog?.open(e.currentTarget)}>
       <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
     </button>
   {/snippet}

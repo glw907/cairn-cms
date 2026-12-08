@@ -14,7 +14,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
 @beta
 -->
 <script lang="ts">
-  import { enhance } from '$app/forms';
+  import { tick } from 'svelte';
+  import { enhance, type SubmitFunction } from '$app/forms';
   import CsrfField from './CsrfField.svelte';
   import type { Editor } from '../auth/types.js';
   import type { Capability } from '../auth/roles.js';
@@ -75,8 +76,49 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   // Every action answers `{ ok: true }` and none redirects, so a success refreshes in place.
   const updated = $derived(form?.ok && !lifecycleError ? 'The editor list is updated.' : '');
 
+  // The control whose request is in flight, so that control alone reads "Saving…". `row` is the
+  // acting row's place in the table when it was sent, for the focus a removal has to move.
+  // The add form has no row, so it sends an empty email and row 0.
+  type Acting = { email: string; action: 'role' | 'remove' | 'add'; row: number };
+  let acting = $state<Acting | null>(null);
+  let tableEl: HTMLDivElement | undefined = $state();
+
+  /** Records which control sent the request, unless one is already in flight, then submits. */
+  function tracked(submit: SubmitFunction, who: (formElement: HTMLFormElement) => Acting): SubmitFunction {
+    return (input) => {
+      if (!busy) acting = who(input.formElement);
+      return submit(input);
+    };
+  }
+  function rowOf(formElement: HTMLFormElement): number {
+    const tr = formElement.closest('tr');
+    return tr ? [...(tr.parentElement?.children ?? [])].indexOf(tr) : 0;
+  }
+  const isSaving = (email: string, action: Acting['action']) =>
+    busy && acting?.email === email && acting.action === action;
+
+  // A row's controls are disabled while its request runs, which drops focus to the page. A success
+  // puts it back: on the control that acted when its row is still there, or else on the first
+  // enabled control of the row now in that place.
+  async function keepFocusInTable(formElement: HTMLFormElement, row: number) {
+    await tick();
+    if (!tableEl || tableEl.contains(document.activeElement)) return;
+    const same = formElement.isConnected ? formElement.querySelector<HTMLElement>('button:not(:disabled)') : null;
+    const rows = tableEl.querySelectorAll('tbody tr');
+    const near = rows[Math.min(row, rows.length - 1)]?.querySelector<HTMLElement>(
+      'button:not(:disabled), select:not(:disabled)',
+    );
+    (same ?? near ?? tableEl).focus();
+  }
+
   function settle(result: SettledResult) {
     notice = result.type === 'error' ? { text: FAILURE_NOTICE } : null;
+  }
+  function settleRow(result: SettledResult, formElement: HTMLFormElement) {
+    settle(result);
+    const row = acting?.row ?? 0;
+    acting = null;
+    if (result.type === 'success') void keepFocusInTable(formElement, row);
   }
   const base = {
     isPending: () => busy,
@@ -86,18 +128,36 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
     // copy on screen, which another owner may have changed.
     refreshAllOnFailure: true,
   };
-  const submitAdd = refusalSubmit(base);
-  const submitRemove = refusalSubmit(base);
+  const submitAdd = tracked(
+    refusalSubmit({
+      ...base,
+      onResult: (result) => {
+        settle(result);
+        acting = null;
+      },
+    }),
+    () => ({ email: '', action: 'add', row: 0 }),
+  );
+  const submitRemove = (email: string) =>
+    tracked(refusalSubmit({ ...base, onResult: settleRow }), (formElement) => ({
+      email,
+      action: 'remove',
+      row: rowOf(formElement),
+    }));
   // A refused role change returns a custom vocabulary's select to the row's role. The data does not
   // change, so the refresh leaves the select where the editor moved it, and Kit resets a form on
   // success only.
-  const submitRole = refusalSubmit({
-    ...base,
-    onResult: (result, formElement) => {
-      settle(result);
-      if (result.type === 'failure') formElement.reset();
-    },
-  });
+  const submitRole = (email: string) =>
+    tracked(
+      refusalSubmit({
+        ...base,
+        onResult: (result, formElement) => {
+          if (result.type === 'failure') formElement.reset();
+          settleRow(result, formElement);
+        },
+      }),
+      (formElement) => ({ email, action: 'role', row: rowOf(formElement) }),
+    );
 </script>
 
 <!-- The office natural-measure rule (design arc 2026-07-15, propagated from ConceptList): this
@@ -116,7 +176,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   {#if updated}<p class="mb-4 type-meta text-muted">{updated}</p>{/if}
 </div>
 
-<div class="mb-4 overflow-hidden card-shell card-shadow">
+<div class="mb-4 overflow-hidden card-shell card-shadow" tabindex="-1" bind:this={tableEl}>
   <AdminTable density="sm" rowCount={data.editors.length}>
     {#snippet header()}
       <th scope="col" class="{col} pl-6">Name</th>
@@ -145,16 +205,16 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
           <td>
             <div class="flex flex-wrap justify-end gap-2">
               {#if isDefaultVocabulary}
-                <form method="POST" action="?/editorSetRole" use:enhance={submitRole}>
+                <form method="POST" action="?/editorSetRole" use:enhance={submitRole(editor.email)}>
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
                   <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy} aria-label={`Toggle role for ${editor.displayName}`}>
-                    {editor.role === 'owner' ? 'Make editor' : 'Make owner'}
+                    {#if isSaving(editor.email, 'role')}Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
               {:else}
-                <form method="POST" action="?/editorSetRole" class="flex items-center gap-1" use:enhance={submitRole}>
+                <form method="POST" action="?/editorSetRole" class="flex items-center gap-1" use:enhance={submitRole(editor.email)}>
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <select
@@ -167,14 +227,16 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                       <option value={entry.role} selected={entry.role === editor.role}>{roleOptionLabel(entry)}</option>
                     {/each}
                   </select>
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy}>Change</button>
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy}>
+                    {#if isSaving(editor.email, 'role')}Saving…{:else}Change{/if}
+                  </button>
                 </form>
               {/if}
-              <form method="POST" action="?/editorRemove" use:enhance={submitRemove}>
+              <form method="POST" action="?/editorRemove" use:enhance={submitRemove(editor.email)}>
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
                 <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={busy} aria-label={`Remove ${editor.displayName}`}>
-                  Remove
+                  {#if isSaving(editor.email, 'remove')}Saving…{:else}Remove{/if}
                 </button>
               </form>
             </div>
@@ -203,6 +265,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
       {/each}
     </select>
   </label>
-  <button type="submit" class="btn btn-primary" disabled={busy} aria-busy={busy}>Add editor</button>
+  <button type="submit" class="btn btn-primary" disabled={busy} aria-busy={busy}>
+    {#if isSaving('', 'add')}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Add editor{/if}
+  </button>
 </form>
 </div>

@@ -257,3 +257,15 @@ describe('VocabularyAdmin', () => {
     expect(postedVocabulary(saved.container)).toEqual([]);
   });
 });
+
+describe('VocabularyAdmin focus', () => {
+  it('moves focus to the add control when the last tag is removed', async () => {
+    const screen = await render(VocabularyAdmin, {
+      data: data({ vocabulary: [{ value: 'gear', label: 'Gear' }], usage: { gear: 0 }, unlisted: [] }),
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Gear' }));
+    await expect.element(screen.getByText('No tags yet')).toBeInTheDocument();
+    const add = screen.container.querySelector('#cairn-vocab-new-label');
+    await expect.poll(() => document.activeElement === add).toBe(true);
+  });
+});

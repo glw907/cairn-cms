@@ -412,3 +412,29 @@ describe('FieldInput bound hints', () => {
     expect(document.querySelector('p[id$="-hint"]')).toBeNull();
   });
 });
+
+describe('FieldInput checks a length it did not see typed', () => {
+  it('warns about a stored value that is already out of bounds', async () => {
+    const field: NamedField = { type: 'text', name: 'summary', label: 'Summary', max: 5 };
+    await render(FieldInput, { field, frontmatter: { summary: 'far too long' }, ...shared() });
+    const el = document.querySelector<HTMLInputElement>('input[name="summary"]')!;
+    expect(el.validationMessage).toBe('Summary must be at most 5 characters');
+
+    const area: NamedField = { type: 'textarea', name: 'blurb', label: 'Blurb', min: 20 };
+    await render(FieldInput, { field: area, frontmatter: { blurb: 'short' }, ...shared() });
+    const ta = document.querySelector<HTMLTextAreaElement>('textarea[name="blurb"]')!;
+    expect(ta.validationMessage).toBe('Blurb must be at least 20 characters');
+  });
+
+  // Tidy rewrites only the body today, so no Tidy path writes a field. The one way code puts a new
+  // value into a mounted field is a new frontmatter value arriving from the host, which this drives.
+  it('warns when a Tidy suggestion writes a value out of bounds', async () => {
+    const field: NamedField = { type: 'text', name: 'summary', label: 'Summary', max: 5 };
+    const screen = await render(FieldInput, { field, frontmatter: { summary: 'fine' }, ...shared() });
+    const el = document.querySelector<HTMLInputElement>('input[name="summary"]')!;
+    expect(el.validationMessage).toBe('');
+    await screen.rerender({ field, frontmatter: { summary: 'far too long' }, ...shared() });
+    await expect.poll(() => el.value).toBe('far too long');
+    expect(el.validationMessage).toBe('Summary must be at most 5 characters');
+  });
+});

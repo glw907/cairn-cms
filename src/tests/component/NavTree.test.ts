@@ -173,3 +173,17 @@ describe('NavTree', () => {
     expect(treeFromForm(screen.container)).toEqual([]);
   });
 });
+
+describe('NavTree focus', () => {
+  beforeEach(resetEnhance);
+
+  it('moves focus to the add control when the last navigation row is removed', async () => {
+    const screen = await render(NavTree, { data: data({ tree: [{ label: 'Home', url: '/' }] }) });
+    const remove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Home"]')!;
+    remove.focus();
+    remove.click();
+    await expect.element(screen.getByText('No menu items yet')).toBeInTheDocument();
+    const add = screen.getByRole('button', { name: 'Add item' });
+    await expect.poll(() => document.activeElement === add.element()).toBe(true);
+  });
+});

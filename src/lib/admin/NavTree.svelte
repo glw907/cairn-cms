@@ -101,8 +101,15 @@ message and the list's label name the menu the same way.
       formEl?.querySelector<HTMLInputElement>('input[aria-label="Label"]')?.focus();
     }
   }
-  function removeRow(id: string) {
+  let emptyAddEl: HTMLButtonElement | undefined = $state();
+  async function removeRow(id: string) {
     rows = rows.filter((r) => r.id !== id);
+    // The last row's remove button unmounts with its row, so focus moves to the empty state's add
+    // control rather than falling to the page.
+    if (rows.length === 0) {
+      await tick();
+      emptyAddEl?.focus();
+    }
   }
   function indent(i: number) {
     // A row may nest at most one level deeper than the row above it, and never past the cap.
@@ -157,7 +164,7 @@ message and the list's label name the menu the same way.
 {/key}
 
 {#snippet emptyAction()}
-  <button type="button" class="btn btn-primary btn-sm" onclick={addRow}>Add item</button>
+  <button type="button" class="btn btn-primary btn-sm" bind:this={emptyAddEl} onclick={addRow}>Add item</button>
 {/snippet}
 
 <form method="POST" action="?/save" bind:this={formEl} use:enhance={submitSave}>
@@ -208,7 +215,9 @@ message and the list's label name the menu the same way.
 
   {#if rows.length > 0 || data.tree.length > 0}
     <div class="mt-4">
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save changes</button>
+      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+        {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
+      </button>
     </div>
   {/if}
 </form>

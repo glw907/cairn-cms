@@ -30,7 +30,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
 @beta
 -->
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { enhance } from '$app/forms';
   import CsrfField from './CsrfField.svelte';
   import CheckIcon from '@lucide/svelte/icons/check';
@@ -109,11 +109,18 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     newLabel = '';
   }
 
-  function remove(value: string) {
+  let newLabelEl: HTMLInputElement | undefined = $state();
+  async function remove(value: string) {
     if ((data.usage[value] ?? 0) > 0) return; // never delete an in-use tag (the route would reject)
     const removed = working.find((e) => e.value === value);
     working = working.filter((e) => e.value !== value);
     if (removed) announce(`Removed ${removed.label}.`);
+    // The last tag's delete button unmounts with the list, so focus moves to the add field rather
+    // than falling to the page.
+    if (working.length === 0) {
+      await tick();
+      newLabelEl?.focus();
+    }
   }
 
   function seed(value: string) {
@@ -200,6 +207,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     <div class="mt-2.5 flex flex-wrap items-start gap-2.5">
       <input
         id="cairn-vocab-new-label"
+        bind:this={newLabelEl}
         name="new-label"
         type="text"
         autocomplete="off"
@@ -387,7 +395,9 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
       Saving commits your tag list to the site config, so every editor shares it.
     </span>
     {#if working.length > 0 || data.vocabulary.length > 0}
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save changes</button>
+      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+        {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
+      </button>
     {/if}
   </form>
 </div>

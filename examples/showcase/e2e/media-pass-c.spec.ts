@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { clickWhenHydrated } from './editor-helpers.js';
 
 // The media Pass C cross-corpus operations, end to end against the running showcase behind the fake
 // backend (the fake R2 double in the Worker env and the fake-github recorder, the same harness the
@@ -102,7 +103,7 @@ test('orphan round-trip: the orphaned byte purges with the typed confirm, the br
   await page.goto('/admin/media');
 
   // Open the scan. It resolves to the two-section result (not the fail-closed blocked surface).
-  await page.getByRole('button', { name: 'Find orphaned files' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Find orphaned files' }));
   const dialog = page.getByTestId('cairn-orphan-dialog');
   await expect(dialog).toBeVisible();
   await expect(

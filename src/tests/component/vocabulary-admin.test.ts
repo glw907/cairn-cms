@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
+import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import VocabularyAdmin from '../../lib/admin/VocabularyAdmin.svelte';
 import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
 import type { VocabularyData } from '../../lib/sveltekit/content-routes.js';
@@ -267,5 +268,107 @@ describe('VocabularyAdmin focus', () => {
     await expect.element(screen.getByText('No tags yet')).toBeInTheDocument();
     const add = screen.container.querySelector('#cairn-vocab-new-label');
     await expect.poll(() => document.activeElement === add).toBe(true);
+  });
+});
+
+// The layout suite renders against the compiled sheet under the admin theme, since the reserved
+// height, the wrap, and the fold all come from utilities an unstyled render never applies.
+describe('VocabularyAdmin layout (compiled CSS)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeAll(() => {
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    sheet = document.createElement('style');
+    sheet.textContent = compiledAdminCss;
+    document.head.appendChild(sheet);
+  });
+
+  afterAll(() => {
+    document.documentElement.removeAttribute('data-theme');
+    sheet.remove();
+  });
+
+  it('reserves no height for an empty tag status line', async () => {
+    const screen = await render(VocabularyAdmin, { data: data() });
+    const live = screen.getByTestId('vocab-mutation-live').element() as HTMLElement;
+    expect(live.textContent?.trim()).toBe('');
+    expect(live.getBoundingClientRect().height).toBe(0);
+    const style = getComputedStyle(live);
+    expect(parseFloat(style.marginTop) + parseFloat(style.marginBottom)).toBe(0);
+  });
+
+  it('keeps the tag status line in the page as a live region', async () => {
+    const screen = await render(VocabularyAdmin, { data: data() });
+    const live = screen.getByTestId('vocab-mutation-live').element() as HTMLElement;
+    // Rendered and exposed while empty, so a screen reader is already watching it when the first
+    // change lands: display none or visibility hidden would drop it from the accessibility tree.
+    expect(live.getAttribute('role')).toBe('status');
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(getComputedStyle(live).display).not.toBe('none');
+    expect(getComputedStyle(live).visibility).toBe('visible');
+
+    await userEvent.fill(screen.getByRole('textbox', { name: 'Add a tag' }), 'Weather notes');
+    await userEvent.click(screen.getByRole('button', { name: 'Add tag' }));
+    await expect.poll(() => live.textContent?.trim()).not.toBe('');
+    expect(screen.getByTestId('vocab-mutation-live').element()).toBe(live);
+    expect(live.getBoundingClientRect().height).toBeGreaterThan(0);
+  });
+
+  it('keeps a hyphenated tag on one line at 320', async () => {
+    await page.viewport(320, 720);
+    try {
+      const screen = await render(VocabularyAdmin, {
+        data: data({
+          vocabulary: [{ value: 'weather-notes', label: 'Weather notes' }],
+          usage: { 'weather-notes': 2 },
+          unlisted: [{ value: 'trail-conditions-update', count: 1 }],
+        }),
+      });
+      const codes = [...screen.container.querySelectorAll('code')].filter(
+        (code) => getComputedStyle(code).display !== 'none' && (code.textContent ?? '').includes('-'),
+      );
+      // The ledger's stacked meta line and the seed row each show one.
+      expect(codes.map((code) => code.textContent)).toEqual(['weather-notes', 'trail-conditions-update']);
+      for (const code of codes) {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const lineTops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        expect(lineTops.size, code.textContent ?? '').toBe(1);
+      }
+    } finally {
+      await page.viewport(1280, 720);
+    }
+  });
+
+  it('keeps Save in view on an empty Tags screen at 1440 by 900', async () => {
+    await page.viewport(1440, 900);
+    // The shell's band and the page's top padding sit above the screen: a 64px topbar and the
+    // main region's 32px.
+    const frame = document.createElement('div');
+    frame.style.paddingTop = '96px';
+    document.body.appendChild(frame);
+    try {
+      const screen = await render(VocabularyAdmin, {
+        target: frame,
+        props: {
+          data: data({
+            vocabulary: [{ value: 'gear', label: 'Gear' }],
+            usage: { gear: 0 },
+            unlisted: [
+              { value: 'trip-reports', count: 3 },
+              { value: 'snow-report', count: 2 },
+            ],
+          }),
+        },
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Remove Gear' }));
+      await expect.element(screen.getByText('No tags yet')).toBeInTheDocument();
+      await expect.element(screen.getByText('Already on your entries')).toBeInTheDocument();
+      const save = screen.getByRole('button', { name: 'Save changes' }).element();
+      expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    } finally {
+      frame.remove();
+      await page.viewport(1280, 720);
+    }
   });
 });

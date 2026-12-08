@@ -496,7 +496,8 @@ reflows its neighboring characters.
      border box. The 4px `padding` gives that ring the exact room it needs on every side
      (2px offset plus 2px width), and the matching `-4px` `margin` pulls the box back by the same
      amount so the padding adds no visible space and the join's on-screen position and the
-     320px one-row fit are both unchanged. */
+     320px one-row fit are both unchanged. Below sm the scroll shadow takes this padding's place,
+     as the next rule says. */
   .toolkit-toolbar-segmented {
     flex: 0 1 auto;
     min-width: 0;
@@ -506,22 +507,46 @@ reflows its neighboring characters.
     margin: -4px;
   }
 
-  /* Below sm the join scrolls, and the sticky `::after` is its scroll cue: an empty gradient to the
-     app background (base-200, so it vanishes where the join does not overflow) that covers the clipped edge at scroll start. At scroll end it rests past the last
-     option, so it covers nothing. It takes no pointer events, and the row's `scroll-padding-right`
-     lets `scrollIntoView` bring a focused option to the cue's start rather than under it. */
+  /* Below sm the scroll cue is a scroll shadow painted as the group's background, so it takes no
+     width. The `scroll` layers are shadows pinned to the scrollport's edges. The `local` covers
+     ride with the content and hide a shadow once its end is reached. The background color is the
+     segments' fill, which the segments leave to the group so the shadow shows through them: a
+     resting segment goes transparent, and the selected one keeps its 7% wash as a tint over the
+     fill. A background stops at the padding edge, so the group drops its ring padding here and the
+     ring draws inside the segment, keeping the shadow flush with the clipped edge. */
   @media (width < 40rem) {
     .toolkit-toolbar-segmented {
-      scroll-padding-right: 2rem;
+      --segment-fill: var(--color-base-100);
+      --segment-shadow: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+      padding: 0;
+      margin: 0;
+      border-radius: var(--radius-field);
+      scroll-padding-inline: 1.25rem;
+      background:
+        linear-gradient(to right, var(--segment-fill) 50%, transparent) left / 2rem 100% no-repeat,
+        linear-gradient(to left, var(--segment-fill) 50%, transparent) right / 2rem 100% no-repeat,
+        linear-gradient(to right, var(--segment-shadow), transparent) left / 1.25rem 100% no-repeat,
+        linear-gradient(to left, var(--segment-shadow), transparent) right / 1.25rem 100% no-repeat,
+        var(--segment-fill);
+      background-attachment: local, local, scroll, scroll;
     }
 
-    .toolkit-toolbar-segmented::after {
-      content: '';
-      position: sticky;
-      right: 0;
-      flex: 0 0 2rem;
-      pointer-events: none;
-      background: linear-gradient(to right, transparent, var(--color-base-200));
+    /* On dark the deepest tone is the app background, not the text color, so the shadow mixes
+       toward it. */
+    :global([data-theme='cairn-admin-dark']) .toolkit-toolbar-segmented {
+      --segment-shadow: color-mix(in oklab, var(--color-base-200) 85%, transparent);
+    }
+
+    .toolkit-toolbar-segmented > [role='radio']:not([aria-checked='true'], :hover, :active) {
+      --btn-bg: transparent;
+    }
+
+    .toolkit-toolbar-segmented > [role='radio'][aria-checked='true'] {
+      --btn-bg: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    }
+
+    .toolkit-toolbar-segmented > [role='radio']:focus-visible {
+      outline-offset: -2px;
     }
   }
 

@@ -668,7 +668,8 @@ test('editors table fits at 320', async ({ page, context, baseURL }) => {
   }
 });
 
-// The segmented filter scrolls inside its box below sm; the ::after cue marks the clipped edge.
+// The segmented filter scrolls inside its box below sm; a scroll shadow on the group's background
+// marks each edge that has more to scroll.
 test('publish filter shows its cue at 320', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'cairn-admin-theme', value: 'cairn-admin', url: baseURL! }]);
   await page.setViewportSize({ width: 320, height: 900 });
@@ -676,27 +677,29 @@ test('publish filter shows its cue at 320', async ({ page, context, baseURL }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Posts' })).toBeVisible();
   const group = page.getByRole('radiogroup', { name: 'Filter by publish state' });
   const cue = (el: Element) => {
-    const style = getComputedStyle(el, '::after');
-    return { position: style.position, content: style.content };
+    const style = getComputedStyle(el);
+    return { attachment: style.backgroundAttachment, image: style.backgroundImage };
   };
-  expect((await group.evaluate(cue)).position).toBe('sticky');
+  // Two covers ride with the content and two shadows hold to the scrollport's edges.
+  expect((await group.evaluate(cue)).attachment).toBe('local, local, scroll, scroll');
 
   await group.locator('[aria-checked="true"]').focus();
   await page.keyboard.press('End');
   await expect(group.getByRole('radio').last()).toBeFocused();
-  // The cue's start is the group's right edge less the cue's width; the last option must end at or before it.
-  const edges = await group.evaluate((el) => {
-    const last = el.querySelector('[role="radio"]:last-of-type')!.getBoundingClientRect();
-    return {
-      lastRight: last.right,
-      cueStart:
-        el.getBoundingClientRect().right - parseFloat(getComputedStyle(el, '::after').width),
-    };
-  });
-  expect(edges.lastRight).toBeLessThanOrEqual(edges.cueStart + 0.5);
+  // At the scroll end the cover hides the shadow there, so the last option shows whole, flush
+  // with the group's right edge.
+  const edges = await group.evaluate((el) => ({
+    lastRight: el.querySelector('[role="radio"]:last-of-type')!.getBoundingClientRect().right,
+    groupRight: el.getBoundingClientRect().right,
+    scrollLeft: el.scrollLeft,
+    maxScroll: el.scrollWidth - el.clientWidth,
+  }));
+  expect(edges.maxScroll).toBeGreaterThan(0);
+  expect(edges.scrollLeft).toBeGreaterThanOrEqual(edges.maxScroll - 1);
+  expect(edges.lastRight).toBeLessThanOrEqual(edges.groupRight + 0.5);
 
   await page.setViewportSize({ width: 768, height: 900 });
-  expect((await group.evaluate(cue)).content).toBe('none');
+  expect((await group.evaluate(cue)).image).toBe('none');
 });
 
 // The second webServer entry (playwright.config.ts) serves the same build with no content, two

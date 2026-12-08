@@ -2144,3 +2144,47 @@ describe('CairnMediaLibrary Upload dialog hidden file input and in-flight cancel
     await expect.poll(() => dialog.open).toBe(false);
   });
 });
+
+describe('CairnMediaLibrary usage badge (compiled CSS)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(() => {
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    sheet = document.createElement('style');
+    sheet.textContent = compiledAdminCss;
+    document.head.appendChild(sheet);
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    sheet.remove();
+  });
+
+  it('reads the usage badge as one phrase', async () => {
+    const screen = await render(CairnMediaLibrary, { data: fixture() });
+    const tile = [...screen.container.querySelectorAll('[role="option"]')].find((o) =>
+      /valley-ridge/.test(o.textContent ?? ''),
+    )!;
+    const badge = [...tile.querySelectorAll('span')].find((s) => /^used\b/.test(s.textContent ?? ''))!;
+    // One text node in a box that lays out text as a run: a flex box would make each separate
+    // text node its own item and set the gap between them.
+    expect([...badge.childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(badge.textContent).toBe('used 1');
+    expect(getComputedStyle(badge).display).not.toMatch(/flex|grid/);
+    // Hinted rendering at this size snaps the "d" a wide step from the "e", which reads as
+    // "use d 1" in a real render; geometric precision keeps the glyphs evenly set.
+    expect(getComputedStyle(badge).textRendering).toBe('geometricprecision');
+    // Every glyph sits on one line and against the one before it.
+    const text = badge.firstChild!;
+    const glyphs = [...badge.textContent!].map((_, i) => {
+      const range = document.createRange();
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      return range.getBoundingClientRect();
+    });
+    expect(new Set(glyphs.map((g) => Math.round(g.top))).size).toBe(1);
+    for (let i = 1; i < glyphs.length; i++) {
+      expect(glyphs[i].left - glyphs[i - 1].right).toBeLessThanOrEqual(1);
+    }
+  });
+});

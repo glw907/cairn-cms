@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
@@ -977,6 +977,67 @@ describe('ListToolbar layout (compiled CSS)', () => {
     const containerStyle = getComputedStyle(container);
     for (const side of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const) {
       expect(parseFloat(containerStyle[side])).toBeGreaterThanOrEqual(ringReach);
+    }
+  });
+
+  // A two-option segmented filter at a phone width, where the group scrolls and draws its cue.
+  async function renderNarrowFilter() {
+    await page.viewport(320, 720);
+    const screen = await render(ListToolbar, {
+      search: '',
+      onSearch: () => {},
+      filters: [
+        {
+          id: 'publish-state',
+          label: 'Publish state',
+          display: 'segmented',
+          options: [
+            { value: 'all', label: 'All' },
+            { value: 'published', label: 'Published' },
+          ],
+          value: 'all',
+          onChange: () => {},
+        },
+      ],
+      count: 6,
+      itemLabel: 'entries',
+    });
+    return { screen, group: screen.container.querySelector('.toolkit-toolbar-segmented') as HTMLElement };
+  }
+
+  // Below sm the scroll cue is the group's background: it adds nothing to the row's width, so a
+  // group whose options fit is exactly as wide as its options.
+  it('adds no width to a filter row that fits', async () => {
+    try {
+      const { group } = await renderNarrowFilter();
+      const options = [...group.querySelectorAll('[role="radio"]')] as HTMLElement[];
+      const style = getComputedStyle(group);
+      const optionsWidth = options.reduce((sum, option) => sum + option.getBoundingClientRect().width, 0);
+      const inner = group.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      expect(group.scrollWidth).toBe(group.clientWidth);
+      expect(Math.abs(inner - optionsWidth)).toBeLessThanOrEqual(1);
+      expect(style.backgroundAttachment).toContain('local');
+    } finally {
+      await page.viewport(1280, 720);
+    }
+  });
+
+  // The narrow group has no padding for the ring to sit in, so the ring draws inside the segment.
+  it("keeps a focused segment's ring inside the narrow scrolling group at 320", async () => {
+    try {
+      const { screen, group } = await renderNarrowFilter();
+      const option = screen.getByRole('radio', { name: 'All' }).element() as HTMLElement;
+      await userEvent.tab();
+      option.focus();
+      expect(option.matches(':focus-visible')).toBe(true);
+      const outlineStyle = getComputedStyle(option);
+      const ringReach = parseFloat(outlineStyle.outlineWidth) + parseFloat(outlineStyle.outlineOffset);
+      const groupStyle = getComputedStyle(group);
+      for (const side of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const) {
+        expect(parseFloat(groupStyle[side])).toBeGreaterThanOrEqual(ringReach);
+      }
+    } finally {
+      await page.viewport(1280, 720);
     }
   });
 

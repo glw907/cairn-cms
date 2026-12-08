@@ -188,12 +188,13 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   <div role="status" class="sr-only">{savedAnnouncement}</div>
 
   <!-- THE MUTATION ANNOUNCEMENT, always present so assistive tech re-announces every add, remove, and
-       seed. Empty at rest. -->
+       seed. Empty at rest, where it takes no height and no margin, so the add card sits where it
+       would with no status line at all. -->
   <div
     role="status"
     aria-live="polite"
     data-testid="vocab-mutation-live"
-    class="mt-3 flex min-h-5 items-center gap-1.5 type-meta text-muted"
+    class="flex items-center gap-1.5 type-meta text-muted {mutation.trim() ? 'mt-3' : ''}"
   >
     {#if mutation.trim()}
       <CheckIcon class="h-3.5 w-3.5 flex-none cairn-text-success" aria-hidden="true" />
@@ -249,12 +250,16 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   <!-- THE LIST: a count chip and a ledger of Name (rename), Stored as (immutable slug), In use
        (count), and a trailing delete. -->
   {#if working.length === 0}
-    <EmptyState
-      heading="No tags yet"
-      message={seedCandidates.length
-        ? 'Add your first tag above, or seed from tags already on your entries.'
-        : 'Add your first tag above, and every editor can pick it.'}
-    />
+    <!-- The wrapper caps the empty state's height. Its full-page default would push the seed
+         section and Save below the fold, and the add card above already carries the screen. -->
+    <div class="vocab-empty">
+      <EmptyState
+        heading="No tags yet"
+        message={seedCandidates.length
+          ? 'Add your first tag above, or seed from tags already on your entries.'
+          : 'Add your first tag above, and every editor can pick it.'}
+      />
+    </div>
   {:else}
     <section class="mt-5">
       <div class="mb-2.5 flex items-center gap-2 px-0.5">
@@ -294,7 +299,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
             <!-- The stacked row's meta line, below sm only: the slug and count sit under the
                  input, indented to the typed text (pl-3 matches input-sm's text inset). -->
             <div class="col-start-1 row-start-2 flex items-baseline gap-1.5 pl-3 type-meta sm:hidden">
-              <code class="font-mono text-muted">{entry.value}</code>
+              <code class="whitespace-nowrap font-mono text-muted">{entry.value}</code>
               <span aria-hidden="true" class="text-muted">·</span>
               {#if count > 0}
                 <span class="whitespace-nowrap tabular-nums text-subtle">{count} {count === 1 ? 'entry' : 'entries'}</span>
@@ -302,7 +307,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
                 <span class="whitespace-nowrap text-subtle">Unused</span>
               {/if}
             </div>
-            <code class="hidden font-mono type-meta text-muted sm:block">{entry.value}</code>
+            <code class="hidden max-w-[16rem] truncate font-mono type-meta text-muted sm:block" title={entry.value}>{entry.value}</code>
             {#if count > 0}
               <span class="hidden whitespace-nowrap type-meta tabular-nums text-subtle sm:inline"
                 >{count} {count === 1 ? 'entry' : 'entries'}</span
@@ -365,9 +370,11 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
               : ''}"
           >
             <TagIcon class="h-4 w-4 flex-none text-subtle" aria-hidden="true" />
-            <div class="min-w-0 flex-1">
-              <code class="font-mono type-subtitle">{candidate.value}</code>
-              <span class="ml-2 type-meta tabular-nums text-subtle"
+            <!-- The tag keeps to one line: a stored form never breaks at its hyphen, and one too
+                 long for the row ends in an ellipsis with its full form in the title. -->
+            <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <code class="max-w-full truncate font-mono type-subtitle" title={candidate.value}>{candidate.value}</code>
+              <span class="whitespace-nowrap type-meta tabular-nums text-subtle"
                 >{candidate.count} {candidate.count === 1 ? 'entry' : 'entries'}</span
               >
             </div>
@@ -401,3 +408,13 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     {/if}
   </form>
 </div>
+
+<style>
+  /* EmptyState's root holds a full-page minimum height and generous padding. Here the add card
+     already fills the screen's top, so the wrapper trims both and the seed section and Save stay
+     in view. */
+  .vocab-empty > :global(div) {
+    min-height: 0;
+    padding-block: 1.5rem;
+  }
+</style>

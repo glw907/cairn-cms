@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { page } from 'vitest/browser';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { ComponentProps } from 'svelte';
+import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import EditDesk from '../../lib/admin/EditDesk.svelte';
+import { composite, contrastRatio, resolveColors, type RenderedPage } from '../unit/_canvas-color.js';
 
 // The desk band in isolation: the status cluster, the overflow menu's picks, and the lifecycle
 // pair, each driven by plain props the way EditPage hands its state modules down.
@@ -46,8 +48,15 @@ function props(over: Partial<Props> = {}): Props {
 describe('EditDesk', () => {
   // The band's quiet pair and lifecycle pair hide below sm, and an earlier test file can leave the
   // shared browser at a phone width, so each test starts wide.
+  // An earlier file can also leave the pointer where this unstyled band draws Publish, and the
+  // hover opens Publish's tooltip over the Details button, so the pointer starts in a far corner.
   beforeEach(async () => {
     await page.viewport(1280, 720);
+    const corner = document.createElement('div');
+    corner.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 4px; height: 4px';
+    document.body.appendChild(corner);
+    await userEvent.hover(corner);
+    corner.remove();
   });
 
   it('shows the status, the Hidden badge, and the save state at sm and up', async () => {
@@ -151,5 +160,64 @@ describe('EditDesk', () => {
     const screen = await render(EditDesk, props({ tidy: { tidyApplied: true, undoTidy } }));
     await screen.getByRole('button', { name: 'Undo tidy' }).click();
     expect(undoTidy).toHaveBeenCalledOnce();
+  });
+});
+
+// The component test runs inside the page, so the shared readback's `evaluate` calls its function
+// in place.
+const inPage: RenderedPage = {
+  async evaluate<T, Arg>(fn: (arg: Arg) => T, arg?: Arg): Promise<T> {
+    // `resolveColors` always passes its argument, so `arg` is set whenever `fn` reads it.
+    return fn(arg as Arg);
+  },
+};
+
+describe('EditDesk overflow button (compiled CSS)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(() => {
+    document.documentElement.setAttribute('data-theme', 'cairn-admin');
+    sheet = document.createElement('style');
+    sheet.textContent = compiledAdminCss;
+    document.head.appendChild(sheet);
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    sheet.remove();
+  });
+
+  it('draws the overflow button at 3 to 1 or better against the band in the light theme', async () => {
+    // The desk renders into the shell's topbar, a `navbar bg-base-100` band.
+    const band = document.createElement('div');
+    band.className = 'navbar bg-base-100';
+    document.body.appendChild(band);
+    try {
+      const screen = await render(EditDesk, { target: band, props: props() });
+      const button = screen.getByRole('button', { name: 'More actions' }).element() as HTMLElement;
+      // At rest: not hovered, not focused, menu closed.
+      expect(button.matches(':hover, :focus')).toBe(false);
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(getComputedStyle(button).opacity).toBe('1');
+      const svg = button.querySelector('svg')!;
+      const marks = [...svg.querySelectorAll<SVGGeometryElement>('circle, path')];
+      expect(marks.length).toBeGreaterThan(0);
+      const [background] = await resolveColors(inPage, [getComputedStyle(band).backgroundColor]);
+      // Screen pixels per viewBox unit: the stroke is in viewBox units.
+      const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      for (const mark of marks) {
+        const style = getComputedStyle(mark);
+        const [stroke] = await resolveColors(inPage, [style.stroke]);
+        const ratio = contrastRatio(composite(stroke!, background!), background!);
+        expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+        // A dot under 2px across antialiases to a far lighter gray than its stroke color, which is
+        // what a read of the rendered pixels measures. The painted width is the geometry plus the
+        // stroke's reach on each side.
+        const painted = (mark.getBBox().width + parseFloat(style.strokeWidth)) * scale;
+        expect(painted).toBeGreaterThanOrEqual(2);
+      }
+    } finally {
+      band.remove();
+    }
   });
 });

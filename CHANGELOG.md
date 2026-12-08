@@ -260,7 +260,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-layout -->
+- **The narrow layouts and small spacing fit.** Below the `sm` breakpoint, a list toolbar's segmented filter now shows its scroll cue as a shadow at each end that has more to scroll. The cue adds no width, so a filter row that fits no longer overflows, and it fades to the segments' own fill. The focus ring on a segment draws inside the segment at that width. On the tidy settings screen at 320 pixels, each "Not yet available" row puts its description under its name. On the tags screen, the empty status line above **Add a tag** takes no space, a hyphenated tag stays on one line, and with no tags the empty state is shorter, so the tags already on your entries and **Save changes** stay in view. A media tile's badge reads "used 1" as one phrase, and the edit screen's **More actions** button draws its three dots larger. The admin stylesheet no longer ships the `min-h-5` utility, since no built-in screen uses it now.
+
+  Consumers must: if your own admin markup uses `min-h-5`, define that class in your own stylesheet.
 
 <!-- entry: editor-glyphs -->
 

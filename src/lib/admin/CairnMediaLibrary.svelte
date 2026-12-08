@@ -756,9 +756,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                    chip. The category reads "No references found" (renamed from "Unused"): a found
                    reference is not proof of use, and absence of one is not proof of disuse. -->
               {#if used > 0}
-                <span class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-selector border border-[var(--cairn-card-border)] bg-base-100/90 px-2 py-0.5 type-chip font-semibold tracking-small-semibold text-muted">used {used}</span>
+                <span class="cairn-ml-usage absolute right-2 top-2 whitespace-nowrap rounded-selector border border-[var(--cairn-card-border)] bg-base-100/90 px-2 py-0.5 type-chip font-semibold tracking-small-semibold text-muted">{`used ${used}`}</span>
               {:else}
-                <span class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-selector border border-[var(--cairn-card-border)] bg-base-100/90 px-2 py-0.5 type-chip font-semibold tracking-small-semibold cairn-text-warning">No references</span>
+                <span class="cairn-ml-usage absolute right-2 top-2 inline-flex items-center gap-1 rounded-selector border border-[var(--cairn-card-border)] bg-base-100/90 px-2 py-0.5 type-chip font-semibold tracking-small-semibold cairn-text-warning">No references</span>
               {/if}
               {#if brokenHashes.has(asset.hash)}
                 <span class="flex flex-col items-center gap-1 text-subtle">
@@ -1251,5 +1251,12 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 
   [aria-label='Layout density'] > button {
     aspect-ratio: 1;
+  }
+
+  /* At the usage marker's 10px semibold, hinted glyph positions snap to whole pixels and open a
+     wide gap between "e" and "d", so "used 1" reads as "use d 1". Geometric precision keeps each
+     glyph at its fractional position and leaves the advance widths as they are. */
+  .cairn-ml-usage {
+    text-rendering: geometricPrecision;
   }
 </style>

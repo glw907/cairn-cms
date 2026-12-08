@@ -369,7 +369,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   <div class="alert alert-warning mb-4 type-body">{data.error}</div>
 {/if}
 
-{#if deleteRefused}
+{#if deleteRefusal && deleteRefused}
   <!-- A `?/delete` was refused: name the blockers up front, matching the editor's refusal banner,
        so the author sees why without re-opening a dialog. The polite region above announces it, so
        the box itself carries no role or label (a bare div with an aria-label gets no accessible name).
@@ -382,8 +382,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
        items and so stacks on top of the grid's 1rem gap, roughly tripling the title-to-body
        space. -->
   <div class="alert alert-error mb-4 max-sm:grid-flow-row max-sm:grid-cols-1 items-start type-body">
-    <p class="m-0 font-medium">{deleteRefusal?.title}</p>
-    <p class="m-0">{deleteRefusal?.detail}</p>
+    <p class="m-0 font-medium">{deleteRefusal.title}</p>
+    <p class="m-0">{deleteRefusal.detail}</p>
     <ul class="mt-1 w-full">
       {#each deleteRefused.inboundLinks as link (link.concept + '/' + link.id)}
         <li>

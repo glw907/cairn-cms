@@ -10,11 +10,10 @@ component only lays them out.
   import type { EditData } from '../sveltekit/content-routes.js';
   import type { createEditNotices, RenderNotice } from './edit-notices.svelte.js';
   import { ERROR_BANNER_ID, type createEditSubmit } from './edit-submit.svelte.js';
-  import { deleteRefusalText } from './refusal.js';
 
   interface Props {
-    /** The edit load's data, for the flash kind, the publish actions, and the singular name. */
-    data: Pick<EditData, 'flash' | 'publishActions' | 'singular'>;
+    /** The edit load's data, for the flash kind and the publish actions. */
+    data: Pick<EditData, 'flash' | 'publishActions'>;
     /** The notices module: every banner, warning, and live-region message. */
     notices: Pick<
       ReturnType<typeof createEditNotices>,
@@ -23,7 +22,7 @@ component only lays them out.
       | 'flash'
       | 'formError'
       | 'deleteRefusedLinks'
-      | 'deleteRefusedByInclusion'
+      | 'deleteRefusal'
       | 'visibleBrokenLinks'
       | 'removeBrokenLink'
       | 'renderNotices'
@@ -39,11 +38,6 @@ component only lays them out.
   }
 
   let { data, notices, submit }: Props = $props();
-
-  // The banner's words, from the one builder the assertive announcement also reads.
-  const deleteRefusal = $derived(
-    deleteRefusalText(data.singular, notices.deleteRefusedLinks.length, notices.deleteRefusedByInclusion ? 'include' : 'link'),
-  );
 </script>
 
 <div class="sr-only" aria-live="polite">{notices.politeMessage}</div>
@@ -78,10 +72,10 @@ component only lays them out.
 {:else if notices.formError}
   <div id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
 {/if}
-{#if notices.deleteRefusedLinks.length}
+{#if notices.deleteRefusal}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p class="font-medium">{deleteRefusal.title}</p>
-    <p>{deleteRefusal.detail}</p>
+    <p class="font-medium">{notices.deleteRefusal.title}</p>
+    <p>{notices.deleteRefusal.detail}</p>
     <ul class="mt-1 w-full">
       {#each notices.deleteRefusedLinks as link (link.concept + '/' + link.id)}
         <li>

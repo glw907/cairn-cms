@@ -117,7 +117,7 @@ describe('ConceptList', () => {
     it.each([
       ['a publish-all bounce', { data: data({ formError: 'Save failed.' }) }, () => ({ data: data({ formError: 'Save failed.' }) }), 'Save failed.'],
       ['a load error', { data: data({ error: 'Could not load.' }) }, () => ({ data: data({ error: 'Could not load.' }) }), 'Could not load.'],
-      ['a delete refusal', { data: data({ singular: 'Post' }), form: refusedDelete() }, () => ({ form: refusedDelete() }), 'This post could not be deleted. 1 entry links to it.'],
+      ['a delete refusal', { data: data({ singular: 'Post' }), form: refusedDelete() }, () => ({ form: refusedDelete() }), 'This post could not be deleted. 1 entry now links to it.'],
     ])('re-announces a repeated identical %s', async (_arm, first, repeat, text) => {
       const screen = await render(ConceptList, first);
       await expect.poll(() => lifecycleRegion(screen).textContent ?? '').toContain(text);
@@ -166,6 +166,42 @@ describe('ConceptList', () => {
     await expect.element(screen.getByText(/showing 1.10 of 12 posts/i)).toBeInTheDocument();
     await screen.getByRole('button', { name: /next page/i }).click();
     await expect.element(screen.getByText(/showing 11.12 of 12 posts/i)).toBeInTheDocument();
+  });
+
+  describe('the page shown as the list changes size', () => {
+    // `count` entries, newest first by date, so a shrink drops the oldest from the last page.
+    const sized = (count: number) =>
+      data({
+        entries: Array.from({ length: count }, (_, i) => ({
+          id: `entry-${i + 1}`,
+          title: `Entry ${String(i + 1).padStart(2, '0')}`,
+          date: `2026-04-${String(i + 1).padStart(2, '0')}`,
+          draft: false,
+          status: 'published' as const,
+          summary: null,
+        })),
+      });
+    async function onPageThree() {
+      const screen = await render(ConceptList, { data: sized(25) });
+      await screen.getByRole('button', { name: /next page/i }).click();
+      await screen.getByRole('button', { name: /next page/i }).click();
+      await expect.element(screen.getByText(/showing 21.25 of 25 posts/i)).toBeInTheDocument();
+      return screen;
+    }
+
+    it('shows the last page when the list shrinks below the page asked for', async () => {
+      const screen = await onPageThree();
+      await screen.rerender({ data: sized(15) });
+      await expect.element(screen.getByText(/showing 11.15 of 15 posts/i)).toBeInTheDocument();
+    });
+
+    it('stays on the page it shows when the list shrinks and grows back', async () => {
+      const screen = await onPageThree();
+      await screen.rerender({ data: sized(15) });
+      await expect.element(screen.getByText(/showing 11.15 of 15 posts/i)).toBeInTheDocument();
+      await screen.rerender({ data: sized(25) });
+      await expect.element(screen.getByText(/showing 11.20 of 25 posts/i)).toBeInTheDocument();
+    });
   });
 
   it('sorts by title when the Title header is toggled', async () => {
@@ -597,6 +633,32 @@ describe('ConceptList', () => {
     const banner = screen.container.querySelector('.alert-error');
     expect(banner?.textContent ?? '').toContain('This post could not be deleted.');
     expect(banner?.querySelector('a')?.textContent ?? '').toContain('Post 03');
+  });
+
+  // One inbound link: the banner and the lifecycle polite region both read the singular count sentence.
+  const oneLinkRefusal = () => ({
+    data: data({ singular: 'Post' }),
+    form: {
+      error: 'Cannot delete 2026-05-01-post-1: 1 entry links to it.',
+      id: '2026-05-01-post-1',
+      inboundLinks: [{ concept: 'posts', id: '2026-05-03-post-3', title: 'Post 03', permalink: '/posts/post-3' }],
+    },
+  });
+  const refusalLines = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('.alert-error p')).map((p) => p.textContent);
+
+  it('shows the list its delete refusal with one inbound link as 1 entry now links to it', async () => {
+    const screen = await render(ConceptList, oneLinkRefusal());
+    expect(refusalLines(screen.container)).toEqual([
+      'This post could not be deleted.',
+      '1 entry now links to it. Remove or repoint the link listed below, then delete again.',
+    ]);
+  });
+
+  it('announces the list its delete refusal in the same words', async () => {
+    const screen = await render(ConceptList, oneLinkRefusal());
+    const region = screen.container.querySelectorAll('[aria-live="polite"]')[1];
+    await expect.poll(() => region.textContent ?? '').toContain(refusalLines(screen.container).join(' '));
   });
 
   it('surfaces a refused fragment delete from the list with the include copy family, not the link family', async () => {

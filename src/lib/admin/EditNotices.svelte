@@ -10,6 +10,7 @@ component only lays them out.
   import type { EditData } from '../sveltekit/content-routes.js';
   import type { createEditNotices, RenderNotice } from './edit-notices.svelte.js';
   import { ERROR_BANNER_ID, type createEditSubmit } from './edit-submit.svelte.js';
+  import { deleteRefusalText } from './refusal.js';
 
   interface Props {
     /** The edit load's data, for the flash kind, the publish actions, and the singular name. */
@@ -38,6 +39,11 @@ component only lays them out.
   }
 
   let { data, notices, submit }: Props = $props();
+
+  // The banner's words, from the one builder the assertive announcement also reads.
+  const deleteRefusal = $derived(
+    deleteRefusalText(data.singular, notices.deleteRefusedLinks.length, notices.deleteRefusedByInclusion ? 'include' : 'link'),
+  );
 </script>
 
 <div class="sr-only" aria-live="polite">{notices.politeMessage}</div>
@@ -74,12 +80,8 @@ component only lays them out.
 {/if}
 {#if notices.deleteRefusedLinks.length}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
-    <p class="font-medium">This {data.singular.toLowerCase()} could not be deleted.</p>
-    {#if notices.deleteRefusedByInclusion}
-      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.</p>
-    {:else}
-      <p>{notices.deleteRefusedLinks.length} {notices.deleteRefusedLinks.length === 1 ? 'entry' : 'entries'} now link to it. Remove or repoint the {notices.deleteRefusedLinks.length === 1 ? 'link' : 'links'} listed below, then delete again.</p>
-    {/if}
+    <p class="font-medium">{deleteRefusal.title}</p>
+    <p>{deleteRefusal.detail}</p>
     <ul class="mt-1 w-full">
       {#each notices.deleteRefusedLinks as link (link.concept + '/' + link.id)}
         <li>

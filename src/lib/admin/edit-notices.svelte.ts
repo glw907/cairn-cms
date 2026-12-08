@@ -2,6 +2,7 @@
 
 import { findMediaImagesNeedingAlt, unwrapCairnLink } from './markdown-format.js';
 import { createReannounce } from './reannounce.svelte.js';
+import { deleteRefusalText } from './refusal.js';
 import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
 
@@ -182,11 +183,8 @@ export function createEditNotices(params: EditNoticesParams) {
     if (failureNotice) return failureNotice;
     if (formError) return formError;
     if (deleteRefusedLinks.length) {
-      const count = deleteRefusedLinks.length;
-      const detail = deleteRefusedByInclusion
-        ? `${count} ${count === 1 ? 'entry includes' : 'entries include'} it.`
-        : `${count} ${count === 1 ? 'entry links' : 'entries link'} to it.`;
-      return `This ${data.singular.toLowerCase()} could not be deleted. ${detail}`;
+      const kind = deleteRefusedByInclusion ? 'include' : 'link';
+      return deleteRefusalText(data.singular, deleteRefusedLinks.length, kind).announcement;
     }
     if (visibleBrokenLinks.length) {
       const count = visibleBrokenLinks.length;

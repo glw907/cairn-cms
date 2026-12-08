@@ -76,3 +76,31 @@ export function refusalSubmit(options: RefusalOptions): SubmitFunction {
 export function focusOnMount(node: HTMLElement): void {
   node.focus();
 }
+
+/** The words of a delete refusal, which the list and the edit screen both show. */
+export interface DeleteRefusalText {
+  /** The first line, which names the entry's kind in lower case: "This post ...". */
+  title: string;
+  /** The count of blocking entries and the way out, under the title. */
+  detail: string;
+  /** The title and the detail as one line for the live region, so a screen reader hears the banner's words. */
+  announcement: string;
+}
+
+/**
+ * Build a delete refusal's words. `noun` is the concept's singular name in any case. `count` is
+ * the number of entries that block the delete: entries that link to it, or entries that include
+ * it when `kind` is `'include'`.
+ */
+export function deleteRefusalText(noun: string, count: number, kind: 'link' | 'include'): DeleteRefusalText {
+  const title = `This ${noun.toLowerCase()} could not be deleted.`;
+  let detail: string;
+  if (kind === 'include') {
+    detail = `${count} ${count === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.`;
+  } else if (count === 1) {
+    detail = '1 entry now links to it. Remove or repoint the link listed below, then delete again.';
+  } else {
+    detail = `${count} entries now link to it. Remove or repoint the links listed below, then delete again.`;
+  }
+  return { title, detail, announcement: `${title} ${detail}` };
+}

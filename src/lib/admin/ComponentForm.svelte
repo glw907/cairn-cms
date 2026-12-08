@@ -286,8 +286,9 @@ binds out its live `values` so the dialog can render that preview.
   // Serialize and validate through the pure helper. Each submit first clears the last messages,
   // so a repeated failure re-mounts its alert and is announced again. On success emit the markdown.
   // On failure keep each field-keyed error on its field and lift any other key to the form-level
-  // message, which also points at the refused fields. A throw, from the block's validate hook or anywhere in the check, shows one
-  // form-level message and no field errors, since none of them describe the values.
+  // message, which also points at the refused fields. A throw, from the block's validate hook or
+  // anywhere in the check, shows one form-level message and no field errors, since none of them
+  // describe the values.
   async function submit() {
     if (pending) return;
     pending = true;

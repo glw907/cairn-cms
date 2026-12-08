@@ -9,7 +9,7 @@ async function addItemAndSave(page: Page, label: string, url: string): Promise<v
   await page.getByRole('button', { name: 'Add item' }).first().click();
   await page.locator('input[aria-label="Label"]').last().fill(label);
   await page.locator('input[aria-label="URL"]').last().fill(url);
-  await page.getByRole('button', { name: 'Save navigation' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
 }
 
 /** The rows the menu screen shows, as label and url pairs. */

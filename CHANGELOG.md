@@ -248,7 +248,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-<!-- entry: editor-nav -->
+- **The menu screen uses the menu's name.** When a site declares one menu and gives the `nav` screen a `label` in `navLayout`, the menu screen's title now uses that label, so the sidebar link and the title match. A site with two or more menus keeps each menu's label from `editor.nav`. The screen's own words now name its menu: a save shows "Primary nav saved." for a menu labeled "Primary nav", the list is labeled "Primary nav items", and the button reads **Save changes**, as on the tags and tidy settings screens. The save itself is unchanged. A site has nothing to do.
+
+  Consumers must: nothing.
 
 <!-- entry: editor-focus -->
 

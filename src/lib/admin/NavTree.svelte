@@ -7,7 +7,8 @@ depth comes from the Indent and Outdent buttons, capped at the menu's maxDepth. 
 validates on save.
 
 The header band is `PageHeader`, its
-title the menu's declared label; the sortable-list card below stays untouched.
+title the load's menu label: the declared label, or a one-menu site's navLayout relabel. The saved
+message and the list's label name the menu the same way.
 @beta
 -->
 <script lang="ts">
@@ -40,7 +41,8 @@ title the menu's declared label; the sortable-list card below stays untouched.
   onMount(() => {
     mounted = true;
   });
-  const savedAnnouncement = $derived(mounted && data.saved ? 'Navigation saved.' : '');
+  const savedText = $derived(`${data.menu.label} saved.`);
+  const savedAnnouncement = $derived(mounted && data.saved ? savedText : '');
 
   // A flat, ordered working model is simpler to reorder than a recursive one: each row carries an
   // explicit depth, and the nested tree is rebuilt from order plus depth only at submit time.
@@ -146,7 +148,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
      place, so it takes focus on mount; the key remounts it for each fresh result. -->
 <div role="status" class="sr-only">{savedAnnouncement}</div>
 {#if data.saved}
-  <div class="alert alert-success mb-4 type-body">Navigation saved.</div>
+  <div class="alert alert-success mb-4 type-body">{savedText}</div>
 {/if}
 {#key notice ?? form}
   {#if lifecycleError}
@@ -175,7 +177,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
     </div>
 
     <div class="card-shell p-2 card-shadow" style="min-height:2.5rem">
-      <SortableList.Root ondragend={handleDragEnd} aria-label="Navigation items">
+      <SortableList.Root ondragend={handleDragEnd} aria-label={`${data.menu.label} items`}>
         {#each rows as row, index (row.id)}
           <SortableList.Item id={row.id} {index} aria-label={`${row.label || 'Untitled'}, level ${row.depth + 1}`}>
             <div class="flex items-center gap-2 p-2" style={`margin-left:${row.depth * 1.5}rem`}>
@@ -206,7 +208,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
 
   {#if rows.length > 0 || data.tree.length > 0}
     <div class="mt-4">
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save navigation</button>
+      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>Save changes</button>
     </div>
   {/if}
 </form>

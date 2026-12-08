@@ -81,14 +81,23 @@ describe('NavTree', () => {
 
   it('shows a saved confirmation', async () => {
     const screen = await render(NavTree, { data: data({ saved: true }) });
-    await expect.element(screen.getByText(/navigation saved/i).first()).toBeInTheDocument();
+    await expect.element(screen.getByText('Primary nav saved.').first()).toBeInTheDocument();
   });
 
   it('fills the saved status region only after mount, and the visible alert carries no role', async () => {
     const screen = await render(NavTree, { data: data({ saved: true }) });
     const status = screen.container.querySelector('[role="status"]');
-    await expect.poll(() => status?.textContent).toBe('Navigation saved.');
+    await expect.poll(() => status?.textContent).toBe('Primary nav saved.');
     expect(screen.container.querySelector('.alert-success')?.hasAttribute('role')).toBe(false);
+  });
+
+  it('names the menu in the saved message and the list label', async () => {
+    const screen = await render(NavTree, { data: data({ saved: true, menu: { name: 'actions', label: 'Action links', maxDepth: 1 } }) });
+    const status = screen.container.querySelector('[role="status"]');
+    await expect.poll(() => status?.textContent).toBe('Action links saved.');
+    expect(screen.container.querySelector('.alert-success')?.textContent?.trim()).toBe('Action links saved.');
+    await expect.element(screen.getByRole('listbox', { name: 'Action links items' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
   });
 
   it('mounts the saved status region before any save happens, empty', async () => {

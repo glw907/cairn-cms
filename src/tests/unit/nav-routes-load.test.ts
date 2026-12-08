@@ -30,6 +30,14 @@ const TWO = [...NAV, { menuName: 'actions', label: 'Action links', maxDepth: 1 }
 
 afterEach(() => vi.restoreAllMocks());
 
+/** Serve an absent site config and an empty content tree. */
+function stubEmptyConfig() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.includes('/git/trees/')) return new Response(JSON.stringify({ tree: [], truncated: false }), { status: 200 });
+    return new Response('Not Found', { status: 404 });
+  }));
+}
+
 describe('navLoad', () => {
   it('reads the menu and lists page-like concepts for the picker', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -183,5 +191,34 @@ describe('navLoad', () => {
     for (const name of ['primary', 'actions', 'nope']) {
       await expect(routes.navLoad(event, name)).rejects.toMatchObject({ status: 403 });
     }
+  });
+
+  it('titles the screen with the navLayout relabel when one menu is declared', async () => {
+    stubEmptyConfig();
+    const navLayout: CairnRuntime['navLayout'] = [
+      { screen: 'posts' },
+      { label: 'Site', children: [{ screen: 'nav', label: 'Main menu' }] },
+    ];
+    const routes = createNavRoutes({ runtime: { ...runtime(NAV), navLayout } });
+    const data = await routes.navLoad(loadEvent(), 'primary');
+    expect(data.menu.label).toBe('Main menu');
+  });
+
+  it('keeps the declared menu label when the nav reference carries no relabel', async () => {
+    stubEmptyConfig();
+    const navLayout: CairnRuntime['navLayout'] = [{ screen: 'nav', icon: 'menu' }];
+    const routes = createNavRoutes({ runtime: { ...runtime(NAV), navLayout } });
+    const data = await routes.navLoad(loadEvent(), 'primary');
+    expect(data.menu.label).toBe('Primary nav');
+  });
+
+  it('keeps each menu label when two menus are declared', async () => {
+    stubEmptyConfig();
+    // Validation refuses this relabel at construction; the load still ignores it, so no menu
+    // borrows a name meant for another.
+    const navLayout: CairnRuntime['navLayout'] = [{ screen: 'nav', label: 'Main menu' }];
+    const routes = createNavRoutes({ runtime: { ...runtime(TWO), navLayout } });
+    expect((await routes.navLoad(loadEvent(), 'primary')).menu.label).toBe('Primary nav');
+    expect((await routes.navLoad(loadEvent(), 'actions')).menu.label).toBe('Action links');
   });
 });

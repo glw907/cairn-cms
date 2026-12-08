@@ -2171,6 +2171,9 @@ describe('CairnMediaLibrary usage badge (compiled CSS)', () => {
     expect([...badge.childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
     expect(badge.textContent).toBe('used 1');
     expect(getComputedStyle(badge).display).not.toMatch(/flex|grid/);
+    // Hinted rendering at this size snaps the "d" a wide step from the "e", which reads as
+    // "use d 1" in a real render; geometric precision keeps the glyphs evenly set.
+    expect(getComputedStyle(badge).textRendering).toBe('geometricprecision');
     // Every glyph sits on one line and against the one before it.
     const text = badge.firstChild!;
     const glyphs = [...badge.textContent!].map((_, i) => {

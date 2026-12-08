@@ -2,7 +2,7 @@
 @component
 The Media Library's bulk-delete alertdialog (the skip-and-report dry-run, the reversible
 register, the announced progress, and the itemized summary; the rev.2 mockup, panels 3 and 4). A
-native modal `<dialog>` (native focus trap + Escape), no light dismiss. The confirm IS the dry-run
+modal rendered through AdminDialog (native focus trap + Escape), no light dismiss. The confirm IS the dry-run
 (the skip-and-report split), so there is no separate preview step. A git-tracked removal is
 reversible, so the register is danger-OUTLINE with a plain confirm and no typed gate, carrying
 the git-revert reassurance. Apply posts every selected hash to `?/mediaBulkDelete`; the server
@@ -22,7 +22,8 @@ moment so a background re-render never shifts the dry-run.
   import type { MediaBulkDeleteResult, MediaBulkFailure } from '../sveltekit/content-routes-media-delete.js';
   import type { BulkDeleteSkippedAsset } from '../media/bulk-delete-plan.js';
   import { usageCount as usageCountOf } from './media-library-helpers.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import { resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { Trash2Icon, XIcon, CheckIcon, ClockIcon, GitBranchIcon, RefreshCwIcon, TriangleAlertIcon } from './admin-icons.js';
 
@@ -47,9 +48,7 @@ moment so a background re-render never shifts the dry-run.
   }
 
   type BulkPhase = 'review' | 'deleting' | 'done' | 'error';
-  let bulkDialog = $state<HTMLDialogElement | null>(null);
-  // The entry-point (the bar's Delete button), so focus restores to it on close.
-  let bulkOrigin: HTMLElement | null = null;
+  let bulkDialog = $state<AdminDialog | null>(null);
   // The Cancel control, the destructive-confirm initial focus.
   let bulkCancelButton = $state<HTMLButtonElement | null>(null);
   // The summary title, focused when the result lands so a screen reader is carried to the outcome.
@@ -98,13 +97,13 @@ moment so a background re-render never shifts the dry-run.
   /** Open over the given hashes, pinned for the whole review, and the click origin to refocus on close. */
   export function open(hashes: string[], origin?: HTMLElement | null) {
     if (hashes.length === 0) return;
-    bulkOrigin = resolveDialogOrigin(origin);
+    const from = resolveDialogOrigin(origin);
     bulkHashes = [...hashes];
     bulkPhase = 'review';
     bulkResult = null;
     bulkError = null;
     void afterRender(() => {
-      bulkDialog?.showModal();
+      bulkDialog?.open(from);
       bulkCancelButton?.focus();
     });
   }
@@ -114,15 +113,11 @@ moment so a background re-render never shifts the dry-run.
     bulkResult = null;
     bulkError = null;
     bulkHashes = [];
-    bulkOrigin = refocusDialogOrigin(bulkOrigin);
   }
   // Escape (the dialog's cancel event) must not abandon an in-flight delete: while the request is
-  // running the close is suppressed; in every other phase Escape closes normally.
-  function onBulkCancel(e: Event) {
-    if (bulkPhase === 'deleting') {
-      e.preventDefault();
-      return;
-    }
+  // running the shell holds the dialog open; in every other phase Escape closes normally.
+  function onBulkCancel() {
+    if (bulkPhase === 'deleting') return;
     closeBulkDialog();
   }
   // The Done action after a summary: re-read the load so the deleted rows leave the list, tell the
@@ -161,14 +156,14 @@ moment so a background re-render never shifts the dry-run.
   }
 </script>
 
-<dialog
+<AdminDialog
   bind:this={bulkDialog}
   data-testid="cairn-bulk-dialog"
-  class="modal"
   role="alertdialog"
   aria-modal="true"
   aria-labelledby="cairn-ml-bulk-title"
   aria-describedby="cairn-ml-bulk-desc"
+  holdOpen={bulkPhase === 'deleting'}
   oncancel={onBulkCancel}
 >
   <div class="modal-box max-w-xl">
@@ -383,4 +378,4 @@ moment so a background re-render never shifts the dry-run.
       </div>
     {/if}
   </div>
-</dialog>
+</AdminDialog>

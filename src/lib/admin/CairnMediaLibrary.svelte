@@ -23,7 +23,7 @@ preview, the name and the `media:` reference with a copy button, the alt editor 
 decorative radiogroup plus the alt field, posting to `?/mediaUpdate` together with the display name
 and slug), the where-used list grouped published-then-branch, the metadata grid, and the actions.
 
-Delete opens a two-faced safe-delete alertdialog: a native modal `<dialog>` with no light dismiss.
+Delete opens a two-faced safe-delete alertdialog: a modal through AdminDialog with no light dismiss.
 The in-use face names the breaking entries and gates Delete behind a typed-slug confirmation; the
 orphan face is a calm confirm. Both post to `?/mediaDelete`. A `form` carrying a fresh
 `MediaDeleteFailure` re-opens the in-use face on its fresh breaking list.
@@ -56,6 +56,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   import MediaReplaceDialog from './MediaReplaceDialog.svelte';
   import MediaAltFillDialog from './MediaAltFillDialog.svelte';
   import MediaUploadDialog from './MediaUploadDialog.svelte';
+  import AdminDialog from './AdminDialog.svelte';
   import { usageCount as usageCountOf, needsAlt, usageEntries as usageEntriesOf, publishedRows as publishedRowsOf, branchRows as branchRowsOf, branchNameOf } from './media-library-helpers.js';
   import {
     SearchIcon,
@@ -241,7 +242,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   let panelOrigin: HTMLElement | null = null;
   let panelEl = $state<HTMLElement | null>(null);
   let closeButton = $state<HTMLButtonElement | null>(null);
-  let deleteDialog = $state<HTMLDialogElement | null>(null);
+  let deleteDialog = $state<AdminDialog | null>(null);
 
   function openAsset(asset: MediaLibraryEntry, origin?: HTMLElement | null) {
     panelOrigin = resolveDialogOrigin(origin);
@@ -305,7 +306,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   function openDeleteDialog() {
     confirmSlugInput = '';
     flushSync();
-    deleteDialog?.showModal();
+    deleteDialog?.open();
   }
   function closeDeleteDialog() {
     deleteDialog?.close();
@@ -386,11 +387,11 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
     if (!target) return;
     if (form.usage && form.usage.length > 0) {
       // The in-use face, re-opened on the server's fresh breaking list.
-      if (deleteDialog && !deleteDialog.open) {
+      if (deleteDialog && !deleteDialog.isOpen()) {
         deleteOnly = true;
         selected = target;
         confirmSlugInput = '';
-        void afterRender(() => deleteDialog?.showModal());
+        void afterRender(() => deleteDialog?.open());
       }
     } else if (!selected) {
       // A hash-bearing failure that is not an in-use block: re-select the asset and open the
@@ -1128,13 +1129,12 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   </aside>
 {/if}
 
-<!-- The two-faced safe-delete alertdialog: a native modal <dialog> (the focus trap is native), with
+<!-- The two-faced safe-delete alertdialog: a modal through AdminDialog (the focus trap is native), with
      NO light dismiss (no method="dialog" backdrop). The in-use face names the breaking entries and
      gates Delete behind the typed-slug confirmation; the orphan face is a calm confirm. Both post
      hash to ?/mediaDelete; the in-use face also posts confirmSlug. -->
-<dialog
+<AdminDialog
   bind:this={deleteDialog}
-  class="modal"
   role="alertdialog"
   aria-modal="true"
   aria-labelledby="cairn-ml-delete-title"
@@ -1215,7 +1215,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
       </div>
     </div>
   {/if}
-</dialog>
+</AdminDialog>
 
 <MediaReplaceDialog bind:this={replaceDialogRef} {brokenHashes} {markBroken} {thumbSrc} {dimensions} {formatBytes} {headerLabel} />
 

@@ -20,6 +20,14 @@ import type { TidyApi } from '../../lib/admin/editor-tidy.js';
 import type { NamedField } from '../../lib/content/types.js';
 import type { LinkTarget } from '../../lib/content/manifest.js';
 import EditPage from './_EditPageDesk.svelte';
+import MediaAltFillDialog from '../../lib/admin/MediaAltFillDialog.svelte';
+import MediaBulkDeleteDialog from '../../lib/admin/MediaBulkDeleteDialog.svelte';
+import MediaReplaceDialog from '../../lib/admin/MediaReplaceDialog.svelte';
+import MediaUploadDialog from '../../lib/admin/MediaUploadDialog.svelte';
+import MediaOrphanTools from '../../lib/admin/MediaOrphanTools.svelte';
+import MediaHeroField from '../../lib/admin/MediaHeroField.svelte';
+import CairnMediaLibrary from '../../lib/admin/CairnMediaLibrary.svelte';
+import type { MediaLibraryEntry } from '../../lib/media/library-entry.js';
 
 // Each admin dialog renders through AdminDialog, which marks its element `data-cairn-dialog`.
 function expectShellOpen(container: HTMLElement) {
@@ -251,5 +259,96 @@ describe('admin dialog hosts', () => {
     const screen = await startTidy('# Title\n\nA paragraph that is fine.');
     await expect.poll(() => screen.container.querySelector('[data-testid="tidy-message"]'), { timeout: 8000 }).not.toBeNull();
     await expectShellOpenAmong(screen.container);
+  });
+});
+
+// A library asset with no references, so every media dialog can act on it.
+const ASSET: MediaLibraryEntry = {
+  hash: 'cccc777788889999',
+  slug: 'meadow-fence',
+  ext: 'webp',
+  contentType: 'image/webp',
+  displayName: 'meadow-fence',
+  alt: 'A fence in a meadow',
+  width: 800,
+  height: 600,
+  bytes: 12345,
+  createdAt: '2026-01-22T00:00:00.000Z',
+};
+
+// An action fetch that never answers, so a dialog that fetches on open stays put.
+function holdFetch() {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+}
+
+// A dialog that opens after a render flush, read once it is open.
+async function expectShellOpenAfterRender(container: HTMLElement) {
+  await expect.poll(() => container.querySelector<HTMLDialogElement>('dialog')?.open).toBe(true);
+  expectShellOpen(container);
+}
+
+describe('media dialog hosts', () => {
+  it('MediaAltFillDialog opens in the admin dialog shell', async () => {
+    holdFetch();
+    const screen = await render(MediaAltFillDialog);
+    screen.component.open(ASSET);
+    await expectShellOpenAfterRender(screen.container);
+  });
+
+  it('MediaBulkDeleteDialog opens in the admin dialog shell', async () => {
+    const screen = await render(MediaBulkDeleteDialog, { assets: [ASSET], usage: {}, onfinished: () => {} });
+    screen.component.open([ASSET.hash]);
+    await expectShellOpenAfterRender(screen.container);
+  });
+
+  it('MediaReplaceDialog opens in the admin dialog shell', async () => {
+    const screen = await render(MediaReplaceDialog, {
+      brokenHashes: new Set<string>(),
+      markBroken: () => {},
+      thumbSrc: () => '',
+      dimensions: () => '',
+      formatBytes: (bytes: number) => `${bytes} B`,
+      headerLabel: 'type-body font-semibold',
+    });
+    screen.component.open(ASSET);
+    await expectShellOpenAfterRender(screen.container);
+  });
+
+  it('MediaUploadDialog opens in the admin dialog shell', async () => {
+    const screen = await render(MediaUploadDialog);
+    const input = screen.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'meadow.png', { type: 'image/png' })], configurable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await expectShellOpenAfterRender(screen.container);
+  });
+
+  it('MediaOrphanTools opens in the admin dialog shell', async () => {
+    holdFetch();
+    const screen = await render(MediaOrphanTools, { brokenWhereUsed: () => '' });
+    screen.component.open();
+    await expectShellOpenAfterRender(screen.container);
+  });
+
+  it('the media library delete dialog opens in the admin dialog shell', async () => {
+    const screen = await render(CairnMediaLibrary, { data: { assets: [ASSET], usage: {}, error: null, flash: null } });
+    await screen.getByRole('button', { name: /list view/i }).click();
+    const rowDelete = [...screen.container.querySelectorAll<HTMLButtonElement>('tbody button')].find((b) =>
+      /delete meadow-fence/i.test(b.getAttribute('aria-label') ?? ''),
+    )!;
+    rowDelete.click();
+    await expectShellOpenAmong(screen.container);
+  });
+
+  it('the hero picker dialog opens in the admin dialog shell', async () => {
+    const screen = await render(MediaHeroField, {
+      field: { name: 'image', label: 'Hero image' },
+      mediaLibrary: { [ASSET.hash]: ASSET },
+      conceptId: 'posts',
+      id: 'hello',
+      onuploaded: () => {},
+      ondirty: () => {},
+    });
+    await screen.getByRole('button', { name: /add hero image/i }).click();
+    expectShellOpen(screen.container);
   });
 });

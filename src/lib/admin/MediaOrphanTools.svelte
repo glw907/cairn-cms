@@ -20,7 +20,8 @@ restores there on close.
   import type { MediaOrphanScanResult } from '../media/orphan-scan.js';
   import type { MediaOrphanPurgeResult, MediaBulkFailure } from '../sveltekit/content-routes-media-delete.js';
   import { confirmGateMatches } from './typed-confirm.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import { resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { DatabaseIcon, RefreshCwIcon, TriangleAlertIcon, XIcon, CheckIcon, Trash2Icon, GitBranchIcon, ImageOffIcon } from './admin-icons.js';
 
@@ -40,9 +41,7 @@ restores there on close.
   const ORPHAN_SCAN_URL = '?/mediaOrphanScan';
   const ORPHAN_PURGE_URL = '?/mediaOrphanPurge';
 
-  let orphanDialog = $state<HTMLDialogElement | null>(null);
-  // The entry-point control (the toolbar's "Find orphaned files" button), so focus restores to it on close.
-  let orphanOrigin: HTMLElement | null = null;
+  let orphanDialog = $state<AdminDialog | null>(null);
   // The dialog title, focused on open so a screen reader is carried to the surface.
   let orphanTitle = $state<HTMLElement | null>(null);
   let orphanPhase = $state<OrphanPhase>('idle');
@@ -86,7 +85,7 @@ restores there on close.
 
   /** Open the scan, over the given click origin so focus restores there on close. */
   export function open(origin?: HTMLElement | null) {
-    orphanOrigin = resolveDialogOrigin(origin);
+    const from = resolveDialogOrigin(origin);
     orphanPhase = 'scanning';
     orphanScan = null;
     orphanBlockedError = '';
@@ -97,7 +96,7 @@ restores there on close.
     orphanPurgeError = '';
     orphanPurgeBusy = false;
     void afterRender(() => {
-      orphanDialog?.showModal();
+      orphanDialog?.open(from);
       orphanTitle?.focus();
     });
     void runOrphanScan();
@@ -111,15 +110,11 @@ restores there on close.
     orphanConfirmInput = '';
     orphanPurgeResult = null;
     orphanPurgeError = '';
-    orphanOrigin = refocusDialogOrigin(orphanOrigin);
   }
   // Escape (the dialog's cancel event) must not abandon an in-flight purge: while the irreversible
-  // delete is running the close is suppressed; in every other phase Escape closes normally.
-  function onOrphanCancel(e: Event) {
-    if (orphanPurgeBusy) {
-      e.preventDefault();
-      return;
-    }
+  // delete is running the shell holds the dialog open; in every other phase Escape closes normally.
+  function onOrphanCancel() {
+    if (orphanPurgeBusy) return;
     closeOrphanScan();
   }
   // The Done action after a purge: the bytes are gone, so re-read the load (the broken-refs readout is
@@ -220,12 +215,12 @@ restores there on close.
   }
 </script>
 
-<dialog
+<AdminDialog
   bind:this={orphanDialog}
   data-testid="cairn-orphan-dialog"
-  class="modal"
   aria-labelledby="cairn-ml-orphan-title"
   aria-describedby="cairn-ml-orphan-desc"
+  holdOpen={orphanPurgeBusy}
   oncancel={onOrphanCancel}
 >
   <div class="modal-box max-w-2xl">
@@ -520,4 +515,4 @@ restores there on close.
       </div>
     {/if}
   </div>
-</dialog>
+</AdminDialog>

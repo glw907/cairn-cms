@@ -92,7 +92,7 @@ export interface NavLayoutEngineRef {
   /**
    * Relabels the screen's sidebar link. A relabel of the `nav` screen also titles that screen when
    *  the site declares one menu. With two or more menus, each link keeps its menu's label, and a
-   *  relabel of `nav` throws at validation.
+   *  `label` on the `nav` reference throws at validation.
    */
   label?: string;
   /** Removes the screen's sidebar link; the route stays live. */

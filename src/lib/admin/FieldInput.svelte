@@ -29,21 +29,29 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   }
 
   /**
-   * Attachment for a length-bounded text control. It checks `value` when the control mounts, and
-   *  again whenever code writes a new one, so a stored value already out of bounds blocks Save before
+   * Attachment for a length-bounded text control. It checks the control when it mounts, and again
+   *  whenever code writes a new `value`, so a stored value already out of bounds blocks Save before
    *  anyone types; then it checks each edit. The message goes to `setCustomValidity`, so a paste stays
    *  whole while Save is blocked.
    */
   export function checkLength(
     bounds: LengthBounds,
     label: string,
+    // Read only so the attachment reruns when code writes a new value.
     value: string,
   ): Attachment<HTMLInputElement | HTMLTextAreaElement> {
+    void value;
     return (el) => {
-      el.setCustomValidity(lengthMessage(value, bounds, label));
-      const onInput = () => el.setCustomValidity(lengthMessage(el.value, bounds, label));
-      el.addEventListener('input', onInput);
-      return () => el.removeEventListener('input', onInput);
+      const check = () => el.setCustomValidity(lengthMessage(el.value, bounds, label));
+      // An attachment runs before Svelte writes the new value into the control, and it also reruns
+      // when only the bounds object changes, so the check waits for the write and reads the control:
+      // what the editor typed survives a rerun that brought no new value.
+      queueMicrotask(check);
+      el.addEventListener('input', check);
+      return () => {
+        el.removeEventListener('input', check);
+        el.setCustomValidity('');
+      };
     };
   }
 </script>

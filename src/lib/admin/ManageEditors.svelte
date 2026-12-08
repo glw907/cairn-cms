@@ -86,24 +86,29 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   const isSaving = (key: string) => busy && acting === key;
 
   // A row's controls are disabled while its request runs, which drops focus to the page. A success
-  // puts it on the first enabled control of the row now in that place: the same row after a role
-  // change, the next one (or the last) after a removal, and the table itself when that row is the
-  // acting owner's, whose controls stay disabled.
-  async function keepFocusInTable(row: number) {
+  // puts it back on the same kind of control: the role button of the same editor after a role
+  // change, and after a removal the Remove button of the row now in that place (the next one, or the
+  // last). When that control stays disabled, as on the acting owner's own row, focus takes the row's
+  // first enabled control, and failing that the table. It runs once the result has settled, so the
+  // list has reloaded and the controls are enabled again.
+  async function keepFocusInTable(key: string, row: number) {
     await tick();
     if (!tableEl || tableEl.contains(document.activeElement)) return;
-    const rows = tableEl.querySelectorAll('tbody tr');
-    const control = rows[Math.min(row, rows.length - 1)]?.querySelector<HTMLElement>(
-      'button:not(:disabled), select:not(:disabled)',
-    );
+    const [action, email] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    const rows = [...tableEl.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+    const tr = action === 'role' ? rows.find((r) => r.dataset.email === email) : rows[Math.min(row, rows.length - 1)];
+    const formAction = action === 'role' ? '?/editorSetRole' : '?/editorRemove';
+    const control =
+      tr?.querySelector<HTMLElement>(`form[action="${formAction}"] button:not(:disabled)`) ??
+      tr?.querySelector<HTMLElement>('button:not(:disabled), select:not(:disabled)');
     (control ?? tableEl).focus();
   }
 
   function settle(result: SettledResult) {
     notice = result.type === 'error' ? { text: FAILURE_NOTICE } : null;
-    const wasRow = !acting.startsWith('add:');
+    const key = acting;
     acting = '';
-    if (wasRow && result.type === 'success') void keepFocusInTable(actingRow);
+    if (!key.startsWith('add:') && result.type === 'success') void keepFocusInTable(key, actingRow);
   }
   // This screen decides who can sign in, so a refusal rereads the list rather than trusting the copy
   // on screen, which another owner may have changed.
@@ -154,7 +159,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   {#if updated}<p class="mb-4 type-meta text-muted">{updated}</p>{/if}
 </div>
 
-<div class="mb-4 overflow-hidden card-shell card-shadow" tabindex="-1" bind:this={tableEl}>
+<div class="mb-4 overflow-hidden card-shell card-shadow" role="group" aria-label="Editors" tabindex="-1" bind:this={tableEl}>
   <AdminTable density="sm" rowCount={data.editors.length}>
     {#snippet header()}
       <th scope="col" class="{col} pl-6">Name</th>
@@ -165,7 +170,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
     {#snippet children()}
       {#each data.editors as editor (editor.email)}
         {@const isSelf = editor.email === data.self}
-        <tr>
+        <tr data-email={editor.email}>
           <!-- Title rank (design arc 2026-07-15, propagated from ConceptList): Name is the row's
                primary identifying cell, so it alone carries type-subtitle at font-medium; the
                other cells stay at the table's type. -->
@@ -188,7 +193,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
                   <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(`role:${editor.email}`) ? undefined : `Toggle role for ${editor.displayName}`}>
-                    {#if isSaving(`role:${editor.email}`)}Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
+                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
               {:else}
@@ -206,7 +211,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                     {/each}
                   </select>
                   <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy}>
-                    {#if isSaving(`role:${editor.email}`)}Saving…{:else}Change{/if}
+                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
                   </button>
                 </form>
               {/if}
@@ -214,7 +219,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
                 <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(`remove:${editor.email}`) ? undefined : `Remove ${editor.displayName}`}>
-                  {#if isSaving(`remove:${editor.email}`)}Saving…{:else}Remove{/if}
+                  {#if isSaving(`remove:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
                 </button>
               </form>
             </div>

@@ -308,7 +308,7 @@ describe('ManageEditors focus', () => {
     await expect.poll(() => toggle.textContent?.trim()).toBe('Make editor');
     await expect.poll(() => document.activeElement === toggle).toBe(true);
 
-    // A removal takes its row away, so focus lands on the row that moved into its place.
+    // A removal takes its row away, so focus lands on the Remove button of the row now in its place.
     const remove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Ed Two"]')!;
     remove.focus();
     remove.click();
@@ -317,7 +317,7 @@ describe('ManageEditors focus', () => {
       await screen.rerender(props([owner, third], { ok: true }));
     });
     await expect.poll(() => screen.container.querySelector('button[aria-label="Remove Ed Two"]')).toBeNull();
-    const next = screen.container.querySelector('button[aria-label="Toggle role for Cy Three"]');
+    const next = screen.container.querySelector('button[aria-label="Remove Cy Three"]');
     await expect.poll(() => document.activeElement === next).toBe(true);
     expect(table.contains(document.activeElement)).toBe(true);
   });

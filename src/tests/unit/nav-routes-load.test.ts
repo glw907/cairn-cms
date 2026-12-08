@@ -30,6 +30,14 @@ const TWO = [...NAV, { menuName: 'actions', label: 'Action links', maxDepth: 1 }
 
 afterEach(() => vi.restoreAllMocks());
 
+/** Serve an absent site config and an empty content tree. */
+function stubEmptyConfig() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.includes('/git/trees/')) return new Response(JSON.stringify({ tree: [], truncated: false }), { status: 200 });
+    return new Response('Not Found', { status: 404 });
+  }));
+}
+
 describe('navLoad', () => {
   it('reads the menu and lists page-like concepts for the picker', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -184,13 +192,6 @@ describe('navLoad', () => {
       await expect(routes.navLoad(event, name)).rejects.toMatchObject({ status: 403 });
     }
   });
-
-  function stubEmptyConfig() {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/git/trees/')) return new Response(JSON.stringify({ tree: [], truncated: false }), { status: 200 });
-      return new Response('Not Found', { status: 404 });
-    }));
-  }
 
   it('titles the screen with the navLayout relabel when one menu is declared', async () => {
     stubEmptyConfig();

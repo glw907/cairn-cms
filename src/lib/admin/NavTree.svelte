@@ -40,7 +40,8 @@ title the menu's declared label; the sortable-list card below stays untouched.
   onMount(() => {
     mounted = true;
   });
-  const savedAnnouncement = $derived(mounted && data.saved ? `${data.menu.label} saved.` : '');
+  const savedText = $derived(`${data.menu.label} saved.`);
+  const savedAnnouncement = $derived(mounted && data.saved ? savedText : '');
 
   // A flat, ordered working model is simpler to reorder than a recursive one: each row carries an
   // explicit depth, and the nested tree is rebuilt from order plus depth only at submit time.
@@ -146,7 +147,7 @@ title the menu's declared label; the sortable-list card below stays untouched.
      place, so it takes focus on mount; the key remounts it for each fresh result. -->
 <div role="status" class="sr-only">{savedAnnouncement}</div>
 {#if data.saved}
-  <div class="alert alert-success mb-4 type-body">{data.menu.label} saved.</div>
+  <div class="alert alert-success mb-4 type-body">{savedText}</div>
 {/if}
 {#key notice ?? form}
   {#if lifecycleError}

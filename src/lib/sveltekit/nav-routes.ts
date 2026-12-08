@@ -73,6 +73,9 @@ function navScreenRelabel(layout: NavLayout | undefined): string | undefined {
  */
 export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
   const { runtime } = config;
+  // A one-menu site's navLayout relabel names the sidebar link, so the screen takes the same name.
+  // Validation refuses a relabel when two or more menus are declared.
+  const relabel = runtime.navMenus.length === 1 ? navScreenRelabel(runtime.navLayout) : undefined;
   /**
    * Resolve the live content backend for one request: the dev double's `event.locals.cairnBackend`,
    *  else the production `runtime.backend.connect(env)`. A test rides the same `locals.cairnBackend`
@@ -114,9 +117,6 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
     requireEngineAccess(runtime.access, editor, 'nav');
     const navMenu = findMenu(menuName);
     const maxDepth = navMenu.maxDepth ?? 2;
-    // A one-menu site's navLayout relabel names the sidebar link, so the screen takes the same
-    // name. Validation refuses a relabel when two or more menus are declared.
-    const relabel = runtime.navMenus.length === 1 ? navScreenRelabel(runtime.navLayout) : undefined;
     const menu = { name: navMenu.menuName, label: relabel ?? navMenu.label, maxDepth };
 
     const backend = resolveBackend(event);

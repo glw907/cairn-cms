@@ -18,6 +18,21 @@ import type { TidyApi } from '../../lib/admin/editor-tidy.js';
 import type { NamedField } from '../../lib/content/types.js';
 import type { LinkTarget } from '../../lib/content/manifest.js';
 import EditPage from './_EditPageDesk.svelte';
+import MediaAltFillDialog from '../../lib/admin/MediaAltFillDialog.svelte';
+import MediaBulkDeleteDialog from '../../lib/admin/MediaBulkDeleteDialog.svelte';
+import MediaReplaceDialog from '../../lib/admin/MediaReplaceDialog.svelte';
+import MediaUploadDialog from '../../lib/admin/MediaUploadDialog.svelte';
+import MediaOrphanTools from '../../lib/admin/MediaOrphanTools.svelte';
+import MediaHeroField from '../../lib/admin/MediaHeroField.svelte';
+import CairnMediaLibrary from '../../lib/admin/CairnMediaLibrary.svelte';
+import type { MediaLibraryEntry } from '../../lib/media/library-entry.js';
+import * as ingest from '../../lib/admin/client-ingest.js';
+
+// The media uploads run through the ingest helpers, mocked so a test can hold an upload in flight.
+vi.mock('../../lib/admin/client-ingest.js', async () => {
+  const actual = await vi.importActual<typeof import('../../lib/admin/client-ingest.js')>('../../lib/admin/client-ingest.js');
+  return { ...actual, ingestFile: vi.fn(), sendUpload: vi.fn() };
+});
 
 // Each admin dialog's accessible contract, read off the open element: what a screen reader
 // announces, the box a stylesheet frames, whether a click outside closes it, and whether Escape is
@@ -349,5 +364,280 @@ describe('admin dialog attributes', () => {
       boxClasses: ['flex', 'flex-col', 'gap-3'],
       backdrop: false,
     });
+  });
+});
+
+// A library asset with no references, so every media dialog can act on it.
+const ASSET: MediaLibraryEntry = {
+  hash: 'cccc777788889999',
+  slug: 'meadow-fence',
+  ext: 'webp',
+  contentType: 'image/webp',
+  displayName: 'meadow-fence',
+  alt: 'A fence in a meadow',
+  width: 800,
+  height: 600,
+  bytes: 12345,
+  createdAt: '2026-01-22T00:00:00.000Z',
+};
+
+// The 1x1 PNG a chosen file carries.
+const PNG_BYTES = Uint8Array.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+  0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+  0x42, 0x60, 0x82,
+]);
+
+// Hand a file input a chosen file, as the native chooser would.
+function choose(input: HTMLInputElement, name: string) {
+  const file = new File([PNG_BYTES], name, { type: 'image/png' });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+// An action fetch that never answers, so a request stays in flight.
+function holdFetch() {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+}
+
+// An ingest that never settles, so an upload stays in its working state.
+function holdIngest() {
+  vi.mocked(ingest.ingestFile).mockReturnValue(new Promise(() => {}));
+}
+
+function replaceProps() {
+  return {
+    brokenHashes: new Set<string>(),
+    markBroken: () => {},
+    thumbSrc: () => '',
+    dimensions: () => '',
+    formatBytes: (bytes: number) => `${bytes} B`,
+    headerLabel: 'type-body font-semibold',
+  };
+}
+
+// The upload dialog, opened on a chosen file and showing its capture card.
+async function openUpload() {
+  const screen = await render(MediaUploadDialog);
+  choose(screen.container.querySelector<HTMLInputElement>('input[type="file"]')!, 'meadow.png');
+  const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+  await expect.poll(() => dialog.open).toBe(true);
+  return dialog;
+}
+
+// The bulk delete dialog over the one asset, open on its review step.
+async function openBulk() {
+  const screen = await render(MediaBulkDeleteDialog, { assets: [ASSET], usage: {}, onfinished: () => {} });
+  screen.component.open([ASSET.hash]);
+  const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+  await expect.poll(() => dialog.open).toBe(true);
+  return dialog;
+}
+
+// A scan result with one orphaned file.
+const SCAN = { orphanedBytes: [{ key: 'media/a3/a3f81c0e9b2d4f.jpg', hash: 'a3f81c0e9b2d4f00' }], brokenRefs: [] };
+
+describe('media dialog attributes', () => {
+  it('MediaAltFillDialog keeps its dialog attributes', async () => {
+    holdFetch();
+    const screen = await render(MediaAltFillDialog);
+    screen.component.open(ASSET);
+    const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+    await expect.poll(() => dialog.open).toBe(true);
+    expectRow(only(screen.container), {
+      ...plain,
+      labelledby: 'cairn-ml-alt-title',
+      labelText: 'Fill alt on 0 placements',
+      describedby: 'cairn-ml-alt-sub',
+      testid: 'cairn-alt-dialog',
+      boxClasses: ['max-w-xl'],
+      backdrop: false,
+    });
+  });
+
+  it('MediaBulkDeleteDialog keeps its dialog attributes', async () => {
+    const dialog = await openBulk();
+    expectRow(dialog, {
+      ...plain,
+      labelledby: 'cairn-ml-bulk-title',
+      labelText: 'Delete 1 selected image?',
+      role: 'alertdialog',
+      ariaModal: 'true',
+      describedby: 'cairn-ml-bulk-desc',
+      testid: 'cairn-bulk-dialog',
+      boxClasses: ['max-w-xl'],
+      backdrop: false,
+    });
+  });
+
+  it('MediaReplaceDialog keeps its dialog attributes', async () => {
+    const screen = await render(MediaReplaceDialog, replaceProps());
+    screen.component.open(ASSET);
+    const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+    await expect.poll(() => dialog.open).toBe(true);
+    expectRow(only(screen.container), {
+      ...plain,
+      labelledby: 'cairn-ml-replace-title',
+      labelText: 'Replace meadow-fence',
+      role: 'alertdialog',
+      ariaModal: 'true',
+      describedby: 'cairn-ml-replace-sub',
+      testid: 'cairn-replace-dialog',
+      boxClasses: ['max-w-xl'],
+      backdrop: false,
+    });
+  });
+
+  it('MediaUploadDialog keeps its dialog attributes', async () => {
+    const dialog = await openUpload();
+    expectRow(dialog, {
+      ...plain,
+      labelledby: 'cairn-ml-upload-title',
+      labelText: 'Upload image',
+      describedby: 'cairn-ml-upload-sub',
+      testid: 'cairn-library-upload-dialog',
+      boxClasses: ['max-w-md'],
+      backdrop: false,
+    });
+  });
+
+  it('MediaOrphanTools keeps its dialog attributes', async () => {
+    holdFetch();
+    const screen = await render(MediaOrphanTools, { brokenWhereUsed: () => '' });
+    screen.component.open();
+    const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+    await expect.poll(() => dialog.open).toBe(true);
+    expectRow(only(screen.container), {
+      ...plain,
+      labelledby: 'cairn-ml-orphan-title',
+      labelText: 'Scanning storage',
+      describedby: 'cairn-ml-orphan-desc',
+      testid: 'cairn-orphan-dialog',
+      boxClasses: ['max-w-2xl'],
+      backdrop: false,
+    });
+  });
+
+  it('the media library delete dialog keeps its dialog attributes', async () => {
+    const screen = await render(CairnMediaLibrary, { data: { assets: [ASSET], usage: {}, error: null, flash: null } });
+    await screen.getByRole('button', { name: /list view/i }).click();
+    const rowDelete = [...screen.container.querySelectorAll<HTMLButtonElement>('tbody button')].find((b) =>
+      /delete meadow-fence/i.test(b.getAttribute('aria-label') ?? ''),
+    )!;
+    rowDelete.click();
+    await expect.poll(() => screen.container.querySelectorAll('dialog[open]').length).toBe(1);
+    expectRow(openOne(screen.container), {
+      ...plain,
+      labelledby: 'cairn-ml-delete-title',
+      labelText: 'Delete meadow-fence?',
+      role: 'alertdialog',
+      ariaModal: 'true',
+      describedby: 'cairn-ml-delete-desc',
+      boxClasses: ['max-w-lg'],
+      backdrop: false,
+    });
+  });
+
+  it('the hero picker dialog keeps its dialog attributes', async () => {
+    const screen = await render(MediaHeroField, {
+      field: { name: 'image', label: 'Hero image' },
+      mediaLibrary: { [ASSET.hash]: ASSET },
+      conceptId: 'posts',
+      id: 'hello',
+      onuploaded: () => {},
+      ondirty: () => {},
+    });
+    await screen.getByRole('button', { name: /add hero image/i }).click();
+    const dialog = only(screen.container);
+    await expect.poll(() => dialog.open).toBe(true);
+    // Its light dismiss is a bare button, since a form backdrop would nest inside the edit form.
+    expect(dialog.querySelectorAll(':scope > button.modal-backdrop[type="button"]').length).toBe(1);
+    // The heading id is per instance, so the row pins only that it resolves to the heading.
+    expectRow(dialog, {
+      ...plain,
+      labelledby: null,
+      labelText: 'Add hero image',
+      boxClasses: ['max-w-md'],
+      backdrop: false,
+    });
+  });
+
+  it('the bulk delete dialog refuses cancel while it deletes', async () => {
+    holdFetch();
+    const dialog = await openBulk();
+    const apply = [...dialog.querySelectorAll('button')].find((b) => /^delete 1$/i.test(b.textContent?.trim() ?? ''))!;
+    apply.click();
+    await expect.poll(() => dialog.textContent ?? '').toMatch(/deleting images/i);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
+  });
+
+  it('the orphan dialog refuses cancel while it purges', async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        calls += 1;
+        if (calls > 1) return new Promise<Response>(() => {});
+        const body = JSON.stringify({ type: 'success', status: 200, data: devalueStringify(SCAN) });
+        return Promise.resolve({ status: 200, text: async () => body } as unknown as Response);
+      }),
+    );
+    const screen = await render(MediaOrphanTools, { brokenWhereUsed: () => '' });
+    screen.component.open();
+    const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+    await expect.poll(() => dialog.textContent ?? '').toContain('media/a3/a3f81c0e9b2d4f.jpg');
+    dialog.querySelector<HTMLInputElement>('[aria-label="Orphaned files"] input[type="checkbox"]')!.click();
+    const purges = () => [...dialog.querySelectorAll<HTMLButtonElement>('button')].filter((b) => /^purge/i.test(b.textContent?.trim() ?? ''));
+    await expect.poll(() => purges().length).toBeGreaterThan(0);
+    purges()[0].click();
+    const confirm = await vi.waitFor(() => {
+      const input = dialog.querySelector<HTMLInputElement>('#cairn-ml-purge-confirm');
+      if (!input) throw new Error('the purge confirm has not opened');
+      return input;
+    });
+    confirm.value = '1';
+    confirm.dispatchEvent(new Event('input', { bubbles: true }));
+    const submit = () => purges().find((b) => /^purge 1 file$/i.test(b.textContent?.trim() ?? ''))!;
+    await expect.poll(() => submit().disabled).toBe(false);
+    submit().click();
+    await expect.poll(() => calls).toBe(2);
+    await expect.poll(() => submit().disabled).toBe(true);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
+  });
+
+  it('the replace dialog refuses cancel while it uploads', async () => {
+    holdIngest();
+    const screen = await render(MediaReplaceDialog, replaceProps());
+    screen.component.open(ASSET);
+    const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
+    await expect.poll(() => dialog.open).toBe(true);
+    choose(dialog.querySelector<HTMLInputElement>('input[type="file"]')!, 'meadow-v2.png');
+    await expect.poll(() => dialog.textContent ?? '').toMatch(/preparing the new file/i);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
+  });
+
+  it('the upload dialog refuses cancel while it uploads', async () => {
+    holdIngest();
+    const dialog = await openUpload();
+    const name = dialog.querySelector<HTMLInputElement>('input')!;
+    name.value = 'Meadow';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('type') === 'submit')!.click();
+    await expect.poll(() => dialog.textContent ?? '').toMatch(/uploading/i);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { stringify as devalueStringify } from 'devalue';
@@ -27,6 +28,9 @@ import MediaHeroField from '../../lib/admin/MediaHeroField.svelte';
 import CairnMediaLibrary from '../../lib/admin/CairnMediaLibrary.svelte';
 import type { MediaLibraryEntry } from '../../lib/media/library-entry.js';
 import * as ingest from '../../lib/admin/client-ingest.js';
+import CairnAdminShell from '../../lib/admin/CairnAdminShell.svelte';
+import ConceptList from '../../lib/admin/ConceptList.svelte';
+import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
 
 // The media uploads run through the ingest helpers, mocked so a test can hold an upload in flight.
 vi.mock('../../lib/admin/client-ingest.js', async () => {
@@ -639,5 +643,82 @@ describe('media dialog attributes', () => {
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
     expect(dialog.open).toBe(true);
+  });
+});
+
+// The shell's payload for an owner, with one entry pending so the publish-all trigger renders.
+function shellData() {
+  const concepts = [{ id: 'posts', label: 'Posts' }];
+  const editor = { displayName: 'Ed', email: 'ed@example.com', role: 'owner' as const, capability: 'owner' as const };
+  return {
+    public: false as const,
+    siteName: 'Test Site',
+    user: editor,
+    concepts,
+    nav: resolveNavLayout({ layout: undefined, concepts, navMenus: [], editor }),
+    pathname: '/admin/posts',
+    theme: 'cairn-admin' as const,
+    collapsedNav: null as string[] | null,
+    csrf: 'test-csrf-token',
+    pendingEntries: Promise.resolve([{ concept: 'posts', id: '2026-05-01-a', title: 'First post' }]),
+    attention: {},
+  };
+}
+const shellChild = createRawSnippet(() => ({ render: () => '<p>page body</p>' }));
+
+describe('list dialog attributes', () => {
+  it('the command palette keeps its dialog attributes', async () => {
+    const screen = await render(CairnAdminShell, { data: shellData(), children: shellChild });
+    await screen.getByRole('button', { name: /search or jump to/i }).click();
+    await expect.poll(() => screen.container.querySelectorAll('dialog[open]').length).toBe(1);
+    const dialog = openOne(screen.container);
+    // The palette names itself with a literal label and carries no heading, so its row is read
+    // here rather than through `expectRow`, which resolves a heading.
+    expect(dialog.matches(':modal')).toBe(true);
+    expect(dialog.classList.contains('modal')).toBe(true);
+    expect(dialog.getAttribute('aria-label')).toBe('Commands');
+    expect(dialog.getAttribute('aria-labelledby')).toBeNull();
+    expect(dialog.querySelector('h1, h2, h3')).toBeNull();
+    expect(dialog.getAttribute('role')).toBeNull();
+    expect(dialog.getAttribute('aria-modal')).toBeNull();
+    expect(dialog.getAttribute('aria-describedby')).toBeNull();
+    expect(dialog.getAttribute('data-testid')).toBeNull();
+    const boxes = dialog.querySelectorAll(':scope > .modal-box');
+    expect(boxes.length).toBe(1);
+    const classes = [...boxes[0].classList].filter((c) => !c.startsWith('svelte-'));
+    expect(classes).toEqual(['modal-box', 'max-w-xl', 'self-start', 'mt-4', 'p-0', 'pt-1', 'sm:mt-[12vh]']);
+    expect(dialog.querySelectorAll(':scope > form.modal-backdrop[method="dialog"]').length).toBe(1);
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(false);
+  });
+
+  it('the publish-all dialog keeps its dialog attributes', async () => {
+    const screen = await render(CairnAdminShell, { data: shellData(), children: shellChild });
+    await screen.getByRole('button', { name: 'Publish all (1)' }).click();
+    await expect.poll(() => screen.container.querySelectorAll('dialog[open]').length).toBe(1);
+    const dialog = openOne(screen.container);
+    expect(dialog.id).toBe('cairn-shell-publish-all');
+    expectRow(dialog, {
+      ...plain,
+      labelledby: 'cairn-shell-publish-all-title',
+      labelText: 'Publish the whole site?',
+      backdrop: true,
+    });
+  });
+
+  it('the create dialog keeps its dialog attributes', async () => {
+    const screen = await render(ConceptList, {
+      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', dated: true, routable: true, entries: [], error: null, formError: null, publishedAll: null },
+    });
+    await screen.getByRole('button', { name: /new post/i }).first().click();
+    const dialog = only(screen.container);
+    await expect.poll(() => dialog.open).toBe(true);
+    expectRow(dialog, {
+      ...plain,
+      labelledby: 'cairn-create-dialog-title',
+      labelText: 'New Post',
+      backdrop: true,
+    });
   });
 });

@@ -7,7 +7,8 @@ depth comes from the Indent and Outdent buttons, capped at the menu's maxDepth. 
 validates on save.
 
 The header band is `PageHeader`, its
-title the menu's declared label; the sortable-list card below stays untouched.
+title the load's menu label: the declared label, or a one-menu site's navLayout relabel. The saved
+message and the list's label name the menu the same way.
 @beta
 -->
 <script lang="ts">

@@ -56,8 +56,10 @@ baseline its pull request doesn't name.
   with its diff, and you decide its tolerance.
 - A line target is missed. The task lists the item unmet with the count it reached, and the
   chain stops there for you.
-- A Show task has something only you can settle. It writes `## For Geoff`, which turns its pull
-  request into an ask.
+- A Show task has something only you can answer before it merges. It writes `## For Geoff`, which
+  turns its pull request into an ask. A call it made goes under `## Decisions` with the option it
+  passed over, a finding outside its goal goes under `## Findings outside the task`, and a record
+  this spec accepts needs neither heading.
 - You send a task back. Its children wait until the fix merges.
 
 ## Mechanisms and assumptions
@@ -98,6 +100,13 @@ copy the `createX(params)` shape of the three that exist. The keyed mount is Sve
   (Geoff, 2026-12-05: "Yes").
 - #64 keeps six sizes, 12, 14, 16, 20, 24, and 32px (Geoff, 2026-12-05: "I'll go with our
   recommendations").
+- The amendment of 2026-12-07 (Geoff, 2026-12-07, option 2 of three: "2"). Every Show task since
+  #313 came back an ask. For the seven Show tasks left, test files leave the 400-line count: each
+  section's `Exempt:` line names `src/tests/**` and the end-to-end files the task may change, a
+  use wider than the generated or fixture paths `Exempt:` is defined for, which Geoff accepted
+  for this run. The other refusal causes become goal items: a `BACKLOG.md` commit, a file outside
+  the `Files:` list, a review older than the head, and a `## For Geoff` heading. The `Files:`
+  lists gain the paths each goal forces, and the chain then runs unattended.
 
 ## Every task
 
@@ -109,7 +118,7 @@ section order. A task with two or three parents launches once each has merged. T
 every task:
 
 - `<base>` is the full SHA `HEAD` names before the task's first edit. The task prints it and
-  reuses it, never the word `HEAD`.
+  reuses it, never the word `HEAD`. `<n>` is the task's pull request number.
 - **The test guard** is four commands, and each prints nothing or 0.
   `git diff <base>...HEAD -- src/tests examples/showcase/e2e | grep -cE '^\+.*\.(skip|skipIf|runIf|todo|only|fails)\b'`
   prints 0. `git diff --diff-filter=DR --name-only <base>...HEAD -- src/tests examples/showcase/e2e | wc -l`
@@ -131,11 +140,14 @@ every task:
   into its worktree; that command was refused twice on 2026-12-05.
 - **A record** is written before the code that builds on it, and
   `grep -c '^Accepted$' <its file>` prints 1.
-- **The baseline rule** is a pixel-changing task's. After its last product commit and
-  `simplify`, it runs `gh workflow run e2e.yml --ref <its branch> -f update_snapshots=true`,
-  waits for that run, runs `git pull --ff-only`, and pushes one more commit of its own (its
-  changelog entry, or an empty commit when it has none), so pull request CI runs on a head that
-  holds the baselines. The review reads that head. The pull
+- **The baseline rule** is a pixel-changing task's, and its steps run in this order. After its
+  last product commit and `simplify`, it runs
+  `gh workflow run e2e.yml --ref <its branch> -f update_snapshots=true`, waits for that run, runs
+  `git pull --ff-only`, and pushes one more commit of its own (its changelog entry, or an empty
+  commit when it has none), so pull request CI runs on a head that holds the baselines. Only
+  then does the review run, on that head, and the task-score's `reviewedSha` names it. A CI
+  rerun uses `gh run rerun <id> --failed`, never a new commit, and any commit after the review
+  gets a fresh review before the pull request is marked ready. The pull
   request names each baseline file the run wrote beside the item that moved it, and quotes
   `standards:visual-verifier`'s verdict on each.
 - **The anchor guard**: `git diff -U0 <base>...HEAD -- CHANGELOG.md | grep '^-[^-]'` prints only
@@ -160,13 +172,9 @@ every task:
 
 ## Tasks
 
-Stops: two sittings. First `editor-calls`, Geoff's merge, which `editor-media` and everything
-after it wait on, and `editor-head`, Geoff's merge, which `editor-nav` waits on. Then
-`editor-icons`, Geoff's merge, which nothing waits on. The other twenty-two merge on Show, in
-this order: `editor-shots-edit`, `editor-tests`, `editor-shots-dialogs`, `editor-shots-media`,
-`editor-media`, `editor-key`, `editor-effects`, `editor-state-view`, `editor-state-notices`,
-`editor-state-submit`, `editor-markup-chrome`, `editor-markup-body`, `editor-dialog-shell`,
-`editor-dialog-edit`, `editor-dialog-media`, `editor-dialog-list`, `editor-list`, `editor-ids`,
+Stops: one sitting left, as of 2026-12-07, when seventeen tasks have merged, `editor-calls` and
+`editor-head` among them. `editor-icons` is Geoff's merge, which nothing waits on. The other seven
+merge on Show, one at a time in this order: `editor-dialog-list`, `editor-list`, `editor-ids`,
 `editor-nav`, `editor-focus`, `editor-layout`, `editor-glyphs`.
 
 ### Send every scripted admin request through `postAdminAction`
@@ -708,7 +716,8 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: editor-dialog-list  
 Tier: show  
-Files: `src/lib/admin/AdminDialog.svelte`, `src/lib/admin/CairnAdminShell.svelte`, `src/lib/admin/ConceptList.svelte`, `src/tests/**`, `examples/showcase/e2e/refused-forms.spec.ts`, `CHANGELOG.md`  
+Files: `src/lib/admin/AdminDialog.svelte`, `src/lib/admin/CairnAdminShell.svelte`, `src/lib/admin/ConceptList.svelte`, `src/lib/admin/dialog-origin.ts`, `src/lib/admin/CairnMediaLibrary.svelte`, `src/lib/admin/MediaAltFillDialog.svelte`, `src/lib/admin/MediaBulkDeleteDialog.svelte`, `src/lib/admin/MediaOrphanTools.svelte`, `src/lib/admin/MediaReplaceDialog.svelte`, `src/lib/admin/MediaUploadDialog.svelte`, `src/tests/**`, `examples/showcase/e2e/refused-forms.spec.ts`, `examples/showcase/e2e/admin-visual.spec.ts`, `examples/showcase/e2e/container-fields.spec.ts`, `examples/showcase/e2e/editor-helpers.ts`, `CHANGELOG.md`  
+Exempt: `src/tests/**`, `examples/showcase/e2e/refused-forms.spec.ts`, `examples/showcase/e2e/admin-visual.spec.ts`, `examples/showcase/e2e/container-fields.spec.ts`, `examples/showcase/e2e/editor-helpers.ts`  
 Parent: editor-dialog-media  
 Launch: Opus at medium
 
@@ -725,12 +734,16 @@ Load `cairn-pass`. Build task editor-dialog-list of docs/internal/plans/2026-12-
 1. The pins: FIRST adds three tests to ATTRS, `grep -cE "keeps its dialog attributes'" ATTRS` prints 23, and the pin rule holds: `git diff FIRST HEAD -- ATTRS | wc -l` prints 0.
 2. One shell: `grep -rl '<dialog' src/lib/admin --include=*.svelte` prints src/lib/admin/AdminDialog.svelte alone (today 18 files).
 3. Every dialog opens in it: `grep -cE "in the admin dialog shell'" HOSTS` prints 23, and `npx vitest run --project component HOSTS ATTRS src/tests/component/AdminDialog.test.ts` exits 0.
-4. One opener: `git grep -l 'showModal(' -- src/lib/admin` prints src/lib/admin/AdminDialog.svelte alone (today 19 files), and `git grep -lE 'refocusDialogOrigin|resolveDialogOrigin' -- src/lib/admin | wc -l` prints 2 (today 9).
+4. One opener: `git grep -l 'showModal(' -- src/lib/admin` prints src/lib/admin/AdminDialog.svelte alone (today 19 files), and `git grep -lE 'refocusDialogOrigin|resolveDialogOrigin' -- src/lib/admin ':!src/lib/admin/CairnMediaLibrary.svelte' | wc -l` prints 2 (today 7).
 5. #298: each of these titles greps to 1 in src/tests/component/ConceptList.test.ts (today 0): 'announces a create refusal that lands after the dialog closed', 'announces a create error that lands after the dialog closed', 'shows a create refusal in the dialog while it is open'. Each of the first two closes the dialog, answers the request, and reads the words in the element that carries `aria-live="polite"`.
 6. The palette and the list hold: `npx vitest run --project component src/tests/component/CairnAdminShell.test.ts src/tests/component/ConceptList.test.ts` exits 0, and `git diff <base>...HEAD -- src/tests/component | grep -cE "^-\s*(it|test)\("` prints 0.
 7. The anchor guard holds for CHANGELOG.md.
 8. The test guard and the pixel guard hold.
 9. `gh pr checks` exits 0.
+10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-dialog-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -738,7 +751,8 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: editor-list  
 Tier: show  
-Files: `src/lib/admin/ConceptList.svelte`, `src/lib/admin/EditNotices.svelte`, `src/lib/admin/refusal.ts`, `src/lib/admin/edit-notices.svelte.ts`, `src/tests/**`, `CHANGELOG.md`  
+Files: `src/lib/admin/ConceptList.svelte`, `src/lib/admin/EditNotices.svelte`, `src/lib/admin/refusal.ts`, `src/lib/admin/edit-notices.svelte.ts`, `src/tests/**`, `docs/editors/when-something-goes-wrong.md`, `CHANGELOG.md`  
+Exempt: `src/tests/**`  
 Parent: editor-dialog-list  
 Launch: Opus at medium
 
@@ -760,6 +774,10 @@ Load `cairn-pass`. Build task editor-list of docs/internal/plans/2026-12-05-edit
 6. The anchor guard holds for CHANGELOG.md.
 7. The test guard and the pixel guard hold.
 8. `gh pr checks` exits 0.
+9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-list --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
 
@@ -768,7 +786,8 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 Name: editor-ids  
 Tier: show  
 Files: `src/lib/admin/ShareLinkPanel.svelte`, `src/lib/admin/ComponentForm.svelte`, `src/tests/**`, `examples/showcase/e2e/preview.spec.ts`, `examples/showcase/e2e/public-preview-tokens.spec.ts`, `CHANGELOG.md`  
-Parent: editor-dialog-list  
+Exempt: `src/tests/**`, `examples/showcase/e2e/preview.spec.ts`, `examples/showcase/e2e/public-preview-tokens.spec.ts`  
+Parent: editor-list  
 Launch: Sonnet at medium
 
 Minutes: 60, time clause 120. Risk class: `ordinary`. Build #617: `ShareLinkPanel` builds its
@@ -785,6 +804,10 @@ Load `cairn-pass`. Build task editor-ids of docs/internal/plans/2026-12-05-edito
 4. The anchor guard holds for CHANGELOG.md.
 5. The test guard and the pixel guard hold.
 6. `gh pr checks` exits 0.
+7. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+8. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+9. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+10. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-ids --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
 
@@ -792,8 +815,9 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: editor-nav  
 Tier: show  
-Files: `src/lib/admin/NavTree.svelte`, `src/lib/sveltekit/nav-routes.ts`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
-Parent: editor-dialog-list, editor-head  
+Files: `src/lib/admin/NavTree.svelte`, `src/lib/sveltekit/nav-routes.ts`, `src/lib/site/nav-layout.ts`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
+Parent: editor-ids, editor-head  
 Launch: Opus at medium
 
 Minutes: 65, time clause 130. Risk class: `ordinary`. The baseline rule applies. Build #545:
@@ -808,11 +832,16 @@ Load `cairn-pass`. Build task editor-nav of docs/internal/plans/2026-12-05-edito
 1. The copy: `git grep -nE "Save navigation|Navigation saved|Navigation items" -- src/lib src/tests examples/showcase/e2e | wc -l` prints 0 (today 16).
 2. The title: each of these titles greps to 1 under src/tests (today 0): 'titles the screen with the navLayout relabel when one menu is declared', 'keeps each menu label when two menus are declared', 'names the menu in the saved message and the list label'.
 3. The save is as it was: `git diff <base>...HEAD -- src/lib/sveltekit/nav-routes.ts | grep -cE '^[+-].*(backend\.commit|branchHead|version)'` prints 0.
-4. The words went through `register-check`, and the pull request quotes its verdict.
-5. The baseline rule holds: every changed baseline is named in the pull request, and `git diff --name-only <base>...HEAD -- examples/showcase/e2e | grep -- '-snapshots/' | grep -vc 'admin-zero-nav'` prints 0.
-6. The anchor guard holds for CHANGELOG.md.
-7. The test guard holds.
-8. `gh pr checks` exits 0, on a commit the session pushed.
+4. The relabel's doc comment tells the new behavior (#545): `grep -c "Relabels the screen's sidebar link\. \*/" src/lib/site/nav-layout.ts` prints 0 (today 1). The comment on `label` says a relabel of the `nav` screen also titles that screen when the site declares one menu, and the review checks it against `navLoad`.
+5. The words went through `register-check`, and the pull request quotes its verdict.
+6. The baseline rule holds: every changed baseline is named in the pull request, and `git diff --name-only <base>...HEAD -- examples/showcase/e2e | grep -- '-snapshots/' | grep -vc 'admin-zero-nav'` prints 0.
+7. The anchor guard holds for CHANGELOG.md.
+8. The test guard holds.
+9. `gh pr checks` exits 0, on a commit the session pushed.
+10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-nav --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 130 minutes.
 ```
 
@@ -821,6 +850,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 Name: editor-focus  
 Tier: show  
 Files: `src/lib/admin/NavTree.svelte`, `src/lib/admin/VocabularyAdmin.svelte`, `src/lib/admin/ManageEditors.svelte`, `src/lib/admin/FieldInput.svelte`, `src/lib/admin/CairnTidySettings.svelte`, `src/lib/admin/EditPage.svelte`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
 Parent: editor-nav  
 Launch: Opus at medium
 
@@ -843,6 +873,10 @@ Load `cairn-pass`. Build task editor-focus of docs/internal/plans/2026-12-05-edi
 6. The anchor guard holds for CHANGELOG.md.
 7. The test guard and the pixel guard hold.
 8. `gh pr checks` exits 0.
+9. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+10. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+11. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+12. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-focus --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -851,6 +885,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 Name: editor-layout  
 Tier: show  
 Files: `src/lib/admin/CairnTidySettings.svelte`, `src/lib/admin/VocabularyAdmin.svelte`, `src/lib/admin/CairnMediaLibrary.svelte`, `src/lib/admin/EditDesk.svelte`, `src/lib/admin-toolkit/ListToolbar.svelte`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
 Parent: editor-focus  
 Launch: Opus at medium
 
@@ -877,6 +912,10 @@ Load `cairn-pass`. Build task editor-layout of docs/internal/plans/2026-12-05-ed
 8. The anchor guard holds for CHANGELOG.md.
 9. The test guard holds.
 10. `gh pr checks` exits 0, on a commit the session pushed.
+11. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+12. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+13. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+14. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-layout --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
@@ -884,7 +923,8 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: editor-glyphs  
 Tier: show  
-Files: `src/lib/admin/*.svelte`, `src/lib/admin/admin-icons.ts`, `src/lib/admin-toolkit/MediaPicker.svelte`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Files: `src/lib/admin/*.svelte`, `src/lib/admin/admin-icons.ts`, `src/lib/admin/editor-folding.ts`, `src/lib/admin/cairn-favicon.ts`, `src/lib/admin-toolkit/MediaPicker.svelte`, `src/lib/admin-toolkit/CairnLogo.svelte`, `src/tests/**`, `examples/showcase/e2e/**`, `CHANGELOG.md`  
+Exempt: `src/tests/**`, `examples/showcase/e2e/*.spec.ts`, `examples/showcase/e2e/*-helpers.ts`  
 Parent: editor-layout, editor-list, editor-ids  
 Launch: Opus at medium
 
@@ -910,6 +950,10 @@ Load `cairn-pass`. Build task editor-glyphs of docs/internal/plans/2026-12-05-ed
 7. The anchor guard holds for CHANGELOG.md.
 8. The test guard holds.
 9. `gh pr checks` exits 0, on a commit the session pushed.
+10. No backlog commit: `git diff --name-only <base>...HEAD -- BACKLOG.md | wc -l` prints 0. Each finding goes under `## Findings outside the task`, as "Departures" says; that overrides `CLAUDE.md`'s `/standards:log-issue` line.
+11. The review read the head: the task-score's `reviewedSha` equals `git rev-parse HEAD` when the pull request is marked ready. Any commit after the review, a baseline closing commit or a changelog commit included, gets a fresh review first.
+12. No ask heading: `gh pr view <n> --json body --jq .body | grep -cE '^#+ *(For Geoff|Before merge)'` prints 0 (on #328 today, 1). A call taken goes under `## Decisions`; only an answer Geoff must give before merge earns `## For Geoff`, and that makes the task an ask.
+13. The Show check, run last: `claude-show-merge glw907/cairn-cms <n> --spec docs/internal/plans/2026-12-05-editor-spec.md --task editor-glyphs --dry-run` prints `pass review`, `pass body`, `pass files`, `pass size`, and `pass current` (for #328 today: fail body, files, and size).
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -947,8 +991,11 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 Approving this spec grants two departures from `cairn-build`, for this chain only. Both held in
 round `errors`.
 
-- A task files nothing in `BACKLOG.md`, because sibling tasks would collide there. A finding
-  goes under its pull request's findings headings, and your session files them at a sitting.
+- A task files nothing in `BACKLOG.md`, because sibling tasks would collide there and the Show
+  check refuses the path. For this chain that overrides the lines in the repo `CLAUDE.md`,
+  `cairn-build` "Close checklist", and `building-from-specs` that send a finding to the backlog through
+  `/standards:log-issue`. A finding goes under `## Findings outside the task` in its pull
+  request, and your session files them at a sitting.
 - A task writes `CHANGELOG.md` only by replacing its own anchor, and a task with no anchor
   leaves the file alone.
 
@@ -1020,6 +1067,21 @@ names `github-actions[bot]` alone.
   converts.
 - The keyed mount is adopted (`admin-3-01`, `admin-9-08`). The route's item that adds each new
   module to the reset-coverage list is dropped with the test, as the target check foresaw.
+- The 2026-12-07 re-screen keeps the seven unlaunched Show tasks Show: no path the amendment
+  adds is Ask-only. Two approved globs already cover Ask-only files that no goal touches:
+  `examples/showcase/e2e/**` covers the two `preview/[token]` route fixtures, and
+  `src/lib/admin/*.svelte` covers `CsrfField.svelte`. A pull request that changed one would be
+  an ask by the script's path check.
+- `editor-dialog-list` lists the five media dialog files, `CairnMediaLibrary.svelte`, and
+  `dialog-origin.ts`, because its item 4 counts the files that import the origin helpers, and
+  four end-to-end files that find its three dialogs. `editor-list` lists the editors' page that
+  quotes the refusal. `editor-glyphs` lists the two scripts that draw an SVG and the logo.
+- `editor-dialog-list` item 4 leaves `CairnMediaLibrary.svelte` out of its count (amended
+  2026-12-07). That file calls the origin helpers for its details slide-over, a panel and not a
+  dialog, and it did so when the research file counted 9, so the count as approved could not
+  reach 2.
+- `editor-nav` lists `src/lib/site/nav-layout.ts`, whose doc comment on a `navLayout` relabel
+  changes with #545.
 - Twenty-two tasks are Show, since their files reach no Ask-only path. `editor-head` is Ask
   because it changes what a save refuses and the public snapshot. `editor-icons` is Ask because
   the design system sits under `.claude/**`, and the "Dialog" recipe waits for it.
@@ -1057,7 +1119,10 @@ names `github-actions[bot]` alone.
   32 icons from 12px to 14. The scale test arrives with the glyphs and tightens with the
   rewrite.
 - The polish tasks that change a baseline run one after another, since two branches can't both
-  rewrite one PNG. `editor-list` and `editor-ids` change none and run beside them.
+  rewrite one PNG. From 2026-12-07 `editor-ids` waits on `editor-list` and `editor-nav` on
+  `editor-ids`, so the last seven run one at a time. Each writes `CHANGELOG.md`, and
+  `claude-show-merge`'s `current` check refuses a pull request when `main` changed one of its
+  paths since its merge base, so a second sibling would come back an ask.
 - Sonnet builds `editor-tests`, `editor-media`, `editor-ids`, and `editor-icons`, where the spec
   names each change. Opus builds the rest.
 - No base run is used. `git restore --source` was refused in two errors tasks. A pin must fail

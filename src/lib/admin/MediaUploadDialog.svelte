@@ -1,10 +1,10 @@
 <!--
 @component
-The Media Library's upload dialog: a standard modal `<dialog>`, NO light dismiss (no
+The Media Library's upload dialog: a modal rendered through AdminDialog, NO light dismiss (no
 `method="dialog"` backdrop form, matching the Replace/Alt siblings): a backdrop click does
 nothing, and only Escape or the Cancel button closes it. It hosts `MediaCaptureCard` on a
 chosen or dropped file; a typed ingest/upload failure or an expired session shows the Replace
-flow's retry-card treatment without losing the file. It relies on the native `<dialog>` role
+flow's retry-card treatment without losing the file. It relies on the native dialog role
 and `aria-labelledby`, with no redundant role or `aria-modal`, matching the Apply-default-alt and
 orphan-scan dialogs.
 
@@ -33,7 +33,8 @@ the new asset appears.
   } from './client-ingest.js';
   import { useCsrfToken } from './client-action.js';
   import { readUploadResponse } from './media-upload-outcome.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import { resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import MediaCaptureCard, { type CaptureRecord } from './MediaCaptureCard.svelte';
   import { UploadIcon, XIcon, TriangleAlertIcon } from './admin-icons.js';
 
@@ -48,9 +49,9 @@ the new asset appears.
   const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in again to upload the image.';
 
   let uploadFileInput = $state<HTMLInputElement | null>(null);
-  let uploadDialog = $state<HTMLDialogElement | null>(null);
-  // The button that opened the dialog (a header/empty-state Upload click, or null for a page drop),
-  // so focus restores to it on close; a null origin (the drop case) falls back to the active element.
+  let uploadDialog = $state<AdminDialog | null>(null);
+  // The button that opened the file chooser (a header/empty-state Upload click, or null for a page
+  // drop), carried across the chooser to the dialog's open; a null origin falls back to the active element.
   let uploadOrigin: HTMLElement | null = null;
   // The dialog's Cancel control, the initial focus on open (the Replace/Alt dialog recipe).
   let uploadCancelButton = $state<HTMLButtonElement | null>(null);
@@ -63,11 +64,11 @@ the new asset appears.
 
   /** Open the capture dialog on a chosen or dropped file. */
   function openLibraryUpload(file: File, origin: HTMLElement | null) {
-    uploadOrigin = resolveDialogOrigin(origin);
+    const from = resolveDialogOrigin(origin);
     uploadCaptureFile = file;
     uploadStatus = { kind: 'idle' };
     void afterRender(() => {
-      uploadDialog?.showModal();
+      uploadDialog?.open(from);
       uploadCancelButton?.focus();
     });
   }
@@ -75,16 +76,12 @@ the new asset appears.
     uploadDialog?.close();
     uploadCaptureFile = null;
     uploadStatus = { kind: 'idle' };
-    uploadOrigin = refocusDialogOrigin(uploadOrigin);
   }
   // Escape (the dialog's cancel event) must not abandon an in-flight upload: while the file is being
   // ingested and sent the close is suppressed, matching MediaBulkDeleteDialog's onBulkCancel and
   // MediaOrphanTools' onOrphanCancel; in every other status Escape closes normally.
-  function onLibraryCancel(e: Event) {
-    if (uploadStatus.kind === 'working') {
-      e.preventDefault();
-      return;
-    }
+  function onLibraryCancel() {
+    if (uploadStatus.kind === 'working') return;
     closeLibraryUpload();
   }
   /** Open the native file chooser through the hidden input, called by the header and empty-state
@@ -204,12 +201,12 @@ the new asset appears.
   onchange={onUploadFileChosen}
 />
 
-<dialog
+<AdminDialog
   bind:this={uploadDialog}
   data-testid="cairn-library-upload-dialog"
-  class="modal"
   aria-labelledby="cairn-ml-upload-title"
   aria-describedby="cairn-ml-upload-sub"
+  holdOpen={uploadStatus.kind === 'working'}
   oncancel={onLibraryCancel}
 >
   {#if uploadCaptureFile}
@@ -259,4 +256,4 @@ the new asset appears.
       {/if}
     </div>
   {/if}
-</dialog>
+</AdminDialog>

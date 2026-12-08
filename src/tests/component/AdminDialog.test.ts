@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import Harness from './_AdminDialogHarness.svelte';
+import { createRawSnippet } from 'svelte';
+import AdminDialog from '../../lib/admin/AdminDialog.svelte';
 
 function dialogOf(container: HTMLElement): HTMLDialogElement {
   return container.querySelector('dialog')!;
@@ -101,5 +103,34 @@ describe('AdminDialog', () => {
     expect(dialog.getAttribute('role')).toBe('alertdialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     await expect.element(screen.getByRole('alertdialog', { name: 'Harness' })).toBeVisible();
+  });
+
+  it('says whether it is open', async () => {
+    const children = createRawSnippet(() => ({ render: () => '<div class="modal-box"><h2 id="bare-title">Bare</h2></div>' }));
+    const screen = await render(AdminDialog, { children, 'aria-labelledby': 'bare-title' });
+    expect(screen.component.isOpen()).toBe(false);
+    screen.component.open();
+    expect(screen.component.isOpen()).toBe(true);
+    screen.component.close();
+    expect(screen.component.isOpen()).toBe(false);
+  });
+
+  it('returns focus to the origin before close returns', async () => {
+    const children = createRawSnippet(() => ({ render: () => '<div class="modal-box"><h2 id="bare-title">Bare</h2></div>' }));
+    const screen = await render(AdminDialog, { children, 'aria-labelledby': 'bare-title' });
+    const trigger = document.createElement('button');
+    const item = document.createElement('button');
+    document.body.append(trigger, item);
+    try {
+      // Opened from a menu item that hands over its menu's trigger, so the browser's own restore
+      // lands on the item and only the shell sends focus on to the trigger.
+      item.focus();
+      screen.component.open(trigger);
+      screen.component.close();
+      expect(document.activeElement).toBe(trigger);
+    } finally {
+      trigger.remove();
+      item.remove();
+    }
   });
 });

@@ -1,9 +1,9 @@
 <!--
 @component
-The Media Library's Apply-default-alt review dialog (the rev.2 mockup flow): a native modal
-`<dialog>` (native focus trap + Escape), NO light dismiss. Alt fill is reversible and frequent
+The Media Library's Apply-default-alt review dialog (the rev.2 mockup flow): a modal rendered
+through AdminDialog (native focus trap + Escape), NO light dismiss. Alt fill is reversible and frequent
 (never the alertdialog register) with no typed-slug gate; apply is always enabled. It relies on
-the native `<dialog>` role and `aria-labelledby`, with no redundant role or `aria-modal` (the
+the native dialog role and `aria-labelledby`, with no redundant role or `aria-modal` (the
 Replace dialog's `role="alertdialog"` is the deliberate outlier). The review step lists three
 buckets (will-fill always applied, customized behind one opt-in, decorative-skipped reported)
 plus a reported well for images nested in a gallery or card, which are never written;
@@ -18,7 +18,8 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   import type { MediaLibraryEntry } from '../media/library-entry.js';
   import type { MediaAltPreviewPlan, MediaAltPropagateFailure } from '../sveltekit/content-routes-media-metadata.js';
   import type { AltPlacement } from '../media/rewrite.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import { resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
   import CsrfField from './CsrfField.svelte';
@@ -47,9 +48,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   type AltStep = 'review' | 'blocked';
   const ALT_PREVIEW_URL = '?/mediaAltPreview';
 
-  let altDialog = $state<HTMLDialogElement | null>(null);
-  // The entry-point button that opened the dialog, so focus restores to it on close.
-  let altOrigin: HTMLElement | null = null;
+  let altDialog = $state<AdminDialog | null>(null);
   // The Cancel control, the initial focus on open.
   let altCancelButton = $state<HTMLButtonElement | null>(null);
   let altStep = $state<AltStep>('review');
@@ -69,14 +68,14 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 
   /** Open over the pinned asset, and the click origin to refocus on close. */
   export function open(asset: MediaLibraryEntry, origin?: HTMLElement | null) {
-    altOrigin = resolveDialogOrigin(origin);
+    const from = resolveDialogOrigin(origin);
     altAsset = asset;
     altStep = 'review';
     setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
     void afterRender(() => {
-      altDialog?.showModal();
+      altDialog?.open(from);
       altCancelButton?.focus();
     });
     void runAltPreview();
@@ -87,7 +86,6 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
     setAltPlan(null);
     altFailure = null;
     altOverwrite = false;
-    altOrigin = refocusDialogOrigin(altOrigin);
   }
 
   // The latest-wins arbiter for the alt preview, mirroring the Replace one: a stale response from a
@@ -167,10 +165,9 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
   }
 </script>
 
-<dialog
+<AdminDialog
   bind:this={altDialog}
   data-testid="cairn-alt-dialog"
-  class="modal"
   aria-labelledby="cairn-ml-alt-title"
   aria-describedby="cairn-ml-alt-sub"
   oncancel={closeAltDialog}
@@ -457,4 +454,4 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
       {/if}
     </div>
   {/if}
-</dialog>
+</AdminDialog>

@@ -46,16 +46,31 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
     dialog?.showModal();
   }
 
-  /** Close the dialog. Focus returns to the origin unless the caller has moved it elsewhere. */
+  /**
+   * Close the dialog. Focus returns to the origin before the call returns, so a caller can move it
+   * on from there; the `close` event that follows finds the origin spent and leaves focus alone.
+   */
   export function close() {
-    dialog?.close();
+    if (!dialog?.open) return;
+    dialog.close();
+    restoreFocus(dialog);
+  }
+
+  /** Whether the dialog is open now. A read of the element, so an effect does not track it. */
+  export function isOpen(): boolean {
+    return dialog?.open ?? false;
+  }
+
+  // Refocus the origin once, unless focus has moved somewhere the caller chose.
+  function restoreFocus(element: HTMLDialogElement) {
+    const active = document.activeElement;
+    const untouched = !active || active === document.body || active === openedFrom || element.contains(active);
+    origin = untouched ? refocusDialogOrigin(origin) : null;
+    openedFrom = null;
   }
 
   function handleClose(e: Event & { currentTarget: EventTarget & HTMLDialogElement }) {
-    const active = document.activeElement;
-    const untouched = !active || active === document.body || active === openedFrom || e.currentTarget.contains(active);
-    origin = untouched ? refocusDialogOrigin(origin) : null;
-    openedFrom = null;
+    restoreFocus(e.currentTarget);
     onclose?.(e);
   }
 

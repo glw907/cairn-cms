@@ -1,7 +1,7 @@
 <!--
 @component
-The Media Library's Replace dialog (the rev.2 mockup Replace flow): a native modal `<dialog>`
-(native focus trap + Escape), role="alertdialog", the danger register, and a typed-slug gate,
+The Media Library's Replace dialog (the rev.2 mockup Replace flow): a modal rendered through
+AdminDialog (native focus trap + Escape), role="alertdialog", the danger register, and a typed-slug gate,
 since a replace repoints a content hash and can break a draft. Step one is the quiet upload of a
 new file; cairn is content-addressed, so the upload gets a new hash and every published entry
 that uses the old one is repointed to it in one commit to main. Step two is the impact review,
@@ -34,7 +34,8 @@ form's full-page POST to `?/mediaReplace` navigates away.
   } from './client-ingest.js';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { confirmGateMatches } from './typed-confirm.js';
-  import { resolveDialogOrigin, refocusDialogOrigin } from './dialog-origin.js';
+  import { resolveDialogOrigin } from './dialog-origin.js';
+  import AdminDialog from './AdminDialog.svelte';
   import { postAdminAction, useCsrfToken } from './client-action.js';
   import { arbitrateChecked } from './spellcheck.js';
   import CsrfField from './CsrfField.svelte';
@@ -85,10 +86,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     | { kind: 'working' }
     | { kind: 'failed'; card: IngestFailureCard | { status: 'failed'; message: string }; retry: () => void };
 
-  let replaceDialog = $state<HTMLDialogElement | null>(null);
-  // The entry-point button that opened the dialog, so focus restores to it on close (the alertdialog
-  // recipe, like the delete dialog's slide-over Delete button).
-  let replaceOrigin: HTMLElement | null = null;
+  let replaceDialog = $state<AdminDialog | null>(null);
   // The Cancel control, the destructive-confirm initial focus.
   let replaceCancelButton = $state<HTMLButtonElement | null>(null);
   // The step title, focused on the upload -> review/blocked flip: the bound Cancel that held focus
@@ -118,7 +116,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     // The entry-point button passed from the click (focus restores here on close), falling back to the
     // active element. A programmatic .click() does not focus its target, so the explicit origin is the
     // reliable restore point.
-    replaceOrigin = resolveDialogOrigin(origin);
+    const from = resolveDialogOrigin(origin);
     replaceAsset = asset;
     replaceStep = 'upload';
     replaceUpload = { kind: 'idle' };
@@ -128,7 +126,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     replaceConfirmInput = '';
     // Show the dialog after the step state flushes, then move focus to Cancel.
     void afterRender(() => {
-      replaceDialog?.showModal();
+      replaceDialog?.open(from);
       replaceCancelButton?.focus();
     });
   }
@@ -140,17 +138,12 @@ form's full-page POST to `?/mediaReplace` navigates away.
     replaceFailure = null;
     replaceConfirmInput = '';
     replaceUpload = { kind: 'idle' };
-    // Restore focus to the entry-point button (the alertdialog focus-restore recipe).
-    replaceOrigin = refocusDialogOrigin(replaceOrigin);
   }
   // Escape (the dialog's cancel event) must not abandon an in-flight upload: while the new file is
   // being ingested and sent the close is suppressed, matching MediaBulkDeleteDialog's onBulkCancel and
   // MediaOrphanTools' onOrphanCancel; in every other state Escape closes normally.
-  function onReplaceCancel(e: Event) {
-    if (replaceUpload.kind === 'working') {
-      e.preventDefault();
-      return;
-    }
+  function onReplaceCancel() {
+    if (replaceUpload.kind === 'working') return;
     closeReplaceDialog();
   }
 
@@ -329,14 +322,14 @@ form's full-page POST to `?/mediaReplace` navigates away.
   });
 </script>
 
-<dialog
+<AdminDialog
   bind:this={replaceDialog}
   data-testid="cairn-replace-dialog"
-  class="modal"
   role="alertdialog"
   aria-modal="true"
   aria-labelledby="cairn-ml-replace-title"
   aria-describedby="cairn-ml-replace-sub"
+  holdOpen={replaceUpload.kind === 'working'}
   oncancel={onReplaceCancel}
 >
   <!-- The polite live region renders unconditionally (present and empty from mount), so when the
@@ -595,4 +588,4 @@ form's full-page POST to `?/mediaReplace` navigates away.
       {/if}
     </div>
   {/if}
-</dialog>
+</AdminDialog>

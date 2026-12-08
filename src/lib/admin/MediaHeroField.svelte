@@ -24,7 +24,7 @@ never hue alone), and an Edit control, with the caption shown beneath as a read-
 it is a slim labeled dropzone plus one plain line stating the image is also the social card; a real
 drag-and-drop onto the dropzone routes a dropped image to the upload path.
 
-Editing opens a native <dialog class="modal"> (the admin Dialog recipe: native focus trap and
+Editing opens a modal through AdminDialog (the native dialog element's focus trap and
 Escape). Two views live inside it: the chooser (an upload-first button plus the MediaPicker combobox
 below) and the placement view (a 16:9 crop preview, the describe-or-decorative alt radiogroup, the
 caption input, and Replace/Remove as quiet text controls). The dialog reuses MediaPicker directly and
@@ -46,6 +46,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     firstImageFile,
   } from './client-ingest.js';
   import { useCsrfToken } from './client-action.js';
+  import AdminDialog from './AdminDialog.svelte';
   import { deserialize } from '$app/forms';
   import { readUploadResponse } from './media-upload-outcome.js';
   import { parseMediaToken } from '../content/media-reference.js';
@@ -160,7 +161,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
   // ---- the dialog ----
   // The dialog element and which view it shows. 'chooser' picks or uploads; 'placement' captures alt
   // and caption for a chosen image; null means the working selection is not yet made.
-  let dialog = $state<HTMLDialogElement | null>(null);
+  let dialog = $state<AdminDialog | null>(null);
   type View = 'chooser' | 'placement';
   let view = $state<View>('chooser');
 
@@ -192,7 +193,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     } else {
       view = 'chooser';
     }
-    dialog?.showModal();
+    dialog?.open();
   }
 
   function closeDialog() {
@@ -370,7 +371,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     const file = firstImageFile(e.dataTransfer ?? {});
     if (file) {
       view = 'chooser';
-      dialog?.showModal();
+      dialog?.open();
       void runUpload(file);
     }
   }
@@ -483,9 +484,9 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 </div>
 
 <!-- The edit dialog: a native modal (focus trap and Escape for free). It sits at the end of the
-     component, outside the resting markup but still inside the edit form. A <dialog> is not a nested
+     component, outside the resting markup but still inside the edit form. A dialog is not a nested
      <form>, and its working inputs carry no name, so nothing here submits with the edit form. -->
-<dialog bind:this={dialog} class="modal" aria-labelledby={titleId}>
+<AdminDialog bind:this={dialog} aria-labelledby={titleId}>
   <div class="modal-box max-w-md">
     <div class="mb-3 flex items-center justify-between gap-2">
       <h2 id={titleId} class="type-subtitle font-semibold">
@@ -606,4 +607,4 @@ popover's runUpload but resolves to this field, not an editor placeholder.
        this dialog renders inside the edit <form> (the field is in the detailFields loop), and a
        nested <form> would break SSR. tabindex -1 keeps it out of the native focus order. -->
   <button type="button" class="modal-backdrop" tabindex="-1" aria-label="Close" onclick={closeDialog}></button>
-</dialog>
+</AdminDialog>

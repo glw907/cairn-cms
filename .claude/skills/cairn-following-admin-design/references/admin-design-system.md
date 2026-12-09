@@ -723,7 +723,9 @@ alongside the component recipes above and below it.
   - `holdOpen` prevents Escape while a request runs. Chromium honors that once between user
     activations, so the caller also guards its own close path.
   - The caller passes the box as children (normally one `modal-box` with its title and close button)
-    and any other dialog attribute, such as `aria-labelledby`, `role`, `onclose`, or `oncancel`.
+    and any other dialog attribute, such as `role`, `onclose`, or `oncancel`.
+  - Every dialog has an accessible name, which the shell doesn't supply. Pass `aria-labelledby` with
+    the title's id, or `aria-label` when the box shows no title.
   - A dialog that holds its own `<form>` mounts outside any page-level form. Nested forms are invalid
     HTML that the parser repairs by dropping the outer tag, which breaks SSR and hydration.
     `EditPage` mounts its dialogs at the bottom and renders plain triggers where they belong.
@@ -1411,7 +1413,7 @@ dated concept, layers = Fragments (the reserved concept id keys `ENGINE_NAV_ICON
 present in many places", ratified 2026-07-16 over puzzle, which stays reserved for component blocks),
 puzzle/blocks = developer extensions and the editor's component-block controls.
 
-An icon has one of six sizes, written `size-N` and never as an `h-N w-N` pair:
+A Lucide icon has one of six sizes, written `size-N` and never as an `h-N w-N` pair:
 
 | Class | Size | Where the code uses it |
 | --- | --- | --- |

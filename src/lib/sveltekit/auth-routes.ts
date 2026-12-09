@@ -164,14 +164,14 @@ function mintOrReusePendingNonce(event: CairnEvent): string {
 
 /**
  * The loggable name of a thrown value: its `name` when that is a plain identifier (a letter, then
- * letters and digits, at most 40), else `non-error throw`. A message is never logged, since a
- * failure may echo a secret in any encoding (a limiter its key, a mail transport the sign-in link,
- * base64 or quoted-printable included) and no masking of the literal text catches every form. The
+ * letters and digits, at most 40), else undefined. A message is never logged, since a failure may
+ * echo a secret in any encoding (a limiter its key, a mail transport the sign-in link, base64 or
+ * quoted-printable included) and no masking of the literal text catches every form. The
  * identifier rule keeps a name set to the secret from carrying it.
  */
-function failureName(error: unknown): string {
+function failureName(error: unknown): string | undefined {
   const name = (error as { name?: unknown } | null)?.name;
-  return typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name) ? name : 'non-error throw';
+  return typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name) ? name : undefined;
 }
 
 /**
@@ -180,8 +180,8 @@ function failureName(error: unknown): string {
  * `non-error throw`.
  */
 function describeLimiterFailure(error: unknown): string {
-  const label = failureName(error);
-  return label === 'non-error throw' ? label : `${label}: rate limit call failed`;
+  const name = failureName(error);
+  return name ? `${name}: rate limit call failed` : 'non-error throw';
 }
 
 /**
@@ -217,14 +217,14 @@ async function signInRateLimited(
 }
 
 /**
- * The loggable form of a send failure: the error's name, a fixed message, and its `code` property
- * when that is a plain upper-case code such as `E_SENDER_NOT_VERIFIED`. A binding's thrown error
- * may embed the failed message and with it the magic link, so its message is never logged.
+ * The loggable form of a send failure: the error's name, a fixed message, and its code (the one
+ * the record's `code` field carries) when that is a plain upper-case code such as
+ * `E_SENDER_NOT_VERIFIED`. A binding's thrown error may embed the failed message and with it the
+ * magic link, so its message is never logged.
  */
-function describeSendFailure(error: unknown): string {
-  const code = (error as { code?: unknown } | null)?.code;
-  const suffix = typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? ` (${code})` : '';
-  return `${failureName(error)}: sign-in email send failed${suffix}`;
+function describeSendFailure(error: unknown, code: string | undefined): string {
+  const suffix = code && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? ` (${code})` : '';
+  return `${failureName(error) ?? 'non-error throw'}: sign-in email send failed${suffix}`;
 }
 
 /**
@@ -321,7 +321,8 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
       // original as cause), and log the greppable code plus the conditionId so the next onboarding
       // gap reads straight to its fix. The editor sees only a generic message, never this detail.
       const failure = emailSendFailure(err);
-      log.error('auth.link.send_failed', { email, error: describeSendFailure(err), code: errorCode(err), conditionId: failure.conditionId });
+      const code = errorCode(err);
+      log.error('auth.link.send_failed', { email, error: describeSendFailure(err, code), code, conditionId: failure.conditionId });
       // A plain 200 with a status field, not fail(): the result stays one uniform union for the
       // page, and the failure is already observable through the error-level log record.
       return { outcome: 'send-error' };

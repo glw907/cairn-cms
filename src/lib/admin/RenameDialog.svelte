@@ -10,6 +10,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
 <script lang="ts">
   import CsrfField from './CsrfField.svelte';
   import AdminDialog from './AdminDialog.svelte';
+  import { resetOnPageShow, whenRestored } from './page-restore.js';
 
   interface Props {
     /** The concept this entry belongs to, e.g. "posts". Posted with the confirm. */
@@ -65,9 +66,8 @@ AdminDialog, following the DeleteDialog a11y conventions.
   // Set when the form submits so a double click sends one POST. open() and a bfcache restore
   // (pageshow) clear it, so a back navigation does not leave the button dead.
   let renaming = $state(false);
+  $effect(() => resetOnPageShow(() => (renaming = false), whenRestored));
 </script>
-
-<svelte:window onpageshow={(e) => { if (e.persisted) renaming = false; }} />
 
 <AdminDialog aria-labelledby="cairn-rename-dialog-title" backdrop bind:this={dialog}>
   <div class="modal-box">

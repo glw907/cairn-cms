@@ -5,6 +5,7 @@ import { tick } from 'svelte';
 import { beforeNavigate } from '$app/navigation';
 import { applyAction, type SubmitFunction } from '$app/forms';
 import { FAILURE_NOTICE } from './refusal.js';
+import { resetOnPageShow, whenRestored } from './page-restore.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
 
 /** The error banner's id: a refused field's `aria-describedby` points at it, and a refusal with no single control focuses it. */
@@ -254,18 +255,16 @@ export function createEditSubmit(params: EditSubmitParams) {
     // A page the browser restores from its back-forward cache comes back exactly as it left, mid
     // navigation: a successful save kept Save and Publish disabled and the leave guard off for the
     // reload it started. A restored page is editable again, so clear them all.
-    const onPageShow = (e: PageTransitionEvent) => {
-      if (!e.persisted) return;
+    const stopPageShow = resetOnPageShow(() => {
       saving = false;
       publishing = false;
       leaving = false;
       discarding = false;
-    };
+    }, whenRestored);
     window.addEventListener('beforeunload', onBeforeUnload);
-    window.addEventListener('pageshow', onPageShow);
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload);
-      window.removeEventListener('pageshow', onPageShow);
+      stopPageShow();
     };
   });
 

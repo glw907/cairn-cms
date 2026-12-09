@@ -165,6 +165,46 @@ describe('DeleteDialog', () => {
     expect(text).toContain('2 entries');
   });
 
+  it('shows a blocked delete in the same words for one link and for two', async () => {
+    const one = await open({
+      conceptId: 'pages', id: 'home', singular: 'Page',
+      inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
+    });
+    const two = await open({
+      conceptId: 'pages', id: 'home', singular: 'Page',
+      inboundLinks: [
+        { concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' },
+        { concept: 'posts', id: 'c', title: 'Post C', permalink: '/c' },
+      ],
+    });
+    const words = (screen: typeof one) => screen.container.querySelector('#cairn-delete-dialog-desc')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(words(one)).toBe('1 entry links here. Remove or repoint it before deleting, so no link is left broken.');
+    expect(words(two)).toBe('2 entries link here. Remove or repoint them before deleting, so no link is left broken.');
+    const include = await open({
+      conceptId: 'fragments', id: 'w', singular: 'Fragment', inboundKind: 'include',
+      inboundLinks: [{ concept: 'posts', id: 'b', title: 'Post B', permalink: '/b' }],
+    });
+    expect(words(include)).toBe('This fragment is included by 1 entry. Remove the include first, then delete again.');
+  });
+
+  it('asks to delete this FAQ in capitals', async () => {
+    const screen = await open({ conceptId: 'faqs', id: 'q', singular: 'FAQ', inboundLinks: [] });
+    screen.component.open();
+    expect(screen.container.querySelector('#cairn-delete-dialog-title')?.textContent).toBe('Delete this FAQ?');
+  });
+
+  it('resets the delete dialog on any pageshow', async () => {
+    const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
+    screen.component.open();
+    const dialog = screen.container.querySelector('dialog')!;
+    dialog.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+    const confirm = () => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    confirm().click();
+    await expect.poll(() => confirm().disabled).toBe(true);
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    await expect.poll(() => confirm().disabled).toBe(false);
+  });
+
   it('disables the confirm after submit so a double click sends one POST, and re-enables on reopen', async () => {
     const screen = await open({ conceptId: 'posts', id: '2026-05-hi', singular: 'Post', inboundLinks: [] });
     screen.component.open();

@@ -174,7 +174,7 @@ edge refuses. A reference held in an unpublished draft still counts.
 
 Delete checks, in order:
 
-1. Inbound body links: 409 `Cannot delete <id>: N pages link to it.`
+1. Inbound body links: 409 `Cannot delete <id>: N entries link to it.`
 2. Fragment includes: 409 `Cannot delete <id>: N entries include it. Remove the include first.`
    (includes count once the including entry is published), also 409 while an open branch includes
    it, and 503 when a branch cannot be read.

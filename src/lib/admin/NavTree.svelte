@@ -108,13 +108,16 @@ message and the list's label name the menu the same way.
   }
   let emptyAddEl: HTMLButtonElement | undefined = $state();
   async function removeRow(id: string) {
+    const at = rows.findIndex((r) => r.id === id);
     rows = rows.filter((r) => r.id !== id);
-    // The last row's remove button unmounts with its row, so focus moves to the empty state's add
-    // control rather than falling to the page.
-    if (rows.length === 0) {
-      await tick();
-      emptyAddEl?.focus();
-    }
+    // A remove button unmounts with its row, so focus moves to the remove button of the row that
+    // took its place (the new last row when the last one went), or to the empty state's add
+    // control when no row is left, rather than falling to the page. The row is found by its id,
+    // since a removed item can linger in the list while it leaves.
+    const next = rows[Math.min(at, rows.length - 1)];
+    await tick();
+    if (!next) emptyAddEl?.focus();
+    else formEl?.querySelector<HTMLButtonElement>(`button[data-remove="${next.id}"]`)?.focus();
   }
   function indent(i: number) {
     // A row may nest at most one level deeper than the row above it, and never past the cap.
@@ -133,7 +136,8 @@ message and the list's label name the menu the same way.
     }
   }
 
-  // Raised from submit until the result lands, so a second click cannot send a second save.
+  // Raised from submit until the result lands. Save then reads aria-disabled rather than the native
+  // attribute, which would drop its focus to the page, and refusalSubmit cancels a second press.
   let saving = $state(false);
   // The notice for a request that failed outright (no refusal came back to show). A fresh object
   // per failure keys the alert below, so a repeat failure takes focus again.
@@ -203,7 +207,7 @@ message and the list's label name the menu the same way.
               />
               <button type="button" class="btn btn-xs btn-ghost" onclick={() => outdent(index)} aria-label="Outdent">&larr;</button>
               <button type="button" class="btn btn-xs btn-ghost" onclick={() => indent(index)} aria-label="Indent">&rarr;</button>
-              <button type="button" class="btn btn-xs btn-ghost text-error" onclick={() => removeRow(row.id)} aria-label={`Remove ${row.label}`}>&times;</button>
+              <button type="button" class="btn btn-xs btn-ghost text-error" data-remove={row.id} onclick={() => removeRow(row.id)} aria-label={`Remove ${row.label}`}>&times;</button>
             </div>
           </SortableList.Item>
         {/each}
@@ -220,7 +224,7 @@ message and the list's label name the menu the same way.
 
   {#if rows.length > 0 || data.tree.length > 0}
     <div class="mt-4">
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+      <button type="submit" class="btn btn-primary btn-sm" aria-disabled={saving || undefined} aria-busy={saving}>
         {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
       </button>
     </div>

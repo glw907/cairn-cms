@@ -232,7 +232,7 @@ describe('VocabularyAdmin', () => {
     const save = screen.container.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
     save.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
 
     settleEnhance({ type: 'failure', status: 400, data: { error: 'Each vocabulary entry needs a non-empty label' } });
     await screen.rerender({ data: data(), form: { error: 'Each vocabulary entry needs a non-empty label' } });
@@ -240,7 +240,7 @@ describe('VocabularyAdmin', () => {
     await expect.poll(() => document.activeElement).toBe(alert);
     await expect.element(name).toHaveValue('');
     expect(postedVocabulary(screen.container).map((e) => e.label)).toEqual(['Snow report', '']);
-    await expect.poll(() => save.disabled).toBe(false);
+    await expect.poll(() => save.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('shows the empty state with no tags, and the seed hint when candidates exist', async () => {
@@ -280,6 +280,24 @@ describe('VocabularyAdmin focus', () => {
     await expect.element(screen.getByText('No tags yet')).toBeInTheDocument();
     const add = screen.container.querySelector('#cairn-vocab-new-label');
     await expect.poll(() => document.activeElement === add).toBe(true);
+  });
+
+  it('moves focus to the next tag when a middle tag is removed', async () => {
+    const screen = await render(VocabularyAdmin, {
+      data: data({
+        vocabulary: [
+          { value: 'gear', label: 'Gear' },
+          { value: 'maps', label: 'Maps' },
+          { value: 'trips', label: 'Trips' },
+        ],
+        usage: { gear: 0, maps: 0, trips: 0 },
+        unlisted: [],
+      }),
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Maps' }));
+    await expect.poll(() => screen.container.querySelector('button[data-value="maps"]')).toBeNull();
+    const next = screen.container.querySelector('button[data-value="trips"]');
+    await expect.poll(() => document.activeElement).toBe(next);
   });
 });
 

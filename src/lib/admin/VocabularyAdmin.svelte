@@ -110,17 +110,20 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   }
 
   let newLabelEl: HTMLInputElement | undefined = $state();
+  let listEl: HTMLDivElement | undefined = $state();
   async function remove(value: string) {
     if ((data.usage[value] ?? 0) > 0) return; // never delete an in-use tag (the route would reject)
-    const removed = working.find((e) => e.value === value);
+    const at = working.findIndex((e) => e.value === value);
+    const removed = working[at];
     working = working.filter((e) => e.value !== value);
     if (removed) announce(`Removed ${removed.label}.`);
-    // The last tag's delete button unmounts with the list, so focus moves to the add field rather
-    // than falling to the page.
-    if (working.length === 0) {
-      await tick();
-      newLabelEl?.focus();
-    }
+    // A delete button unmounts with its row, so focus moves to the delete button of the tag that
+    // took its place (the new last tag when the last one went), or to the add field when the list
+    // is empty, rather than falling to the page.
+    const next = working[Math.min(at, working.length - 1)];
+    await tick();
+    if (!next) newLabelEl?.focus();
+    else listEl?.querySelector<HTMLButtonElement>(`button[data-value="${CSS.escape(next.value)}"]`)?.focus();
   }
 
   function seed(value: string) {
@@ -136,7 +139,8 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   // The card recipe shared by the add and list cards.
   const cardClass = 'card-shell card-shadow';
 
-  // Raised from submit until the result lands, so a second click cannot send a second save.
+  // Raised from submit until the result lands. Save then reads aria-disabled rather than the native
+  // attribute, which would drop its focus to the page, and refusalSubmit cancels a second press.
   let saving = $state(false);
   // The notice for a request that failed outright (no refusal came back to show). A fresh object
   // per failure keys the alert below, so a repeat failure takes focus again.
@@ -272,7 +276,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
           >
         </h2>
       </div>
-      <div class="overflow-hidden {cardClass}">
+      <div class="overflow-hidden {cardClass}" bind:this={listEl}>
         <!-- Below sm the ledger stacks (each row's slug and count move under its input), so the
              header keeps only Name; the meta line labels itself. At sm+ the four-track grid and
              its full header return. -->
@@ -403,7 +407,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
       Saving commits your tag list to the site config, so every editor shares it.
     </span>
     {#if working.length > 0 || data.vocabulary.length > 0}
-      <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+      <button type="submit" class="btn btn-primary btn-sm" aria-disabled={saving || undefined} aria-busy={saving}>
         {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
       </button>
     {/if}

@@ -67,7 +67,8 @@ bespoke: a single-use control, not a repeated device.
 
   let { data, form = null }: Props = $props();
 
-  // Raised from submit until the result lands, so a second click cannot send a second save.
+  // Raised from submit until the result lands. Save then reads aria-disabled rather than the native
+  // attribute, which would drop its focus to the page, and refusalSubmit cancels a second press.
   let saving = $state(false);
   // The notice for a request that failed outright (no refusal came back to show). A fresh object
   // per failure keys the alert below, so a repeat failure takes focus again.
@@ -585,7 +586,7 @@ bespoke: a single-use control, not a repeated device.
         <span class="flex min-w-0 flex-1 items-center gap-1.5 type-meta leading-snug text-muted">
           <ArrowRightIcon class="size-3.5 flex-none" aria-hidden="true" />Saving applies your choices for every editor on this site.
         </span>
-        <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
+        <button type="submit" class="btn btn-primary btn-sm" aria-disabled={saving || undefined} aria-busy={saving}>
           {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
         </button>
       </div>

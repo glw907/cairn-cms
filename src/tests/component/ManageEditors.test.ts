@@ -279,17 +279,17 @@ describe('ManageEditors vocabulary-driven role control', () => {
     const add = screen.container.querySelector<HTMLButtonElement>('form[action="?/editorAdd"] button[type="submit"]')!;
     edToggle.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
-    expect(edToggle.disabled).toBe(true);
-    expect(add.disabled).toBe(true);
-    // Only the button that acted is busy; the rest are disabled and say nothing of it.
+    expect(edToggle.getAttribute('aria-disabled')).toBe('true');
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    // Only the button that acted is busy; the rest are aria-disabled and say nothing of it.
     expect(edToggle.getAttribute('aria-busy')).toBe('true');
     expect(add.hasAttribute('aria-busy')).toBe(false);
 
     settleEnhance({ type: 'success', status: 200, data: { ok: true } });
     await screen.rerender({ data: data(), form: { ok: true } });
     await expect.poll(() => screen.container.querySelector('[role="status"]')?.textContent).toContain('The editor list is updated.');
-    expect(edToggle.disabled).toBe(false);
-    expect(add.disabled).toBe(false);
+    expect(edToggle.hasAttribute('aria-disabled')).toBe(false);
+    expect(add.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('shows the failure notice for an error result and keeps the typed Name and Email', async () => {

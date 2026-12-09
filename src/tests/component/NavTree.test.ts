@@ -138,7 +138,7 @@ describe('NavTree', () => {
     const save = screen.container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     save.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-busy')).toBe('true');
 
     settleEnhance({ type: 'failure', status: 400, data: { error: 'Each item needs a label' } });
@@ -148,7 +148,7 @@ describe('NavTree', () => {
     expect(alert.getAttribute('tabindex')).toBe('-1');
     await expect.poll(() => document.activeElement).toBe(alert);
     await expect.element(label).toHaveValue('Start here');
-    await expect.poll(() => save.disabled).toBe(false);
+    await expect.poll(() => save.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('shows the failure notice for an error result and keeps the edited row', async () => {
@@ -198,5 +198,23 @@ describe('NavTree focus', () => {
     await expect.element(screen.getByText('No menu items yet')).toBeInTheDocument();
     const add = screen.getByRole('button', { name: 'Add item' });
     await expect.poll(() => document.activeElement === add.element()).toBe(true);
+  });
+
+  it('moves focus to the next row when a middle row is removed', async () => {
+    const screen = await render(NavTree, {
+      data: data({
+        tree: [
+          { label: 'Home', url: '/' },
+          { label: 'About', url: '/about' },
+          { label: 'Contact', url: '/contact' },
+        ],
+      }),
+    });
+    const remove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove About"]')!;
+    remove.focus();
+    remove.click();
+    await expect.poll(() => screen.container.querySelector('button[aria-label="Remove About"]')).toBeNull();
+    const next = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Contact"]')!;
+    await expect.poll(() => document.activeElement).toBe(next);
   });
 });

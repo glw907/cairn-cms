@@ -16,13 +16,15 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
 `docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor`
 (`docs/internal/plans/2026-12-05-editor-spec.md`) is merged: all 25 tasks, through `editor-icons` (#338), with records
-0004, 0005, and 0006 accepted. Its findings are filed as #653 to #689. #663 (a second Escape closes a held dialog) has no
-ruling. The hand-over's spec lines for `writing-a-spec.md` are in git at `11b3c60b9`, with more under `## Planning misses`
-in each task's pull request. Round `editor` was the last round of the `surface` milestone.
-Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
-refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
-The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm
-settled. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+0004, 0005, and 0006 accepted. Round `fixes` (`docs/internal/plans/2026-12-08-fixes-spec.md`, approved 2026-12-08)
+builds its findings and the `release` milestone's security, doc, and skill items as one overnight chain: 17 tasks, five
+of them Ask leaves that nothing waits on, under an 85 percent usage ceiling. Launch: Geoff types `/exit` in the blocked
+`editor-chain` session, starts his session with `claude-as chain` from the main checkout, which runs the launch checks
+and the usage read, then arms
+`/loop 15m Run one chain tick for docs/internal/plans/2026-12-08-fixes-spec.md, by building-from-specs "Chains".`
+Its closeout pull request writes the changelog and the backlog edits the spec lists. What follows it is open: STATUS
+names the records plan (`docs/internal/plans/2026-11-29-cleanup-brief.md`), the route's next unbuilt round is `stock`,
+and `BACKLOG.md` orders `setup design` first; the next brainstorm settles it. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

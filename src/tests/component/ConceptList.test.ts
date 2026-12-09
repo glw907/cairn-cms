@@ -203,6 +203,14 @@ describe('ConceptList', () => {
       await expect.element(screen.getByText(/showing 11.20 of 25 posts/i)).toBeInTheDocument();
     });
 
+    it('opens the first page when an emptied list grows back', async () => {
+      const screen = await onPageThree();
+      await screen.rerender({ data: sized(0) });
+      await expect.element(screen.getByText(/no posts yet/i)).toBeInTheDocument();
+      await screen.rerender({ data: sized(25) });
+      await expect.element(screen.getByText(/showing 1.10 of 25 posts/i)).toBeInTheDocument();
+    });
+
     it('returns to page 1 on a page-size change and stays there when the list shrinks and grows', async () => {
       // 60 entries at 25 a page still have a page 3, so only the page asked for keeps page 1.
       const screen = await render(ConceptList, { data: sized(60) });
@@ -240,8 +248,8 @@ describe('ConceptList', () => {
     /** Open the create dialog, fill the title, and submit; returns the dialog and its submit button. */
     async function submitCreate(screen: Screen) {
       await screen.getByRole('button', { name: /new posts/i }).first().click();
-      const dialog = screen.container.querySelector<HTMLDialogElement>('dialog')!;
-      await screen.getByLabelText(/title/i).fill('My New Post');
+      const dialog = screen.container.querySelector<HTMLDialogElement>('dialog[aria-labelledby="cairn-create-dialog-title"]')!;
+      await screen.getByLabelText('Title', { exact: true }).fill('My New Post');
       const create = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
       create.click();
       await expect.poll(() => enhanceRuns.length).toBe(1);
@@ -399,6 +407,67 @@ describe('ConceptList', () => {
       settleEnhance({ type: 'error', error: new Error('boom') });
       await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(FAILURE_NOTICE);
       expect(dialog.querySelector('.alert-error')).toBeNull();
+    });
+
+    it('shows a create error that lands after the dialog closed', async () => {
+      const screen = await render(ConceptList, { data: data({ entries: [] }), form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+
+      settleEnhance({ type: 'error', error: new Error('boom') });
+      await expect.poll(() => bannersOutside(screen, dialog)[0]?.textContent).toContain(FAILURE_NOTICE);
+      expect(dialog.querySelector('.alert-error')).toBeNull();
+    });
+
+    // A delete refusal, as the list's `?/delete` returns it, and the words its banner leads with.
+    const refusedDelete = () => ({
+      error: 'Cannot delete 2026-05-01-post-1: 1 entry links to it.',
+      id: '2026-05-01-post-1',
+      inboundLinks: [{ concept: 'posts', id: '2026-05-03-post-3', title: 'Post 03', permalink: '/posts/post-3' }],
+    });
+    const DELETE_REFUSAL = 'could not be deleted.';
+
+    it('leads with the later of a delete refusal and a late create message', async () => {
+      // A late create error after a delete refusal leads the banner and the region.
+      const listData = data();
+      const screen = await render(ConceptList, { data: listData, form: refusedDelete() });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(DELETE_REFUSAL);
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+      settleEnhance({ type: 'error', error: new Error('boom') });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(FAILURE_NOTICE);
+      expect(bannersOutside(screen, dialog)[0]?.textContent).toContain(FAILURE_NOTICE);
+
+      // A delete refused after the late create message leads in its turn.
+      await screen.rerender({ data: listData, form: refusedDelete() });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(DELETE_REFUSAL);
+      expect(politeRegion(screen).textContent ?? '').not.toContain(FAILURE_NOTICE);
+      expect(screen.container.textContent ?? '').not.toContain(FAILURE_NOTICE);
+    });
+
+    it('does not announce an older late message again', async () => {
+      const listData = data();
+      const screen = await render(ConceptList, { data: listData, form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+      settleEnhance({ type: 'error', error: new Error('boom') });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(FAILURE_NOTICE);
+
+      // A delete refusal takes the region over, then a create refused inside the reopened dialog
+      // clears it. The region must not fall back to the late error it spoke first.
+      await screen.rerender({ data: listData, form: refusedDelete() });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(DELETE_REFUSAL);
+      await screen.getByRole('button', { name: /new posts/i }).first().click();
+      await expect.poll(() => dialog.open).toBe(true);
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await expect.poll(() => enhanceRuns.length).toBe(2);
+      settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } });
+      await screen.rerender({ data: listData, form: { error: REFUSAL } });
+      await expect.poll(() => dialog.querySelector('.alert-error')?.textContent).toContain(REFUSAL);
+      expect(politeRegion(screen).textContent ?? '').toBe('');
     });
 
     it('shows a create refusal in the dialog while it is open', async () => {
@@ -801,8 +870,9 @@ describe('ConceptList', () => {
     const entries = [
       { id: 'alpha', title: 'Alpha', date: '2026-05-03', draft: false, status: 'published' as const, summary: null },
     ];
-    // No `singular`: the create controls read "New Posts" from the label.
-    const screen = await render(ConceptList, { data: data({ entries, singular: undefined }) });
+    // A concept that declares no `singular` gets the label from its descriptor, so the create
+    // controls read "New Posts".
+    const screen = await render(ConceptList, { data: data({ entries, singular: 'Posts' }) });
     await expect.element(screen.getByRole('button', { name: 'New Posts' }).first()).toBeInTheDocument();
     await expect.element(screen.getByRole('button', { name: 'New Posts' }).last()).toBeInTheDocument();
     await screen.getByRole('button', { name: 'New Posts' }).first().click();

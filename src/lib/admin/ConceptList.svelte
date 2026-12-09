@@ -204,12 +204,21 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // The page shown. Paging, a filter, a search, a sort, or a page-size change sets it through
   // `goToPage`. When a load shrinks the list below it, the page count changes and the page clamps
   // to the last one, and the clamp is kept as the page asked for, so a later grow stays where
-  // the editor is looking. `asked` is plain, not `$state`, because only the page count drives the
-  // recompute. An empty list renders no pager, so nothing reads the page and `asked` keeps its value.
-  // WATCH: the derived writes `asked`, which is safe only while a derived run is never discarded; if
-  // the package adopts Svelte's async mode, re-check this clamp.
+  // the editor is looking. `asked` is plain, not `$state`, because only the page count and the
+  // emptiness below drive the recompute.
+  // WATCH: these deriveds write `asked`, which is safe only while a derived run is never discarded;
+  // if the package adopts Svelte's async mode, re-check this clamp and the reset below.
   let asked = 1;
-  let page = $derived.by(() => (asked = Math.min(asked, pageCount)));
+  // Whether the concept has any entries. An empty list renders no pager, so nothing reads the page
+  // then; the markup reads this on every load, so it is the one place that sees a list empty out,
+  // and it sends the page asked for back to 1. The page reads it too, because a list that grows
+  // back to its old size brings back the old page count, which alone would leave the page stale.
+  const hasEntries = $derived.by(() => {
+    const has = data.entries.length > 0;
+    if (!has) asked = 1;
+    return has;
+  });
+  let page = $derived.by(() => (hasEntries ? (asked = Math.min(asked, pageCount)) : 1));
   function goToPage(next: number) {
     asked = next;
     page = next;
@@ -239,24 +248,29 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   let createNotice = $state<{ text: string } | null>(null);
   // The `form` a closed dialog was showing, so the page banner does not take its refusal over.
   let closedCreateForm = $state<ContentFormFailure | null>(null);
-  // A create refusal or failure that landed after the editor closed the dialog, in the words the
-  // dialog would have shown. No alert takes focus then. The polite region speaks it instead.
-  // An `error` result brings no new `form`, so each result is a fresh object and a repeat speaks
-  // again. It holds only over the load it landed on, and it is raw because a proxy of that load
-  // would never match it. Reopening the dialog leaves it in place: clearing it there would change
-  // the region's text and re-speak an older message under the modal.
-  let lateCreate = $state.raw<{ text: string; over: ListData } | null>(null);
-  const lateCreateCurrent = $derived(lateCreate?.over === data ? lateCreate : null);
+  // The last create result that did not navigate away. `text` holds the words of a refusal or
+  // failure that landed after the editor closed the dialog: no alert takes focus then, so the page
+  // banner shows it and the polite region speaks it. A result inside the open dialog keeps `text`
+  // null, since its alert takes focus, and it replaces any older late message, so the region never
+  // falls back to one. An `error` result brings no new `form`, so each result is a fresh object and
+  // a repeat speaks again. It holds only over the load it landed on, and it is raw because a proxy
+  // of that load would never match it. `refusal` is the delete refusal on screen when it landed: a
+  // delete refused after it is the later arrival and leads instead. Reopening the dialog leaves it
+  // in place, because clearing it there would re-speak an older message under the modal.
+  let createResult = $state.raw<{ text: string | null; over: ListData; refusal: ContentFormFailure | null } | null>(null);
+  const createResultCurrent = $derived(
+    createResult?.over === data && (!deleteRefused || form === createResult.refusal) ? createResult : null,
+  );
   const submitCreate = refusalSubmit({
     isPending: () => creating,
     setPending: (pending) => (creating = pending),
     onResult: (result) => {
       createRefused = createDialog?.isOpen() ?? false;
       createNotice = result.type === 'error' ? { text: FAILURE_NOTICE } : null;
-      if (createRefused || result.type === 'success') return;
+      if (result.type === 'success') return;
       const refused = result.type === 'failure' && typeof result.data?.error === 'string' ? result.data.error : undefined;
-      const text = createNotice?.text ?? refused ?? form?.error;
-      lateCreate = text ? { text, over: data } : null;
+      const text = createRefused ? null : (createNotice?.text ?? refused ?? form?.error ?? null);
+      createResult = { text, over: data, refusal: deleteRefused ? form : null };
     },
   });
   const createError = $derived(createNotice?.text ?? form?.error ?? '');
@@ -277,17 +291,14 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   const slugPlaceholder = $derived(data.dated ? 'my-entry' : 'about-us');
   // The create affordances name one new item, so they read in the singular ("New post"), picked
   // through the toolkit's shared `itemNoun` grammar (the same one/many selector Pagination and
-  // ListToolbar's count lines use) rather than a bespoke fallback. A count of 1 always resolves to
-  // `one` when `singular` is set, and passing a bare string through `itemNoun` returns it unchanged
-  // for a `singular`-less older caller on the descriptor's default, which is the label (plural).
-  const createNoun = $derived(itemNoun(1, data.singular ?? data.label));
+  // ListToolbar's count lines use). The descriptor defaults `singular` to the label, so it is
+  // always set.
+  const createNoun = $derived(itemNoun(1, data.singular));
   // A delete refusal is about the one entry the author tried to delete, so its copy reads in the
-  // singular too ("This post ..."), on the same fallback as the create noun
-  // above. The announcement and the visible banner below read these same words.
+  // singular too ("This post ..."). The announcement and the visible banner below read these same
+  // words.
   const deleteRefusal = $derived(
-    deleteRefused
-      ? deleteRefusalText(data.singular ?? data.label, deleteRefused.inboundLinks.length, deleteRefused.inboundKind)
-      : null,
+    deleteRefused ? deleteRefusalText(data.singular, deleteRefused.inboundLinks.length, deleteRefused.inboundKind) : null,
   );
 
   // Shared column-header typography: small uppercase muted labels. The sort buttons add their
@@ -315,29 +326,34 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       : '',
   );
 
-  // The visible banner for the last submit: a blocked create's fail() leads, then the publish-all
-  // survivor's relayed formError. Null while a delete refusal owns the screen, which renders its
-  // blockers panel below instead, and while a create refusal shows inside the dialog.
+  // The visible banner for the last submit. A create result that landed after its dialog closed
+  // leads, even over a delete refusal that arrived before it. Otherwise a blocked create's fail()
+  // leads, then the publish-all survivor's relayed formError. Null while a create refusal shows
+  // inside the dialog, and while a delete refusal owns the screen, which renders its blockers panel
+  // below instead.
   const submitError = $derived(
-    deleteRefused || createRefused
+    createRefused
       ? null
-      : ((form && form !== closedCreateForm ? form.error : undefined) ?? data.formError),
+      : (createResultCurrent?.text ??
+          (deleteRefused ? null : ((form && form !== closedCreateForm ? form.error : undefined) ?? data.formError))),
   );
 
-  // The one lifecycle outcome to announce (the visible alerts below keep their styling). A blocked
-  // delete leads, then a create result that landed after its dialog closed, then the publish-all
-  // survivor's relayed formError, then a load error. A create refused while its dialog is open
-  // stays out: its alert takes focus, which speaks it. The delete announcement speaks the banner's
-  // words, blocker count included, so a screen reader hears the magnitude before reaching the list.
+  // The one lifecycle outcome to announce (the visible alerts below keep their styling). The later
+  // of a blocked delete and a create result leads, then the publish-all survivor's relayed
+  // formError, then a load error. A create refused while its dialog is open speaks nothing here:
+  // its alert takes focus, which speaks it. The delete announcement speaks the banner's words,
+  // blocker count included, so a screen reader hears the magnitude before reaching the list.
   const lifecycleError = $derived(
-    deleteRefusal?.announcement ?? lateCreateCurrent?.text ?? data.formError ?? data.error ?? '',
+    createResultCurrent
+      ? (createResultCurrent.text ?? '')
+      : (deleteRefusal?.announcement ?? data.formError ?? data.error ?? ''),
   );
 
   // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
-  // source is the `form` a delete refusal arrives on, else the late create result, else the `data`
-  // a load hands over, so a create refusal does not re-announce a load error.
+  // source is the create result that leads, else the `form` a delete refusal arrives on, else the
+  // `data` a load hands over, so a create refusal does not re-announce a load error.
   const live = createReannounce({
-    getSource: () => (deleteRefused ? form : (lateCreateCurrent ?? data)),
+    getSource: () => createResultCurrent ?? (deleteRefused ? form : data),
     getMessage: () => lifecycleError,
   });
 </script>
@@ -396,7 +412,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   </div>
 {/if}
 
-{#if data.entries.length > 0}
+{#if hasEntries}
   <div class="mb-3">
     <ListToolbar
       search={query}
@@ -409,7 +425,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   </div>
 {/if}
 
-{#if data.entries.length === 0}
+{#if !hasEntries}
   <!-- The empty state owns the content area (no card): the cairn mark, concept-named copy, and the
        create CTA centered on a tall fill, so a first-run office reads as composed. -->
   {#snippet emptyAction()}
@@ -521,7 +537,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
     bind:this={deleteDialog}
     conceptId={data.conceptId}
     id={deleteTarget?.id ?? ''}
-    singular={data.singular ?? data.label}
+    singular={data.singular}
     entryTitle={deleteTarget?.title}
     inboundLinks={targetRefusal?.inboundLinks ?? []}
     inboundKind={targetRefusal?.inboundKind ?? 'link'}

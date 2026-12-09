@@ -134,6 +134,21 @@ describe('ComponentForm submit', () => {
     await title.fill('Heads up');
     await expect.poll(() => status.textContent).not.toContain('Title is required.');
   });
+
+  it('announces two required fields that share a label', async () => {
+    const def = defineBlock({
+      ...base, name: 'twin', label: 'Twin',
+      attributes: { heading: fields.text({ label: 'Title', required: true }) },
+      slots: [{ name: 'title', label: 'Title', kind: 'inline', required: true }],
+    });
+    const screen = await render(ComponentForm, { def, onInsert: () => {} });
+    for (const box of screen.getByRole('textbox', { name: 'Title' }).elements()) {
+      (box as HTMLInputElement).focus();
+      (box as HTMLInputElement).blur();
+    }
+    const status = screen.getByRole('status').element();
+    await expect.poll(() => status.querySelectorAll('span').length).toBe(2);
+  });
 });
 
 // A block whose validate hook the test steers: a field-keyed refusal, an error under a key no
@@ -242,7 +257,7 @@ describe('ComponentForm refused fields', () => {
     expect(empty.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(empty.getAttribute('aria-describedby')!)?.textContent?.trim()).toBe('Add a point.');
     const filled = screen.getByRole('textbox', { name: 'Points 1' }).element();
-    expect(filled.getAttribute('aria-invalid')).toBe('false');
+    expect(filled.hasAttribute('aria-invalid')).toBe(false);
     expect(filled.hasAttribute('aria-describedby')).toBe(false);
   });
 

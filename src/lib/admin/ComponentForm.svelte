@@ -264,11 +264,8 @@ binds out its live `values` so the dialog can render that preview.
 
   // The required messages a field shows now, for the status region. Insert is disabled while any
   // shows, so no alert covers them. A submit error on the same field shows instead and is left out.
-  const requiredAnnounced = $derived(
-    Object.entries(requiredErrors)
-      .filter(([key]) => !(key in submitErrors))
-      .map(([, message]) => message),
-  );
+  // Kept as [key, message] pairs, so two fields that share a label never share an each key.
+  const requiredAnnounced = $derived(Object.entries(requiredErrors).filter(([key]) => !(key in submitErrors)));
 
   // The label of each attribute and slot in schema order, keyed as a field-keyed error is.
   const fieldLabels = $derived(
@@ -456,7 +453,7 @@ binds out its live `values` so the dialog can render that preview.
           <input
             class="input input-sm flex-1"
             aria-label={`${slot.label} ${i + 1}`}
-            aria-invalid={refusedItem}
+            aria-invalid={refusedItem || undefined}
             aria-describedby={refusedItem ? describedBy(slot.name, undefined) : undefined}
             bind:value={items[i]}
           />
@@ -471,7 +468,7 @@ binds out its live `values` so the dialog can render that preview.
 
   <!-- Mounted empty, so a screen reader already tracks it when the first message lands. -->
   <p class="sr-only" role="status" aria-live="polite">
-    {#each requiredAnnounced as message (message)}<span>{message}</span>{' '}{/each}
+    {#each requiredAnnounced as [key, message] (key)}<span>{message}</span>{' '}{/each}
   </p>
 
   {#if formErrors.length}

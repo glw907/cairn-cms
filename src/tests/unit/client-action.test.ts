@@ -136,6 +136,8 @@ describe('sendAdminRequest', () => {
       '//elsewhere.test/admin?/x',
       'http://site.test/admin?/x',
       'https://site.test:8443/admin?/x',
+      '/\\elsewhere.test/admin?/x',
+      'http://[',
     ]) {
       await expect(sendAdminRequest(() => 'tok', url, { method: 'POST' })).rejects.toThrow(/origin/);
     }
@@ -152,6 +154,12 @@ describe('sendAdminRequest', () => {
       'https://site.test/admin/posts/a?/tidy',
     ]);
     expect(sentHeaders(2)['X-Cairn-CSRF']).toBe('tok');
+  });
+
+  it('refuses a relative URL that a base element points at another origin', async () => {
+    vi.stubGlobal('document', { baseURI: 'https://elsewhere.test/' });
+    await expect(sendAdminRequest(() => 'tok', '?/x', { method: 'POST' })).rejects.toThrow(/origin/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('with no page to resolve against, sends a relative URL and refuses an absolute one', async () => {

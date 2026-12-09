@@ -41,13 +41,15 @@ const CSRF_HEADER = 'X-Cairn-CSRF';
 const NO_PAGE = new URL('http://cairn.invalid/');
 
 /**
- * Whether `url`, resolved against the page, names the page's own origin. A URL that doesn't parse
+ * Whether `url` names the page's own origin. It resolves against the document's base URL, the base
+ * `fetch` uses, so a `<base>` element can't send a checked URL elsewhere. A URL that doesn't parse
  * counts as another origin.
  */
 function isSameOrigin(url: string): boolean {
   const page = typeof location === 'undefined' ? NO_PAGE : location;
+  const base = typeof document === 'undefined' ? page.href : document.baseURI;
   try {
-    return new URL(url, page.href).origin === page.origin;
+    return new URL(url, base).origin === page.origin;
   } catch {
     return false;
   }

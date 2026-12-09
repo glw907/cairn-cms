@@ -344,7 +344,8 @@ used elsewhere in the admin.
                   <!-- A silent visual cue, never an announcement: it re-rendered on every debounced
                        keystroke, so a screen reader read "Settling"/"Settled" aloud on each edit. The
                        incomplete and render-failed conditions reach assistive tech through the
-                       per-field role="alert" errors and the failed panel text, so nothing is lost. -->
+                       form's polite status region, which reads each "is required" message, and the
+                       failed panel text, so nothing is lost. -->
                   <span data-testid="cairn-pk-settle" class="inline-flex items-center gap-1.5 type-label text-muted">
                     {#if formIncomplete}
                       Incomplete

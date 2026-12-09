@@ -109,11 +109,30 @@ describe('ComponentForm submit', () => {
     const title = screen.getByRole('textbox', { name: /title/i });
     await title.fill('x');
     await title.fill('');
-    await expect.element(screen.getByText(/title is required/i)).toBeInTheDocument();
+    await expect.element(title).toHaveAccessibleDescription('Title is required.');
     await expect.element(title).toHaveAttribute('aria-invalid', 'true');
     // Insert never fired and stays disabled while a required field is empty.
     await expect.element(screen.getByRole('button', { name: /^insert$/i })).toBeDisabled();
     expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('renders the status region empty at load', async () => {
+    const screen = await render(ComponentForm, { def: callout, onInsert: () => {} });
+    const status = screen.container.querySelector('[role="status"]');
+    expect(status).not.toBeNull();
+    expect(status!.getAttribute('aria-live')).toBe('polite');
+    expect(status!.textContent?.trim()).toBe('');
+  });
+
+  it('announces a required message as it appears', async () => {
+    const screen = await render(ComponentForm, { def: callout, onInsert: () => {} });
+    const title = screen.getByRole('textbox', { name: /title/i });
+    await title.fill('x');
+    await title.fill('');
+    const status = screen.getByRole('status').element();
+    await expect.poll(() => status.textContent).toContain('Title is required.');
+    await title.fill('Heads up');
+    await expect.poll(() => status.textContent).not.toContain('Title is required.');
   });
 });
 
@@ -183,9 +202,10 @@ describe('ComponentForm refused fields', () => {
     const screen = await render(ComponentForm, { def: refusing, onInsert });
     await screen.getByRole('button', { name: /^insert$/i }).click();
     await expect.element(screen.getByText('Tone must be loud.')).toBeInTheDocument();
-    const live = screen.container.querySelectorAll('[role="alert"], [aria-live]');
+    // The status region stays mounted but empty, so the alert is the one message read out.
+    const live = [...screen.container.querySelectorAll('[role="alert"], [aria-live]')].filter((el) => el.textContent?.trim());
     expect(live.length).toBe(1);
-    expect(live[0].textContent?.trim()).toBe('Check the fields that show an error.');
+    expect(live[0].textContent?.trim()).toBe('Check the fields that show an error: Tone, Title, Points.');
     await expect.element(screen.getByRole('alert')).toHaveFocus();
     expect(onInsert).not.toHaveBeenCalled();
   });
@@ -199,6 +219,44 @@ describe('ComponentForm refused fields', () => {
     expect(described(screen.getByRole('textbox', { name: 'Tone' }).element())).toEqual(['Tone must be loud.', 'Sets the colour.']);
     expect(described(screen.getByRole('textbox', { name: 'Title' }).element())).toEqual(['Title is too long.']);
     expect(described(screen.container.querySelector('fieldset')!)).toEqual(['Add a point.']);
+  });
+
+  it('names the refused fields in the form alert', async () => {
+    const def = defineBlock({
+      ...refusing, name: 'partial',
+      validate: () => ({ points: 'Add a point.', tone: 'Tone must be loud.' }),
+    });
+    const screen = await render(ComponentForm, { def, onInsert: () => {} });
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Check the fields that show an error: Tone, Points.');
+  });
+
+  it('marks the empty items of a refused repeatable slot invalid', async () => {
+    const screen = await render(ComponentForm, { def: refusing, onInsert: () => {} });
+    await screen.getByRole('button', { name: 'Add item' }).click();
+    await screen.getByRole('button', { name: 'Add item' }).click();
+    await screen.getByRole('textbox', { name: 'Points 1' }).fill('First');
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(screen.getByRole('alert')).toBeInTheDocument();
+    const empty = screen.getByRole('textbox', { name: 'Points 2' }).element();
+    expect(empty.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(empty.getAttribute('aria-describedby')!)?.textContent?.trim()).toBe('Add a point.');
+    const filled = screen.getByRole('textbox', { name: 'Points 1' }).element();
+    expect(filled.getAttribute('aria-invalid')).toBe('false');
+    expect(filled.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('marks a refused icon field invalid', async () => {
+    const def = defineBlock({
+      ...base, name: 'iconrefused', label: 'Icon refused',
+      attributes: { glyph: fields.icon({ label: 'Glyph' }) },
+      validate: () => ({ glyph: 'Pick another glyph.' }),
+    });
+    const screen = await render(ComponentForm, { def, icons: { leaf: 'M1 1h2' }, onInsert: () => {} });
+    const group = screen.getByRole('radiogroup', { name: 'Glyph' });
+    await expect.element(group).not.toHaveAttribute('aria-invalid');
+    await screen.getByRole('button', { name: /^insert$/i }).click();
+    await expect.element(group).toHaveAttribute('aria-invalid', 'true');
   });
 });
 

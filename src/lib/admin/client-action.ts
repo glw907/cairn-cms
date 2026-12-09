@@ -60,8 +60,8 @@ function isSameOrigin(url: string): boolean {
  * response. The token sent is always the getter's: a CSRF header the caller passes, in any letter
  * case, is replaced. The getter is called at send time. A token rotated since the component's init
  * is the one sent. A missing getter sends an empty token, which the guard refuses. A URL whose
- * origin, resolved against the page, differs from the page's rejects and sends nothing, so the
- * token never leaves the site. With no page, as in a test, only a relative URL is sent. A network
+ * origin, resolved against the document's base URL as `fetch` resolves it, differs from the page's
+ * rejects and sends nothing, so the token never leaves the site. With no page, as in a test, only a relative URL is sent. A network
  * failure rejects, as `fetch` does.
  */
 export function sendAdminRequest(csrf: CsrfToken, url: string, init: AdminRequestInit): Promise<Response> {

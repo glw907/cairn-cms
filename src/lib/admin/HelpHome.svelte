@@ -166,7 +166,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                 <li class="start-step" class:is-done={step.done}>
                   <span class="step-box" aria-hidden="true">
                     {#if step.done}
-                      <CheckIcon class="h-3.5 w-3.5" />
+                      <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
                     {/if}
                   </span>
                   <span class="step-body">

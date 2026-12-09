@@ -27,7 +27,8 @@ width. The "?" help control sits outside that scrolling region, so none of this 
 stays pinned at the row's right end, reachable at every width.
 -->
 <script lang="ts">
-  import type { Component, Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
+  import type { LucideIcon } from '@lucide/svelte';
   import BoldIcon from '@lucide/svelte/icons/bold';
   import CheckIcon from '@lucide/svelte/icons/check';
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
@@ -84,7 +85,7 @@ stays pinned at the row's right end, reachable at every width.
   }: Props = $props();
 
   // Each button names its Lucide glyph, which the admin sheet draws at the house stroke.
-  type ToolButton = { kind: FormatKind; label: string; Icon: Component };
+  type ToolButton = { kind: FormatKind; label: string; Icon: LucideIcon };
 
   // Labels carry the shortcut where one exists. "Ctrl" is written literally for macOS readers
   // too; detecting the platform buys little for what it costs.

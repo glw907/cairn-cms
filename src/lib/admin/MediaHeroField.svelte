@@ -465,7 +465,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       ondragleave={onDropzoneDragleave}
     >
       <span class="flex h-7 w-7 flex-none items-center justify-center rounded-field bg-[color-mix(in_oklab,var(--color-primary)_10%,transparent)] text-[var(--color-primary)]" aria-hidden="true">
-        <ImageIcon class="h-4 w-4" />
+        <ImageIcon class="h-4 w-4" aria-hidden="true" />
       </span>
       <span class="flex min-w-0 flex-col gap-px">
         <span class="type-meta font-medium">Add {field.label.toLowerCase()}</span>
@@ -590,7 +590,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       <div class="flex flex-col gap-3">
         <div class="flex flex-col items-center gap-1.5 rounded-box border border-dashed border-base-300 px-4 py-4 text-center text-muted">
           <span class="text-[var(--color-primary)]" aria-hidden="true">
-            <UploadIcon class="h-5 w-5" />
+            <UploadIcon class="h-5 w-5" aria-hidden="true" />
           </span>
           <span class="type-body font-medium text-base-content">Drop an image, or upload</span>
           <span class="type-meta">PNG, JPEG, WebP, GIF, or HEIC. We convert HEIC for you.</span>

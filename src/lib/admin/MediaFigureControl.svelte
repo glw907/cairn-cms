@@ -19,6 +19,8 @@ name.
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { FigureRole } from './markdown-format.js';
+  import CheckIcon from '@lucide/svelte/icons/check';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 
   /** The roles the segmented control offers, with Measure standing for the null (measure-default)
    *  role. Declared as a const tuple so the segment loop and the keyboard handler share one source. */
@@ -115,21 +117,7 @@ name.
         data-cairn-alt-status="needs"
         aria-label="Alt text: needs a description"
       >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-          <line x1="12" y1="9" x2="12" y2="13" />
-          <line x1="12" y1="17" x2="12.01" y2="17" />
-        </svg>
+        <TriangleAlertIcon class="h-3.5 w-3.5" aria-hidden="true" />
         Needs alt
       </span>
     {:else}
@@ -138,19 +126,7 @@ name.
         data-cairn-alt-status="described"
         aria-label="Alt text: described"
       >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="3"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
         Described
       </span>
     {/if}
@@ -183,18 +159,7 @@ name.
           onkeydown={(e) => onSegmentKeydown(e, index)}
         >
           {#if pressed}
-            <svg
-              class="h-3 w-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <CheckIcon class="h-3 w-3" aria-hidden="true" />
           {/if}
           {option.label}
         </button>
@@ -214,22 +179,7 @@ name.
       class="flex items-start gap-2 rounded-box p-2.5 cairn-text-warning"
       style="background: color-mix(in oklab, var(--cairn-warning-ink) 8%, transparent);"
     >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        class="mt-0.5 flex-none"
-        aria-hidden="true"
-      >
-        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-        <line x1="12" y1="9" x2="12" y2="13" />
-        <line x1="12" y1="17" x2="12.01" y2="17" />
-      </svg>
+      <TriangleAlertIcon class="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden="true" />
       <p class="m-0 type-meta leading-relaxed">
         A decorative image is hidden from screen readers, but this one has a caption. Describe it, or
         remove the caption.

@@ -23,6 +23,11 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
   import type { MarkdownReferenceRow } from '../sveltekit/markdown-reference.js';
   import type { HelpData } from '../sveltekit/content-routes.js';
   import { PageHeader } from '../admin-toolkit/index.js';
+  import CheckIcon from '@lucide/svelte/icons/check';
+  import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+  import InfoIcon from '@lucide/svelte/icons/info';
+  import MailIcon from '@lucide/svelte/icons/mail';
 
   let { data }: { data: HelpData } = $props();
 
@@ -161,14 +166,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                 <li class="start-step" class:is-done={step.done}>
                   <span class="step-box" aria-hidden="true">
                     {#if step.done}
-                      <svg
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="3"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg
-                      >
+                      <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
                     {/if}
                   </span>
                   <span class="step-body">
@@ -177,15 +175,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                   </span>
                   {#if step.done}
                     <span class="step-done-tag">
-                      <svg
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg
-                      >
+                      <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
                       Done
                     </span>
                     <a class="step-open" href={step.href}>Open it</a>
@@ -193,15 +183,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                     <span class="sr-only">not done</span>
                     <a class="step-act" href={step.href}>
                       {step.actionLabel}
-                      <svg
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
-                      >
+                      <ChevronRightIcon class="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   {/if}
                 </li>
@@ -251,16 +233,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
         </div>
 
         <p class="ref-foot">
-          <svg
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            ><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg
-          >
+          <InfoIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
           <span
             >This same sheet opens beside the editor while you write. Press <span class="kbd"
               >Ctrl</span
@@ -304,34 +277,12 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
           </div>
           {#if support.kind === 'email'}
             <a class="btn-quiet" href={support.href}>
-              <svg
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><rect x="2" y="4" width="20" height="16" rx="2" /><path
-                  d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
-                /></svg
-              >
+              <MailIcon class="h-4 w-4" aria-hidden="true" />
               Email support
             </a>
           {:else}
             <a class="btn-quiet" href={support.href} target="_blank" rel="noopener">
-              <svg
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path
-                  d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
-                /></svg
-              >
+              <ExternalLinkIcon class="h-4 w-4" aria-hidden="true" />
               Get help
             </a>
           {/if}
@@ -525,10 +476,6 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
     justify-content: center;
     color: transparent;
   }
-  .step-box svg {
-    width: 13px;
-    height: 13px;
-  }
   .step-body {
     flex: 1 1 auto;
     min-width: 0;
@@ -579,10 +526,6 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
       background: color-mix(in oklab, var(--color-primary) 6%, transparent);
     }
   }
-  .step-act svg {
-    width: 13px;
-    height: 13px;
-  }
 
   /* the done state. The cue reaches three ways and never by color alone (WCAG 1.4.1): the filled
      glyph box, a visible "Done" tag, and the open step's sr-only "not done". A done step keeps a
@@ -607,10 +550,6 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--color-positive-ink);
-  }
-  .step-done-tag svg {
-    width: 13px;
-    height: 13px;
   }
   .step-open {
     flex: none;
@@ -740,12 +679,6 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
     font-size: var(--cairn-type-meta);
     color: var(--color-muted);
   }
-  .ref-foot svg {
-    width: 15px;
-    height: 15px;
-    flex: none;
-    color: var(--color-muted);
-  }
   .kbd {
     font-family: var(--font-editor);
     font-size: var(--cairn-type-label);
@@ -809,10 +742,6 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
       border-color: color-mix(in oklab, var(--color-primary) 38%, var(--cairn-card-border));
       color: var(--color-primary);
     }
-  }
-  .btn-quiet svg {
-    width: 15px;
-    height: 15px;
   }
 
   @media (max-width: 900px) {

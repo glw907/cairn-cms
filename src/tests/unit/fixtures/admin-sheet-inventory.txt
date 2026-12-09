@@ -398,7 +398,6 @@ grid-flow-row
 group-hover/sec:opacity-90
 group/sec
 grow
-h-[0.6875rem]
 h-[26px]
 h-[30px]
 h-[70vh]
@@ -1190,15 +1189,14 @@ user-invalid:outline-error
 validator
 validator-hint
 visible
-w-[0.6875rem]
 w-[19rem]
 w-[26px]
-w-[3.25rem]
 w-[54rem]
 w-[calc(100%-1.5rem)]
 w-1.5
 w-10
 w-12
+w-13
 w-14
 w-16
 w-2.5

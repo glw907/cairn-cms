@@ -10,6 +10,7 @@ choreography, so the Zen toggle calls back through `setZen` rather than the pref
 -->
 <script lang="ts">
   import { segmentTintClass } from './segmented-control.js';
+  import CheckIcon from '@lucide/svelte/icons/check';
   import type { createEditorPreferences } from './editor-preferences.svelte.js';
   import type { DiagnosticCounts } from './editor-diagnostics-announcer.js';
 
@@ -70,7 +71,7 @@ choreography, so the Zen toggle calls back through `setZen` rather than the pref
 
 <!-- The pressed check every toggle below shows beside its label, the non-color state cue. -->
 {#snippet check()}
-  <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+  <CheckIcon class="h-3 w-3" aria-hidden="true" />
 {/snippet}
 
 <!-- Chrome fade, the carve-out band: the footer strip leaves but stays nearby, ready to

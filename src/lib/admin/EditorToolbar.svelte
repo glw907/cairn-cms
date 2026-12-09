@@ -16,8 +16,7 @@ snippet so the strip stays free of picker wiring. While Preview shows, a device 
 Write/Preview segmented capsule (inside the scrolling region, right end, hidden below sm) and
 opens a popover menu of preview widths, reported to the host through `onDevice`. The writing-mode
 toggles live in the host's card footer (the bottom strip carries the writing environment; this
-strip acts on the text). The glyphs are stroke SVG icons in the admin's house style (24x24
-viewBox, `currentColor`, round caps).
+strip acts on the text). The glyphs are Lucide icons at the admin's house stroke.
 
 Below sm the scrolling region becomes
 one horizontally scrolling row instead of wrapping, every square control grows to a 44px floor,
@@ -29,6 +28,20 @@ stays pinned at the row's right end, reachable at every width.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { LucideIcon } from '@lucide/svelte';
+  import BoldIcon from '@lucide/svelte/icons/bold';
+  import CheckIcon from '@lucide/svelte/icons/check';
+  import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+  import CodeIcon from '@lucide/svelte/icons/code';
+  import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+  import Heading2Icon from '@lucide/svelte/icons/heading-2';
+  import Heading3Icon from '@lucide/svelte/icons/heading-3';
+  import ItalicIcon from '@lucide/svelte/icons/italic';
+  import ListIcon from '@lucide/svelte/icons/list';
+  import ListOrderedIcon from '@lucide/svelte/icons/list-ordered';
+  import QuoteIcon from '@lucide/svelte/icons/quote';
+  import StrikethroughIcon from '@lucide/svelte/icons/strikethrough';
+  import Table2Icon from '@lucide/svelte/icons/table-2';
   import type { FormatKind } from './markdown-format.js';
   import { deviceLabel, previewDevice, previewDevices, type PreviewDeviceId } from './preview-doc.js';
   import { Tooltip } from '../admin-toolkit/index.js';
@@ -71,9 +84,8 @@ stays pinned at the row's right end, reachable at every width.
     onHelp,
   }: Props = $props();
 
-  // Each icon is a set of stroke `<path>` d-strings rendered into the shared 24x24 svg below, so the
-  // markup stays declarative (no per-icon raw html). Paths follow the house outline style.
-  type ToolButton = { kind: FormatKind; label: string; paths: string[] };
+  // Each button names its Lucide glyph, which the admin sheet draws at the house stroke.
+  type ToolButton = { kind: FormatKind; label: string; Icon: LucideIcon };
 
   // Labels carry the shortcut where one exists. "Ctrl" is written literally for macOS readers
   // too; detecting the platform buys little for what it costs.
@@ -81,14 +93,14 @@ stays pinned at the row's right end, reachable at every width.
   // The Format cluster: the four controls that act on the current selection's
   // characters, in the ruled order (bold, italic, strike, inline code).
   const formatButtons: ToolButton[] = [
-    { kind: 'bold', label: 'Bold (Ctrl+B)', paths: ['M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8'] },
-    { kind: 'italic', label: 'Italic (Ctrl+I)', paths: ['M19 4h-9', 'M14 20H5', 'M15 4 9 20'] },
+    { kind: 'bold', label: 'Bold (Ctrl+B)', Icon: BoldIcon },
+    { kind: 'italic', label: 'Italic (Ctrl+I)', Icon: ItalicIcon },
     {
       kind: 'strike',
       label: 'Strikethrough',
-      paths: ['M14 12a4 4 0 0 1 0 8H8', 'M16 4H9.5a3.5 3.5 0 0 0-1.4 6.7', 'M4 12h16'],
+      Icon: StrikethroughIcon,
     },
-    { kind: 'code', label: 'Inline code (Ctrl+E)', paths: ['m9 8-4 4 4 4', 'm15 8 4 4-4 4'] },
+    { kind: 'code', label: 'Inline code (Ctrl+E)', Icon: CodeIcon },
   ];
 
   // The Structure cluster: the block-shape formats, ending with the More overflow
@@ -97,44 +109,31 @@ stays pinned at the row's right end, reachable at every width.
     {
       kind: 'h2',
       label: 'Heading (Ctrl+Alt+2)',
-      paths: ['M4 12h8', 'M4 18V6', 'M12 18V6', 'M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1'],
+      Icon: Heading2Icon,
     },
     {
       kind: 'h3',
       label: 'Smaller heading (Ctrl+Alt+3)',
-      paths: [
-        'M4 12h8',
-        'M4 18V6',
-        'M12 18V6',
-        'M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2',
-        'M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2',
-      ],
+      Icon: Heading3Icon,
     },
-    { kind: 'ul', label: 'Bulleted list (Ctrl+Shift+8)', paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'] },
+    { kind: 'ul', label: 'Bulleted list (Ctrl+Shift+8)', Icon: ListIcon },
     {
       kind: 'ol',
       label: 'Numbered list (Ctrl+Shift+7)',
-      paths: ['M10 12h11', 'M10 18h11', 'M10 6h11', 'M4 10h2', 'M4 6h1v4', 'M6 18H4c0-1 2-2 2-3s-1-1.5-2-1'],
+      Icon: ListOrderedIcon,
     },
     {
       kind: 'quote',
       label: 'Quote (Ctrl+Shift+9)',
-      paths: [
-        'M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1 1 1 0 0 0 1 1 4 4 0 0 0 4-4V5a2 2 0 0 0-2-2z',
-        'M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1 1 1 0 0 0 1 1 4 4 0 0 0 4-4V5a2 2 0 0 0-2-2z',
-      ],
+      Icon: QuoteIcon,
     },
     {
       kind: 'table',
       label: 'Table',
-      paths: ['M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M3 10h18', 'M10 3v18'],
+      Icon: Table2Icon,
     },
   ];
 
-  const ellipsisPaths = ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'];
-  // The check glyph marking an active pick, shared by the More menu's toggles, the device list,
-  // and the Write/Preview tabs.
-  const checkPaths = ['M20 6 9 17l-5-5'];
 
   // The trimmed overflow: the block formats that stay rare. A divider splits the code block from
   // the rest (the spec keeps "code block and the rest" behind the ellipsis once inline code,
@@ -236,14 +235,6 @@ stays pinned at the row's right end, reachable at every width.
   }
 </script>
 
-{#snippet strokeIcon(paths: string[])}
-  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-    {#each paths as d (d)}
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d={d} />
-    {/each}
-  </svg>
-{/snippet}
-
 {#snippet glyphButton(button: ToolButton)}
   <Tooltip text={button.label}>
     <button
@@ -253,7 +244,7 @@ stays pinned at the row's right end, reachable at every width.
       disabled={mode === 'preview'}
       onclick={() => format(button.kind)}
     >
-      {@render strokeIcon(button.paths)}
+      <button.Icon class="h-4 w-4" aria-hidden="true" />
     </button>
   </Tooltip>
 {/snippet}
@@ -306,7 +297,7 @@ stays pinned at the row's right end, reachable at every width.
          geometry as putting the glyph straight into the button, which is what every one of those
          siblings does; the wrapper only exists to carry the visibility toggle. -->
     <span class="inline-flex" class:invisible={mode !== m}>
-      {@render strokeIcon(checkPaths)}
+      <CheckIcon class="h-4 w-4" aria-hidden="true" />
     </span>
     {label}
   </button>
@@ -367,7 +358,7 @@ stays pinned at the row's right end, reachable at every width.
             style="anchor-name:--cairn-more-formatting"
             disabled={mode === 'preview' && !moreExtra}
           >
-            {@render strokeIcon(ellipsisPaths)}
+            <EllipsisIcon class="h-4 w-4" aria-hidden="true" />
           </button>
         </Tooltip>
       </div>
@@ -443,7 +434,7 @@ stays pinned at the row's right end, reachable at every width.
           >
             <span class="sr-only">Preview width:</span>
             {activeDevice.label}
-            {@render strokeIcon(['m6 9 6 6 6-6'])}
+            <ChevronDownIcon class="h-4 w-4" aria-hidden="true" />
           </button>
         </Tooltip>
       {/if}
@@ -470,7 +461,7 @@ stays pinned at the row's right end, reachable at every width.
           <button type="button" aria-pressed={device === d.id} onclick={() => pickDevice(d.id)}>
             <span class="grow">{deviceLabel(d)}</span>
             {#if device === d.id}
-              {@render strokeIcon(checkPaths)}
+              <CheckIcon class="h-4 w-4" aria-hidden="true" />
             {/if}
           </button>
         </li>

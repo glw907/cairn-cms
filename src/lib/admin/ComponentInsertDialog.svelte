@@ -8,6 +8,8 @@ used elsewhere in the admin.
 -->
 <script module lang="ts">
   import type { BlockRegistry, BlockDef } from '../render/registry.js';
+  import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+  import SearchIcon from '@lucide/svelte/icons/search';
 
   /** Past this many actionable components, the catalog grows a search input. Below it search is
    *  noise over a list short enough to scan. */
@@ -309,7 +311,7 @@ used elsewhere in the admin.
       <div class="mb-3 flex flex-none items-center gap-3">
         {#if picked && !editing}
           <button type="button" class="btn btn-ghost btn-sm btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Back to blocks" onclick={back}>
-            <svg class="h-4 w-4" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M165.7 202.3a8 8 0 0 1-11.4 11.4l-80-80a8 8 0 0 1 0-11.4l80-80a8 8 0 0 1 11.4 11.4L91.3 128Z" /></svg>
+            <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />
           </button>
         {/if}
         <div class="min-w-0 flex-1">
@@ -389,7 +391,7 @@ used elsewhere in the admin.
       {:else}
         {#if showSearch}
           <div class="mb-3 flex flex-none items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-100 px-3 py-2">
-            <svg class="cairn-glyph h-4 w-4 text-muted" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.7 218.3 179.6 168.2A92.2 92.2 0 1 0 168.2 179.6l50.1 50.1a8 8 0 0 0 11.4-11.4ZM40 112a72 72 0 1 1 72 72 72.1 72.1 0 0 1-72-72Z" /></svg>
+            <SearchIcon class="h-4 w-4 text-muted" aria-hidden="true" />
             <input
               type="search"
               class="w-full border-0 bg-transparent p-0 type-body outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 placeholder:text-muted"

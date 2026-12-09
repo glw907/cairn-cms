@@ -11,6 +11,7 @@ accessibility tree and the tab order while its display:none fields still post.
 -->
 <script lang="ts">
   import DetailsPanel from './DetailsPanel.svelte';
+  import XIcon from '@lucide/svelte/icons/x';
   import ShareLinkPanel from './ShareLinkPanel.svelte';
   import { FRAGMENTS_CONCEPT_ID } from '../content/concepts.js';
   import type { NamedField } from '../content/types.js';
@@ -106,7 +107,7 @@ accessibility tree and the tab order while its display:none fields still post.
       aria-label="Close details"
       onclick={onclose}
     >
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
     </button>
   </div>
   <!-- Each group is its fieldset so its eyebrow is a real legend that screen readers announce

@@ -8,6 +8,7 @@ component only lays them out.
 -->
 <script lang="ts">
   import type { EditData } from '../sveltekit/content-routes.js';
+  import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
   import type { createEditNotices, RenderNotice } from './edit-notices.svelte.js';
   import { ERROR_BANNER_ID, type createEditSubmit } from './edit-submit.svelte.js';
 
@@ -113,9 +114,7 @@ component only lays them out.
   {#each list as notice, i (i)}
     <div class="alert alert-warning mb-4 flex-col items-start type-body">
       <p class="flex items-center gap-2 font-medium">
-        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-        </svg>
+        <TriangleAlertIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{notice.message}</span>
       </p>
       {#if notice.detail}

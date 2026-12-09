@@ -577,8 +577,8 @@ Swapping the editor stays a one-file change.
           color: 'var(--cairn-directive-ink-2, oklch(50% 0.16 300))',
         },
         '.cm-cairn-fold-btn svg': {
-          width: '11px',
-          height: '11px',
+          width: '12px',
+          height: '12px',
           // Empty at rest; the gutter-cell hover, the folded state, and the caret-active state each
           // force it on. A quick fade in and out, and a quick rotate for the folded turn.
           opacity: '0',

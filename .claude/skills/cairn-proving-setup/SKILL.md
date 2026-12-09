@@ -33,8 +33,8 @@ Watch the run with `gh run watch <id> --exit-status`, then confirm `npm view
 
 1. `bash scripts/gate/run-gate.sh sweep` prints what a run would delete. When it lists a target, run
    `bash scripts/gate/run-gate.sh sweep --apply` as a separate call. A record left on the bare address or
-   `www`, or an old-gate `cairn-e2e-gate-` name, is never deleted by the sweep: write it to STATUS for
-   Geoff and stop starting runs until it is gone.
+   `www`, or an old-gate `cairn-e2e-gate-` name, is never deleted by the sweep: list it under `## For Geoff`
+   in the pull request and stop starting runs until it is gone.
 2. `bash scripts/gate/run-gate.sh naive` starts the run and returns with
    the run id, the tmux session, and the run directory. It refuses while any clean-room session or
    process is live, while the sweep lists a target, on a sixteenth naive run, when the remaining budget is

@@ -7,8 +7,8 @@ closely held until that core lands.
 This roadmap is a direction, not a commitment. Priorities shift as consumer sites surface needs,
 and items move up from lower tiers as the core fills in.
 
-**This file is a pass dimension.** A pass that ships a roadmap item marks it done and removes it from the
-live tiers, and a pass that surfaces a new direction files it into the right tier, the same way a pass
+**This file is kept current by the work.** A task that ships a roadmap item marks it done and removes it from the
+live tiers, and a task that surfaces a new direction files it into the right tier, the same way a task
 updates its reference docs. Shipped history lives in git, PR bodies, and `docs/STATUS.md`, not
 here, so this file stays a forward view.
 

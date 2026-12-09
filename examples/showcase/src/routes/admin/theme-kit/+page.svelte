@@ -81,7 +81,7 @@ carries `font-[550]`, the one arbitrary value the ratified page heading itself u
       >
         <p class="m-0 font-medium">This entry could not be deleted.</p>
         <p class="m-0">
-          1 entry now links to it.
+          1 page now links to it.
           <a class="link" href="/admin/posts" data-testid="tk-alert-error-link">Review the link</a>
         </p>
       </div>

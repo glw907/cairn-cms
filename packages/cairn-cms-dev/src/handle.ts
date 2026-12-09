@@ -34,6 +34,18 @@ import { createFakeAuthDb } from './fake-auth-db.js';
 import { createFakeAppDb } from './fake-app-db.js';
 import { createFakeR2 } from './fake-r2.js';
 
+// The deployed-host refusal below keys on this name. An engine that named no flag would make it
+// read `env[undefined]` and never refuse, so the handle refuses to load instead. The name is read
+// as `unknown` because the type comes from the engine this package was built against, not the one
+// installed beside it.
+const flagName: unknown = CAIRN_DEV_BACKEND_FLAG;
+if (typeof flagName !== 'string' || flagName === '') {
+  throw new Error(
+    'cairn: this engine names no dev-backend flag, so the dev backend cannot refuse a deployed host. ' +
+      'Install a matching @glw907/cairn-cms and @glw907/cairn-cms-dev pair.',
+  );
+}
+
 const log = createLogger<CairnLogEvent>();
 
 /** True under Cloudflare's workerd runtime, where the working tree has no filesystem to read. */

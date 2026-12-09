@@ -163,17 +163,25 @@ function mintOrReusePendingNonce(event: CairnEvent): string {
 }
 
 /**
- * The loggable form of a limiter failure: the error's name and a fixed message, capped at 300
- * characters. A limiter's message is never logged, since a limiter may echo its key in any
- * encoding and no masking of the literal address would catch every form. A name is logged only
- * when it is a plain identifier (letters and digits, at most 40), so a name set to the key cannot
- * carry it. A thrown value with no such name (a SvelteKit `redirect()` or `error()` object
- * included) logs as `non-error throw`.
+ * The loggable name of a thrown value: its `name` when that is a plain identifier (a letter, then
+ * letters and digits, at most 40), else undefined. A message is never logged, since a failure may
+ * echo a secret in any encoding (a limiter its key, a mail transport the sign-in link, base64 or
+ * quoted-printable included) and no masking of the literal text catches every form. The
+ * identifier rule keeps a name set to the secret from carrying it.
+ */
+function failureName(error: unknown): string | undefined {
+  const name = (error as { name?: unknown } | null)?.name;
+  return typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name) ? name : undefined;
+}
+
+/**
+ * The loggable form of a limiter failure: the error's name and a fixed message. A thrown value
+ * with no plain name (a SvelteKit `redirect()` or `error()` object included) logs as
+ * `non-error throw`.
  */
 function describeLimiterFailure(error: unknown): string {
-  const name = (error as { name?: unknown } | null)?.name;
-  const label = typeof name === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(name) ? name : 'non-error throw';
-  return label === 'non-error throw' ? label : `${label}: rate limit call failed`.slice(0, 300);
+  const name = failureName(error);
+  return name ? `${name}: rate limit call failed` : 'non-error throw';
 }
 
 /**
@@ -209,17 +217,26 @@ async function signInRateLimited(
 }
 
 /**
- * The loggable form of a send failure. A binding's thrown error may embed the failed message and
- * with it the magic link. Scrub any token query value, then the token's own value, raw and
- * URL-encoded, wherever it appears, and cap the length, so the documented "records never carry a
- * token" guarantee holds for every failure.
+ * The loggable code of a send failure, such as `E_SENDER_NOT_VERIFIED`, or undefined. It takes
+ * `errorCode`'s answer only when that is a plain upper-case code, since a custom transport may put
+ * free text in its `code` property. A code `errorCode` read from the error's text is kept only
+ * where whitespace or punctuation bounds it there. The sign-in token is base64url, so an `E_` run
+ * inside it always touches a `-`, a `=`, or more token, and never counts.
  */
-function scrubSendError(err: unknown, token: string): string {
-  let text = String(err).replace(/([?&]token=)[^&\s"'<]+/g, '$1[redacted]');
-  for (const form of [token, encodeURIComponent(token)]) {
-    if (form) text = text.replaceAll(form, '[redacted]');
-  }
-  return text.slice(0, 300);
+function loggableSendCode(error: unknown): string | undefined {
+  const code = errorCode(error);
+  if (!code || !/^[A-Z][A-Z0-9_]{0,63}$/.test(code)) return undefined;
+  if ((error as { code?: unknown } | null)?.code === code) return code;
+  return new RegExp(`(?:^|[\\s:(])${code}(?=$|[\\s:).,;])`).test(String(error)) ? code : undefined;
+}
+
+/**
+ * The loggable form of a send failure: the error's name, a fixed message, and its loggable code.
+ * A binding's thrown error may embed the failed message and with it the magic link, so its
+ * message is never logged.
+ */
+function describeSendFailure(error: unknown, code: string | undefined): string {
+  return `${failureName(error) ?? 'non-error throw'}: sign-in email send failed${code ? ` (${code})` : ''}`;
 }
 
 /**
@@ -316,7 +333,8 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
       // original as cause), and log the greppable code plus the conditionId so the next onboarding
       // gap reads straight to its fix. The editor sees only a generic message, never this detail.
       const failure = emailSendFailure(err);
-      log.error('auth.link.send_failed', { email, error: scrubSendError(err, token), code: errorCode(err), conditionId: failure.conditionId });
+      const code = loggableSendCode(err);
+      log.error('auth.link.send_failed', { email, error: describeSendFailure(err, code), code, conditionId: failure.conditionId });
       // A plain 200 with a status field, not fail(): the result stays one uniform union for the
       // page, and the failure is already observable through the error-level log record.
       return { outcome: 'send-error' };

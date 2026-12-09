@@ -153,4 +153,11 @@ describe('sendAdminRequest', () => {
     ]);
     expect(sentHeaders(2)['X-Cairn-CSRF']).toBe('tok');
   });
+
+  it('with no page to resolve against, sends a relative URL and refuses an absolute one', async () => {
+    vi.stubGlobal('location', undefined);
+    await sendAdminRequest(() => 'tok', '/admin/posts/a?/tidy', { method: 'POST' });
+    await expect(sendAdminRequest(() => 'tok', 'https://elsewhere.test/admin?/x', { method: 'POST' })).rejects.toThrow(/origin/);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/admin/posts/a?/tidy']);
+  });
 });

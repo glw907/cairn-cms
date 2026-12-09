@@ -862,7 +862,7 @@
     height: 1lh;
   }
 
-  /* Lucide icons ship at a default stroke-width of 2; the admin retunes it to 1.75 for a lighter
+  /* Lucide icons ship at a default stroke-width of 2; the admin retunes it to the token's value for a lighter
      line weight, keyed on the rendered attribute value rather than the lucide class alone, so a
      deliberately heavier stroke (an explicit strokeWidth of 2.2, 2.4, 2.5, or 3, or an
      absoluteStrokeWidth icon at a size other than 24, which computes strokeWidth * size / 24) keeps
@@ -874,10 +874,9 @@
      unnested Tailwind class) still wins from that later, unnested position regardless.
      WATCH: this rule keys on Lucide's default attribute value (stroke-width="2"); a future
      @lucide/svelte release that changes that default would make this selector silently stop
-     matching. */
-  /* The token above is the one source of the admin's line weight. A drawing the admin builds in the
-     DOM takes the same weight by carrying the cairn-icon-stroke class, with no stroke attribute of
-     its own. */
+     matching. The --cairn-icon-stroke token on :root is the one source of the weight. A drawing the
+     admin builds in the DOM takes it by carrying the cairn-icon-stroke class, with no stroke
+     attribute of its own. */
   :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) :is(svg.lucide[stroke-width='2'], svg.cairn-icon-stroke) {
     stroke-width: var(--cairn-icon-stroke);
   }

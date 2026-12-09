@@ -9,6 +9,8 @@ Built on AdminDialog, following the LinkPicker a11y conventions.
 <script lang="ts">
   import CsrfField from './CsrfField.svelte';
   import AdminDialog from './AdminDialog.svelte';
+  import { blockedDeleteSentence, nounInSentence } from './refusal.js';
+  import { resetOnPageShow } from './page-restore.js';
   import type { EntryRef } from '../content/manifest.js';
 
   interface Props {
@@ -40,20 +42,10 @@ Built on AdminDialog, following the LinkPicker a11y conventions.
 
   let dialog = $state<ReturnType<typeof AdminDialog> | null>(null);
   const blocked = $derived(inboundLinks.length > 0);
-  // The deleted entry's noun, for "Delete this X?" and the confirm prompts only.
-  const noun = $derived(singular.toLowerCase());
-  // One inbound link reads "1 entry links here ... repoint it"; many reads "2 entries link
-  // here ... repoint them". The subject-verb agreement inverts the usual plural-s, so derive each
-  // form once.
-  const single = $derived(inboundLinks.length === 1);
-  const verb = $derived(single ? 'links' : 'link');
-  const pronoun = $derived(single ? 'it' : 'them');
-  // Both the link count and the inclusion count name an anonymous "entry"/"entries" noun rather
-  // than the deleted entry's singular: a linker or includer can belong to a wholly different
-  // concept than the one being deleted (a page linking to a post, several concepts including one
-  // fragment), so "entry"/"entries" is the only noun that stays accurate regardless of what
-  // points here.
-  const entryNoun = $derived(single ? 'entry' : 'entries');
+  // The deleted entry's noun, for "Delete this X?" and the confirm prompts.
+  const noun = $derived(nounInSentence(singular));
+  // The blocked sentence, built beside the refusal words the list and edit screens show.
+  const blockedText = $derived(blockedDeleteSentence(singular, inboundLinks.length, inboundKind));
 
   // Set when the confirm submits so a double click sends one POST. open() and a bfcache restore
   // (pageshow) clear it, so a back navigation does not leave the button dead.
@@ -68,12 +60,11 @@ Built on AdminDialog, following the LinkPicker a11y conventions.
     deleting = false;
     dialog?.open(origin);
   }
+  $effect(() => resetOnPageShow(() => (deleting = false)));
   function close() {
     dialog?.close();
   }
 </script>
-
-<svelte:window onpageshow={() => (deleting = false)} />
 
 <!-- No backdrop form: a destructive alertdialog does not light-dismiss, so a stray click outside
      cannot close it. Escape, the X, and Cancel still do. -->
@@ -92,13 +83,7 @@ Built on AdminDialog, following the LinkPicker a11y conventions.
 
     {#if blocked}
       <p id="cairn-delete-dialog-desc" class="mb-2 type-body">
-        {#if inboundKind === 'include'}
-          This {noun} is included by {inboundLinks.length} {entryNoun}. Remove the include first, then delete
-          again.
-        {:else}
-          {inboundLinks.length} {entryNoun} {verb} here. Remove or repoint {pronoun} before deleting, so no link is left
-          broken.
-        {/if}
+        {blockedText}
       </p>
       <!-- role="list"/"listitem": daisyUI's .menu :where(li) renders every item at
            display: flex, which strips the implicit list role in WebKit/VoiceOver. -->

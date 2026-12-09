@@ -1,6 +1,7 @@
 // cairn-cms: the shared parts of an admin form that answers a refusal in place. Internal to the
 // admin screens; a plain module, so the pending flag stays a `$state` the screen owns.
 import type { ActionResult, SubmitFunction } from '$app/forms';
+import { resetOnPageShow, whenRestored } from './page-restore.js';
 
 /** What an admin form says when the request itself failed: a thrown fetch, an action that threw, or a non-JSON answer. */
 export const FAILURE_NOTICE = 'That did not go through. Your text is still here; please try again.';
@@ -44,13 +45,10 @@ export function refusalSubmit(options: RefusalOptions): SubmitFunction {
     options.setPending(true);
     return async ({ result, update, formElement }) => {
       if (result.type === 'redirect') {
-        window.addEventListener(
-          'pageshow',
-          (event) => {
-            if (event.persisted) options.setPending(false);
-          },
-          { once: true },
-        );
+        const stop = resetOnPageShow(() => {
+          stop();
+          options.setPending(false);
+        }, whenRestored);
         window.location.assign(result.location);
         return;
       }
@@ -88,12 +86,37 @@ export interface DeleteRefusalText {
 }
 
 /**
+ * Lower-case a concept's singular name for a sentence, keeping a word written in capitals, so
+ * "Post" reads "post" and "FAQ" stays "FAQ".
+ */
+export function nounInSentence(noun: string): string {
+  return noun
+    .split(' ')
+    .map((word) => (word.length > 1 && word === word.toUpperCase() && /[A-Z]/.test(word) ? word : word.toLowerCase()))
+    .join(' ');
+}
+
+/**
+ * The sentence the Delete dialog shows when other entries block the delete. `noun` is the deleted
+ * entry's singular name in any case. `count` is how many entries link to it, or include it when
+ * `kind` is `'include'`; the linkers can belong to any concept, so they are always "entries".
+ */
+export function blockedDeleteSentence(noun: string, count: number, kind: 'link' | 'include'): string {
+  const single = count === 1;
+  const entries = `${count} ${single ? 'entry' : 'entries'}`;
+  if (kind === 'include') {
+    return `This ${nounInSentence(noun)} is included by ${entries}. Remove the include first, then delete again.`;
+  }
+  return `${entries} ${single ? 'links' : 'link'} here. Remove or repoint ${single ? 'it' : 'them'} before deleting, so no link is left broken.`;
+}
+
+/**
  * Build a delete refusal's words. `noun` is the concept's singular name in any case. `count` is
  * the number of entries that block the delete: entries that link to it, or entries that include
  * it when `kind` is `'include'`.
  */
 export function deleteRefusalText(noun: string, count: number, kind: 'link' | 'include'): DeleteRefusalText {
-  const title = `This ${noun.toLowerCase()} could not be deleted.`;
+  const title = `This ${nounInSentence(noun)} could not be deleted.`;
   let detail: string;
   if (kind === 'include') {
     detail = `${count} ${count === 1 ? 'entry includes' : 'entries include'} it. Remove the include first, then delete again.`;

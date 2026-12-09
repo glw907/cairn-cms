@@ -27,6 +27,12 @@ describe('deleteRefusalText', () => {
     );
   });
 
+  it('keeps an acronym such as FAQ in capitals in the refusal', () => {
+    const words = deleteRefusalText('FAQ', 1, 'link');
+    expect(words.title).toBe('This FAQ could not be deleted.');
+    expect(deleteRefusalText('Press release', 1, 'link').title).toBe('This press release could not be deleted.');
+  });
+
   it('names the noun in lower case', () => {
     const words = deleteRefusalText('Post', 1, 'link');
     expect(words.title).toBe('This post could not be deleted.');

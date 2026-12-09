@@ -198,7 +198,7 @@ The **Restore as draft** button on an entry's history saves an older version as 
 
 ## A menu, tag, or settings change is refused
 
-A menu's screen, the **Tags** screen, and the **Settings** screen each save part of your site's setup. When one of them refuses a save and asks you to reload, it shows one of these messages:
+A menu's screen, the **Tags** screen, and the **Settings** screen each save part of your site's setup. When one of them refuses a save because its saved settings changed or couldn't be read, it shows one of these messages:
 
 <!-- vale Microsoft.Contractions = NO -->
 <!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->

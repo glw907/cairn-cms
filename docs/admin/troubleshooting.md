@@ -73,7 +73,7 @@ The **Publish all** button appears only when something is waiting to publish. It
 
 **What you see:** an editor's save on a menu, **Tags**, or **Settings** screen is refused, and the message asks them to reload.
 
-**What it means:** nothing was committed. Either someone else saved that section after the editor's screen opened, or the screen couldn't read the site config when it opened. A stale save is harmless, and a reload shows the newer copy. When the config was unread, the screen showed an empty or default section, and cairn refused the save so it wouldn't replace the saved section.
+**What it means:** nothing was committed. Usually someone else saved that section after the editor's screen opened, or the screen couldn't read the site config when it opened. A stale save is harmless, and a reload shows the newer copy. When the config was unread, the screen showed an empty or default section, and cairn refused the save so it wouldn't replace the saved section.
 
 **The log events:** `commit.refused` with `reason` set to `stale` for a stale save, and `config.unread` for an unread config.
 

@@ -140,6 +140,7 @@ moment so a background re-render never shifts the dry-run.
     const outcome = await postAdminAction<MediaBulkDeleteResult>(csrf, BULK_DELETE_URL, {
       method: 'POST',
       body: formData,
+      redirect: 'manual',
     });
     if (outcome.ok) {
       bulkResult = outcome.data;

@@ -129,6 +129,9 @@ form's full-page POST to `?/mediaReplace` navigates away.
     });
   }
   function closeReplaceDialog() {
+    // A preview still in flight belongs to the session that is ending. Advancing the arbiter makes
+    // its answer stale, so it cannot land on whatever the dialog shows next.
+    replacePreviewSeq.next();
     replaceDialog?.close();
     replaceAsset = null;
     replaceRecord = null;
@@ -223,6 +226,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       body,
+      redirect: 'manual',
     });
     // A newer preview call (a fresh upload, or a re-run) superseded this fetch while it was in
     // flight, so a stale response is ignored rather than clobbering the live state.

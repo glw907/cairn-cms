@@ -188,7 +188,7 @@ host dialog or popover keeps its own dismiss.
 
   <!-- The combobox: focus stays in this input; aria-activedescendant tracks the active option. -->
   <div class="flex items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-100 px-3 py-2">
-    <SearchIcon class="h-4 w-4 text-muted" aria-hidden="true" />
+    <SearchIcon class="size-4 text-muted" aria-hidden="true" />
     <input
       bind:value={query}
       onkeydown={onKeydown}

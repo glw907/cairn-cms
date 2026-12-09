@@ -83,7 +83,7 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
           <li class="badge cairn-chip-outline max-w-[16rem] gap-1" role="listitem">
             <span class="min-w-0 truncate">{titleFor(id)}</span>
             <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label={`Remove ${titleFor(id)}`} onclick={() => remove(id)}>
-              <XIcon class="h-3 w-3" aria-hidden="true" />
+              <XIcon class="size-3" aria-hidden="true" />
             </button>
             <input type="hidden" name={field.name} value={id} />
           </li>

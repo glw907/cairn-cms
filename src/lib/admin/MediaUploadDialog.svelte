@@ -211,7 +211,7 @@ the new asset appears.
     <div class="modal-box max-w-md">
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-primary/10 text-primary" aria-hidden="true">
-          <UploadIcon class="h-5 w-5" aria-hidden="true" />
+          <UploadIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-upload-title" class="type-heading font-bold font-[family-name:var(--font-display)]">
@@ -222,7 +222,7 @@ the new asset appears.
           </p>
         </div>
         <button bind:this={uploadCancelButton} type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={closeLibraryUpload}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -243,7 +243,7 @@ the new asset appears.
         <!-- A typed ingest/upload failure or an expired session: an assertive alert with a Retry,
              matching the Replace flow's failed-card treatment. -->
         <div role="alert" class="flex flex-col items-center gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-4 text-center">
-          <TriangleAlertIcon class="h-6 w-6 text-[var(--cairn-error-ink)]" aria-hidden="true" />
+          <TriangleAlertIcon class="size-6 text-[var(--cairn-error-ink)]" aria-hidden="true" />
           <span class="type-meta text-[var(--cairn-error-ink)]">{uploadStatus.message}</span>
           <button type="button" class="btn btn-sm" onclick={uploadStatus.retry}>Try another file</button>
         </div>

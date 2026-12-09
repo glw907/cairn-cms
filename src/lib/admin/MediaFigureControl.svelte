@@ -117,7 +117,7 @@ name.
         data-cairn-alt-status="needs"
         aria-label="Alt text: needs a description"
       >
-        <TriangleAlertIcon class="h-3.5 w-3.5" aria-hidden="true" />
+        <TriangleAlertIcon class="size-3.5" aria-hidden="true" />
         Needs alt
       </span>
     {:else}
@@ -126,7 +126,7 @@ name.
         data-cairn-alt-status="described"
         aria-label="Alt text: described"
       >
-        <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
+        <CheckIcon class="size-3.5" aria-hidden="true" />
         Described
       </span>
     {/if}
@@ -159,7 +159,7 @@ name.
           onkeydown={(e) => onSegmentKeydown(e, index)}
         >
           {#if pressed}
-            <CheckIcon class="h-3 w-3" aria-hidden="true" />
+            <CheckIcon class="size-3" aria-hidden="true" />
           {/if}
           {option.label}
         </button>
@@ -179,7 +179,7 @@ name.
       class="flex items-start gap-2 rounded-box p-2.5 cairn-text-warning"
       style="background: color-mix(in oklab, var(--cairn-warning-ink) 8%, transparent);"
     >
-      <TriangleAlertIcon class="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden="true" />
+      <TriangleAlertIcon class="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
       <p class="m-0 type-meta leading-relaxed">
         A decorative image is hidden from screen readers, but this one has a caption. Describe it, or
         remove the caption.

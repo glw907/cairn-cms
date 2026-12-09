@@ -62,6 +62,11 @@
    would leave the shipped sheet as a side effect of a dependency bump. Held so consumer markup that
    rode it keeps resolving; it leaves only as a deliberate, changelog-carried act. */
 @source inline("footer-center");
+/* ICON SIZE SAFELIST. Same de facto public API as the compatibility safelist above: the admin
+   writes every icon size as `size-N`, which left the 12px and 14px height and width classes with no
+   call site. Held so a consumer's admin markup riding them keeps resolving; each leaves only as a
+   deliberate, changelog-carried act. */
+@source inline("h-3 h-3.5 w-3 w-3.5");
 /* STATUS-TEXT SAFELIST (2026-08-27 admin sheet fixes). The two idioms below
    are a documented public interface the same way the
    grammar and container roles are, so they have to ship whether or not cairn's tree happens

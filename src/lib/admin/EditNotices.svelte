@@ -114,7 +114,7 @@ component only lays them out.
   {#each list as notice, i (i)}
     <div class="alert alert-warning mb-4 flex-col items-start type-body">
       <p class="flex items-center gap-2 font-medium">
-        <TriangleAlertIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+        <TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
         <span>{notice.message}</span>
       </p>
       {#if notice.detail}

@@ -107,7 +107,7 @@ accessibility tree and the tab order while its display:none fields still post.
       aria-label="Close details"
       onclick={onclose}
     >
-      <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+      <XIcon class="size-3.5" aria-hidden="true" />
     </button>
   </div>
   <!-- Each group is its fieldset so its eyebrow is a real legend that screen readers announce

@@ -412,17 +412,17 @@ popover's runUpload but resolves to this field, not an editor placeholder.
                  as quiet confirmation, not a green accent, matching the Media Library's
                  Described chip. -->
             <span class="inline-flex w-max items-center gap-1 type-label font-medium text-base-content">
-              <CheckIcon class="h-3 w-3 text-muted" aria-hidden="true" />
+              <CheckIcon class="size-3 text-muted" aria-hidden="true" />
               <span>Described</span>
             </span>
           {:else if committedStatus === 'needs-alt'}
             <span class="inline-flex w-max items-center gap-1 type-label font-medium cairn-text-warning">
-              <TriangleAlertIcon class="h-3 w-3" aria-hidden="true" />
+              <TriangleAlertIcon class="size-3" aria-hidden="true" />
               <span>Needs alt</span>
             </span>
           {:else}
             <span class="inline-flex w-max items-center gap-1 type-label font-medium text-muted">
-              <EyeOffIcon class="h-3 w-3" aria-hidden="true" />
+              <EyeOffIcon class="size-3" aria-hidden="true" />
               <span>Decorative</span>
             </span>
           {/if}
@@ -465,7 +465,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       ondragleave={onDropzoneDragleave}
     >
       <span class="flex h-7 w-7 flex-none items-center justify-center rounded-field bg-[color-mix(in_oklab,var(--color-primary)_10%,transparent)] text-[var(--color-primary)]" aria-hidden="true">
-        <ImageIcon class="h-4 w-4" aria-hidden="true" />
+        <ImageIcon class="size-4" aria-hidden="true" />
       </span>
       <span class="flex min-w-0 flex-col gap-px">
         <span class="type-meta font-medium">Add {field.label.toLowerCase()}</span>
@@ -499,7 +499,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
         {view === 'chooser' ? `Add ${field.label.toLowerCase()}` : field.label}
       </h2>
       <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close" onclick={closeDialog}>
-        <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+        <XIcon class="size-3.5" aria-hidden="true" />
       </button>
     </div>
 
@@ -590,7 +590,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       <div class="flex flex-col gap-3">
         <div class="flex flex-col items-center gap-1.5 rounded-box border border-dashed border-base-300 px-4 py-4 text-center text-muted">
           <span class="text-[var(--color-primary)]" aria-hidden="true">
-            <UploadIcon class="h-5 w-5" aria-hidden="true" />
+            <UploadIcon class="size-5" aria-hidden="true" />
           </span>
           <span class="type-body font-medium text-base-content">Drop an image, or upload</span>
           <span class="type-meta">PNG, JPEG, WebP, GIF, or HEIC. We convert HEIC for you.</span>

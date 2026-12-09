@@ -818,7 +818,7 @@ a screen reader announces it once.
               drawerOpen = !drawerOpen;
             }}
           >
-            <MenuIcon class="h-5 w-5" aria-hidden="true" />
+            <MenuIcon class="size-5" aria-hidden="true" />
           </button>
         </div>
         <!-- Context on the left: the breadcrumb trail inside an entry, the site name on a bare list.
@@ -872,7 +872,7 @@ a screen reader announces it once.
               aria-haspopup="dialog"
               class="flex max-sm:w-auto w-full max-w-md items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-200/70 px-3 py-1.5 type-body text-muted transition-colors hover:bg-base-200 hover:text-base-content"
             >
-              <SearchIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+              <SearchIcon class="size-4 shrink-0" aria-hidden="true" />
               <!-- Below `sm` the trigger reads as the icon alone: the surrounding topbar's
                    width leaves too little room for the label, which truncated to an unreadable
                    "S." before this fix. `sr-only`, not `hidden`, keeps the label as the button's
@@ -900,7 +900,7 @@ a screen reader announces it once.
         {#if offersThemeToggle}
         <div class="flex-none" class:max-sm:hidden={isDeskRoute}>
           <button type="button" class="btn btn-square btn-ghost" aria-label="Toggle theme" onclick={toggleTheme}>
-            {#if theme === 'cairn-admin'}<MoonIcon class="h-5 w-5" aria-hidden="true" />{:else}<SunIcon class="h-5 w-5" aria-hidden="true" />{/if}
+            {#if theme === 'cairn-admin'}<MoonIcon class="size-5" aria-hidden="true" />{:else}<SunIcon class="size-5" aria-hidden="true" />{/if}
           </button>
         </div>
         {/if}
@@ -936,7 +936,7 @@ a screen reader announces it once.
              on load, would clip against this scrolling box's top edge with no room above it. -->
         <div class="modal-box max-w-xl self-start mt-4 p-0 pt-1 sm:mt-[12vh]">
           <div class="flex items-center gap-2 border-b border-[var(--cairn-card-border)] px-4">
-            <SearchIcon class="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <SearchIcon class="size-4 shrink-0 text-muted" aria-hidden="true" />
             <input
               bind:value={paletteQuery}
               type="text"
@@ -1002,9 +1002,9 @@ a screen reader announces it once.
                       class={i === paletteActive ? 'bg-base-content/[0.08]' : ''}
                       onclick={cmd.external ? () => paletteDialog?.close() : undefined}
                     >
-                      <cmd.icon class="h-4 w-4 text-muted" aria-hidden="true" />
+                      <cmd.icon class="size-4 text-muted" aria-hidden="true" />
                       {cmd.label}
-                      {#if cmd.external}<ExternalLinkIcon class="ml-auto h-3.5 w-3.5 opacity-50" aria-hidden="true" />{/if}
+                      {#if cmd.external}<ExternalLinkIcon class="ml-auto size-3.5 opacity-50" aria-hidden="true" />{/if}
                     </a>
                   {:else}
                     <button
@@ -1016,7 +1016,7 @@ a screen reader announces it once.
                       class={i === paletteActive ? 'bg-base-content/[0.08]' : ''}
                       onclick={() => runCommand(cmd)}
                     >
-                      <cmd.icon class="h-4 w-4 text-muted" aria-hidden="true" />
+                      <cmd.icon class="size-4 text-muted" aria-hidden="true" />
                       {cmd.label}
                     </button>
                   {/if}
@@ -1108,7 +1108,7 @@ a screen reader announces it once.
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   aria-label={att ? `${item.label}, ${att.count} ${att.label}` : undefined}
                 >
-                  <item.icon class="h-4 w-4" aria-hidden="true" />
+                  <item.icon class="size-4" aria-hidden="true" />
                   {item.label}
                   {#if att}
                     <!-- The pill carries no accessible text of its own (the count already joined the
@@ -1146,7 +1146,7 @@ a screen reader announces it once.
                 >{attentionDisplay(attentionSum)}</span>
               {/if}
               <ChevronRightIcon
-                class={`cairn-caret h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover/sec:opacity-90 ${showHeaderPill ? '' : 'ml-auto'}`}
+                class={`cairn-caret size-3 shrink-0 opacity-50 transition-opacity group-hover/sec:opacity-90 ${showHeaderPill ? '' : 'ml-auto'}`}
                 aria-hidden="true"
               />
             </summary>
@@ -1205,7 +1205,7 @@ a screen reader announces it once.
           <form method="POST" action="/admin?/logout" class="mt-4">
             <CsrfField token={data.csrf} />
             <button type="submit" class="btn btn-ghost btn-sm btn-block justify-start">
-              <LogOutIcon class="h-4 w-4" aria-hidden="true" /> Sign out
+              <LogOutIcon class="size-4" aria-hidden="true" /> Sign out
             </button>
           </form>
         </div>

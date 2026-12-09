@@ -231,9 +231,9 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
               onclick={() => toggle(row.id)}
             >
               {#if expanded[row.id]}
-                <ChevronDownIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                <ChevronDownIcon class="size-4 shrink-0" aria-hidden="true" />
               {:else}
-                <ChevronRightIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
+                <ChevronRightIcon class="size-4 shrink-0" aria-hidden="true" />
               {/if}
               <span class="truncate">{rowSummary}</span>
             </button>
@@ -245,7 +245,7 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
               disabled={i === 0}
               onclick={() => move(i, -1)}
             >
-              <ArrowUpIcon class="h-4 w-4" aria-hidden="true" />
+              <ArrowUpIcon class="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -255,7 +255,7 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
               disabled={i === rows.length - 1}
               onclick={() => move(i, 1)}
             >
-              <ArrowDownIcon class="h-4 w-4" aria-hidden="true" />
+              <ArrowDownIcon class="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -264,7 +264,7 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
               aria-label={`Remove ${rowSummary}`}
               onclick={() => remove(i)}
             >
-              <Trash2Icon class="h-4 w-4" aria-hidden="true" />
+              <Trash2Icon class="size-4" aria-hidden="true" />
             </button>
           </div>
           <!-- Classless on purpose: the body's flex class would beat the hidden attribute. -->
@@ -310,7 +310,7 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
 
   <div>
     <button type="button" class="btn btn-sm btn-ghost gap-1" bind:this={addButton} onclick={add}>
-      <PlusIcon class="h-4 w-4" aria-hidden="true" />
+      <PlusIcon class="size-4" aria-hidden="true" />
       Add {rowLabel}
     </button>
   </div>

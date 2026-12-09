@@ -235,7 +235,7 @@ restores there on close.
            loaded index (an R2 list plus a cross-branch reconcile), so it is on demand, never instant. -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-base-200 text-muted" aria-hidden="true">
-          <DatabaseIcon class="h-5 w-5" aria-hidden="true" />
+          <DatabaseIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={orphanTitle} tabindex="-1" id="cairn-ml-orphan-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">Scanning storage</h2>
@@ -243,7 +243,7 @@ restores there on close.
         </div>
       </div>
       <div class="flex flex-col items-center gap-3 py-6">
-        <RefreshCwIcon class="h-6 w-6 animate-spin text-muted" aria-hidden="true" />
+        <RefreshCwIcon class="size-6 animate-spin text-muted" aria-hidden="true" />
         <span class="type-meta text-muted">Scanning storage for orphaned files…</span>
       </div>
       <div class="sr-only" role="status" aria-live="polite">Scanning storage for orphaned files…</div>
@@ -255,19 +255,19 @@ restores there on close.
            specific branch (naming it is a known carry-forward). -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-base-200 text-muted" aria-hidden="true">
-          <DatabaseIcon class="h-5 w-5" aria-hidden="true" />
+          <DatabaseIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={orphanTitle} tabindex="-1" id="cairn-ml-orphan-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">The scan could not finish</h2>
           <p id="cairn-ml-orphan-desc" class="mt-1 type-meta leading-relaxed text-muted">cairn could not read one of your open edits, so it cannot tell which files are truly orphaned. No file was changed.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close" onclick={closeOrphanScan}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
       <div role="status" class="flex flex-col gap-3 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3.5 type-meta leading-relaxed">
         <span class="inline-flex items-center gap-2 font-semibold">
-          <TriangleAlertIcon class="h-4 w-4 flex-none cairn-text-warning" aria-hidden="true" /> Could not read every branch
+          <TriangleAlertIcon class="size-4 flex-none cairn-text-warning" aria-hidden="true" /> Could not read every branch
         </span>
         <p class="text-base-content">
           A file looks orphaned only if no record on any branch points to it. One open edit would not load, so cairn cannot be sure. It will not show a list of files to purge that it might be wrong about.
@@ -280,7 +280,7 @@ restores there on close.
         <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">No file was changed.</span>
         <button type="button" class="btn btn-sm" onclick={closeOrphanScan}>Close</button>
         <button type="button" class="btn btn-sm border-[var(--cairn-card-border)] bg-base-100" onclick={() => void runOrphanScan()}>
-          <RefreshCwIcon class="h-3.5 w-3.5" aria-hidden="true" /> Check again
+          <RefreshCwIcon class="size-3.5" aria-hidden="true" /> Check again
         </button>
       </div>
     {:else if orphanPhase === 'result' && orphanPurgeResult}
@@ -289,7 +289,7 @@ restores there on close.
            scan, and any per-object failure. The Done action re-reads the load (the bytes are gone). -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-base-content/[0.07] text-muted" aria-hidden="true">
-          <CheckIcon class="h-5 w-5" aria-hidden="true" />
+          <CheckIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={orphanTitle} tabindex="-1" id="cairn-ml-orphan-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">Done. {res.purged.length} purged{res.skippedClaimed.length > 0 ? `, ${res.skippedClaimed.length} kept` : ''}</h2>
@@ -333,14 +333,14 @@ restores there on close.
            count. role="alert" is reserved for a post-action failure below. -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-[var(--color-error)] text-[var(--color-error-content)]" aria-hidden="true">
-          <TriangleAlertIcon class="h-5 w-5" aria-hidden="true" />
+          <TriangleAlertIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={orphanTitle} tabindex="-1" id="cairn-ml-orphan-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">Purge {orphanSelectedCount} orphaned {orphanSelectedCount === 1 ? 'file' : 'files'}?</h2>
           <p id="cairn-ml-orphan-desc" class="mt-1 type-meta leading-relaxed text-muted">This removes the stored bytes for good. It is not a library delete, and it cannot be undone.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={cancelOrphanPurge}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
       <div class="flex flex-col gap-3">
@@ -355,7 +355,7 @@ restores there on close.
         </ul>
         <!-- The IRREVERSIBLE callout, distinct from the bulk delete's git-revert reassurance. -->
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3 type-meta leading-relaxed text-[var(--cairn-error-ink)]">
-          <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+          <TriangleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
           <span><b class="font-semibold">This cannot be undone.</b> A library delete lives in git history and a developer can bring it back. There is no git history for raw bytes, so once these are purged they are gone.</span>
         </div>
         <!-- The typed-count gate, reserved for the irreversible path. -->
@@ -373,7 +373,7 @@ restores there on close.
         </div>
         {#if orphanPurgeError}
           <div role="alert" class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3 type-meta leading-relaxed text-[var(--cairn-error-ink)]">
-            <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+            <TriangleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
             <span>{orphanPurgeError}</span>
           </div>
         {/if}
@@ -385,7 +385,7 @@ restores there on close.
             disabled={!orphanConfirmMatches || orphanPurgeBusy}
             onclick={() => void applyOrphanPurge()}
           >
-            <Trash2Icon class="h-3.5 w-3.5" aria-hidden="true" /> Purge {orphanSelectedCount} {orphanSelectedCount === 1 ? 'file' : 'files'}
+            <Trash2Icon class="size-3.5" aria-hidden="true" /> Purge {orphanSelectedCount} {orphanSelectedCount === 1 ? 'file' : 'files'}
           </button>
         </div>
       </div>
@@ -394,7 +394,7 @@ restores there on close.
            data-integrity readout. -->
       <div class="mb-4 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-base-200 text-muted" aria-hidden="true">
-          <DatabaseIcon class="h-5 w-5" aria-hidden="true" />
+          <DatabaseIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={orphanTitle} tabindex="-1" id="cairn-ml-orphan-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">Orphaned files and broken references</h2>
@@ -403,7 +403,7 @@ restores there on close.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close" onclick={closeOrphanScan}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -417,12 +417,12 @@ restores there on close.
           {#if orphanBytes.length === 0}
             <!-- The calm empty state: a clean scan, no purge control. -->
             <div class="flex items-center gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta text-muted">
-              <CheckIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" /> No orphaned files found. Every stored file has a record.
+              <CheckIcon class="size-4 flex-none text-muted" aria-hidden="true" /> No orphaned files found. Every stored file has a record.
             </div>
           {:else}
             <!-- The residual-risk note, named at the point of action. -->
             <div class="mb-2 flex items-start gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3 type-meta leading-relaxed text-[var(--cairn-error-ink)]">
-              <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              <TriangleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
               <span><b class="font-semibold">Purging a file removes the bytes for good.</b> There is no git history for raw storage, so this cannot be undone. The one thing cairn cannot check: a page that hardcodes a file's web address in raw HTML would still load these.</span>
             </div>
             <div class="overflow-hidden rounded-box border border-[var(--cairn-card-border)]">
@@ -474,7 +474,7 @@ restores there on close.
                 disabled={orphanSelectedCount === 0}
                 onclick={openOrphanPurge}
               >
-                <Trash2Icon class="h-3.5 w-3.5" aria-hidden="true" /> Purge {orphanSelectedCount} {orphanSelectedCount === 1 ? 'file' : 'files'}
+                <Trash2Icon class="size-3.5" aria-hidden="true" /> Purge {orphanSelectedCount} {orphanSelectedCount === 1 ? 'file' : 'files'}
               </button>
             </div>
           {/if}
@@ -491,7 +491,7 @@ restores there on close.
               {#each orphanBroken as ref (ref.hash)}
                 <li class="flex items-center gap-2.5 border-t border-[color-mix(in_oklab,var(--cairn-card-border)_70%,transparent)] px-3 py-2 first:border-t-0">
                   <span class="flex h-7 w-9 flex-none items-center justify-center rounded-field border border-[var(--cairn-card-border)] bg-base-200 text-muted" aria-hidden="true">
-                    <ImageOffIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                    <ImageOffIcon class="size-3.5" aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="truncate type-meta font-semibold">{ref.slug || ref.hash}</div>
@@ -507,7 +507,7 @@ restores there on close.
 
       <div class="mt-5 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
         <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">
-          <GitBranchIcon class="h-3.5 w-3.5" aria-hidden="true" /> Scanned across the site and every open edit
+          <GitBranchIcon class="size-3.5" aria-hidden="true" /> Scanned across the site and every open edit
         </span>
         <button type="button" class="btn btn-sm" onclick={closeOrphanScan}>Close</button>
       </div>

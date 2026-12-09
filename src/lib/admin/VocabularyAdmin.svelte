@@ -197,7 +197,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     class="flex items-center gap-1.5 type-meta text-muted {mutation.trim() ? 'mt-3' : ''}"
   >
     {#if mutation.trim()}
-      <CheckIcon class="h-3.5 w-3.5 flex-none cairn-text-success" aria-hidden="true" />
+      <CheckIcon class="size-3.5 flex-none cairn-text-success" aria-hidden="true" />
       <span>{mutation}</span>
     {/if}
   </div>
@@ -229,7 +229,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
            rule, "the ink story"). Add stays the accent hue so it still reads as the card's primary
            control, just not a second competing fill. -->
       <button type="button" class="btn btn-outline btn-primary btn-sm flex-none" onclick={add}>
-        <PlusIcon class="h-4 w-4" aria-hidden="true" />Add tag
+        <PlusIcon class="size-4" aria-hidden="true" />Add tag
       </button>
     </div>
     <div id="cairn-vocab-new-help" class="mt-2 type-meta leading-relaxed">
@@ -329,7 +329,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
                   onclick={() => remove(entry.value)}
                   class="col-start-2 row-start-1 row-span-2 inline-flex h-8 w-8 flex-none items-center justify-center self-center rounded-field text-subtle opacity-50 sm:col-start-4 sm:row-span-1"
                 >
-                  <Trash2Icon class="h-4 w-4" aria-hidden="true" />
+                  <Trash2Icon class="size-4" aria-hidden="true" />
                 </button>
               </Tooltip>
             {:else}
@@ -341,7 +341,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
                   onclick={() => remove(entry.value)}
                   class="col-start-2 row-start-1 row-span-2 inline-flex h-8 w-8 flex-none items-center justify-center self-center rounded-field text-error hover:bg-error/10 sm:col-start-4 sm:row-span-1"
                 >
-                  <Trash2Icon class="h-4 w-4" aria-hidden="true" />
+                  <Trash2Icon class="size-4" aria-hidden="true" />
                 </button>
               </Tooltip>
             {/if}
@@ -369,7 +369,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
               ? 'border-t border-[var(--cairn-card-border)]'
               : ''}"
           >
-            <TagIcon class="h-4 w-4 flex-none text-subtle" aria-hidden="true" />
+            <TagIcon class="size-4 flex-none text-subtle" aria-hidden="true" />
             <!-- The tag keeps to one line: a stored form never breaks at its hyphen, and one too
                  long for the row ends in an ellipsis with its full form in the title. -->
             <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
@@ -385,7 +385,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
               aria-label="Add {labelFromValue(candidate.value)} to your tag list"
               onclick={() => seed(candidate.value)}
             >
-              <PlusIcon class="h-3.5 w-3.5" aria-hidden="true" />Add to list
+              <PlusIcon class="size-3.5" aria-hidden="true" />Add to list
             </button>
           </div>
         {/each}

@@ -311,7 +311,7 @@ used elsewhere in the admin.
       <div class="mb-3 flex flex-none items-center gap-3">
         {#if picked && !editing}
           <button type="button" class="btn btn-ghost btn-sm btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Back to blocks" onclick={back}>
-            <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />
+            <ChevronLeftIcon class="size-4" aria-hidden="true" />
           </button>
         {/if}
         <div class="min-w-0 flex-1">
@@ -391,7 +391,7 @@ used elsewhere in the admin.
       {:else}
         {#if showSearch}
           <div class="mb-3 flex flex-none items-center gap-2 rounded-field border border-[var(--cairn-card-border)] bg-base-100 px-3 py-2">
-            <SearchIcon class="h-4 w-4 text-muted" aria-hidden="true" />
+            <SearchIcon class="size-4 text-muted" aria-hidden="true" />
             <input
               type="search"
               class="w-full border-0 bg-transparent p-0 type-body outline-hidden focus-visible:ring-2 focus-visible:ring-primary/70 placeholder:text-muted"

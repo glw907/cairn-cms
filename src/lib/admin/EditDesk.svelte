@@ -123,7 +123,7 @@ state, since nothing outside the band reads it.
           class="btn btn-ghost btn-square min-h-11 min-w-11 shrink-0"
           aria-label={`Back to ${data.label}`}
         >
-          <ChevronLeftIcon class="h-4 w-4" aria-hidden="true" />
+          <ChevronLeftIcon class="size-4" aria-hidden="true" />
         </a>
       </Tooltip>
       <span class="min-w-0 flex-1 truncate type-body font-semibold">{data.title}</span>
@@ -136,7 +136,7 @@ state, since nothing outside the band reads it.
            which fits a self-explanatory visible label plus optional clarifying text rather than
            a name that must fully replace three icon-only signals at once. -->
       <span class="inline-flex shrink-0 items-center gap-1" role="status" aria-label={pillAriaLabel}>
-        {#if data.frontmatter.draft === true}<EyeOffIcon class="h-3 w-3" aria-hidden="true" />{/if}
+        {#if data.frontmatter.draft === true}<EyeOffIcon class="size-3" aria-hidden="true" />{/if}
         <StatusChip label={status} />
       </span>
       {#if submit.dirty}<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true"></span>{/if}
@@ -204,7 +204,7 @@ state, since nothing outside the band reads it.
         aria-expanded={detailsOpen}
         onclick={ontoggledetails}
       >
-        <PanelRightIcon class="h-4 w-4" aria-hidden="true" />
+        <PanelRightIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
     <!-- The overflow menu is the same DaisyUI v5 popover dropdown recipe EditorToolbar's More
@@ -220,7 +220,7 @@ state, since nothing outside the band reads it.
         bind:this={actionsTrigger}
         style="anchor-name:--cairn-edit-actions"
       >
-        <EllipsisIcon class="h-4 w-4" aria-hidden="true" />
+        <EllipsisIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
     <!-- role="list"/"listitem": daisyUI's .menu :where(li) renders every item at

@@ -123,6 +123,7 @@ describe('EditDesk', () => {
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
     await trigger.click();
     expect(ontoggledetails).toHaveBeenCalledOnce();
+    expect(ontoggledetails).toHaveBeenCalledWith(trigger.element());
   });
 
   it('guards Publish and sleeps Save on a clean, published entry', async () => {

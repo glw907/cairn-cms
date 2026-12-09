@@ -6,7 +6,7 @@ inside it.
 
 The minted URL is a bearer credential (anyone holding it can read the draft with no
 session), so it lives only in this component's transient state, never in localStorage or a
-query param. The host mounts this panel inside its `{#key entryKey}` block, so an entry hop
+query param. `CairnAdmin.svelte` keys the edit screen by entry, so an entry hop
 destroys and recreates the instance; that remount, not an explicit reset, is what keeps one
 entry's minted link from surviving onto another entry's panel.
 -->

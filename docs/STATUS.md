@@ -22,9 +22,8 @@ of them Ask leaves that nothing waits on, under an 85 percent usage ceiling. Lau
 `editor-chain` session, starts his session with `claude-as chain` from the main checkout, which runs the launch checks
 and the usage read, then arms
 `/loop 15m Run one chain tick for docs/internal/plans/2026-12-08-fixes-spec.md, by building-from-specs "Chains".`
-Its closeout pull request writes the changelog and the backlog edits the spec lists. What follows it is open: STATUS
-names the records plan (`docs/internal/plans/2026-11-29-cleanup-brief.md`), the route's next unbuilt round is `stock`,
-and `BACKLOG.md` orders `setup design` first; the next brainstorm settles it. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+Its closeout writes the changelog and backlog edits. What follows is open (the records plan, round `stock`, or
+milestone `setup design`), and the next brainstorm settles it. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

@@ -1,6 +1,6 @@
 # When something goes wrong
 
-This page explains the messages the editor shows when it refuses a request, and what to do next. It covers the sign-in link, saving and publishing, creating an entry, tags, an entry that won't delete, and the links inside a draft.
+This page explains the messages the editor shows when it refuses a request, and what to do next. It covers the sign-in link, saving and publishing, creating an entry, tags, an entry that won't delete, the links inside a draft, and the settings screens.
 
 This page doesn't explain how to write, save, or publish. For those, see [Write in the editor](write-in-the-editor.md) and [Publish an entry and review its history](publish-and-history.md). The messages for a refused image upload are in [Manage the media library](manage-the-media-library.md).
 
@@ -194,6 +194,16 @@ The **Restore as draft** button on an entry's history saves an older version as 
 - **"[Name] has a draft in progress, last saved [date]. Publish or discard it before restoring."** Someone has unpublished changes on this entry. Open the entry, then publish or discard the draft, and restore again.
 - **"The history changed since this page loaded. Reload and try again."** Someone published while you had the history open. Reload the history and select **Restore as draft** again.
 - **"That version is no longer in the recent list."** The version you picked has dropped out of the list the history shows. Reload the history and pick a version from the new list.
+<!-- vale Microsoft.Contractions = YES -->
+
+## A settings save is refused
+
+A menu's screen, the **Tags** screen, and the **Settings** screen each save part of your site's setup. Each one's save button refuses in two cases that a reload fixes, and shows one of these messages:
+
+<!-- vale Microsoft.Contractions = NO -->
+<!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
+- **"Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits."** Someone saved the same screen while you had it open. Saving again gives the same message. Reload the page, make your changes again, and save.
+- **"This page couldn't read the saved settings when it opened, so saving now could overwrite them. Reload to try again. Reloading clears your edits."** The screen opened without the saved settings, so it may show an empty menu or list. Reload the page and check that your settings appear before you make your changes again. If they still don't appear, tell your site owner.
 <!-- vale Microsoft.Contractions = YES -->
 
 ## Where to go next

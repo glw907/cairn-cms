@@ -65,13 +65,13 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-**Save changes** refuses if someone else saved the tag list after you opened this screen, or if another change is saved at the same moment as yours. The message says what to do.
+**Save changes** refuses if someone else saved the tag list after you opened this screen, if the screen couldn't read the tag list when it opened, or if another change is saved at the same moment as yours. The message says what to do.
 
 If someone changed the tag list after you opened this screen, you see this message:
 
 <!-- vale Microsoft.Contractions = NO -->
 <!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
-**Someone else changed these settings. Reload to see their change, which drops your edits.**
+**Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.**
 <!-- vale Microsoft.Contractions = YES -->
 
 A change someone made to a menu or to the tidy settings doesn't cause this message. Saving again gives the same message. To save your edits:
@@ -79,6 +79,14 @@ A change someone made to a menu or to the tidy settings doesn't cause this messa
 1. Reload the page. The tag list shows their change, and your edits are cleared.
 1. Make your changes again.
 1. Select **Save changes**.
+
+If the screen couldn't read the saved tag list when it opened, it shows an empty list, and **Save changes** refuses with this message:
+
+<!-- vale Microsoft.Contractions = NO -->
+**This page couldn't read the saved settings when it opened, so saving now could overwrite them. Reload to try again. Reloading clears your edits.**
+<!-- vale Microsoft.Contractions = YES -->
+
+Reload the page. If the tag list appears, make your changes again and save. If the list is still empty and you expected tags, tell your site owner.
 
 If another change was saved at the same moment as yours, you see this message:
 

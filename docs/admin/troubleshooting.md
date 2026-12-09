@@ -69,6 +69,11 @@ The **Publish all** button appears only when something is waiting to publish. It
 
 **The log events:** `commit.failed` for an ordinary save and `publish.failed` for a publish. Their `reason` field is `conflict` in the ordinary case. Otherwise their `error` field carries what GitHub said. A `github.unreachable` record from the admin screens is the case where the missing button means something is wrong.
 
+A save on a menu, **Tags**, or **Settings** screen can also be refused before anything is committed. The editor sees a message that asks them to reload. Two log events tell the causes apart:
+
+- `commit.refused` with `reason: stale`: someone else saved that section after the editor's screen opened. Nothing is broken, and a reload shows the newer copy.
+- `config.unread`: the screen couldn't read the site config when it opened, so it showed an empty or default section and refused to save over the real one. The failed read itself logs nothing. If the editor sees it again after a reload, check [Install the GitHub App](./is-it-working.md#install-the-github-app).
+
 ## A publish succeeds and the live site doesn't change
 
 **What you see:** an editor publishes, the admin confirms it, and the public site still shows the old content after several minutes.

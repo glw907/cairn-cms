@@ -87,7 +87,7 @@ packaged `createD1AuditSink` failing (its `detail` is the only copy of the lost 
 |---|---|---|
 | `content.field_unmarked` | Tag-like multiselect, no `taxonomy: true` | Mark the field |
 | `config.invalid` | Committed site config broken (`scope` names where) | Fix the file from the message in `error` |
-| `config.unread` | A nav, settings, or tag screen loaded without reading the site config, so its save refused | Reload; a repeat means the screen's read of the config keeps failing, so check the GitHub App's install |
+| `config.unread` | A nav, settings, or tag screen loaded without reading the site config, so its save refused | Reload; a repeat means the screen's GitHub read of the config keeps failing |
 | Startup error naming a concept, a field, and an undeclared target | A reference field's `concept` names no concept | Fix the name or declare the concept |
 | Build error naming a source entry, field, and missing target | A published reference points at a deleted entry | Pick another target or restore it |
 | `cairn: fragment "<id>" not found` | Include names no file in the fragments dir | Use the fragment's filename without `.md` |

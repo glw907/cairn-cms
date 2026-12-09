@@ -169,16 +169,16 @@ const CONFIG_INVALID_MESSAGE = 'This section is not available. Let your site dev
  * The fail(409) copy a site-config save answers a stale `version` with: another save changed this
  *  section after the editor's screen loaded it, so saving again would only refuse again.
  */
-export const STALE_SECTION_MESSAGE =
+const STALE_SECTION_MESSAGE =
   'Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.';
 
 /**
  * The fail(409) copy a site-config save answers when the editor's screen could not read the config
- *  when it loaded: the screen showed an empty or default section, so a save would overwrite what it
- *  never saw.
+ *  when it loaded. The screen showed an empty or default section, so the save is refused rather
+ *  than overwrite what the editor never saw.
  */
-export const UNREAD_SECTION_MESSAGE =
-  "This page couldn't read the saved settings when it opened, so saving now could overwrite them. Reload to try again. Reloading clears your edits.";
+const UNREAD_SECTION_MESSAGE =
+  "This page couldn't read your saved settings when it opened, so your change wasn't saved. Reload to try again. Reloading clears your edits.";
 
 /**
  * The fail(409) copy a site-config save answers a lost commit race with: another commit moved the

@@ -89,6 +89,16 @@ describe('EditNotices', () => {
     expect(screen.container.textContent).not.toContain('cairn:posts/gone');
   });
 
+  it('says that Sign in opens a new tab', async () => {
+    const screen = await render(
+      EditNotices,
+      props({ submit: { failedInPlace: true, failureNotice: 'Your session ended', signInHref: '/admin/login' } }),
+    );
+    const link = screen.getByRole('link', { name: 'Sign in' });
+    await expect.element(link).toHaveAttribute('target', '_blank');
+    await expect.element(link).toHaveAccessibleDescription('(opens in a new tab)');
+  });
+
   it('removes a broken link through the notices module', async () => {
     const n = notices({ formError: 'Fix the links', visibleBrokenLinks: ['cairn:posts/gone'] });
     const screen = await render(EditNotices, props({ notices: n }));

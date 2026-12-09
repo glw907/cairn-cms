@@ -103,7 +103,7 @@ accessibility tree and the tab order while its display:none fields still post.
     <button
       bind:this={closeButton}
       type="button"
-      class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11"
+      class="btn btn-ghost btn-sm btn-square max-sm:min-h-11 max-sm:min-w-11"
       aria-label="Close details"
       onclick={onclose}
     >

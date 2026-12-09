@@ -68,7 +68,7 @@ IconSet path data, matching the renderer's 256-unit viewBox.
   }
 </script>
 
-<div class="flex flex-wrap gap-2" role="radiogroup" aria-label={label} aria-required={required ? 'true' : undefined} aria-invalid={invalid ? 'true' : undefined} aria-describedby={describedby} bind:this={group}>
+<div class="flex flex-wrap gap-2" role="radiogroup" aria-label={label} aria-required={required ? 'true' : undefined} aria-invalid={invalid || undefined} aria-describedby={describedby} bind:this={group}>
   {#if !required}
     <button
       type="button"

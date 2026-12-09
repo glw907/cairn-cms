@@ -457,7 +457,7 @@ binds out its live `values` so the dialog can render that preview.
             class="input input-sm flex-1"
             aria-label={`${slot.label} ${i + 1}`}
             aria-invalid={refusedItem}
-            aria-describedby={refusedItem ? `${uid}-err-${slot.name}` : undefined}
+            aria-describedby={refusedItem ? describedBy(slot.name, undefined) : undefined}
             bind:value={items[i]}
           />
           <button type="button" class="btn btn-ghost btn-sm" aria-label={`Remove item ${i + 1}`} onclick={() => removeItem(slot.name, i)}>✕</button>

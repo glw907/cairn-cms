@@ -12,9 +12,11 @@ import { resolveTidyConventions } from '../../lib/nav/site-config.js';
 import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
 
 // Kit's enhance sends nothing once the submit function calls `cancel()`, but the stand-in records
-// every submit. This wrapper counts only the submits that went out uncancelled, the requests a
-// real app would send.
+// every submit. This wrapper keeps two counts. `requests` holds the submits that went out
+// uncancelled, which a real app would send. `handled.submits` counts every submit whose submit
+// function has run.
 const requests = vi.hoisted(() => [] as string[]);
+const handled = vi.hoisted(() => ({ submits: 0 }));
 vi.mock('$app/forms', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./_app-forms.js')>();
   type Submit = Parameters<typeof actual.enhance>[1];
@@ -25,6 +27,7 @@ vi.mock('$app/forms', async (importOriginal) => {
         let cancelled = false;
         const callback = await submit({ ...input, cancel: () => (cancelled = true) });
         if (!cancelled) requests.push(input.action.search);
+        handled.submits += 1;
         return callback;
       }),
   };
@@ -44,26 +47,27 @@ async function press(button: HTMLButtonElement, how: 'click' | 'Enter') {
 }
 
 /**
- * Send one request from `button`, press it again by click and by Enter while that request is
- * pending, and return how many requests went out before the answer came back. It answers the
- * request, so the button is free again when it returns.
+ * Send one request from `button` by click, and then one by Enter. While each is pending, press the
+ * button again by click and by Enter. Return how many requests each round sent before its answer
+ * came back. Each round answers its request, so the button is free again when this returns.
  */
-async function requestsFromRepeatedPresses(button: HTMLButtonElement, first: 'click' | 'Enter'): Promise<number> {
-  const before = requests.length;
-  await press(button, first);
-  await expect.poll(() => requests.length).toBe(before + 1);
-  await expect.poll(() => button.getAttribute('aria-busy')).toBe('true');
-  await press(button, 'click');
-  await press(button, 'Enter');
-  // A second submit runs its submit function after an await, so let a few tasks pass before counting.
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const sent = requests.length - before;
-  settleEnhance(ok);
-  await expect.poll(() => button.getAttribute('aria-busy')).not.toBe('true');
-  // The stand-in still holds a slot for each cancelled submit, which no answer is owed, so clear
-  // them before the next request takes its turn.
-  resetEnhance();
-  return sent;
+async function requestsPerRound(button: HTMLButtonElement): Promise<number[]> {
+  const counts: number[] = [];
+  for (const first of ['click', 'Enter'] as const) {
+    const before = { requests: requests.length, submits: handled.submits };
+    await press(button, first);
+    await expect.poll(() => button.getAttribute('aria-busy')).toBe('true');
+    await press(button, 'click');
+    await press(button, 'Enter');
+    await expect.poll(() => handled.submits).toBe(before.submits + 3);
+    counts.push(requests.length - before.requests);
+    settleEnhance(ok);
+    await expect.poll(() => button.getAttribute('aria-busy')).not.toBe('true');
+    // The stand-in still holds a slot for each cancelled submit, which no answer is owed, so clear
+    // them before the next request takes its turn.
+    resetEnhance();
+  }
+  return counts;
 }
 
 function navData() {
@@ -249,34 +253,29 @@ describe('the settings screens while a request is pending', () => {
   it('Navigation: a second Save while pending sends nothing', async () => {
     const screen = await render(NavTree, { data: navData() });
     const save = screen.container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(await requestsFromRepeatedPresses(save, 'click')).toBe(1);
-    expect(await requestsFromRepeatedPresses(save, 'Enter')).toBe(1);
+    expect(await requestsPerRound(save)).toEqual([1, 1]);
   });
 
   it('Tags: a second Save while pending sends nothing', async () => {
     const screen = await render(VocabularyAdmin, { data: tagsData() });
     const save = screen.container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(await requestsFromRepeatedPresses(save, 'click')).toBe(1);
-    expect(await requestsFromRepeatedPresses(save, 'Enter')).toBe(1);
+    expect(await requestsPerRound(save)).toEqual([1, 1]);
   });
 
   it('Tidy settings: a second Save while pending sends nothing', async () => {
     const screen = await render(CairnTidySettings, { data: tidyData(), form: null });
     const save = screen.container.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
-    expect(await requestsFromRepeatedPresses(save, 'click')).toBe(1);
-    expect(await requestsFromRepeatedPresses(save, 'Enter')).toBe(1);
+    expect(await requestsPerRound(save)).toEqual([1, 1]);
   });
 
   it('Editors: a second row action while pending sends nothing', async () => {
     const { toggle } = await renderEditors();
-    expect(await requestsFromRepeatedPresses(toggle, 'click')).toBe(1);
-    expect(await requestsFromRepeatedPresses(toggle, 'Enter')).toBe(1);
+    expect(await requestsPerRound(toggle)).toEqual([1, 1]);
   });
 
   it('Editors: a second Add while pending sends nothing', async () => {
     const { add } = await renderEditors();
-    expect(await requestsFromRepeatedPresses(add, 'click')).toBe(1);
-    expect(await requestsFromRepeatedPresses(add, 'Enter')).toBe(1);
+    expect(await requestsPerRound(add)).toEqual([1, 1]);
   });
 
   it('keeps focus on Save while it is pending', async () => {

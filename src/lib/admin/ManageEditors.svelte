@@ -198,7 +198,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf} aria-disabled={!isSelf && busy ? true : undefined} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `${editor.role === 'owner' ? 'Make editor' : 'Make owner'}, ${editor.displayName}`}>
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf} aria-disabled={busy || undefined} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `${editor.role === 'owner' ? 'Make editor' : 'Make owner'}, ${editor.displayName}`}>
                     {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
@@ -216,7 +216,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                       <option value={entry.role} selected={entry.role === editor.role}>{roleOptionLabel(entry)}</option>
                     {/each}
                   </select>
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf} aria-disabled={!isSelf && busy ? true : undefined} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `Change role, ${editor.displayName}`}>
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf} aria-disabled={busy || undefined} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `Change role, ${editor.displayName}`}>
                     {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
                   </button>
                 </form>
@@ -224,7 +224,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
               <form method="POST" action="?/editorRemove" use:enhance={submitRemove(editor.email)}>
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
-                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf} aria-disabled={!isSelf && busy ? true : undefined} aria-busy={savingRemove || undefined} aria-label={savingRemove ? undefined : `Remove ${editor.displayName}`}>
+                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf} aria-disabled={busy || undefined} aria-busy={savingRemove || undefined} aria-label={savingRemove ? undefined : `Remove ${editor.displayName}`}>
                   {#if savingRemove}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
                 </button>
               </form>

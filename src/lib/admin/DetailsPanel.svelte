@@ -10,9 +10,9 @@ rather than mutating a shared object the way a drilled-down `bind:this` target u
 `ownership_invalid_mutation` fix). `focusHeroAlt` is the one thing this ref map serves
 outward, for the host's needs-alt notice row.
 
-`CairnAdmin.svelte` keys the edit screen by entry (the same as for
-`ShareLinkPanel`), so an entry hop destroys and recreates the instance; that remount, not an explicit reset, is
-what keeps one entry's hero refs from surviving onto another entry's panel.
+`CairnAdmin.svelte` keys the edit screen by entry (the same as for `ShareLinkPanel`), so an
+entry hop destroys and recreates the instance; that remount, not an explicit reset, is what
+keeps one entry's hero refs from surviving onto another entry's panel.
 
 `heroNeedsAlt` and `uploadedRecords` stay host-owned: `onheroneedsalt` and `onuploaded` are
 forwarded straight through, unchanged from `FieldInput`'s callback shape, since both have

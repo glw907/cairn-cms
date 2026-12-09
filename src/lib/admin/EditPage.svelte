@@ -698,7 +698,7 @@ island.
     tidy={tidyController}
     {narrow}
     {detailsOpen}
-    ontoggledetails={(origin) => toggleDetails(origin)}
+    ontoggledetails={toggleDetails}
     {themeToggleFold}
     {currentTheme}
     ondiscard={(origin) => discardDialog?.open(origin)}

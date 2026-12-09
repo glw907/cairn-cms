@@ -150,16 +150,14 @@ A new site's starter content is a standard set of pages and posts in place of th
 
 A site whose `.github/workflows/deploy.yml` came from an earlier template needs no change, because a workflow without `--force` keeps working while wrangler skips its confirmation prompt in CI. To match a new site, add the flag to the migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag needs wrangler 4.165.0 or later.
 
-A script that reads `cairn` output from a pipe, a file, or `--json` needs no change: those bytes are what
-they were, apart from one sentence in `cairn --help` that names `CAIRN_PLAIN`, one actor name that `cairn help agents` no longer lists, and one newline that
-`cairn auth set` writes to stderr after its `NAME: ` prompt when stdin is a pipe. At a terminal, `cairn` now reads the ground from
-`--theme`, `CAIRN_THEME`, and `COLORFGBG`, and `CAIRN_PLAIN=1` prints the plain output, except in
-`cairn new`, which still opens its terminal view.
+The Go tool is removed. The `cairn` command, the `create-cairn-site` launcher behind `npm create
+cairn-site`, and the launcher's platform packages are gone, and the command is being rebuilt inside
+this package. A site that the Go command or the earlier JavaScript wizard made keeps working, because
+nothing in a site depends on either. The wizard's setup records, kept under the operator's state
+directory, hold the GitHub App's secrets in plaintext on disk until the operator removes them by hand,
+so delete a wizard record once its site is set up.
 
-The actor name is `provider-console`. `schema/cairn-health.schema.json` no longer lists it in the `actor` enum of a fix, so a payload naming it no longer validates. No `cairn` release ever wrote it, and `schemaVersion` stays 1. If you keep a copy of that enum, or a branch that handles the value, remove it.
-
-The `cairn new` opening check counts only A, AAAA, and CNAME records on an address, so a domain whose
-bare address holds only mail records is no longer refused. A site that already deploys is unaffected.
+`schema/cairn-health.schema.json` no longer lists `provider-console` in the `actor` enum of a fix, so a payload naming it no longer validates. No `cairn` release ever wrote it, and `schemaVersion` stays 1. If you keep a copy of that enum, or a branch that handles the value, remove it.
 
 The engine package also ships the Waymark site template and its theme catalog beside `dist`, for the
 `cairn new` command that a later release adds. A site that already deploys is unaffected, and no
@@ -168,13 +166,6 @@ export, entry point, or migration changes.
 A new site's template also carries a `.claude/settings.json` that offers the Svelte, Cloudflare, and
 daisyUI Claude Code plugins, and a `.mcp.json` for the Svelte MCP server. A site that already exists
 keeps its settings and is unaffected.
-
-`cairn new` replaces the JavaScript wizard, and `npm create cairn-site` now installs the prebuilt `cairn`
-binary and runs `cairn new` with it. A site the wizard made keeps working: nothing in a site changes.
-The wizard's setup records, kept under the operator's state directory, hold the GitHub App's secrets in
-plaintext on disk until the operator removes them by hand. `cairn new` stores them in the system
-keyring and never writes them to a record, so delete a wizard record once its site is set up. The
-launcher and its six platform packages version with the Go tool, not the engine.
 
 A site's adapter, site config, and site stylesheets move out of the theme directory. A site that
 already exists makes these changes, in order:
@@ -230,10 +221,6 @@ the kinds from `definitions/kinds.json`. The schemas' kind and feature lists are
 `definitions/`, so edit that directory and run `node scripts/build/emit-definitions.mjs`. A site needs
 nothing.
 
-The release gate is rebuilt around three legs, and the setup docs describe a token option for
-`cairn new`: a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN` replaces the Cloudflare approval.
-Consumers must: nothing.
-
 A footnote link used to name an id the page lacked, and a prerender could fail with
 `prerender_missing_id`. The fix needs nothing from the site. A site with its own rehype step that reads
 the `href` of `a[data-footnote-ref]` or `a[data-footnote-backref]` should check that step: each `href`
@@ -244,19 +231,11 @@ builds an `AuditReport` by hand adds `measured: []`, and a custom rule may add a
 list the files and theme blocks it read. The text report prints a `Measured:` block before its summary lines, or `measured
 nothing` when no theme sheet was read.
 
-`cairn health`, `cairn doctor`, `cairn logs`, and the `cairn sites` status block draw a new layout
-in a terminal, and `cairn health` adds a progress line on stderr there. Nothing needs to migrate:
-output to a pipe or a file and `--json` output are unchanged. A script that reads what these
-commands print should read `--json`, or their output through a pipe, never a terminal's screen.
-
-A site that `cairn new` wrote before this release has no `cairn-site.json`, so `cairn doctor` reports `config.site-record` failing until you add one. To add it:
+A site that `cairn new` wrote before this release has no `cairn-site.json`, the record that the `config.site-record` check validates. To add it:
 
 1. Create `cairn-site.json` at the site's root with the shape that [the site record page](https://github.com/glw907/cairn-cms/blob/main/docs/admin/site-record.md) lists: `kind`, `features`, `themeOptions`, `scaffold.engine`, and `deploy`, plus `aiPosture` if the site states one.
 2. Fill the `deploy` values from the site's `cairn.config.ts` and `wrangler.jsonc`. `publicOrigin` is the site's address, `emailFrom` is the sign-in sender, and `github` holds the five values from the `createGithubApp` call.
 3. Point `cairn.config.ts` at the record: import `../../cairn-site.json`, and read the origin, the sender, the GitHub values, and `aiPosture` from it in place of the literals.
-4. Run `cairn doctor`. The `config.site-record` check passes, and `config.public-origin` fails if `PUBLIC_ORIGIN` in `wrangler.jsonc` names a different host than `deploy.publicOrigin`.
-
-A `cairn new` setup that an older `cairn` began and a newer one resumes past the scaffold step stops, because the site has no record. Start that setup again.
 
 The theme check's text output now ends with one `check:theme: OK` or `check:theme: FAIL` line. A usage error or a thrown error exits 1, where it exited 2, and the `--catalog` lines for a missing theme or manifest go to stderr. A valid `--json` run is unchanged. A script that tests for exit 2, or reads those catalog lines from stdout, should test for a non-zero exit and read stderr. A site needs nothing otherwise.
 

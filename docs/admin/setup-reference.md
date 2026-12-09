@@ -2,8 +2,6 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-This page is generated from the code by `make reference`. Do not edit it by hand.
-
 It describes how to run `cairn new` without a terminal: the flags that answer each question, the
 names setup derives, the steps it takes, the events it writes, and the exit codes it returns.
 Run `cairn new --plan plan.json` with the answers as flags, review the plan, and then run

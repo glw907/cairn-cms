@@ -120,6 +120,7 @@ export const cairn = defineAdapter({
   adapter's `editor.nav`, a list of menus. `screen: 'nav'` places every declared menu in list
   order, one entry each, and takes no `label` when the list holds two or more (each menu's label
   lives in `editor.nav`).
+  On a site with one menu, a `label` on the `nav` reference also titles the menu screen.
 - `collapsed: true` applies only until a visitor's first toggle; from then on the
   `cairn-admin-nav-collapsed` cookie wins in both directions, so a section added later renders
   open for that visitor. The shell writes that cookie and `cairn-admin-theme` from the browser,

@@ -2,11 +2,12 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-The `cairn doctor` command checks a cairn site's configuration and prints a report of every check. When a check fails, the report also prints a link to the section of this page that explains the check. Each section covers one check, so a reader arrives from one result and needs only that section. `cairn doctor` reads the files in the site's folder, makes one request for the site's `robots.txt`, needs no credential, and changes nothing.
+The `cairn doctor` command checks a cairn site's configuration and prints a report of every check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section that its link names. `cairn doctor` reads the files in the site's folder, makes one request for the site's `robots.txt`, needs no credential, and changes nothing.
 
 The following list routes you to the right page for each situation.
 
 - If a `cairn doctor` check named a problem, the sections below cover it.
+- If a build, a command, or the admin stopped with an error, read [Fix what the error message names](#fix-what-the-error-message-names).
 - If a setup step failed, stopped, or was interrupted before the site went live, read [Recover a setup that stopped](./setup-recovery.md).
 - If the site is live and doing something wrong, and no check names it, read [Troubleshoot a live site](./troubleshooting.md).
 
@@ -94,7 +95,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Seven more conditions never appear in a report, because a build, a command, or the admin raises them as it runs, and [Fix what the error message names](#fix-what-the-error-message-names) covers them.
+Eight more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers seven, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -237,6 +238,10 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 To check, publish an edit and confirm that the newest commit on `main` names your site's App, the App's name followed by `[bot]`, as its committer. An empty error log proves nothing unless `observability.enabled` is on.
 
 **Act, or ask a developer:** check three things before you replace any key. The App's installation covers your repository: confirm it at [GitHub's installations page](https://github.com/settings/installations). The App holds Contents read and write permission, on the App's settings page. The `deploy.github.repo` in the site's `cairn-site.json` matches the repository's current name. Any of the three can fail the token request with a good key. If all three hold, suspect the private key secret, the App id, or the installation id, after ruling out a suspended installation or GitHub outage. Cloudflare secrets are write-only, so nobody can read the key back, and a key GitHub refuses needs replacing once the `appId` proves correct. [Recover from a failed key](./rotate-the-github-app-key.md#recover-from-a-failed-key) tells the cases apart.
+
+**`github.request-failed`, a blocker.** No command checks this one. GitHub refused a read or a commit, or cut a listing short, so the save, publish, or read that asked for it failed. A 403 or 429 status can mean a rate limit.
+
+**Act:** if it happened once, try again. If it keeps happening, check the three things listed for `github.app-unreachable`, then check [GitHub's status page](https://www.githubstatus.com/).
 
 ## Wire the admin mount
 

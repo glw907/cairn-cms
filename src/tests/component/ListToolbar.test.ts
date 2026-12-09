@@ -93,10 +93,13 @@ function facetScreenFilters(): ListToolbarFilter[] {
 describe('ListToolbar', () => {
   // A browser test can't turn forced colors on, so this reads the rule the build ships.
   it('keeps the scroll shadow in system colors under forced colors', () => {
-    const block = toolbarSource.match(/@media \(forced-colors: active\) \{[\s\S]*?\n  \}\n/)?.[0] ?? '';
+    const block = toolbarSource.match(/@media \(forced-colors: active\)[^{]*\{[\s\S]*?\n  \}\n/)?.[0] ?? '';
     expect(block).toContain('forced-color-adjust: none');
     expect(block).toContain('--segment-fill: Canvas');
     expect(block).toContain('--segment-shadow: CanvasText');
+    // The shadow exists only below sm, and the opt-out reaches the segments, so each gets system colors.
+    expect(block).toContain('width < 40rem');
+    expect(block).toContain('--btn-bg: Highlight');
   });
 
   it('renders the search box with its accessible name and no autofocus by default', async () => {

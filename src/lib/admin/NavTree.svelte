@@ -41,11 +41,12 @@ message and the list's label name the menu the same way.
   onMount(() => {
     mounted = true;
   });
-  // A label's final period would read "Links. saved.", so the message drops it.
-  const savedText = $derived(`${data.menu.label.replace(/\.$/, '')} saved.`);
+  // A label's final period would read "Links. saved.", so the sentence built on it drops it.
+  const label = $derived(data.menu.label.replace(/\.$/, ''));
+  const savedText = $derived(`${label} saved.`);
   // A label that already ends in "items" names the list as it stands, so the list label adds
   // nothing, and "Menu items" never reads "Menu items items".
-  const listLabel = $derived(/\bitems$/i.test(data.menu.label) ? data.menu.label : `${data.menu.label} items`);
+  const listLabel = $derived(/\bitems$/i.test(label) ? label : `${label} items`);
   const savedAnnouncement = $derived(mounted && data.saved ? savedText : '');
 
   // A flat, ordered working model is simpler to reorder than a recursive one: each row carries an

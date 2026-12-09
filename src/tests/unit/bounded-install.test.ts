@@ -107,9 +107,8 @@ describe('bounded-install', () => {
     expect(out.aptConf).toContain('DPkg::Lock::Timeout "60";');
     expect(out.log[0]).toMatch(/^sudo tee .*\/etc\/apt\/apt\.conf\.d\//);
     const lines = out.stdout.split('\n');
-    expect(lines.findIndex((line) => line.includes('dpkg lock wait'))).toBeGreaterThanOrEqual(0);
-    expect(lines.findIndex((line) => line.includes('dpkg lock wait'))).toBeLessThan(
-      lines.findIndex((line) => line === 'install attempt 1')
-    );
+    const lockWait = lines.findIndex((line) => line.includes('dpkg lock wait'));
+    expect(lockWait).toBeGreaterThanOrEqual(0);
+    expect(lockWait).toBeLessThan(lines.indexOf('install attempt 1'));
   });
 });

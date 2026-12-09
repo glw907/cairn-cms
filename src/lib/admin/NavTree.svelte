@@ -41,7 +41,11 @@ message and the list's label name the menu the same way.
   onMount(() => {
     mounted = true;
   });
-  const savedText = $derived(`${data.menu.label} saved.`);
+  // A label's final period would read "Links. saved.", so the message drops it.
+  const savedText = $derived(`${data.menu.label.replace(/\.$/, '')} saved.`);
+  // A label that already ends in "items" names the list as it stands, so the list label adds
+  // nothing, and "Menu items" never reads "Menu items items".
+  const listLabel = $derived(/\bitems$/i.test(data.menu.label) ? data.menu.label : `${data.menu.label} items`);
   const savedAnnouncement = $derived(mounted && data.saved ? savedText : '');
 
   // A flat, ordered working model is simpler to reorder than a recursive one: each row carries an
@@ -184,7 +188,7 @@ message and the list's label name the menu the same way.
     </div>
 
     <div class="card-shell p-2 card-shadow" style="min-height:2.5rem">
-      <SortableList.Root ondragend={handleDragEnd} aria-label={`${data.menu.label} items`}>
+      <SortableList.Root ondragend={handleDragEnd} aria-label={listLabel}>
         {#each rows as row, index (row.id)}
           <SortableList.Item id={row.id} {index} aria-label={`${row.label || 'Untitled'}, level ${row.depth + 1}`}>
             <div class="flex items-center gap-2 p-2" style={`margin-left:${row.depth * 1.5}rem`}>

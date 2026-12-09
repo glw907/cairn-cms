@@ -4,6 +4,7 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
 import ListToolbar from '../../lib/admin-toolkit/ListToolbar.svelte';
+import toolbarSource from '../../lib/admin-toolkit/ListToolbar.svelte?raw';
 import type { ListToolbarFilter } from '../../lib/admin-toolkit/list-toolbar.js';
 
 function statusFilter(overrides: Partial<ListToolbarFilter> = {}): ListToolbarFilter {
@@ -90,6 +91,14 @@ function facetScreenFilters(): ListToolbarFilter[] {
 }
 
 describe('ListToolbar', () => {
+  // A browser test can't turn forced colors on, so this reads the rule the build ships.
+  it('keeps the scroll shadow in system colors under forced colors', () => {
+    const block = toolbarSource.match(/@media \(forced-colors: active\) \{[\s\S]*?\n  \}\n/)?.[0] ?? '';
+    expect(block).toContain('forced-color-adjust: none');
+    expect(block).toContain('--segment-fill: Canvas');
+    expect(block).toContain('--segment-shadow: CanvasText');
+  });
+
   it('renders the search box with its accessible name and no autofocus by default', async () => {
     const screen = await render(ListToolbar, { search: '', onSearch: () => {}, count: 149, itemLabel: 'signups' });
     const input = screen.container.querySelector('input')!;

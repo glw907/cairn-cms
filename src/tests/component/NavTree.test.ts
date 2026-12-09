@@ -100,6 +100,19 @@ describe('NavTree', () => {
     await expect.element(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
   });
 
+  it('says Menu items once for a label that ends in items', async () => {
+    const screen = await render(NavTree, { data: data({ menu: { name: 'primary', label: 'Menu items', maxDepth: 2 } }) });
+    await expect.element(screen.getByRole('listbox', { name: 'Menu items', exact: true })).toBeInTheDocument();
+    expect(screen.container.querySelector('[aria-label="Menu items items"]')).toBeNull();
+  });
+
+  it('drops a final period from the saved message', async () => {
+    const screen = await render(NavTree, { data: data({ saved: true, menu: { name: 'primary', label: 'Links.', maxDepth: 2 } }) });
+    const status = screen.container.querySelector('[role="status"]')!;
+    await expect.poll(() => status.textContent).toBe('Links saved.');
+    expect(screen.container.querySelector('.alert-success')?.textContent?.trim()).toBe('Links saved.');
+  });
+
   it('mounts the saved status region before any save happens, empty', async () => {
     const screen = await render(NavTree, { data: data({ saved: false }) });
     const status = screen.container.querySelector('[role="status"]');

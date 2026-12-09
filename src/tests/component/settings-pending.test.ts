@@ -98,12 +98,12 @@ describe('the settings screens while a request is pending', () => {
     expect(remove.hasAttribute('aria-label')).toBe(false);
     // Only the control that acted says so; the rest of the table is disabled and keeps its words.
     expect(text(button('Remove Cy Three'))).toBe('Remove');
-    expect(text(button('Toggle role for Ed Two'))).toBe('Make owner');
+    expect(text(button('Make owner, Ed Two'))).toBe('Make owner');
     settleEnhance(ok);
     await expect.poll(() => text(remove)).toBe('Remove');
     expect(remove.getAttribute('aria-label')).toBe('Remove Ed Two');
 
-    const toggle = button('Toggle role for Cy Three');
+    const toggle = button('Make owner, Cy Three');
     toggle.click();
     await expect.poll(() => enhanceRuns.length).toBe(2);
     await expect.poll(() => text(toggle)).toBe('Saving…');

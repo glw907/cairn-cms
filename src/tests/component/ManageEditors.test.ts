@@ -128,8 +128,49 @@ describe('ManageEditors', () => {
 describe('ManageEditors vocabulary-driven role control', () => {
   it('renders the owner/editor toggle button for the default two-role vocabulary', async () => {
     const screen = await render(ManageEditors, { data: data(), form: null });
-    await expect.element(screen.getByRole('button', { name: /toggle role for owner one/i })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: /make editor, owner one/i })).toBeInTheDocument();
     expect(screen.container.querySelector('select[aria-label*="Change role"]')).toBeNull();
+  });
+
+  it('names each Editors button with its visible text first', async () => {
+    const screen = await render(ManageEditors, { data: data(), form: null });
+    const byName = (name: string) => screen.container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    // The toggle's name opens with its visible words, so a voice command "click Make owner" lands.
+    expect(byName('Make owner, Ed Two')?.textContent?.trim()).toBe('Make owner');
+    expect(byName('Make editor, Owner One')?.textContent?.trim()).toBe('Make editor');
+    expect(byName('Remove Ed Two')?.textContent?.trim()).toBe('Remove');
+    screen.unmount();
+
+    const custom = await render(ManageEditors, {
+      data: { ...data(), vocabulary: ASC_VOCABULARY },
+      form: null,
+    });
+    const change = custom.container.querySelector<HTMLButtonElement>('button[aria-label="Change role, Ed Two"]');
+    expect(change?.textContent?.trim()).toBe('Change');
+  });
+
+  it('announces a second Editors success', async () => {
+    const screen = await render(ManageEditors, { data: data(), form: { ok: true } });
+    const region = () => screen.container.querySelector('[role="status"]')!.textContent ?? '';
+    const spoken = (text: string) => text.replace(/\u200b/g, '');
+    await expect.poll(() => spoken(region()).trim()).toBe('The editor list is updated.');
+    const first = region();
+    // A new result object with the same message changes the region's text, which is what a screen
+    // reader needs to speak it again.
+    await screen.rerender({ data: data(), form: { ok: true } });
+    await expect.poll(() => region()).not.toBe(first);
+    expect(spoken(region()).trim()).toBe('The editor list is updated.');
+  });
+
+  it('marks only the pending Editors button busy', async () => {
+    const screen = await render(ManageEditors, { data: data(), form: null });
+    const buttons = () => [...screen.container.querySelectorAll<HTMLButtonElement>('tbody button, form[action="?/editorAdd"] button')];
+    expect(buttons().filter((b) => b.hasAttribute('aria-busy'))).toHaveLength(0);
+    const remove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Ed Two"]')!;
+    remove.click();
+    await expect.poll(() => enhanceRuns.length).toBe(1);
+    await expect.poll(() => buttons().filter((b) => b.getAttribute('aria-busy') === 'true')).toEqual([remove]);
+    expect(buttons().filter((b) => b.hasAttribute('aria-busy') && b !== remove)).toHaveLength(0);
   });
 
   it('renders a labeled select with capability shown beside each name for a larger vocabulary', async () => {
@@ -149,7 +190,7 @@ describe('ManageEditors vocabulary-driven role control', () => {
       },
       form: null,
     });
-    expect(screen.container.querySelector('button[aria-label*="Toggle role"]')).toBeNull();
+    expect(screen.container.querySelector('button[aria-label*="Make "]')).toBeNull();
     const select = screen.container.querySelector('select[aria-label="Change role for Ted Staffer"]');
     expect(select).not.toBeNull();
     const optionText = [...(select as unknown as HTMLSelectElement).options].map((option) => option.textContent);
@@ -234,13 +275,15 @@ describe('ManageEditors vocabulary-driven role control', () => {
 
   it('disables every control while one request is in flight, then reads the list as updated', async () => {
     const screen = await render(ManageEditors, { data: data(), form: null });
-    const edToggle = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Toggle role for Ed Two"]')!;
+    const edToggle = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Make owner, Ed Two"]')!;
     const add = screen.container.querySelector<HTMLButtonElement>('form[action="?/editorAdd"] button[type="submit"]')!;
     edToggle.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
     expect(edToggle.disabled).toBe(true);
     expect(add.disabled).toBe(true);
-    expect(add.getAttribute('aria-busy')).toBe('true');
+    // Only the button that acted is busy; the rest are disabled and say nothing of it.
+    expect(edToggle.getAttribute('aria-busy')).toBe('true');
+    expect(add.hasAttribute('aria-busy')).toBe(false);
 
     settleEnhance({ type: 'success', status: 200, data: { ok: true } });
     await screen.rerender({ data: data(), form: { ok: true } });
@@ -298,7 +341,7 @@ describe('ManageEditors focus', () => {
     const table = screen.container.querySelector('table')!;
 
     // A role change keeps its row, so focus comes back to the control that acted.
-    const toggle = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Toggle role for Ed Two"]')!;
+    const toggle = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Make owner, Ed Two"]')!;
     toggle.focus();
     toggle.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);

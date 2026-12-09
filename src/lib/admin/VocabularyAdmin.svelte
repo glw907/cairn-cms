@@ -255,6 +255,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
     <div class="vocab-empty">
       <EmptyState
         heading="No tags yet"
+        headingLevel="h2"
         message={seedCandidates.length
           ? 'Add your first tag above, or seed from tags already on your entries.'
           : 'Add your first tag above, and every editor can pick it.'}
@@ -382,7 +383,7 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
               type="button"
               data-seed={candidate.value}
               class="btn btn-xs btn-ghost flex-none"
-              aria-label="Add {labelFromValue(candidate.value)} to your tag list"
+              aria-label="Add to list, {labelFromValue(candidate.value)}"
               onclick={() => seed(candidate.value)}
             >
               <PlusIcon class="size-3.5" aria-hidden="true" />Add to list
@@ -416,5 +417,12 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   .vocab-empty > :global(div) {
     min-height: 0;
     padding-block: 1.5rem;
+  }
+
+  /* The empty state's h2 keeps the size and spacing its paragraph had, so the heading level
+     changes the semantics and leaves the browser's default heading size and margins out. */
+  .vocab-empty :global(h2) {
+    margin: 0;
+    font-size: inherit;
   }
 </style>

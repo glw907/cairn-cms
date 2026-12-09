@@ -45,7 +45,10 @@ export function refusalSubmit(options: RefusalOptions): SubmitFunction {
     options.setPending(true);
     return async ({ result, update, formElement }) => {
       if (result.type === 'redirect') {
-        resetOnPageShow(() => options.setPending(false), whenRestored);
+        const stop = resetOnPageShow(() => {
+          stop();
+          options.setPending(false);
+        }, whenRestored);
         window.location.assign(result.location);
         return;
       }

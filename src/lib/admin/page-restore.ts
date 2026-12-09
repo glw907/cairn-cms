@@ -4,7 +4,8 @@
 /**
  * Run `reset` each time the page is shown and `when` holds. `when` defaults to every show; pass
  * {@link whenRestored} to run only for a page restored from the back-forward cache. Returns the
- * function that removes the listener, so it can be an `$effect` cleanup.
+ * function that removes the listener: return it from an `$effect` as its cleanup, or call it
+ * yourself when the caller has no effect to own it.
  */
 export function resetOnPageShow(
   reset: () => void,

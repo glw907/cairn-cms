@@ -22,7 +22,7 @@ import {
   hasRecentToken,
   rebindToken,
 } from '../auth/store.js';
-import { sendEmail, emailSendFailure } from '../mail/send.js';
+import { sendEmail, emailSendFailure, errorCode } from '../mail/send.js';
 import { buildMagicLinkMessage } from '../auth/magic-link.js';
 import { issueCsrfToken, csrfSecure } from './csrf.js';
 import { isSafeLogoutUrl } from './guard.js';
@@ -217,16 +217,17 @@ async function signInRateLimited(
 }
 
 /**
- * The loggable code of a send failure, such as `E_SENDER_NOT_VERIFIED`, or undefined. A string
- * `code` property is kept only when it is a plain upper-case code, since a custom transport may
- * put free text there. With no such property, an `E_` code is read from the error's text only
- * where whitespace or punctuation bounds it. The sign-in token is base64url, so a run inside it
- * always touches a `-`, a `=`, or more token, and never matches.
+ * The loggable code of a send failure, such as `E_SENDER_NOT_VERIFIED`, or undefined. It takes
+ * `errorCode`'s answer only when that is a plain upper-case code, since a custom transport may put
+ * free text in its `code` property. A code `errorCode` read from the error's text is kept only
+ * where whitespace or punctuation bounds it there. The sign-in token is base64url, so an `E_` run
+ * inside it always touches a `-`, a `=`, or more token, and never counts.
  */
 function loggableSendCode(error: unknown): string | undefined {
-  const own = (error as { code?: unknown } | null)?.code;
-  if (typeof own === 'string') return /^[A-Z][A-Z0-9_]{0,63}$/.test(own) ? own : undefined;
-  return /(?:^|[\s:(])(E_[A-Z][A-Z0-9_]{0,61})(?=$|[\s:).,;])/.exec(String(error))?.[1];
+  const code = errorCode(error);
+  if (!code || !/^[A-Z][A-Z0-9_]{0,63}$/.test(code)) return undefined;
+  if ((error as { code?: unknown } | null)?.code === code) return code;
+  return new RegExp(`(?:^|[\\s:(])${code}(?=$|[\\s:).,;])`).test(String(error)) ? code : undefined;
 }
 
 /**

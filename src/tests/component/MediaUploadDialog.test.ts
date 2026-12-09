@@ -79,3 +79,30 @@ describe('MediaUploadDialog: the working status region', () => {
     await expect.poll(() => dialog.querySelector('[role="alert"]')).not.toBeNull();
   });
 });
+
+describe('MediaUploadDialog: the page-wide drop', () => {
+  it('returns focus to the control focused at the drop when focus moves before the dialog renders', async () => {
+    const screen = await render(MediaUploadDialog);
+    const atDrop = document.createElement('button');
+    const later = document.createElement('button');
+    document.body.appendChild(atDrop);
+    document.body.appendChild(later);
+    try {
+      atDrop.focus();
+      const data = new DataTransfer();
+      data.items.add(new File([PNG_BYTES], 'meadow.png', { type: 'image/png' }));
+      screen.component.onPageDrop(new DragEvent('drop', { dataTransfer: data, cancelable: true }));
+      // The dialog opens a render later, so focus can move in between.
+      later.focus();
+      const dialog = screen.container.querySelector<HTMLDialogElement>('[data-testid="cairn-library-upload-dialog"]')!;
+      await expect.poll(() => dialog.open).toBe(true);
+
+      await screen.getByRole('button', { name: 'Cancel' }).click();
+      expect(dialog.open).toBe(false);
+      await expect.poll(() => document.activeElement).toBe(atDrop);
+    } finally {
+      atDrop.remove();
+      later.remove();
+    }
+  });
+});

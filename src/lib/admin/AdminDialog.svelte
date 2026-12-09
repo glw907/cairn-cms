@@ -12,16 +12,18 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
   import type { HTMLDialogAttributes } from 'svelte/elements';
   import { refocusDialogOrigin, resolveDialogOrigin } from './dialog-origin.js';
 
-  interface Props extends Omit<HTMLDialogAttributes, 'children' | 'open'> {
+  interface Props extends Omit<HTMLDialogAttributes, 'children' | 'open' | 'closedby'> {
     /** The dialog's box, normally one `modal-box` element. */
     children: Snippet;
     /** Render the `method="dialog"` backdrop, so a click outside the box closes the dialog. */
     backdrop?: boolean;
-    // WATCH: a dialog that holds open during a request must also guard its own close path, since a
-    // second Escape gets past the cancel hold.
+    // WATCH: a browser without `closedby` (Safari before 27.3) still closes a held dialog on a
+    // second Escape, so a dialog that holds open during a request also guards its own close path.
     /**
-     * While true, the shell prevents each `cancel` (Escape), so a running request is not cut off.
-     * Chromium honors that only once between user activations, and a second Escape still closes.
+     * While true, Escape does nothing, so a running request and its working state stay in view.
+     * The element carries `closedby="none"`, which stops every Escape where the browser knows the
+     * attribute, and the shell also prevents each `cancel`, which an older browser honors only
+     * once between user activations. Once false, the attribute is gone and Escape closes as before.
      */
     holdOpen?: boolean;
   }
@@ -38,9 +40,11 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
 
   /**
    * Open the dialog as a modal. Pass the control that opened it, since Safari does not focus a
-   * button on click; omitted, the element focused at the call is the origin.
+   * button on click; omitted, the element focused at the call is the origin. A call while the
+   * dialog is already open does nothing, so focus still returns to the first origin.
    */
   export function open(from?: HTMLElement | null) {
+    if (dialog?.open) return;
     origin = resolveDialogOrigin(from);
     openedFrom = document.activeElement;
     dialog?.showModal();
@@ -83,6 +87,7 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
 <dialog
   {...rest}
   class={['modal', className]}
+  closedby={holdOpen ? 'none' : undefined}
   data-cairn-dialog
   bind:this={dialog}
   onclose={handleClose}

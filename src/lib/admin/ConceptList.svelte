@@ -339,14 +339,14 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   const formBanner = $derived(
     deleteRefused ? null : ((form && form !== closedCreateForm ? form.error : undefined) ?? data.formError),
   );
-  const submitError = $derived(createRefused ? null : (createResultCurrent?.text ?? formBanner));
+  const submitErrorNow = $derived(createRefused ? null : (createResultCurrent?.text ?? formBanner));
 
   // The one lifecycle outcome to announce (the visible alerts below keep their styling). The later
   // of a blocked delete and a create result leads, then the publish-all survivor's relayed
   // formError, then a load error. A create refused while its dialog is open speaks nothing here:
   // its alert takes focus, which speaks it. The delete announcement speaks the banner's words,
   // blocker count included, so a screen reader hears the magnitude before reaching the list.
-  const lifecycleError = $derived(
+  const lifecycleErrorNow = $derived(
     createResultCurrent
       ? (createResultCurrent.text ?? '')
       : (deleteRefusal?.announcement ?? data.formError ?? data.error ?? ''),
@@ -355,9 +355,22 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
   // source is the create result that leads, else the `form` a delete refusal arrives on, else the
   // `data` a load hands over, so a create refusal does not re-announce a load error.
+  const liveSourceNow = $derived(createResultCurrent ?? (deleteRefused ? form : data));
+
+  // While a create request is in flight, the banner and the region hold what they showed. Kit's
+  // `applyAction` clears `form` and flushes before it sets the result, and in that empty moment the
+  // choices above would bring an older message back. `creating` covers the whole request, and it
+  // clears in the same task as the result lands, so the next read sees the settled result. `held`
+  // is plain, not `$state`, because only `creating` and the choices above drive the recompute.
+  // WATCH: the derived writes `held`, which is safe only while a derived run is never discarded; if
+  // the package adopts Svelte's async mode, re-check this hold.
+  let held = { banner: null as string | null, message: '', source: undefined as unknown };
+  const shown = $derived.by(() =>
+    creating ? held : (held = { banner: submitErrorNow, message: lifecycleErrorNow, source: liveSourceNow }),
+  );
   const live = createReannounce({
-    getSource: () => createResultCurrent ?? (deleteRefused ? form : data),
-    getMessage: () => lifecycleError,
+    getSource: () => shown.source,
+    getMessage: () => shown.message,
   });
 </script>
 
@@ -383,8 +396,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 {#if publishedAllMessage}
   <div class="alert alert-success mb-4 type-body">{publishedAllMessage}</div>
 {/if}
-{#if submitError}
-  <div class="alert alert-error mb-4 type-body">{submitError}</div>
+{#if shown.banner}
+  <div class="alert alert-error mb-4 type-body">{shown.banner}</div>
 {/if}
 {#if data.error}
   <div class="alert alert-warning mb-4 type-body">{data.error}</div>

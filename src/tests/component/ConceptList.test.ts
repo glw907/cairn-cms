@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import { tick } from 'svelte';
 import ConceptList from '../../lib/admin/ConceptList.svelte';
 import { FAILURE_NOTICE } from '../../lib/admin/refusal.js';
 import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
@@ -468,6 +469,43 @@ describe('ConceptList', () => {
       await screen.rerender({ data: listData, form: { error: REFUSAL } });
       await expect.poll(() => dialog.querySelector('.alert-error')?.textContent).toContain(REFUSAL);
       expect(politeRegion(screen).textContent ?? '').toBe('');
+    });
+
+    it('holds the banner and the region while a create request is in flight', async () => {
+      // Kit's applyAction clears `form`, flushes, and only then sets the result, so this update
+      // follows that order. Every text the region and the banner pass through is recorded: the
+      // late error spoken first must not come back in the empty moment.
+      const listData = data();
+      const screen = await render(ConceptList, { data: listData, form: null });
+      const { dialog } = await submitCreate(screen);
+      dialog.close();
+      await expect.poll(() => dialog.open).toBe(false);
+      settleEnhance({ type: 'error', error: new Error('boom') });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(FAILURE_NOTICE);
+      await screen.rerender({ data: listData, form: refusedDelete() });
+      await expect.poll(() => politeRegion(screen).textContent ?? '').toContain(DELETE_REFUSAL);
+
+      const seen: string[] = [];
+      const observer = new MutationObserver(() => {
+        seen.push(politeRegion(screen).textContent ?? '');
+        seen.push(bannersOutside(screen, dialog).map((el) => el.textContent ?? '').join('|'));
+      });
+      observer.observe(screen.container, { subtree: true, childList: true, characterData: true });
+      try {
+        await screen.getByRole('button', { name: /new posts/i }).first().click();
+        await expect.poll(() => dialog.open).toBe(true);
+        dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+        await expect.poll(() => enhanceRuns.length).toBe(2);
+        settleEnhance({ type: 'failure', status: 409, data: { error: REFUSAL } }, async () => {
+          await screen.rerender({ data: listData, form: null });
+          await tick();
+          await screen.rerender({ data: listData, form: { error: REFUSAL } });
+        });
+        await expect.poll(() => dialog.querySelector('.alert-error')?.textContent).toContain(REFUSAL);
+      } finally {
+        observer.disconnect();
+      }
+      expect(seen.filter((text) => text.includes(FAILURE_NOTICE))).toEqual([]);
     });
 
     it('shows a create refusal in the dialog while it is open', async () => {

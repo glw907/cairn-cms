@@ -134,6 +134,7 @@ restores there on close.
     const outcome = await postAdminAction<MediaOrphanScanResult>(csrf, ORPHAN_SCAN_URL, {
       method: 'POST',
       body: new FormData(),
+      redirect: 'manual',
     });
     if (outcome.ok) {
       orphanScan = outcome.data;
@@ -199,6 +200,7 @@ restores there on close.
     const outcome = await postAdminAction<MediaOrphanPurgeResult>(csrf, ORPHAN_PURGE_URL, {
       method: 'POST',
       body: formData,
+      redirect: 'manual',
     });
     orphanPurgeBusy = false;
     if (outcome.ok) {

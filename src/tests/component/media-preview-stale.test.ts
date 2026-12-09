@@ -155,3 +155,82 @@ describe('MediaReplaceDialog: preview ordering', () => {
     expect(dialog.textContent ?? '').not.toMatch(/usage could not be fully verified/i);
   });
 });
+
+describe('closing a dialog with a preview in flight', () => {
+  const cancelOf = (dialog: HTMLDialogElement) =>
+    [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((b) => /^cancel$/i.test(b.textContent?.trim() ?? ''))!;
+
+  it('drops a replace preview that lands after the dialog closed and reopened', async () => {
+    vi.mocked(ingest.ingestFile).mockResolvedValue({
+      blob: new Blob([PNG_BYTES], { type: 'image/png' }),
+      contentType: 'image/png',
+      width: 1,
+      height: 1,
+    });
+    const record = entry({ hash: 'aaaaaaaaaaaaaaaa', slug: 'meadow', displayName: 'Meadow' });
+    vi.mocked(ingest.sendUpload).mockImplementation(async () => envelope('success', { record, reused: false }));
+    const pending = heldFetch();
+    const brokenHashes = new Set<string>();
+    const screen = await render(MediaReplaceDialog, {
+      brokenHashes,
+      markBroken: (hash: string) => brokenHashes.add(hash),
+      thumbSrc: () => '',
+      dimensions: () => '',
+      formatBytes: (bytes: number) => `${bytes} B`,
+      headerLabel: 'type-body font-semibold',
+    });
+    const component = screen.component as unknown as Openable;
+    const dialog = screen.container.querySelector('[data-testid="cairn-replace-dialog"]') as HTMLDialogElement;
+
+    component.open(entry());
+    await expect.poll(() => dialog.open).toBe(true);
+    const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([PNG_BYTES], 'meadow-v2.png', { type: 'image/png' });
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    await expect.poll(() => pending.length).toBe(1);
+
+    // The editor cancels while the preview is out, then opens the dialog again over the same asset.
+    cancelOf(dialog).click();
+    await expect.poll(() => dialog.open).toBe(false);
+    component.open(entry());
+    await expect.poll(() => dialog.open).toBe(true);
+
+    // The first session's refusal lands now. The reopened dialog has uploaded nothing, so it must stay
+    // on its upload step instead of flipping to a blocked step it never asked for.
+    pending[0](envelope('failure', { error: 'stale', hash: '', usage: [], foundIn: 0 }));
+    await settle();
+    expect(dialog.textContent ?? '').not.toMatch(/usage could not be fully verified/i);
+    expect(dialog.querySelector('input[type="file"]')).not.toBeNull();
+  });
+
+  it('drops an alt preview that lands after the dialog closed', async () => {
+    const pending = heldFetch();
+    const screen = await render(MediaAltFillDialog);
+    const component = screen.component as unknown as Openable;
+    const dialog = screen.container.querySelector('[data-testid="cairn-alt-dialog"]') as HTMLDialogElement;
+
+    component.open(entry());
+    await expect.poll(() => pending.length).toBe(1);
+    await expect.poll(() => dialog.open).toBe(true);
+    cancelOf(dialog).click();
+    await expect.poll(() => dialog.open).toBe(false);
+
+    // Reopened over another asset, the dialog's own preview is the live one.
+    component.open(entry({ hash: 'fedcba9876543210', slug: 'meadow' }));
+    await expect.poll(() => pending.length).toBe(2);
+    pending[1](
+      envelope('success', {
+        entries: [],
+        branchDelta: [],
+        counts: { willFill: 0, customized: 0, decorativeSkipped: 0, nestedSkipped: 0 },
+      }),
+    );
+    await settle();
+
+    // The first session's refusal arrives last and must not move the dialog to its blocked step.
+    pending[0](envelope('failure', { error: 'stale' }));
+    await settle();
+    expect(dialog.textContent ?? '').not.toMatch(/check usage again/i);
+  });
+});

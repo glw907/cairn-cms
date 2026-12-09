@@ -100,6 +100,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ hash: altAsset.hash }),
+      redirect: 'manual',
     });
     // Stale-response guard: a reopen or a re-run superseded this fetch while it was in flight.
     if (!altPreviewSeq.accept(seq)) return;

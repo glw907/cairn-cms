@@ -9,8 +9,8 @@ Rows are wrapped in a `{ id, value }` envelope so node identity follows a row th
 remove and an in-progress edit (or the keyboard focus) never jumps to the wrong row. The id is a
 seed-time counter, not a random uuid, so the server and client agree at hydration. The envelope is
 UI-only; the form names derive from each row's CURRENT position (`${name}.${i}`), so the
-decoder reads a compact, ordered set. The component seeds once from `rows`; the `{#key entryKey}`
-wrapper in EditPage remounts it on an entry change, so it adds no re-seed effect.
+decoder reads a compact, ordered set. The component seeds once from `rows`; the keyed
+mount in `CairnAdmin.svelte` remounts it on an entry change, so it adds no re-seed effect.
 
 A structural mutation (add, remove, reorder) marks the form dirty, because those do not fire the
 form's `oninput`; a leaf edit inside a row does not, because the row inputs sit inside the edit form
@@ -91,7 +91,7 @@ whose `oninput` bubbles. An always-mounted polite live region announces add and 
   let nextId = untrack(() => seedRows.length);
 
   // The rows, seeded once from the prop and owned thereafter (untrack marks the read a deliberate
-  // one-time seed). No re-seed effect: EditPage's {#key entryKey} wrapper remounts on entry change.
+  // one-time seed). No re-seed effect: CairnAdmin.svelte's keyed mount remounts on entry change.
   let rows = $state<Row[]>(untrack(() => seedRows.map((value, i) => ({ id: i, value }))));
 
   // Which rows are expanded for editing, keyed by row id; a collapsed row shows its summary only.

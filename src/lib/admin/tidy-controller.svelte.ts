@@ -200,7 +200,7 @@ export function createTidyController(params: TidyControllerParams) {
 
   /**
    * Close the review: clear tidy mode and the review data. On apply the "Undo tidy" affordance shows
-   *  until the next edit; on cancel nothing changed.
+   *  while the body still matches the tidy's result; on cancel nothing changed.
    */
   function closeTidyReview(wasApplied: boolean) {
     mode = false;
@@ -239,7 +239,7 @@ export function createTidyController(params: TidyControllerParams) {
     get tidyNoop() {
       return noop;
     },
-    /** The session-level "Undo tidy" affordance flag. */
+    /** The session-level "Undo tidy" affordance flag: true while the body still matches the tidy's result. */
     get tidyApplied() {
       return applied;
     },

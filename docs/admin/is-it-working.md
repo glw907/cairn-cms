@@ -2,7 +2,7 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-The `cairn doctor` command checks a cairn site's configuration and prints a report of every check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section that its link names. `cairn doctor` reads the files in the site's folder, makes one request for the site's `robots.txt`, needs no credential, and changes nothing.
+The `cairn doctor` command checks a cairn site's configuration and prints a report of every check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder, makes one request for the site's `robots.txt`, needs no credential, and changes nothing.
 
 The following list routes you to the right page for each situation.
 
@@ -241,7 +241,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 **`github.request-failed`, a blocker.** No command checks this one. GitHub refused a read or a commit, or cut a listing short, so the save, publish, or read that asked for it failed. A 403 or 429 status can mean a rate limit.
 
-**Act:** if it happened once, try again. If it keeps happening, check the three things listed for `github.app-unreachable`, then check [GitHub's status page](https://www.githubstatus.com/).
+**Act:** if it happened once, try again. If it keeps happening, check the three things listed for `github.app-unreachable` above, then check [GitHub's status page](https://www.githubstatus.com/).
 
 ## Wire the admin mount
 

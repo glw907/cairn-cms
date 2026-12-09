@@ -2,7 +2,7 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-It describes how to run `cairn new` without a terminal: the flags that answer each question, the
+This page describes how to run `cairn new` without a terminal: the flags that answer each question, the
 names setup derives, the steps it takes, the events it writes, and the exit codes it returns.
 Run `cairn new --plan plan.json` with the answers as flags, review the plan, and then run
 `cairn new --apply plan.json`. [Set up a site with an agent](./set-up-with-an-agent.md) walks

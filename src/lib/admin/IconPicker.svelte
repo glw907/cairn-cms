@@ -9,6 +9,7 @@ IconSet path data, matching the renderer's 256-unit viewBox.
 -->
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
+  import SiteGlyphIcon from './SiteGlyphIcon.svelte';
   import type { IconSet } from '../render/glyph.js';
 
   interface Props {
@@ -89,22 +90,9 @@ IconSet path data, matching the renderer's 256-unit viewBox.
       onkeydown={onKeydown}
       onclick={() => onChange(name)}
     >
-      <svg class="cairn-glyph" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" width="16" height="16">
-        <path d={icons[name]} />
-      </svg>
+      <SiteGlyphIcon path={icons[name]} class="size-4" />
       <span class="type-label">{name}</span>
     </button>
   {/each}
 </div>
 
-<style>
-  /* cairn-glyph is the public render pipeline's class (src/lib/render/glyph.ts), reused here so
-     the admin preview matches the exact class the embed-card glyph ships with on a public page.
-     The glyph's fill rides currentColor from the surrounding markup; its real "home" is
-     deliberately outside the admin sheet, since public render output stays design-agnostic. The
-     rule carries only an inert custom property, never read anywhere, since an empty ruleset
-     fails svelte-check's lint. */
-  .cairn-glyph {
-    --cairn-naming-hook: true;
-  }
-</style>

@@ -58,6 +58,7 @@ used elsewhere in the admin.
 
 <script lang="ts">
   import { afterRender } from '../admin-toolkit/after-render.js';
+  import SiteGlyphIcon from './SiteGlyphIcon.svelte';
   import type { IconSet } from '../render/glyph.js';
   import type { ComponentValues } from '../render/registry.js';
   import type { ResolvedPreview } from '../content/types.js';
@@ -431,7 +432,7 @@ used elsewhere in the admin.
                       <button type="button" data-testid="cairn-pk-row" class="flex items-start gap-3 py-2" onclick={() => choose(def)} onkeydown={onRowKeydown}>
                         {#if def.icon && icons?.[def.icon]}
                           <span class="flex h-8 w-8 flex-none items-center justify-center rounded-field bg-base-200 text-base-content">
-                            <svg class="cairn-glyph h-4 w-4" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d={icons[def.icon]} /></svg>
+                            <SiteGlyphIcon path={icons[def.icon]} class="size-4" />
                           </span>
                         {/if}
                         <span class="flex flex-col items-start gap-0.5">
@@ -452,13 +453,3 @@ used elsewhere in the admin.
   </AdminDialog>
 {/if}
 
-<style>
-  /* cairn-glyph is the public render pipeline's class (src/lib/render/glyph.ts): the admin
-     preview reuses the exact class the embed-card glyph ships with on a public page, deliberately
-     outside the admin sheet since public render output stays design-agnostic. The glyph's fill
-     rides currentColor from the surrounding markup. The rule carries only an inert custom
-     property, never read anywhere, since an empty ruleset fails svelte-check's lint. */
-  .cairn-glyph {
-    --cairn-naming-hook: true;
-  }
-</style>

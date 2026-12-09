@@ -18,9 +18,8 @@ const ICON_TAG = /(Icon|\.icon)$/;
 /** How many inline `<svg` elements each file may draw. */
 const NAMED_SVGS: Record<string, number> = {
   'src/lib/admin-toolkit/CairnLogo.svelte': 1, // the brand mark
-  'src/lib/admin/ComponentInsertDialog.svelte': 1, // a block's glyph, from the site's icon set
   'src/lib/admin/HelpHome.svelte': 1, // the stone-stack drawing on the empty start card
-  'src/lib/admin/IconPicker.svelte': 1, // a glyph from the site's icon set
+  'src/lib/admin/SiteGlyphIcon.svelte': 1, // a glyph from the site's icon set, drawn once for every caller
 };
 
 type IconTag = { file: string; line: number; name: string; size: string | null; pair: boolean };

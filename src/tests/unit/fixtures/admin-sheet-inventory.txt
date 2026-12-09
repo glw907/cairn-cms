@@ -185,6 +185,7 @@ cairn-doc-title
 cairn-doc-title-dim
 cairn-field-stacked
 cairn-icon-label
+cairn-icon-stroke
 cairn-line-slot
 cairn-text-success
 cairn-text-warning

@@ -241,7 +241,7 @@ describe('CairnTidySettings: a refused save', () => {
     const save = screen.container.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
     save.click();
     await expect.poll(() => enhanceRuns.length).toBe(1);
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-busy')).toBe('true');
 
     settleEnhance({ type: 'failure', status: 400, data: { error: 'Those conventions could not be saved.' } });
@@ -250,7 +250,7 @@ describe('CairnTidySettings: a refused save', () => {
     expect(alert.getAttribute('tabindex')).toBe('-1');
     await expect.poll(() => document.activeElement).toBe(alert);
     await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => save.disabled).toBe(false);
+    await expect.poll(() => save.hasAttribute('aria-disabled')).toBe(false);
   });
 });
 

@@ -114,9 +114,10 @@ editable grid of rename inputs and guarded deletes, not a data table, so it does
   async function remove(value: string) {
     if ((data.usage[value] ?? 0) > 0) return; // never delete an in-use tag (the route would reject)
     const at = working.findIndex((e) => e.value === value);
+    if (at < 0) return;
     const removed = working[at];
     working = working.filter((e) => e.value !== value);
-    if (removed) announce(`Removed ${removed.label}.`);
+    announce(`Removed ${removed.label}.`);
     // A delete button unmounts with its row, so focus moves to the delete button of the tag that
     // took its place (the new last tag when the last one went), or to the add field when the list
     // is empty, rather than falling to the page.

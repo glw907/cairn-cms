@@ -109,6 +109,7 @@ message and the list's label name the menu the same way.
   let emptyAddEl: HTMLButtonElement | undefined = $state();
   async function removeRow(id: string) {
     const at = rows.findIndex((r) => r.id === id);
+    if (at < 0) return;
     rows = rows.filter((r) => r.id !== id);
     // A remove button unmounts with its row, so focus moves to the remove button of the row that
     // took its place (the new last row when the last one went), or to the empty state's add

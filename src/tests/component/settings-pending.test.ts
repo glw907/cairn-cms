@@ -104,8 +104,11 @@ async function renderEditors() {
   const addForm = screen.container.querySelector<HTMLFormElement>('form[action="?/editorAdd"]')!;
   addForm.querySelector<HTMLInputElement>('input[name="name"]')!.value = 'New One';
   addForm.querySelector<HTMLInputElement>('input[name="email"]')!.value = 'new@t';
+  const button = (label: string) => screen.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
   return {
-    toggle: screen.container.querySelector<HTMLButtonElement>('button[aria-label="Make owner, Ed Two"]')!,
+    toggle: button('Make owner, Ed Two'),
+    remove: button('Remove Cy Three'),
+    ownRemove: button('Remove Owner One'),
     add: addForm.querySelector<HTMLButtonElement>('button[type="submit"]')!,
   };
 }
@@ -282,18 +285,39 @@ describe('the settings screens while a request is pending', () => {
     const nav = await render(NavTree, { data: navData() });
     const tags = await render(VocabularyAdmin, { data: tagsData() });
     const tidy = await render(CairnTidySettings, { data: tidyData(), form: null });
-    const saves = [
+    const editors = await renderEditors();
+    // The three Saves, then the Editors role button (its row stays) and Add.
+    const buttons = [
       nav.container.querySelector<HTMLButtonElement>('button[type="submit"]')!,
       tags.container.querySelector<HTMLButtonElement>('button[type="submit"]')!,
       tidy.container.querySelector<HTMLButtonElement>('form button[type="submit"]')!,
+      editors.toggle,
+      editors.add,
     ];
-    for (const save of saves) {
-      await press(save, 'Enter');
-      await expect.poll(() => save.getAttribute('aria-busy')).toBe('true');
-      expect(document.activeElement).toBe(save);
+    for (const button of buttons) {
+      await press(button, 'Enter');
+      await expect.poll(() => button.getAttribute('aria-busy')).toBe('true');
+      expect(document.activeElement).toBe(button);
       settleEnhance(ok);
-      await expect.poll(() => save.getAttribute('aria-busy')).toBe('false');
-      expect(document.activeElement).toBe(save);
+      await expect.poll(() => button.getAttribute('aria-busy')).not.toBe('true');
+      expect(document.activeElement).toBe(button);
     }
+  });
+
+  it('Editors: a press on another control while pending sends nothing', async () => {
+    const { toggle, add, remove, ownRemove } = await renderEditors();
+    toggle.click();
+    await expect.poll(() => toggle.getAttribute('aria-busy')).toBe('true');
+    // The signed-in editor's own row keeps the native attribute, pending or not.
+    expect(ownRemove.hasAttribute('disabled')).toBe(true);
+    const before = handled.submits;
+    for (const other of [remove, add]) {
+      await press(other, 'click');
+      await press(other, 'Enter');
+    }
+    await expect.poll(() => handled.submits).toBe(before + 4);
+    expect(requests).toEqual(['?/editorSetRole']);
+    settleEnhance(ok);
+    await expect.poll(() => toggle.hasAttribute('aria-busy')).toBe(false);
   });
 });

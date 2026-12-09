@@ -293,12 +293,16 @@ a screen reader announces it once.
 
   // Close the mobile drawer and the command palette whenever the active path changes (a nav click
   // navigated). Closing the palette here, after the navigation lands, avoids racing a synchronous
-  // close() against a result link's navigation, which would cancel it.
+  // close() against a result link's navigation, which would cancel it. Only the path is tracked:
+  // the closes run under `untrack`, so a dialog ref that rebinds (the publish-all confirm mounts
+  // once its pending count resolves) closes nothing, an open drawer included.
   $effect(() => {
     shell?.pathname;
-    drawerOpen = false;
-    paletteDialog?.close();
-    publishAllDialog?.close();
+    untrack(() => {
+      drawerOpen = false;
+      paletteDialog?.close();
+      publishAllDialog?.close();
+    });
   });
 
   // Seed from the SSR'd theme once. The shell's live theme is owned by this state and the

@@ -164,6 +164,9 @@ island.
   // always renders now, so this ref always exists; the chord guards on publishActionable itself,
   // the same condition the button's aria-disabled reads.
   let publishButton = $state<HTMLButtonElement | null>(null);
+  // The hidden Publish submitter inside the form, which stays mounted under zen when the visible
+  // ones are not. The chord falls back to it only when no visible Publish is mounted.
+  let zenPublishButton = $state<HTMLButtonElement | null>(null);
 
 
   // The page-wide keyboard chords. The handler reads the current values at event time, so the
@@ -206,7 +209,7 @@ island.
         // (publishActionable), so it no-ops when there is nothing new to publish.
         e.preventDefault();
         if (submit.busy || inDialog || !submit.publishActionable) return;
-        editForm?.requestSubmit(publishButton);
+        editForm?.requestSubmit(publishButton ?? zenPublishButton);
         return;
       }
       if (e.altKey && key === 'p') {
@@ -526,7 +529,12 @@ island.
   // dialog at the pass gate).
   let detailsOpen = $state(false);
   let detailsTrigger = $state<HTMLButtonElement | null>(null);
-  function openDetails() {
+  // The control that opened the panel, so close returns focus to one a reader can see: below sm the
+  // standalone trigger is display:none and cannot take focus, so the More actions item passes its
+  // own trigger. Null when the chord opened it, which falls back to the standalone trigger.
+  let detailsOrigin: HTMLElement | null = null;
+  function openDetails(origin?: HTMLElement | null) {
+    detailsOrigin = origin ?? null;
     // flushSync removes the panel's `hidden` attribute synchronously; a hidden element cannot
     // take focus, so the close button must be visible before we move focus to it.
     flushSync(() => (detailsOpen = true));
@@ -538,11 +546,12 @@ island.
   }
   function closeDetails() {
     detailsOpen = false;
-    detailsTrigger?.focus();
+    (detailsOrigin ?? detailsTrigger)?.focus();
+    detailsOrigin = null;
   }
-  function toggleDetails() {
+  function toggleDetails(origin?: HTMLElement | null) {
     if (detailsOpen) closeDetails();
-    else openDetails();
+    else openDetails(origin);
   }
 
   // The notices, banners, and live-region messages (edit-notices.svelte.ts). The hero rows open
@@ -689,7 +698,7 @@ island.
     tidy={tidyController}
     {narrow}
     {detailsOpen}
-    ontoggledetails={toggleDetails}
+    ontoggledetails={(origin) => toggleDetails(origin)}
     {themeToggleFold}
     {currentTheme}
     ondiscard={(origin) => discardDialog?.open(origin)}
@@ -733,6 +742,35 @@ island.
   oninvalidcapture={submit.onFormInvalid}
 >
   <CsrfField />
+
+  <!-- The two hidden submitters that outlive zen, which unmounts the band and the bottom bar and
+       so every visible Save and Publish. Save comes first, so Enter in a field still saves (the
+       first form-owned submit button in tree order is the implicit default, and the band's own
+       copy no longer exists under zen); Publish carries the publish formaction for the chord to
+       submit through. Neither is reachable by keyboard or assistive technology. -->
+  <button
+    type="submit"
+    class="sr-only"
+    tabindex="-1"
+    aria-hidden="true"
+    data-testid="cairn-zen-save"
+    disabled={submit.saveBlocked}
+  >
+    Save
+  </button>
+  <button
+    bind:this={zenPublishButton}
+    type="submit"
+    formaction={submit.publishFormAction}
+    class="sr-only"
+    tabindex="-1"
+    aria-hidden="true"
+    data-testid="cairn-zen-publish"
+    disabled={submit.busy}
+    onclick={submit.onPublishClick}
+  >
+    Publish
+  </button>
 
   <!-- In Write mode the card hugs the manuscript: the column caps near the 70ch measure and
        centers, so the card frame never spans emptiness on a wide window. Preview keeps the full

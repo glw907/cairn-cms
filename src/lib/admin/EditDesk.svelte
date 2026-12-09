@@ -31,8 +31,8 @@ state, since nothing outside the band reads it.
     narrow: boolean;
     /** Whether the details slide-over is open, mirrored into the triggers' aria-expanded. */
     detailsOpen: boolean;
-    /** Open or close the details slide-over. */
-    ontoggledetails: () => void;
+    /** Open or close the details slide-over; `origin` is the control that took the click, where focus returns on close. */
+    ontoggledetails: (origin: HTMLElement | null) => void;
     /** The shell's theme toggle, folded into the overflow menu below sm; absent outside a themed shell. */
     themeToggleFold?: () => void;
     /** The shell's live theme, for the folded toggle's label. */
@@ -202,7 +202,7 @@ state, since nothing outside the band reads it.
         class="btn btn-ghost btn-sm btn-square min-h-11 min-w-11 max-sm:hidden"
         aria-label="Details"
         aria-expanded={detailsOpen}
-        onclick={ontoggledetails}
+        onclick={() => ontoggledetails(detailsTrigger)}
       >
         <PanelRightIcon class="size-4" aria-hidden="true" />
       </button>
@@ -240,7 +240,7 @@ state, since nothing outside the band reads it.
            CairnAdminShell (the theme toggle, folded through the topbar holder). Hidden at sm
            and up, where both controls stand on their own. -->
       <li class="sm:hidden" role="listitem">
-        <button type="button" aria-expanded={detailsOpen} onclick={() => pickAction(ontoggledetails)}>
+        <button type="button" aria-expanded={detailsOpen} onclick={() => pickAction(() => ontoggledetails(actionsTrigger))}>
           Details
         </button>
       </li>

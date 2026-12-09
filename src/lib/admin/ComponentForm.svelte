@@ -5,7 +5,9 @@ working ComponentValues, seeded from previewValues(def) (the emptyValues base wi
 preview sample overlaid), and renders attribute fields and the title/body and other slots. Required
 fields carry an asterisk and aria-required, and Insert disables while any required field is empty.
 Submit serializes and validates through buildComponentInsert and calls onInsert with the markdown.
-A refused submit announces one alert above Insert; a field's own message is only its description.
+A polite status region, mounted empty, reads each "is required" message as it appears. A refused
+submit announces one alert above Insert that names the refused fields; a field's own message is
+only its description.
 This is not a nested HTML form; Insert calls a callback. The dialog owns the header (the Insert >
 group breadcrumb and the Back control) and, in the two-pane case, the preview pane; this component
 binds out its live `values` so the dialog can render that preview.
@@ -77,9 +79,9 @@ binds out its live `values` so the dialog can render that preview.
   // The form-level message for a check that throws, most often the block's validate hook. The editor
   // can't fix either, so the copy points at the developer.
   const CHECK_FAILED = "Couldn't check this block's fields. Ask your site's developer for help.";
-  // The alert's line for a refusal that fields show, so such a submit still announces something.
-  // It names no action, since the button reads Insert or Update.
-  const FIELDS_REFUSED = 'Check the fields that show an error.';
+  // The alert's line for a refusal that fields show, followed by their labels in schema order. It
+  // names no action, since the button reads Insert or Update.
+  const FIELDS_REFUSED = 'Check the fields that show an error:';
 
   // Working values, seeded once from `initial` in edit mode, otherwise from the schema and any
   // declared preview sample. $state makes the nested records deeply reactive. untrack marks the
@@ -245,7 +247,7 @@ binds out its live `values` so the dialog can render that preview.
   // merged here, the submit errors last so a pattern or validate message wins. Insert stays disabled
   // while incompleteState holds, so a required-empty field never serializes; this surfaces the why
   // next to the field meanwhile.
-  const errors = $derived.by(() => {
+  const requiredErrors = $derived.by(() => {
     const out: Record<string, string> = {};
     for (const [name, field] of attributes) {
       if (field.required && field.type !== 'boolean' && touched[name] && asString(name) === '') {
@@ -256,8 +258,22 @@ binds out its live `values` so the dialog can render that preview.
       if (!slot.required) continue;
       if (touched[slot.name] && !slotFilled(slot.name)) out[slot.name] = `${slot.label} is required.`;
     }
-    return { ...out, ...submitErrors };
+    return out;
   });
+  const errors = $derived({ ...requiredErrors, ...submitErrors });
+
+  // The required messages a field shows now, for the status region. Insert is disabled while any
+  // shows, so no alert covers them. A submit error on the same field shows instead and is left out.
+  // Kept as [key, message] pairs, so two fields that share a label never share an each key.
+  const requiredAnnounced = $derived(Object.entries(requiredErrors).filter(([key]) => !(key in submitErrors)));
+
+  // The label of each attribute and slot in schema order, keyed as a field-keyed error is.
+  const fieldLabels = $derived(
+    new Map<string, string>([
+      ...attributes.map(([name, field]): [string, string] => [name, field.label ?? name]),
+      ...(def.slots ?? []).map((s): [string, string] => [s.name, s.label]),
+    ]),
+  );
 
   // The form container. Once it is bound, focus its first focusable control so the editor types
   // straight into the form. The effect tracks formEl so it runs when the node lands; the focus call
@@ -271,9 +287,6 @@ binds out its live `values` so the dialog can render that preview.
   // The form-level messages from the last submit: a thrown validate hook, the pointer to refused
   // fields, and any error keyed to no declared attribute or slot, which no field can show.
   let formErrors = $state<string[]>([]);
-
-  // The attribute keys and slot names a field-keyed error can attach to.
-  const fieldKeys = $derived(new Set([...attributes.map(([name]) => name), ...(def.slots ?? []).map((s) => s.name)]));
 
   // True while a submit awaits its check, so a second click neither inserts twice nor lets a slower
   // result overwrite a newer one.
@@ -299,11 +312,12 @@ binds out its live `values` so the dialog can render that preview.
       if (result.ok) {
         onInsert(result.markdown);
       } else {
-        submitErrors = Object.fromEntries(Object.entries(result.errors).filter(([key]) => fieldKeys.has(key)));
+        submitErrors = Object.fromEntries(Object.entries(result.errors).filter(([key]) => fieldLabels.has(key)));
         const unplaced = Object.entries(result.errors)
-          .filter(([key]) => !fieldKeys.has(key))
+          .filter(([key]) => !fieldLabels.has(key))
           .map(([, message]) => message);
-        formErrors = Object.keys(submitErrors).length ? [FIELDS_REFUSED, ...unplaced] : unplaced;
+        const refused = [...fieldLabels].filter(([key]) => key in submitErrors).map(([, label]) => label);
+        formErrors = refused.length ? [`${FIELDS_REFUSED} ${refused.join(', ')}.`, ...unplaced] : unplaced;
       }
     } catch {
       formErrors = [CHECK_FAILED];
@@ -358,6 +372,7 @@ binds out its live `values` so the dialog can render that preview.
           label={field.label}
           value={asString(name)}
           required={field.required ?? false}
+          invalid={Boolean(errors[name])}
           describedby={describedBy(name, field.help)}
           onChange={(glyph) => (working.attributes[name] = glyph)}
         />
@@ -431,11 +446,15 @@ binds out its live `values` so the dialog can render that preview.
       <!-- Keyed by the parallel stable id so a mid-list removal drops the right node and focus follows the data; the value still binds to the canonical items[i] string the serializer reads. The visible row tag derives from itemLabel, falling back to the indexed label. -->
       {#each ids as id, i (id)}
         {@const label = rowLabel(slot, items[i] ?? '', i)}
+        <!-- A refused slot marks its empty items, where the editor acts, and ties each to the message. -->
+        {@const refusedItem = Boolean(errors[slot.name]) && !items[i]}
         <div class="flex items-center gap-2">
           <span class="flex-none type-label text-muted">{label}</span>
           <input
             class="input input-sm flex-1"
             aria-label={`${slot.label} ${i + 1}`}
+            aria-invalid={refusedItem || undefined}
+            aria-describedby={refusedItem ? describedBy(slot.name, undefined) : undefined}
             bind:value={items[i]}
           />
           <button type="button" class="btn btn-ghost btn-sm" aria-label={`Remove item ${i + 1}`} onclick={() => removeItem(slot.name, i)}>✕</button>
@@ -446,6 +465,11 @@ binds out its live `values` so the dialog can render that preview.
       {#if errors[slot.name]}<span id={`${uid}-err-${slot.name}`} class="text-error type-meta">{errors[slot.name]}</span>{/if}
     </fieldset>
   {/each}
+
+  <!-- Mounted empty, so a screen reader already tracks it when the first message lands. -->
+  <p class="sr-only" role="status" aria-live="polite">
+    {#each requiredAnnounced as [key, message] (key)}<span>{message}</span>{' '}{/each}
+  </p>
 
   {#if formErrors.length}
     <div bind:this={alertEl} role="alert" tabindex="-1" class="alert alert-error type-body">

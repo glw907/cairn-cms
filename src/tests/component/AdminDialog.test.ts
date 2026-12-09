@@ -125,7 +125,8 @@ describe('AdminDialog', () => {
     const shell = await bareShell();
     const first = document.createElement('button');
     const second = document.createElement('button');
-    document.body.append(first, second);
+    document.body.appendChild(first);
+    document.body.appendChild(second);
     try {
       shell.open(first);
       shell.open(second);

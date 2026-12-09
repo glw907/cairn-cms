@@ -85,7 +85,8 @@ describe('MediaUploadDialog: the page-wide drop', () => {
     const screen = await render(MediaUploadDialog);
     const atDrop = document.createElement('button');
     const later = document.createElement('button');
-    document.body.append(atDrop, later);
+    document.body.appendChild(atDrop);
+    document.body.appendChild(later);
     try {
       atDrop.focus();
       const data = new DataTransfer();

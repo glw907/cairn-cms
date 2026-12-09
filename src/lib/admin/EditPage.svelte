@@ -166,7 +166,7 @@ island.
   let publishButton = $state<HTMLButtonElement | null>(null);
   // The hidden Publish submitter inside the form, which stays mounted under zen when the visible
   // ones are not. The chord falls back to it only when no visible Publish is mounted.
-  let zenPublishButton = $state<HTMLButtonElement | null>(null);
+  let zenPublishButton = $state<HTMLInputElement | null>(null);
 
 
   // The page-wide keyboard chords. The handler reads the current values at event time, so the
@@ -747,20 +747,21 @@ island.
        so every visible Save and Publish. Save comes first, so Enter in a field still saves (the
        first form-owned submit button in tree order is the implicit default, and the band's own
        copy no longer exists under zen); Publish carries the publish formaction for the chord to
-       submit through. Neither is reachable by keyboard or assistive technology. -->
-  <button
+       submit through. Neither is reachable by keyboard or assistive technology. They are inputs,
+       not buttons, so they stay out of the count of visible Save and Publish buttons. -->
+  <input
     type="submit"
+    value="Save"
     class="sr-only"
     tabindex="-1"
     aria-hidden="true"
     data-testid="cairn-zen-save"
     disabled={submit.saveBlocked}
-  >
-    Save
-  </button>
-  <button
+  />
+  <input
     bind:this={zenPublishButton}
     type="submit"
+    value="Publish"
     formaction={submit.publishFormAction}
     class="sr-only"
     tabindex="-1"
@@ -768,9 +769,7 @@ island.
     data-testid="cairn-zen-publish"
     disabled={submit.busy}
     onclick={submit.onPublishClick}
-  >
-    Publish
-  </button>
+  />
 
   <!-- In Write mode the card hugs the manuscript: the column caps near the 70ch measure and
        centers, so the card frame never spans emptiness on a wide window. Preview keeps the full

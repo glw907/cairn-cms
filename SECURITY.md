@@ -7,7 +7,7 @@ caret range and upgrade when a new minor lands. There is no backport branch.
 
 ## Reporting a vulnerability
 
-Report privately by email to the maintainer at geoff-login@907.life. Please do not file a public
+Report privately by email to the maintainer at glw@907.life. Please do not file a public
 issue for a suspected vulnerability. GitHub's private vulnerability reporting (the repository's
 **Security** tab, **Report a vulnerability**) will become the primary path once it is enabled for
 this repository.

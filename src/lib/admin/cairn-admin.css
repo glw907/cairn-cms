@@ -774,7 +774,7 @@
   /* The one header band is the 4rem topbar, and a control the browser scrolls into view could land
      hidden beneath it (WCAG 2.4.11 Focus Not Obscured). The scroll margin keeps any focus or
      fragment scroll clear of the sticky band, with a little slack. The below-sm fixed bottom
-     action bar (EditPage.svelte) is the same kind of obscuring band from the other edge: its
+     action bar (EditActionBar.svelte) is the same kind of obscuring band from the other edge: its
      button now measures 45px tall (--size-field's density step carries its --size past the
      min-h-11 floor, so the field height wins over the minimum), and that button plus the bar's
      pt-2/pb-2 padding and border measure about 3.9rem before env(safe-area-inset-bottom), so
@@ -872,8 +872,16 @@
      WATCH: this rule keys on Lucide's default attribute value (stroke-width="2"); a future
      @lucide/svelte release that changes that default would make this selector silently stop
      matching. */
-  :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) svg.lucide[stroke-width='2'] {
-    stroke-width: 1.75;
+  :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) {
+    --cairn-icon-stroke: 1.75;
+  }
+
+  /* The token is the one source of the admin's line weight. A drawing the admin builds in the DOM
+     (the editor's fold chevron) takes the same weight by carrying the cairn-icon-stroke class, with
+     no stroke attribute of its own. */
+  :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) svg.lucide[stroke-width='2'],
+  :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) svg.cairn-icon-stroke {
+    stroke-width: var(--cairn-icon-stroke);
   }
 
   /* The admin root's page ground. A page taller in scrollable overflow than the themed
@@ -1512,7 +1520,7 @@
    empty gap rather than a disabled control. Re-declaring the identical 10% background daisyUI already
    gives every outline/filled guarded button (Publish) closes that gap for the ghost case and is a no-op
    restatement for the non-ghost case (same computed color), so no selector was added to the pinned set
-   below. EditPage.svelte matches by dropping the extra opacity-50 utility it used to layer on top, which
+   below. EditDesk.svelte matches by dropping the extra opacity-50 utility it used to layer on top, which
    halved this control's visibility again on top of daisyUI's dimming.
    PINNED unlayered rule 2 of 14 (gate match: `.cairn-btn-guarded`); bug it prevents: a guarded
    toolbar button losing its why-it-is-off tooltip to pointer-events:none, and a guarded ghost button

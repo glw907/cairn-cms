@@ -42,7 +42,7 @@ import {
 import { docLines } from './editor-doc-lines.js';
 
 // One chevron glyph. A CodeMirror gutter marker is built in the DOM, so its path is copied from
-// Lucide's chevron-down and drawn at the admin's 1.75 stroke. CSS rotates it (down open, right
+// Lucide's chevron-down and drawn at the admin's icon stroke, which the cairn-icon-stroke class takes from CSS. CSS rotates it (down open, right
 // folded) and reveals it on gutter hover. The gutter is the fixed-x home, so the chevron no longer
 // encodes depth by position.
 const CHEVRON_DOWN = 'm6 9 6 6 6-6';
@@ -52,7 +52,7 @@ function chevronSvg(): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('class', 'cairn-icon-stroke');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');

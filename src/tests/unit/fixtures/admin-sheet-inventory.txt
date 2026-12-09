@@ -185,6 +185,7 @@ cairn-doc-title
 cairn-doc-title-dim
 cairn-field-stacked
 cairn-icon-label
+cairn-icon-stroke
 cairn-line-slot
 cairn-text-success
 cairn-text-warning
@@ -408,7 +409,6 @@ h-16
 h-2.5
 h-3
 h-3.5
-h-4
 h-5
 h-6
 h-7
@@ -1207,7 +1207,6 @@ w-28
 w-3
 w-3.5
 w-32
-w-4
 w-40
 w-44
 w-5

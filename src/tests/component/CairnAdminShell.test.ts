@@ -650,6 +650,29 @@ describe('CairnAdminShell', () => {
     expect(dialog().open).toBe(false);
   });
 
+  it('keeps the mobile drawer open when the publish-all dialog mounts', async () => {
+    // The confirm mounts only once the streamed pending count resolves, which rebinds its dialog
+    // ref. The pathname effect tracks only the path, so that rebind must not close a drawer the
+    // editor opened in the meantime. Below lg the drawer is an overlay the effect would close.
+    await page.viewport(768, 700);
+    onTestFinished(() => page.viewport(1280, 720));
+    let resolvePending!: (rows: { concept: string; id: string; title: string }[]) => void;
+    const pendingEntries = new Promise<{ concept: string; id: string; title: string }[] | null>((resolve) => {
+      resolvePending = resolve;
+    });
+    const screen = await render(CairnAdminShell, { data: { ...data(true), pendingEntries }, children: child });
+    const toggle = screen.container.querySelector<HTMLInputElement>('#cairn-shell-drawer')!;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
+    await expect.poll(() => toggle.checked).toBe(true);
+
+    resolvePending([{ concept: 'posts', id: '2026-05-01-a', title: 'First post' }]);
+    await expect
+      .poll(() => screen.container.querySelector('dialog[aria-labelledby="cairn-shell-publish-all-title"]'))
+      .not.toBeNull();
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    expect(toggle.checked).toBe(true);
+  });
+
   it('shows the publish-all trigger even when no concepts are configured', async () => {
     // The confirm posts the named ?/publishAll action to the current page, so a stray pending
     // ref with zero configured concepts no longer reads data.concepts[0].

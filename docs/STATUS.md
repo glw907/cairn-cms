@@ -14,12 +14,11 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 The cleanup (Geoff, 2026-11-29) finds dead code and over-engineering before decision records lock the engine's
 choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the delete round, the CI split, and round
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
-`docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor` is approved
-(`docs/internal/plans/2026-12-05-editor-spec.md`): 25 tasks, three Ask. Seventeen are merged, through
-`editor-dialog-media` (#328). Geoff chose an overnight run on 2026-12-07, and amendment #330 leaves test files out of
-the remaining Show tasks' 400-line count. The chain waits for its restart, with `editor-dialog-list` launching first.
-`docs/internal/plans/2026-12-06-editor-chain-handoff.md` holds the restart steps and what the run showed. A
-`claude-as chain` session arms `/loop 15m Run one chain tick for docs/internal/plans/2026-12-05-editor-spec.md, by building-from-specs "Chains".`
+`docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor`
+(`docs/internal/plans/2026-12-05-editor-spec.md`) is merged: all 25 tasks, through `editor-icons` (#338), with records
+0004, 0005, and 0006 accepted. Its findings are filed as #653 to #689. #663 (a second Escape closes a held dialog) has no
+ruling. The hand-over's spec lines for `writing-a-spec.md` are in git at `11b3c60b9`, with more under `## Planning misses`
+in each task's pull request. Round `editor` was the last round of the `surface` milestone.
 Before the next release, the `release` milestone now holds #638 and #639 (the sign-in token can reach a log or a
 refusal page), #643 (the dev package accepts any engine version), and #651 (the checklist page's new section).
 The records plan follows the cleanup; `docs/internal/plans/2026-11-29-cleanup-brief.md` holds what its brainstorm

@@ -31,24 +31,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### surface
 
-- [ ] **#611** Make the two delete-refusal messages one copy and fix "1 entry now link to it" `#bug` `#cairn-cms` *(2026-12-01)*
-  Audit finding `admin-2-07`, which the delete spec declined because it changes rendered text. `src/lib/admin/ConceptList.svelte:311-312` and `:385-387` hold the same refusal twice, and the link arm has drifted: line 387 renders "1 entry now link to it" for a count of one. `EditPage` repeats the pair at `:1359-1360` and `:1917-1919`. Keep one copy, fix the grammar, and pin the text in a test (none matches `now link` today). Geoff placed it in round `editor` (2026-12-01).
-  Placement: milestone surface.
-- [ ] **#298** Say where a create refusal goes when its dialog closed mid-request `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  A refusal that arrives after the editor pressed Esc or Cancel now shows in the list's page banner, but that banner has no focus move and sits outside the list's polite region, so a screen reader announces it nowhere. An `error` result that lands after the close shows nothing at all, because it never reaches `form`. Block closing while the request runs, or route both to the polite region (`ConceptList.svelte`). Found by the `p2-p4` fold.
-  Placement: milestone surface.
-- [ ] **#297** Close the small focus and announcement gaps the `p2-p4` reviews left `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  Removing the last row on Navigation or Tags drops focus to `<body>`, and `EmptyState` could take it (`NavTree.svelte:101` `removeRow`, `VocabularyAdmin.svelte:112` `remove`). A successful Editors row action drops focus to `<body>` too, since `update()` runs `applyAction` (`ManageEditors.svelte`). `warnLength` runs on `input` only, so a stored value already out of bounds, or one an accepted Tidy suggestion wrote, gets no message until it is edited (`FieldInput.svelte:252`, `:413`; `EditPage.svelte:2083`). The title input is not a `.validator`, so a refused title shows only focus. Save on Navigation, Tags, and Tidy settings, and the Editors row and Add buttons, show a dimmed button with no "Saving…" text while pending (`NavTree.svelte:204`, `VocabularyAdmin.svelte:386`, `CairnTidySettings.svelte:584`, `ManageEditors.svelte:152-206`), and `aria-busy` on a button is not announced. The edit page's Save already reads "Saving…" (`EditPage.svelte:1850`). The Tags empty state keeps `min-h-[56vh]` (`admin-toolkit/EmptyState.svelte:61`), which pushes the seed section and the Save footer below the fold. Found by the `p2-p4` close reviews.
-  Placement: milestone surface.
-- [ ] **#296** Stop the filter row's scroll cue from taking width when nothing scrolls `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  Below `sm` the `::after` cue in `ListToolbar.svelte` is a `flex: 0 0 2rem` item, so a filter row that fits within 2rem of its width now overflows, and the gradient fades to `base-200`, which shows as a smudge on a `base-100` surface. It has no cue at the start once the row is scrolled to the end. A `background-attachment: local` scroll shadow on the container would avoid all three. The eight screens show no harm in the baselines. Found by the `p2-p4` close reviews.
-  Placement: milestone surface.
-- [ ] **#295** Tidy the small cosmetic finds from the `p2-p4` visual read `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  About 80px of dead space sits above the Add a tag card on Tags, from the reserved status line (`VocabularyAdmin.svelte:182-195`). The `used 1` badge on a media tile renders as `use d 1`. A long mono tag such as `weather-notes` wraps at the hyphen at 320. The edit page's `…` overflow button measures 2.55:1 against its background in the light theme. The scroll cue's fade ends about 4px before the clipped edge, so a sliver of the last letter shows. Found by the `p2-p4` close reviews.
-  Placement: milestone surface.
-- [ ] **#294** Fix the Tidy settings "Not yet available" rows at 320 `#bug` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  At 320 the rows squeeze into a narrow column beside their label. The screen is not one of the eight the viewport bar holds, so the `p2-p4` pass read it and left it. Found by the `p2-p4` render probe.
-  Placement: milestone surface.
 - [ ] **#293** Load the settings head at page load so a kept working copy can't overwrite a newer save `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
   A refused settings save now keeps the editor's working copy, so a second Save reads the current head and replaces another editor's change. The conflict sentence says so (`Someone else changed these settings. Saving again replaces their change.`), but the screen offers the overwrite one click after naming the conflict. Carry the head the editor opened with in the form and refuse a save against a newer one. A stale tab could already do this, so the pass added no new class of overwrite. Found by the `p2-p4` pass.
   Placement: milestone surface.
@@ -63,9 +45,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone surface.
 - [ ] **#542** Build `NavTree.svelte`'s copy from the menu's label, so the Action links screen stops saying "Save navigation" `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-30)*
   `src/lib/admin/NavTree.svelte` keeps "Navigation saved.", the `Navigation items` list label, and "Save navigation" for every menu, so the `actions` screen reads as if it edited the main navigation. Menu-neutral copy changes the `refused-forms.spec.ts` selectors and the admin baselines, so the menus pass (foundation-2) left it. Fix: derive the strings from `data.menu.label`, update the selectors, regenerate the baselines.
-  Placement: milestone surface.
-- [ ] **#64** Put the admin's icons on one size scale and Lucide glyphs `#improvement` `#cairn-cms` *(2026-10-25)* *(swept 2026-11-13)*
-  The admin draws 172 Lucide icons at 11 sizes (`h-3 w-3` to `h-12 w-12`, plus `size-*`). Seven hand-drawn inline SVGs in `MediaFigureControl` and `MediaHeroField` carry their own strokes from 1.75 to 3, out of reach of the 1.75px rule (`.claude/skills/cairn-following-admin-design/references/admin-design-system.md:414`). `ReferenceField` and `EditorToolbar` draw at 1.75 by hand. Survey v1.4.0's "Icons" section (14, 16, 20, 24px by context) is a reference, not a dependency. Stroke weight stays a site choice (Geoff, 2026-10-25): the engine keeps 1.75px, and a Survey site's `.lucide` rule overrides it.
   Placement: milestone surface.
 
 ### setup design
@@ -339,9 +318,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
   `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. The cause is untraced. Left alone it can redden an unrelated pull request.
   Placement: on touch `examples/showcase/e2e/media-library.spec.ts`.
-- [ ] **#634** Announce one message when the insert form refuses several fields `#improvement` `#cairn-cms` *(2026-12-03)*
-  A submit that refuses several fields raises one `role="alert"` per field plus the form alert, so a screen reader can announce them over each other. It predates pull request 289, which noted it.
-  Placement: on touch `src/lib/admin/ComponentForm.svelte`.
 - [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
   The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.
   Placement: trigger an `@cloudflare/vite-plugin` release that pins the showcase's wrangler.
@@ -366,15 +342,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#623** Fix four surface-leak notes that say "that action" of two actions `#bug` `#cairn-cms` `#tooling` *(2026-12-02)*
   In `scripts/checks/check-surface-leaks.json`, the notes for `BranchRef`, `MediaAltPropagateFailure`, `MediaBulkFailure`, and `MediaReplaceFailure` name two actions and then say "that action". A reader checking the verdict cannot tell which one it rests on. Found by PR 287's diff review.
   Placement: on touch `scripts/checks/check-surface-leaks.json`.
-- [ ] **#617** Give the share panel's URL field an id per instance `#improvement` `#cairn-cms` *(2026-12-02)*
-  `src/lib/admin/ShareLinkPanel.svelte` (about lines 207 and 211) labels its URL input with the fixed id `cairn-preview-share-url`. Pull request 286 makes the Share preview group always render, so a page that mounts two panels gets duplicate ids, and the label then names the wrong field (WCAG 1.3.1 and 4.1.2). `EditPage` mounts one panel per key today, so no screen shows it yet. Fix: build the id from `$props.id()`, and move the selectors in `src/tests/component/ShareLinkPanel.test.ts` (about line 55), `examples/showcase/e2e/preview.spec.ts` (about line 127), and `examples/showcase/e2e/public-preview-tokens.spec.ts` (about line 160) to the field's label. Found by pull request 286's Svelte and accessibility reviews.
-  Placement: on touch `src/lib/admin/ShareLinkPanel.svelte`.
 - [ ] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02)*
   `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
   Placement: on touch `examples/showcase/src/routes/admin/signups/+page.server.ts`.
-- [ ] **#609** Stop `ConceptList` leaving its raw `page` above `pageCount` `#improvement` `#cairn-cms` *(2026-12-01)*
-  After the clamp became derived, `src/lib/admin/ConceptList.svelte` keeps the raw `page` above `pageCount` when the list shrinks, so a later grow shows the old page again. It renders the right page today. Found by pull request 274's three reviewers.
-  Placement: on touch `src/lib/admin/ConceptList.svelte`.
 - [ ] **#608** Count nested rules in `check-custom-surface` `#bug` `#cairn-cms` *(2026-12-01)*
   `scripts/checks/check-custom-surface.mjs` undercounts rules nested inside another rule: the count moved from 32 to 30 when pull request 274 removed no rule. The check passes while its number drifts. Found by pull request 274's reviewer.
   Placement: on touch `scripts/checks/check-custom-surface.mjs`.
@@ -648,6 +618,81 @@ Swept first. Each sweep places these items or drops them.
   Placement: unplaced.
 - [ ] **#659** Advance the preview arbiter when a media dialog closes `#bug` `#cairn-cms` *(2026-12-06)*
   A preview in flight at close still lands. This predates `editor-calls` (#309). Five posts also lack `redirect: 'manual'`.
+  Placement: unplaced.
+- [ ] **#665** Share the `pageshow` reset that four files repeat `#improvement` `#cairn-cms` *(2026-12-08)*
+  `refusal.ts`, `RenameDialog.svelte`, `DeleteDialog.svelte`, and `edit-submit.svelte.ts` each repeat the `pageshow`-with-`persisted` reset. One helper would hold it. Found by `editor-state-submit` (#322).
+  Placement: unplaced.
+- [ ] **#666** Point two CSS comments at the components that now hold the markup `#improvement` `#cairn-cms` *(2026-12-08)*
+  `src/lib/admin/cairn-admin.css:777` still places the bottom action bar in `EditPage.svelte`, and `:1515` places the guarded Publish button there. They are in `EditActionBar.svelte` and `EditDesk.svelte` now. Found by `editor-markup-chrome` (#323).
+  Placement: unplaced.
+- [ ] **#667** Put the edit screen's failure notice and post-save warnings in a live region `#bug` `#cairn-cms` *(2026-12-08)*
+  They mount outside any live region, and whether the polite or assertive message also carries their text is unconfirmed. The a11y reviewer found this in the moved markup, so it predates the move. Found by `editor-markup-body` (#325).
+  Placement: unplaced.
+- [ ] **#668** Size the edit screen's `btn-xs` controls and say that Sign in opens a new tab `#improvement` `#cairn-cms` *(2026-12-08)*
+  The `btn-xs` controls sit at the 24px target minimum, and the Sign in link opens a new tab without saying so. Both predate the move. Found by `editor-markup-body` (#325).
+  Placement: unplaced.
+- [ ] **#669** Make `AdminDialog.open` ignore a second open and read an absent origin at call time `#improvement` `#cairn-cms` *(2026-12-08)*
+  `open()` on an already-open dialog replaces the stored origin, though nothing reaches it today. A media dialog opened with no origin reads the focused element one render later, which only the page-wide drop does today. Found by `editor-dialog-shell` (#326) and `editor-dialog-list` (#331).
+  Placement: unplaced.
+- [ ] **#670** Name `AdminDialog` in the `code-idioms.md` S2 recipe `#improvement` `#cairn-cms` `#tooling` *(2026-12-08)*
+  `.claude/skills/cairn-writing-engine-code/references/code-idioms.md` S2 still teaches the inline `<dialog class="modal">` recipe. `.claude/**` is off a Show task's paths. Found by `editor-dialog-shell` (#326).
+  Placement: unplaced.
+- [ ] **#671** Show a late create `error` and rank the list's late messages by arrival `#bug` `#cairn-cms` *(2026-12-08)*
+  A create `error` that lands after the dialog closed has no visible line (WCAG 3.3.1); `submitError` in `ConceptList.svelte` could fall back to the late text. A delete refusal in `form` outranks a late create `error`, and a rare sequence re-speaks an older late message. Found by `editor-dialog-list` (#331).
+  Placement: unplaced.
+- [ ] **#672** Stop the shell's pathname effect from tracking its dialog refs `#bug` `#cairn-cms` *(2026-12-08)*
+  A rebinding publish-all ref closes an open mobile drawer, because the effect tracks the dialog refs. It predates the branch. Fix: `untrack` the closes. Found by `editor-dialog-list` (#331).
+  Placement: unplaced.
+- [ ] **#673** Pass the clicked button to the library's delete dialog and the hero picker `#improvement` `#cairn-cms` *(2026-12-08)*
+  Focus return in Safari needs the opener, and both dialogs had that gap before the move to `AdminDialog`. Found by `editor-dialog-media` (#328).
+  Placement: unplaced.
+- [ ] **#674** Say the delete refusal once, in one place `#improvement` `#cairn-cms` *(2026-12-08)*
+  The refusal wording also lives in `DeleteDialog.svelte:45-56` and `content-routes-entry-destructive.ts:160,175,195`. `skills/cairn-building-admin-screens/references/exemplar-kit.md:89-91` shows "1 page now links to it.", a sample no screen says. Found by `editor-list` (#332).
+  Placement: unplaced.
+- [ ] **#675** Keep an acronym's case in the delete refusal's noun `#bug` `#cairn-cms` *(2026-12-08)*
+  The builder lowercases the noun, so "FAQ" would read "faq". It predates the change. Found by `editor-list` (#332).
+  Placement: unplaced.
+- [ ] **#676** Reset a list's page when it empties and then grows back `#bug` `#cairn-cms` *(2026-12-08)*
+  A list that empties and then grows back reopens the old page. It predates the change that closed #609. Found by `editor-list` (#332).
+  Placement: unplaced.
+- [ ] **#677** Update the two places that still teach per-field alerts `#improvement` `#cairn-cms` *(2026-12-08)*
+  `src/lib/admin/ComponentInsertDialog.svelte:341-344` still says the incomplete state reaches a screen reader through per-field `role="alert"` errors, and `.claude/skills/cairn-following-admin-design/references/admin-design-system.md:739` still prescribes an inline `role="alert"` message. Found by `editor-ids` (#333).
+  Placement: unplaced.
+- [ ] **#678** Announce the insert form's live "is required" message `#bug` `#cairn-cms` *(2026-12-08)*
+  Since #333 the message is no longer announced as it appears, and Insert is disabled then, so no alert covers it. A polite status region would restore it. Found by `editor-ids` (#333).
+  Placement: unplaced.
+- [ ] **#679** Mark refused repeatable slots and icon fields invalid, and name the fields in the form alert `#improvement` `#cairn-cms` *(2026-12-08)*
+  A refused repeatable slot marks no item input invalid, and its message hangs on the fieldset, which screen readers read unevenly. `IconPicker.svelte:68` sets no `aria-invalid` on a refused icon field. The form alert names no field; listing the refused labels would help. Found by `editor-ids` (#333).
+  Placement: unplaced.
+- [ ] **#680** Document that a `nav` label titles a one-menu site's screen `#improvement` `#cairn-cms` *(2026-12-08)*
+  `skills/cairn-building-admin-screens/references/sidebar-and-access.md` lines 85 and 119-122 teach `label` on the `nav` reference but not that it also titles the menu screen. `register-check` proposed: "On a site with one menu, a `label` on the `nav` reference also titles the menu screen." A label "Menu items" reads "Menu items items", and a label ending in a period gives "Links. saved."; both are cosmetic. Found by `editor-nav` (#334).
+  Placement: unplaced.
+- [ ] **#681** Give the toggle and button names their visible text `#bug` `#cairn-cms` *(2026-12-08)*
+  The Editors role toggle's name, "Toggle role for X", lacks its visible "Make editor" (WCAG 2.5.3), and its **Change** button has no row context. The Tags **Add to list** button's name lacks its visible text. All predate the branch. Found by `editor-focus` (#335) and `editor-layout` (#336).
+  Placement: unplaced.
+- [ ] **#682** Keep focus when a pending save disables its button `#bug` `#cairn-cms` *(2026-12-08)*
+  Pending buttons use `disabled`, so a save drops focus on four screens, and removing a row other than the last also drops it. `aria-disabled` would keep focus. Found by `editor-focus` (#335).
+  Placement: unplaced.
+- [ ] **#683** Announce a repeat Editors success and scope `aria-busy` to the pending button `#bug` `#cairn-cms` *(2026-12-08)*
+  A second Editors success isn't announced again, and `aria-busy` marks every Editors button. Found by `editor-focus` (#335).
+  Placement: unplaced.
+- [ ] **#684** Fix the Tags empty state's structure and the toolbar shadow in forced colors `#improvement` `#cairn-cms` *(2026-12-08)*
+  "No tags yet" is a `p` beside `h2` siblings in `VocabularyAdmin.svelte`. The toolbar's scroll shadow, like the old cue, vanishes in forced-colors mode. Found by `editor-layout` (#336).
+  Placement: unplaced.
+- [ ] **#685** Settle the ⌘K hint's spacing at 768 `#bug` `#cairn-cms` `#tooling` *(2026-12-08)*
+  The hint's spacing drifted between CI runs at 768, which can fail a baseline for no code change. Found by `editor-layout` (#336).
+  Placement: unplaced.
+- [ ] **#686** Replace the `aria-label` on a role-less span in `MediaFigureControl` `#bug` `#cairn-cms` *(2026-12-08)*
+  `src/lib/admin/MediaFigureControl.svelte:112-126` puts an `aria-label` on the role-less `<span data-cairn-alt-status>`, which is prohibited ARIA, so screen readers may skip it. The visible "Needs alt" and "Described" text still reads. Fix: an `sr-only` prefix in place of the label. Found by `editor-glyphs` (#337).
+  Placement: unplaced.
+- [ ] **#687** Add a `--cairn-icon-stroke` token for the 1.75 stroke `#improvement` `#cairn-cms` *(2026-12-08)*
+  The fold chevron's stroke duplicates the 1.75 in `cairn-admin.css`. A token would make the rule the one source. Found by `editor-glyphs` (#337).
+  Placement: unplaced.
+- [ ] **#688** Draw the site glyph once, in `SiteGlyphIcon.svelte` `#improvement` `#cairn-cms` *(2026-12-08)*
+  `ComponentInsertDialog.svelte` and `IconPicker.svelte` draw the same site glyph by hand. One component would put both under the icon-size test and shorten its named list. Found by `editor-icons` (#338).
+  Placement: unplaced.
+- [ ] **#689** Say in the design system that an icon is `aria-hidden` and an icon-only control carries `aria-label` `#improvement` `#cairn-cms` *(2026-12-08)*
+  The "Icons" section of `.claude/skills/cairn-following-admin-design/references/admin-design-system.md` doesn't state the rule. Found by `editor-icons` (#338).
   Placement: unplaced.
 
 ## Won't do

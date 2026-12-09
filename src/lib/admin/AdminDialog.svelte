@@ -41,10 +41,9 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
   /**
    * Open the dialog as a modal. Pass the control that opened it, since Safari does not focus a
    * button on click; omitted, the element focused at the call is the origin. A call while the
-   * dialog is already open does nothing.
+   * dialog is already open does nothing, so focus still returns to the first origin.
    */
   export function open(from?: HTMLElement | null) {
-    // A second open keeps the first origin, so focus still returns where the editor started.
     if (dialog?.open) return;
     origin = resolveDialogOrigin(from);
     openedFrom = document.activeElement;

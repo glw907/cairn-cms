@@ -75,7 +75,9 @@ The **Publish all** button appears only when something is waiting to publish. It
 
 **What it means:** nothing was committed. Either someone else saved that section after the editor's screen opened, or the screen couldn't read the site config when it opened. A stale save is harmless, and a reload shows the newer copy. When the config was unread, the screen showed an empty or default section, and cairn refused the save so it wouldn't replace the saved section.
 
-**The log events:** `commit.refused` with `reason` set to `stale` for a stale save, and `config.unread` for an unread config. The failed read at load time logs nothing, so `config.unread` is its only record. If the editor gets the same message after a reload, the read keeps failing, so check [Install the GitHub App](./is-it-working.md#install-the-github-app).
+**The log events:** `commit.refused` with `reason` set to `stale` for a stale save, and `config.unread` for an unread config.
+
+The failed read at load time logs nothing, so `config.unread` is its only record. If the editor gets the same message after a reload, the read keeps failing, so check [Install the GitHub App](./is-it-working.md#install-the-github-app).
 
 ## A publish succeeds and the live site doesn't change
 

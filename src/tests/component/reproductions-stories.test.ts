@@ -944,7 +944,7 @@ describe('roster/own-row', () => {
     // data.self matches the fixture editor's address, so Jamie Torres's own row is disabled: no
     // self role-change, no self-removal, mirroring the anti-lockout rule's own row-level guard.
     const ownToggle = screen.container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Toggle role for Jamie Torres"]',
+      'button[aria-label$=", Jamie Torres"][aria-label^="Make"]',
     );
     expect(ownToggle?.disabled).toBe(true);
     const ownRemove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Jamie Torres"]');
@@ -952,7 +952,7 @@ describe('roster/own-row', () => {
 
     // The peer editor is not the signed-in reader, so their row stays fully active.
     const peerToggle = screen.container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Toggle role for Robin Lake"]',
+      'button[aria-label$=", Robin Lake"][aria-label^="Make"]',
     );
     expect(peerToggle?.disabled).toBe(false);
     const peerRemove = screen.container.querySelector<HTMLButtonElement>('button[aria-label="Remove Robin Lake"]');

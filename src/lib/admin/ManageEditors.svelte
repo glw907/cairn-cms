@@ -21,6 +21,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   import type { Capability } from '../auth/roles.js';
   import { PageHeader, AdminTable } from '../admin-toolkit/index.js';
   import { FAILURE_NOTICE, focusOnMount, refusalSubmit, type SettledResult } from './refusal.js';
+  import { createReannounce } from './reannounce.svelte.js';
 
   interface Props {
     /** The editors load's data: the allowlist, the acting owner's email, and the site's declared
@@ -75,6 +76,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   const lifecycleError = $derived(notice?.text ?? form?.error ?? '');
   // Every action answers `{ ok: true }` and none redirects, so a success refreshes in place.
   const updated = $derived(form?.ok && !lifecycleError ? 'The editor list is updated.' : '');
+  // Each success arrives as a fresh result object, so a repeat is voiced again.
+  const live = createReannounce({ getSource: () => form, getMessage: () => updated });
 
   // The control whose request is in flight, as `action:email` (`add:` for the add form), so that
   // control alone reads "Saving…". A row button that carries an aria-label drops it meanwhile, so a
@@ -156,7 +159,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
   {/if}
 {/key}
 <div role="status">
-  {#if updated}<p class="mb-4 type-meta text-muted">{updated}</p>{/if}
+  {#if updated}<p class="mb-4 type-meta text-muted">{live.text}</p>{/if}
 </div>
 
 <div class="mb-4 overflow-hidden card-shell card-shadow" role="group" aria-label="Editors" tabindex="-1" bind:this={tableEl}>
@@ -170,6 +173,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
     {#snippet children()}
       {#each data.editors as editor (editor.email)}
         {@const isSelf = editor.email === data.self}
+        {@const savingRole = isSaving(`role:${editor.email}`)}
+        {@const savingRemove = isSaving(`remove:${editor.email}`)}
         <tr data-email={editor.email}>
           <!-- Title rank (design arc 2026-07-15, propagated from ConceptList): Name is the row's
                primary identifying cell, so it alone carries type-subtitle at font-medium; the
@@ -192,8 +197,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(`role:${editor.email}`) ? undefined : `Toggle role for ${editor.displayName}`}>
-                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `${editor.role === 'owner' ? 'Make editor' : 'Make owner'}, ${editor.displayName}`}>
+                    {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
               {:else}
@@ -210,16 +215,16 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                       <option value={entry.role} selected={entry.role === editor.role}>{roleOptionLabel(entry)}</option>
                     {/each}
                   </select>
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={busy}>
-                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `Change role, ${editor.displayName}`}>
+                    {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
                   </button>
                 </form>
               {/if}
               <form method="POST" action="?/editorRemove" use:enhance={submitRemove(editor.email)}>
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
-                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={busy} aria-label={isSaving(`remove:${editor.email}`) ? undefined : `Remove ${editor.displayName}`}>
-                  {#if isSaving(`remove:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
+                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={savingRemove || undefined} aria-label={savingRemove ? undefined : `Remove ${editor.displayName}`}>
+                  {#if savingRemove}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
                 </button>
               </form>
             </div>
@@ -248,7 +253,7 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
       {/each}
     </select>
   </label>
-  <button type="submit" class="btn btn-primary" disabled={busy} aria-busy={busy}>
+  <button type="submit" class="btn btn-primary" disabled={busy} aria-busy={isSaving('add:') || undefined}>
     {#if isSaving('add:')}<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Saving…{:else}Add editor{/if}
   </button>
 </form>

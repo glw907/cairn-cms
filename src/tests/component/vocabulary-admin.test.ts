@@ -146,6 +146,18 @@ describe('VocabularyAdmin', () => {
     expect(postedVocabulary(screen.container)).toEqual([{ value: 'trip-reports', label: 'Trip Reports' }]);
   });
 
+  it('names Add to list with its visible text first', async () => {
+    const screen = await render(VocabularyAdmin, { data: data() });
+    const seed = screen.container.querySelector<HTMLButtonElement>('button[data-seed="trip-reports"]')!;
+    expect(seed.textContent?.trim()).toBe('Add to list');
+    expect(seed.getAttribute('aria-label')).toBe('Add to list, Trip reports');
+  });
+
+  it('puts the empty state heading at h2, level with the screen sections', async () => {
+    const screen = await render(VocabularyAdmin, { data: data({ vocabulary: [], usage: {}, unlisted: [] }) });
+    await expect.element(screen.getByRole('heading', { level: 2, name: 'No tags yet' })).toBeInTheDocument();
+  });
+
   it('seeds an unlisted candidate into the posted vocabulary', async () => {
     const screen = await render(VocabularyAdmin, { data: data() });
     expect(postedVocabulary(screen.container).map((e) => e.value)).not.toContain('trip-reports');

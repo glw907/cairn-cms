@@ -550,6 +550,35 @@ reflows its neighboring characters.
     }
   }
 
+  /* Below sm, Windows high-contrast mode repaints the group's background to a system color, which
+     drops the scroll shadow's gradients. Opting the group out keeps them, painted in system colors
+     the mode allows: the fill in Canvas and the shadow in CanvasText. Opting out also returns the
+     segments to author colors, so each takes system colors too: no fill, a CanvasText edge, and
+     Highlight for the checked one. The doubled class beats the dark theme's shadow override above.
+     From sm up the group has no shadow, so the mode keeps its own colors. */
+  @media (forced-colors: active) and (width < 40rem) {
+    .toolkit-toolbar-segmented.toolkit-toolbar-segmented {
+      forced-color-adjust: none;
+      --segment-fill: Canvas;
+      --segment-shadow: CanvasText;
+    }
+
+    .toolkit-toolbar-segmented > [role='radio'] {
+      --btn-bg: transparent;
+      border-color: CanvasText;
+      color: CanvasText;
+    }
+
+    .toolkit-toolbar-segmented > [role='radio'][aria-checked='true'] {
+      --btn-bg: Highlight;
+      color: HighlightText;
+    }
+
+    .toolkit-toolbar-segmented > [role='radio']:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
   /* The per-option count: visually secondary to its label, opacity-dimmed (not a separate
      muted color) so it reads correctly against both a plain and an active/tinted `.btn-active`
      segment, the same opacity-based dimming ConceptList's draft-row treatment uses. */

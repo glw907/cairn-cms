@@ -89,7 +89,7 @@ function stubFetch(expired: (url: string) => boolean) {
 
 const dialogOf = (screen: Awaited<ReturnType<typeof render>>, id: string) =>
   screen.container.querySelector(`[data-testid="${id}"]`) as HTMLDialogElement;
-const buttonLike = (root: ParentNode, re: RegExp) =>
+const buttonLike = (root: HTMLElement, re: RegExp) =>
   [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => re.test(b.textContent?.trim() ?? ''))!;
 
 async function mountReplace() {

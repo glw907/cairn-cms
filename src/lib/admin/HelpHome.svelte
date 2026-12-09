@@ -166,7 +166,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                 <li class="start-step" class:is-done={step.done}>
                   <span class="step-box" aria-hidden="true">
                     {#if step.done}
-                      <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                      <CheckIcon class="size-3.5" aria-hidden="true" />
                     {/if}
                   </span>
                   <span class="step-body">
@@ -175,7 +175,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                   </span>
                   {#if step.done}
                     <span class="step-done-tag">
-                      <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                      <CheckIcon class="size-3.5" aria-hidden="true" />
                       Done
                     </span>
                     <a class="step-open" href={step.href}>Open it</a>
@@ -183,7 +183,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
                     <span class="sr-only">not done</span>
                     <a class="step-act" href={step.href}>
                       {step.actionLabel}
-                      <ChevronRightIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronRightIcon class="size-3.5" aria-hidden="true" />
                     </a>
                   {/if}
                 </li>
@@ -233,7 +233,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
         </div>
 
         <p class="ref-foot">
-          <InfoIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+          <InfoIcon class="size-4 flex-none text-muted" aria-hidden="true" />
           <span
             >This same sheet opens beside the editor while you write. Press <span class="kbd"
               >Ctrl</span
@@ -277,12 +277,12 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
           </div>
           {#if support.kind === 'email'}
             <a class="btn-quiet" href={support.href}>
-              <MailIcon class="h-4 w-4" aria-hidden="true" />
+              <MailIcon class="size-4" aria-hidden="true" />
               Email support
             </a>
           {:else}
             <a class="btn-quiet" href={support.href} target="_blank" rel="noopener">
-              <ExternalLinkIcon class="h-4 w-4" aria-hidden="true" />
+              <ExternalLinkIcon class="size-4" aria-hidden="true" />
               Get help
             </a>
           {/if}

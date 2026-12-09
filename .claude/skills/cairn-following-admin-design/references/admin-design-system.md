@@ -709,11 +709,24 @@ alongside the component recipes above and below it.
   - Hidden is a row treatment, not a fourth pill: the row de-emphasizes (~0.62 opacity on the title)
     and carries an eye-off "Hidden" tag inline beside the title, leaving the status cell to one
     publish-state chip.
-- **Dialog:** a native `<dialog class="modal">` with a `modal-box`, an `aria-labelledby` title, a close
-  button, and the `method="dialog"` backdrop. `showModal()` gives focus trap and Escape for free. A
-  dialog that holds its own `<form>` must mount outside any page-level form: nested forms are invalid
-  HTML the parser repairs by dropping the outer tag, which breaks SSR and hydration. `EditPage` mounts
-  all its dialogs headless at the bottom and renders plain triggers where they belong.
+- **Dialog:** every admin dialog renders through `AdminDialog.svelte`, the one shell. Never write a `<dialog>` of your own.
+  - The shell owns the native `<dialog class="modal">`, `showModal()` (the focus trap and Escape come
+    from the platform), and the `data-cairn-dialog` attribute a test finds it by.
+  - Hold it with `bind:this`. `open(origin)` shows it, `close()` closes it, and `isOpen()` reads it.
+    Pass `open` the control that was activated, because Safari doesn't focus a button on click. Left
+    out, the element focused at the call is the origin.
+  - The focus return is the shell's. Focus goes back to the origin on every close, Escape and the
+    backdrop included, unless the caller has moved it somewhere else. `close()` has returned focus by
+    the time it returns, so a caller can move it on from there.
+  - The backdrop is opt-in. `backdrop` renders the `method="dialog"` form, so a click outside the box
+    closes the dialog.
+  - `holdOpen` prevents Escape while a request runs. Chromium honors that once between user
+    activations, so the caller also guards its own close path.
+  - The caller passes the box as children (normally one `modal-box` with its title and close button)
+    and any other dialog attribute, such as `aria-labelledby`, `role`, `onclose`, or `oncancel`.
+  - A dialog that holds its own `<form>` mounts outside any page-level form. Nested forms are invalid
+    HTML that the parser repairs by dropping the outer tag, which breaks SSR and hydration.
+    `EditPage` mounts its dialogs at the bottom and renders plain triggers where they belong.
 - **Dialog sizing (governs every modal, the picker and palette included):** a modal never fills the
   viewport on a normal screen. The `modal-box` sizes to its content under a cap
   (`max-height: min(content, 85vh)`, with a `max-width` on the content scale) so the backdrop frames it
@@ -1397,6 +1410,21 @@ Settings gear), gear = Settings, users = Editors, file-text = an undated content
 dated concept, layers = Fragments (the reserved concept id keys `ENGINE_NAV_ICONS` directly; "one thing
 present in many places", ratified 2026-07-16 over puzzle, which stays reserved for component blocks),
 puzzle/blocks = developer extensions and the editor's component-block controls.
+
+An icon has one of six sizes, written `size-N` and never as an `h-N w-N` pair:
+
+| Class | Size | Where the code uses it |
+| --- | --- | --- |
+| `size-3` | 12px | A mark inside a chip, pill, or status line; sort carets; a selected option's check; the tidy review's per-change buttons |
+| `size-3.5` | 14px | The close X on most dialogs and panels; the icon in a small button; a footer note such as "One commit to main"; usage-list rows |
+| `size-4` | 16px | The default: buttons, the editor toolbar, nav and menu rows, search fields, and the icon that leads a notice |
+| `size-5` | 20px | The topbar's menu and theme buttons; the icon in a dialog header's tile |
+| `size-6` | 24px | The mark in a status panel (working, failed, drop a file here); the sign-in page's sent confirmation; a media tile with no image |
+| `size-8` | 32px | An empty search result; the media detail panel with no image |
+
+`src/tests/unit/icon-scale.test.ts` fails a size off the scale, a missing size, and a pair. It also
+fails any inline `<svg>` beyond the ones it names, which are the brand mark, the help page's drawing,
+and the two glyphs drawn from a site's icon set. A new icon is a Lucide component.
 
 ## Voice
 

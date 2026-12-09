@@ -344,7 +344,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
     <div class="modal-box max-w-xl">
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-[var(--cairn-error-tint)] text-[var(--cairn-error-ink)]" aria-hidden="true">
-          {#if replaceStep === 'blocked'}<TriangleAlertIcon class="h-5 w-5" aria-hidden="true" />{:else}<RefreshCwIcon class="h-5 w-5" aria-hidden="true" />{/if}
+          {#if replaceStep === 'blocked'}<TriangleAlertIcon class="size-5" aria-hidden="true" />{:else}<RefreshCwIcon class="size-5" aria-hidden="true" />{/if}
         </span>
         <div class="flex-1">
           <h2 bind:this={replaceTitle} tabindex="-1" id="cairn-ml-replace-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">
@@ -367,7 +367,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={closeReplaceDialog}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -378,7 +378,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
           <div class="flex items-center gap-3 rounded-box border border-[var(--cairn-card-border)] bg-base-200/60 p-3">
             <span class="flex h-12 w-12 flex-none items-center justify-center overflow-hidden card-shell">
               {#if brokenHashes.has(asset.hash)}
-                <ImageOffIcon class="h-5 w-5 text-subtle" aria-hidden="true" />
+                <ImageOffIcon class="size-5 text-subtle" aria-hidden="true" />
               {:else}
                 <img src={thumbSrc(asset)} alt="" aria-hidden="true" class="h-full w-full object-cover" onerror={() => markBroken(asset.hash)} />
               {/if}
@@ -411,7 +411,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
           {#if replaceUpload.kind === 'failed'}
             <!-- A typed ingest/upload failure: an assertive alert with the message and a Retry. -->
             <div role="alert" class="flex flex-col items-center gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-4 text-center">
-              <TriangleAlertIcon class="h-6 w-6 text-[var(--cairn-error-ink)]" aria-hidden="true" />
+              <TriangleAlertIcon class="size-6 text-[var(--cairn-error-ink)]" aria-hidden="true" />
               <span class="type-meta text-[var(--cairn-error-ink)]">{replaceUpload.card.message}</span>
               <button type="button" class="btn btn-sm" onclick={replaceUpload.retry}>Try another file</button>
             </div>
@@ -419,7 +419,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
             <!-- Rendered in the always-mounted status region above. -->
           {:else}
             <div class="flex flex-col items-center gap-1.5 rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-100 p-5 text-center text-muted">
-              <UploadIcon class="h-6 w-6 text-primary" aria-hidden="true" />
+              <UploadIcon class="size-6 text-primary" aria-hidden="true" />
               <span class="type-body font-medium text-base-content">Drop the new image, or upload</span>
               <span class="type-meta">PNG, JPEG, WebP, GIF, or HEIC. We convert HEIC for you.</span>
               <button type="button" class="btn btn-sm btn-primary mt-1.5" onclick={() => replaceFileInput?.click()}>Choose a file</button>
@@ -451,13 +451,13 @@ form's full-page POST to `?/mediaReplace` navigates away.
                 <span class="type-chip font-semibold uppercase tracking-[0.06em] text-muted">Current</span>
                 <span class="font-[family-name:var(--font-editor)] type-meta text-muted tabular-nums line-through">.{asset.hash}</span>
               </div>
-              <ArrowRightIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+              <ArrowRightIcon class="size-4 flex-none text-muted" aria-hidden="true" />
               <div class="flex min-w-0 flex-col gap-0.5">
                 <span class="type-chip font-semibold uppercase tracking-[0.06em] text-muted">New file</span>
                 <span class="font-[family-name:var(--font-editor)] type-meta text-primary tabular-nums">.{newRec.hash}</span>
               </div>
               <div class="col-span-3 flex items-start gap-2 border-t border-[var(--cairn-card-border)] pt-2.5">
-                <CheckIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+                <CheckIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
                 <span class="type-meta leading-relaxed">The name <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1.5 py-0.5 font-[family-name:var(--font-editor)] type-meta">{asset.slug}</code> stays the same. Only the content hash changes, so every published entry is repointed to the new file in one commit.</span>
               </div>
             </div>
@@ -476,7 +476,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
                        does not see through the per-row conditional that selects which row carries it. -->
                   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                   <li class="flex items-start gap-2.5 rounded-field px-1.5 py-1.5" tabindex={i === REPLACE_ROW_CAP ? -1 : undefined}>
-                    <FileTextIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+                    <FileTextIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
                     <span class="flex min-w-0 flex-col">
                       <span class="truncate type-meta font-medium">{entry.title}</span>
                       <span class="truncate type-label text-muted">{replaceWhereUsed(entry)}</span>
@@ -505,7 +505,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
                  Calm dashed base-200, never the danger register. -->
             <div class="rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-200/40 p-3">
               <div class="mb-1.5 flex items-center gap-2">
-                <GitBranchIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+                <GitBranchIcon class="size-4 flex-none text-muted" aria-hidden="true" />
                 <span class="type-meta font-semibold">Open edits still on the old file</span>
                 <span class="type-meta tabular-nums text-muted">{replaceBranchCount}</span>
               </div>
@@ -519,7 +519,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
           {/if}
 
           <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-            <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span>The old file stays in git history. A developer can bring it back. The alt text on each placement is left exactly as it is.</span>
           </div>
 
@@ -536,11 +536,11 @@ form's full-page POST to `?/mediaReplace` navigates away.
           <input type="hidden" name="confirmSlug" value={replaceConfirmInput} />
           <input type="hidden" name="media" value={replaceRecord ? JSON.stringify([replaceRecord]) : '[]'} />
           <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">
-            <GitBranchIcon class="h-3.5 w-3.5" aria-hidden="true" /> One commit to main
+            <GitBranchIcon class="size-3.5" aria-hidden="true" /> One commit to main
           </span>
           <button type="button" class="btn btn-sm" onclick={closeReplaceDialog}>Cancel</button>
           <button type="submit" class="btn btn-sm btn-error" disabled={!replaceConfirmMatches}>
-            <RefreshCwIcon class="h-4 w-4" aria-hidden="true" /> Replace in {replaceAffected} {replaceAffected === 1 ? 'entry' : 'entries'}
+            <RefreshCwIcon class="size-4" aria-hidden="true" /> Replace in {replaceAffected} {replaceAffected === 1 ? 'entry' : 'entries'}
           </button>
         </form>
       {:else}
@@ -550,7 +550,7 @@ form's full-page POST to `?/mediaReplace` navigates away.
         <div class="flex flex-col gap-3">
           <div role="status" class="flex flex-col gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3.5">
             <span class="inline-flex items-center gap-2 type-meta font-semibold text-[var(--cairn-error-ink)]">
-              <TriangleAlertIcon class="h-4 w-4 flex-none" aria-hidden="true" /> Usage could not be fully verified
+              <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Usage could not be fully verified
             </span>
             <p class="type-meta leading-relaxed">
               {#if replaceBlockedBranch}
@@ -561,21 +561,21 @@ form's full-page POST to `?/mediaReplace` navigates away.
             </p>
             {#if replaceBlockedBranch}
               <p class="inline-flex items-center gap-1.5 type-meta">
-                <XIcon class="h-3.5 w-3.5 flex-none text-[var(--cairn-error-ink)]" aria-hidden="true" />
+                <XIcon class="size-3.5 flex-none text-[var(--cairn-error-ink)]" aria-hidden="true" />
                 Could not read <code class="font-[family-name:var(--font-editor)] type-meta">{replaceBlockedBranch}</code>
               </p>
             {:else}
               <p class="inline-flex items-center gap-1.5 type-meta">
-                <XIcon class="h-3.5 w-3.5 flex-none text-[var(--cairn-error-ink)]" aria-hidden="true" />
+                <XIcon class="size-3.5 flex-none text-[var(--cairn-error-ink)]" aria-hidden="true" />
                 An edit branch would not load.
               </p>
             {/if}
             <button type="button" class="btn btn-sm self-start border-[var(--cairn-error-border)] text-[var(--cairn-error-ink)]" onclick={runReplacePreview}>
-              <RefreshCwIcon class="h-4 w-4" aria-hidden="true" /> Check usage again
+              <RefreshCwIcon class="size-4" aria-hidden="true" /> Check usage again
             </button>
           </div>
           <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-            <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span>Your uploaded file is held and ready. Once the scan completes, the review opens with the full impact.</span>
           </div>
         </div>

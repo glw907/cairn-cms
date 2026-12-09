@@ -8,23 +8,37 @@ import { walk } from '../../../scripts/walk-files.mjs';
 // rhythm one icon at a time, so this test reads every icon tag the admin and the toolkit render.
 // It reads the markup through cairn-audit's svelte/compiler substrate, so a tag that spans lines,
 // a bound class, or a class written in a template literal reads the same as a plain one.
+// A size has one written form, `size-N`, and an icon is a Lucide component: the only inline SVGs
+// are the ones named below, which are art or site-supplied data.
 const SCALE = new Set(['3', '3.5', '4', '5', '6', '8']);
 const DIRS = ['src/lib/admin', 'src/lib/admin-toolkit'];
 const STEP = /^(size|h|w)-([\d.]+)$/;
+const ICON_TAG = /(Icon|\.icon)$/;
+/** How many inline `<svg` elements each file may draw. */
+const NAMED_SVGS: Record<string, number> = {
+  'src/lib/admin-toolkit/CairnLogo.svelte': 1, // the brand mark
+  'src/lib/admin/ComponentInsertDialog.svelte': 1, // a block's glyph, from the site's icon set
+  'src/lib/admin/HelpHome.svelte': 1, // the stone-stack drawing on the empty start card
+  'src/lib/admin/IconPicker.svelte': 1, // a glyph from the site's icon set
+};
 
-type IconTag = { file: string; line: number; name: string; size: string | null };
+type IconTag = { file: string; line: number; name: string; size: string | null; pair: boolean };
 
-/** Returns each component tag whose name ends in `Icon`, with the size its class list gives it. */
+/** Returns each component tag named `*Icon` or `*.icon`, with the size its class list gives it. */
 function readIconTags(source: string, file = '<inline>'): IconTag[] {
   const parsed = parseComponent(file, source);
   return parsed.nodes
-    .filter((node) => node.name?.endsWith('Icon') && node.attributes)
-    .map((node) => ({
-      file,
-      line: node.startLine,
-      name: node.name as string,
-      size: readSize(parsed.classTokens.filter((token) => token.elementStart === node.start).map((token) => token.value)),
-    }));
+    .filter((node) => ICON_TAG.test(node.name ?? '') && node.attributes)
+    .map((node) => {
+      const classes = parsed.classTokens.filter((token) => token.elementStart === node.start).map((token) => token.value);
+      return {
+        file,
+        line: node.startLine,
+        name: node.name as string,
+        size: readSize(classes),
+        pair: classes.some((value) => STEP.test(value) && !value.startsWith('size-')),
+      };
+    });
 }
 
 /**
@@ -53,8 +67,29 @@ function offScale(tags: IconTag[]): string[] {
     .map((tag) => `${tag.file}:${tag.line} <${tag.name}> ${tag.size === null ? 'has no size' : `is ${tag.size}`}`);
 }
 
-const tree = DIRS.flatMap((dir) => walk(dir, (name) => name.endsWith('.svelte'))).flatMap((file) =>
-  readIconTags(readFileSync(file, 'utf8'), file),
+/** Returns a line for each icon whose size is written with `h-N` or `w-N`. */
+function pairSized(tags: IconTag[]): string[] {
+  return tags.filter((tag) => tag.pair).map((tag) => `${tag.file}:${tag.line} <${tag.name}> is not written size-N`);
+}
+
+function countSvgs(source: string, file: string): number {
+  return parseComponent(file, source).nodes.filter((node) => node.name === 'svg').length;
+}
+
+/** Returns a line for each file whose inline SVG count differs from the count `named` allows it. */
+function svgDrift(found: Record<string, number>, named: Record<string, number>): string[] {
+  return [...new Set([...Object.keys(found), ...Object.keys(named)])]
+    .filter((file) => (found[file] ?? 0) !== (named[file] ?? 0))
+    .map((file) => `${file} draws ${found[file] ?? 0} inline svg, named ${named[file] ?? 0}`);
+}
+
+const files = DIRS.flatMap((dir) => walk(dir, (name) => name.endsWith('.svelte'))).map((file) => ({
+  file,
+  source: readFileSync(file, 'utf8'),
+}));
+const tree = files.flatMap(({ file, source }) => readIconTags(source, file));
+const svgs = Object.fromEntries(
+  files.map(({ file, source }) => [file, countSvgs(source, file)] as const).filter(([, count]) => count > 0),
 );
 
 describe('the admin icon scale', () => {
@@ -64,7 +99,7 @@ describe('the admin icon scale', () => {
       onclick={() => a > b}
       aria-hidden="true"
     />`);
-    expect(tags).toEqual([{ file: '<inline>', line: 1, name: 'CheckIcon', size: '4' }]);
+    expect(tags).toEqual([{ file: '<inline>', line: 1, name: 'CheckIcon', size: '4', pair: true }]);
   });
 
   it('reads a size written as a pair in either order or as size-N', () => {
@@ -89,11 +124,33 @@ describe('the admin icon scale', () => {
     expect(offScale(tags)).toEqual(['<inline>:1 <XIcon> has no size', '<inline>:2 <XIcon> has no size']);
   });
 
+  it('fails an icon sized with a height and width pair', () => {
+    const tags = readIconTags('<XIcon class="h-4 w-4" />\n<item.icon class="w-5" />\n<XIcon class="size-4" />');
+    expect(pairSized(tags)).toEqual([
+      '<inline>:1 <XIcon> is not written size-N',
+      '<inline>:2 <item.icon> is not written size-N',
+    ]);
+  });
+
+  it('fails an inline svg outside the named list', () => {
+    const found = { 'a.svelte': countSvgs('<svg></svg>\n<span><svg /></span>', 'a.svelte'), 'b.svelte': 1 };
+    expect(svgDrift(found, { 'a.svelte': 1 })).toEqual([
+      'a.svelte draws 2 inline svg, named 1',
+      'b.svelte draws 1 inline svg, named 0',
+    ]);
+  });
+
+  it('fails a named inline svg that is gone', () => {
+    expect(svgDrift({}, { 'a.svelte': 1 })).toEqual(['a.svelte draws 0 inline svg, named 1']);
+  });
+
   it('reads at least 177 icons in the admin and the toolkit', () => {
     expect(tree.length).toBeGreaterThanOrEqual(177);
   });
 
   it('passes the admin and the toolkit', () => {
     expect(offScale(tree)).toEqual([]);
+    expect(pairSized(tree)).toEqual([]);
+    expect(svgDrift(svgs, NAMED_SVGS)).toEqual([]);
   });
 });

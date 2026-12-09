@@ -358,7 +358,7 @@ bespoke: a single-use control, not a repeated device.
   {#if data.enabled}
     <div class="mt-6 flex items-start gap-3 rounded-box border border-[var(--cairn-card-border)] bg-base-200 p-4">
       <span class="mt-0.5 inline-flex h-9 w-9 flex-none items-center justify-center rounded-field bg-base-content/[0.07] text-muted">
-        <CodeIcon class="h-5 w-5" aria-hidden="true" />
+        <CodeIcon class="size-5" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
         <div class="type-meta font-semibold">Tidy is set up for this site</div>
@@ -372,11 +372,11 @@ bespoke: a single-use control, not a repeated device.
              instead of the icon's bottom edge (cairn-admin.css carries the mechanic). -->
         <div class="mt-2.5 flex flex-col gap-1.5">
           <div class="flex flex-col gap-1 type-meta sm:flex-row sm:items-baseline sm:gap-2">
-            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />Tidy</span>
+            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="size-3.5 flex-none text-muted" aria-hidden="true" />Tidy</span>
             <span>On for this site</span>
           </div>
           <div class="flex flex-col gap-1 type-meta sm:flex-row sm:items-baseline sm:gap-2">
-            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />API key</span>
+            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="size-3.5 flex-none text-muted" aria-hidden="true" />API key</span>
             <span>
               {#if data.keyStatus === 'valid'}Set, and Anthropic confirms it works
               {:else}Set, and kept on the server<span class="text-muted"> &middot; could not verify it just now</span>
@@ -384,17 +384,17 @@ bespoke: a single-use control, not a repeated device.
             </span>
           </div>
           <div class="flex flex-col gap-1 type-meta sm:flex-row sm:items-baseline sm:gap-2">
-            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />Model</span>
+            <span class="cairn-icon-label gap-1.5 text-muted sm:min-w-[8.5rem] sm:flex-none sm:font-medium sm:text-base-content"><CheckIcon class="size-3.5 flex-none text-muted" aria-hidden="true" />Model</span>
             <span>{data.modelLabel} <span class="text-muted">&middot; the careful default for a light copy-edit</span></span>
           </div>
         </div>
         <!-- Below sm the "Set by your developer" pill drops out of the head row (its sm+ copy
              just below is hidden here) and renders on its own line under the grid above. -->
         <div class="mt-2 sm:hidden">
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-selector border border-[var(--cairn-card-border)] px-2.5 py-1 type-chip font-semibold text-muted"><LockIcon class="h-3 w-3" aria-hidden="true" />Set by your developer</span>
+          <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-selector border border-[var(--cairn-card-border)] px-2.5 py-1 type-chip font-semibold text-muted"><LockIcon class="size-3" aria-hidden="true" />Set by your developer</span>
         </div>
         <div class="mt-3 border-t border-dashed border-[var(--cairn-card-border)] pt-2.5">
-          <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="h-3 w-3" aria-hidden="true" />For your developer</span>
+          <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="size-3" aria-hidden="true" />For your developer</span>
           <div class="mt-1 type-meta leading-relaxed text-muted">
             Tidy is on (<code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">tidy.enabled</code>), the key is stored as an Anthropic Worker secret (<code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">ANTHROPIC_API_KEY</code>), and the model is <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">{data.model}</code>. Switch to <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">claude-haiku-5-5</code> for a cheaper, faster run.
           </div>
@@ -406,14 +406,14 @@ bespoke: a single-use control, not a repeated device.
            padding box on the heading's first line box, which is what the eye reads. Levelling the
            two on a baseline instead would move the wrong thing (cairn-admin.css carries why). -->
       <span class="cairn-line-slot type-meta hidden flex-none sm:flex">
-        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-selector border border-[var(--cairn-card-border)] px-2.5 py-1 type-chip font-semibold text-muted"><LockIcon class="h-3 w-3" aria-hidden="true" />Set by your developer</span>
+        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-selector border border-[var(--cairn-card-border)] px-2.5 py-1 type-chip font-semibold text-muted"><LockIcon class="size-3" aria-hidden="true" />Set by your developer</span>
       </span>
     </div>
 
     <!-- THE GENERATED SUMMARY LINE, inside the live region. Rendered unconditionally so it can
          announce when it changes. -->
     <div role="status" aria-live="polite" class="mb-6 mt-6 flex items-start gap-3 rounded-box border border-primary/[0.16] bg-primary/[0.05] p-3.5">
-      <span class="mt-0.5 inline-flex h-7 w-7 flex-none items-center justify-center rounded-field bg-primary/[0.12] text-primary" aria-hidden="true"><ListIcon class="h-4 w-4" /></span>
+      <span class="mt-0.5 inline-flex h-7 w-7 flex-none items-center justify-center rounded-field bg-primary/[0.12] text-primary" aria-hidden="true"><ListIcon class="size-4" /></span>
       <div class="min-w-0 flex-1 type-meta leading-relaxed">
         <span class="font-semibold">Tidy will fix</span> {summaryFixes}.
         <span class="text-muted"><b class="font-semibold text-subtle">It leaves alone</b> {summaryLeaves}.</span>
@@ -508,7 +508,7 @@ bespoke: a single-use control, not a repeated device.
                           onclick={() => pickVariant(row.key, variant.value)}
                           onkeydown={(e) => onRadioKeydown(e, row, vi)}
                         >
-                          {#if checked}<CheckIcon class="h-3 w-3 flex-none" aria-hidden="true" />{/if}{variant.label}
+                          {#if checked}<CheckIcon class="size-3 flex-none" aria-hidden="true" />{/if}{variant.label}
                         </button>
                       {/each}
                     </div>
@@ -524,7 +524,7 @@ bespoke: a single-use control, not a repeated device.
               </div>
               <span class="flex-none {on && row.variants ? 'mt-0.5' : ''}">
                 <button type="button" class={onoffClass(on)} aria-pressed={on} aria-label={row.name} onclick={() => toggleStyle(row)}>
-                  {#if on}<CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />On{:else}<CircleIcon class="h-3 w-3 opacity-60" aria-hidden="true" />Off{/if}
+                  {#if on}<CheckIcon class="size-3.5" aria-hidden="true" />On{:else}<CircleIcon class="size-3 opacity-60" aria-hidden="true" />Off{/if}
                 </button>
               </span>
             </div>
@@ -536,16 +536,16 @@ bespoke: a single-use control, not a repeated device.
       <section class="mb-6">
         <details class="overflow-hidden card-shell card-shadow">
           <summary class="flex cursor-pointer list-none items-center gap-3 p-3.5">
-            <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-field bg-base-content/[0.06] text-muted"><SettingsIcon class="h-4 w-4" aria-hidden="true" /></span>
+            <span class="inline-flex h-7 w-7 flex-none items-center justify-center rounded-field bg-base-content/[0.06] text-muted"><SettingsIcon class="size-4" aria-hidden="true" /></span>
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-2 type-subtitle font-semibold">Advanced <span class="rounded-selector bg-warning/[0.14] px-2 py-0.5 type-chip font-semibold uppercase tracking-wide cairn-text-warning">Needs care</span></span>
               <span class="mt-0.5 block type-meta leading-snug text-muted">Two more changes that need a careful eye. Off by default. Open this only if you want them.</span>
             </span>
-            <ArrowRightIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <ArrowRightIcon class="size-4 flex-none text-muted" aria-hidden="true" />
           </summary>
           <div class="border-t border-[var(--cairn-card-border)]">
             <div class="flex items-start gap-2.5 border-b border-[var(--cairn-card-border)] bg-warning/[0.08] p-3.5 type-meta leading-relaxed">
-              <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none cairn-text-warning" aria-hidden="true" />
+              <TriangleAlertIcon class="mt-0.5 size-4 flex-none cairn-text-warning" aria-hidden="true" />
               <span>These two reach a little further than the rest, so check the diff with care. <b class="font-semibold">Curly quotes can trip on apostrophes</b>, and brand names only fix from a list cairn keeps. Review every change before accepting it, the same as always.</span>
             </div>
             {#each advancedRows as row, ai (row.key)}
@@ -562,7 +562,7 @@ bespoke: a single-use control, not a repeated device.
                 </div>
                 <span class="flex-none">
                   <button type="button" class={onoffClass(on)} aria-pressed={on} aria-label={row.name} onclick={() => toggleBool(row.key)}>
-                    {#if on}<CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />On{:else}<CircleIcon class="h-3 w-3 opacity-60" aria-hidden="true" />Off{/if}
+                    {#if on}<CheckIcon class="size-3.5" aria-hidden="true" />On{:else}<CircleIcon class="size-3 opacity-60" aria-hidden="true" />Off{/if}
                   </button>
                 </span>
               </div>
@@ -573,7 +573,7 @@ bespoke: a single-use control, not a repeated device.
 
       <!-- THE "NOT HERE YET" NOTE: honest, non-interactive -->
       <div class="mb-2 rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-content/[0.015] p-4">
-        <div class="flex items-center gap-2 type-meta font-semibold"><InfoIcon class="h-4 w-4 text-muted" aria-hidden="true" />Not yet available</div>
+        <div class="flex items-center gap-2 type-meta font-semibold"><InfoIcon class="size-4 text-muted" aria-hidden="true" />Not yet available</div>
         <div class="mt-1.5 type-meta leading-relaxed text-muted">Two more conventions aren’t offered yet. Both can change how your writing sounds, not just how it looks, so they wait until they’re reliable enough to trust.</div>
         <ul role="list" class="mt-2 flex flex-col gap-1.5">
           <li class="flex flex-col gap-0.5 type-meta leading-snug text-muted sm:flex-row sm:items-start sm:gap-2" role="listitem"><span class="flex-none font-semibold text-base-content">Your own custom rules</span><span class="hidden flex-none opacity-50 sm:inline" aria-hidden="true">&middot;</span><span>free-text instructions can reach into voice</span></li>
@@ -583,7 +583,7 @@ bespoke: a single-use control, not a repeated device.
 
       <div class="flex items-center gap-3 pt-4">
         <span class="flex min-w-0 flex-1 items-center gap-1.5 type-meta leading-snug text-muted">
-          <ArrowRightIcon class="h-3.5 w-3.5 flex-none" aria-hidden="true" />Saving applies your choices for every editor on this site.
+          <ArrowRightIcon class="size-3.5 flex-none" aria-hidden="true" />Saving applies your choices for every editor on this site.
         </span>
         <button type="submit" class="btn btn-primary btn-sm" disabled={saving} aria-busy={saving}>
           {#if saving}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Save changes{/if}
@@ -600,7 +600,7 @@ bespoke: a single-use control, not a repeated device.
       <!-- A broken key needs the developer's attention; it is not a destructive confirmation, so
            it reads amber (needs-attention), never the reserved destructive red (the design arc's
            accent reservation, 2026-07-15). -->
-      <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--cairn-warning-ink)_12%,transparent)] cairn-text-warning"><TriangleAlertIcon class="h-6 w-6" aria-hidden="true" /></span>
+      <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--cairn-warning-ink)_12%,transparent)] cairn-text-warning"><TriangleAlertIcon class="size-6" aria-hidden="true" /></span>
       <div class="type-heading font-bold font-[family-name:var(--font-display)]">Tidy’s key isn’t working</div>
       <div class="max-w-[50ch] type-body leading-relaxed text-muted">
         Tidy is turned on and a key is set, but Anthropic isn’t accepting it. It may have been
@@ -608,16 +608,16 @@ bespoke: a single-use control, not a repeated device.
       </div>
       <div class="mt-1.5 flex w-full max-w-md flex-col gap-2.5 text-left">
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200 p-3 opacity-60">
-          <span class="flex-none text-muted"><CheckIcon class="mt-0.5 h-4 w-4" aria-hidden="true" /></span>
+          <span class="flex-none text-muted"><CheckIcon class="mt-0.5 size-4" aria-hidden="true" /></span>
           <span class="type-meta leading-snug">Your developer turned tidy on for the site.</span>
         </div>
         <div class="flex items-start gap-2.5 rounded-box border border-[color-mix(in_oklab,var(--cairn-warning-ink)_22%,var(--cairn-card-border))] bg-[color-mix(in_oklab,var(--cairn-warning-ink)_6%,var(--color-base-100))] p-3">
-          <span class="flex-none cairn-text-warning"><TriangleAlertIcon class="mt-0.5 h-4 w-4" aria-hidden="true" /></span>
+          <span class="flex-none cairn-text-warning"><TriangleAlertIcon class="mt-0.5 size-4" aria-hidden="true" /></span>
           <span class="type-meta leading-snug">A key is set, but Anthropic rejects it.<span class="mt-0.5 block text-muted">Check it hasn’t been revoked or rotated elsewhere.</span></span>
         </div>
       </div>
       <div class="w-full max-w-md text-left">
-        <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="h-3 w-3" aria-hidden="true" />For your developer</span>
+        <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="size-3" aria-hidden="true" />For your developer</span>
         <div class="mt-1 type-meta leading-relaxed text-muted">Verify or rotate the secret with <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">wrangler secret put ANTHROPIC_API_KEY</code>, then reload this page.</div>
       </div>
     </div>
@@ -626,7 +626,7 @@ bespoke: a single-use control, not a repeated device.
          convention list is absent, not disabled. One honest labelled region names the
          deploy-time task and who does it, with no disabled controls in the tab order. -->
     <div role="region" aria-label="Tidy is not set up" class="mt-6 flex flex-col items-center gap-3 card-shell p-10 text-center card-shadow">
-      <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-base-content/[0.06] text-muted"><SparklesIcon class="h-6 w-6" aria-hidden="true" /></span>
+      <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-base-content/[0.06] text-muted"><SparklesIcon class="size-6" aria-hidden="true" /></span>
       <div class="type-heading font-bold font-[family-name:var(--font-display)]">Tidy is not set up yet</div>
       <div class="max-w-[50ch] type-body leading-relaxed text-muted">
         Tidy uses Claude to copy-edit your drafts, so it sends your writing to Anthropic and costs a
@@ -636,23 +636,23 @@ bespoke: a single-use control, not a repeated device.
       <div class="mt-1.5 flex w-full max-w-md flex-col gap-2.5 text-left">
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200 p-3 {data.tidyEnabled ? 'opacity-60' : ''}">
           <span class="flex-none {data.tidyEnabled ? 'text-muted' : 'text-subtle'}">
-            {#if data.tidyEnabled}<CheckIcon class="mt-0.5 h-4 w-4" aria-hidden="true" />{:else}<span class="inline-flex h-5 w-5 items-center justify-center rounded-selector bg-base-content/[0.09] type-label font-semibold">1</span>{/if}
+            {#if data.tidyEnabled}<CheckIcon class="mt-0.5 size-4" aria-hidden="true" />{:else}<span class="inline-flex h-5 w-5 items-center justify-center rounded-selector bg-base-content/[0.09] type-label font-semibold">1</span>{/if}
           </span>
           <span class="type-meta leading-snug">Your developer turns tidy on for the site.<span class="mt-0.5 block text-muted">It is one setting in the site config.</span></span>
         </div>
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200 p-3 {data.keyConfigured ? 'opacity-60' : ''}">
           <span class="flex-none {data.keyConfigured ? 'text-muted' : 'text-subtle'}">
-            {#if data.keyConfigured}<CheckIcon class="mt-0.5 h-4 w-4" aria-hidden="true" />{:else}<span class="inline-flex h-5 w-5 items-center justify-center rounded-selector bg-base-content/[0.09] type-label font-semibold">2</span>{/if}
+            {#if data.keyConfigured}<CheckIcon class="mt-0.5 size-4" aria-hidden="true" />{:else}<span class="inline-flex h-5 w-5 items-center justify-center rounded-selector bg-base-content/[0.09] type-label font-semibold">2</span>{/if}
           </span>
           <span class="type-meta leading-snug">Your developer adds an Anthropic API key.<span class="mt-0.5 block text-muted">It stays on the server and never reaches the browser.</span></span>
         </div>
       </div>
       <div class="w-full max-w-md text-left">
-        <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="h-3 w-3" aria-hidden="true" />For your developer</span>
+        <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="size-3" aria-hidden="true" />For your developer</span>
         <div class="mt-1 type-meta leading-relaxed text-muted">Set <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">tidy.enabled: true</code> in the site config and add the Anthropic key as the <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">ANTHROPIC_API_KEY</code> Worker secret. The setup guide has the steps.</div>
       </div>
       <div class="mt-1 flex max-w-lg items-center gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200 p-3 type-meta text-muted">
-        <CheckIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+        <CheckIcon class="size-4 flex-none text-muted" aria-hidden="true" />
         <span><b class="font-semibold text-base-content">Spellcheck is already working.</b> It runs in your browser, so it needs no setup and underlines misspellings as you type.</span>
       </div>
     </div>

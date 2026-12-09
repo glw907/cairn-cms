@@ -244,7 +244,7 @@ stays pinned at the row's right end, reachable at every width.
       disabled={mode === 'preview'}
       onclick={() => format(button.kind)}
     >
-      <button.Icon class="h-4 w-4" aria-hidden="true" />
+      <button.Icon class="size-4" aria-hidden="true" />
     </button>
   </Tooltip>
 {/snippet}
@@ -297,7 +297,7 @@ stays pinned at the row's right end, reachable at every width.
          geometry as putting the glyph straight into the button, which is what every one of those
          siblings does; the wrapper only exists to carry the visibility toggle. -->
     <span class="inline-flex" class:invisible={mode !== m}>
-      <CheckIcon class="h-4 w-4" aria-hidden="true" />
+      <CheckIcon class="size-4" aria-hidden="true" />
     </span>
     {label}
   </button>
@@ -358,7 +358,7 @@ stays pinned at the row's right end, reachable at every width.
             style="anchor-name:--cairn-more-formatting"
             disabled={mode === 'preview' && !moreExtra}
           >
-            <EllipsisIcon class="h-4 w-4" aria-hidden="true" />
+            <EllipsisIcon class="size-4" aria-hidden="true" />
           </button>
         </Tooltip>
       </div>
@@ -434,7 +434,7 @@ stays pinned at the row's right end, reachable at every width.
           >
             <span class="sr-only">Preview width:</span>
             {activeDevice.label}
-            <ChevronDownIcon class="h-4 w-4" aria-hidden="true" />
+            <ChevronDownIcon class="size-4" aria-hidden="true" />
           </button>
         </Tooltip>
       {/if}
@@ -461,7 +461,7 @@ stays pinned at the row's right end, reachable at every width.
           <button type="button" aria-pressed={device === d.id} onclick={() => pickDevice(d.id)}>
             <span class="grow">{deviceLabel(d)}</span>
             {#if device === d.id}
-              <CheckIcon class="h-4 w-4" aria-hidden="true" />
+              <CheckIcon class="size-4" aria-hidden="true" />
             {/if}
           </button>
         </li>

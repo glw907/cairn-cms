@@ -991,7 +991,7 @@ island.
   <div class="modal-box max-w-sm">
     <div class="mb-3 flex items-center justify-between">
       <h2 id="cairn-figure-dialog-title" class="flex items-center gap-2 type-heading font-bold font-[family-name:var(--font-display)]">
-        <ImageIcon class="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+        <ImageIcon class="size-4 text-[var(--color-accent)]" aria-hidden="true" />
         {figureEditor.figurePrefill?.mode === 'edit' ? 'Edit figure' : 'Wrap in a figure'}
       </h2>
       <button type="button" class="btn btn-ghost btn-sm" aria-label="Close" onclick={() => figureDialog?.close()}>✕</button>

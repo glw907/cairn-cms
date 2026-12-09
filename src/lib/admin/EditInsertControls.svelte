@@ -104,7 +104,7 @@ them outside the edit form and this component reaches them only through its call
      <li>, its `act` closure carrying both the state change and the passed closeMenu; moreDivider is
      the sm-hidden separator between clusters. -->
 {#snippet moreCheck()}
-  <CheckIcon class="h-3 w-3" aria-hidden="true" />
+  <CheckIcon class="size-3" aria-hidden="true" />
 {/snippet}
 {#snippet moreDivider()}
   <li class="menu-divider sm:hidden my-1 h-px bg-[var(--cairn-card-border)]" role="separator" aria-hidden="true"></li>
@@ -139,7 +139,7 @@ them outside the edit form and this component reaches them only through its call
           disabled={insertDisabled}
           onclick={oninsertblock}
         >
-          <BlocksIcon class="h-4 w-4" aria-hidden="true" />
+          <BlocksIcon class="size-4" aria-hidden="true" />
         </button>
       </Tooltip>
       <!-- Edit block re-opens the component at the caret into the guided form. It is
@@ -161,7 +161,7 @@ them outside the edit form and this component reaches them only through its call
           aria-disabled={blockEdit.editBlockUnavailable}
           onclick={blockEdit.editBlock}
         >
-          <SquarePenIcon class="h-4 w-4" aria-hidden="true" />
+          <SquarePenIcon class="size-4" aria-hidden="true" />
         </button>
       </Tooltip>
     {/if}
@@ -174,7 +174,7 @@ them outside the edit form and this component reaches them only through its call
         disabled={insertDisabled}
         onclick={onweblink}
       >
-        <LinkIcon class="h-4 w-4" aria-hidden="true" />
+        <LinkIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
     <Tooltip text="Link to page">
@@ -186,7 +186,7 @@ them outside the edit form and this component reaches them only through its call
         disabled={insertDisabled}
         onclick={onlinkpage}
       >
-        <FileSymlinkIcon class="h-4 w-4" aria-hidden="true" />
+        <FileSymlinkIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
     {#if fragmentPickerAvailable}
@@ -199,7 +199,7 @@ them outside the edit form and this component reaches them only through its call
           disabled={insertDisabled}
           onclick={onfragment}
         >
-          <PuzzleIcon class="h-4 w-4" aria-hidden="true" />
+          <PuzzleIcon class="size-4" aria-hidden="true" />
         </button>
       </Tooltip>
     {/if}
@@ -212,7 +212,7 @@ them outside the edit form and this component reaches them only through its call
         aria-label="Insert image"
         onclick={onimage}
       >
-        <ImageIcon class="h-4 w-4" aria-hidden="true" />
+        <ImageIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
     {#if tidyEnabled}
@@ -227,7 +227,7 @@ them outside the edit form and this component reaches them only through its call
           disabled={insertDisabled || tidy.tidyBusy}
           onclick={tidy.runTidy}
         >
-          <SparklesIcon class="h-4 w-4" aria-hidden="true" />Tidy
+          <SparklesIcon class="size-4" aria-hidden="true" />Tidy
         </button>
       </Tooltip>
     {/if}
@@ -252,7 +252,7 @@ them outside the edit form and this component reaches them only through its call
         aria-disabled={!figure.figureAvailable}
         onclick={onfigure}
       >
-        <ImageIcon class="h-4 w-4" aria-hidden="true" />
+        <ImageIcon class="size-4" aria-hidden="true" />
       </button>
     </Tooltip>
   {/snippet}

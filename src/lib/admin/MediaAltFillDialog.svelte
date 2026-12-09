@@ -184,7 +184,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
     <div class="modal-box max-w-xl">
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-primary/10 text-primary" aria-hidden="true">
-          <MegaphoneIcon class="h-5 w-5" aria-hidden="true" />
+          <MegaphoneIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-alt-title" class="type-heading font-bold font-[family-name:var(--font-display)]">
@@ -203,7 +203,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={closeAltDialog}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -211,7 +211,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
         <div class="flex flex-col gap-group">
           <!-- The alt being pushed, shown once so the author confirms the text before applying. -->
           <div class="flex items-start gap-2.5 rounded-box border border-primary/25 bg-primary/[0.05] p-3 type-meta leading-relaxed">
-            <MegaphoneIcon class="mt-0.5 h-4 w-4 flex-none text-primary" aria-hidden="true" />
+            <MegaphoneIcon class="mt-0.5 size-4 flex-none text-primary" aria-hidden="true" />
             <span>The alt being pushed: <strong class="font-semibold">{altPushed ? `“${altPushed}”` : '(no default alt set)'}</strong>. Edit it in the panel first if it is not right.</span>
           </div>
 
@@ -221,7 +221,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
               <div class="overflow-hidden card-shell">
                 <div class="flex items-center gap-2.5 p-3">
                   <span class="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-field bg-primary/10 text-primary" aria-hidden="true">
-                    <CheckIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                    <CheckIcon class="size-3.5" aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="type-meta font-semibold">Will fill the gap</div>
@@ -235,7 +235,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
                          (tabindex -1). svelte-ignore: as above, the conditional hides the literal -1. -->
                     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                     <li class="flex items-start gap-2.5 border-t border-[var(--cairn-card-border)]/70 px-3 py-2.5 first:border-t-0" tabindex={i === ALT_ROW_CAP ? -1 : undefined}>
-                      <FileTextIcon class="mt-0.5 h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />
+                      <FileTextIcon class="mt-0.5 size-3.5 flex-none text-muted" aria-hidden="true" />
                       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <div class="flex items-center gap-1.5">
                           <span class="truncate type-meta font-semibold">{row.title}</span>
@@ -243,7 +243,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
                         </div>
                         <div class="flex flex-wrap items-baseline gap-1.5 type-meta leading-snug">
                           <span class="text-muted">(no alt)</span>
-                          <ArrowRightIcon class="h-3 w-3 flex-none text-muted opacity-65" aria-hidden="true" />
+                          <ArrowRightIcon class="size-3 flex-none text-muted opacity-65" aria-hidden="true" />
                           <span class="font-medium text-primary">{row.after}</span>
                         </div>
                       </div>
@@ -267,7 +267,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
 
               <!-- The body-vs-lead-image caveat, anchored beside will-fill where the surprised author looks. -->
               <div class="flex items-start gap-2 px-0.5 type-meta leading-relaxed">
-                <TriangleAlertIcon class="mt-0.5 h-3.5 w-3.5 flex-none cairn-text-warning" aria-hidden="true" />
+                <TriangleAlertIcon class="mt-0.5 size-3.5 flex-none cairn-text-warning" aria-hidden="true" />
                 <span>A body image has no place to record decorative, so an empty body image always reads as a gap to fill. Only a lead image can be skipped as decorative.</span>
               </div>
             {/if}
@@ -278,7 +278,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
               <div data-cairn-alt-custom class="overflow-hidden card-shell">
                 <div class="flex items-center gap-2.5 p-3">
                   <span class="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-field bg-[var(--cairn-warning-ink)]/10 cairn-text-warning" aria-hidden="true">
-                    <MegaphoneIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                    <MegaphoneIcon class="size-3.5" aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="type-meta font-semibold">Already has custom alt</div>
@@ -308,7 +308,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
                 <ul role="list" class="flex max-h-44 list-none flex-col overflow-y-auto p-0">
                   {#each altCustomRows as row (row.key)}
                     <li class="flex items-start gap-2.5 border-t border-[var(--cairn-card-border)]/70 px-3 py-2.5 first:border-t-0">
-                      <FileTextIcon class="mt-0.5 h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />
+                      <FileTextIcon class="mt-0.5 size-3.5 flex-none text-muted" aria-hidden="true" />
                       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <div class="flex items-center gap-1.5">
                           <span class="truncate type-meta font-semibold">{row.title}</span>
@@ -317,7 +317,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
                         <div class="flex flex-wrap items-baseline gap-1.5 type-meta leading-snug">
                           {#if altOverwrite}
                             <span data-cairn-alt-was class="text-base-content line-through decoration-[color-mix(in_oklab,currentColor_55%,transparent)]">{`“${row.before}”`}</span>
-                            <ArrowRightIcon class="h-3 w-3 flex-none text-muted opacity-65" aria-hidden="true" />
+                            <ArrowRightIcon class="size-3 flex-none text-muted opacity-65" aria-hidden="true" />
                             <span class="font-medium text-primary">{altPushed}</span>
                           {:else}
                             <span class="text-base-content">{`“${row.before}”`}</span>
@@ -337,7 +337,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
               <div data-cairn-alt-skip class="overflow-hidden card-shell opacity-90">
                 <div class="flex items-center gap-2.5 p-3">
                   <span class="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-field bg-base-content/[0.07] text-muted" aria-hidden="true">
-                    <ImageOffIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                    <ImageOffIcon class="size-3.5" aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="type-meta font-semibold">Marked decorative, skipped</div>
@@ -362,7 +362,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
               <div data-cairn-alt-nested class="overflow-hidden card-shell opacity-90">
                 <div class="flex items-center gap-2.5 p-3">
                   <span class="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-field bg-base-content/[0.07] text-muted" aria-hidden="true">
-                    <ImageOffIcon class="h-3.5 w-3.5" aria-hidden="true" />
+                    <ImageOffIcon class="size-3.5" aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="type-meta font-semibold">In a gallery or card</div>
@@ -385,7 +385,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
             <!-- The report-only branch delta: open cairn/* edits keep their alt until they publish. -->
             <div class="rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-200/40 p-3">
               <div class="mb-1.5 flex items-center gap-2">
-                <GitBranchIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+                <GitBranchIcon class="size-4 flex-none text-muted" aria-hidden="true" />
                 <span class="type-meta font-semibold">Open edits not touched</span>
                 <span class="type-meta tabular-nums text-muted">{altPlan?.branchDelta.length ?? 0}</span>
               </div>
@@ -399,7 +399,7 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
           {/if}
 
           <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-            <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span>Every version stays in git history, so any overwrite can be undone.</span>
           </div>
         </div>
@@ -411,11 +411,11 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
                state is mirrored here as the posted flag. The server reads form.get('overwrite') === 'on'. -->
           <input type="hidden" name="overwrite" value={altOverwrite ? 'on' : ''} />
           <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">
-            <GitBranchIcon class="h-3.5 w-3.5" aria-hidden="true" /> One commit to main
+            <GitBranchIcon class="size-3.5" aria-hidden="true" /> One commit to main
           </span>
           <button bind:this={altCancelButton} type="button" class="btn btn-sm" onclick={closeAltDialog}>Cancel</button>
           <button type="submit" class="btn btn-sm btn-primary">
-            <CheckIcon class="h-4 w-4" aria-hidden="true" />
+            <CheckIcon class="size-4" aria-hidden="true" />
             {#if altOverwrite && altCounts.customized > 0}
               Update {altTotal} {altTotal === 1 ? 'placement' : 'placements'}
             {:else}
@@ -431,17 +431,17 @@ close. The apply form's full-page POST to `?/mediaAltPropagate` navigates away.
         <div class="flex flex-col gap-3">
           <div role="status" class="flex flex-col gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3.5">
             <span class="inline-flex items-center gap-2 type-meta font-semibold text-[var(--cairn-error-ink)]">
-              <TriangleAlertIcon class="h-4 w-4 flex-none" aria-hidden="true" /> Usage could not be fully verified
+              <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Usage could not be fully verified
             </span>
             <p class="type-meta leading-relaxed">
               cairn could not read every place this image is used, so it cannot tell which placements need alt. Writing now could miss a placement or write over one with no record of it.
             </p>
             <button type="button" class="btn btn-sm self-start border-[var(--cairn-error-border)] text-[var(--cairn-error-ink)]" onclick={runAltPreview}>
-              <RefreshCwIcon class="h-4 w-4" aria-hidden="true" /> Check usage again
+              <RefreshCwIcon class="size-4" aria-hidden="true" /> Check usage again
             </button>
           </div>
           <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-            <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span>Nothing was changed. Once the scan completes, the review opens with every placement.</span>
           </div>
         </div>

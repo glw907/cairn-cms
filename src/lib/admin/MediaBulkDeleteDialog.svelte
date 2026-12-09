@@ -171,7 +171,7 @@ moment so a background re-render never shifts the dry-run.
            it deletes, not now). -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-[var(--cairn-error-tint)] text-[var(--cairn-error-ink)]" aria-hidden="true">
-          <Trash2Icon class="h-5 w-5" aria-hidden="true" />
+          <Trash2Icon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-bulk-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Delete {bulkHashes.length} selected {bulkHashes.length === 1 ? 'image' : 'images'}?</h2>
@@ -181,7 +181,7 @@ moment so a background re-render never shifts the dry-run.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={closeBulkDialog}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -189,11 +189,11 @@ moment so a background re-render never shifts the dry-run.
         <!-- The scope strip: the explicit count plus the safety-floor disclosure, timed at execution. -->
         <div class="flex flex-col gap-2 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
           <span class="inline-flex items-start gap-2">
-            <CheckIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <CheckIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span><b class="font-semibold">{bulkHashes.length} {bulkHashes.length === 1 ? 'image' : 'images'} selected</b> in the current view.</span>
           </span>
           <span class="inline-flex items-start gap-2 text-muted">
-            <ClockIcon class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+            <ClockIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
             <span>The usage shown here came from a quick read. cairn checks each image again the moment it deletes it, and skips any that turns out to be in use.</span>
           </span>
         </div>
@@ -224,7 +224,7 @@ moment so a background re-render never shifts the dry-run.
                warning register on plain base-100 (a skip is not a failure), text-only. -->
           <div class="overflow-hidden rounded-box border border-[var(--cairn-card-border)]">
             <div class="flex items-start gap-2.5 bg-[color-mix(in_oklab,var(--cairn-warning-ink)_8%,var(--color-base-100))] p-3">
-              <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none cairn-text-warning" aria-hidden="true" />
+              <TriangleAlertIcon class="mt-0.5 size-4 flex-none cairn-text-warning" aria-hidden="true" />
               <div class="type-meta leading-relaxed">
                 <b class="font-semibold cairn-text-warning">{bulkWillSkip.length} will be skipped, still in use</b>
                 <span class="mt-0.5 block type-meta text-muted">A bulk delete never removes an image that is still referenced. To delete one of these, open it and use Delete with the typed confirm, where you can see and confirm what breaks.</span>
@@ -244,19 +244,19 @@ moment so a background re-render never shifts the dry-run.
 
         <!-- The recoverability reassurance: a git-tracked removal is reversible. -->
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-          <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+          <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
           <span><b class="font-semibold">Every removal is one revertible commit.</b> The deletes are one commit to <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 py-0.5 font-[family-name:var(--font-editor)] type-meta">main</code>, so a developer can revert it and the images come back.</span>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
           <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">
-            <GitBranchIcon class="h-3.5 w-3.5" aria-hidden="true" /> One commit to main
+            <GitBranchIcon class="size-3.5" aria-hidden="true" /> One commit to main
           </span>
           <button bind:this={bulkCancelButton} type="button" class="btn btn-sm" onclick={closeBulkDialog}>Cancel</button>
           <!-- The danger-OUTLINE apply (not the solid fill the irreversible purge reserves), naming the
                outcome from the split. Disabled only when nothing in the selection is deletable. -->
           <button type="button" class="btn btn-sm border-[var(--cairn-error-border)] bg-base-100 text-[var(--cairn-error-ink)] hover:bg-[var(--cairn-error-tint)]" disabled={bulkWillDelete.length === 0} onclick={applyBulkDelete}>
-            <Trash2Icon class="h-3.5 w-3.5" aria-hidden="true" /> {bulkApplyLabel}
+            <Trash2Icon class="size-3.5" aria-hidden="true" /> {bulkApplyLabel}
           </button>
         </div>
       </div>
@@ -265,7 +265,7 @@ moment so a background re-render never shifts the dry-run.
            region is role=status (role=alert is reserved for a post-action failure). No review-time tick. -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-[var(--cairn-error-tint)] text-[var(--cairn-error-ink)]" aria-hidden="true">
-          <Trash2Icon class="h-5 w-5" aria-hidden="true" />
+          <Trash2Icon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-bulk-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Deleting images</h2>
@@ -273,7 +273,7 @@ moment so a background re-render never shifts the dry-run.
         </div>
       </div>
       <div class="flex flex-col items-center gap-3 py-4">
-        <RefreshCwIcon class="h-6 w-6 animate-spin text-muted" aria-hidden="true" />
+        <RefreshCwIcon class="size-6 animate-spin text-muted" aria-hidden="true" />
         <span class="type-meta text-muted">Checking and deleting {bulkWillDelete.length} {bulkWillDelete.length === 1 ? 'image' : 'images'}…</span>
       </div>
       <div class="mt-2 border-t border-[var(--cairn-card-border)] pt-3.5 type-meta text-muted">Please keep this open until it finishes.</div>
@@ -285,7 +285,7 @@ moment so a background re-render never shifts the dry-run.
            recheck). The Done action re-reads the load behind the dialog. -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-base-content/[0.07] text-muted" aria-hidden="true">
-          <CheckIcon class="h-5 w-5" aria-hidden="true" />
+          <CheckIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 bind:this={bulkSummaryTitle} tabindex="-1" id="cairn-ml-bulk-title" class="type-heading font-bold font-[family-name:var(--font-display)] outline-hidden">Done. {res.deleted.length} deleted{res.skipped.length > 0 ? `, ${res.skipped.length} skipped` : ''}</h2>
@@ -294,7 +294,7 @@ moment so a background re-render never shifts the dry-run.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close" onclick={() => void finishBulkDelete()}>
-          <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+          <XIcon class="size-3.5" aria-hidden="true" />
         </button>
       </div>
 
@@ -317,7 +317,7 @@ moment so a background re-render never shifts the dry-run.
         {#if res.skipped.length > 0}
           <div class="overflow-hidden rounded-box border border-[var(--cairn-card-border)]">
             <div class="inline-flex w-full items-center gap-2 bg-[color-mix(in_oklab,var(--cairn-warning-ink)_8%,var(--color-base-100))] p-2.5 type-meta font-semibold cairn-text-warning">
-              <TriangleAlertIcon class="h-4 w-4 flex-none" aria-hidden="true" /> Skipped, a reference turned up on the recheck
+              <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Skipped, a reference turned up on the recheck
             </div>
             <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto">
               {#each res.skipped as skip (skip.hash)}
@@ -333,7 +333,7 @@ moment so a background re-render never shifts the dry-run.
         {#if res.failed.length > 0}
           <div class="overflow-hidden rounded-box border border-[var(--cairn-error-border)]">
             <div class="inline-flex w-full items-center gap-2 bg-[var(--cairn-error-tint)] p-2.5 type-label font-semibold text-[var(--cairn-error-ink)]">
-              <TriangleAlertIcon class="h-4 w-4 flex-none" aria-hidden="true" /> Failed
+              <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Failed
             </div>
             <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto">
               {#each res.failed as fail (fail.hash)}
@@ -348,7 +348,7 @@ moment so a background re-render never shifts the dry-run.
 
         <div class="flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">
           <span class="mr-auto inline-flex items-center gap-1.5 type-meta text-muted">
-            <GitBranchIcon class="h-3.5 w-3.5" aria-hidden="true" /> One commit to main
+            <GitBranchIcon class="size-3.5" aria-hidden="true" /> One commit to main
           </span>
           <button type="button" class="btn btn-sm btn-primary" onclick={() => void finishBulkDelete()}>Done</button>
         </div>
@@ -359,7 +359,7 @@ moment so a background re-render never shifts the dry-run.
            is the one place role="alert" belongs (an action was attempted and failed). -->
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box bg-[var(--cairn-error-tint)] text-[var(--cairn-error-ink)]" aria-hidden="true">
-          <TriangleAlertIcon class="h-5 w-5" aria-hidden="true" />
+          <TriangleAlertIcon class="size-5" aria-hidden="true" />
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-bulk-title" class="type-heading font-bold font-[family-name:var(--font-display)]">The delete did not run</h2>
@@ -367,7 +367,7 @@ moment so a background re-render never shifts the dry-run.
         </div>
       </div>
       <div role="alert" class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-3 type-meta leading-relaxed text-[var(--cairn-error-ink)]">
-        <TriangleAlertIcon class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+        <TriangleAlertIcon class="mt-0.5 size-4 flex-none" aria-hidden="true" />
         <span>{bulkError}</span>
       </div>
       <div class="mt-4 flex items-center justify-end gap-2.5 border-t border-[var(--cairn-card-border)] pt-3.5">

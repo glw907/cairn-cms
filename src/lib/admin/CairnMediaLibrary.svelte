@@ -609,7 +609,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 <div bind:this={rootEl}>
 {#snippet uploadAction()}
   <button type="button" class="btn btn-sm shrink-0 btn-neutral tracking-small-semibold" onclick={(e) => uploadDialogRef?.openUpload(e.currentTarget as HTMLElement)}>
-    <UploadIcon class="h-4 w-4" aria-hidden="true" /> Upload
+    <UploadIcon class="size-4" aria-hidden="true" /> Upload
   </button>
 {/snippet}
 
@@ -636,7 +636,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   {#snippet emptyUploadAction()}
     <div class="mt-1 flex flex-col items-center gap-2 rounded-box border border-dashed border-[var(--cairn-card-border)] px-7 py-5 text-muted">
       <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" onclick={(e) => uploadDialogRef?.openUpload(e.currentTarget as HTMLElement)}>
-        <UploadIcon class="h-4 w-4" aria-hidden="true" /> Upload image
+        <UploadIcon class="size-4" aria-hidden="true" /> Upload image
       </button>
       <span class="type-meta">or drop a file anywhere on this page</span>
     </div>
@@ -661,15 +661,15 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         aria-haspopup="dialog"
         onclick={(e) => orphanTools?.open(e.currentTarget as HTMLElement)}
       >
-        <DatabaseIcon class="h-4 w-4" aria-hidden="true" /> Find orphaned files
+        <DatabaseIcon class="size-4" aria-hidden="true" /> Find orphaned files
       </button>
 
       <div role="group" aria-label="Layout density" class="bg-base-100 inline-flex items-stretch gap-1 rounded-field border border-[var(--cairn-card-border)] p-0.5">
         <button type="button" aria-label="Grid view" aria-pressed={density === 'grid'} class={densityButtonClass(density === 'grid')} onclick={() => (density = 'grid')}>
-          <LayoutGridIcon class="h-4 w-4" aria-hidden="true" />
+          <LayoutGridIcon class="size-4" aria-hidden="true" />
         </button>
         <button type="button" aria-label="List view" aria-pressed={density === 'list'} class={densityButtonClass(density === 'list')} onclick={() => (density = 'list')}>
-          <ListIcon class="h-4 w-4" aria-hidden="true" />
+          <ListIcon class="size-4" aria-hidden="true" />
         </button>
       </div>
     {/snippet}
@@ -689,7 +689,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
          naming WHY these are candidates and WHAT cairn cannot see, at the point of action. Never the
          danger family: selecting is not destroying. -->
     <div class="mb-3 flex items-start gap-2.5 rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-200 px-3.5 py-2.5">
-      <FileTextIcon class="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      <FileTextIcon class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
       <p class="type-meta leading-relaxed text-base-content">
         <b class="font-semibold">No reference found in any tracked branch.</b> Nothing on the site or in an open edit points to these.
         <span class="mt-0.5 block type-meta text-muted">
@@ -702,7 +702,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   {#if sorted.length === 0}
     <!-- A filter or search narrowed the set to zero; the assets exist, none match. -->
     <div role="status" class="flex flex-col items-center gap-3 px-6 py-14 text-center">
-      <SearchIcon class="h-8 w-8 text-subtle opacity-40" aria-hidden="true" />
+      <SearchIcon class="size-8 text-subtle opacity-40" aria-hidden="true" />
       <p class="type-body text-muted">No media match this filter.</p>
     </div>
   {:else if density === 'grid'}
@@ -762,7 +762,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
               {/if}
               {#if brokenHashes.has(asset.hash)}
                 <span class="flex flex-col items-center gap-1 text-subtle">
-                  <ImageOffIcon class="h-6 w-6" aria-hidden="true" />
+                  <ImageOffIcon class="size-6" aria-hidden="true" />
                   <span class="type-chip">Image missing</span>
                 </span>
               {:else}
@@ -820,7 +820,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
           <th class="w-24 text-right" aria-sort={addedSort}>
             <button type="button" class="ml-auto inline-flex items-center gap-1 {headerLabel} hover:text-base-content" aria-label="Sort by date added" onclick={toggleSort}>
               Added
-              <ChevronDownIcon class="h-3 w-3 {sortAsc ? 'rotate-180' : ''}" aria-hidden="true" />
+              <ChevronDownIcon class="size-3 {sortAsc ? 'rotate-180' : ''}" aria-hidden="true" />
             </button>
           </th>
           <th class="w-12 text-right"><span class="sr-only">Actions</span></th>
@@ -844,7 +844,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                 <button type="button" class="flex w-full items-center gap-3 text-left" onclick={(e) => openAsset(asset, e.currentTarget)}>
                   <span class="relative flex h-10 w-14 flex-none items-center justify-center overflow-hidden rounded-box border border-[var(--cairn-card-border)] bg-base-200/60">
                     {#if brokenHashes.has(asset.hash)}
-                      <ImageOffIcon class="h-4 w-4 text-subtle" aria-hidden="true" />
+                      <ImageOffIcon class="size-4 text-subtle" aria-hidden="true" />
                     {:else}
                       <img src={thumbSrc(asset)} alt="" aria-hidden="true" class="h-full w-full object-cover" onerror={() => markBroken(asset.hash)} />
                     {/if}
@@ -876,7 +876,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
               <td class="w-24 text-right type-body tabular-nums text-muted">{formatShortMonthDay(asset.createdAt)}</td>
               <td class="w-12 text-right">
                 <button type="button" class="btn btn-ghost btn-sm text-base-content/60 hover:text-base-content focus-visible:text-base-content" aria-label="Delete {asset.displayName}" onclick={() => requestDelete(asset)}>
-                  <Trash2Icon class="h-4 w-4" aria-hidden="true" />
+                  <Trash2Icon class="size-4" aria-hidden="true" />
                 </button>
               </td>
             </tr>
@@ -926,7 +926,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
              keeps the solid fill). It opens the skip-and-report alertdialog over the current
              selection. -->
         <button type="button" aria-haspopup="dialog" onclick={(e) => bulkDeleteDialog?.open([...selectedHashes], e.currentTarget as HTMLElement)} class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-field border border-[var(--cairn-error-border)] bg-base-100 px-3.5 py-2.5 type-meta font-semibold text-[var(--cairn-error-ink)]">
-          <Trash2Icon class="h-3.5 w-3.5" aria-hidden="true" /> Delete {selectedCount}
+          <Trash2Icon class="size-3.5" aria-hidden="true" /> Delete {selectedCount}
         </button>
       </div>
     </div>
@@ -964,7 +964,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
     <div class="flex items-center justify-between border-b border-[var(--cairn-card-border)] px-4 py-3.5">
       <h2 class="type-label font-semibold uppercase tracking-[0.08em] text-muted">Image</h2>
       <button bind:this={closeButton} type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Close details" onclick={closePanel}>
-        <XIcon class="h-3.5 w-3.5" aria-hidden="true" />
+        <XIcon class="size-3.5" aria-hidden="true" />
       </button>
     </div>
 
@@ -973,7 +973,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
       <div class="flex aspect-[16/10] shrink-0 items-center justify-center overflow-hidden rounded-box border border-[var(--cairn-card-border)] bg-base-200/60">
         {#if brokenHashes.has(asset.hash)}
           <span class="flex flex-col items-center gap-1 text-subtle">
-            <ImageOffIcon class="h-8 w-8" aria-hidden="true" />
+            <ImageOffIcon class="size-8" aria-hidden="true" />
             <span class="type-meta">Image missing</span>
           </span>
         {:else}
@@ -987,7 +987,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         <span class="flex items-center gap-1.5">
           <code class="min-w-0 break-all font-[family-name:var(--font-editor)] type-label text-muted">{reference}</code>
           <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Copy reference" onclick={() => copyReference(reference)}>
-            <CopyIcon class="h-3.5 w-3.5" aria-hidden="true" />
+            <CopyIcon class="size-3.5" aria-hidden="true" />
           </button>
         </span>
       </div>
@@ -1039,7 +1039,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
 
         {#if usageEntries(asset.hash).length === 0}
           <div class="flex items-start gap-2.5 rounded-box border border-dashed border-[var(--cairn-card-border)] bg-base-200/40 p-3">
-            <Link2OffIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+            <Link2OffIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
             <span class="type-meta leading-relaxed">No references found. Deleting this changes nothing readers see.</span>
           </div>
         {:else}
@@ -1050,9 +1050,9 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                 {#each publishedRows(asset.hash) as entry (entry.concept + '/' + entry.id)}
                   <li>
                     <a href="/admin/{entry.concept}/{entry.id}" class="flex items-center gap-2.5 card-shell px-2.5 py-2 no-underline hover:border-primary/40">
-                      <FileTextIcon class="h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />
+                      <FileTextIcon class="size-3.5 flex-none text-muted" aria-hidden="true" />
                       <span class="min-w-0 flex-1 truncate type-meta font-medium">{entry.title}</span>
-                      <ChevronRightIcon class="h-3.5 w-3.5 flex-none text-muted opacity-60" aria-hidden="true" />
+                      <ChevronRightIcon class="size-3.5 flex-none text-muted opacity-60" aria-hidden="true" />
                     </a>
                   </li>
                 {/each}
@@ -1066,12 +1066,12 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
                 {#each branchRows(asset.hash) as entry (entry.concept + '/' + entry.id + branchNameOf(entry))}
                   <li>
                     <a href="/admin/{entry.concept}/{entry.id}" class="flex items-center gap-2.5 card-shell px-2.5 py-2 no-underline hover:border-primary/40">
-                      <FileTextIcon class="h-3.5 w-3.5 flex-none text-muted" aria-hidden="true" />
+                      <FileTextIcon class="size-3.5 flex-none text-muted" aria-hidden="true" />
                       <span class="flex min-w-0 flex-1 flex-col">
                         <span class="truncate type-meta font-medium">{entry.title}</span>
                         <span class="truncate font-[family-name:var(--font-editor)] type-chip cairn-text-warning">{branchNameOf(entry)}</span>
                       </span>
-                      <ChevronRightIcon class="h-3.5 w-3.5 flex-none text-muted opacity-60" aria-hidden="true" />
+                      <ChevronRightIcon class="size-3.5 flex-none text-muted opacity-60" aria-hidden="true" />
                     </a>
                   </li>
                 {/each}
@@ -1109,7 +1109,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
           aria-haspopup="dialog"
           onclick={(e) => replaceDialogRef?.open(asset, e.currentTarget)}
         >
-          <RefreshCwIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+          <RefreshCwIcon class="size-4 flex-none text-muted" aria-hidden="true" />
           Replace image
         </button>
         <button
@@ -1118,11 +1118,11 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
           aria-haspopup="dialog"
           onclick={(e) => altFillDialogRef?.open(asset, e.currentTarget)}
         >
-          <MegaphoneIcon class="h-4 w-4 flex-none text-muted" aria-hidden="true" />
+          <MegaphoneIcon class="size-4 flex-none text-muted" aria-hidden="true" />
           Apply default alt to entries
         </button>
         <button type="button" class="btn btn-sm mt-1.5 border-[var(--cairn-error-border)] text-[var(--cairn-error-ink)]" onclick={openDeleteDialog}>
-          <Trash2Icon class="h-4 w-4" aria-hidden="true" /> Delete
+          <Trash2Icon class="size-4" aria-hidden="true" /> Delete
         </button>
       </div>
     </div>
@@ -1146,7 +1146,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
     <div class="modal-box max-w-lg">
       <div class="mb-3 flex items-start gap-3">
         <span class="flex h-9 w-9 flex-none items-center justify-center rounded-box {deleteInUse ? 'bg-[var(--cairn-error-tint)] text-[var(--cairn-error-ink)]' : 'bg-base-content/[0.07] text-muted'}" aria-hidden="true">
-          {#if deleteInUse}<TriangleAlertIcon class="h-5 w-5" aria-hidden="true" />{:else}<Trash2Icon class="h-5 w-5" aria-hidden="true" />{/if}
+          {#if deleteInUse}<TriangleAlertIcon class="size-5" aria-hidden="true" />{:else}<Trash2Icon class="size-5" aria-hidden="true" />{/if}
         </span>
         <div class="flex-1">
           <h2 id="cairn-ml-delete-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Delete {asset.displayName}?</h2>
@@ -1164,7 +1164,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         {#if deleteInUse}
           <div>
             <span class="mb-2 inline-flex items-center gap-1.5 type-meta font-semibold text-[var(--cairn-error-ink)]">
-              <XIcon class="h-3.5 w-3.5" aria-hidden="true" /> These would break
+              <XIcon class="size-3.5" aria-hidden="true" /> These would break
             </span>
             <ul role="list" class="flex max-h-44 list-none flex-col gap-1 overflow-y-auto rounded-box border border-[var(--cairn-error-border)] bg-[var(--cairn-error-tint)] p-2">
               {#if deleteBreakingPublished.length > 0}
@@ -1189,7 +1189,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         {/if}
 
         <div class="flex items-start gap-2.5 rounded-box border border-[var(--cairn-card-border)] bg-base-200/50 p-3 type-meta leading-relaxed">
-          <ClockIcon class="mt-0.5 h-4 w-4 flex-none text-muted" aria-hidden="true" />
+          <ClockIcon class="mt-0.5 size-4 flex-none text-muted" aria-hidden="true" />
           <span>Every version stays in git history, so a developer can bring this back later.</span>
         </div>
 

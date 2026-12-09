@@ -268,7 +268,7 @@ reflows its neighboring characters.
 <div class="toolkit-toolbar">
   <div class="toolkit-toolbar-band">
     <label class="input input-sm toolkit-toolbar-search">
-      <SearchIcon class="h-4 w-4 opacity-60" aria-hidden="true" />
+      <SearchIcon class="size-4 opacity-60" aria-hidden="true" />
       <!-- svelte-ignore a11y_autofocus -->
       <input
         type="search"
@@ -292,7 +292,7 @@ reflows its neighboring characters.
               onclick={() => filter.onChange(option.value)}
               onkeydown={(event) => onSegmentedKeydown(event, filter)}
             >
-              {#if option.value === filter.value}<CheckIcon class="h-3 w-3" aria-hidden="true" />{/if}
+              {#if option.value === filter.value}<CheckIcon class="size-3" aria-hidden="true" />{/if}
               {option.label}{#if option.count != null}<span class="toolkit-toolbar-segment-count">{option.count}</span>{/if}
             </button>
           {/each}
@@ -349,7 +349,7 @@ reflows its neighboring characters.
                     onfocus={() => onFacetOptionFocus(filter, index)}
                     onkeydown={onFacetMenuKeydown}
                   >
-                    {#if option.value === filter.value}<CheckIcon class="h-3 w-3" aria-hidden="true" />{/if}
+                    {#if option.value === filter.value}<CheckIcon class="size-3" aria-hidden="true" />{/if}
                     {option.label}
                   </button>
                 </li>

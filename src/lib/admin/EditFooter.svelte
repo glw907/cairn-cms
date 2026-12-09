@@ -71,7 +71,7 @@ choreography, so the Zen toggle calls back through `setZen` rather than the pref
 
 <!-- The pressed check every toggle below shows beside its label, the non-color state cue. -->
 {#snippet check()}
-  <CheckIcon class="h-3 w-3" aria-hidden="true" />
+  <CheckIcon class="size-3" aria-hidden="true" />
 {/snippet}
 
 <!-- Chrome fade, the carve-out band: the footer strip leaves but stays nearby, ready to

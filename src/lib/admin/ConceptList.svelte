@@ -348,7 +348,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
 
 {#snippet headerAction()}
   <button type="button" class="btn btn-sm w-full shrink-0 btn-neutral tracking-small-semibold sm:w-auto" aria-haspopup="dialog" onclick={(e) => createDialog?.open(e.currentTarget)}>
-    <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
+    <PlusIcon class="size-4" aria-hidden="true" /> New {createNoun}
   </button>
 {/snippet}
 
@@ -414,7 +414,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
        create CTA centered on a tall fill, so a first-run office reads as composed. -->
   {#snippet emptyAction()}
     <button type="button" class="btn btn-sm btn-neutral tracking-small-semibold" aria-haspopup="dialog" onclick={(e) => createDialog?.open(e.currentTarget)}>
-      <PlusIcon class="h-4 w-4" aria-hidden="true" /> New {createNoun}
+      <PlusIcon class="size-4" aria-hidden="true" /> New {createNoun}
     </button>
   {/snippet}
   <EmptyState heading={`No ${data.label.toLowerCase()} yet`} message="Stack your first one and it will show up here." action={emptyAction} />
@@ -428,8 +428,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
           <button type="button" class={sortButton} aria-label="Sort by title" onclick={() => toggleSort('title')}>
             Title
             {#if sortKey === 'title'}
-              {#if sortAsc}<ArrowUpIcon class="h-3 w-3" aria-hidden="true" />{:else}<ArrowDownIcon class="h-3 w-3" aria-hidden="true" />{/if}
-            {:else}<ChevronsUpDownIcon class="h-3 w-3 opacity-40" aria-hidden="true" />{/if}
+              {#if sortAsc}<ArrowUpIcon class="size-3" aria-hidden="true" />{:else}<ArrowDownIcon class="size-3" aria-hidden="true" />{/if}
+            {:else}<ChevronsUpDownIcon class="size-3 opacity-40" aria-hidden="true" />{/if}
           </button>
         </th>
         {#if data.dated}
@@ -441,8 +441,8 @@ Filtering, sorting, and paging run over the loaded entries in component state.
             <button type="button" class={sortButton} aria-label="Sort by date" onclick={() => toggleSort('date')}>
               Date
               {#if sortKey === 'date'}
-                {#if sortAsc}<ArrowUpIcon class="h-3 w-3" aria-hidden="true" />{:else}<ArrowDownIcon class="h-3 w-3" aria-hidden="true" />{/if}
-              {:else}<ChevronsUpDownIcon class="h-3 w-3 opacity-40" aria-hidden="true" />{/if}
+                {#if sortAsc}<ArrowUpIcon class="size-3" aria-hidden="true" />{:else}<ArrowDownIcon class="size-3" aria-hidden="true" />{/if}
+              {:else}<ChevronsUpDownIcon class="size-3 opacity-40" aria-hidden="true" />{/if}
             </button>
           </th>
         {/if}
@@ -469,7 +469,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
                   <!-- Hidden is a row treatment, not a status badge: the row de-emphasizes and an
                        eye-off tag sits by the title, leaving the Status cell to its publish chip. -->
                   <span class="inline-flex shrink-0 items-center gap-1 type-label font-semibold uppercase tracking-[0.02em] text-muted">
-                    <EyeOffIcon class="h-3 w-3" aria-hidden="true" />Hidden
+                    <EyeOffIcon class="size-3" aria-hidden="true" />Hidden
                   </span>
                 {/if}
               </div>
@@ -495,7 +495,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
                 </button>
               {:else}
                 <button type="button" class="btn btn-ghost btn-sm text-base-content/60 hover:text-base-content focus-visible:text-base-content" aria-haspopup="dialog" aria-label="Delete {entry.title}" onclick={(e) => openDelete(entry.id, e.currentTarget)}>
-                  <Trash2Icon class="h-4 w-4" aria-hidden="true" />
+                  <Trash2Icon class="size-4" aria-hidden="true" />
                 </button>
               {/if}
             </td>
@@ -506,7 +506,7 @@ Filtering, sorting, and paging run over the loaded entries in component state.
         <!-- A filter or a search narrowed the list to zero; the entries exist, none match. Offer the
              way back: a search query clears, a filter is named in the copy. -->
         <div role="status" class="flex flex-col items-center gap-3">
-          <SearchIcon class="h-8 w-8 text-subtle opacity-40" aria-hidden="true" />
+          <SearchIcon class="size-8 text-subtle opacity-40" aria-hidden="true" />
           {#if query.trim()}
             <p class="type-body text-muted">No {data.label.toLowerCase()} match <span class="font-medium text-base-content">“{query}”</span>.</p>
             <button type="button" class="type-meta font-medium text-primary underline [text-underline-offset:2px]" onclick={clearSearch}>Clear search</button>

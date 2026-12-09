@@ -49,8 +49,8 @@ the new asset appears.
 
   let uploadFileInput = $state<HTMLInputElement | null>(null);
   let uploadDialog = $state<AdminDialog | null>(null);
-  // The button that opened the file chooser (a header/empty-state Upload click, or null for a page
-  // drop), carried across the chooser to the dialog's open; a null origin falls back to the active element.
+  // The button that opened the file chooser (a header/empty-state Upload click), carried across the
+  // chooser to the dialog's open; a null origin falls back to the active element.
   let uploadOrigin: HTMLElement | null = null;
   // The dialog's Cancel control, the initial focus on open (the Replace/Alt dialog recipe).
   let uploadCancelButton = $state<HTMLButtonElement | null>(null);
@@ -126,7 +126,9 @@ the new asset appears.
     const file = e.dataTransfer ? firstImageFile(e.dataTransfer) : null;
     if (!file) return;
     guardDropTarget(e);
-    openLibraryUpload(file, null);
+    // The dialog opens a render later, so the origin is the element focused at the drop, captured
+    // now, not whatever holds focus once the dialog renders.
+    openLibraryUpload(file, document.activeElement as HTMLElement | null);
   }
 
   // The capture-to-commit loop: ingest the bytes, build the upload request (overriding the target to

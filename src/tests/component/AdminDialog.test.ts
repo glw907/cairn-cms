@@ -121,6 +121,23 @@ describe('AdminDialog', () => {
     expect(shell.isOpen()).toBe(false);
   });
 
+  it('keeps the first origin when an open dialog is opened again', async () => {
+    const shell = await bareShell();
+    const first = document.createElement('button');
+    const second = document.createElement('button');
+    document.body.append(first, second);
+    try {
+      shell.open(first);
+      shell.open(second);
+      expect(shell.isOpen()).toBe(true);
+      shell.close();
+      expect(document.activeElement).toBe(first);
+    } finally {
+      first.remove();
+      second.remove();
+    }
+  });
+
   it('returns focus to the origin before close returns', async () => {
     const shell = await bareShell();
     const trigger = document.createElement('button');

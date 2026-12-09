@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseComponent } from '../../lib/audit/markup.js';
+import { parseComponent, type ParsedComponent } from '../../lib/audit/markup.js';
 import { walk } from '../../../scripts/walk-files.mjs';
 
 // The admin's icon scale: every Lucide glyph renders at 12, 14, 16, 20, 24, or 32px, written as
@@ -13,6 +13,7 @@ import { walk } from '../../../scripts/walk-files.mjs';
 const SCALE = new Set(['3', '3.5', '4', '5', '6', '8']);
 const DIRS = ['src/lib/admin', 'src/lib/admin-toolkit'];
 const STEP = /^(size|h|w)-([\d.]+)$/;
+const PAIR_STEP = /^[hw]-[\d.]+$/;
 const ICON_TAG = /(Icon|\.icon)$/;
 /** How many inline `<svg` elements each file may draw. */
 const NAMED_SVGS: Record<string, number> = {
@@ -26,7 +27,10 @@ type IconTag = { file: string; line: number; name: string; size: string | null; 
 
 /** Returns each component tag named `*Icon` or `*.icon`, with the size its class list gives it. */
 function readIconTags(source: string, file = '<inline>'): IconTag[] {
-  const parsed = parseComponent(file, source);
+  return iconTags(parseComponent(file, source), file);
+}
+
+function iconTags(parsed: ParsedComponent, file: string): IconTag[] {
   return parsed.nodes
     .filter((node) => ICON_TAG.test(node.name ?? '') && node.attributes)
     .map((node) => {
@@ -36,7 +40,7 @@ function readIconTags(source: string, file = '<inline>'): IconTag[] {
         line: node.startLine,
         name: node.name as string,
         size: readSize(classes),
-        pair: classes.some((value) => STEP.test(value) && !value.startsWith('size-')),
+        pair: classes.some((value) => PAIR_STEP.test(value)),
       };
     });
 }
@@ -72,8 +76,8 @@ function pairSized(tags: IconTag[]): string[] {
   return tags.filter((tag) => tag.pair).map((tag) => `${tag.file}:${tag.line} <${tag.name}> is not written size-N`);
 }
 
-function countSvgs(source: string, file: string): number {
-  return parseComponent(file, source).nodes.filter((node) => node.name === 'svg').length;
+function countSvgs(parsed: ParsedComponent): number {
+  return parsed.nodes.filter((node) => node.name === 'svg').length;
 }
 
 /** Returns a line for each file whose inline SVG count differs from the count `named` allows it. */
@@ -85,12 +89,10 @@ function svgDrift(found: Record<string, number>, named: Record<string, number>):
 
 const files = DIRS.flatMap((dir) => walk(dir, (name) => name.endsWith('.svelte'))).map((file) => ({
   file,
-  source: readFileSync(file, 'utf8'),
+  parsed: parseComponent(file, readFileSync(file, 'utf8')),
 }));
-const tree = files.flatMap(({ file, source }) => readIconTags(source, file));
-const svgs = Object.fromEntries(
-  files.map(({ file, source }) => [file, countSvgs(source, file)] as const).filter(([, count]) => count > 0),
-);
+const tree = files.flatMap(({ file, parsed }) => iconTags(parsed, file));
+const svgs = Object.fromEntries(files.map(({ file, parsed }) => [file, countSvgs(parsed)]));
 
 describe('the admin icon scale', () => {
   it('reads an icon tag that spans several lines', () => {
@@ -133,7 +135,7 @@ describe('the admin icon scale', () => {
   });
 
   it('fails an inline svg outside the named list', () => {
-    const found = { 'a.svelte': countSvgs('<svg></svg>\n<span><svg /></span>', 'a.svelte'), 'b.svelte': 1 };
+    const found = { 'a.svelte': countSvgs(parseComponent('a.svelte', '<svg></svg>\n<span><svg /></span>')), 'b.svelte': 1 };
     expect(svgDrift(found, { 'a.svelte': 1 })).toEqual([
       'a.svelte draws 2 inline svg, named 1',
       'b.svelte draws 1 inline svg, named 0',

@@ -25,6 +25,8 @@ function sentHeaders(n = 0): Record<string, string> {
 beforeEach(() => {
   fetchMock = vi.fn(async () => envelope('success', { done: true }));
   vi.stubGlobal('fetch', fetchMock);
+  // The node environment has no page, so each test stands one in for the URL check to resolve against.
+  vi.stubGlobal('location', new URL('https://site.test/admin/posts/a'));
 });
 
 afterEach(() => {
@@ -91,6 +93,11 @@ describe('postAdminAction', () => {
     });
   });
 
+  it('answers a refused origin as a miss', async () => {
+    expect(await postAdminAction(() => 'tok', 'https://elsewhere.test/admin?/x', { method: 'POST' })).toEqual({ ok: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('reads a success envelope as its data and a failure as a miss with the server data', async () => {
     expect(await postAdminAction(() => 'tok', '?/x', { method: 'POST' })).toEqual({ ok: true, data: { done: true } });
     fetchMock.mockResolvedValueOnce(envelope('failure', { error: 'csrf' }));
@@ -121,5 +128,29 @@ describe('sendAdminRequest', () => {
     expect(res.status).toBe(200);
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(sendAdminRequest(() => 'tok', '?/x', { method: 'POST' })).rejects.toThrow('Failed to fetch');
+  });
+
+  it('refuses a URL on another origin and sends nothing', async () => {
+    for (const url of [
+      'https://elsewhere.test/admin?/x',
+      '//elsewhere.test/admin?/x',
+      'http://site.test/admin?/x',
+      'https://site.test:8443/admin?/x',
+    ]) {
+      await expect(sendAdminRequest(() => 'tok', url, { method: 'POST' })).rejects.toThrow(/origin/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends a relative URL and a same-origin absolute URL', async () => {
+    for (const url of ['?/x', '/admin/posts/a?/tidy', 'https://site.test/admin/posts/a?/tidy']) {
+      await sendAdminRequest(() => 'tok', url, { method: 'POST' });
+    }
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '?/x',
+      '/admin/posts/a?/tidy',
+      'https://site.test/admin/posts/a?/tidy',
+    ]);
+    expect(sentHeaders(2)['X-Cairn-CSRF']).toBe('tok');
   });
 });

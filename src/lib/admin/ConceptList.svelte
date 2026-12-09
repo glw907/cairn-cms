@@ -257,7 +257,12 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // of that load would never match it. `refusal` is the delete refusal on screen when it landed: a
   // delete refused after it is the later arrival and leads instead. Reopening the dialog leaves it
   // in place, because clearing it there would re-speak an older message under the modal.
-  let createResult = $state.raw<{ text: string | null; over: ListData; refusal: ContentFormFailure | null } | null>(null);
+  let createResult = $state.raw<{
+    /** The late message, or null for a result the open dialog showed. */
+    text: string | null;
+    over: ListData;
+    refusal: ContentFormFailure | null;
+  } | null>(null);
   const createResultCurrent = $derived(
     createResult?.over === data && (!deleteRefused || form === createResult.refusal) ? createResult : null,
   );
@@ -331,12 +336,10 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // leads, then the publish-all survivor's relayed formError. Null while a create refusal shows
   // inside the dialog, and while a delete refusal owns the screen, which renders its blockers panel
   // below instead.
-  const submitError = $derived(
-    createRefused
-      ? null
-      : (createResultCurrent?.text ??
-          (deleteRefused ? null : ((form && form !== closedCreateForm ? form.error : undefined) ?? data.formError))),
+  const formBanner = $derived(
+    deleteRefused ? null : ((form && form !== closedCreateForm ? form.error : undefined) ?? data.formError),
   );
+  const submitError = $derived(createRefused ? null : (createResultCurrent?.text ?? formBanner));
 
   // The one lifecycle outcome to announce (the visible alerts below keep their styling). The later
   // of a blocked delete and a create result leads, then the publish-all survivor's relayed

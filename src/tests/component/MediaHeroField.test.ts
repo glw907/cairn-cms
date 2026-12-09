@@ -196,6 +196,19 @@ describe('MediaHeroField empty state', () => {
     await expect.element(screen.getByRole('combobox')).toBeInTheDocument();
   });
 
+  it('returns focus to the hero picker button', async () => {
+    const screen = await mount();
+    const picker = screen.getByRole('button', { name: /add hero image/i }).element() as HTMLButtonElement;
+    const dialog = screen.container.querySelector('dialog') as HTMLDialogElement;
+    // A script click leaves focus on the body, as Safari's mouse click does.
+    (document.activeElement as HTMLElement | null)?.blur();
+    picker.click();
+    await expect.poll(() => dialog.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => dialog.open).toBe(false);
+    expect(document.activeElement).toBe(picker);
+  });
+
   it('mounts the upload status region before any upload happens, empty', async () => {
     const screen = await mount();
     await screen.getByRole('button', { name: /add hero image/i }).click();

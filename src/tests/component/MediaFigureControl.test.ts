@@ -138,3 +138,16 @@ describe('MediaFigureControl unwrap', () => {
     expect(onunwrap).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('MediaFigureControl alt status', () => {
+  it('names the alt status with its visible words', async () => {
+    const needs = await render(MediaFigureControl, { mode: 'wrap', decorative: true, onapply: () => {} });
+    const needsStatus = needs.container.querySelector('[data-cairn-alt-status="needs"]') as HTMLElement;
+    expect(needsStatus.hasAttribute('aria-label')).toBe(false);
+    expect(needsStatus.textContent ?? '').toMatch(/Alt text:\s+Needs alt/);
+    const described = await render(MediaFigureControl, { mode: 'wrap', decorative: false, onapply: () => {} });
+    const describedStatus = described.container.querySelector('[data-cairn-alt-status="described"]') as HTMLElement;
+    expect(describedStatus.hasAttribute('aria-label')).toBe(false);
+    expect(describedStatus.textContent ?? '').toMatch(/Alt text:\s+Described/);
+  });
+});

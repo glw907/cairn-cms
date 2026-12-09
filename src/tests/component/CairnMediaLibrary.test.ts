@@ -728,6 +728,52 @@ describe('CairnMediaLibrary safe-delete alertdialog', () => {
     const form = [...dialog.querySelectorAll('form')].find((f) => f.getAttribute('action') === '?/mediaDelete')!;
     expect((form.querySelector('input[name="hash"]') as HTMLInputElement).value).toBe(UNUSED.hash);
   });
+
+  it('keeps a cancelled delete refusal closed when the assets refresh', async () => {
+    const refusal = {
+      error: 'Cannot delete meadow-fence: found in 1 entry.',
+      hash: UNUSED.hash,
+      foundIn: 1,
+      usage: [{ concept: 'posts', id: 'late-edit', title: 'A late edit', origin: { kind: 'published' as const } }],
+    };
+    const screen = await render(CairnMediaLibrary, { data: fixture(), form: refusal });
+    const dialog = screen.container.querySelector('dialog[role="alertdialog"]') as HTMLDialogElement;
+    await expect.poll(() => dialog.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => dialog.open).toBe(false);
+    // A refresh hands the screen a new assets array while the same refusal is still the `form`.
+    await screen.rerender({ data: fixture({ assets: [...ASSETS] }), form: refusal });
+    await tick();
+    await tick();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('returns focus to the row Delete button', async () => {
+    const screen = await render(CairnMediaLibrary, { data: fixture() });
+    await screen.getByRole('button', { name: /list view/i }).click();
+    const rowDelete = [...screen.container.querySelectorAll<HTMLButtonElement>('tbody button')].find((b) => /delete meadow-fence/i.test(b.getAttribute('aria-label') ?? ''))!;
+    const dialog = screen.container.querySelector('dialog[role="alertdialog"]') as HTMLDialogElement;
+    // A script click leaves focus on the body, as Safari's mouse click does.
+    (document.activeElement as HTMLElement | null)?.blur();
+    rowDelete.click();
+    await expect.poll(() => dialog.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => dialog.open).toBe(false);
+    expect(document.activeElement).toBe(rowDelete);
+  });
+
+  it('returns focus to the slide-over Delete button', async () => {
+    const screen = await render(CairnMediaLibrary, { data: fixture() });
+    await openSlideOver(screen, /meadow-fence/);
+    const slideDelete = screen.getByRole('button', { name: /^delete$/i }).element() as HTMLButtonElement;
+    const dialog = screen.container.querySelector('dialog[role="alertdialog"]') as HTMLDialogElement;
+    (document.activeElement as HTMLElement | null)?.blur();
+    slideDelete.click();
+    await expect.poll(() => dialog.open).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => dialog.open).toBe(false);
+    expect(document.activeElement).toBe(slideDelete);
+  });
 });
 
 // --- Task 7: the Replace flow (the two-step Replace dialog, the preview fetch, the fail-closed face) ---

@@ -115,8 +115,8 @@ name.
       <span
         class="inline-flex items-center gap-1 font-medium cairn-text-warning"
         data-cairn-alt-status="needs"
-        aria-label="Alt text: needs a description"
       >
+        <span class="sr-only">Alt text: </span>
         <TriangleAlertIcon class="size-3.5" aria-hidden="true" />
         Needs alt
       </span>
@@ -124,8 +124,8 @@ name.
       <span
         class="inline-flex items-center gap-1 text-muted"
         data-cairn-alt-status="described"
-        aria-label="Alt text: described"
       >
+        <span class="sr-only">Alt text: </span>
         <CheckIcon class="size-3.5" aria-hidden="true" />
         Described
       </span>

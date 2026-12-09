@@ -191,7 +191,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
 
   /** Open the dialog to the chooser. Editing a set hero still leads with the placement view seeded
    *  from the committed value, so an author lands on the alt and caption they already wrote. */
-  function openDialog(initial: View) {
+  function openDialog(initial: View, from?: HTMLElement | null) {
     upload = { kind: 'idle' };
     if (initial === 'placement' && hasHero) {
       seedPlacementFromCommitted();
@@ -199,7 +199,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     } else {
       view = 'chooser';
     }
-    dialog?.open();
+    dialog?.open(from);
   }
 
   function closeDialog() {
@@ -377,7 +377,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
     const file = firstImageFile(e.dataTransfer ?? {});
     if (file) {
       view = 'chooser';
-      dialog?.open();
+      dialog?.open(e.currentTarget as HTMLElement);
       void runUpload(file);
     }
   }
@@ -431,7 +431,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
           type="button"
           class="flex-none bg-transparent p-1 type-meta font-medium text-[var(--color-primary)] underline underline-offset-2"
           aria-haspopup="dialog"
-          onclick={() => openDialog('placement')}
+          onclick={(e) => openDialog('placement', e.currentTarget)}
         >
           {committedStatus === 'needs-alt' ? 'Add' : 'Edit'}
         </button>
@@ -458,7 +458,7 @@ popover's runUpload but resolves to this field, not an editor placeholder.
         ? 'border-[color-mix(in_oklab,var(--color-primary)_45%,transparent)] bg-[color-mix(in_oklab,var(--color-primary)_4%,transparent)]'
         : 'border-base-300 bg-base-100'}"
       aria-haspopup="dialog"
-      onclick={() => openDialog('chooser')}
+      onclick={(e) => openDialog('chooser', e.currentTarget)}
       ondragenter={onDropzoneDragenter}
       ondragover={onDropzoneDragover}
       ondrop={onDropzoneDrop}

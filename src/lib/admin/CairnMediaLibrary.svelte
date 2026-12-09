@@ -297,16 +297,16 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   }
 
   // The per-row delete intent opens the alertdialog directly on the right face for that asset.
-  function requestDelete(asset: MediaLibraryEntry) {
+  function requestDelete(asset: MediaLibraryEntry, from: HTMLElement) {
     deleteOnly = true;
     selected = asset;
-    openDeleteDialog();
+    openDeleteDialog(from);
   }
   // The slide-over's Delete button opens the same dialog for the already-selected asset.
-  function openDeleteDialog() {
+  function openDeleteDialog(from: HTMLElement) {
     confirmSlugInput = '';
     flushSync();
-    deleteDialog?.open();
+    deleteDialog?.open(from);
   }
   function closeDeleteDialog() {
     deleteDialog?.close();
@@ -381,8 +381,13 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
   // state then open the dialog directly. afterRender (NOT flushSync, which Svelte's
   // flush_sync_in_effect guard rejects inside an effect on a newer 5.x) flushes the new `selected`
   // before the dialog opens, so its body renders the fresh asset.
+  //
+  // The effect handles each `form` once. A refresh of `data.assets` re-runs it with the same `form`,
+  // and a refusal the author cancelled must stay closed, so the handled object is remembered in a
+  // plain variable (not state, which would re-run the effect) and skipped.
+  let handledForm: ContentFormFailure | null = null;
   $effect(() => {
-    if (!form || !form.hash) return;
+    if (!form || !form.hash || form === handledForm) return;
     const target = data.assets.find((a) => a.hash === form!.hash);
     if (!target) return;
     if (form.usage && form.usage.length > 0) {
@@ -391,11 +396,14 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
         deleteOnly = true;
         selected = target;
         confirmSlugInput = '';
-        void afterRender(() => deleteDialog?.open());
+        handledForm = form;
+        const opener = document.activeElement as HTMLElement | null;
+        void afterRender(() => deleteDialog?.open(opener));
       }
     } else if (!selected) {
       // A hash-bearing failure that is not an in-use block: re-select the asset and open the
       // slide-over so updateError renders. Guarded on `!selected` so it runs once, not on every edit.
+      handledForm = form;
       deleteOnly = false;
       selected = target;
     }
@@ -875,7 +883,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
               </td>
               <td class="w-24 text-right type-body tabular-nums text-muted">{formatShortMonthDay(asset.createdAt)}</td>
               <td class="w-12 text-right">
-                <button type="button" class="btn btn-ghost btn-sm text-base-content/60 hover:text-base-content focus-visible:text-base-content" aria-label="Delete {asset.displayName}" onclick={() => requestDelete(asset)}>
+                <button type="button" class="btn btn-ghost btn-sm text-base-content/60 hover:text-base-content focus-visible:text-base-content" aria-label="Delete {asset.displayName}" onclick={(e) => requestDelete(asset, e.currentTarget)}>
                   <Trash2Icon class="size-4" aria-hidden="true" />
                 </button>
               </td>
@@ -1121,7 +1129,7 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
           <MegaphoneIcon class="size-4 flex-none text-muted" aria-hidden="true" />
           Apply default alt to entries
         </button>
-        <button type="button" class="btn btn-sm mt-1.5 border-[var(--cairn-error-border)] text-[var(--cairn-error-ink)]" onclick={openDeleteDialog}>
+        <button type="button" class="btn btn-sm mt-1.5 border-[var(--cairn-error-border)] text-[var(--cairn-error-ink)]" onclick={(e) => openDeleteDialog(e.currentTarget)}>
           <Trash2Icon class="size-4" aria-hidden="true" /> Delete
         </button>
       </div>

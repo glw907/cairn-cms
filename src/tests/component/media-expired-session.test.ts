@@ -61,8 +61,13 @@ function liveBody(url: string): unknown {
   return { purged: ['media/a3/a3f81c0e9b2d4f.jpg'], skippedClaimed: [], failed: [] };
 }
 
-function ok(data: unknown): Response {
-  return { status: 200, text: async () => JSON.stringify({ type: 'success', status: 200, data: devalueStringify(data) }) } as unknown as Response;
+/** The five actions the media dialogs post, named by the URL fragment each one carries. */
+const POSTS = ['mediaAltPreview', 'mediaReplacePreview', 'mediaBulkDelete', 'mediaOrphanScan', 'mediaOrphanPurge'];
+const postsTo = (calls: Call[], needle: string) => calls.filter((c) => c.url.includes(needle));
+
+/** A success action-result envelope, as SvelteKit serializes one. */
+function envelope(data: unknown): Response {
+  return new Response(JSON.stringify({ type: 'success', status: 200, data: devalueStringify(data) }));
 }
 
 /** What a manual-redirect fetch sees when the guard answers an expired session with its 303. */
@@ -77,7 +82,7 @@ function stubFetch(expired: (url: string) => boolean) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
       calls.push({ url, init });
-      if (!expired(url)) return ok(liveBody(url));
+      if (!expired(url)) return envelope(liveBody(url));
       if (init.redirect === 'manual') return opaqueRedirect();
       // A browser given the default redirect mode follows the 303 and fetches the sign-in page.
       calls.push({ url: '/admin/login', init: {} });
@@ -121,9 +126,7 @@ async function driveReplace(calls: Call[]) {
     height: 1,
   });
   const record = entry({ hash: 'fedcba9876543210', slug: 'meadow', displayName: 'Meadow' });
-  vi.mocked(ingest.sendUpload).mockResolvedValue(
-    new Response(JSON.stringify({ type: 'success', status: 200, data: devalueStringify({ record, reused: false }) })),
-  );
+  vi.mocked(ingest.sendUpload).mockResolvedValue(envelope({ record, reused: false }));
   const screen = await mountReplace();
   (screen.component as unknown as Openable).open(entry());
   const dialog = dialogOf(screen, 'cairn-replace-dialog');
@@ -147,7 +150,7 @@ async function driveBulk(calls: Call[]) {
   return dialog;
 }
 
-/** Drive the orphan scan, then the purge when the scan found something, and return its dialog. */
+/** Drive the orphan scan post and return its dialog. */
 async function driveOrphans(calls: Call[]) {
   const screen = await render(MediaOrphanTools, { brokenWhereUsed: () => '' });
   (screen.component as unknown as Openable).open();
@@ -158,8 +161,9 @@ async function driveOrphans(calls: Call[]) {
 }
 
 async function purgeOrphans(dialog: HTMLDialogElement, calls: Call[]) {
-  await expect.poll(() => dialog.textContent ?? '').toMatch(/orphaned files/i);
-  dialog.querySelector<HTMLInputElement>('[aria-label="Orphaned files"] input[type="checkbox"]')!.click();
+  const rowBox = '[aria-label="Orphaned files"] input[type="checkbox"]';
+  await expect.poll(() => dialog.querySelector(rowBox)).not.toBeNull();
+  dialog.querySelector<HTMLInputElement>(rowBox)!.click();
   const purge = buttonLike(dialog, /^purge/i);
   await expect.poll(() => purge.disabled).toBe(false);
   purge.click();
@@ -196,10 +200,9 @@ describe('media dialog posts', () => {
     const orphans = await driveOrphans(calls);
     await purgeOrphans(orphans, calls);
 
-    const posted = (needle: string) => calls.filter((c) => c.url.includes(needle));
-    for (const needle of ['mediaAltPreview', 'mediaReplacePreview', 'mediaBulkDelete', 'mediaOrphanScan', 'mediaOrphanPurge']) {
-      expect(posted(needle).length, needle).toBe(1);
-      expect(posted(needle)[0].init.redirect, needle).toBe('manual');
+    for (const needle of POSTS) {
+      expect(postsTo(calls, needle).length, needle).toBe(1);
+      expect(postsTo(calls, needle)[0].init.redirect, needle).toBe('manual');
     }
   });
 
@@ -221,8 +224,8 @@ describe('media dialog posts', () => {
     await purgeOrphans(orphans, calls);
     await expect.poll(() => orphans.textContent ?? '').toMatch(/the purge could not be completed\. please try again\./i);
 
-    for (const needle of ['mediaAltPreview', 'mediaReplacePreview', 'mediaBulkDelete', 'mediaOrphanScan', 'mediaOrphanPurge']) {
-      expect(calls.filter((c) => c.url.includes(needle)).length, needle).toBe(1);
+    for (const needle of POSTS) {
+      expect(postsTo(calls, needle).length, needle).toBe(1);
     }
     expect(calls.some((c) => c.url.includes('/admin/login'))).toBe(false);
   });

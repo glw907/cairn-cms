@@ -709,7 +709,7 @@ alongside the component recipes above and below it.
   - Hidden is a row treatment, not a fourth pill: the row de-emphasizes (~0.62 opacity on the title)
     and carries an eye-off "Hidden" tag inline beside the title, leaving the status cell to one
     publish-state chip.
-- **Dialog:** every admin dialog renders through `AdminDialog.svelte`, the one shell. Never write a `<dialog>` of your own.
+- **Dialog:** every admin dialog renders through `AdminDialog.svelte`, the one shell. Never write a `<dialog>` of your own. The one exception is the at-caret `MediaInsertPopover`, described below.
   - The shell owns the native `<dialog class="modal">`, `showModal()` (the focus trap and Escape come
     from the platform), and the `data-cairn-dialog` attribute a test finds it by.
   - Hold it with `bind:this`. `open(origin)` shows it, `close()` closes it, and `isOpen()` reads it.

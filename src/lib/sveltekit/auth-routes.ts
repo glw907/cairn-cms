@@ -22,7 +22,7 @@ import {
   hasRecentToken,
   rebindToken,
 } from '../auth/store.js';
-import { sendEmail, emailSendFailure, errorCode } from '../mail/send.js';
+import { sendEmail, emailSendFailure } from '../mail/send.js';
 import { buildMagicLinkMessage } from '../auth/magic-link.js';
 import { issueCsrfToken, csrfSecure } from './csrf.js';
 import { isSafeLogoutUrl } from './guard.js';
@@ -217,14 +217,25 @@ async function signInRateLimited(
 }
 
 /**
- * The loggable form of a send failure: the error's name, a fixed message, and its code (the one
- * the record's `code` field carries) when that is a plain upper-case code such as
- * `E_SENDER_NOT_VERIFIED`. A binding's thrown error may embed the failed message and with it the
- * magic link, so its message is never logged.
+ * The loggable code of a send failure, such as `E_SENDER_NOT_VERIFIED`, or undefined. A string
+ * `code` property is kept only when it is a plain upper-case code, since a custom transport may
+ * put free text there. With no such property, an `E_` code is read from the error's text only
+ * where whitespace or punctuation bounds it. The sign-in token is base64url, so a run inside it
+ * always touches a `-`, a `=`, or more token, and never matches.
+ */
+function loggableSendCode(error: unknown): string | undefined {
+  const own = (error as { code?: unknown } | null)?.code;
+  if (typeof own === 'string') return /^[A-Z][A-Z0-9_]{0,63}$/.test(own) ? own : undefined;
+  return /(?:^|[\s:(])(E_[A-Z][A-Z0-9_]{0,61})(?=$|[\s:).,;])/.exec(String(error))?.[1];
+}
+
+/**
+ * The loggable form of a send failure: the error's name, a fixed message, and its loggable code.
+ * A binding's thrown error may embed the failed message and with it the magic link, so its
+ * message is never logged.
  */
 function describeSendFailure(error: unknown, code: string | undefined): string {
-  const suffix = code && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? ` (${code})` : '';
-  return `${failureName(error) ?? 'non-error throw'}: sign-in email send failed${suffix}`;
+  return `${failureName(error) ?? 'non-error throw'}: sign-in email send failed${code ? ` (${code})` : ''}`;
 }
 
 /**
@@ -321,7 +332,7 @@ export function createAuthRoutes(config: AuthRoutesConfig): AuthRoutes {
       // original as cause), and log the greppable code plus the conditionId so the next onboarding
       // gap reads straight to its fix. The editor sees only a generic message, never this detail.
       const failure = emailSendFailure(err);
-      const code = errorCode(err);
+      const code = loggableSendCode(err);
       log.error('auth.link.send_failed', { email, error: describeSendFailure(err, code), code, conditionId: failure.conditionId });
       // A plain 200 with a status field, not fail(): the result stays one uniform union for the
       // page, and the failure is already observable through the error-level log record.

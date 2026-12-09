@@ -719,4 +719,51 @@ describe('request logging', () => {
     expect(record?.error).toBe('TypeError: sign-in email send failed (E_DELIVERY_FAILED)');
     expect(record?.code).toBe('E_DELIVERY_FAILED');
   });
+
+  it('keeps a token-bearing code property out of the send-failure log', async () => {
+    // A custom transport may put free text, the failed link included, in its error's `code`.
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sent = { token: '' };
+    const routes = sendingTo({
+      send: async (message) => {
+        const link = linkIn(message.html);
+        sent.token = new URL(link).searchParams.get('token')!;
+        throw Object.assign(new Error('rejected'), { code: `bad request ${link}` });
+      },
+    }, createAuthRoutes({ runtime: rt }));
+    await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
+    const record = sendFailedRecord(errorSpy);
+    vi.restoreAllMocks();
+    expect(sent.token.length).toBeGreaterThan(20);
+    expect(record?.code).toBeUndefined();
+    expect(tokenPieceIn(JSON.stringify(record), sent.token)).toBe(false);
+    expect(record?.error).toBe('Error: sign-in email send failed');
+  });
+
+  it('reads a send failure code from its text only where the text bounds it', async () => {
+    // The live binding has thrown its code in the message alone. A run inside a base64url token
+    // touches a `-` or `=`, so a token piece shaped like a code is never read as one.
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let message = 'E_SENDER_NOT_VERIFIED: not a verified address';
+    const routes = sendingTo({
+      send: async () => {
+        throw new Error(message);
+      },
+    }, createAuthRoutes({ runtime: rt }));
+    await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
+    expect(sendFailedRecord(errorSpy)?.code).toBe('E_SENDER_NOT_VERIFIED');
+
+    errorSpy.mockClear();
+    // A second request while the first token is outstanding is throttled and sends nothing.
+    await db.prepare('DELETE FROM magic_token').run();
+    message = 'delivery failed for https://test.dev/admin/auth/confirm?token=Ab3-E_QXZ-k9 and =E_QR';
+    await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' } }));
+    const record = sendFailedRecord(errorSpy);
+    vi.restoreAllMocks();
+    expect(record).toBeDefined();
+    expect(record?.code).toBeUndefined();
+    expect(record?.error).toBe('Error: sign-in email send failed');
+  });
 });

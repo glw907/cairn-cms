@@ -390,20 +390,19 @@ projection and pulls in no editor module (the editor-boundary test bars a @codem
     if (!form || !form.hash || form === handledForm) return;
     const target = data.assets.find((a) => a.hash === form!.hash);
     if (!target) return;
+    handledForm = form;
     if (form.usage && form.usage.length > 0) {
       // The in-use face, re-opened on the server's fresh breaking list.
       if (deleteDialog && !deleteDialog.isOpen()) {
         deleteOnly = true;
         selected = target;
         confirmSlugInput = '';
-        handledForm = form;
         const opener = document.activeElement as HTMLElement | null;
         void afterRender(() => deleteDialog?.open(opener));
       }
     } else if (!selected) {
       // A hash-bearing failure that is not an in-use block: re-select the asset and open the
       // slide-over so updateError renders. Guarded on `!selected` so it runs once, not on every edit.
-      handledForm = form;
       deleteOnly = false;
       selected = target;
     }

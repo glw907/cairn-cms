@@ -26,7 +26,7 @@
     }
   },
   "peerDependencies": {
-    "@glw907/cairn-cms": "*",
+    "@glw907/cairn-cms": "^0.99.0-0 || ^1.0.0-0",
     "@sveltejs/kit": "^3"
   },
   "devDependencies": {

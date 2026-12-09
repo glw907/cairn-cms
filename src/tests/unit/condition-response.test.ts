@@ -13,6 +13,31 @@ describe('renderConditionResponse', () => {
     expect(body).toContain('https://test.dev/admin');
   });
 
+  it('leaves the sign-in token out of the HTTPS link', async () => {
+    const token = 'sEcReT-t0ken_value123';
+    const res = renderConditionResponse('edge.https-not-forced', {
+      url: new URL(`http://test.dev/admin/auth/confirm?token=${token}`),
+    });
+    const body = await res.text();
+    expect(body).not.toContain(token);
+    expect(body).toContain('https://test.dev/admin/auth/confirm');
+  });
+
+  it('keeps the path and other parameters in the HTTPS link', async () => {
+    const res = renderConditionResponse('edge.https-not-forced', {
+      url: new URL('http://test.dev/admin/auth/confirm?next=%2Fadmin%2Fposts&token=abc123&view=list'),
+    });
+    const body = await res.text();
+    const href = /href="(https:[^"]+)"/.exec(body)?.[1]?.replaceAll('&amp;', '&');
+    expect(href).toBeDefined();
+    const link = new URL(href!);
+    expect(link.protocol).toBe('https:');
+    expect(link.pathname).toBe('/admin/auth/confirm');
+    expect(link.searchParams.get('next')).toBe('/admin/posts');
+    expect(link.searchParams.get('view')).toBe('list');
+    expect(link.searchParams.has('token')).toBe(false);
+  });
+
   it('renders the branded CSRF recovery page for the token condition', async () => {
     const res = renderConditionResponse('auth.csrf-token-invalid');
     expect(res.status).toBe(403);

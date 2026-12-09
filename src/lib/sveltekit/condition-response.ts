@@ -54,6 +54,9 @@ export function renderConditionResponse(
     case REASON_CONDITION.https: {
       const httpsUrl = new URL(ctx.url!);
       httpsUrl.protocol = 'https:';
+      // The page echoes this link, so a plain-http confirm link would put its sign-in token in
+      // the page. Without the token the confirm page sends the editor back to sign in.
+      if (httpsUrl.searchParams.has('token')) httpsUrl.searchParams.delete('token');
       return brandedAdminPage(400, refusalPage({ kind: 'https', httpsUrl: httpsUrl.toString() }));
     }
     case REASON_CONDITION.csrf:

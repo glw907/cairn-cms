@@ -471,7 +471,7 @@ restores there on close.
               <span class="flex-1"></span>
               <button
                 type="button"
-                class="btn btn-sm border-0 bg-[var(--color-error)] text-[var(--color-error-content)] hover:bg-[var(--color-error)]/90"
+                class="btn btn-sm btn-error hover:bg-[var(--color-error)]/90"
                 aria-haspopup="dialog"
                 disabled={orphanSelectedCount === 0}
                 onclick={openOrphanPurge}

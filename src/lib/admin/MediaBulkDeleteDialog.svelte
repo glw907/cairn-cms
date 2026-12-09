@@ -178,7 +178,7 @@ moment so a background re-render never shifts the dry-run.
           <h2 id="cairn-ml-bulk-title" class="type-heading font-bold font-[family-name:var(--font-display)]">Delete {bulkHashes.length} selected {bulkHashes.length === 1 ? 'image' : 'images'}?</h2>
           <p id="cairn-ml-bulk-desc" class="mt-1 type-meta leading-relaxed text-muted">
             {bulkWillDelete.length} {bulkWillDelete.length === 1 ? 'has' : 'have'} no references and will be deleted.
-            {#if bulkWillSkip.length > 0}{bulkWillSkip.length} {bulkWillSkip.length === 1 ? 'is' : 'are'} still used and will be skipped. {/if}Each one is checked again at delete time, so nothing in use is removed.
+            {#if bulkWillSkip.length > 0}{bulkWillSkip.length} {bulkWillSkip.length === 1 ? 'is' : 'are'} still used and will be skipped.{/if} Each one is checked again at delete time, so nothing in use is removed.
           </p>
         </div>
         <button type="button" class="btn btn-ghost btn-xs btn-square max-sm:min-h-11 max-sm:min-w-11" aria-label="Cancel" onclick={closeBulkDialog}>
@@ -231,7 +231,7 @@ moment so a background re-render never shifts the dry-run.
                 <span class="mt-0.5 block type-meta text-muted">A bulk delete never removes an image that is still referenced. To delete one of these, open it and use Delete with the typed confirm, where you can see and confirm what breaks.</span>
               </div>
             </div>
-            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto">
+            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto p-0">
               {#each bulkWillSkip as asset (asset.hash)}
                 {@const where = usageCount(asset.hash)}
                 <li class="flex items-center gap-2.5 border-t border-[color-mix(in_oklab,var(--cairn-card-border)_70%,transparent)] px-3 py-2 first:border-t-0">
@@ -320,7 +320,7 @@ moment so a background re-render never shifts the dry-run.
             <div class="inline-flex w-full items-center gap-2 bg-[color-mix(in_oklab,var(--cairn-warning-ink)_8%,var(--color-base-100))] p-2.5 type-meta font-semibold cairn-text-warning">
               <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Skipped, a reference turned up on the recheck
             </div>
-            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto">
+            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto p-0">
               {#each res.skipped as skip (skip.hash)}
                 <li class="flex items-center gap-2.5 border-t border-[color-mix(in_oklab,var(--cairn-card-border)_70%,transparent)] px-3 py-2 first:border-t-0">
                   <span class="min-w-0 flex-1 truncate type-meta font-semibold">{bulkAssetName(skip.hash)}</span>
@@ -336,7 +336,7 @@ moment so a background re-render never shifts the dry-run.
             <div class="inline-flex w-full items-center gap-2 bg-[var(--cairn-error-tint)] p-2.5 type-label font-semibold text-[var(--cairn-error-ink)]">
               <TriangleAlertIcon class="size-4 flex-none" aria-hidden="true" /> Failed
             </div>
-            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto">
+            <ul role="list" class="flex max-h-36 list-none flex-col overflow-y-auto p-0">
               {#each res.failed as fail (fail.hash)}
                 <li class="flex items-center gap-2.5 border-t border-[color-mix(in_oklab,var(--cairn-error-border)_70%,transparent)] px-3 py-2 first:border-t-0">
                   <span class="min-w-0 flex-1 truncate type-meta font-semibold">{bulkAssetName(fail.hash)}</span>

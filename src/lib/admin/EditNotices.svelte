@@ -67,7 +67,10 @@ component only lays them out.
   <div class="alert alert-warning mb-4 type-body">
     <span>{submit.failureNotice}</span>
     {#if submit.signInHref}
-      <a class="link" href={submit.signInHref} target="_blank" rel="noopener">Sign in</a>
+      <!-- The new-tab hint sits beside the link as its aria-describedby target. The link's text
+           stays "Sign in", and a screen reader still hears that it opens a new tab. -->
+      <a class="link" href={submit.signInHref} target="_blank" rel="noopener" aria-describedby="cairn-edit-sign-in-tab">Sign in</a>
+      <span id="cairn-edit-sign-in-tab" class="sr-only">(opens in a new tab)</span>
     {/if}
   </div>
 {:else if notices.formError}
@@ -93,7 +96,7 @@ component only lays them out.
       {#each notices.visibleBrokenLinks as href (href)}
         <li class="flex items-center justify-between gap-2" role="listitem">
           <code class="type-meta">{href}</code>
-          <button type="button" class="btn btn-xs" onclick={() => notices.removeBrokenLink(href)}>Remove link</button>
+          <button type="button" class="btn btn-sm" onclick={() => notices.removeBrokenLink(href)}>Remove link</button>
         </li>
       {/each}
     </ul>
@@ -134,9 +137,9 @@ component only lays them out.
                 {/if}
               {/if}
               {#if row.href}
-                <a class="btn btn-xs" href={row.href}>{row.label}</a>
+                <a class="btn btn-sm" href={row.href}>{row.label}</a>
               {:else}
-                <button type="button" class="btn btn-xs" onclick={row.onAct}>{row.label}</button>
+                <button type="button" class="btn btn-sm" onclick={row.onAct}>{row.label}</button>
               {/if}
             </li>
           {/each}

@@ -131,7 +131,9 @@ structurally by the showcase's `pretest:e2e` repackage hook; the symlink half is
 before trusting a worktree e2e, or rely on CI's real checkout.
 
 The reinstall (`rm -rf examples/showcase/node_modules examples/showcase/package-lock.json`, then
-`npm --prefix examples/showcase install`) has two side effects. A fresh install can pull a newer
+`npm --prefix examples/showcase install`) has three side effects. The first: it prunes the showcase's generated
+`node_modules/$app`, so `npm run check` and the e2e run fail on a missing `$app` import until
+`npx svelte-kit sync` in `examples/showcase` restores it. A fresh install can pull a newer
 Playwright than the cached browser binary supports, and then every spec fails with
 `browserType.launch: Executable doesn't exist`; a wall of launch errors rather than assertion
 failures is the tell, and `npx playwright install chromium` inside `examples/showcase` fixes it. The

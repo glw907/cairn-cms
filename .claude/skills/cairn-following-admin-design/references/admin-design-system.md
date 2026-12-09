@@ -416,7 +416,8 @@ Recipes:
   Lucide's own default attribute value, so an icon size or an `absoluteStrokeWidth` pick that
   still computes to exactly 2 is caught the same way an explicit `strokeWidth={2}` is). A
   hand-authored inline SVG carrying `class="lucide"` and `stroke-width="2"` moves to 1.75 the
-  same way. A deliberate 2px stroke is written `2.01`, or documented as a scoped exception, never
+  same way. The weight lives in one token, `--cairn-icon-stroke` on `:root`, and a drawing the admin
+  builds in the DOM takes it by carrying the `cairn-icon-stroke` class. A deliberate 2px stroke is written `2.01`, or documented as a scoped exception, never
   bare `2`, since the rule keys on the literal attribute value.
 - Eyebrow (sidebar group headers and table column labels):
   `type-label font-semibold uppercase tracking-[0.08em] text-muted`. The size comes from the role
@@ -720,8 +721,10 @@ alongside the component recipes above and below it.
     the time it returns, so a caller can move it on from there.
   - The backdrop is opt-in. `backdrop` renders the `method="dialog"` form, so a click outside the box
     closes the dialog.
-  - `holdOpen` prevents Escape while a request runs. Chromium honors that once between user
-    activations, so the caller also guards its own close path.
+  - `holdOpen` ignores Escape while a request runs, and the working state stays in view. While it is
+    true the element carries `closedby="none"`, and the shell also prevents each `cancel`, which a
+    browser without `closedby` honors only once between user activations, so the caller also guards
+    its own close path. When it is false the attribute is absent and Escape closes as before.
   - The caller passes the box as children (normally one `modal-box` with its title and close button)
     and any other dialog attribute, such as `role`, `onclose`, or `oncancel`.
   - Every dialog has an accessible name, which the shell doesn't supply. Pass `aria-labelledby` with
@@ -751,7 +754,7 @@ alongside the component recipes above and below it.
   fabricates a finished block: a settle cue (a visual chip, never a live region, so it does not
   announce on every edit), an incomplete skeleton that calls out each empty required region while
   Insert stays disabled, and a render-failed surface that keeps the form. Required fields carry an
-  asterisk and `aria-required` and gate Insert with an inline `role="alert"` message; repeatable rows
+  asterisk and `aria-required` and gate Insert with a polite `role="status"` message in a visually hidden region, never a per-field `role="alert"`; repeatable rows
   take their label from the slot's `itemLabel`, falling back to `${label} ${i + 1}`. Back lives in the
   dialog header beside the eyebrow breadcrumb, one step to the catalog; the modal collapses to one
   column on a narrow screen. The toolbar also carries an **Edit block** control beside Insert block:
@@ -1412,6 +1415,12 @@ Settings gear), gear = Settings, users = Editors, file-text = an undated content
 dated concept, layers = Fragments (the reserved concept id keys `ENGINE_NAV_ICONS` directly; "one thing
 present in many places", ratified 2026-07-16 over puzzle, which stays reserved for component blocks),
 puzzle/blocks = developer extensions and the editor's component-block controls.
+
+An icon is decoration, so it is `aria-hidden="true"`. A control that holds only an icon carries an
+`aria-label` that names its action, since the hidden icon gives it no name. A control with a visible
+text label needs neither on its own account. A glyph from a site's icon set is drawn by
+`SiteGlyphIcon.svelte`, which hides itself and takes the same `size-N` class; never write a second
+inline `<svg>` for one.
 
 A Lucide icon has one of six sizes, written `size-N` and never as an `h-N w-N` pair:
 

@@ -174,8 +174,9 @@ elsewhere (`check:comments`) and not restated here.
 - **S1.** Multi-prop components declare `interface Props` with TSDoc per field, destructured
   once (exemplar: `FieldInput.svelte`); a single obvious prop may inline its type. `$derived`
   for computed values, `$state` for genuine local mutability, never `$effect` for derivation.
-- **S2.** Modals are the native `<dialog class="modal">` recipe (exemplar:
-  `MarkdownHelpDialog.svelte`). A standalone dialog component exports `open()` as its
+- **S2.** Modals are `AdminDialog`, the shell that wraps the native `<dialog>` (exemplar:
+  `MarkdownHelpDialog.svelte`). A component never writes a bare `<dialog>` with the `modal` class itself; it passes
+  the `modal-box` as children and takes the shell's focus return and `holdOpen`. A standalone dialog component exports `open()` as its
   contract (exemplar: `DeleteDialog.svelte`) rather than hosts reaching through `bind:this`.
   Destructive confirms declare `role="alertdialog"` explicitly; non-destructive dialogs rely
   on native semantics plus `aria-labelledby` without redundant role/aria-modal.

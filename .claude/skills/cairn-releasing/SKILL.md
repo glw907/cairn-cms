@@ -179,19 +179,24 @@ A stable is cut only from the final gated candidate's tree, so every release sta
 candidate is cut; a recapture merged after it fails the stable check by design and means one more
 candidate. The order, each step waiting on the one before:
 
-1. `node scripts/release/preflight.mjs <x.y.z-rc.N>`, then fold the window (step 5) and commit the fold.
-2. `node scripts/release/bump.mjs <x.y.z-rc.N>` writes the seven files a cut touches: the two manifest
+1. Sweep the dependencies on `main` with no worktree live, by `standards:dependency-upgrade`, and merge
+   it. Skip this step only when the window already contains such a sweep and `npm outdated` at every
+   manifest returns only the held majors. A reinstall in the sweep prunes the showcase's generated
+   `node_modules/$app` and can pull a Playwright newer than the cached browser; the reinstall gotcha in
+   `cairn-writing-engine-code`'s `references/durable-gotchas.md` has both fixes.
+2. `node scripts/release/preflight.mjs <x.y.z-rc.N>`, then fold the window (step 5) and commit the fold.
+3. `node scripts/release/bump.mjs <x.y.z-rc.N>` writes the seven files a cut touches: the two manifest
    versions, the lockfile version lines, the template pins and `VERSION`, the CHANGELOG heading with its
    `Released` line, and the MIGRATION-NOTES heading and anchors. It refuses a dirty tree and does nothing
    on a tree already at the version. `--date YYYY-MM-DD` sets the date. It replaces
    the hand edits to each package.
-3. `node scripts/build/build-guidance-hashes.mjs`, so `cairn-guidance install` can delete a file the last
+4. `node scripts/build/build-guidance-hashes.mjs`, so `cairn-guidance install` can delete a file the last
    release shipped and this one does not. Then `npm run check:close`, the repo's own close gate. Run it
    sequentially with `npm test`, since both repackage `dist`. Local Playwright reuses a stale preview off
    CI, so the consumer-build proof is a CI `e2e` run, not a local "all green".
-4. Commit the cut and push `main` by fast-forward, never force. Print `git rev-parse HEAD`: that is the
+5. Commit the cut and push `main` by fast-forward, never force. Print `git rev-parse HEAD`: that is the
    literal sha for every later `--target`.
-5. Wait for `test` on the cut commit, because the tag ruleset makes a tag on a red commit permanent.
+6. Wait for `test` on the cut commit, because the tag ruleset makes a tag on a red commit permanent.
    List the run until an id prints, then watch it:
 
    ```bash
@@ -200,7 +205,7 @@ candidate. The order, each step waiting on the one before:
    ```
 
    A red `test` is rerun once. A real red is fixed on `main` before any tag exists.
-6. Write the notes (step 5), then create the release. A candidate takes `--prerelease`, and the hook
+7. Write the notes (step 5), then create the release. A candidate takes `--prerelease`, and the hook
    refuses an `-rc` tag without it:
 
    ```bash
@@ -213,7 +218,7 @@ candidate. The order, each step waiting on the one before:
    trusted publishing in the `npm-publish` environment. The workflow derives the dist-tag from the
    version: a stable goes to `latest`, and any prerelease goes to `gate`, which no install command reads,
    so a candidate never reaches a bare `npm install` and never reaches `next` until it passes the gate.
-7. Watch the publish run (list it with `gh run list --workflow publish.yml --event release --commit <sha>
+8. Watch the publish run (list it with `gh run list --workflow publish.yml --event release --commit <sha>
    --json databaseId --jq '.[0].databaseId'`, then `gh run watch <run-id> --exit-status`), then:
 
    ```bash
@@ -258,12 +263,12 @@ The standing answers when a leg fails:
 - A failure fixes forward to the next candidate, and the rows carry only across a diff that the rule
   allows.
 - A harness-only fix, one that changes only paths that ship in no package, does not force a new
-  candidate (see the ruling 10 carve-out in `cairn-build`), and the gate reruns on the candidate
+  candidate (`cairn-build` holds the harness-only rule), and the gate reruns on the candidate
   already out.
 - A first deploy that fails on a provider outage gets one rerun after 15 minutes.
 - A GitHub page the harness cannot pass is never defeated: rerun once headed, and if it holds, ask
   Geoff once and file the fix.
-- A `naive` run that stalls, runs past its caps, or hits the budget stop (five naive runs or $100) is
+- A `naive` run that stalls, runs past its caps, or hits the budget stop (fifteen naive runs or $100) is
   graded with `--end stall` or `--end budget` and follows `cairn-proving-setup`.
 
 **Standing rule (#349).** A task that changes `scripts/gate/` ends with one run against the current

@@ -173,6 +173,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
     {#snippet children()}
       {#each data.editors as editor (editor.email)}
         {@const isSelf = editor.email === data.self}
+        {@const savingRole = isSaving(`role:${editor.email}`)}
+        {@const savingRemove = isSaving(`remove:${editor.email}`)}
         <tr data-email={editor.email}>
           <!-- Title rank (design arc 2026-07-15, propagated from ConceptList): Name is the row's
                primary identifying cell, so it alone carries type-subtitle at font-medium; the
@@ -195,8 +197,8 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                   <CsrfField />
                   <input type="hidden" name="email" value={editor.email} />
                   <input type="hidden" name="role" value={editor.role === 'owner' ? 'editor' : 'owner'} />
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={isSaving(`role:${editor.email}`) || undefined} aria-label={isSaving(`role:${editor.email}`) ? undefined : `${editor.role === 'owner' ? 'Make editor' : 'Make owner'}, ${editor.displayName}`}>
-                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `${editor.role === 'owner' ? 'Make editor' : 'Make owner'}, ${editor.displayName}`}>
+                    {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}{editor.role === 'owner' ? 'Make editor' : 'Make owner'}{/if}
                   </button>
                 </form>
               {:else}
@@ -213,16 +215,16 @@ form-semantic primary action. The role badge stays a plain daisy `badge` (by des
                       <option value={entry.role} selected={entry.role === editor.role}>{roleOptionLabel(entry)}</option>
                     {/each}
                   </select>
-                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={isSaving(`role:${editor.email}`) || undefined} aria-label={isSaving(`role:${editor.email}`) ? undefined : `Change role, ${editor.displayName}`}>
-                    {#if isSaving(`role:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
+                  <button type="submit" class="btn btn-ghost btn-xs" disabled={isSelf || busy} aria-busy={savingRole || undefined} aria-label={savingRole ? undefined : `Change role, ${editor.displayName}`}>
+                    {#if savingRole}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Change{/if}
                   </button>
                 </form>
               {/if}
               <form method="POST" action="?/editorRemove" use:enhance={submitRemove(editor.email)}>
                 <CsrfField />
                 <input type="hidden" name="email" value={editor.email} />
-                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={isSaving(`remove:${editor.email}`) || undefined} aria-label={isSaving(`remove:${editor.email}`) ? undefined : `Remove ${editor.displayName}`}>
-                  {#if isSaving(`remove:${editor.email}`)}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
+                <button type="submit" class="btn btn-ghost btn-xs text-error" disabled={isSelf || busy} aria-busy={savingRemove || undefined} aria-label={savingRemove ? undefined : `Remove ${editor.displayName}`}>
+                  {#if savingRemove}<span class="loading loading-spinner loading-xs" aria-hidden="true"></span> Saving…{:else}Remove{/if}
                 </button>
               </form>
             </div>

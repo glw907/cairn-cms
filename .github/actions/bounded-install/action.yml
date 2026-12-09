@@ -7,9 +7,15 @@ description: >-
 # jobs at npm ci and playwright install for 6 hours on 2026-10-08 and 2026-10-09. 80 diagnostic
 # reruns never reproduced it, so the install is bounded and retried instead, and a stall leaves
 # evidence. Call it with a step-level `timeout-minutes: 22`, which covers both attempts.
-# The retry waits 60 seconds first, because apt failures here were exit 100 that passed on a rerun
-# once the mirror settled. Two attempts of 10 minutes plus the wait come to 21 minutes, under the
-# step's 22. Two `timeout -k 30s` kills reach the limit exactly, and the step fails either way.
+# Run 48145201542 added a second stall: `apt-get` under `sudo` sat in its download for the whole
+# attempt, and the timeout's kill never reaches a process that `sudo` started. A `--with-deps`
+# command therefore writes apt's `DPkg::Lock::Timeout` before attempt 1, so a lock another process
+# holds is waited for and not failed on. Before the retry it ends any lingering `apt-get` and
+# finishes a half-configured dpkg, inside a 30-second bound, tolerating no match or a failure.
+# The retry waits 30 seconds first, because apt failures here were exit 100 that passed on a rerun
+# once the mirror settled. Worst case: 10 minutes per attempt (two), 30 seconds of cleanup, and a
+# 30-second wait come to 21 minutes, under the step's 22. Each `timeout -k 30s` adds up to 30 more
+# seconds only when its install ignores the first signal, and the step's own limit ends that case.
 
 inputs:
   command:
@@ -41,9 +47,30 @@ runs:
           kill "$watch" 2>/dev/null || true
           return "$rc"
         }
+        # A command that installs system packages gets the dpkg lock wait before it first runs.
+        apt_install=0
+        case "$INSTALL_CMD" in
+          *--with-deps*)
+            apt_install=1
+            if echo 'DPkg::Lock::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/99-lock-timeout > /dev/null; then
+              echo "dpkg lock wait set to 60 seconds before attempt 1"
+            else
+              echo "::warning::could not write the dpkg lock wait; attempt 1 runs without it"
+            fi
+            ;;
+        esac
         attempt || {
           echo "::warning::install attempt 1 failed or timed out; retrying: $INSTALL_CMD"
           if [ -n "$INSTALL_CLEAN" ]; then rm -rf "$INSTALL_CLEAN"; fi
-          sleep 60
+          if [ "$apt_install" = 1 ]; then
+            # `sudo` hides the stalled apt-get from the timeout's kill, so end it here.
+            timeout 30s bash -c '
+              sudo pkill -x apt-get || true
+              sleep 1
+              sudo pkill -KILL -x apt-get || true
+              sudo dpkg --configure -a || true
+            ' || true
+          fi
+          sleep 30
           attempt
         }

@@ -10,8 +10,8 @@
 // process state so the unit test drives it directly; the CLI reads `dist`, the golden file, and the
 // argv flag.
 import ts from 'typescript';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enumerateExports, moduleExports, loadDts } from './dts-exports.mjs';
 import { normalizeSignature } from './normalize-signature.mjs';
@@ -23,10 +23,15 @@ const BANNER = 'GENERATED — run `npm run check:surface -- --update` to regener
 // The exported subpaths the gate snapshots, drawn directly from package.json `exports`: every entry
 // whose value carries a `types` field. The raw asset entries (`.txt`, `package.json`) have no
 // `types` field and fall out. `./internal` is the engine's own entry, with no tier and no semver
-// promise, so it falls out too.
-/** @returns {{ subpath: string, dts: string }[]} */
-export function surfaceSubpaths() {
-  const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
+// promise, so it falls out too. A wildcard key such as `./stock/*` stands for every built declaration
+// its `types` pattern matches, one subpath each, so it needs `dist` built; one that matches none
+// throws, since a gate that read nothing there would pass over a whole published folder.
+/**
+ * @param {string} [root] the package root whose `package.json` and `dist` are read
+ * @returns {{ subpath: string, dts: string }[]}
+ */
+export function surfaceSubpaths(root = ROOT) {
+  const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
   /** @type {{ subpath: string, dts: string }[]} */
   const out = [];
   for (const [key, value] of Object.entries(pkg.exports)) {
@@ -35,11 +40,41 @@ export function surfaceSubpaths() {
       // The package.json key is `.` or `./sveltekit`; the snapshot subpath drops the leading dot so
       // `.` and `/sveltekit` read the way the import specifier's tail does.
       const subpath = key === '.' ? '.' : key.replace(/^\./, '');
-      out.push({ subpath, dts: value.types });
+      if (key.includes('*')) out.push(...expandWildcard(root, subpath, value.types));
+      else out.push({ subpath, dts: value.types });
     }
   }
   out.sort((a, b) => a.subpath.localeCompare(b.subpath));
   return out;
+}
+
+/**
+ * Every built declaration a wildcard `types` pattern matches, as one subpath each.
+ * @param {string} root the package root
+ * @param {string} subpath the wildcard subpath, such as `/stock/*`
+ * @param {string} types the `types` pattern, such as `./dist/stock/*.d.ts`
+ * @returns {{ subpath: string, dts: string }[]}
+ */
+function expandWildcard(root, subpath, types) {
+  const [before, after] = types.split('*');
+  const dir = resolve(root, before);
+  const found = existsSync(dir)
+    ? readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .map((name) => name.split(sep).join('/'))
+        .filter((name) => name.endsWith(after) && name.length > after.length)
+        .map((name) => ({ subpath: subpath.replace('*', name.slice(0, -after.length)), dts: `${before}${name}` }))
+    : [];
+  if (found.length === 0) throw new Error(`exports pattern ${types} matches no built declaration; build dist first`);
+  return found;
+}
+
+/**
+ * Each snapshotted subpath with its declaration as an absolute path, for the gates that load it.
+ * @param {string} [root] the package root
+ * @returns {{ subpath: string, dts: string }[]}
+ */
+export function builtSubpaths(root = ROOT) {
+  return surfaceSubpaths(root).map((entry) => ({ subpath: entry.subpath, dts: resolve(root, entry.dts) }));
 }
 
 // The TypeFormatFlags the callable rendering uses, so every callable renders in one form.

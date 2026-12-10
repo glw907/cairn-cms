@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { moduleExports } from '../../../scripts/checks/dts-exports.mjs';
+import { removeStockPackages, stockPackage } from '../helpers/stock-package.js';
 import {
   diffSurface,
   findHomeViolations,
@@ -229,10 +230,32 @@ describe('renderExport (index signatures)', () => {
 });
 
 describe('surfaceSubpaths', () => {
+  afterEach(() => removeStockPackages());
+
   it('leaves the internal entry out of the snapshot', () => {
     const subpaths = surfaceSubpaths().map((entry) => entry.subpath);
     expect(subpaths).toContain('/delivery');
     expect(subpaths).not.toContain('/internal');
+  });
+
+  it('expands a wildcard export to one subpath per built declaration, nested ones included', () => {
+    const root = stockPackage({
+      'site.d.ts': 'export declare const a: 1;\n',
+      'nested/home.d.ts': 'export declare const b: 1;\n',
+      'site.d.ts.map': '{}',
+    });
+    expect(surfaceSubpaths(root)).toEqual([
+      { subpath: '/stock/nested/home', dts: './dist/stock/nested/home.d.ts' },
+      { subpath: '/stock/site', dts: './dist/stock/site.d.ts' },
+    ]);
+  });
+
+  it('throws on a wildcard export that matches no built declaration', () => {
+    expect(() => surfaceSubpaths(stockPackage({}))).toThrow('matches no built declaration');
+  });
+
+  it('snapshots the engine\'s stock/site module', () => {
+    expect(surfaceSubpaths().map((entry) => entry.subpath)).toContain('/stock/site');
   });
 });
 

@@ -87,8 +87,8 @@ export function checkAllSkillBudgets(root) {
   return { ok: results.every((r) => r.ok), results };
 }
 
-/** The three trees that hold skills: the repo's own, the packaged set, and the scaffold's copy. */
-export const SKILL_TREES = ['.claude/skills', 'skills', 'templates/waymark/.claude/skills'];
+/** The two trees that hold skills: the repo's own and the packaged set. */
+export const SKILL_TREES = ['.claude/skills', 'skills'];
 
 /** Skill subdirectories that hold data or tooling rather than references the form rules apply to. */
 const FORM_EXEMPT_DIRS = new Set(['evals', 'assets', 'scripts']);

@@ -8,7 +8,7 @@
 // still points at real paths.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFile, mkdtemp, rm, readdir, mkdir, writeFile } from 'node:fs/promises';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { resolve, join, relative } from 'node:path';
@@ -125,11 +125,6 @@ describe('the emitted template tree', () => {
     const recorded = types.split('\n')[1]?.match(/running `([^`]+)`/)?.[1];
     expect(recorded).toMatch(/^wrangler types /);
     expect(pkg.scripts['cf-typegen']).toBe(recorded);
-  });
-
-  it('commits a cf-typegen script that carries the template-only --env-file argument', () => {
-    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'templates/waymark/package.json'), 'utf8'));
-    expect(pkg.scripts['cf-typegen']).toBe('wrangler types --env-file=.dev.vars.example --include-runtime=false');
   });
 
   it('emits neither the Signups screen nor its migrations', () => {

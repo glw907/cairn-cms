@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   bake,
-  bakeForPacking,
   assertInstallableSpec,
   PRUNED_SCRIPTS,
   PRUNED_DEV_DEPENDENCIES,
@@ -178,9 +177,7 @@ test('stripLayIn leaves each script in its template form and throws naming an un
   assert.throws(() => stripLayIn({ scripts: { ...pkg.scripts } }), /"predev"/);
 });
 
-// Plain bake() (emit-template-dir.mjs's entry point) keeps the emitted .gitignore under its
-// real dot name: a committed template tree has no npm packlist to strip it, and the emitter's
-// overlay appends its `.dev.vars.example` negation onto that exact file (OVERLAY_MERGE_RULES).
+// bake() keeps the emitted .gitignore under its real dot name.
 test('bake keeps the emitted .gitignore under its real name, covering the secret-bearing entries', async (t) => {
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });
@@ -189,21 +186,6 @@ test('bake keeps the emitted .gitignore under its real name, covering the secret
     'no dot-free gitignore should exist after plain bake()',
   );
   const gitignore = await readFile(path.join(to, '.gitignore'), 'utf8');
-  assert.match(gitignore, /\.dev\.vars/);
-  assert.match(gitignore, /\.wrangler/);
-});
-
-// The rot gate against npm's packlist: it drops any file literally named ".gitignore" from a
-// published tarball, so bakeForPacking (the release bake's entry point) must rename
-// the emitted copy to a dot-free name before packing; the scaffold step renames it back on the way out.
-test('bakeForPacking renames the emitted .gitignore to a dot-free "gitignore", covering the secret-bearing entries', async (t) => {
-  const to = await tempTarget(t);
-  await bakeForPacking({ to, ...PUBLISHED_SPECS });
-  await assert.rejects(
-    () => access(path.join(to, '.gitignore')),
-    'no dot-prefixed .gitignore should survive bakeForPacking',
-  );
-  const gitignore = await readFile(path.join(to, 'gitignore'), 'utf8');
   assert.match(gitignore, /\.dev\.vars/);
   assert.match(gitignore, /\.wrangler/);
 });

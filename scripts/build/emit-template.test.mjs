@@ -4,7 +4,6 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { transformPackageJson, isExcluded, stripMarkedBlocks, emitTemplate } from './emit-template.mjs';
-import { repoRoot } from '../repo-root.mjs';
 
 test('transformPackageJson rewrites the engine and dev specs and renames the package', () => {
   const input = {
@@ -123,13 +122,5 @@ test('emitTemplate regenerates the manifest by dropping excluded entries, with n
   } finally {
     await rm(from, { recursive: true, force: true });
     await rm(to, { recursive: true, force: true });
-  }
-});
-
-test('the committed template keeps the site-owned files under src/site, never under src/theme', async () => {
-  const root = path.join(repoRoot(import.meta.url), 'templates/waymark/src');
-  for (const name of ['cairn.config.ts', 'site-config.ts', 'site.config.yaml']) {
-    await assert.doesNotReject(readFile(path.join(root, 'site', name)), `src/site/${name} is missing`);
-    await assert.rejects(readFile(path.join(root, 'theme', name)), { code: 'ENOENT' }, `src/theme/${name} must not exist`);
   }
 });

@@ -799,7 +799,7 @@ describe('verifyReferences', () => {
 
 describe('committed index.json files', () => {
   // A key the rename missed or moved would not survive parse then format, and no install is needed.
-  it.each(['examples/showcase/src/content/.cairn/index.json', 'templates/waymark/src/content/.cairn/index.json'])(
+  it.each(['examples/showcase/src/content/.cairn/index.json'])(
     '%s round-trips byte for byte',
     (path) => {
       const raw = readFileSync(path, 'utf8');

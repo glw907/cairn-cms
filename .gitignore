@@ -1,8 +1,9 @@
 node_modules/
 dist/
 
-# the engine tarball's template tree, written by scripts/build/pack-engine-template.mjs
+# a tarball template tree an older pack step wrote into existing checkouts
 /template/
+
 .svelte-kit/
 *.log
 .DS_Store

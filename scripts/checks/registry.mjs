@@ -53,7 +53,7 @@ export const CHECKS = deepFreeze(
     },
     {
       name: 'check:package',
-      command: `rm -rf template && publint --strict && T=$(mktemp -d) && trap 'rm -rf "$T"' EXIT && node scripts/build/pack-engine-template.mjs && npm pack --ignore-scripts --silent --pack-destination "$T" && attw "$T"/*.tgz --ignore-rules no-resolution cjs-resolves-to-esm internal-resolution-error && node scripts/checks/check-package-files.mjs && node scripts/checks/check-skill-budget.mjs`,
+      command: `publint --strict && T=$(mktemp -d) && trap 'rm -rf "$T"' EXIT && npm pack --ignore-scripts --silent --pack-destination "$T" && attw "$T"/*.tgz --ignore-rules no-resolution cjs-resolves-to-esm internal-resolution-error && node scripts/checks/check-package-files.mjs && node scripts/checks/check-skill-budget.mjs`,
       build: true,
       buckets: ['exportSurface'],
       groups: { close: 2, full: 4 },
@@ -220,13 +220,6 @@ export const CHECKS = deepFreeze(
       groups: { close: 25, full: 18 },
     },
     {
-      name: 'check:template',
-      command: 'node scripts/build/emit-template-dir.mjs --check',
-      build: false,
-      buckets: ['showcase', 'engine'],
-      groups: { close: 26, full: 19 },
-    },
-    {
       name: 'check:consumers',
       command: 'node scripts/checks/check-consumers.mjs',
       build: true,
@@ -318,7 +311,7 @@ export const CHECKS = deepFreeze(
     {
       name: 'test:emit',
       command:
-        'node --test scripts/build/emit-definitions.test.mjs scripts/build/emit-template.test.mjs scripts/build/emit-template-dir.test.mjs scripts/build/bake-template.test.mjs scripts/build/starter-overlay.test.mjs scripts/build/pack-engine-template.test.mjs scripts/build/plugin-manifests.test.mjs scripts/theme/theme-names.test.mjs scripts/theme/build-tokens.test.mjs scripts/theme/contract.test.mjs scripts/theme/lay-in.test.mjs .claude/skills/cairn-writing-docs/evals/run.test.mjs .claude/skills/cairn-writing-docs/evals/run-site.test.mjs',
+        'node --test scripts/build/emit-definitions.test.mjs scripts/build/emit-template.test.mjs scripts/build/bake-template.test.mjs scripts/build/starter-overlay.test.mjs scripts/build/plugin-manifests.test.mjs scripts/theme/theme-names.test.mjs scripts/theme/build-tokens.test.mjs scripts/theme/contract.test.mjs scripts/theme/lay-in.test.mjs .claude/skills/cairn-writing-docs/evals/run.test.mjs .claude/skills/cairn-writing-docs/evals/run-site.test.mjs',
       build: false,
       buckets: ['showcase', 'engine', 'harness', 'plugins'],
       groups: { full: 3 },

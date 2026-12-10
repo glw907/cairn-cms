@@ -2,8 +2,7 @@
 # so this file's rules must stay in step with package.json's target set.
 
 # The bake writes these fresh (bake-template.mjs) or rewrites them in place
-# (emit-template.mjs), or the emit-template-dir overlay replaces or appends onto them
-# (emit-template-dir.mjs); none of these are the showcase's formatted sources.
+# (emit-template.mjs); none of these are the showcase's formatted sources.
 README.md
 scripts/dev.mjs
 package.json

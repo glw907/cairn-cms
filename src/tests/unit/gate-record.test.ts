@@ -140,14 +140,13 @@ describe('the table', () => {
 describe('the rerun paths', () => {
   it('match each listed pattern and miss neighbours', () => {
     const hits = [
-      'templates/waymark/package.json',
       'scripts/build/setup-overlay/.github/workflows/deploy.yml',
       'plugins/cairn/skills/x/SKILL.md',
       'README.md',
       'docs/admin/setup.md',
     ];
-    const misses = ['docs/editors/a.md', 'templatesx/a.json', 'docs/adminx.md', 'src/lib/x.ts', 'examples/showcase/README.md', 'CHANGELOG.md'];
-    expect(RERUN_PATHS).toHaveLength(5);
+    const misses = ['docs/editors/a.md', 'plugins/cairnx/a.json', 'docs/adminx.md', 'src/lib/x.ts', 'examples/showcase/README.md', 'CHANGELOG.md'];
+    expect(RERUN_PATHS).toHaveLength(4);
     expect(rerunPathsTouched(hits)).toEqual(hits);
     expect(rerunPathsTouched(misses)).toEqual([]);
   });
@@ -197,8 +196,8 @@ describe('carry', () => {
   });
 
   it('refuses a rerun-path diff naming the file, and writes nothing', async () => {
-    const stub = fakeGh({ code: 0, stdout: body() }, compareOf(['src/lib/x.ts', 'templates/waymark/package.json']));
-    await expect(carry({ version: '0.99.0-rc.4', from: 'abc1234', to: 'def5678', notesDir: await notesDir(), gh: stub.gh })).rejects.toThrow(/templates\/waymark\/package\.json/);
+    const stub = fakeGh({ code: 0, stdout: body() }, compareOf(['src/lib/x.ts', 'plugins/cairn/skills/x/SKILL.md']));
+    await expect(carry({ version: '0.99.0-rc.4', from: 'abc1234', to: 'def5678', notesDir: await notesDir(), gh: stub.gh })).rejects.toThrow(/plugins\/cairn\/skills\/x\/SKILL\.md/);
     expect(stub.calls.some((args) => args[1] === 'edit')).toBe(false);
   });
 

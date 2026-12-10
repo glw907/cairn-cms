@@ -12,7 +12,7 @@ import {
 const REPO = resolve(__dirname, '../../../');
 
 // The fixture is a candidate cut's diff (rc.1 to rc.2, the shape of a real cut) rewritten into the
-// stable's rc.2 to 0.99.0: versions, template pins, VERSION, headings, and the CHANGELOG anchor.
+// stable's rc.2 to 0.99.0: versions, headings, and the CHANGELOG anchor.
 const DIR = resolve(__dirname, '../../../scripts/checks/fixtures/stable-source');
 const RAW = readFileSync(resolve(DIR, 'raw.txt'), 'utf8').trim().split('\n');
 const PATCH = readFileSync(resolve(DIR, 'stable.diff'), 'utf8');
@@ -74,13 +74,13 @@ describe('check-stable-source', () => {
     expect(r.sha).toBe('abc123');
   });
 
-  it('fails a code line added to the template package.json, naming the line', () => {
+  it('fails a code line added to the dev package.json, naming the line', () => {
     const w = world();
-    w.diffs['templates/waymark/package.json'] =
-      patchFor('templates/waymark/package.json') + '+    "left-pad": "^1.0.0",\n';
+    w.diffs['packages/cairn-cms-dev/package.json'] =
+      patchFor('packages/cairn-cms-dev/package.json') + '+    "left-pad": "^1.0.0",\n';
     const r = check(w);
     expect(r.ok).toBe(false);
-    expect(r.errors.join('\n')).toContain('templates/waymark/package.json');
+    expect(r.errors.join('\n')).toContain('packages/cairn-cms-dev/package.json');
     expect(r.errors.join('\n')).toContain('left-pad');
   });
 

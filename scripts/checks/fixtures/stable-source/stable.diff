@@ -77,34 +77,3 @@ index ba0004acf..df769f443 100644
    "description": "Local-development fake backend for cairn-cms sites. Never install in production.",
    "type": "module",
    "license": "MIT",
-diff --git a/templates/waymark/.claude/cairn/VERSION b/templates/waymark/.claude/cairn/VERSION
-index d62912f03..3b84c6b26 100644
---- a/templates/waymark/.claude/cairn/VERSION
-+++ b/templates/waymark/.claude/cairn/VERSION
-@@ -1 +1 @@
--0.99.0-rc.2
-\ No newline at end of file
-+0.99.0
-\ No newline at end of file
-diff --git a/templates/waymark/package.json b/templates/waymark/package.json
-index a7c25affe..defc0eaf3 100644
---- a/templates/waymark/package.json
-+++ b/templates/waymark/package.json
-@@ -25,7 +25,7 @@
-     "cf-typegen": "wrangler types --env-file=.dev.vars.example --include-runtime=false"
-   },
-   "dependencies": {
--    "@glw907/cairn-cms": "^0.99.0-rc.2",
-+    "@glw907/cairn-cms": "^0.99.0",
-     "hastscript": "^9.0.3",
-     "remark-smartypants": "^3.0.3"
-   },
-@@ -34,7 +34,7 @@
-     "@fontsource-variable/figtree": "^5.3.0",
-     "@fontsource-variable/source-code-pro": "^5.3.1",
-     "@fontsource-variable/source-sans-3": "^5.3.1",
--    "@glw907/cairn-cms-dev": "^0.99.0-rc.2",
-+    "@glw907/cairn-cms-dev": "^0.99.0",
-     "@sveltejs/adapter-cloudflare": "^8.0.2",
-     "@sveltejs/kit": "^3.1.1",
-     "@sveltejs/vite-plugin-svelte": "^7.3.1",

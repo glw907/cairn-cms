@@ -29,7 +29,6 @@ export const REPO = 'glw907/cairn-cms';
  * path segment.
  */
 export const RERUN_PATHS = [
-  'templates/**',
   'scripts/build/setup-overlay/**',
   'plugins/cairn/**',
   'README.md',

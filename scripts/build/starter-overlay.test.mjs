@@ -49,9 +49,8 @@ async function assertNoShowcaseContent(dir, label) {
   assert.ok(!files.some((file) => file.includes('trail')), `${label} has a file named for the trail demo`);
 }
 
-test('no showcase content is in the starter overlay or the committed template', async () => {
+test('no showcase content is in the starter overlay', async () => {
   await assertNoShowcaseContent(OVERLAY_CONTENT_DIR, 'the overlay');
-  await assertNoShowcaseContent(path.join(ROOT, 'templates', 'waymark', 'src', 'content'), 'templates/waymark');
 });
 
 test('an emitted template carries the overlay content and none of the showcase content', async () => {

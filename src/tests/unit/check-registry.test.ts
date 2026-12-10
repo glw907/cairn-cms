@@ -10,6 +10,7 @@ const BASE = JSON.parse(
   close: string[];
   builtAtBase: string[];
   renamed: Record<string, string>;
+  retired: string[];
 };
 
 const SCRIPTS = (
@@ -18,6 +19,10 @@ const SCRIPTS = (
 
 // The root scripts that are rows under their own names, which the CI workflows and the engine tier call.
 const ROOT_ROWS = ['check', 'test:emit', 'test:catalog', 'test:theme'];
+
+// The base names a later change deleted outright, so no row or group answers to them now.
+const RETIRED = new Set(BASE.retired);
+const live = (names: string[]) => names.filter((name) => !RETIRED.has(name));
 
 const renamed = (name: string) => BASE.renamed[name] ?? name;
 const original = Object.fromEntries(Object.entries(BASE.renamed).map(([from, to]) => [to, from]));
@@ -28,7 +33,7 @@ const membersOf = (group: string) =>
 
 describe('the check registry', () => {
   it('holds every name the base homes held, and nothing they lacked but test:theme', () => {
-    const homeNames = new Set(Object.values(BASE.homes).flat().map(renamed));
+    const homeNames = new Set(live(Object.values(BASE.homes).flat()).map(renamed));
     const groupScripts = Object.values(GROUPS).filter((script) => script !== null);
     const missing = [...homeNames].filter((name) => !rowNames.includes(name) && !groupScripts.includes(name));
     expect(missing).toEqual([]);
@@ -37,7 +42,7 @@ describe('the check registry', () => {
   });
 
   it('runs the close group in the base close order', () => {
-    expect(membersOf('close').map((row) => original[row.name] ?? row.name)).toEqual(BASE.close);
+    expect(membersOf('close').map((row) => original[row.name] ?? row.name)).toEqual(live(BASE.close));
   });
 
   it('builds for exactly the checks whose script built at the base', () => {

@@ -47,7 +47,6 @@ describe('profileFor', () => {
       'claude/CLAUDE.md',
       'examples/showcase/src/chassis/README.md',
       'src/lib/reproductions/fixtures.ts',
-      'templates/waymark/wrangler.jsonc',
     ]) {
       expect(profileFor(path)?.tier, path).toBe('T2');
     }
@@ -63,19 +62,12 @@ describe('profileFor', () => {
     expect(CHANGELOG.mode).toBe('changelog');
   });
 
-  it('takes only seed content, the synced .claude copies, and LICENSE out of a template', () => {
-    expect(profileFor('templates/waymark/src/content/posts/a.md')).toBeNull();
-    expect(profileFor('templates/waymark/.claude/skills/x/SKILL.md')).toBeNull();
-    expect(profileFor('templates/waymark/LICENSE')).toBeNull();
-    expect(profileFor('LICENSE')).toBeNull();
-    expect(profileFor('templates/waymark/src/chassis/README.md')?.tier).toBe('T2');
-  });
-
   it('does not scan paths outside every tier, vendored directories, or binaries', () => {
     expect(profileFor('docs/plans/x.md')).toBeNull();
     expect(profileFor('docs/internal/record/x.md')).toBeNull();
     expect(profileFor('skills/node_modules/x/README.md')).toBeNull();
-    expect(profileFor('templates/waymark/static/logo.png')).toBeNull();
+    expect(profileFor('examples/showcase/src/chassis/logo.png')).toBeNull();
+    expect(profileFor('LICENSE')).toBeNull();
   });
 });
 
@@ -463,17 +455,6 @@ describe('runLeakCheck over a tree', () => {
       const { findings } = runLeakCheck(planted);
       expect(findings.some((finding) => finding.cls === cls && finding.severity === 'error'), plant).toBe(true);
     }
-  });
-
-  it('skips seed content and LICENSE inside a template, and scans the rest', () => {
-    const root = tree({
-      'templates/waymark/src/content/posts/a.md': 'The Anchorage ecxc household.\n',
-      'templates/waymark/LICENSE': 'Copyright Geoff Wright\n',
-      'templates/waymark/src/chassis/README.md': 'plain\n',
-    });
-    expect(runLeakCheck(root).findings).toEqual([]);
-    const leaked = tree({ 'templates/waymark/src/chassis/README.md': 'Modeled on 907.life.\n' });
-    expect(runLeakCheck(leaked).findings.map((finding) => finding.cls)).toEqual(['C1']);
   });
 
   it('formats errors first and folds released-CHANGELOG warnings into one count line', () => {

@@ -84,9 +84,8 @@ re-check existing pages whose code changed.
   tags that do not start with a version, and the `grep` drops prerelease tags. A cut that ran no sweep leaves no record,
   so its range rolls into the next window. The first window is seeded at `v0.98.0`, since the planning
   sweep (`86fd134c`) ran after that cut and no release commit records one yet.
-- **Finders.** Work from three inputs: the `scripts/checks/api-surface.md` diff over the window, the
-  scaffold's emitted-template diff (`templates/`), and the changelog's `Consumers must:` and behavior
-  lines. One module or one surface per agent context, never a per-file window (the `v0.97.0..v0.98.0`
+- **Finders.** Work from two inputs: the `scripts/checks/api-surface.md` diff over the window and
+  the changelog's `Consumers must:` and behavior lines. One module or one surface per agent context, never a per-file window (the `v0.97.0..v0.98.0`
   window alone spanned about 192 files). Independent verifiers confirm, correct, or refute each finding
   against source at `main`; a finder never verifies its own finding. For the first sweep after the changelog
   reset only, the changelog input is `git show c074feff5d32ad790bbf1272c0c41dfacccc1258:CHANGELOG.md`,

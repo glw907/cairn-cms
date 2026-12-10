@@ -225,19 +225,15 @@ test('every local asset the content names is shipped under static', async () => 
   assert.deepEqual(missing, []);
 });
 
-test('no content or asset file of the set appears under templates/ or the starter overlay', async () => {
+test('no content or asset file of the set appears under the starter overlay', async () => {
   // The generated `.cairn/` manifest files are the one mirrored path: every content set has its own.
   const files = [
     ...(await walk(path.join(SET, 'src'))).filter((f) => !f.startsWith('content/.cairn/')).map((f) => `src/${f}`),
     ...(await walk(STATIC)).map((f) => `static/${f}`),
   ];
   assert.ok(files.length > 0);
-  // Each template is a directory under templates/ (templates/waymark), laid out as a site is.
-  const templates = (await readdir(path.join(REPO, 'templates'), { withFileTypes: true })).filter((e) => e.isDirectory());
-  assert.ok(templates.length > 0, 'templates/ holds at least one template to check against');
-  const homes = [...templates.map((e) => path.join(REPO, 'templates', e.name)), path.join(REPO, 'scripts/build/starter-overlay')];
-  const collisions = [];
-  for (const home of homes) for (const f of files) if (existsSync(path.join(home, f))) collisions.push(`${path.basename(home)}/${f}`);
+  const home = path.join(REPO, 'scripts/build/starter-overlay');
+  const collisions = files.filter((f) => existsSync(path.join(home, f)));
   assert.deepEqual(collisions, []);
 });
 

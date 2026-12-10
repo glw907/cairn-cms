@@ -1,5 +1,5 @@
 ---
-paths: ["src/lib/**", "packages/**", "templates/**"]
+paths: ["src/lib/**", "packages/**"]
 ---
 
 If this change alters behavior an editor or admin page could describe (a screen, a command, a

@@ -12,11 +12,23 @@
 // and dist stay as they are. A map's `sources` are relative to where the source sat at build time,
 // so the stage keeps `dist` beside `src` as a real build does.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import ts from 'typescript';
+import { loadDts } from '../checks/dts-exports.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
 const PACKAGE_NAME = '@glw907/cairn-cms';
@@ -63,6 +75,35 @@ export function mapSources(declarationFile) {
 }
 
 /**
+ * The directory a package installs to under a site.
+ * @param {string} siteDir
+ * @param {string} packageName
+ * @returns {string}
+ */
+function installedDir(siteDir, packageName) {
+  return join(siteDir, 'node_modules', ...packageName.split('/'));
+}
+
+/**
+ * Says what is wrong with one source a declaration map names, or returns undefined for shipped
+ * source.
+ * @param {string} declaration The declaration file whose map names the source.
+ * @param {string} source The absolute path the map names.
+ * @param {string} packageDir The installed package's directory.
+ * @returns {string | undefined}
+ */
+function faultFor(declaration, source, packageDir) {
+  const inside = relative(packageDir, source);
+  if (inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+    return `the map for ${declaration} names ${source}, outside the installed package`;
+  }
+  if (DECLARATION_FILE.test(source))
+    return `the map for ${declaration} names ${inside}, a declaration file, not source`;
+  if (!existsSync(source)) return `the map for ${declaration} names ${inside}, which the tarball lacks`;
+  return undefined;
+}
+
+/**
  * Follows each export from the installed package to the declaration files that declare it, then
  * through each declaration file's map to the source it names. A fault is a source the map names
  * that is itself a declaration file, or one outside the installed package or missing from it.
@@ -72,23 +113,15 @@ export function mapSources(declarationFile) {
  * @returns {ExportTrace[]}
  */
 export function traceExports(siteDir, packageName, refs) {
-  const packageDir = join(siteDir, 'node_modules', ...packageName.split('/'));
+  const packageDir = installedDir(siteDir, packageName);
   const probeFile = join(siteDir, 'shipped-source-probe.ts');
-  const specifier = (/** @type {string} */ subpath) => (subpath === '.' ? packageName : `${packageName}/${subpath.slice(2)}`);
+  const specifier = (/** @type {string} */ subpath) =>
+    subpath === '.' ? packageName : `${packageName}/${subpath.slice(2)}`;
   writeFileSync(
     probeFile,
     refs.map((ref, i) => `import { ${ref.name} as export${i} } from '${specifier(ref.subpath)}';\n`).join(''),
   );
-  const program = ts.createProgram([probeFile], {
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    target: ts.ScriptTarget.ES2022,
-    noEmit: true,
-    skipLibCheck: true,
-  });
-  const checker = program.getTypeChecker();
-  const probe = program.getSourceFile(probeFile);
-  if (!probe) throw new Error(`TypeScript could not read ${probeFile}`);
+  const { checker, source: probe } = loadDts(probeFile);
   const imports = probe.statements.filter(ts.isImportDeclaration);
 
   return refs.map((ref, i) => {
@@ -117,14 +150,8 @@ export function traceExports(siteDir, packageName, refs) {
       if (sources.length === 0) trace.faults.push(`the map for ${declaration} names no source`);
       for (const source of sources) {
         trace.targets.push(source);
-        const inside = relative(packageDir, source);
-        if (inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
-          trace.faults.push(`the map for ${declaration} names ${source}, outside the installed package`);
-        } else if (DECLARATION_FILE.test(source)) {
-          trace.faults.push(`the map for ${declaration} names ${inside}, a declaration file, not source`);
-        } else if (!existsSync(source)) {
-          trace.faults.push(`the map for ${declaration} names ${inside}, which the tarball lacks`);
-        }
+        const fault = faultFor(declaration, source, packageDir);
+        if (fault) trace.faults.push(fault);
       }
     }
     return trace;
@@ -140,13 +167,15 @@ export function traceExports(siteDir, packageName, refs) {
  * @param {string[]} ship Source folders, relative to the root, for the tarball to ship.
  */
 function buildStage(root, stage, ship) {
-  for (const path of ['src/lib', 'src/types', 'svelte.config.js', 'tsconfig.json']) {
-    cpSync(join(root, path), join(stage, path), { recursive: true });
-  }
-  for (const path of ['scripts/repo-root.mjs', 'scripts/build/transpile-dist-svelte.mjs']) {
-    mkdirSync(dirname(join(stage, path)), { recursive: true });
-    cpSync(join(root, path), join(stage, path));
-  }
+  const copies = [
+    'src/lib',
+    'src/types',
+    'svelte.config.js',
+    'tsconfig.json',
+    'scripts/repo-root.mjs',
+    'scripts/build/transpile-dist-svelte.mjs',
+  ];
+  for (const path of copies) cpSync(join(root, path), join(stage, path), { recursive: true });
   symlinkSync(join(root, 'node_modules'), join(stage, 'node_modules'), 'dir');
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   delete manifest.scripts;
@@ -156,7 +185,11 @@ function buildStage(root, stage, ship) {
     join(stage, 'tsconfig.declaration-map.json'),
     `${JSON.stringify({ extends: './tsconfig.json', compilerOptions: { declarationMap: true } }, null, 2)}\n`,
   );
-  const run = (/** @type {string} */ file, /** @type {string[]} */ args) => execFileSync(file, args, { cwd: stage, stdio: ['ignore', 'inherit', 'inherit'] });
+  const run = (/** @type {string} */ file, /** @type {string[]} */ args) =>
+    execFileSync(file, args, {
+      cwd: stage,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
   run(join(stage, 'node_modules', '.bin', 'svelte-package'), ['--tsconfig', 'tsconfig.declaration-map.json']);
   run(process.execPath, ['scripts/build/transpile-dist-svelte.mjs']);
 }
@@ -173,7 +206,7 @@ function installTarball(stage, site) {
     encoding: 'utf8',
   });
   const tarball = join(site, packed.trim().split('\n').pop() ?? '');
-  const packageDir = join(site, 'node_modules', ...PACKAGE_NAME.split('/'));
+  const packageDir = installedDir(site, PACKAGE_NAME);
   mkdirSync(packageDir, { recursive: true });
   execFileSync('tar', ['-xzf', tarball, '-C', packageDir, '--strip-components=1']);
   return packageDir;
@@ -185,16 +218,15 @@ function installTarball(stage, site) {
  * @returns {number} The exit code: 0 when every target is shipped source, 1 otherwise.
  */
 export function main(argv) {
-  /** @type {string[]} */
-  const ship = [];
-  /** @type {ExportRef[]} */
-  const refs = [];
-  for (let i = 0; i < argv.length; i += 2) {
-    const [flag, value] = [argv[i], argv[i + 1]];
-    if (flag === '--ship' && value) ship.push(value.replace(/\/+$/, ''));
-    else if (flag === '--export' && value) refs.push(parseExportRef(value));
-    else throw new Error(`unknown argument "${flag}"; pass --ship <folder> and --export <subpath>:<name>`);
-  }
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      ship: { type: 'string', multiple: true },
+      export: { type: 'string', multiple: true },
+    },
+  });
+  const ship = (values.ship ?? []).map((folder) => folder.replace(/\/+$/, ''));
+  const refs = (values.export ?? []).map(parseExportRef);
   if (refs.length === 0) throw new Error('pass at least one --export <subpath>:<name>');
 
   const root = repoRoot(import.meta.url);
@@ -211,7 +243,9 @@ export function main(argv) {
     mkdirSync(site);
     buildStage(root, stage, ship);
     const packageDir = installTarball(stage, site);
-    const maps = readdirSync(join(packageDir, 'dist'), { recursive: true }).filter((f) => String(f).endsWith('.d.ts.map'));
+    const maps = readdirSync(join(packageDir, 'dist'), {
+      recursive: true,
+    }).filter((f) => String(f).endsWith('.d.ts.map'));
     console.log(`installed ${PACKAGE_NAME} with ${maps.length} declaration maps in ${packageDir}`);
     let faults = 0;
     for (const trace of traceExports(site, PACKAGE_NAME, refs)) {

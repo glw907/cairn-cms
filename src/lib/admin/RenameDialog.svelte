@@ -117,7 +117,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
       <p class="type-meta text-muted">
         {#if routable}
           Links from other entries update automatically. The new address is
-          <code class="type-meta [overflow-wrap:anywhere]">{nextAddress}</code>.
+          <code class="type-meta break-words">{nextAddress}</code>.
         {:else}
           Entries that include this {noun} update automatically, so nothing breaks. The
           new name will be <code class="type-meta">{nextSlug}</code>.

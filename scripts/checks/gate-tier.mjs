@@ -267,8 +267,9 @@ export function loadContext(root = ROOT) {
   const exportPatterns = [];
   for (const target of JSON.stringify(pkg.exports ?? {}).matchAll(/"\.\/dist\/([^"]+?)\.(?:d\.ts|js)"/g)) {
     const source = `src/lib/${target[1]}.ts`;
-    // A wildcard target such as `./dist/stock/*.js` stands for every module under its folder.
-    if (source.includes('*')) exportPatterns.push(source);
+    // A wildcard target such as `./dist/stock/*.js` stands for every module under its folder, a
+    // component among them.
+    if (source.includes('*')) exportPatterns.push(source, source.replace(/\.ts$/, '.svelte'));
     else exportEntries.add(source);
   }
   const context = {

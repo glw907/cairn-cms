@@ -102,6 +102,7 @@ describe('the table', () => {
 
   it('puts a module behind a wildcard export in the exportSurface bucket', () => {
     expect(pathBuckets('src/lib/stock/site.ts', context).has('exportSurface')).toBe(true);
+    expect(pathBuckets('src/lib/stock/Home.svelte', context).has('exportSurface')).toBe(true);
     expect(pathBuckets('src/lib/stocking/site.ts', context).has('exportSurface')).toBe(false);
   });
 

@@ -16,6 +16,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { ROOT, runCheck } from './shared.mjs';
+import { matchPattern } from './export-patterns.mjs';
 
 /** The order file, relative to the repo root. */
 const LAYERS_PATH = 'scripts/checks/layers.json';
@@ -118,20 +119,13 @@ export function layerOf(path) {
  */
 function exportTarget(pkg, subpath) {
   const exportsMap = pkg.exports ?? {};
-  let target = exportsMap[subpath];
-  let tail = '';
-  if (target === undefined) {
-    // A wildcard key such as `./stock/*` matches a subpath under its prefix, and the `*` in its
-    // target takes the matched tail.
-    const key = Object.keys(exportsMap).find((k) => {
-      const [before, after] = k.split('*');
-      return after !== undefined && subpath.length > before.length + after.length && subpath.startsWith(before) && subpath.endsWith(after);
-    });
-    if (key === undefined) return null;
-    const [before, after] = key.split('*');
-    tail = subpath.slice(before.length, subpath.length - after.length);
-    target = exportsMap[key];
-  }
+  // An exact key wins; otherwise a wildcard key such as `./stock/*` matches, and the `*` in its
+  // target takes the matched tail.
+  let key = subpath in exportsMap ? subpath : undefined;
+  key ??= Object.keys(exportsMap).find((k) => matchPattern(k, subpath) !== null);
+  if (key === undefined) return null;
+  const tail = /** @type {string} */ (matchPattern(key, subpath));
+  const target = exportsMap[key];
   let pick = target;
   if (target && typeof target === 'object') {
     const conditions = /** @type {Record<string, unknown>} */ (target);

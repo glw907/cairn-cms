@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { enumerateExports, moduleExports, loadDts } from './dts-exports.mjs';
 import { normalizeSignature } from './normalize-signature.mjs';
 import { ROOT, runCheck } from './shared.mjs';
+import { matchPattern } from './export-patterns.mjs';
 
 const SNAPSHOT = 'scripts/checks/api-surface.md';
 const BANNER = 'GENERATED — run `npm run check:surface -- --update` to regenerate';
@@ -56,14 +57,14 @@ export function surfaceSubpaths(root = ROOT) {
  * @returns {{ subpath: string, dts: string }[]}
  */
 function expandWildcard(root, subpath, types) {
-  const [before, after] = types.split('*');
+  const [before] = types.split('*');
   const dir = resolve(root, before);
-  const found = existsSync(dir)
-    ? readdirSync(dir, { recursive: true, encoding: 'utf8' })
-        .map((name) => name.split(sep).join('/'))
-        .filter((name) => name.endsWith(after) && name.length > after.length)
-        .map((name) => ({ subpath: subpath.replace('*', name.slice(0, -after.length)), dts: `${before}${name}` }))
-    : [];
+  const found = [];
+  for (const name of existsSync(dir) ? readdirSync(dir, { recursive: true, encoding: 'utf8' }) : []) {
+    const dts = `${before}${name.split(sep).join('/')}`;
+    const tail = matchPattern(types, dts);
+    if (tail !== null) found.push({ subpath: subpath.replace('*', tail), dts });
+  }
   if (found.length === 0) throw new Error(`exports pattern ${types} matches no built declaration; build dist first`);
   return found;
 }

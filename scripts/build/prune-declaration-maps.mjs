@@ -6,10 +6,11 @@
 // re-exports, and a developer's go-to-definition should land on their source. Every other map would
 // point at a file the tarball lacks, so this step deletes it and the `sourceMappingURL` line of its
 // declaration. `check:package` refuses a packed map outside the kept folders.
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
+import { walk } from '../walk-files.mjs';
 
 /** The `dist` folders whose maps stay, because the package ships their source. */
 export const KEPT_MAP_FOLDERS = ['stock', 'features', 'themes'];
@@ -27,17 +28,6 @@ export function keepsMap(distPath) {
 }
 
 /**
- * Every file under a directory, as absolute paths.
- * @param {string} dir
- * @returns {string[]}
- */
-function filesUnder(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)],
-  );
-}
-
-/**
  * Delete each declaration map outside the kept folders, and its declaration's map comment.
  * @param {string} distDir - The built package folder.
  * @returns {{ kept: number, pruned: number }}
@@ -45,7 +35,7 @@ function filesUnder(dir) {
 export function pruneDeclarationMaps(distDir) {
   let kept = 0;
   let pruned = 0;
-  for (const file of filesUnder(distDir).filter((path) => path.endsWith('.d.ts.map'))) {
+  for (const file of walk(distDir, (name) => name.endsWith('.d.ts.map'))) {
     if (keepsMap(relative(distDir, file).split(sep).join('/'))) {
       kept += 1;
       continue;

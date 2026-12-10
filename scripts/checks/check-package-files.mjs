@@ -14,6 +14,7 @@ import { resolve, posix as posixPath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
 import { keepsMap } from '../build/prune-declaration-maps.mjs';
+import { exportLeaves, matchPattern } from './export-patterns.mjs';
 
 // One .sql migration under migrations/ is the floor. The auth store cannot be provisioned without
 // them, and they reach a registry consumer only through the packed tarball (no repo checkout).
@@ -233,17 +234,6 @@ export function checkWorkerCondition(exportsMap) {
 }
 
 /**
- * Every string leaf of an `exports` value, however deeply its conditions nest.
- * @param {unknown} value an `exports` subtree
- * @returns {string[]}
- */
-function exportLeaves(value) {
-  if (typeof value === 'string') return [value];
-  if (!value || typeof value !== 'object') return [];
-  return Object.values(value).flatMap(exportLeaves);
-}
-
-/**
  * Check that every `exports` target is in the packed tarball. A wildcard target passes when at least
  * one packed file matches its pattern, since a site can only import what the tarball carries.
  * @param {Record<string, unknown>} exportsMap the package.json "exports" map
@@ -258,11 +248,9 @@ export function checkExportTargetsPacked(exportsMap, filePaths) {
     for (const leaf of exportLeaves(value)) {
       count += 1;
       const target = leaf.replace(/^\.\//, '');
-      const [before, after] = target.split('*');
-      const shipped =
-        after === undefined
-          ? packed.has(target)
-          : filePaths.some((path) => path.length > before.length + after.length && path.startsWith(before) && path.endsWith(after));
+      const shipped = target.includes('*')
+        ? filePaths.some((path) => matchPattern(target, path) !== null)
+        : packed.has(target);
       if (!shipped) missing.push(`${key} -> ${leaf}`);
     }
   }

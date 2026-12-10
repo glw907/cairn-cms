@@ -62,7 +62,7 @@ export function parseExportRef(value) {
  * @param {string} declarationFile An absolute path to a `.d.ts` file.
  * @returns {string[]}
  */
-export function mapSources(declarationFile) {
+function mapSources(declarationFile) {
   const text = readFileSync(declarationFile, 'utf8');
   const comments = [...text.matchAll(/^\/\/# sourceMappingURL=(\S+)\s*$/gm)];
   if (comments.length === 0) throw new Error(`${declarationFile} names no declaration map`);
@@ -94,7 +94,7 @@ function installedDir(siteDir, packageName) {
  */
 function faultFor(declaration, source, packageDir) {
   const inside = relative(packageDir, source);
-  if (inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+  if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
     return `the map for ${declaration} names ${source}, outside the installed package`;
   }
   if (DECLARATION_FILE.test(source))
@@ -217,7 +217,7 @@ function installTarball(stage, site) {
  * @param {string[]} argv The arguments after the script path.
  * @returns {number} The exit code: 0 when every target is shipped source, 1 otherwise.
  */
-export function main(argv) {
+function main(argv) {
   const { values } = parseArgs({
     args: argv,
     options: {

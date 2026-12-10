@@ -234,6 +234,14 @@ export async function composeEntryData(
 }
 
 /**
+ * The 404 every public loader answers for an address it doesn't serve. `@sveltejs/kit` loads only
+ *  here, so the delivery entry imports under plain Node.
+ */
+async function notFound(url: URL): Promise<never> {
+  return (await import('@sveltejs/kit')).error(404, `Not found: ${url.pathname}`);
+}
+
+/**
  * One entry of a site-served concept by request path, for the site route that serves the concept's
  *  pages. It returns the same data the catch-all's `entryLoad` returns, and answers `error(404)` for
  *  a path that resolves to no entry of `concept`. A concept whose routing is not `'custom'` throws
@@ -248,16 +256,18 @@ export async function siteServedEntryLoad<S extends SiteResolver>(
   event: { url: URL },
 ): Promise<EntryData<S>> {
   const { site } = config;
+  if (!site.concept(concept)) {
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: conceptEntryLoad("${concept}") names no concept. Use a concept id from the site's adapter.`,
+    });
+  }
   if (!site.siteServed(concept)) {
-    const message = site.concept(concept)
-      ? `cairn: conceptEntryLoad("${concept}") names a concept whose routing is not "custom". Set its routing to "custom", or let the catch-all route serve its pages.`
-      : `cairn: conceptEntryLoad("${concept}") names no concept. Use a concept id from the site's adapter.`;
-    throw new CairnError('config.declaration-invalid', { message });
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: conceptEntryLoad("${concept}") names a concept whose routing is not "custom". Set its routing to "custom", or let the catch-all route serve its pages.`,
+    });
   }
   const entry = site.byPermalink(event.url.pathname);
-  if (!entry || entry.concept !== concept) {
-    throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
-  }
+  if (!entry || entry.concept !== concept) throw await notFound(event.url);
   // The same boundary cast as entryLoad's: the entry came from a validated index under `concept`.
   return (await composeEntryData(config, entry)) as unknown as EntryData<S>;
 }
@@ -276,7 +286,7 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
    */
   async function entryLoad(event: { url: URL }): Promise<EntryData<S>> {
     const entry = site.byPermalink(event.url.pathname);
-    if (!entry) throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
+    if (!entry) throw await notFound(event.url);
     if (site.siteServed(entry.concept)) {
       throw new CairnError('config.declaration-invalid', {
         message: `cairn: no route serves "${entry.permalink}". The "${entry.concept}" concept has routing "custom", so a route in the site must serve its entries. Add a route at that address, or set the concept's routing to "page".`,
@@ -324,7 +334,7 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
     const path = event.url.pathname.replace(/\.md$/, '');
     const entry = site.byPermalink(path);
     if (!entry || isNoindex(entry.frontmatter) || site.siteServed(entry.concept)) {
-      throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
+      throw await notFound(event.url);
     }
     return { body: entry.body };
   }

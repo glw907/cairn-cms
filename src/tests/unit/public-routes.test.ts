@@ -358,7 +358,8 @@ describe('createPublicRoutes with a custom kind', () => {
     { descriptor: pages, index: createContentIndex([{ path: '/g/about.md', raw: '---\ntitle: About\n---\n\nAbout body.' }], pages) },
     { descriptor: events, index: createContentIndex([{ path: '/e/spring-regatta.md', raw: '---\ntitle: Spring Regatta\n---\n\nRace day.' }], events) },
   ]);
-  const eventRoutes = createPublicRoutes({ site: eventSite, render: ({ body }) => Promise.resolve(body), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null });
+  const eventConfig = { site: eventSite, render: ({ body }: { body: string }) => Promise.resolve(`<r>${body.trim()}</r>`), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null };
+  const eventRoutes = createPublicRoutes(eventConfig);
 
   it('leaves a custom kind out of entries() and markdownEntries()', () => {
     expect(eventRoutes.entries()).toEqual([{ path: 'about' }]);
@@ -375,8 +376,6 @@ describe('createPublicRoutes with a custom kind', () => {
   it('answers 404 for the markdown twin of a custom entry', async () => {
     await expect(eventRoutes.markdownLoad({ url: new URL('https://example.com/events/spring-regatta.md') })).rejects.toMatchObject({ status: 404 });
   });
-
-  const eventConfig = { site: eventSite, render: ({ body }: { body: string }) => Promise.resolve(`<r>${body.trim()}</r>`), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null };
 
   it('returns the entry data at a custom address', async () => {
     const data = await siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/events/spring-regatta') });

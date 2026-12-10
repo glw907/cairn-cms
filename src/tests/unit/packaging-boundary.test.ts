@@ -1,8 +1,8 @@
 // cairn-cms: lock the npm packaging boundary two ways. First, the tarball `npm pack` would
-// publish must not carry `src/lib`; only `dist` (the built, exports-mapped output) and
-// `CHANGELOG.md` (plus npm's own README/LICENSE/package.json) ship. Second, Node's own package
-// resolver must refuse a deep import of shipped source or of a `dist/` path the `exports` map
-// does not name, so a consumer cannot route around the public subpaths (`.`, `/sveltekit`,
+// publish carries no `src/lib` source outside the folders whose declaration maps ship with it
+// (`stock`, `features`, `themes`), so a developer's go-to-definition lands on readable source and
+// nothing else of `src/lib` leaks. Second, Node's own package resolver must refuse a deep import of
+// shipped source or of a `dist/` path the `exports` map does not name, so a consumer cannot route around the public subpaths (`.`, `/sveltekit`,
 // `/admin`, and so on). Both checks run against the built package, not the source tree, so
 // they need `dist/index.js`; they skip (via skipIf) when the package has not been built, the
 // same precedent as doctor-bin.test.ts.
@@ -26,7 +26,7 @@ interface PackManifest {
 }
 
 describe('packaging boundary (needs dist/index.js; run npm run package to unskip)', () => {
-  it.skipIf(!built)('the npm pack tarball carries no src/lib path', () => {
+  it.skipIf(!built)('the npm pack tarball carries no src/lib path outside the shipped stock, features, and themes source', () => {
     // --ignore-scripts is meant to skip the `prepare` rebuild (dist is already built by the
     // gate that runs this suite); on npm 10.x it does not, and the rebuild's own stdout lands
     // ahead of the `--json` manifest (see _pack-manifest.ts). --loglevel=silent trims npm's own
@@ -41,7 +41,9 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
     expect(out.status).toBe(0);
 
     const [manifest] = parsePackManifest(out.stdout) as PackManifest[];
-    const srcLibPaths = manifest.files.map((f) => f.path).filter((p) => p.startsWith('src/lib'));
+    const srcLibPaths = manifest.files
+      .map((f) => f.path)
+      .filter((p) => p.startsWith('src/lib') && !/^src\/lib\/(stock|features|themes)\//.test(p));
     expect(srcLibPaths).toEqual([]);
 
     // The built output the exports map actually points at still ships.
@@ -61,6 +63,7 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
         const script = `
           const specifiers = [
             '@glw907/cairn-cms/src/lib/index.js',
+            '@glw907/cairn-cms/src/lib/stock/site.ts',
             '@glw907/cairn-cms/dist/index.js',
           ];
           for (const specifier of specifiers) {
@@ -81,6 +84,9 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
         expect(out.status).toBe(0);
         expect(out.stdout).toContain(
           'REJECTED:@glw907/cairn-cms/src/lib/index.js:ERR_PACKAGE_PATH_NOT_EXPORTED'
+        );
+        expect(out.stdout).toContain(
+          'REJECTED:@glw907/cairn-cms/src/lib/stock/site.ts:ERR_PACKAGE_PATH_NOT_EXPORTED'
         );
         expect(out.stdout).toContain(
           'REJECTED:@glw907/cairn-cms/dist/index.js:ERR_PACKAGE_PATH_NOT_EXPORTED'

@@ -14,6 +14,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
+import { routingRule } from '../helpers/routing.js';
 
 const db = env.AUTH_DB;
 
@@ -31,7 +32,7 @@ function runtime(): CairnRuntime {
     siteConfigPath: 'src/lib/site.config.yaml',
     navMenus: [],
     concepts: [
-      { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: { routable: true, dated: true }, permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
+      { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: routingRule({ dated: true }), permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
     ],
     backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
     email: { from: 'cms@test' },

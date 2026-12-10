@@ -31,6 +31,7 @@ import * as ingest from '../../lib/admin/client-ingest.js';
 import CairnAdminShell from '../../lib/admin/CairnAdminShell.svelte';
 import ConceptList from '../../lib/admin/ConceptList.svelte';
 import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
+import { routingRule } from '../helpers/routing.js';
 
 // The media uploads run through the ingest helpers, mocked so a test can hold an upload in flight.
 vi.mock('../../lib/admin/client-ingest.js', async () => {
@@ -709,7 +710,7 @@ describe('list dialog attributes', () => {
 
   it('the create dialog keeps its dialog attributes', async () => {
     const screen = await render(ConceptList, {
-      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', dated: true, routable: true, entries: [], error: null, formError: null, publishedAll: null },
+      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', ...routingRule({ dated: true }),  entries: [], error: null, formError: null, publishedAll: null },
     });
     await screen.getByRole('button', { name: /new post/i }).first().click();
     const dialog = only(screen.container);

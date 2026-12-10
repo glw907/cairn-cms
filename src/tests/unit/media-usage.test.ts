@@ -11,6 +11,7 @@ import { serializeMarkdown } from '../../lib/content/frontmatter.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { Manifest, ManifestEntry } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
+import { routingRule } from '../helpers/routing.js';
 
 const repo = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 const token = 'test-token';
@@ -23,7 +24,7 @@ function postsConcept(): ConceptDescriptor {
     label: 'Posts',
     singular: 'Posts',
     dir: 'src/content/posts',
-    routing: { routable: true, dated: true },
+    routing: routingRule({ dated: true }),
     permalink: '/posts/:slug',
     datePrefix: 'day',
     fields: [

@@ -10,6 +10,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import { routingRule } from '../helpers/routing.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 const MEDIA_PATH = 'src/content/.cairn/media.json';
@@ -422,7 +423,7 @@ describe('editLoad address-collision advisory', () => {
       concepts: [
         {
           id: 'pages', label: 'Page', singular: 'Page', dir: 'src/content/pages',
-          routing: { routable: true, dated: false },
+          routing: routingRule(),
           permalink: '/:slug',
           datePrefix: 'day',
           fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],

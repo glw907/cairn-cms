@@ -6,6 +6,7 @@ import { heldAddress } from '../../lib/content/advisories.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { Manifest, ManifestEntry } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
+import { routingRule } from '../helpers/routing.js';
 
 function concept(id: string, routable: boolean): ConceptDescriptor {
   return {
@@ -13,7 +14,7 @@ function concept(id: string, routable: boolean): ConceptDescriptor {
     label: id,
     singular: id,
     dir: `src/content/${id}`,
-    routing: { routable, dated: false },
+    routing: routingRule({ routable }),
     permalink: '/:slug',
     datePrefix: 'day',
     fields: [],

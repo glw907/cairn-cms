@@ -16,6 +16,7 @@ import type { AccessMap } from '../../lib/auth/access.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, backend as sharedBackend } from './_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
+import { routingRule } from '../helpers/routing.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 const ENTRY_PATH = 'src/content/posts/2026-05-01-hi.md';
@@ -34,7 +35,7 @@ function multiRuntime(): CairnRuntime {
   const r = runtime();
   r.concepts.push({
     id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages',
-    routing: { routable: true, dated: false },
+    routing: routingRule(),
     permalink: '/:slug',
     datePrefix: 'day',
     fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],
@@ -76,7 +77,7 @@ function pagesRuntime(): CairnRuntime {
     concepts: [
       {
         id: 'pages', label: 'Page', singular: 'Page', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug',
         datePrefix: 'day',
         fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],
@@ -332,7 +333,7 @@ describe('publishAction', () => {
       const rt = pagesRuntime();
       rt.concepts.push({
         id: 'snippets', label: 'Snippet', singular: 'Snippet', dir: 'src/content/snippets',
-        routing: { routable: false, dated: false },
+        routing: routingRule({ routable: false }),
         permalink: '/:slug', datePrefix: 'day',
         fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],
         schema: defineFieldset({}), summaryFields: [], validate: () => ({ ok: true as const, data: {} }),
@@ -373,7 +374,7 @@ describe('publishAction', () => {
       const rt = pagesRuntime();
       rt.concepts.push({
         id: 'notes', label: 'Note', singular: 'Note', dir: 'src/content/notes',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug', datePrefix: 'day',
         fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],
         schema: defineFieldset({}), summaryFields: [], validate: () => ({ ok: true as const, data: {} }),

@@ -10,6 +10,7 @@ import { normalizeConcepts } from '../../lib/content/concepts.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { testEvent } from '../helpers/test-event.js';
+import { routingRule } from '../helpers/routing.js';
 
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
@@ -25,7 +26,7 @@ function runtime(): CairnRuntime {
     concepts: [
       {
         id: 'posts', label: 'Posts', singular: 'Post', dir: 'src/content/posts',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/posts/:slug',
         datePrefix: 'day',
         fields: [{ type: 'text', name: 'title', label: 'Title', required: true, min: 3, max: 10 }],

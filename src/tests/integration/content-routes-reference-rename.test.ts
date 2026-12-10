@@ -16,6 +16,7 @@ import type { CairnRuntime } from '../../lib/site/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { fields } from '../../lib/content/fields.js';
 import { testEvent } from '../helpers/test-event.js';
+import { routingRule } from '../helpers/routing.js';
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
@@ -29,7 +30,7 @@ function runtime(): CairnRuntime {
     related: fields.array({ item: fields.reference({ concept: 'posts', label: 'Related post' }), label: 'Related' }) });
   const posts: ConceptDescriptor = {
     id: 'posts', label: 'Posts', singular: 'Post', dir: 'src/content/posts',
-    routing: { routable: true, dated: false },
+    routing: routingRule(),
     permalink: '/posts/:slug',
     datePrefix: 'day',
     fields: [
@@ -43,7 +44,7 @@ function runtime(): CairnRuntime {
   };
   const pages: ConceptDescriptor = {
     id: 'pages', label: 'Pages', singular: 'Page', dir: 'src/content/pages',
-    routing: { routable: true, dated: false },
+    routing: routingRule(),
     permalink: '/:slug',
     datePrefix: 'day',
     fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],

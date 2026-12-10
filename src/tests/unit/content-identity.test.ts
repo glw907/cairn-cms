@@ -4,6 +4,7 @@ import { parseMarkdown } from '../../lib/content/frontmatter.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import { fields } from '../../lib/content/fields.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
+import { routingRule } from '../helpers/routing.js';
 
 // A minimal descriptor for the identity unit. Only id, routing, permalink, and datePrefix matter here.
 function descriptor(over: Partial<ConceptDescriptor> = {}): ConceptDescriptor {
@@ -12,7 +13,7 @@ function descriptor(over: Partial<ConceptDescriptor> = {}): ConceptDescriptor {
     label: 'Posts',
     singular: 'Posts',
     dir: 'src/content/posts',
-    routing: { routable: true, dated: true },
+    routing: routingRule({ dated: true }),
     permalink: '/posts/:slug',
     datePrefix: 'day',
     fields: [{ type: 'text', name: 'title', label: 'Title' }],
@@ -37,7 +38,7 @@ describe('entryIdentity', () => {
   it('keeps the id as the slug for a non-dated concept', () => {
     const pages = descriptor({
       id: 'pages',
-      routing: { routable: true, dated: false },
+      routing: routingRule(),
       permalink: '/:slug',
       datePrefix: 'day',
     });

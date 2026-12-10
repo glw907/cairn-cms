@@ -8,6 +8,7 @@ import { fields } from '../../lib/content/fields.js';
 import { testAdapter, testSiteConfig } from './_content-fixture.js';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import type { CairnError } from '../../lib/diagnostics/error.js';
+import { routingRule } from '../helpers/routing.js';
 
 describe('normalizeConcepts', () => {
   it('normalizes the declared concepts in declaration order', () => {
@@ -23,14 +24,8 @@ describe('normalizeConcepts', () => {
 
   it('resolves a declared routing shorthand: a feed concept is a dated feed entry, a page is plain', () => {
     const descriptors = normalizeConcepts(testAdapter.content);
-    expect(descriptors.find((c) => c.id === 'posts')?.routing).toEqual({
-      routable: true,
-      dated: true,
-    });
-    expect(descriptors.find((c) => c.id === 'pages')?.routing).toEqual({
-      routable: true,
-      dated: false,
-    });
+    expect(descriptors.find((c) => c.id === 'posts')?.routing).toEqual(routingRule({ dated: true }));
+    expect(descriptors.find((c) => c.id === 'pages')?.routing).toEqual(routingRule());
   });
 
   it('produces byte-identical routing through composeRuntime and buildSiteDescriptors for one shorthand', () => {
@@ -38,7 +33,7 @@ describe('normalizeConcepts', () => {
     const delivery = buildSiteDescriptors(testAdapter);
     const fromRuntime = runtime.concepts.find((c) => c.id === 'posts')?.routing;
     const fromDelivery = delivery.find((c) => c.id === 'posts')?.routing;
-    expect(fromRuntime).toEqual({ routable: true, dated: true });
+    expect(fromRuntime).toEqual(routingRule({ dated: true }));
     expect(fromDelivery).toEqual(fromRuntime);
   });
 
@@ -103,7 +98,7 @@ describe('normalizeConcepts', () => {
     const objectRouting: ConceptConfig = {
       dir: 'src/content/fragments',
       // @ts-expect-error routing accepts only the 'dated' | 'page' | 'embedded' shorthand now
-      routing: { routable: false, dated: false },
+      routing: routingRule({ routable: false }),
       fields: { title: fields.text({ label: 'Title' }) },
     };
     expect(objectRouting.dir).toBe('src/content/fragments');

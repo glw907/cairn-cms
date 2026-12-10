@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { resolvePermalink } from '../../lib/content/url-policy.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
+import { routingRule } from '../helpers/routing.js';
 
 const base: Omit<ConceptDescriptor, 'permalink'> = {
   id: 'posts', label: 'Posts', singular: 'Posts', dir: 'd', datePrefix: 'day',
-  routing: { routable: true, dated: true },
+  routing: routingRule({ dated: true }),
   fields: [], schema: defineFieldset({}), summaryFields: [], validate: () => ({ ok: true, data: {} }),
 };
 const desc = (permalink: string): ConceptDescriptor => ({ ...base, permalink });

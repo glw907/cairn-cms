@@ -6,6 +6,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
 import type { ValidationResult } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import { routingRule } from '../helpers/routing.js';
 
 // The posts concept uses a day prefix, so a fixture id is 2026-05-01-<slug> and its slug strips to
 // <slug>. The pages concept is non-dated, so its id is its whole slug and a linker page can point at
@@ -17,7 +18,7 @@ function runtime(validate: (fm: Record<string, unknown>, body: string) => Valida
       postsConcept({ fields, validate }),
       {
         id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug',
         datePrefix: 'day',
         fields,

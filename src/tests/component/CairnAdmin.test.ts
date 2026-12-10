@@ -13,6 +13,7 @@ import type { LinkTarget } from '../../lib/content/manifest.js';
 import { defineBlock, defineRegistry } from '../../lib/render/registry.js';
 import { fields } from '../../lib/content/fields.js';
 import { page } from './_app-state.js';
+import { routingRule } from '../helpers/routing.js';
 
 // The authed shell payload the edit view reads its siteName from (page.data.shell). CairnAdmin no
 // longer carries chrome, so only the edit view consults the shell.
@@ -39,8 +40,8 @@ function listData(pageOver = {}): AdminData {
       conceptId: 'posts',
       label: 'Posts',
       singular: 'Posts',
-      dated: true,
-      routable: true,
+      ...routingRule({ dated: true }),
+      
       entries: [
         { id: '2026-05-01-hello', title: 'Hello', date: '2026-05-01', draft: false, status: 'published' as const, summary: null },
       ],
@@ -287,8 +288,8 @@ describe('form-action contract', () => {
       siteName: 'Test Site',
       siteConfigPath: 'src/lib/site.config.yaml',
       concepts: [
-        { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: { routable: true, dated: true }, permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
-        { id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages', routing: { routable: true, dated: false }, permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
+        { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: routingRule({ dated: true }), permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
+        { id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages', routing: routingRule(), permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
       ],
       backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
       email: { from: 'cms@test' },

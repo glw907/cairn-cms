@@ -77,7 +77,7 @@ The **Publish all** button appears only when something is waiting to publish. It
 
 **The log events:** `commit.refused` with `reason` set to `stale` for a stale save, and `config.unread` for an unread config.
 
-The failed read at load time logs nothing, so `config.unread` is its only record. If the editor gets the same message after a reload, the read keeps failing, so check [Install the GitHub App](./is-it-working.md#install-the-github-app).
+The failed read at load time logs nothing, so `config.unread` may be its only record. If the editor gets the same message after a reload, the read keeps failing, so check [Install the GitHub App](./is-it-working.md#install-the-github-app).
 
 ## A publish succeeds and the live site doesn't change
 

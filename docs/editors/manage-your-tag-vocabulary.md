@@ -65,7 +65,7 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-**Save changes** can also refuse for reasons other than a tag that's still in use. It refuses when:
+**Save changes** can also refuse for reasons other than a tag that's still in use, including when:
 
 - Someone else saved the tag list after you opened this screen.
 - The screen couldn't read the tag list when it opened.

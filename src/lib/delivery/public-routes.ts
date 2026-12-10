@@ -250,7 +250,7 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
     if (!entry) throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
     if (site.siteServed(entry.concept)) {
       throw new CairnError('config.declaration-invalid', {
-        message: `cairn: no route serves "${entry.permalink}", an entry of concept "${entry.concept}", whose routing is 'custom'. Add a route at that address, or change the concept's routing.`,
+        message: `cairn: no route serves "${entry.permalink}". The "${entry.concept}" concept has routing "custom", so a route in the site must serve its entries. Add a route at that address, or set the concept's routing to "page".`,
       });
     }
     // The cast is the one boundary between the runtime and the typed shape: byPermalink carries no

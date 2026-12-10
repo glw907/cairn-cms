@@ -368,7 +368,7 @@ describe('createPublicRoutes with a custom kind', () => {
   it('refuses a custom address in entryLoad with one line', async () => {
     const load = eventRoutes.entryLoad({ url: new URL('https://example.com/events/spring-regatta') });
     await expect(load).rejects.toThrow(
-      `cairn: no route serves "/events/spring-regatta", an entry of concept "events", whose routing is 'custom'. Add a route at that address, or change the concept's routing.`,
+      'cairn: no route serves "/events/spring-regatta". The "events" concept has routing "custom", so a route in the site must serve its entries. Add a route at that address, or set the concept\'s routing to "page".',
     );
   });
 

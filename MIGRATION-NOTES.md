@@ -261,6 +261,10 @@ The navigation, tidy settings, and tags loads each return a new `version` field 
 
 Consumers must: nothing.
 
+`@glw907/cairn-cms-dev` now peers on `@glw907/cairn-cms` `^0.99.0-0 || ^1.0.0-0`, where the range was `*`, and `devBackendHandle` refuses to load when the engine names no dev-backend flag or names an empty one. A site that keeps the two packages at different versions gets a peer-dependency warning at install, or the refusal at start. Install matching versions of both.
+
+Consumers must: install matching versions of `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

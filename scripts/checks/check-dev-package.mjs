@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
+import { exportLeaves } from './export-patterns.mjs';
 const TSCONFIG = 'packages/cairn-cms-dev/tsconfig.json';
 const ESLINT_PATH = 'packages/cairn-cms-dev/src';
 const MANIFEST = 'packages/cairn-cms-dev/package.json';
@@ -82,17 +83,6 @@ export function checkVersionMatch(rootVersion, devVersion) {
 }
 
 /**
- * Collect every string leaf of an `exports` value, however deeply the conditions nest.
- * @param {unknown} value an `exports` subtree
- * @returns {string[]} every condition target string
- */
-function exportTargets(value) {
-  if (typeof value === 'string') return [value];
-  if (value && typeof value === 'object') return Object.values(value).flatMap(exportTargets);
-  return [];
-}
-
-/**
  * Check that every `exports` condition target and every `files` entry of the manifest points into
  * dist/ (or is README.md). Vite resolves the `svelte` condition first, so a leftover source path
  * breaks every registry install while the monorepo symlink hides it.
@@ -101,7 +91,7 @@ function exportTargets(value) {
  */
 export function checkDistOnly(manifest) {
   const errors = [];
-  for (const target of exportTargets(manifest.exports)) {
+  for (const target of exportLeaves(manifest.exports)) {
     if (!target.startsWith('./dist/')) errors.push(`exports target ${target} is outside dist/`);
   }
   for (const entry of manifest.files ?? []) {

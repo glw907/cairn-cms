@@ -12,7 +12,10 @@ import {
   checkApiSurfacePacked,
   parseRelativeImportSpecifiers,
   walkModuleGraph,
-  parsePackFilePaths
+  parsePackFilePaths,
+  checkExportTargetsPacked,
+  checkNoPackedTests,
+  checkDeclarationMapsPacked
 } from '../../../scripts/checks/check-package-files.mjs';
 
 // The gate's core comparison, against synthetic file lists. The script's main() wires the same
@@ -384,5 +387,54 @@ describe('parseRelativeImportSpecifiers', () => {
 
   it('ignores a bare package specifier', () => {
     expect(parseRelativeImportSpecifiers("import { chromium } from 'playwright';\n")).toEqual([]);
+  });
+});
+
+describe('checkExportTargetsPacked', () => {
+  const EXPORTS = {
+    '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+    './stock/*': { types: './dist/stock/*.d.ts', svelte: './dist/stock/*.js', default: './dist/stock/*.js' },
+    './package.json': './package.json',
+  };
+  const PACKED = ['package.json', 'dist/index.d.ts', 'dist/index.js', 'dist/stock/site.d.ts', 'dist/stock/site.js'];
+
+  it('passes when every target, a wildcard one included, is packed', () => {
+    expect(checkExportTargetsPacked(EXPORTS, PACKED)).toEqual({ ok: true, count: 6 });
+  });
+
+  it('refuses an exports target the tarball does not ship', () => {
+    const result = checkExportTargetsPacked(EXPORTS, PACKED.filter((path) => path !== 'dist/index.js'));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('. -> ./dist/index.js');
+  });
+
+  it('refuses a wildcard target no packed file matches', () => {
+    const result = checkExportTargetsPacked(EXPORTS, PACKED.filter((path) => !path.startsWith('dist/stock/')));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('./stock/* -> ./dist/stock/*.d.ts');
+  });
+});
+
+describe('checkNoPackedTests', () => {
+  it('passes shipped source with no test beside it', () => {
+    expect(checkNoPackedTests(['src/lib/stock/site.ts', 'dist/stock/site.js'])).toEqual({ ok: true });
+  });
+
+  it('refuses a packed .test.ts under src/', () => {
+    const result = checkNoPackedTests(['src/lib/stock/site.ts', 'src/lib/stock/site.test.ts']);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('src/lib/stock/site.test.ts');
+  });
+});
+
+describe('checkDeclarationMapsPacked', () => {
+  it('passes a map under a folder whose source ships', () => {
+    expect(checkDeclarationMapsPacked(['dist/stock/site.d.ts.map', 'dist/themes/waymark/Home.svelte.d.ts.map'])).toEqual({ ok: true, count: 2 });
+  });
+
+  it('refuses a map whose source does not ship', () => {
+    const result = checkDeclarationMapsPacked(['dist/stock/site.d.ts.map', 'dist/delivery/index.d.ts.map']);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('dist/delivery/index.d.ts.map');
   });
 });

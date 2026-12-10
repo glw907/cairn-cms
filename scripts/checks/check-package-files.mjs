@@ -5,12 +5,16 @@
 // function the test drives; the CLI runs `npm pack --dry-run` and feeds it the real file list.
 // It also gates the one exports-map property publint and attw do not check: that a subpath with a
 // `browser` stub declares `worker` ahead of it, so a Cloudflare Workers build resolves the real
-// module.
+// module. And it holds the shipped source to its purpose: every `exports` target is in the tarball,
+// a wildcard one matching at least one packed file; no test file under `src/` is packed; and a
+// declaration map ships only where its source ships.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, posix as posixPath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
+import { keepsMap } from '../build/prune-declaration-maps.mjs';
+import { exportLeaves, matchPattern } from './export-patterns.mjs';
 
 // One .sql migration under migrations/ is the floor. The auth store cannot be provisioned without
 // them, and they reach a registry consumer only through the packed tarball (no repo checkout).
@@ -227,6 +231,68 @@ export function checkWorkerCondition(exportsMap) {
     return { ok: false, error: issues.join('; ') };
   }
   return { ok: true, count: checked };
+}
+
+/**
+ * Check that every `exports` target is in the packed tarball. A wildcard target passes when at least
+ * one packed file matches its pattern, since a site can only import what the tarball carries.
+ * @param {Record<string, unknown>} exportsMap the package.json "exports" map
+ * @param {string[]} filePaths the paths npm would include in the tarball
+ * @returns {{ ok: true, count: number } | { ok: false, error: string }}
+ */
+export function checkExportTargetsPacked(exportsMap, filePaths) {
+  const packed = new Set(filePaths);
+  const missing = [];
+  let count = 0;
+  for (const [key, value] of Object.entries(exportsMap)) {
+    for (const leaf of exportLeaves(value)) {
+      count += 1;
+      const target = leaf.replace(/^\.\//, '');
+      const shipped = target.includes('*')
+        ? filePaths.some((path) => matchPattern(target, path) !== null)
+        : packed.has(target);
+      if (!shipped) missing.push(`${key} -> ${leaf}`);
+    }
+  }
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      error: `the packed tarball does not ship these exports targets: ${missing.join(', ')}; build dist, or fix the target or package.json "files"`,
+    };
+  }
+  return { ok: true, count };
+}
+
+/**
+ * Check that no test file under `src/` is packed. The tarball ships some source folders whole, so a
+ * test written beside its module would ship with it.
+ * @param {string[]} filePaths the paths npm would include in the tarball
+ * @returns {{ ok: true } | { ok: false, error: string }}
+ */
+export function checkNoPackedTests(filePaths) {
+  const tests = filePaths.filter((path) => path.startsWith('src/') && /\.test\.[cm]?[jt]s$/.test(path));
+  if (tests.length > 0) {
+    return { ok: false, error: `the packed tarball carries test files: ${tests.join(', ')}; tests live under src/tests, which never ships` };
+  }
+  return { ok: true };
+}
+
+/**
+ * Check that a declaration map is packed only under the `dist` folders whose source ships, since
+ * any other map points at a file the tarball lacks.
+ * @param {string[]} filePaths the paths npm would include in the tarball
+ * @returns {{ ok: true, count: number } | { ok: false, error: string }}
+ */
+export function checkDeclarationMapsPacked(filePaths) {
+  const maps = filePaths.filter((path) => path.startsWith('dist/') && path.endsWith('.d.ts.map'));
+  const stray = maps.filter((path) => !keepsMap(path.slice('dist/'.length)));
+  if (stray.length > 0) {
+    return {
+      ok: false,
+      error: `the packed tarball carries declaration maps whose source does not ship: ${stray.join(', ')}; the package step prunes them (scripts/build/prune-declaration-maps.mjs)`,
+    };
+  }
+  return { ok: true, count: maps.length };
 }
 
 // The anti-leak gate. `vertical-metrics` is the worked example: nothing named it in a registry, and
@@ -447,7 +513,22 @@ function main() {
     return [apiSurfaceResult.error];
   }
 
-  console.log(`check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated`);
+  const targetsResult = checkExportTargetsPacked(packageJson.exports, files);
+  if (!targetsResult.ok) {
+    return [targetsResult.error];
+  }
+
+  const testsResult = checkNoPackedTests(files);
+  if (!testsResult.ok) {
+    return [testsResult.error];
+  }
+
+  const mapsResult = checkDeclarationMapsPacked(files);
+  if (!mapsResult.ok) {
+    return [mapsResult.error];
+  }
+
+  console.log(`check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated, ${targetsResult.count} exports target(s) packed, no test file packed, ${mapsResult.count} declaration map(s) beside shipped source`);
   return [];
 }
 

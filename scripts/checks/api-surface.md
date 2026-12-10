@@ -223,6 +223,13 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `validateReproFence`: (body: string, manifest: ReproManifestEntry[], options?: ValidateReproFenceOptions) => { issues: string[] }
 - `ValidateReproFenceOptions`: { altPrefix?: RegExp; maxAltLength?: number; extraKeys?: string[] }
 
+## `/stock/site`
+
+- `runtime`: CairnRuntime
+- `site`: UntypedSiteResolver
+- `siteMeta`: SiteMeta
+- `SiteMeta`: { title: string; description: string; origin: string }
+
 ## `/sveltekit`
 
 - `AdminActionAudit`: { action: string; entity: string; entityId?: string | number; detail?: string }

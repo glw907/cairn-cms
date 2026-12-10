@@ -161,6 +161,37 @@ describe('check-layers', () => {
     expect(run({}, BASE)).toEqual([]);
   });
 
+  it('resolves a package-name import through a wildcard export', () => {
+    const pkg = { ...PKG, exports: { ...PKG.exports, './high/*': { types: './dist/high/*.d.ts', default: './dist/high/*.js' } } };
+    const problems = checkLayers({
+      libDir: library({ 'low/up.ts': "import { b } from '@acme/lib/high/b';\nexport const c = b;\n" }),
+      layers: BASE,
+      pkg,
+    });
+    expect(problems).toContain('upward import low/up.ts -> high/b.ts');
+  });
+
+  describe('a virtual module with one reader', () => {
+    const layers: Layers = { ...BASE, virtual: { 'virtual:site-config': 'high/site.ts' } };
+    const READ = "import { cairn } from 'virtual:site-config';\nexport const c = cairn;\n";
+
+    it('passes the named reader', () => {
+      expect(run({ 'high/site.ts': READ }, layers)).toEqual([]);
+    });
+
+    it('fails when a file other than stock/site.ts names virtual:site-config', () => {
+      expect(run({ 'high/site.ts': READ, 'high/other.ts': READ }, layers)).toEqual([
+        'high/other.ts imports virtual:site-config; only high/site.ts may',
+      ]);
+    });
+
+    it('fails an entry file that names it', () => {
+      expect(run({ 'high/site.ts': READ, 'index.ts': READ }, layers)).toEqual([
+        'index.ts imports virtual:site-config; only high/site.ts may',
+      ]);
+    });
+  });
+
   it('names no source path in the check script', () => {
     const text = readFileSync(CHECK, 'utf8');
     expect(text).not.toMatch(/src\/lib\/[\w$]/);

@@ -59,6 +59,7 @@ import { posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
 import { COMPONENT_RERUN_TRIGGERS } from '../test/component-rerun-triggers.mjs';
+import { matchPattern } from './export-patterns.mjs';
 import { CHECKS, GROUPS } from './registry.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -238,6 +239,7 @@ export function loadTable(root = ROOT) {
  * @property {Map<string, Check>} rows - Each row the fast lane can pick, by name.
  * @property {Map<string, Set<string>>} closures - Row name to the script files its command reaches.
  * @property {Set<string>} exportEntries - Source files behind a package export.
+ * @property {string[]} exportPatterns - Source files behind a wildcard package export, as `*` patterns.
  */
 
 /** @type {Map<string, Context>} */
@@ -261,8 +263,14 @@ export function loadContext(root = ROOT) {
     universe.map((row) => [row.name, scriptClosure([row.command, ...(row.targets ?? [])].join(' '), root)]),
   );
   const exportEntries = new Set();
+  /** @type {string[]} */
+  const exportPatterns = [];
   for (const target of JSON.stringify(pkg.exports ?? {}).matchAll(/"\.\/dist\/([^"]+?)\.(?:d\.ts|js)"/g)) {
-    exportEntries.add(`src/lib/${target[1]}.ts`);
+    const source = `src/lib/${target[1]}.ts`;
+    // A wildcard target such as `./dist/stock/*.js` stands for every module under its folder, a
+    // component among them.
+    if (source.includes('*')) exportPatterns.push(source, source.replace(/\.ts$/, '.svelte'));
+    else exportEntries.add(source);
   }
   const context = {
     root,
@@ -272,6 +280,7 @@ export function loadContext(root = ROOT) {
     rows,
     closures,
     exportEntries,
+    exportPatterns,
   };
   contexts.set(root, context);
   return context;
@@ -313,7 +322,7 @@ export function pathBuckets(path, context) {
       .filter(([, patterns]) => matchesAny(path, patterns))
       .map(([name]) => name),
   );
-  if (context.exportEntries.has(path)) found.add('exportSurface');
+  if (context.exportEntries.has(path) || context.exportPatterns.some((pattern) => matchPattern(pattern, path) !== null)) found.add('exportSurface');
   return found;
 }
 

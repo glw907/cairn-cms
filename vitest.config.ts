@@ -13,6 +13,9 @@ import { COMPONENT_RERUN_TRIGGERS } from './scripts/test/component-rerun-trigger
 const migrations = await readD1Migrations(path.resolve('migrations'));
 
 const CLOUDFLARE_WORKERS_FAKE = path.resolve('./src/tests/helpers/cloudflare-workers-fake.ts');
+// The cairnManifest() plugin serves `virtual:site-config` to `stock/site.ts` in a site. The engine's
+// tests run without the plugin, so each project aliases the id to a fixture record module.
+const SITE_CONFIG_FIXTURE = path.resolve('./src/tests/helpers/site-config.ts');
 const CLOUDFLARE_WORKERS_FAKE_SETUP = path.resolve('./src/tests/helpers/cloudflare-workers-fake-setup.ts');
 const SOURCE_ADMIN_SHEET = path.resolve('src/lib/admin/cairn-admin.css');
 const COMPILED_ADMIN_SHEET = path.resolve('dist/admin/cairn-admin.css');
@@ -84,6 +87,7 @@ export default defineConfig({
             // The real module exists only inside workerd. The unit project resolves it to a fake
             // a setup file resets before each test; the integration project runs on the native one.
             'cloudflare:workers': CLOUDFLARE_WORKERS_FAKE,
+            'virtual:site-config': SITE_CONFIG_FIXTURE,
           },
         },
         test: {
@@ -153,6 +157,7 @@ export default defineConfig({
           // resolvable stub outside a real kit app.
           alias: {
             '$app/env': path.resolve('./src/tests/_app-env.ts'),
+            'virtual:site-config': SITE_CONFIG_FIXTURE,
           },
         },
         test: {
@@ -183,6 +188,7 @@ export default defineConfig({
             // The same fake the unit project aliases; a component graph that reaches a
             // cloudflare:workers import resolves it here too.
             'cloudflare:workers': CLOUDFLARE_WORKERS_FAKE,
+            'virtual:site-config': SITE_CONFIG_FIXTURE,
           },
         },
         // Pre-declare the spellchecker's wasm loader so Vite optimizes it during warm-up. On a

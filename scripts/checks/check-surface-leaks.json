@@ -296,6 +296,12 @@
     },
     {
       "name": "ResolvedMediaConfig",
+      "subpath": "/stock/site",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through `CairnRuntime.media` on the `runtime` that `stock/site` composes for the site. The engine builds it from the site's media options; the showcase, the packaged skills, and docs/admin never read `runtime.media` or name its shape."
+    },
+    {
+      "name": "ResolvedMediaConfig",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through the route configs that take a runtime (`AuthGuardConfig`, `MediaRouteConfig`, `CairnAdminConfig`). The engine builds it from the site's media options; no site code reads or names its shape."

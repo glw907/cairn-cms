@@ -3,10 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { exportTiers } from '../../../scripts/checks/check-tiers.mjs';
+import { builtSubpaths } from '../../../scripts/checks/check-surface.mjs';
+import { removeStockPackages, stockPackage } from '../helpers/stock-package.js';
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  removeStockPackages();
 });
 
 // Write each declaration file into a fresh temp directory; every file not named `*.svelte.d.ts` or
@@ -91,5 +94,17 @@ describe('exportTiers', () => {
     );
     expect(result.failures).toEqual([]);
     expect(result.entries).toEqual([expect.objectContaining({ name: 'Widget', tier: 'Extension' })]);
+  });
+});
+
+describe('a wildcard export', () => {
+  it('check:tiers fails an untagged export under ./stock/*', () => {
+    const root = stockPackage({
+      'site.d.ts': '/** The runtime. @beta */\nexport declare const runtime: string;\n',
+      'home.d.ts': '/** The loader, with no tier. */\nexport declare function load(): void;\n',
+    });
+    const { entries, failures } = exportTiers(builtSubpaths(root));
+    expect(entries.map((e) => `${e.subpath} ${e.name}`).sort()).toEqual(['/stock/home load', '/stock/site runtime']);
+    expect(failures).toEqual([expect.stringContaining('load (subpath /stock/home) carries no tier tag')]);
   });
 });

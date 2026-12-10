@@ -17,6 +17,7 @@ import { isValidId, slugify, filenameFromId, composeDatedId, slugFromId } from '
 import { pendingBranch } from '../content/pending.js';
 import { parseManifest, inboundLinks, inboundIncludes, type LinkTarget, type EntryRef, type Manifest } from '../content/manifest.js';
 import { log } from '../log/emit.js';
+import { CairnError } from '../diagnostics/error.js';
 import { DEFAULT_TIDY_MODEL, resolveTidyConventions } from '../nav/site-config.js';
 import type { TidyConventions } from '../nav/site-config.js';
 import { isKeyKnownUnhealthy, hasTidyKey } from './tidy-key-health.js';
@@ -229,8 +230,10 @@ function entryAddress(concept: ConceptDescriptor, path: string, frontmatter: Rec
   if (!concept.routing.routable) return null;
   try {
     return entryIdentity(concept, path, frontmatter).permalink;
-  } catch {
-    return null;
+  } catch (err) {
+    // Only the missing date degrades; an unknown token is a site misconfiguration and still throws.
+    if (err instanceof CairnError && err.conditionId === 'content.entries-invalid') return null;
+    throw err;
   }
 }
 

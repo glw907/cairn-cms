@@ -52,13 +52,21 @@ AdminDialog, following the DeleteDialog a11y conventions.
   let nextSlug = $state('');
   // The full new address: the current address with its slug swapped for the typed one. A rename
   // changes only the slug, so every other part of the address (a dated post's date, the concept's
-  // prefix) stays. Searching from the end finds the slug, since only a date part can follow it in a
-  // pattern and a slug rarely matches a date part.
+  // prefix) stays. The slug fills whole path segments, so a match counts only between a slash and
+  // a slash or the end, searched from the end because only date parts can follow the slug.
   const nextAddress = $derived.by(() => {
-    const at = address ? address.lastIndexOf(slug) : -1;
+    const at = address ? slugAt(address, slug) : -1;
     if (!address || at < 0) return nextSlug;
     return address.slice(0, at) + nextSlug + address.slice(at + slug.length);
   });
+
+  function slugAt(path: string, wanted: string): number {
+    for (let at = path.lastIndexOf(wanted); at > 0; at = path.lastIndexOf(wanted, at - 1)) {
+      const end = at + wanted.length;
+      if (path[at - 1] === '/' && (end === path.length || path[end] === '/')) return at;
+    }
+    return -1;
+  }
 
   /** Open the dialog with a fresh prefill. The host's own control calls it. */
   export function open() {
@@ -109,7 +117,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
       <p class="type-meta text-muted">
         {#if routable}
           Links from other entries update automatically. The new address is
-          <code class="type-meta">{nextAddress}</code>.
+          <code class="type-meta [overflow-wrap:anywhere]">{nextAddress}</code>.
         {:else}
           Entries that include this {noun} update automatically, so nothing breaks. The
           new name will be <code class="type-meta">{nextSlug}</code>.

@@ -65,7 +65,7 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-Besides a tag that's still in use, **Save changes** can refuse in these cases. The message says what to do.
+**Save changes** can also refuse for reasons other than a tag that's still in use. It refuses when:
 
 - Someone else saved the tag list after you opened this screen.
 - The screen couldn't read the tag list when it opened.
@@ -87,7 +87,7 @@ A change someone made to a menu or to the tidy settings doesn't cause this messa
 If the screen couldn't read the saved tag list when it opened, it shows an empty list, and **Save changes** refuses with this message:
 
 <!-- vale Microsoft.Contractions = NO -->
-**This page couldn't read your saved settings when it opened, so your change wasn't saved. Reload to try again. Reloading clears your edits.**
+**Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.**
 <!-- vale Microsoft.Contractions = YES -->
 
 To save your edits:

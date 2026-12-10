@@ -17,7 +17,7 @@ import { siteConfigSectionVersion } from '../../lib/sveltekit/content-routes-set
 const CONFIG_PATH = 'src/lib/site.config.yaml';
 const STALE = 'Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.';
 const UNREAD =
-  "This page couldn't read your saved settings when it opened, so your change wasn't saved. Reload to try again. Reloading clears your edits.";
+  "Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.";
 const RACE = 'Another change was saved at the same moment. Save again.';
 
 const MENUS = ['menus:', '  primary:', '    - label: Old', '  footer:', '    - label: Feed'];

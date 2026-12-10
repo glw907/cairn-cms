@@ -178,7 +178,7 @@ const STALE_SECTION_MESSAGE =
  *  than overwrite what the editor never saw.
  */
 const UNREAD_SECTION_MESSAGE =
-  "This page couldn't read your saved settings when it opened, so your change wasn't saved. Reload to try again. Reloading clears your edits.";
+  "Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.";
 
 /**
  * The fail(409) copy a site-config save answers a lost commit race with: another commit moved the

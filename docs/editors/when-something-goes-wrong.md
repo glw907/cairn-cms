@@ -198,13 +198,33 @@ The **Restore as draft** button on an entry's history saves an older version as 
 
 ## A menu, tag, or settings change is refused
 
-A menu's screen, the **Tags** screen, and the **Settings** screen each save part of your site's setup. When one of them refuses a save because its saved settings changed or couldn't be read, it shows one of these messages:
+A menu's screen, the **Tags** screen, and the **Settings** screen each save part of your site's setup. Each one can refuse a save because its saved settings changed or couldn't be read.
+
+If someone saved a change on the same screen while you had it open, you see this message. Saving again gives the same message.
 
 <!-- vale Microsoft.Contractions = NO -->
 <!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
-- **"Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits."** Someone saved a change on the same screen while you had it open. Saving again gives the same message. Reload the page, make your changes again, and save.
-- **"This page couldn't read your saved settings when it opened, so your change wasn't saved. Reload to try again. Reloading clears your edits."** The screen opened without your saved settings. It may show an empty menu or list. Reload the page and check that your settings appear before you make your changes again. If they still don't appear, tell your site owner.
+**"Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits."**
 <!-- vale Microsoft.Contractions = YES -->
+
+To save your edits:
+
+1. Reload the page.
+1. Make your changes again, and then save.
+
+If the screen opened without your saved settings, it may show an empty menu or list, and you see this message:
+
+<!-- vale Microsoft.Contractions = NO -->
+**"Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again."**
+<!-- vale Microsoft.Contractions = YES -->
+
+To save your edits:
+
+1. Reload the page.
+1. Check that your settings appear.
+1. Make your changes again, and then save.
+
+If your settings still don't appear, tell your site owner.
 
 For the **Tags** screen, [Manage your tag vocabulary](manage-your-tag-vocabulary.md) has the full steps.
 

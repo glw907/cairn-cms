@@ -17,7 +17,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [Vite 8 ships TypeScript in dist `.svelte`](#vite-8-ships-typescript-in-dist-svelte)
 - [A components-layer rule cannot cancel a utility](#a-components-layer-rule-cannot-cancel-a-utility)
 - [The component project stalls under file parallelism](#the-component-project-stalls-under-file-parallelism)
-- [A probe site from `emit:template` sees no shipped guidance](#a-probe-site-from-emittemplate-sees-no-shipped-guidance)
+- [A probe site from `emit-template` sees no shipped guidance](#a-probe-site-from-emit-template-sees-no-shipped-guidance)
 - [`cloudflare:workers` in the engine](#cloudflareworkers-in-the-engine)
 - [Any `env` read while prerendering fails the build](#any-env-read-while-prerendering-fails-the-build)
 - [Serve a built site through `wrangler dev`](#serve-a-built-site-through-wrangler-dev)
@@ -52,8 +52,6 @@ and `npm run lane:fast` replaces the lane they name.
 - [Do not import `content/types` from `mail` or `platform-bindings`](#do-not-import-contenttypes-from-mail-or-platform-bindings)
 - [A barrel grep misses the `CairnAdminConfig` member pins](#a-barrel-grep-misses-the-cairnadminconfig-member-pins)
 - [The dev handle imports the engine from `dist`](#the-dev-handle-imports-the-engine-from-dist)
-- [A skill edit fails `guidance/bin.test.ts` until `emit:template`](#a-skill-edit-fails-guidancebintestts-until-emittemplate)
-- [`templates/waymark` goes stale after a showcase comment change](#templateswaymark-goes-stale-after-a-showcase-comment-change)
 - [`packages/cairn-cms-dev`'s `dist` builds only through the root `package` script](#packagescairn-cms-devs-dist-builds-only-through-the-root-package-script)
 - [A line-based dead-name grep misses a phrase wrapped across a comment line](#a-line-based-dead-name-grep-misses-a-phrase-wrapped-across-a-comment-line)
 - [Tightening a shared failure type can break a `viewAction` delegate](#tightening-a-shared-failure-type-can-break-a-viewaction-delegate)
@@ -223,16 +221,15 @@ then fails a different unrelated file on each run: a polled DOM wait in the comp
 Check `ps aux | grep -E 'vitest|npm test'` for a process rooted in another worktree path, wait for
 it to exit, and rerun. Only a failure that survives a contention-free rerun is yours.
 
-## A probe site from `emit:template` sees no shipped guidance
+## A probe site from `emit-template` sees no shipped guidance
 
-`npm run emit:template` (`scripts/build/emit-template.mjs`) writes the template's source tree only. It omits
+`npm run emit-template` (`scripts/build/emit-template.mjs`) writes the template's source tree only. It omits
 `.claude/`, `CLAUDE.md`, and `cairn-audit.config.json`, which the pack-time bake adds. A probe
 that reads a site emitted this way sees none of the agent guidance a consumer receives, and its
 audit falls back to the packaged sheet, which reports two false `no-uncompiled-class` errors
 that the clean template does not. Pass B's first probe was invalid for this reason (2026-09-28).
 Build a probe site with the built `cairn` binary: `cairn new --plan` with the answers as flags, then
-`--apply`, or scaffold from the packed engine tarball's template and point the site's engine specs
-at the fresh tarballs.
+`--apply`.
 
 ## `cloudflare:workers` in the engine
 
@@ -637,18 +634,6 @@ a config or bindings member, then run `npm run package` and the test.
 `packages/cairn-cms-dev` imports the engine from `dist`, not from `src/lib`. A change to a sink under
 `src/lib` that the dev handle exercises reaches it only after `npm run package`, so a dev-handle test
 that passes before the rebuild and fails after is reading the new engine.
-
-## A skill edit fails `guidance/bin.test.ts` until `emit:template`
-
-The packaged skills are baked into the template, and `src/tests/unit/guidance/bin.test.ts` checks
-the installed guidance against them. Editing a file under `skills/` fails that test until
-`npm run emit:template` re-emits the template tree; commit the emitted tree in the same commit.
-
-## `templates/waymark` goes stale after a showcase comment change
-
-The template is generated from `examples/showcase`, so a comment-only change in the showcase leaves
-the committed template stale, and `npm run check:template` fails on it. Run `npm run emit:template`
-after any showcase edit, comments included, and commit the result with the edit.
 
 ## `packages/cairn-cms-dev`'s `dist` builds only through the root `package` script
 

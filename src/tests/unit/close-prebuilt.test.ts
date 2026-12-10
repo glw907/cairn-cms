@@ -84,9 +84,9 @@ describe('the close group', () => {
   const steps = groupSteps(CHECKS, 'close', []);
   const closeNames = steps.map((entry) => entry.name);
 
-  it('holds 35 rows with no duplicate name', () => {
-    expect(steps).toHaveLength(35);
-    expect(new Set(closeNames).size).toBe(35);
+  it('holds 34 rows with no duplicate name', () => {
+    expect(steps).toHaveLength(34);
+    expect(new Set(closeNames).size).toBe(34);
   });
 
   it('makes check:close the group runner, no longer a chain', () => {

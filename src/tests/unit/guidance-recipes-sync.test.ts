@@ -1,9 +1,9 @@
 // The shipped guidance carries one recipe table in three files, and one exemplar of the kit quotes
 // the /admin/theme-kit fixture route. This test reads the source copies under `skills/` and
-// `claude/` (never the template's baked copies, which check:template binds to them) and holds three
-// things together: the one-sentence model and the table rows in every copy against the RECIPE_MODEL
-// and ROLE_RECIPES data below, each `svelte` fence of the exemplar against the fixture route, and
-// every Write token against the admin sheet inventory or the fixture source.
+// `claude/` and holds three things together: the one-sentence model and the table rows in every
+// copy against the RECIPE_MODEL and ROLE_RECIPES data below, each `svelte` fence of the exemplar
+// against the fixture route, and every Write token against the admin sheet inventory or the
+// fixture source.
 //
 // It collects every mismatch before it fails, so a change that breaks two copies reports both. It
 // also refuses to pass on nothing: a copy without the `Write this, get this` heading, with an

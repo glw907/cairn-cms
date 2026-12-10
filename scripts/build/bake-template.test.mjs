@@ -178,9 +178,8 @@ test('stripLayIn leaves each script in its template form and throws naming an un
   assert.throws(() => stripLayIn({ scripts: { ...pkg.scripts } }), /"predev"/);
 });
 
-// Plain bake() (emit-template-dir.mjs's entry point) keeps the emitted .gitignore under its
-// real dot name: a committed template tree has no npm packlist to strip it, and the emitter's
-// overlay appends its `.dev.vars.example` negation onto that exact file (OVERLAY_MERGE_RULES).
+// Plain bake() keeps the emitted .gitignore under its real dot name: a tree that is never packed
+// has no npm packlist to strip it.
 test('bake keeps the emitted .gitignore under its real name, covering the secret-bearing entries', async (t) => {
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });

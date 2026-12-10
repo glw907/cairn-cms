@@ -47,7 +47,7 @@ Continuous integration on the draft pull request runs the whole suites. The firs
 
 ## Risk classes
 
-- `auth-data`: `src/lib/{auth,auth-crypto,github}/**`, `src/lib/sveltekit/{csrf*,auth-*,commit-log,guard,preview}.ts`, `src/lib/admin/{csrf-context.ts,CsrfField.svelte}`, `migrations*/**`, `examples/showcase/migrations*/**`, `templates/*/migrations*/**`, `**/hooks.server.ts`, `**/preview/\[token\]/**` (escaped, because `[token]` is a character class in a pathspec), `**/admin/signups/**`, `wrangler.*`.
+- `auth-data`: `src/lib/{auth,auth-crypto,github}/**`, `src/lib/sveltekit/{csrf*,auth-*,commit-log,guard,preview}.ts`, `src/lib/admin/{csrf-context.ts,CsrfField.svelte}`, `migrations*/**`, `examples/showcase/migrations*/**`, `**/hooks.server.ts`, `**/preview/\[token\]/**` (escaped, because `[token]` is a character class in a pathspec), `**/admin/signups/**`, `wrangler.*`.
 - `runner`: `scripts/checks/**`, `scripts/gate/**`, `scripts/release/**`, `.github/workflows/**`, `.github/ci-green.json`.
 - `ordinary`: everything else.
 
@@ -55,7 +55,7 @@ Continuous integration on the draft pull request runs the whole suites. The firs
 
 **A harness-only fix after the final candidate** writes no `CHANGELOG.md` line, because `check-stable-source` refuses any changelog line that is not a version field or heading. It records itself in its pull request or commit body instead.
 
-A chassis task (`examples/showcase/src/chassis/`, `templates/waymark/`) takes the class an engine change of its kind would take, and the engine's quality bar, since a developer copies that code.
+A chassis task (`examples/showcase/src/chassis/`) takes the class an engine change of its kind would take, and the engine's quality bar, since a developer copies that code.
 
 ## Review checklists by path
 

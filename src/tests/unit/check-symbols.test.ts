@@ -104,11 +104,11 @@ describe('extractImportedIdentifiers', () => {
 });
 
 describe('pathExists', () => {
-  it('resolves a site-relative path against the scaffolded site', () => {
+  it('resolves a site-relative path against the showcase', () => {
     const root = mkdtempSync(join(tmpdir(), 'check-symbols-path-'));
     try {
-      mkdirSync(join(root, 'templates/waymark/src'), { recursive: true });
-      writeFileSync(join(root, 'templates/waymark/src/access.ts'), '');
+      mkdirSync(join(root, 'examples/showcase/src'), { recursive: true });
+      writeFileSync(join(root, 'examples/showcase/src/access.ts'), '');
       expect(pathExists('src/access.ts', root)).toBe(true);
       expect(pathExists('src/missing.ts', root)).toBe(false);
     } finally {

@@ -272,12 +272,13 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     }
   });
 
-  it('fails a snapshot fast in ci-green when promote is also set, and pins the template exactly', () => {
+  it('fails a snapshot fast in ci-green when promote is also set, and packs with npm pack alone', () => {
     const early = (jobs['ci-green'].steps ?? [])[0];
     expect(early?.if).toBe("inputs.snapshot != ''");
     expect(early?.run).toContain('set snapshot or promote, not both');
-    const pack = (jobs.build.steps ?? []).find((s) => (s.run ?? '').includes('pack-engine-template'));
-    expect(pack?.run).toContain('--engine-spec "$SNAPSHOT" --dev-spec "$SNAPSHOT"');
+    const pack = (jobs.build.steps ?? []).find((s) => s.name === 'Pack the two tarballs');
+    expect(pack?.run).toContain('npm pack --ignore-scripts');
+    expect(pack?.run).not.toMatch(/template/);
   });
 
   it('grants id-token to the publishing jobs and promote only, each under the npm-publish environment', () => {

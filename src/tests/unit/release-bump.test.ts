@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -7,15 +7,12 @@ import { bump } from '../../../scripts/release/bump.mjs';
 import { checkStableSource } from '../../../scripts/checks/check-stable-source.mjs';
 
 const FIXTURE = resolve(__dirname, 'fixtures/release-bump/rc3');
-const VERSION_FILE = 'templates/waymark/.claude/cairn/VERSION';
-const SEVEN = [
+const FIVE = [
   'CHANGELOG.md',
   'MIGRATION-NOTES.md',
   'package-lock.json',
   'package.json',
-  'packages/cairn-cms-dev/package.json',
-  VERSION_FILE,
-  'templates/waymark/package.json'
+  'packages/cairn-cms-dev/package.json'
 ];
 
 const roots: string[] = [];
@@ -23,13 +20,11 @@ afterEach(() => {
   for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true });
 });
 
-/** A copy of the rc3 fixture, plus the VERSION file the fixtures keep out of the repo's `.claude`. */
+/** A copy of the rc3 fixture. */
 function tree(): string {
   const root = mkdtempSync(join(tmpdir(), 'release-bump-'));
   roots.push(root);
   cpSync(FIXTURE, root, { recursive: true });
-  mkdirSync(join(root, 'templates/waymark/.claude/cairn'), { recursive: true });
-  writeFileSync(join(root, VERSION_FILE), '0.99.0-rc.3');
   return root;
 }
 
@@ -49,24 +44,15 @@ function snapshot(root: string): Record<string, string> {
 
 interface Fake {
   dirty?: boolean;
-  emitStatus?: number;
 }
 
-/** A runner whose `emit:template` derives the template pins and VERSION from the root manifest. */
-function runner(root: string, fake: Fake = {}) {
+/** A runner that answers the clean-tree check and records every command the bump runs. */
+function runner(fake: Fake = {}) {
   const calls: string[] = [];
   const run = (cmd: string, args: string[]) => {
     const key = [cmd, ...args].join(' ');
     calls.push(key);
     if (key === 'git status --porcelain') return { status: 0, stdout: fake.dirty ? ' M package.json\n' : '' };
-    if (key === 'npm run emit:template') {
-      if (fake.emitStatus) return { status: fake.emitStatus, stdout: 'emit exploded' };
-      const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-      writeFileSync(join(root, VERSION_FILE), version);
-      const pkgPath = join(root, 'templates/waymark/package.json');
-      writeFileSync(pkgPath, readFileSync(pkgPath, 'utf8').replace(/\^[^"]+/g, `^${version}`));
-      return { status: 0, stdout: '' };
-    }
     return { status: 1, stdout: '' };
   };
   return { run, calls };
@@ -75,16 +61,17 @@ function runner(root: string, fake: Fake = {}) {
 const DATE = '2026-11-04';
 
 describe('bump', () => {
-  it('changes exactly the seven files, emitting the template after the manifests are written', () => {
+  it('changes exactly the five files and runs nothing past the clean-tree check', () => {
     const root = tree();
     const before = snapshot(root);
-    const { run, calls } = runner(root);
+    const { run, calls } = runner();
     const result = bump(run, { root, version: '0.99.0-rc.4', date: DATE });
     expect(result.ok).toBe(true);
     expect(result.next).toMatch(/^Next: /);
     const after = snapshot(root);
     const changed = Object.keys(after).filter((p) => after[p] !== before[p]).sort();
-    expect(changed).toEqual(SEVEN);
+    expect(changed).toEqual(FIVE);
+    expect([...result.changed].sort()).toEqual(FIVE);
     expect(after['CHANGELOG.md']).toMatch(/^## 0\.99\.0-rc\.4\n\nReleased 2026-11-04\.\n\n<!-- release-size: minor -->/);
     expect(after['MIGRATION-NOTES.md']).toContain('## 0.99.0-rc.4');
     expect(after['MIGRATION-NOTES.md']).toContain('(./CHANGELOG.md#0990-rc4)');
@@ -92,15 +79,14 @@ describe('bump', () => {
     const lock = JSON.parse(after['package-lock.json']);
     expect(lock.version).toBe('0.99.0-rc.4');
     expect(lock.packages['node_modules/other'].version).toBe('1.2.3');
-    expect(after[VERSION_FILE]).toBe('0.99.0-rc.4');
-    expect(calls.at(-1)).toBe('npm run emit:template');
+    expect(calls).toEqual(['git status --porcelain']);
   });
 
   it('writes nothing on a second run', () => {
     const root = tree();
-    bump(runner(root).run, { root, version: '0.99.0-rc.4', date: DATE });
+    bump(runner().run, { root, version: '0.99.0-rc.4', date: DATE });
     const once = snapshot(root);
-    const result = bump(runner(root).run, { root, version: '0.99.0-rc.4', date: DATE });
+    const result = bump(runner().run, { root, version: '0.99.0-rc.4', date: DATE });
     expect(result.ok).toBe(true);
     expect(result.changed).toEqual([]);
     expect(snapshot(root)).toEqual(once);
@@ -109,7 +95,7 @@ describe('bump', () => {
   it('refuses a dirty tree and names git restore', () => {
     const root = tree();
     const before = snapshot(root);
-    const result = bump(runner(root, { dirty: true }).run, { root, version: '0.99.0-rc.4', date: DATE });
+    const result = bump(runner({ dirty: true }).run, { root, version: '0.99.0-rc.4', date: DATE });
     expect(result.ok).toBe(false);
     expect(result.errors.join('\n')).toContain('git restore');
     expect(snapshot(root)).toEqual(before);
@@ -120,29 +106,20 @@ describe('bump', () => {
     const path = join(root, 'CHANGELOG.md');
     writeFileSync(path, `## Unreleased\n\nNew work.\n\n${readFileSync(path, 'utf8')}`);
     const before = snapshot(root);
-    const result = bump(runner(root).run, { root, version: '0.99.0-rc.4', date: DATE });
+    const result = bump(runner().run, { root, version: '0.99.0-rc.4', date: DATE });
     expect(result.ok).toBe(false);
     expect(result.errors.join('\n')).toContain('Unreleased');
     expect(snapshot(root)).toEqual(before);
   });
 
-  it('restores every written file when the emit fails', () => {
-    const root = tree();
-    const before = snapshot(root);
-    const result = bump(runner(root, { emitStatus: 1 }).run, { root, version: '0.99.0-rc.4', date: DATE });
-    expect(result.ok).toBe(false);
-    expect(result.errors.join('\n')).toContain('emit:template');
-    expect(snapshot(root)).toEqual(before);
-  });
-
   it('yields a stable cut that the stable-source gate accepts', () => {
     const root = tree();
-    bump(runner(root).run, { root, version: '0.99.0-rc.4', date: DATE });
+    bump(runner().run, { root, version: '0.99.0-rc.4', date: DATE });
     const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
     git('init', '-q');
     git('add', '-A');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'candidate');
-    const bumped = bump(runner(root).run, { root, version: '0.99.0', date: '2026-11-05' });
+    const bumped = bump(runner().run, { root, version: '0.99.0', date: '2026-11-05' });
     expect(bumped.ok).toBe(true);
 
     const raw = git('diff', '--raw', '--no-abbrev', 'HEAD');

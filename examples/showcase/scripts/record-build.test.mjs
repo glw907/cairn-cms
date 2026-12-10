@@ -13,10 +13,10 @@ import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
-import { SETUP_OVERLAY_DIR } from '../../../scripts/build/pack-engine-template.mjs';
 import { layIn } from '../../../scripts/theme/lay-in.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SETUP_OVERLAY_DIR = path.resolve(showcase, '../../scripts/build/setup-overlay');
 const TIMEOUT = { timeout: 10 * 60 * 1000 };
 const run = promisify(execFile);
 

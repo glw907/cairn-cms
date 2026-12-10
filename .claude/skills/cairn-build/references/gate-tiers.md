@@ -71,7 +71,7 @@ names the buckets that pick it. A path belongs to every bucket whose pattern mat
 | docs | `docs/`, `*.md`, `**/*.md`, `.vale/`, `.vale.ini`, `.tellgrader.json`, `skills/`, `claude/` |
 | scripts | `scripts/`, `src/tests/`, `.github/`, `eslint.config.js`, `tsdoc.json`, `vitest.config.ts`, `wrangler.test.jsonc` |
 | harness | `.claude/` |
-| showcase | `examples/showcase/`, `themes/`, `templates/`, `sets/`, `definitions/` |
+| showcase | `examples/showcase/`, `themes/`, `sets/`, `definitions/` |
 | theme | `scripts/theme/` |
 | plugins | `plugins/` |
 | engine | `src/lib/`, `scripts/build/`, `packages/cairn-cms-dev/`, `migrations/`, `package.json`, `package-lock.json`, `svelte.config.js`, `tsconfig.json`, `knip.jsonc` |

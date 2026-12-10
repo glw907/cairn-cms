@@ -1,6 +1,6 @@
 # Conformance set
 
-A hand-written content set of hostile cases for judging a theme. It mirrors a site's `src/content/**` and `static/**`, the same layout as `scripts/build/starter-overlay/`, so a viewer can compose it onto the starter overlay. It adds no dependency, and none of its files exist under `templates/` or `scripts/build/starter-overlay/`.
+A hand-written content set of hostile cases for judging a theme. It mirrors a site's `src/content/**` and `static/**`, the same layout as `scripts/build/starter-overlay/`, so a viewer can compose it onto the starter overlay. It adds no dependency, and none of its files exist under `scripts/build/starter-overlay/`.
 
 ## What it holds
 

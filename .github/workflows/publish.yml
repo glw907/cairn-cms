@@ -19,8 +19,7 @@ name: Publish to npm
 # A dev snapshot is a test build made to prove something, such as a proving round. It is
 # published by a dispatch on `main` with `snapshot` set (for example 0.99.0-dev.3): no release,
 # no tag, no CHANGELOG heading. The build job stamps that version into both manifests in the
-# runner's checkout, so the template inside the tarball pins it, and the snapshot goes to `gate`
-# and nowhere else. An rc is cut only for a real release candidate (the cairn-releasing skill).
+# runner's checkout, and the snapshot goes to `gate` and nowhere else. An rc is cut only for a real release candidate (the cairn-releasing skill).
 # A snapshot waits for `test`, `theme-tests`, `theme-catalog`, and `e2e` on main's head.
 # The `npm-publish` environment must allow the `main` branch beside its tag policies.
 
@@ -169,9 +168,7 @@ jobs:
           clean: node_modules
       # Validate the published package shape before releasing.
       - run: npm run check:package
-      # The stamp lives in this runner's checkout only; nothing is committed. The template in the
-      # tarball pins the snapshot exactly, since a caret on a dev version resolves to the highest
-      # 0.99.0 prerelease on the registry, and `dev` sorts below `rc`.
+      # The stamp lives in this runner's checkout only; nothing is committed.
       - name: Stamp the snapshot into both manifests
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -180,15 +177,8 @@ jobs:
           npm pkg set "version=$SNAPSHOT"
           npm pkg set "version=$SNAPSHOT" --prefix packages/cairn-cms-dev
       - name: Pack the two tarballs
-        env:
-          SNAPSHOT: ${{ inputs.snapshot }}
         run: |
           mkdir tarballs
-          if [ -n "$SNAPSHOT" ]; then
-            node scripts/build/pack-engine-template.mjs --engine-spec "$SNAPSHOT" --dev-spec "$SNAPSHOT"
-          else
-            node scripts/build/pack-engine-template.mjs
-          fi
           npm pack --ignore-scripts --silent --pack-destination tarballs
           (cd packages/cairn-cms-dev && npm pack --ignore-scripts --silent --pack-destination ../../tarballs)
           ls -l tarballs
@@ -261,8 +251,7 @@ jobs:
           npm publish "$TGZ" --ignore-scripts --access public --tag "$TAG" --provenance
 
   # The dev backend publishes alongside the engine: a scaffolded site's devDependency needs
-  # @glw907/cairn-cms-dev on the registry at the version the scaffold pins, which is also the spec
-  # templates/waymark carries. Its trusted publisher was configured at the
+  # @glw907/cairn-cms-dev on the registry at the version the scaffold pins. Its trusted publisher was configured at the
   # first publish (2026-08-16, done by hand because npm cannot bind a trusted publisher to a
   # package that does not exist). The already-published guard exists because the two packages
   # version in lockstep but can publish apart (that first cut published the dev backend

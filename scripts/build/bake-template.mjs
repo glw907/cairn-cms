@@ -353,9 +353,8 @@ async function renameGitignoreForPacking(emitted) {
 /**
  * Bake the template, then store its `.gitignore` under the dot-free name a published tarball can
  * carry (see `renameGitignoreForPacking`). This is the entry point the release's
- * template bake uses to build what gets published. A caller that instead commits the baked tree to
- * this repo (`emit-template-dir.mjs`, whose overlay appends onto the emitted `.gitignore`
- * directly) calls plain `bake()`, since a committed tree has no npm packlist to survive.
+ * template bake uses to build what gets published. A caller that keeps the baked tree on disk
+ * calls plain `bake()`, since a tree that is never packed has no npm packlist to survive.
  * @param {{ to: string, engineSpec?: string, devSpec?: string }} opts same as `bake`
  * @returns {Promise<string>} the emitted tree's root (`opts.to`)
  */

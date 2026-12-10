@@ -20,7 +20,7 @@
       "wrangler.test.jsonc"
     ],
     "harness": [".claude/"],
-    "showcase": ["examples/showcase/", "themes/", "templates/", "sets/", "definitions/"],
+    "showcase": ["examples/showcase/", "themes/", "sets/", "definitions/"],
     "theme": ["scripts/theme/"],
     "plugins": ["plugins/"],
     "engine": [

@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // cairn-cms: the release bump. It turns the tree into the cut of one version: the two manifests,
 // the lockfile's version lines, the CHANGELOG heading and its `Released` line, the MIGRATION-NOTES
-// heading and anchors, and the template pins and VERSION that `npm run emit:template` derives. The
-// seven files are within the set `check-stable-source.mjs` allows. Every new text is computed in
-// memory and checked before any file is written, and a failed emit puts every written file back.
+// heading and anchors. The five files are within the set `check-stable-source.mjs` allows. Every
+// new text is computed in memory and checked before any file is written.
 //
 // Interface: `node scripts/release/bump.mjs <version> [--date YYYY-MM-DD]`. Exit 0 or 1; the last
 // line is `Next:`.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVersion } from '../checks/check-version.mjs';
@@ -17,7 +16,6 @@ import { repoRoot } from '../repo-root.mjs';
 const ROOT = repoRoot(import.meta.url);
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const MANIFESTS = ['package.json', 'packages/cairn-cms-dev/package.json'];
-const TEMPLATE_FILES = ['templates/waymark/package.json', 'templates/waymark/.claude/cairn/VERSION'];
 const WRITTEN = [...MANIFESTS, 'package-lock.json', 'CHANGELOG.md', 'MIGRATION-NOTES.md'];
 
 /** @typedef {(cmd: string, args: string[]) => { status: number | null, stdout: string }} Runner */
@@ -38,7 +36,7 @@ const replaceAll = (text, from, to) => text.split(from).join(to);
 
 /**
  * Bump the tree rooted at `root` to `version`.
- * @param {Runner} run - Runs git and `npm run emit:template` from the root.
+ * @param {Runner} run - Runs git from the root.
  * @param {{ root: string, version: string, date: string }} options - `date` is `YYYY-MM-DD`.
  * @returns {{ ok: boolean, errors: string[], changed: string[], next: string }} The outcome.
  */
@@ -92,18 +90,12 @@ export function bump(run, { root, version, date }) {
   notes = replaceAll(notes, `(./CHANGELOG.md#${slug(label)})`, `(./CHANGELOG.md#${slug(version)})`);
   next['MIGRATION-NOTES.md'] = notes;
 
-  const originals = new Map([...WRITTEN, ...TEMPLATE_FILES].filter((p) => existsSync(join(root, p))).map((p) => [p, read(p)]));
   for (const [path, text] of Object.entries(next)) writeFileSync(join(root, path), text);
-  const emit = run('npm', ['run', 'emit:template']);
-  if (emit.status !== 0) {
-    for (const [path, text] of originals) writeFileSync(join(root, path), text);
-    return fail(`npm run emit:template failed, so every file the bump wrote was restored:\n${emit.stdout.trim()}`);
-  }
 
   return {
     ok: true,
     errors: [],
-    changed: [...WRITTEN, ...TEMPLATE_FILES],
+    changed: WRITTEN,
     next: `Next: review \`git diff\`, commit the cut as ${version}, and run preflight`
   };
 }

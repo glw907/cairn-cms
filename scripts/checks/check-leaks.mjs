@@ -150,9 +150,6 @@ const ID_TOKEN = /\b(?:\d{7,}|[0-9a-f]{20,})\b/gi;
  * @typedef {{ tier: 'T1' | 'T2' | 'T3', classes: string[], mode: 'whole' | 'tsdoc' | 'changelog' }} Profile
  */
 
-// The scaffold template is build output baked from the showcase (whose chassis is scanned
-// directly), so only the committed Waymark tree is a root.
-const TEMPLATE_ROOTS = ['templates/waymark'];
 const BINARY_EXTENSIONS = new Set([
   '.png',
   '.jpg',
@@ -204,12 +201,6 @@ export function profileFor(relPath) {
     return { tier: 'T3', classes: ['C1', 'C2', 'C4'], mode: 'whole' };
   }
   if (path === 'CHANGELOG.md') return { tier: 'T2', classes: all, mode: 'changelog' };
-  for (const root of TEMPLATE_ROOTS) {
-    if (!path.startsWith(`${root}/`)) continue;
-    const inside = path.slice(root.length + 1);
-    if (inside.startsWith('src/content/') || inside.startsWith('.claude/')) return null;
-    return { tier: 'T2', classes: all, mode: 'whole' };
-  }
   if (
     /^(?:skills|claude|migrations)\//.test(path) ||
     path.startsWith('examples/showcase/src/chassis/') ||
@@ -488,7 +479,6 @@ export const SCAN_ROOTS = [
   'examples/showcase/README.md',
   'examples/showcase/src/chassis',
   'src/lib',
-  ...TEMPLATE_ROOTS,
 ];
 
 /**

@@ -654,7 +654,7 @@ The original decision framing, for the record:
 - **`cli-cairn-media-seed.md` says `vite dev` serves seeded media, but the scaffold's dev script
   hides it (draft docs harvest, task 6b, 2026-09-30).** The reference page (lines 4, 8, and 23)
   says `vite dev` or `wrangler dev` sees the seeded objects. The scaffold's `npm run dev` sets
-  `CAIRN_DEV_BACKEND=1` (`templates/waymark/scripts/dev.mjs:28`), which swaps `MEDIA_BUCKET` for an
+  `CAIRN_DEV_BACKEND=1` (the `DEV_SHIM` in `scripts/build/bake-template.mjs:74`), which swaps `MEDIA_BUCKET` for an
   in-memory fake (`packages/cairn-cms-dev/src/handle.ts`), so seeded objects show only under bare
   `vite dev` or `wrangler dev`, not the command a scaffolded site runs. Doc bug or engine bug is
   undecided, and the reading is from code only. Fix: say so on the page, or let the dev backend
@@ -1393,8 +1393,8 @@ The original decision framing, for the record:
   2026-07-17) — a line-shaped subpath (the flag glyph's pole) paints nothing under a fill-only
   renderer, reading as an ~14x8px smudge at standalone size; the `snowflake` glyph is stroke-only
   too, and both it and `flag` render as near-invisible dashes in the Insert-block picker
-  (`examples/showcase/src/theme/icons.ts:7,14`, copied to `templates/waymark`). Still open: redraw `flag` and `snowflake` as closed-shape paths in the showcase and the
-  template, short of the full stroke sweep across all 27 icons. Trigger: when a theme next touches the icon set.
+  (`examples/showcase/src/theme/icons.ts:7,14`). Still open: redraw `flag` and `snowflake` as closed-shape paths in the showcase,
+  short of the full stroke sweep across all 27 icons. Trigger: when a theme next touches the icon set.
 
 - **Mechanical hardening: gate the `sideEffects` coverage of the server-only browser stubs (from the
   seams pass-two review, 2026-08-01).** `package.json`'s `sideEffects` now lists `dist/*/browser.js`, so
@@ -1859,9 +1859,9 @@ The original decision framing, for the record:
 
 - **`check:idioms` walks `src/lib` only (internals-C pass, filed at its 2026-09-04 close).**
   `scripts/checks/check-idioms.mjs:437`'s tab-indentation, exit-idiom, and comment-register rules
-  never reach `scripts/`, `examples/showcase/`, or `templates/waymark/`; the pass purged all
-  three by hand rather than gating them, so they can silently drift back to the patterns the
-  gate exists to ban. **Trigger:** a hardening pass widens the gate's scope to those three trees,
+  never reach `scripts/` or `examples/showcase/`; the pass purged both by hand rather than
+  gating them, so they can silently drift back to the patterns the gate exists to ban.
+  **Trigger:** a hardening pass widens the gate's scope to those two trees,
   or a drift is caught by hand in one of them.
 
 - **`CairnAdmin`'s `form` prop is typed as a failure envelope, but SvelteKit hands it whatever

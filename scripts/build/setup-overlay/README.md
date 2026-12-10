@@ -1,1 +1,1 @@
-Files here are copied over `template/waymark/` by `pack-engine-template.mjs`, for the engine tarball only. The wizard's bake and `templates/waymark/` never see them.
+Files here are the setup command's additions to a fresh site. The engine tarball no longer carries a template tree, so no pack step copies them; the showcase's `scripts/record-build.test.mjs` and `check:symbols` still read them. This overlay stays, with `bake-template.mjs`, `emit-template.mjs`, the starter overlay, and `check:chassis-boundary`, until the work that rebuilds site setup removes them.

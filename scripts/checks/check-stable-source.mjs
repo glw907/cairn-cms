@@ -19,8 +19,6 @@ export const PACKAGES = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
 
 const SEMVER = '\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?';
 const VERSION_LINE = /^\s*"version": "[^"]+",?$/;
-const PIN_LINE = new RegExp(`^\\s*"@glw907/cairn-cms(?:-dev)?": "\\^${SEMVER}",?$`);
-const BARE_VERSION = new RegExp(`^${SEMVER}$`);
 const HEADING = new RegExp(`^## ${SEMVER}$`);
 const SIZE_MARKER = /^<!-- release-size: \w+ -->$/;
 const RELEASED_LINE = /^Released \d{4}-\d{2}-\d{2}\.$/;
@@ -44,8 +42,6 @@ export const RULES = {
   'package.json': everyLine((l) => VERSION_LINE.test(l)),
   'package-lock.json': everyLine((l) => VERSION_LINE.test(l)),
   'packages/cairn-cms-dev/package.json': everyLine((l) => VERSION_LINE.test(l)),
-  'templates/waymark/package.json': everyLine((l) => PIN_LINE.test(l)),
-  'templates/waymark/.claude/cairn/VERSION': everyLine((l) => BARE_VERSION.test(l)),
   'CHANGELOG.md': everyLine((l) => HEADING.test(l) || SIZE_MARKER.test(l) || RELEASED_LINE.test(l)),
   // A heading, or a body line whose only change is the CHANGELOG anchor it links to.
   'MIGRATION-NOTES.md': ({ removed, added }) => {

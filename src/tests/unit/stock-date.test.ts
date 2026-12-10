@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate } from './date.js';
+import { formatDate } from '../../lib/stock/date.js';
 
 describe('formatDate', () => {
   it.each([

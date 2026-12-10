@@ -7,6 +7,7 @@
      the load hands that page instead, and the theme's article view renders it with the newest posts;
      none of the markup below renders then. -->
 <script lang="ts">
+  import type { ComponentProps } from 'svelte';
   import type { PageData } from './$types';
   import { CairnHead } from '@glw907/cairn-cms/public';
   import { formatDate } from '#chassis/date.js';
@@ -15,6 +16,11 @@
   import EntryRow from '#theme/components/EntryRow.svelte';
 
   let { data }: { data: PageData } = $props();
+
+  // The stock home loader reads the site through `virtual:site-config`, which carries no type of
+  // this site's concepts, so its `home` page arrives untyped. It is this site's `pages` entry, read
+  // with the same adapter, so it takes the typed shape the article view reads.
+  const homeEntry = $derived(data as unknown as ComponentProps<typeof ArticleView>['data']);
 
   // The archive grows past this count before the tag filter earns its place. Below it the control
   // is off entirely: a short list narrows nothing worth the chrome (the spec's size gate). Do not
@@ -50,7 +56,7 @@
 <!-- prettier-ignore -->
 {#if data.home}
   <ArticleView
-    {data}
+    data={homeEntry}
     home={data.home}
     titleTemplate={(title) => `${title} · ${page.data.siteName}`}
   />

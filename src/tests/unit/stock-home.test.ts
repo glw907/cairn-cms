@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildHomeData, splitAtLastRule } from './home.js';
-import type { HomePost } from '#theme/components/ArticleView.svelte';
+import { buildHomeData, load, splitAtLastRule } from '../../lib/stock/home.js';
+import type { ContentSummary } from '../../lib/delivery/content-index.js';
 
 describe('splitAtLastRule', () => {
   it('keeps the whole body before the list when there is no rule', () => {
@@ -83,7 +83,7 @@ describe('splitAtLastRule', () => {
 });
 
 describe('buildHomeData', () => {
-  const post = (id: string): HomePost => ({
+  const post = (id: string): ContentSummary => ({
     concept: 'posts',
     id,
     slug: id,
@@ -113,5 +113,18 @@ describe('buildHomeData', () => {
       before: '<p>Only.</p>',
       after: '',
     });
+  });
+});
+
+describe('load', () => {
+  // `vitest.config.ts` aliases the site to a fixture with no `home` page and no posts.
+  it('serves archive page one under the site head when the site has no home page', async () => {
+    const data = await load();
+    expect(data).toMatchObject({
+      featured: undefined,
+      archive: { page: 1, totalPages: 1, years: [] },
+      description: 'A test site.',
+    });
+    expect(data.seo.meta).toContainEqual({ property: 'og:url', content: 'https://site.test/' });
   });
 });

@@ -4,6 +4,7 @@
 // what `editPageProps()` returns, and a fixture stays in its story module until a second
 // module needs that same one.
 import type { NamedField } from '../../content/types.js';
+import { resolvePermalink } from '../../content/url-policy.js';
 import type { SiteRender } from '../../site/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
@@ -163,6 +164,7 @@ const fixtureRender: SiteRender = async (input) => {
  * @returns the full prop bag `EditPage` takes
  */
 export function editPageProps(): Record<string, unknown> {
+  const slug = ENTRY.id.replace(/^\d{4}-\d{2}-\d{2}-/, '');
   const data: EditData & { siteName: string } = {
     conceptId: fixtureConcept.id,
     id: ENTRY.id,
@@ -179,9 +181,11 @@ export function editPageProps(): Record<string, unknown> {
     title: ENTRY.title,
     isNew: false,
     flash: null,
-    // The Address group shows the date-stripped id, the way a dated concept's edit load composes
-    // it, so the pictured URL cannot drift from the entry the story opens.
-    slug: ENTRY.id.replace(/^\d{4}-\d{2}-\d{2}-/, ''),
+    // The date-stripped id, the way a dated concept's edit load composes it, and the address the
+    // concept's pattern resolves from it, so the pictured URL cannot drift from the entry the story
+    // opens.
+    slug,
+    address: resolvePermalink(fixtureConcept, { id: ENTRY.id, slug, date: ENTRY.date ?? undefined }),
     linkTargets: [],
     fragmentTargets: null,
     routable: true,

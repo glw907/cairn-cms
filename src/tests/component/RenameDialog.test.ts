@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import RenameDialog from '../../lib/admin/RenameDialog.svelte';
 
-async function open(props: { conceptId: string; id: string; singular: string; slug: string; routable?: boolean }) {
+async function open(props: {
+  conceptId: string;
+  id: string;
+  singular: string;
+  slug: string;
+  address?: string | null;
+  routable?: boolean;
+}) {
   return await render(RenameDialog, props);
 }
 
@@ -32,6 +40,19 @@ describe('RenameDialog', () => {
     const text = screen.container.querySelector('dialog')!.textContent ?? '';
     expect(text).toMatch(/links/i);
     expect(text).toMatch(/automatically|update/i);
+  });
+
+  it('names the full new address in the rename dialog', async () => {
+    // A dated post keeps its date part, so only the slug changes inside the full address.
+    const screen = await open({
+      conceptId: 'posts', id: '2026-05-01-hi', singular: 'Post', slug: 'hi', address: '/2026/05/hi/',
+    });
+    screen.component.open();
+    const dialog = screen.container.querySelector('dialog')!;
+    const input = dialog.querySelector<HTMLInputElement>('input[name="slug"]')!;
+    await expect.poll(() => input.value).toBe('hi');
+    await userEvent.fill(input, 'hello-again');
+    await expect.poll(() => dialog.querySelector('p code')?.textContent).toBe('/2026/05/hello-again/');
   });
 
   // A non-routable entry has no URL to change, and it is includes, not links, that repoint on

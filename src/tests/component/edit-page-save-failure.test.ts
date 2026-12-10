@@ -30,6 +30,7 @@ function props(over = {}) {
       flash: 'saved' as EditData['flash'],
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [],
       fragmentTargets: null,
       routable: true,

@@ -18,6 +18,7 @@ function data(over: Partial<Props['data']> = {}): Props['data'] {
     orphanTags: [],
     routable: true,
     slug: 'hello',
+    address: '/posts/hello',
     inboundLinks: [],
     ...over,
   };
@@ -60,13 +61,27 @@ describe('EditDetails', () => {
 
   it('names the address group by whether the entry is routable', async () => {
     const routable = await render(EditDetails, props());
-    expect(routable.container.querySelector('code')?.textContent).toBe('/hello');
+    expect(routable.container.querySelector('code')?.textContent).toBe('/posts/hello');
     await expect.element(routable.getByRole('button', { name: 'Change address' })).toBeInTheDocument();
     routable.unmount();
-    const named = await render(EditDetails, props({ data: data({ routable: false }) }));
+    const named = await render(EditDetails, props({ data: data({ routable: false, address: null }) }));
     expect(named.container.querySelector('code')?.textContent).toBe('hello');
     await expect.element(named.getByRole('group', { name: 'Name' })).toBeInTheDocument();
     await expect.element(named.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
+  });
+
+  it('shows a post at its full address', async () => {
+    const screen = await render(EditDetails, props({ data: data({ slug: 'my-post', address: '/posts/my-post' }) }));
+    const group = screen.getByRole('group', { name: 'Address' });
+    await expect.element(group).toBeInTheDocument();
+    expect(group.element().querySelector('code')?.textContent).toBe('/posts/my-post');
+  });
+
+  it('shows an event at /events/spring-regatta', async () => {
+    const event = data({ conceptId: 'events', id: 'spring-regatta', slug: 'spring-regatta', address: '/events/spring-regatta' });
+    const screen = await render(EditDetails, props({ data: event }));
+    const group = screen.getByRole('group', { name: 'Address' });
+    expect(group.element().querySelector('code')?.textContent).toBe('/events/spring-regatta');
   });
 
   it('calls back to rename and close, and focuses its close button on request', async () => {

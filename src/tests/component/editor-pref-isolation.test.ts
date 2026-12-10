@@ -29,6 +29,7 @@ function postProps() {
       flash: null,
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [] as LinkTarget[],
       fragmentTargets: null,
       routable: true,

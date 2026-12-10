@@ -25,6 +25,11 @@ AdminDialog, following the DeleteDialog a11y conventions.
     /** The current slug, prefilled into the input. */
     slug: string;
     /**
+     * The entry's current full address (`/posts/hello`). With it, the dialog names the full new
+     *  address as the author types; without it, the new slug alone.
+     */
+    address?: string | null;
+    /**
      * Whether the entry has a public address. True (the default) keeps today's address copy on every
      *  existing call site. False selects the name copy: a non-routable entry has no address to
      *  change, and what repoints on rename is the includes that consume it, not links.
@@ -35,7 +40,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
     onsubmitting?: () => void;
   }
 
-  let { conceptId, id, singular, slug, routable = true, onsubmitting }: Props = $props();
+  let { conceptId, id, singular, slug, address = null, routable = true, onsubmitting }: Props = $props();
 
   // The entry's noun, for the title and the non-routable "Entries that include this X" copy.
   const noun = $derived(singular.toLowerCase());
@@ -45,6 +50,15 @@ AdminDialog, following the DeleteDialog a11y conventions.
   // Seeded on open() rather than from the prop at declaration, so the input prefills with the
   // current slug each time the dialog opens without capturing only the initial prop value.
   let nextSlug = $state('');
+  // The full new address: the current address with its slug swapped for the typed one. A rename
+  // changes only the slug, so every other part of the address (a dated post's date, the concept's
+  // prefix) stays. Searching from the end finds the slug, since only a date part can follow it in a
+  // pattern and a slug rarely matches a date part.
+  const nextAddress = $derived.by(() => {
+    const at = address ? address.lastIndexOf(slug) : -1;
+    if (!address || at < 0) return nextSlug;
+    return address.slice(0, at) + nextSlug + address.slice(at + slug.length);
+  });
 
   /** Open the dialog with a fresh prefill. The host's own control calls it. */
   export function open() {
@@ -95,7 +109,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
       <p class="type-meta text-muted">
         {#if routable}
           Links from other entries update automatically, so nothing breaks. The new address will be
-          <code class="type-meta">{nextSlug}</code>.
+          <code class="type-meta">{nextAddress}</code>.
         {:else}
           Entries that include this {noun} update automatically, so nothing breaks. The
           new name will be <code class="type-meta">{nextSlug}</code>.

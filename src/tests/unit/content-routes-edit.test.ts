@@ -330,6 +330,15 @@ describe('editLoad', () => {
     expect(data.slug).toBe('hello');
   });
 
+  it('ships the full address for the edit screen and the rename dialog', async () => {
+    // The posts concept's pattern is /posts/:slug, so the address carries the concept's prefix,
+    // never a bare slash and slug.
+    editFetch('---\ntitle: Hello\ndate: 2026-05-01\n---\nx');
+    const routes = createContentRoutesInternal({ runtime: runtime() });
+    const data = await routes.editLoad(editEvent('2026-05-01-hello'));
+    expect(data.address).toBe('/posts/hello');
+  });
+
   it('a crafted ?error= renders nothing at all', async () => {
     editFetch('---\ntitle: Hi\n---\nx');
     const routes = createContentRoutesInternal({ runtime: runtime() });

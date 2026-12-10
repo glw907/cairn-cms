@@ -124,6 +124,12 @@ export interface EditData {
   /** The current URL slug (the date-stripped id for a dated concept), for the rename dialog prefill. */
   slug: string;
   /**
+   * The entry's address, its permalink resolved from the concept's pattern (`/posts/my-post`), for
+   *  the edit screen's Address and the rename dialog's new address. `null` when the concept is not
+   *  routable, or when the pattern needs a date the entry does not have yet.
+   */
+  address: string | null;
+  /**
    * The site's link targets, for the preview resolver and the link picker; from the committed
    *  manifest, excluding any non-routable concept's rows (a fragment's gated permalink 404s, so it
    *  is never offered as a link target; it is included, never linked).
@@ -212,6 +218,19 @@ export interface EditData {
 interface CreateFailure {
   /** The one-line human summary every content action failure carries. */
   error: string;
+}
+
+/**
+ * The entry's resolved permalink, or null when it cannot resolve: a dated pattern on an entry with
+ *  no valid date yet (a new entry opened without one) shows the bare slug rather than failing the
+ *  edit screen.
+ */
+function entryAddress(concept: ConceptDescriptor, path: string, frontmatter: Record<string, unknown>): string | null {
+  try {
+    return entryIdentity(concept, path, frontmatter).permalink;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -474,6 +493,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
       isNew,
       flash: editFlash(event.url.searchParams),
       slug: slugFromId(id, datePrefix),
+      address: concept.routing.routable ? entryAddress(concept, path, loadFrontmatter) : null,
       linkTargets,
       fragmentTargets,
       routable: concept.routing.routable,

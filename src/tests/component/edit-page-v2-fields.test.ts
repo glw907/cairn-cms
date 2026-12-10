@@ -36,6 +36,7 @@ function props() {
       flash: null,
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [] as LinkTarget[],
       fragmentTargets: null,
       routable: true,

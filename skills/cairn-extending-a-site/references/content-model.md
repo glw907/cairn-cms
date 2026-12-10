@@ -116,9 +116,15 @@ export const events = defineConcept({
 
 ## Address, dates, ids
 
-- `routing` defaults to `'page'`; `permalink` to `/<id>/:slug` (`/:slug` for `pages`). Tokens are
-  `:slug`, `:year`, `:month`, `:day`. A date token needs `routing: 'dated'` and makes a `date` field
+- `routing` is `'page'` (the default), `'dated'`, `'embedded'` (no address; fragments), or
+  `'custom'`. `permalink` defaults to `/<id>/:slug` (`/:slug` for `pages`). Tokens are `:slug`,
+  `:year`, `:month`, `:day`. A date token needs `routing: 'dated'` and makes a `date` field
   required. Invalid values throw when the adapter module loads.
+- `routing: 'custom'` gives each entry an address but leaves its page to a route in the site. The
+  sitemap, `cairn:` links, the link picker, and the menu editor all use the address; the catch-all
+  route and the markdown twin skip it. Add the route at the kind's `permalink`, as
+  `references/public-routes.md` "Custom routes" shows. A custom kind has no date order, so sort its
+  list by its own fields.
 - `datePrefix` (`'year'`, `'month'`, `'day'`, default `'day'`) sets how much of the create-dialog
   date prefixes a feed entry's id; the slug drops that prefix. The entry's date comes from its
   `date` field, not the filename.

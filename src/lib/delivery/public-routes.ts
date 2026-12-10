@@ -234,6 +234,35 @@ export async function composeEntryData(
 }
 
 /**
+ * One entry of a site-served concept by request path, for the site route that serves the concept's
+ *  pages. It returns the same data the catch-all's `entryLoad` returns, and answers `error(404)` for
+ *  a path that resolves to no entry of `concept`. A concept whose routing is not `'custom'` throws
+ *  for the owner instead: the catch-all serves that concept's pages, so a site route calling this
+ *  would build each page twice or name the wrong concept.
+ *
+ *  This is the engine half of the stock `conceptEntryLoad`, which reads its config from the site.
+ */
+export async function siteServedEntryLoad<S extends SiteResolver>(
+  config: PublicRoutesConfig<S>,
+  concept: string,
+  event: { url: URL },
+): Promise<EntryData<S>> {
+  const { site } = config;
+  if (!site.siteServed(concept)) {
+    const subject = site.concept(concept) ? `the "${concept}" concept's routing is not "custom"` : `no concept is named "${concept}"`;
+    throw new CairnError('config.declaration-invalid', {
+      message: `cairn: conceptEntryLoad("${concept}") serves only a concept whose routing is "custom", and ${subject}. Set the concept's routing to "custom", or let the catch-all route serve its pages.`,
+    });
+  }
+  const entry = site.byPermalink(event.url.pathname);
+  if (!entry || entry.concept !== concept) {
+    throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
+  }
+  // The same boundary cast as entryLoad's: the entry came from a validated index under `concept`.
+  return (await composeEntryData(config, entry)) as unknown as EntryData<S>;
+}
+
+/**
  * Build the public route resolver for a site's unified index.
  * @scaffold
  */

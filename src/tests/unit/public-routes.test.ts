@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createPublicRoutes, composeEntryData } from '../../lib/delivery/public-routes.js';
+import { createPublicRoutes, composeEntryData, siteServedEntryLoad } from '../../lib/delivery/public-routes.js';
 import { buildSiteResolver } from '../../lib/delivery/site-resolver.js';
 import { createContentIndex } from '../../lib/delivery/content-index.js';
 import { normalizeConcepts } from '../../lib/content/concepts.js';
@@ -374,6 +374,32 @@ describe('createPublicRoutes with a custom kind', () => {
 
   it('answers 404 for the markdown twin of a custom entry', async () => {
     await expect(eventRoutes.markdownLoad({ url: new URL('https://example.com/events/spring-regatta.md') })).rejects.toMatchObject({ status: 404 });
+  });
+
+  const eventConfig = { site: eventSite, render: ({ body }: { body: string }) => Promise.resolve(`<r>${body.trim()}</r>`), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null };
+
+  it('returns the entry data at a custom address', async () => {
+    const data = await siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/events/spring-regatta') });
+    expect(data.concept).toBe('events');
+    expect(data.entry.id).toBe('spring-regatta');
+    expect(data.html).toBe('<r>Race day.</r>');
+    expect(data.canonicalUrl).toBe('https://example.com/events/spring-regatta');
+    expect(data.seo.title).toBe('Spring Regatta');
+  });
+
+  it('answers 404 for a custom entry that does not exist', async () => {
+    await expect(siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/events/no-such-event') })).rejects.toMatchObject({ status: 404 });
+    // An address of another concept is not this route's entry either.
+    await expect(siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/about') })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('refuses a kind whose routing is not custom', async () => {
+    await expect(siteServedEntryLoad(eventConfig, 'pages', { url: new URL('https://example.com/about') })).rejects.toThrow(
+      'cairn: conceptEntryLoad("pages") serves only a concept whose routing is "custom", and the "pages" concept\'s routing is not "custom". Set the concept\'s routing to "custom", or let the catch-all route serve its pages.',
+    );
+    await expect(siteServedEntryLoad(eventConfig, 'evnts', { url: new URL('https://example.com/events/spring-regatta') })).rejects.toThrow(
+      'and no concept is named "evnts".',
+    );
   });
 });
 

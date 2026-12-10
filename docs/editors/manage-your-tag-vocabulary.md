@@ -65,13 +65,17 @@ Each tag you add moves into **Your tags**, with a name made from its stored form
 
 ## Recover when Save changes is refused
 
-**Save changes** refuses if someone else saved the tag list after you opened this screen, or if another change is saved at the same moment as yours. The message says what to do.
+**Save changes** can also refuse for reasons other than a tag that's still in use, including when:
+
+- Someone else saved the tag list after you opened this screen.
+- The screen couldn't read the tag list when it opened.
+- Another change was saved at the same moment as yours.
 
 If someone changed the tag list after you opened this screen, you see this message:
 
 <!-- vale Microsoft.Contractions = NO -->
 <!-- The bolded messages are quoted exactly as the product shows them, so a contraction rule cannot rewrite them. -->
-**Someone else changed these settings. Reload to see their change, which drops your edits.**
+**Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.**
 <!-- vale Microsoft.Contractions = YES -->
 
 A change someone made to a menu or to the tidy settings doesn't cause this message. Saving again gives the same message. To save your edits:
@@ -79,6 +83,19 @@ A change someone made to a menu or to the tidy settings doesn't cause this messa
 1. Reload the page. The tag list shows their change, and your edits are cleared.
 1. Make your changes again.
 1. Select **Save changes**.
+
+If the screen couldn't read the saved tag list when it opened, it shows an empty list, and **Save changes** refuses with this message:
+
+<!-- vale Microsoft.Contractions = NO -->
+**Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.**
+<!-- vale Microsoft.Contractions = YES -->
+
+To save your edits:
+
+1. Reload the page.
+1. If your tags appear, make your changes again, and then select **Save changes**.
+
+If the list is still empty after you reload and you expected tags, tell your site owner.
 
 If another change was saved at the same moment as yours, you see this message:
 

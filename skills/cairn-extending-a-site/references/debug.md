@@ -72,6 +72,8 @@ packaged `createD1AuditSink` failing (its `detail` is the only copy of the lost 
 
 - `commit.failed` at `warn` with `reason: conflict` is a stale-edit collision (a 409): two edits to
   one entry, the engine refusing to clobber. It is not the cause of an unrelated failure.
+- `commit.refused` with `reason: stale` is a nav, settings, or tag save refused because another save
+  to that section landed after the editor's screen loaded. Nothing committed, and a reload fixes it.
 - `admin.action.rate_limited` is the limit working.
 - `auth.session.destroyed` fires only for a live row, so it undercounts sign-outs.
 - `config.access_unmapped` is informational unless the map was meant to be exhaustive. It fires once
@@ -85,6 +87,7 @@ packaged `createD1AuditSink` failing (its `detail` is the only copy of the lost 
 |---|---|---|
 | `content.field_unmarked` | Tag-like multiselect, no `taxonomy: true` | Mark the field |
 | `config.invalid` | Committed site config broken (`scope` names where) | Fix the file from the message in `error` |
+| `config.unread` | A nav, settings, or tag screen loaded without reading the site config, so its save refused | Reload; a repeat means the screen's GitHub read of the config keeps failing |
 | Startup error naming a concept, a field, and an undeclared target | A reference field's `concept` names no concept | Fix the name or declare the concept |
 | Build error naming a source entry, field, and missing target | A published reference points at a deleted entry | Pick another target or restore it |
 | `cairn: fragment "<id>" not found` | Include names no file in the fragments dir | Use the fragment's filename without `.md` |

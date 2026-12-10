@@ -26,7 +26,7 @@ import { readCachedProbeResult, hasTidyKey, type TidyKeyProbeResult } from './ti
 import type { ContentRoutesContext } from './content-routes-context.js';
 import type { CairnEvent } from './types.js';
 import { env } from './workers-env.js';
-import { commitFailure } from './commit-log.js';
+import { commitFailure, type CommitLogFields } from './commit-log.js';
 
 /**
  * The two-tier tidy settings load. The developer tier is read-only: `enabled`,
@@ -169,7 +169,16 @@ const CONFIG_INVALID_MESSAGE = 'This section is not available. Let your site dev
  * The fail(409) copy a site-config save answers a stale `version` with: another save changed this
  *  section after the editor's screen loaded it, so saving again would only refuse again.
  */
-export const STALE_SECTION_MESSAGE = 'Someone else changed these settings. Reload to see their change, which drops your edits.';
+const STALE_SECTION_MESSAGE =
+  'Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.';
+
+/**
+ * The fail(409) copy a site-config save answers when the editor's screen could not read the config
+ *  when it loaded. The screen showed an empty or default section, so the save is refused rather
+ *  than overwrite what the editor never saw.
+ */
+const UNREAD_SECTION_MESSAGE =
+  "Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.";
 
 /**
  * The fail(409) copy a site-config save answers a lost commit race with: another commit moved the
@@ -234,6 +243,21 @@ export async function postedVersionIsCurrent(
   const posted = form.get('version');
   if (typeof posted !== 'string' || posted === '') return true;
   return posted === (await siteConfigSectionVersion(raw, section));
+}
+
+/**
+ * The refusal for a save whose posted version is not current, logged so an operator can tell the
+ *  two causes apart. A post from a screen whose load could not read the config is `config.unread`
+ *  with its own sentence; any other mismatch is another save that landed first, `commit.refused`
+ *  with `reason: 'stale'`. Neither commits anything.
+ */
+export function staleSectionRefusal(form: FormData, fields: CommitLogFields): ActionFailure<{ error: string }> {
+  if (form.get('version') === UNREAD_SECTION_VERSION) {
+    log.warn('config.unread', fields);
+    return fail(409, { error: UNREAD_SECTION_MESSAGE });
+  }
+  log.warn('commit.refused', { ...fields, reason: 'stale' });
+  return fail(409, { error: STALE_SECTION_MESSAGE });
 }
 
 /**
@@ -387,14 +411,14 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(path, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    const commitFields = { scope: 'settings' as const, id: 'tidy', editor: editor.email };
     if (!(await postedVersionIsCurrent(form, raw, 'tidy'))) {
-      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies SettingsSaveFailure);
+      return staleSectionRefusal(form, commitFields);
     }
     // Parse first so a malformed file fails before the write rather than committing onto a broken base.
     const parsedConfig = parseSiteConfigOrFail(raw, 'settings');
     if (!parsedConfig.ok) return parsedConfig.failure;
 
-    const commitFields = { scope: 'settings' as const, id: 'tidy', editor: editor.email };
     try {
       await backend.commit(
         backend.defaultBranch,
@@ -516,8 +540,9 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(path, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    const commitFields = { scope: 'vocabulary' as const, id: 'site-config', editor: editor.email };
     if (!(await postedVersionIsCurrent(form, raw, 'vocabulary'))) {
-      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies VocabularySaveFailure);
+      return staleSectionRefusal(form, commitFields);
     }
 
     // The delete gate: any value in the current vocabulary but absent from the posted one is being
@@ -540,7 +565,6 @@ export function createSettingsActions(ctx: ContentRoutesContext) {
       }
     }
 
-    const commitFields = { scope: 'vocabulary' as const, id: 'site-config', editor: editor.email };
     try {
       await backend.commit(
         backend.defaultBranch,

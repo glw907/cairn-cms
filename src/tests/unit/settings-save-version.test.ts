@@ -15,7 +15,9 @@ import type { TidyClient } from '../../lib/sveltekit/content-routes.js';
 import { siteConfigSectionVersion } from '../../lib/sveltekit/content-routes-settings.js';
 
 const CONFIG_PATH = 'src/lib/site.config.yaml';
-const STALE = 'Someone else changed these settings. Reload to see their change, which drops your edits.';
+const STALE = 'Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits.';
+const UNREAD =
+  "Your change wasn't saved because this page didn't load correctly. Reload the page, and then make your change again.";
 const RACE = 'Another change was saved at the same moment. Save again.';
 
 const MENUS = ['menus:', '  primary:', '    - label: Old', '  footer:', '    - label: Feed'];
@@ -148,6 +150,22 @@ describe('a save made against an older copy', () => {
     expect(committed(gh)).toBe(false);
     expect(gh.headSha('main')).toBe(headBefore);
     expect(gh.read('main', CONFIG_PATH)).toBe(theirs);
+  });
+
+  it('refuses a save from a screen that could not read the config in its own words', async () => {
+    const gh = seeded();
+    const routes = createNavRoutes({ runtime: runtime() });
+    // The load's read fails, so the screen opens on an empty menu with the unread version.
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('GitHub is down'));
+    const { version, tree } = await routes.navLoad(navLoadEvent(), 'primary');
+    expect(tree).toEqual([]);
+    expect(version).toBe('unread');
+    const headBefore = gh.headSha('main');
+    const result = (await routes.navSaveAction(navSave(version), 'primary')) as unknown as Refusal;
+    expect(result.status).toBe(409);
+    expect(result.data.error).toBe(UNREAD);
+    expect(gh.headSha('main')).toBe(headBefore);
+    expect(gh.read('main', CONFIG_PATH)).toContain('label: Old');
   });
 
   it('saves a post whose version is empty', async () => {

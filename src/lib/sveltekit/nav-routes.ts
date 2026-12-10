@@ -10,7 +10,7 @@ import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';
 import {
   COMMIT_RACE_MESSAGE,
-  STALE_SECTION_MESSAGE,
+  staleSectionRefusal,
   UNREAD_SECTION_VERSION,
   postedVersionIsCurrent,
   siteConfigSectionVersion,
@@ -196,11 +196,11 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
     const head = await backend.branchHead(backend.defaultBranch);
     const raw = await backend.readFile(runtime.siteConfigPath, backend.defaultBranch);
     if (raw === null) throw error(404, 'Site config not found');
+    const commitFields = { scope: 'nav' as const, id: 'site-config', editor: editor.email };
     if (!(await postedVersionIsCurrent(form, raw, { menu: navMenu.menuName }))) {
-      return fail(409, { error: STALE_SECTION_MESSAGE } satisfies ContentFormFailure);
+      return staleSectionRefusal(form, commitFields);
     }
 
-    const commitFields = { scope: 'nav' as const, id: 'site-config', editor: editor.email };
     try {
       await backend.commit(
         backend.defaultBranch,

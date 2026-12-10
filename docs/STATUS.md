@@ -19,8 +19,14 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 0004, 0005, and 0006 accepted. Round `fixes` (`docs/internal/plans/2026-12-08-fixes-spec.md`) is merged: all 17 tasks
 (#340 to #356), its changelog and backlog edits in the closeout pull request. The milestone `surface` is closed. Two
 items stay open from it: `fixes-pixels`' Purge fix needs a follow-up that may change the sheet (#657), and the
-exemplar's delete-refusal sample needs a pixel task (#674). What follows is open (the records plan, round `stock`, or
-milestone `setup design`), and the next brainstorm settles it. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+exemplar's delete-refusal sample needs a pixel task (#674); both stay out of round `stock`. Round `stock`
+(`docs/internal/plans/2026-12-09-stock-spec.md`, approved 2026-12-09) builds route round 5, re-cut for the 90-minute
+cap: 13 tasks, 3 Show and 10 Ask, under an 85 percent usage ceiling. Seven run the first night in three lanes, and
+the rest follow Geoff's merges at five sittings, in the order the spec's `Stops:` line gives. Launch: Geoff starts
+his session with `claude-as chain` from the main checkout, which runs the launch checks and the usage read, then arms
+`/loop 15m Run one chain tick for docs/internal/plans/2026-12-09-stock-spec.md, by building-from-specs "Chains".`
+Its closeout pull request writes the changelog and the backlog edits the spec lists. The round follows the route's
+order, though `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

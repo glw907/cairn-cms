@@ -1,6 +1,9 @@
 node_modules/
 dist/
 
+# a tarball template tree an older pack step wrote into existing checkouts
+/template/
+
 .svelte-kit/
 *.log
 .DS_Store

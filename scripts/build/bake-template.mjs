@@ -288,7 +288,7 @@ export function assertInstallableSpec(packageName, spec) {
 }
 
 /**
- * Bake the Waymark template into `to`, ready for the packed tarball. `engineSpec` and `devSpec`
+ * Bake the Waymark template into `to`. `engineSpec` and `devSpec`
  * default to caret specs built from the repo's package versions; either can be overridden,
  * for example by CI once the dev backend is published. Every resolved-or-supplied spec is
  * validated before the emit runs, so an unpublished dependency fails the bake rather than ship
@@ -297,6 +297,9 @@ export function assertInstallableSpec(packageName, spec) {
  *  `engineSpec`/`devSpec` override the resolved defaults
  * @returns {Promise<string>} the emitted tree's root (`opts.to`)
  */
+// WATCH: npm's packlist drops every file named `.gitignore`. Anything that packs this output
+// again must rename it and prove the `.dev.vars` and `.wrangler` rules survive, or a site ships
+// without the rule that keeps its private key out of git.
 export async function bake({ to, engineSpec, devSpec }) {
   if (!to) throw new Error('bake: "to" is required');
   const resolvedEngineSpec = engineSpec ?? (await caretSpecFrom(ENGINE_PACKAGE_JSON));

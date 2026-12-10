@@ -4,11 +4,11 @@
 // virtual module's source is written to disk and imported, so its exports are read as a bundler
 // would read them.
 import { describe, it, expect, afterAll } from 'vitest';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildManifestFromVite, cairnManifest, writeSiteFacts } from '../../lib/vite/internal.js';
-import { readSiteRecordKeys, validateSiteRecord, type SiteRecord } from '../../lib/site/record.js';
+import { readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../../lib/site/record.js';
 import { ADAPTER_NO_FACTS, fakeContext } from './_vite-plugin.js';
 
 const WORKTREE = process.cwd();
@@ -98,22 +98,28 @@ describe('cairnManifest buildStart, the site record', () => {
   }, 30000);
 });
 
-describe('validateSiteRecord: the deploy patterns', () => {
-  const withDeploy = (patch: Record<string, string>) =>
-    JSON.stringify({ ...VALID, deploy: { ...VALID.deploy, ...patch } });
+describe('readSiteRecord: the deploy patterns', () => {
+  /** Read a record that differs from VALID only in the given deploy values. */
+  const withDeploy = (patch: Record<string, string>) => {
+    const dir = tempDir();
+    write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, deploy: { ...VALID.deploy, ...patch } }));
+    return readSiteRecord(dir);
+  };
 
   it('refuses a publicOrigin that is not an https origin', () => {
     for (const origin of ['http://example.test', 'https://example.test/blog', 'example.test', 'https://example.test?x=1']) {
-      expect(validateSiteRecord(withDeploy({ publicOrigin: origin }))).toBe(
-        'cairn-site.json: deploy.publicOrigin must match pattern "^https://[^/?#]+$"',
-      );
+      expect((withDeploy({ publicOrigin: origin }))).toEqual({
+        problem: 'cairn-site.json: deploy.publicOrigin must match pattern "^https://[^/?#]+$"',
+      });
     }
-    expect(validateSiteRecord(withDeploy({ publicOrigin: 'https://example.test:8443' }))).toBeUndefined();
+    expect((withDeploy({ publicOrigin: 'https://example.test:8443' }))).toHaveProperty('record');
   });
 
   it('refuses an emailFrom that is not an address', () => {
     for (const from of ['cms', 'cms@', '@example.test', 'c ms@example.test']) {
-      expect(validateSiteRecord(withDeploy({ emailFrom: from }))).toMatch(/^cairn-site\.json: deploy\.emailFrom must match pattern /);
+      expect((withDeploy({ emailFrom: from }))).toEqual({
+        problem: expect.stringMatching(/^cairn-site\.json: deploy\.emailFrom must match pattern /),
+      });
     }
   });
 });
@@ -189,6 +195,6 @@ describe('the shipped schema', () => {
   });
 
   it('accepts the showcase record', () => {
-    expect(validateSiteRecord(readFileSync(join(WORKTREE, 'examples/showcase/cairn-site.json'), 'utf8'))).toBeUndefined();
+    expect(readSiteRecord(join(WORKTREE, 'examples/showcase'))).toHaveProperty('record');
   });
 });

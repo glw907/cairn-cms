@@ -60,16 +60,6 @@ export function readSiteRecordKeys(): string[] {
 }
 
 /**
- * Check a record's text against the schema.
- * @param text - the contents of `cairn-site.json`
- * @returns one line naming the first problem, or `undefined` when the record is valid
- */
-export function validateSiteRecord(text: string): string | undefined {
-  const outcome = parseSiteRecord(text);
-  return 'problem' in outcome ? outcome.problem : undefined;
-}
-
-/**
  * Read the site's `cairn-site.json` and check it.
  * @param root - the site's root folder
  * @returns `undefined` when the site has no record, the record when it is valid, or one line
@@ -77,11 +67,11 @@ export function validateSiteRecord(text: string): string | undefined {
  */
 export function readSiteRecord(root: string): { record: SiteRecord } | { problem: string } | undefined {
   const file = join(root, SITE_RECORD_FILE);
-  return existsSync(file) ? parseSiteRecord(readFileSync(file, 'utf8')) : undefined;
+  return existsSync(file) ? validateSiteRecord(readFileSync(file, 'utf8')) : undefined;
 }
 
-/** Parse and validate a record's text, naming the first problem as one line. */
-function parseSiteRecord(text: string): { record: SiteRecord } | { problem: string } {
+/** Parse and validate a record's text against the schema, naming the first problem as one line. */
+function validateSiteRecord(text: string): { record: SiteRecord } | { problem: string } {
   let record: unknown;
   try {
     record = JSON.parse(text);

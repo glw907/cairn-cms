@@ -223,8 +223,18 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `validateReproFence`: (body: string, manifest: ReproManifestEntry[], options?: ValidateReproFenceOptions) => { issues: string[] }
 - `ValidateReproFenceOptions`: { altPrefix?: RegExp; maxAltLength?: number; extraKeys?: string[] }
 
+## `/stock/concept-entry`
+
+- `conceptEntryLoad`: (kind: string, event: { url: URL }) => Promise<ConceptEntryData<string, Record<string, unknown>>>
+
+## `/stock/public-routes`
+
+- `publicRoutesConfig`: PublicRoutesConfig<UntypedSiteResolver>
+
 ## `/stock/site`
 
+- `media`: MediaConfig | undefined
+- `render`: SiteRender
 - `runtime`: CairnRuntime
 - `site`: UntypedSiteResolver
 - `siteMeta`: SiteMeta

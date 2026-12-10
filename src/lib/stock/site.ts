@@ -5,7 +5,8 @@
 // record, however many routes ask for them.
 import { cairn, siteConfig, deploy } from 'virtual:site-config';
 import { composeRuntime } from '../site/compose.js';
-import type { CairnRuntime } from '../site/types.js';
+import type { CairnRuntime, SiteRender } from '../site/types.js';
+import type { MediaConfig } from '../content/types.js';
 import { createSiteResolver, type UntypedSiteResolver } from '../delivery/site-resolver.js';
 
 // Every markdown file under the site's content root, read at build time. The path is the site's own,
@@ -18,6 +19,20 @@ const files = import.meta.glob<string>('/src/content/**/*.md', {
 
 /** The description a site gets when its `site.config.yaml` sets none, so no page renders an empty tag. */
 const DEFAULT_DESCRIPTION = 'A cairn site.';
+
+/**
+ * The adapter's render function, which turns an entry's markdown body into html for its page. The
+ * composed runtime doesn't carry it, so a stock loader reads it here.
+ * @beta
+ */
+export const render: SiteRender = cairn.rendering.render;
+
+/**
+ * The adapter's media config, or `undefined` for a site with no media. A stock loader builds its
+ * media resolver from it.
+ * @beta
+ */
+export const media: MediaConfig | undefined = cairn.media;
 
 /**
  * The site's composed runtime, folded from its adapter and its `site.config.yaml` by

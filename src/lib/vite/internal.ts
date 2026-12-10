@@ -351,9 +351,10 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       if (id === WRITE_RESOLVED_ID) return virtualSource(opts, 'write');
       if (id === ADAPTER_FACTS_RESOLVED_ID) return adapterFactsSource(opts);
       if (id === SITE_CONFIG_RESOLVED_ID) {
+        // Watched before any refusal, so a record added or fixed later reloads the module in dev.
+        this.addWatchFile(join(root, SITE_RECORD_FILE));
         const read = readSiteRecord(root);
         if (read === undefined) this.error(`${SITE_CONFIG_ID}: no ${SITE_RECORD_FILE} at ${root}`);
-        this.addWatchFile(join(root, SITE_RECORD_FILE));
         if ('problem' in read) this.error(read.problem);
         return siteConfigSource(opts, read.record);
       }

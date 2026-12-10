@@ -150,7 +150,10 @@ describe('cairnManifest, virtual:site-config', () => {
 
   it('fails with one line when the site has no record', () => {
     const dir = tempDir();
-    expect(() => pluginAt(dir).load.call(fakeContext(), RESOLVED)).toThrow(`virtual:site-config: no cairn-site.json at ${dir}`);
+    const ctx = fakeContext();
+    expect(() => pluginAt(dir).load.call(ctx, RESOLVED)).toThrow(`virtual:site-config: no cairn-site.json at ${dir}`);
+    // The record is watched even though it is missing, so adding it later reloads the module.
+    expect(ctx.watched).toEqual([join(dir, 'cairn-site.json')]);
   });
 
   it('exports the record keys by name', async () => {

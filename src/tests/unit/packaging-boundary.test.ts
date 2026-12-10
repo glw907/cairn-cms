@@ -26,7 +26,8 @@ interface PackManifest {
 }
 
 describe('packaging boundary (needs dist/index.js; run npm run package to unskip)', () => {
-  it.skipIf(!built)('the npm pack tarball carries no src/lib path outside the shipped stock, features, and themes source', () => {
+  it.skipIf(!built)('the npm pack tarball carries no src/lib path', () => {
+    // Apart from the stock, features, and themes source, which ships beside its declaration maps.
     // --ignore-scripts is meant to skip the `prepare` rebuild (dist is already built by the
     // gate that runs this suite); on npm 10.x it does not, and the rebuild's own stdout lands
     // ahead of the `--json` manifest (see _pack-manifest.ts). --loglevel=silent trims npm's own

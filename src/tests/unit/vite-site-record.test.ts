@@ -8,7 +8,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildManifestFromVite, cairnManifest, writeSiteFacts } from '../../lib/vite/internal.js';
-import { validateSiteRecord } from '../../lib/site/record.js';
+import { readSiteRecordKeys, validateSiteRecord, type SiteRecord } from '../../lib/site/record.js';
+import { ADAPTER_NO_FACTS, fakeContext } from './_vite-plugin.js';
 
 const WORKTREE = process.cwd();
 const VITE_ARM = resolve(WORKTREE, 'src/lib/vite/index.ts');
@@ -26,17 +27,6 @@ const VALID = {
   },
 };
 
-const ADAPTER = `import { defineAdapter, fields, parseSiteConfig } from '@glw907/cairn-cms';
-export const cairn = defineAdapter({
-  rendering: { render: ({ body }) => Promise.resolve(body) },
-  email: { from: 'cms@test.example' },
-  content: {
-    posts: { dir: 'src/content/posts', fields: { title: fields.text({ label: 'Title', required: true }) } },
-    pages: { dir: 'src/content/pages', fields: { title: fields.text({ label: 'Title', required: true }) } },
-  },
-});
-export const siteConfig = parseSiteConfig('siteName: Test\\n');
-`;
 
 const made: string[] = [];
 afterAll(() => {
@@ -59,33 +49,17 @@ function write(dir: string, rel: string, content: string): void {
 /** A site whose manifest and site facts are current, so buildStart's later checks pass. */
 async function currentSite(): Promise<string> {
   const dir = tempDir();
+  // Its own package.json gives the nested Vite server its own cache folder, so it never races
+  // another test file's server over the worktree's node_modules/.vite.
+  write(dir, 'package.json', '{ "name": "site-record-test", "type": "module" }\n');
   write(dir, 'vite.config.ts', `import { cairnManifest } from ${JSON.stringify(VITE_ARM)};\nexport default { plugins: [cairnManifest(${JSON.stringify(OPTS)})] };\n`);
-  write(dir, 'src/lib/cairn.config.ts', ADAPTER);
+  write(dir, 'src/lib/cairn.config.ts', ADAPTER_NO_FACTS);
   const { manifest } = await buildManifestFromVite(OPTS, dir);
   write(dir, 'src/content/.cairn/index.json', manifest);
   await writeSiteFacts(dir);
   return dir;
 }
 
-/** A fake Rollup plugin context: warnings recorded, an error thrown as Rollup's own `never` does. */
-function fakeContext(): { warn: (m: unknown) => void; error: (m: unknown) => never; addWatchFile: (f: string) => void; warnings: string[]; watched: string[] } {
-  const warnings: string[] = [];
-  const watched: string[] = [];
-  const text = (m: unknown): string => (typeof m === 'string' ? m : String((m as { message?: string }).message ?? m));
-  return {
-    warnings,
-    watched,
-    warn: (m) => {
-      warnings.push(text(m));
-    },
-    error: (m) => {
-      throw new Error(text(m));
-    },
-    addWatchFile: (f) => {
-      watched.push(f);
-    },
-  };
-}
 
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 
@@ -202,6 +176,18 @@ describe('cairnManifest, virtual:site-config', () => {
 });
 
 describe('the shipped schema', () => {
+  it('names the same top-level keys as the SiteRecord type', () => {
+    const typed: Record<keyof SiteRecord, true> = {
+      kind: true,
+      features: true,
+      themeOptions: true,
+      aiPosture: true,
+      scaffold: true,
+      deploy: true,
+    };
+    expect(readSiteRecordKeys().sort()).toEqual(Object.keys(typed).sort());
+  });
+
   it('accepts the showcase record', () => {
     expect(validateSiteRecord(readFileSync(join(WORKTREE, 'examples/showcase/cairn-site.json'), 'utf8'))).toBeUndefined();
   });

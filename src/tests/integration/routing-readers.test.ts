@@ -17,6 +17,7 @@ import { invalidIdMessage } from '../../lib/sveltekit/content-routes-shared.js';
 import { createNavRoutes } from '../../lib/sveltekit/nav-routes.js';
 import { findConcept } from '../../lib/content/concepts.js';
 import { testSiteConfig } from '../unit/_content-fixture.js';
+import { REPO } from '../unit/_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';
 import type { Backend } from '../../lib/github/backend.js';
 
@@ -28,7 +29,7 @@ const adapter = defineAdapter({
     fragments: { dir: 'src/content/fragments', routing: 'embedded', fields: title },
     events: { dir: 'src/content/events', routing: 'custom', fields: title },
   },
-  backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
+  backend: createGithubApp(REPO),
   email: { from: 'a@b.c' },
   rendering: { render: ({ body }) => Promise.resolve(body) },
   editor: { nav: [{ menuName: 'primary', label: 'Primary', maxDepth: 1 }] },

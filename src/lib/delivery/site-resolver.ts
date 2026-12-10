@@ -3,7 +3,7 @@
 // request path against, one paths() list the prerenderer walks, and the per-concept indexes
 // for concept-scoped feed loaders. A duplicate permalink throws at build.
 // createLinkResolver lives here too, since it closes over the resolver.
-import type { ConceptConfig, ConceptDescriptor } from '../content/types.js';
+import type { ConceptConfig, ConceptDescriptor, RoutingRule } from '../content/types.js';
 import type { CairnAdapter } from '../site/types.js';
 import type { InferFieldset } from '../content/fieldset.js';
 import { createContentIndex, fromGlob } from './content-index.js';
@@ -113,14 +113,12 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       message: `cairn: ${problems.length} invalid frontmatter field(s):\n  ${problems.join('\n  ')}`,
     });
   }
-  const byPath = new Map<string, { index: ContentIndex; id: string; siteServed: boolean }>();
+  const byPath = new Map<string, { index: ContentIndex; id: string; routing: RoutingRule }>();
   const byId = new Map<string, ContentIndex>();
-  const routableById = new Map<string, boolean>();
-  const siteServedIds = new Set<string>();
+  const routingById = new Map<string, RoutingRule>();
   for (const { descriptor, index } of concepts) {
     byId.set(descriptor.id, index);
-    routableById.set(descriptor.id, descriptor.routing.routable);
-    if (descriptor.routing.siteServed) siteServedIds.add(descriptor.id);
+    routingById.set(descriptor.id, descriptor.routing);
     // The routable gate: a non-routable concept (e.g. Fragments' 'embedded' routing) stays
     // reachable through concept() for in-process body reads, but never enters the public
     // union, so it cannot be requested, prerendered, or enumerated.
@@ -132,7 +130,7 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
           message: `cairn: permalink "${summary.permalink}" resolves to both "${existing.id}" and "${summary.id}". Change one slug or the permalink pattern.`,
         });
       }
-      byPath.set(summary.permalink, { index, id: summary.id, siteServed: descriptor.routing.siteServed });
+      byPath.set(summary.permalink, { index, id: summary.id, routing: descriptor.routing });
     }
   }
 
@@ -143,7 +141,7 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
     },
     paths() {
       return [...byPath]
-        .filter(([, hit]) => !hit.siteServed)
+        .filter(([, hit]) => !hit.routing.siteServed)
         .map(([p]) => ({ path: p.replace(/^\//, '') }));
     },
     concept(id) {
@@ -156,10 +154,10 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       return concepts.filter(({ descriptor }) => descriptor.routing.routable).flatMap(({ index }) => index.all());
     },
     routable(id) {
-      return routableById.get(id) ?? true;
+      return routingById.get(id)?.routable ?? true;
     },
     siteServed(id) {
-      return siteServedIds.has(id);
+      return routingById.get(id)?.siteServed ?? false;
     },
   };
 }

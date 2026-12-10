@@ -95,13 +95,13 @@ describe('createLinkResolver', () => {
 describe('createLinkResolver with a custom kind', () => {
   it('resolves a cairn: link to a custom entry', () => {
     const eventsAdapter = defineAdapter({
+      backend: adapter.backend,
+      email: adapter.email,
+      rendering: adapter.rendering,
       content: {
-        pages: { dir: 'src/content/pages', label: 'Pages', permalink: '/:slug', fields: { title: fields.text({ label: 'Title' }) } },
+        pages: adapter.content.pages,
         events: { dir: 'src/content/events', label: 'Events', routing: 'custom', fields: { title: fields.text({ label: 'Title' }) } },
       },
-      backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
-      email: { from: 'a@b.c' },
-      rendering: { render: ({ body }) => Promise.resolve(body) },
     });
     const site = createSiteResolver(eventsAdapter, {
       ...aboutPage,

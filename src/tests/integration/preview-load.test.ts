@@ -24,6 +24,7 @@ import { __setBuilding } from '../_app-env.js';
 import { createRenderer } from '../../lib/render/pipeline.js';
 import { defineRegistry } from '../../lib/render/registry.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
+import { routingRule } from '../helpers/routing.js';
 
 const db = env.AUTH_DB;
 
@@ -420,7 +421,7 @@ describe('loadPreview: the draft render', () => {
       label: 'Fragments',
       singular: 'Fragment',
       dir: 'src/content/fragments',
-      routing: { routable: false, dated: false },
+      routing: routingRule({ routable: false }),
       permalink: '/fragments/:slug',
     });
     const gh = freshGithub({

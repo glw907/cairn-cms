@@ -12,6 +12,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, contentEvent, expectRedirect } from './_content-harness.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import { routingRule } from '../helpers/routing.js';
 
 const CONFIG_PATH = 'src/lib/site.config.yaml';
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
@@ -24,7 +25,7 @@ const POSTS: ConceptDescriptor = {
   label: 'Posts',
   singular: 'Posts',
   dir: 'src/content/posts',
-  routing: { routable: true, dated: false },
+  routing: routingRule(),
   permalink: '/posts/:slug',
   datePrefix: 'day',
   fields: [

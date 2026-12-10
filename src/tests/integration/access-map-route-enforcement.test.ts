@@ -14,6 +14,7 @@ import { createGithubApp } from '../../lib/index.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import { testEvent } from '../helpers/test-event.js';
+import { routingRule } from '../helpers/routing.js';
 
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 
@@ -45,7 +46,7 @@ function concept(id: string) {
     label: id,
     singular: id,
     dir: `src/content/${id}`,
-    routing: { routable: true, dated: false },
+    routing: routingRule(),
     permalink: `/${id}/:slug`,
     datePrefix: 'day' as const,
     fields: [],

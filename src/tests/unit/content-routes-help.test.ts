@@ -11,6 +11,7 @@ import { formatManifest, type Manifest } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, REPO, contentEvent } from './_content-harness.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
+import { routingRule } from '../helpers/routing.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 
@@ -21,7 +22,7 @@ function runtime(over: Partial<CairnRuntime> = {}): CairnRuntime {
       postsConcept(),
       {
         id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug', datePrefix: 'day', fields: [], schema: postsConcept().schema, summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },

@@ -32,6 +32,7 @@ import { createRawSnippet } from 'svelte';
 import CairnAdminShell from '../../lib/admin/CairnAdminShell.svelte';
 import ConceptList from '../../lib/admin/ConceptList.svelte';
 import { resolveNavLayout } from '../../lib/sveltekit/admin-nav.js';
+import { routingRule } from '../helpers/routing.js';
 
 // Each admin dialog renders through AdminDialog, which marks its element `data-cairn-dialog`.
 function expectShellOpen(container: HTMLElement) {
@@ -394,7 +395,7 @@ describe('list dialog hosts', () => {
 
   it('the create dialog opens in the admin dialog shell', async () => {
     const screen = await render(ConceptList, {
-      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', dated: true, routable: true, entries: [], error: null, formError: null, publishedAll: null },
+      data: { conceptId: 'posts', label: 'Posts', singular: 'Post', ...routingRule({ dated: true }),  entries: [], error: null, formError: null, publishedAll: null },
     });
     await screen.getByRole('button', { name: /new post/i }).first().click();
     await expectShellOpenAmong(screen.container);

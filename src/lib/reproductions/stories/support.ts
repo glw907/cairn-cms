@@ -8,7 +8,7 @@ import type { SiteRender } from '../../site/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
 import type { EntrySummary, ListData } from '../../sveltekit/content-routes-list.js';
-import { fixtureConcept, fixtureEntries, fixtureSiteName, fixtureTidyReview } from '../fixtures.js';
+import { fixtureConcept, fixtureEntries, fixtureRouting, fixtureSiteName, fixtureTidyReview } from '../fixtures.js';
 
 /** The entry every `EditPage` story opens: the first fixture post, the one `fixtureDeskPathname` names. */
 export const ENTRY: EntrySummary = fixtureEntries[0]!;
@@ -224,8 +224,7 @@ export function conceptListData(): ListData {
     conceptId: fixtureConcept.id,
     label: fixtureConcept.label,
     singular: fixtureConcept.singular,
-    dated: true,
-    routable: true,
+    ...fixtureRouting(),
     entries: fixtureEntries,
     error: null,
     formError: null,

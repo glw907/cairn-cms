@@ -12,6 +12,7 @@ import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { CookieJar } from '../../lib/sveltekit/types.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
+import { routingRule } from '../helpers/routing.js';
 
 export { expectRedirect, expectHttpError } from '../_redirect-assertions.js';
 
@@ -28,7 +29,7 @@ export function postsConcept(overrides: Partial<ConceptDescriptor> = {}): Concep
     label: 'Posts',
     singular: 'Posts',
     dir: 'src/content/posts',
-    routing: { routable: true, dated: true },
+    routing: routingRule({ dated: true }),
     permalink: '/posts/:slug',
     datePrefix: 'day',
     fields: [],

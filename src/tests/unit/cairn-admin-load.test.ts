@@ -9,6 +9,7 @@ import type { Backend } from '../../lib/github/backend.js';
 import type { MagicLinkLoginData } from '../../lib/sveltekit/auth-routes.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
+import { routingRule } from '../helpers/routing.js';
 
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 
@@ -19,8 +20,8 @@ function runtime(): CairnRuntime {
     siteConfigPath: 'src/lib/site.config.yaml',
     navMenus: [],
     concepts: [
-      { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: { routable: true, dated: true }, permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
-      { id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages', routing: { routable: true, dated: false }, permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
+      { id: 'posts', label: 'Posts', singular: 'Posts', dir: 'src/content/posts', routing: routingRule({ dated: true }), permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
+      { id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages', routing: routingRule(), permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [], validate: ok },
     ],
     backend: createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' }),
     email: { from: 'cms@test' },

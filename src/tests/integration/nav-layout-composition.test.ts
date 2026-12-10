@@ -13,6 +13,7 @@ import type { CairnRuntime } from '../../lib/site/types.js';
 import type { NavLayout } from '../../lib/site/nav-layout.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { testEvent } from '../helpers/test-event.js';
+import { routingRule } from '../helpers/routing.js';
 
 const REPO = { owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: '2' };
 
@@ -55,7 +56,7 @@ function runtime(): CairnRuntime {
     concepts: [
       {
         id: 'posts', label: 'Posts', singular: 'Post', dir: 'src/content/posts',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },
@@ -149,13 +150,13 @@ function accessRuntime(): CairnRuntime {
     concepts: [
       {
         id: 'posts', label: 'Posts', singular: 'Post', dir: 'src/content/posts',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/posts/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },
       {
         id: 'pages', label: 'Pages', singular: 'Page', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },

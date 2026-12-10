@@ -13,6 +13,7 @@ import { fields } from '../../lib/content/fields.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from '../unit/_content-harness.js';
 import type { ConceptDescriptor } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import { routingRule } from '../helpers/routing.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 
@@ -24,7 +25,7 @@ function fragmentsConcept(): ConceptDescriptor {
     label: 'Fragments',
     singular: 'Fragment',
     dir: 'src/content/fragments',
-    routing: { routable: false, dated: false },
+    routing: routingRule({ routable: false }),
     permalink: '/fragments/:slug',
     datePrefix: 'day',
     fields: [{ type: 'text', name: 'title', label: 'Title', required: true }],

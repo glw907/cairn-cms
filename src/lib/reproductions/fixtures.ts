@@ -16,7 +16,7 @@
 // its "Note for A2" paragraphs on `media/upload-form` and `media/delete-in-use` are load-bearing
 // here. src/tests/unit/reproductions-fixtures.test.ts holds this module to its consistency.
 import { defineFieldset } from '../content/fieldset.js';
-import type { ConceptDescriptor } from '../content/types.js';
+import type { ConceptDescriptor, RoutingRule } from '../content/types.js';
 import type { Editor } from '../auth/types.js';
 import type { EntrySummary } from '../sveltekit/content-routes-list.js';
 import type { HistoryData } from '../sveltekit/types.js';
@@ -27,13 +27,22 @@ import type { ResolvedNavLayout } from '../sveltekit/admin-nav.js';
 import { diffChanges, type Change } from '../admin/tidy-diff.js';
 import { resolveTidyConventions, type TidyConventions } from '../nav/site-config.js';
 
+/**
+ * The routing record every reproduction builds: dated and routable, the shape of the sample posts
+ * concept. One function, so a member added to the record lands here and nowhere else.
+ * @returns the dated, routable routing record
+ */
+export function fixtureRouting(): RoutingRule {
+  return { routable: true, dated: true };
+}
+
 /** The one sample concept every fixture entry belongs to: a dated, routable "posts" concept. */
 export const fixtureConcept: ConceptDescriptor = {
   id: 'posts',
   label: 'Posts',
   singular: 'Post',
   dir: 'src/content/posts',
-  routing: { routable: true, dated: true },
+  routing: fixtureRouting(),
   permalink: '/posts/:slug',
   datePrefix: 'day',
   fields: [],

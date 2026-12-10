@@ -16,6 +16,7 @@ import {
   type ResolvedLayoutNode,
 } from '../../lib/sveltekit/admin-nav.js';
 import type { NavLayout } from '../../lib/site/nav-layout.js';
+import { routingRule } from '../helpers/routing.js';
 
 function runtime(): CairnRuntime {
   return baseRuntime({
@@ -24,7 +25,7 @@ function runtime(): CairnRuntime {
       postsConcept(),
       {
         id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug', datePrefix: 'day', fields: [], schema: postsConcept().schema, summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },

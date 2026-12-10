@@ -6,6 +6,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime, REPO, contentEvent, expectRedirect } from './_content-harness.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import type { Backend } from '../../lib/github/backend.js';
+import { routingRule } from '../helpers/routing.js';
 
 const MANIFEST_PATH = 'src/content/.cairn/index.json';
 
@@ -451,7 +452,7 @@ describe('createAction', () => {
       label: 'Pages',
       singular: 'Pages',
       dir: 'src/content/pages',
-      routing: { routable: true, dated: false },
+      routing: routingRule(),
       permalink: '/:slug',
       datePrefix: 'day',
       fields: [],

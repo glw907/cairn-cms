@@ -7,13 +7,14 @@ import type { ConceptDescriptor } from '../../lib/content/types.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import { readReferenceEdges } from '../../lib/content/references.js';
 import { parseMarkdown } from '../../lib/content/frontmatter.js';
+import { routingRule } from '../helpers/routing.js';
 
 const posts: ConceptDescriptor = {
   id: 'posts',
   label: 'Posts',
   singular: 'Posts',
   dir: 'src/content/posts',
-  routing: { routable: true, dated: true },
+  routing: routingRule({ dated: true }),
   permalink: '/:year/:month/:slug',
   datePrefix: 'day',
   fields: [],
@@ -140,7 +141,7 @@ describe('manifestEntryFromFile', () => {
       label: 'Pages',
       singular: 'Pages',
       dir: 'src/content/pages',
-      routing: { routable: true, dated: false },
+      routing: routingRule(),
       permalink: '/:slug',
       datePrefix: 'day',
       fields: [],

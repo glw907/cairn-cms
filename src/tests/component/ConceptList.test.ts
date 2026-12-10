@@ -9,6 +9,7 @@ import { enhanceRuns, resetEnhance, settleEnhance } from './_app-forms.js';
 // narrow/wide extremes suite below so its bounding-box measurements reflect production control
 // footprints, never the UA-default widths an unstyled render leaves (the EditPage pattern).
 import compiledAdminCss from '../../../dist/admin/cairn-admin.css?inline';
+import { routingRule } from '../helpers/routing.js';
 
 function data(over = {}) {
   // The default sort is newest-first, so the last entry (Post 12) leads page 1; the draft sits there
@@ -21,7 +22,7 @@ function data(over = {}) {
     status: 'published' as const,
     summary: null,
   }));
-  const base = { conceptId: 'posts', label: 'Posts', dated: true, routable: true, entries, error: null, formError: null, publishedAll: null };
+  const base = { conceptId: 'posts', label: 'Posts', ...routingRule({ dated: true }),  entries, error: null, formError: null, publishedAll: null };
   const merged = { ...base, ...over };
   // The descriptor defaults `singular` to the label; mirror that here so an override of `label`
   // alone (e.g. Pages) carries through to the create affordances, unless a test sets `singular`.
@@ -564,7 +565,7 @@ describe('ConceptList', () => {
   it('asks for a name, not an address, when creating a non-routable entry', async () => {
     const screen = await render(
       ConceptList,
-      { data: data({ conceptId: 'fragments', label: 'Fragments', singular: 'fragment', dated: false, routable: false, entries: [] }) },
+      { data: data({ conceptId: 'fragments', label: 'Fragments', singular: 'fragment', ...routingRule({ routable: false }),  entries: [] }) },
     );
     await screen.getByRole('button', { name: /new fragment/i }).first().click();
     await expect.element(screen.getByLabelText('Name')).toBeInTheDocument();

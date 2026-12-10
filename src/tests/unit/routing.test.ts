@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { resolveRouting } from '../../lib/content/concepts.js';
+import { routingRule } from '../helpers/routing.js';
 
 describe('resolveRouting', () => {
   it('expands the named shorthands to the exact rules and defaults to page', () => {
-    expect(resolveRouting('dated', 'posts')).toEqual({ routable: true, dated: true });
-    expect(resolveRouting('page', 'posts')).toEqual({ routable: true, dated: false });
-    expect(resolveRouting('embedded', 'posts')).toEqual({ routable: false, dated: false });
-    expect(resolveRouting(undefined, 'posts')).toEqual({ routable: true, dated: false });
+    expect(resolveRouting('dated', 'posts')).toEqual(routingRule({ dated: true }));
+    expect(resolveRouting('page', 'posts')).toEqual(routingRule());
+    expect(resolveRouting('embedded', 'posts')).toEqual(routingRule({ routable: false }));
+    expect(resolveRouting(undefined, 'posts')).toEqual(routingRule());
   });
 
   // Surface-pruning Task 5: RoutingRule left ConceptConfig.routing's public type, so resolveRouting
@@ -15,7 +16,7 @@ describe('resolveRouting', () => {
   it('rejects an explicit rule at compile time, and throws if a cast forces it through at runtime', () => {
     expect(() => {
       // @ts-expect-error routing accepts only the 'dated' | 'page' | 'embedded' shorthand now
-      resolveRouting({ routable: true, dated: true }, 'posts');
+      resolveRouting(routingRule({ dated: true }), 'posts');
     }).toThrow('cairn: concept "posts" routing "[object Object]" must be one of dated, page, embedded');
   });
 

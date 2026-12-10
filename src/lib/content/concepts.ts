@@ -36,10 +36,11 @@ export const RESERVED_VIEW_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /** The named routing shorthands, each expanding to a concrete rule. */
-const ROUTING_SHORTHANDS: Readonly<Record<'dated' | 'page' | 'embedded', RoutingRule>> = {
-  dated: { routable: true, dated: true },
-  page: { routable: true, dated: false },
-  embedded: { routable: false, dated: false },
+const ROUTING_SHORTHANDS: Readonly<Record<NonNullable<ConceptConfig['routing']>, RoutingRule>> = {
+  dated: { routable: true, dated: true, siteServed: false },
+  page: { routable: true, dated: false, siteServed: false },
+  embedded: { routable: false, dated: false, siteServed: false },
+  custom: { routable: true, dated: false, siteServed: true },
 };
 
 /**
@@ -60,7 +61,7 @@ export function resolveRouting(routing: ConceptConfig['routing'], id: string): R
   if (routing === undefined) return ROUTING_SHORTHANDS.page;
   if (!(routing in ROUTING_SHORTHANDS)) {
     throw new CairnError('config.declaration-invalid', {
-      message: `cairn: concept "${id}" routing "${routing}" must be one of dated, page, embedded`,
+      message: `cairn: concept "${id}" routing "${routing}" must be one of dated, page, embedded, custom`,
     });
   }
   return ROUTING_SHORTHANDS[routing];

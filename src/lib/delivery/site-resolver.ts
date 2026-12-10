@@ -3,7 +3,7 @@
 // request path against, one paths() list the prerenderer walks, and the per-concept indexes
 // for concept-scoped feed loaders. A duplicate permalink throws at build.
 // createLinkResolver lives here too, since it closes over the resolver.
-import type { ConceptConfig, ConceptDescriptor } from '../content/types.js';
+import type { ConceptConfig, ConceptDescriptor, RoutingRule } from '../content/types.js';
 import type { CairnAdapter } from '../site/types.js';
 import type { InferFieldset } from '../content/fieldset.js';
 import { createContentIndex, fromGlob } from './content-index.js';
@@ -30,7 +30,11 @@ export interface ConceptIndex {
 export interface UntypedSiteResolver {
   /** Resolve a request path (with or without a trailing slash) to its entry, or undefined. */
   byPermalink(path: string): ContentEntry | undefined;
-  /** Every entry permalink across concepts, leading slash stripped, for SvelteKit `[...path]`. */
+  /**
+   * The permalink of every entry the catch-all route serves, leading slash stripped, for SvelteKit
+   *  `[...path]`. A site-served concept's entries resolve through `byPermalink` but are left out here,
+   *  since a route in the site serves them.
+   */
   paths(): { path: string }[];
   /** One concept's index, for its archive and feed loaders. */
   concept(id: string): ContentIndex | undefined;
@@ -46,6 +50,11 @@ export interface UntypedSiteResolver {
    *  true; the downstream `byId` lookup already misses it.
    */
   routable(id: string): boolean;
+  /**
+   * Whether a route in the site serves a concept's pages (`routing: 'custom'`), so the catch-all
+   *  route leaves its entries out. An unknown concept id reads false.
+   */
+  siteServed(id: string): boolean;
 }
 
 /**
@@ -104,12 +113,12 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       message: `cairn: ${problems.length} invalid frontmatter field(s):\n  ${problems.join('\n  ')}`,
     });
   }
-  const byPath = new Map<string, { index: ContentIndex; id: string }>();
+  const byPath = new Map<string, { index: ContentIndex; id: string; routing: RoutingRule }>();
   const byId = new Map<string, ContentIndex>();
-  const routableById = new Map<string, boolean>();
+  const routingById = new Map<string, RoutingRule>();
   for (const { descriptor, index } of concepts) {
     byId.set(descriptor.id, index);
-    routableById.set(descriptor.id, descriptor.routing.routable);
+    routingById.set(descriptor.id, descriptor.routing);
     // The routable gate: a non-routable concept (e.g. Fragments' 'embedded' routing) stays
     // reachable through concept() for in-process body reads, but never enters the public
     // union, so it cannot be requested, prerendered, or enumerated.
@@ -121,7 +130,7 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
           message: `cairn: permalink "${summary.permalink}" resolves to both "${existing.id}" and "${summary.id}". Change one slug or the permalink pattern.`,
         });
       }
-      byPath.set(summary.permalink, { index, id: summary.id });
+      byPath.set(summary.permalink, { index, id: summary.id, routing: descriptor.routing });
     }
   }
 
@@ -131,7 +140,9 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       return hit ? hit.index.byId(hit.id) : undefined;
     },
     paths() {
-      return [...byPath.keys()].map((p) => ({ path: p.replace(/^\//, '') }));
+      return [...byPath]
+        .filter(([, hit]) => !hit.routing.siteServed)
+        .map(([p]) => ({ path: p.replace(/^\//, '') }));
     },
     concept(id) {
       return byId.get(id);
@@ -143,7 +154,10 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       return concepts.filter(({ descriptor }) => descriptor.routing.routable).flatMap(({ index }) => index.all());
     },
     routable(id) {
-      return routableById.get(id) ?? true;
+      return routingById.get(id)?.routable ?? true;
+    },
+    siteServed(id) {
+      return routingById.get(id)?.siteServed ?? false;
     },
   };
 }

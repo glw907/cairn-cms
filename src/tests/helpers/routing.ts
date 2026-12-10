@@ -9,5 +9,5 @@ import type { RoutingRule } from '../../lib/content/types.js';
  * @returns a complete routing record
  */
 export function routingRule(overrides: Partial<RoutingRule> = {}): RoutingRule {
-  return { routable: true, dated: false, ...overrides };
+  return { routable: true, dated: false, siteServed: false, ...overrides };
 }

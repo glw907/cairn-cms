@@ -352,6 +352,31 @@ describe('createPublicRoutes entryLoad', () => {
   });
 });
 
+describe('createPublicRoutes with a custom kind', () => {
+  const [events] = normalizeConcepts({ events: { dir: 'e', routing: 'custom', fields: {} } });
+  const eventSite = buildSiteResolver([
+    { descriptor: pages, index: createContentIndex([{ path: '/g/about.md', raw: '---\ntitle: About\n---\n\nAbout body.' }], pages) },
+    { descriptor: events, index: createContentIndex([{ path: '/e/spring-regatta.md', raw: '---\ntitle: Spring Regatta\n---\n\nRace day.' }], events) },
+  ]);
+  const eventRoutes = createPublicRoutes({ site: eventSite, render: ({ body }) => Promise.resolve(body), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null });
+
+  it('leaves a custom kind out of entries() and markdownEntries()', () => {
+    expect(eventRoutes.entries()).toEqual([{ path: 'about' }]);
+    expect(eventRoutes.markdownEntries()).toEqual([{ path: 'about.md' }]);
+  });
+
+  it('refuses a custom address in entryLoad with one line', async () => {
+    const load = eventRoutes.entryLoad({ url: new URL('https://example.com/events/spring-regatta') });
+    await expect(load).rejects.toThrow(
+      'cairn: no route serves "/events/spring-regatta". The "events" concept has routing "custom", so a route in the site must serve its entries. Add a route at that address, or set the concept\'s routing to "page".',
+    );
+  });
+
+  it('answers 404 for the markdown twin of a custom entry', async () => {
+    await expect(eventRoutes.markdownLoad({ url: new URL('https://example.com/events/spring-regatta.md') })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
 describe('composeEntryData', () => {
   const config = {
     site,

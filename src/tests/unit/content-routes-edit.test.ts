@@ -8,7 +8,8 @@ import { serializeMediaManifest, type MediaEntry } from '../../lib/media/manifes
 import { fields } from '../../lib/content/fields.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
-import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
+import { runtime as baseRuntime, postsConcept, contentEvent, backend } from './_content-harness.js';
+import { readRenderTargets } from '../../lib/sveltekit/content-routes-entry-read.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import { routingRule } from '../helpers/routing.js';
 
@@ -305,6 +306,32 @@ describe('editLoad', () => {
     editFetch('---\ntitle: Hello\n---\nThe body.');
     const withoutManifest = await routes.editLoad(editEvent('2026-05-hello'));
     expect(withoutManifest.linkTargets).toEqual([]);
+  });
+
+  it('offers a custom entry to the link picker and the preview targets', async () => {
+    const base = runtime();
+    const rt: CairnRuntime = {
+      ...base,
+      concepts: [
+        ...base.concepts,
+        postsConcept({ id: 'events', dir: 'src/content/events', routing: routingRule({ siteServed: true }), permalink: '/events/:slug' }),
+        postsConcept({ id: 'snippets', dir: 'src/content/snippets', routing: routingRule({ routable: false }), permalink: '/snippets/:slug' }),
+      ],
+    };
+    const manifest = {
+      version: 1 as const,
+      entries: [
+        { id: 'spring-regatta', concept: 'events', title: 'Spring Regatta', permalink: '/events/spring-regatta', draft: false, links: [] },
+        { id: 'note', concept: 'snippets', title: 'Note', permalink: '/snippets/note', draft: false, links: [] },
+      ],
+    };
+    const event = { concept: 'events', id: 'spring-regatta', permalink: '/events/spring-regatta', title: 'Spring Regatta', date: undefined, draft: false };
+    editFetch('---\ntitle: Hello\n---\nThe body.', formatManifest(manifest));
+    const picker = await createContentRoutesInternal({ runtime: rt }).editLoad(editEvent('2026-05-hello'));
+    expect(picker.linkTargets).toEqual([event]);
+    // The public preview reads its link targets through the same function.
+    const preview = await readRenderTargets(rt, backend, manifest, 'posts');
+    expect(preview.linkTargets).toEqual([event]);
   });
 
   it('ships the entry inbound links for the delete guard', async () => {

@@ -92,6 +92,25 @@ describe('createLinkResolver', () => {
   });
 });
 
+describe('createLinkResolver with a custom kind', () => {
+  it('resolves a cairn: link to a custom entry', () => {
+    const eventsAdapter = defineAdapter({
+      backend: adapter.backend,
+      email: adapter.email,
+      rendering: adapter.rendering,
+      content: {
+        pages: adapter.content.pages,
+        events: { dir: 'src/content/events', label: 'Events', routing: 'custom', fields: { title: fields.text({ label: 'Title' }) } },
+      },
+    });
+    const site = createSiteResolver(eventsAdapter, {
+      ...aboutPage,
+      '/src/content/events/spring-regatta.md': '---\ntitle: Spring Regatta\n---\n\nRace day.',
+    });
+    expect(createLinkResolver(site)({ concept: 'events', id: 'spring-regatta' })).toBe('/events/spring-regatta');
+  });
+});
+
 describe('buildSiteManifest undeclared frontmatter keys', () => {
   afterEach(() => vi.restoreAllMocks());
 

@@ -94,15 +94,19 @@ export interface ConceptConfig<R extends Record<string, FieldDescriptor> = Recor
    */
   validate?: (data: Record<string, unknown>, body: string) => Record<string, string> | undefined;
   /**
-   * This concept's routing: the `'dated'` (a routable page with a date), `'page'` (a routable static page), or
-   *  `'embedded'` (not routable) shorthand. Omitted means `'page'`. Every routable concept's entries
-   *  get a public page and a sitemap entry; a `'dated'` concept's permalink may also use the date
-   *  tokens, and its index sorts newest first (an undated concept's sorts by title). An `'embedded'`
-   *  concept has no public page and no sitemap entry, but keeps a directory, fields, and an admin list
-   *  and editor, which label its identifier **Name** and offer **Rename** rather than **Change address**.
-   *  Which entries reach an RSS or JSON feed is the site's feed route's choice.
+   * This concept's routing: the `'dated'` (a routable page with a date), `'page'` (a routable static page),
+   *  `'embedded'` (not routable), or `'custom'` (a routable page a route in the site serves) shorthand.
+   *  Omitted means `'page'`. Every routable concept's entries get an address and a sitemap entry; a
+   *  `'dated'` concept's permalink may also use the date tokens, and its index sorts newest first (an
+   *  undated concept's sorts by title). An `'embedded'` concept has no public page and no sitemap entry,
+   *  but keeps a directory, fields, and an admin list and editor, which label its identifier **Name**
+   *  and offer **Rename** rather than **Change address**. A `'custom'` concept's entries resolve at their
+   *  permalink, reach the sitemap, the link picker, and `cairn:` links, and keep the **Address**
+   *  labels, but the catch-all route neither lists nor serves them and they have no markdown twin: the
+   *  site writes the route at the permalink. Which entries reach an RSS or JSON feed is the site's feed
+   *  route's choice.
    */
-  routing?: 'dated' | 'page' | 'embedded';
+  routing?: 'dated' | 'page' | 'embedded' | 'custom';
   /** The permalink pattern, root-relative, e.g. `/blog/:year/:slug`. Defaults by concept id. */
   permalink?: string;
   /** Date-prefix granularity for a dated concept's id-to-slug stripping. Defaults to `day`. */
@@ -228,15 +232,24 @@ export interface MediaConfig {
 
 
 /**
- * Concept-fixed routing for a normalized concept. Posts are dated entries;
- * pages are plain navigable structure. Not in adapter config.
+ * Concept-fixed routing for a normalized concept, resolved from `ConceptConfig.routing`. Posts are
+ * dated entries, pages are plain navigable structure, and a `'custom'` concept's pages are served by
+ * a route in the site. Not in adapter config.
  * @public
  */
 export interface RoutingRule {
-  /** Routable as a standalone URL: the entries get a public page and a sitemap entry. An embedded concept is not. */
+  /**
+   * The entries have addresses: each resolves at its permalink, reaches the sitemap, and is a link
+   *  target. An embedded concept is not routable.
+   */
   routable: boolean;
   /** Carries a date (posts). */
   dated: boolean;
+  /**
+   * A route in the site serves the entries' pages, so the catch-all route leaves them out of its
+   *  prerender lists and refuses their addresses. Only a routable concept is site-served.
+   */
+  siteServed: boolean;
 }
 
 /**

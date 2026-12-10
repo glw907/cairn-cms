@@ -199,6 +199,29 @@ describe('buildSiteResolver', () => {
       ]),
     ).toThrow(/dup/);
   });
+
+  it('indexes a custom kind at its permalink and leaves it out of paths()', () => {
+    const [events] = normalizeConcepts({ events: { dir: 'e', routing: 'custom', fields: {} } });
+    const s = buildSiteResolver([
+      { descriptor: events, index: createContentIndex([{ path: '/e/spring-regatta.md', raw: '---\ntitle: Spring Regatta\n---\n\nRace day.' }], events) },
+      { descriptor: pages, index: createContentIndex([{ path: '/g/about.md', raw: '---\ntitle: About\n---\n\nPage body.' }], pages) },
+    ]);
+    expect(s.byPermalink('/events/spring-regatta')?.id).toBe('spring-regatta');
+    expect(s.paths()).toEqual([{ path: 'about' }]);
+    expect(s.siteServed('events')).toBe(true);
+    expect(s.siteServed('pages')).toBe(false);
+    expect(s.routable('events')).toBe(true);
+  });
+
+  it('refuses a custom entry and a page that resolve to one address', () => {
+    const [clash] = normalizeConcepts({ events: { dir: 'e', routing: 'custom', permalink: '/:slug', fields: {} } });
+    expect(() =>
+      buildSiteResolver([
+        { descriptor: pages, index: createContentIndex([{ path: '/g/about.md', raw: '---\ntitle: About\n---\n\nP.' }], pages) },
+        { descriptor: clash, index: createContentIndex([{ path: '/e/about.md', raw: '---\ntitle: A\n---\n\nE.' }], clash) },
+      ]),
+    ).toThrow(/permalink "\/about" resolves to both/);
+  });
 });
 
 describe('createFragmentResolver', () => {

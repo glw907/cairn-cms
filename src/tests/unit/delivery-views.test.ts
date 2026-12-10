@@ -88,6 +88,14 @@ describe('buildSitemapView', () => {
       'https://example.com/posts/hello',
     ]);
   });
+
+  it('lists a custom entry in the sitemap', () => {
+    const [events] = normalizeConcepts({ events: { dir: 'events', routing: 'custom', fields: { title: fields.text({ label: 'Title' }) } } });
+    const s = buildSiteResolver([
+      indexFor(events, { '/src/content/events/spring-regatta.md': '---\ntitle: Spring Regatta\n---\n\nRace day.' }),
+    ]);
+    expect(buildSitemapView(s, [events], 'https://example.org')).toEqual([{ loc: 'https://example.org/events/spring-regatta' }]);
+  });
 });
 
 describe('buildSitemapView noindex', () => {

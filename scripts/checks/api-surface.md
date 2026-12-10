@@ -21,7 +21,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `CommitConflictError`: typeof CommitConflictError
 - `ComposeInput`: { adapter: CairnAdapter; siteConfig: SiteConfig }
 - `composeRuntime`: ({ adapter, siteConfig }: ComposeInput) => CairnRuntime
-- `ConceptConfig`: { dir: string; label?: string; singular?: string; fields: R; validate?: ((data: Record<string, unknown>, body: string) => Record<string, string> | undefined); routing?: "dated" | "page" | "embedded"; permalink?: string; datePrefix?: DatePrefix; summaryFields?: string[] }
+- `ConceptConfig`: { dir: string; label?: string; singular?: string; fields: R; validate?: ((data: Record<string, unknown>, body: string) => Record<string, string> | undefined); routing?: "dated" | "page" | "embedded" | "custom"; permalink?: string; datePrefix?: DatePrefix; summaryFields?: string[] }
 - `ConceptDescriptor`: { id: string; label: string; singular: string; dir: string; routing: RoutingRule; permalink: string; datePrefix: "year" | "month" | "day"; fields: NamedField[]; schema: Fieldset<Record<string, FieldDescriptor>>; summaryFields: string[]; validate: (frontmatter: Record<string, unknown>, body: string) => ValidationResult }
 - `createGithubApp`: (config: { owner: string; repo: string; branch: string; appId: string; installationId: string }) => GithubAppProvider
 - `createRenderer`: (config?: RendererConfig) => Renderer
@@ -76,7 +76,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `ResolveOptions`: { resolveLink?: LinkResolve; resolveMedia?: MediaResolve; resolveFragment?: FragmentResolve }
 - `RoleDeclaration`: Capability | { capability: Capability; home?: string }
 - `RolesDeclaration`: { [x: string]: RoleDeclaration }
-- `RoutingRule`: { routable: boolean; dated: boolean }
+- `RoutingRule`: { routable: boolean; dated: boolean; siteServed: boolean }
 - `SelectField`: { type: "select"; options: readonly string[]; label: string; help?: string; required?: boolean; default?: string }
 - `SenderConfig`: { from: string; replyTo?: string }
 - `serializeMarkdown`: (frontmatter: object, body: string) => string
@@ -180,8 +180,8 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `SeoMeta`: { title: string; meta: { name?: string; property?: string; content: string }[]; links: { rel: string; type?: string; href: string; title?: string }[]; jsonLd: { [x: string]: unknown } }
 - `SitemapUrl`: { loc: string; lastmod?: string }
 - `SiteResolver`: string extends keyof A["content"] ? UntypedSiteResolver : TypedSiteResolver<A>
-- `TypedSiteResolver`: { concept: <K extends keyof A["content"] & string>(id: K) => ContentIndex<NonNullable<A["content"][K]> extends ConceptConfig<infer S extends Record<string, FieldDescriptor>> ? InferFieldset<S> : Record<string, unknown>>; byPermalink: (path: string) => ContentEntry<Record<string, unknown>> | undefined; paths: () => { path: string }[]; all: () => ContentSummary[]; routable: (id: string) => boolean }
-- `UntypedSiteResolver`: { byPermalink: (path: string) => ContentEntry<Record<string, unknown>> | undefined; paths: () => { path: string }[]; concept: (id: string) => ContentIndex<Record<string, unknown>> | undefined; all: () => ContentSummary[]; routable: (id: string) => boolean }
+- `TypedSiteResolver`: { concept: <K extends keyof A["content"] & string>(id: K) => ContentIndex<NonNullable<A["content"][K]> extends ConceptConfig<infer S extends Record<string, FieldDescriptor>> ? InferFieldset<S> : Record<string, unknown>>; byPermalink: (path: string) => ContentEntry<Record<string, unknown>> | undefined; paths: () => { path: string }[]; all: () => ContentSummary[]; routable: (id: string) => boolean; siteServed: (id: string) => boolean }
+- `UntypedSiteResolver`: { byPermalink: (path: string) => ContentEntry<Record<string, unknown>> | undefined; paths: () => { path: string }[]; concept: (id: string) => ContentIndex<Record<string, unknown>> | undefined; all: () => ContentSummary[]; routable: (id: string) => boolean; siteServed: (id: string) => boolean }
 
 ## `/islands`
 

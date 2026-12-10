@@ -52,8 +52,9 @@ AdminDialog, following the DeleteDialog a11y conventions.
   let nextSlug = $state('');
   // The full new address: the current address with its slug swapped for the typed one. A rename
   // changes only the slug, so every other part of the address (a dated post's date, the concept's
-  // prefix) stays. The slug fills whole path segments, so a match counts only between a slash and
-  // a slash or the end, searched from the end because only date parts can follow the slug.
+  // prefix) stays. A match that fills a whole path segment wins, searched from the end because only
+  // date parts can follow the slug; a pattern that puts the slug inside a segment (`/p-:slug`)
+  // falls back to the last match anywhere.
   const nextAddress = $derived.by(() => {
     const at = address ? slugAt(address, slug) : -1;
     if (!address || at < 0) return nextSlug;
@@ -65,7 +66,7 @@ AdminDialog, following the DeleteDialog a11y conventions.
       const end = at + wanted.length;
       if (path[at - 1] === '/' && (end === path.length || path[end] === '/')) return at;
     }
-    return -1;
+    return path.lastIndexOf(wanted);
   }
 
   /** Open the dialog with a fresh prefill. The host's own control calls it. */

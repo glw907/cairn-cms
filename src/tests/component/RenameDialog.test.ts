@@ -67,6 +67,16 @@ describe('RenameDialog', () => {
     await expect.poll(() => dialog.querySelector('p code')?.textContent).toBe('/twenty/2026/');
   });
 
+  it('swaps a slug that sits inside a path segment', async () => {
+    const screen = await open({ conceptId: 'posts', id: 'hello', singular: 'Post', slug: 'hello', address: '/posts/p-hello' });
+    screen.component.open();
+    const dialog = screen.container.querySelector('dialog')!;
+    const input = dialog.querySelector<HTMLInputElement>('input[name="slug"]')!;
+    await expect.poll(() => input.value).toBe('hello');
+    await userEvent.fill(input, 'bye');
+    await expect.poll(() => dialog.querySelector('p code')?.textContent).toBe('/posts/p-bye');
+  });
+
   // A non-routable entry has no URL to change, and it is includes, not links, that repoint on
   // rename. Naming a URL here would promise an address the entry does not have, and naming links
   // would point the author at the wrong thing to check.

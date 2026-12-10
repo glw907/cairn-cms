@@ -339,6 +339,17 @@ describe('editLoad', () => {
     expect(data.address).toBe('/posts/hello');
   });
 
+  it('ships no address when a dated pattern meets an entry with no date', async () => {
+    // The edit screen still opens; the address waits for a date instead of failing the load.
+    editFetch('---\ntitle: Hello\n---\nx');
+    const dated = runtime();
+    dated.concepts[0] = { ...dated.concepts[0]!, permalink: '/:year/:slug' };
+    const routes = createContentRoutesInternal({ runtime: dated });
+    const data = await routes.editLoad(editEvent('2026-05-01-hello'));
+    expect(data.address).toBeNull();
+    expect(data.slug).toBe('hello');
+  });
+
   it('a crafted ?error= renders nothing at all', async () => {
     editFetch('---\ntitle: Hi\n---\nx');
     const routes = createContentRoutesInternal({ runtime: runtime() });

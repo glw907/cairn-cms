@@ -34,6 +34,7 @@ function props(frontmatter: Record<string, unknown>) {
       flash: null,
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets,
       fragmentTargets: null,
       routable: true,

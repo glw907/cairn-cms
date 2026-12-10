@@ -1056,6 +1056,7 @@ island.
   id={data.id}
   singular={data.singular}
   slug={data.slug}
+  address={data.address}
   routable={data.routable}
   onsubmitting={submit.markLeaving}
 />

@@ -15,7 +15,7 @@ const registry = defineRegistry({ blocks: [callout] });
 
 const data: EditData & { siteName: string } = {
   conceptId: 'posts', id: 'hello', label: 'Post', singular: 'Post', fields: [], frontmatter: {}, body: 'Start.',
-  title: 'Hello', isNew: false, flash: null, slug: 'hello', linkTargets: [], fragmentTargets: null,
+  title: 'Hello', isNew: false, flash: null, slug: 'hello', address: '/posts/hello', linkTargets: [], fragmentTargets: null,
   routable: true, mediaTargets: {}, mediaLibrary: {}, inboundLinks: [], pending: false, published: true,
   publishActions: [], preview: null,
   siteDictionary: [], siteName: 'Demo',

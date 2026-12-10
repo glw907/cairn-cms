@@ -93,6 +93,7 @@ function postProps(over = {}) {
       flash: null,
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [] as LinkTarget[],
       fragmentTargets: null,
       routable: true,
@@ -2256,7 +2257,7 @@ describe('EditPage', () => {
   it('shows the address and opens the rename dialog from its Change address button', async () => {
     const screen = await render(EditPage, postProps());
     const aside = screen.container.querySelector('aside')!;
-    expect(aside.querySelector('code')?.textContent).toBe('/hello');
+    expect(aside.querySelector('code')?.textContent).toBe('/posts/hello');
     // Open the slide-over so the Address group's Change address control is in the a11y tree.
     await screen.getByRole('button', { name: 'Details' }).click();
     await screen.getByRole('button', { name: /change address/i }).click();
@@ -2273,7 +2274,7 @@ describe('EditPage', () => {
   });
 
   it('shows the name treatment for a non-routable concept, keeping the rename affordance', async () => {
-    const screen = await render(EditPage, postProps({ conceptId: 'fragments', label: 'Fragment', slug: 'welcome', routable: false }));
+    const screen = await render(EditPage, postProps({ conceptId: 'fragments', label: 'Fragment', slug: 'welcome', address: null, routable: false }));
     const aside = screen.container.querySelector('aside')!;
     const legends = Array.from(aside.querySelectorAll('legend')).map((l) => l.textContent?.trim());
     expect(legends).toContain('Name');
@@ -2289,7 +2290,7 @@ describe('EditPage', () => {
     const aside = screen.container.querySelector('aside')!;
     const legends = Array.from(aside.querySelectorAll('legend')).map((l) => l.textContent?.trim());
     expect(legends).toContain('Address');
-    expect(aside.querySelector('code')?.textContent).toBe('/hello');
+    expect(aside.querySelector('code')?.textContent).toBe('/posts/hello');
     await screen.getByRole('button', { name: 'Details' }).click();
     await expect.element(screen.getByRole('button', { name: /change address/i })).toBeInTheDocument();
   });

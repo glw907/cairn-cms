@@ -34,6 +34,7 @@ function props(overrides: Record<string, unknown> = {}) {
       flash: null,
       error: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [] as LinkTarget[],
       fragmentTargets: null,
       routable: true,

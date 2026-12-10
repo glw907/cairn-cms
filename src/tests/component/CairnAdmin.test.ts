@@ -126,6 +126,7 @@ function editData(pageOver = {}): AdminData {
       isNew: false,
       flash: null,
       slug: 'hello',
+      address: '/posts/hello',
       linkTargets: [] as LinkTarget[],
       fragmentTargets: null,
       routable: true,

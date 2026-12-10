@@ -25,7 +25,15 @@ accessibility tree and the tab order while its display:none fields still post.
     /** The edit load's data: the entry's identity, frontmatter, address, and inbound links. */
     data: Pick<
       EditData,
-      'conceptId' | 'id' | 'frontmatter' | 'linkTargets' | 'orphanTags' | 'routable' | 'slug' | 'inboundLinks'
+      | 'conceptId'
+      | 'id'
+      | 'frontmatter'
+      | 'linkTargets'
+      | 'orphanTags'
+      | 'routable'
+      | 'slug'
+      | 'address'
+      | 'inboundLinks'
     >;
     /** Whether the panel shows. Closed, it stays mounted and hidden so its fields still post. */
     open: boolean;
@@ -140,7 +148,7 @@ accessibility tree and the tab order while its display:none fields still post.
     <fieldset class="m-0 flex min-w-0 flex-col gap-label border-0 p-0">
     <legend class={eyebrowClass}>{data.routable ? 'Address' : 'Name'}</legend>
       <div class="flex items-center justify-between gap-2">
-        <code class="min-w-0 break-all type-meta text-muted">{data.routable ? `/${data.slug}` : data.slug}</code>
+        <code class="min-w-0 break-all type-meta text-muted">{data.address ?? data.slug}</code>
         <button
           type="button"
           class="btn btn-ghost btn-sm shrink-0"

@@ -14,6 +14,7 @@
 // the serialized manifest and its problems, which dev start and the cairn-manifest bin both apply.
 import type { DevEnvironment, Plugin, PluginOption, ViteDevServer } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,6 +24,7 @@ import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
 import type { RolesDeclaration } from '../auth/roles.js';
 import type { AiPosture } from '../content/types.js';
+import { SITE_RECORD_FILE, readSiteRecordKeys, validateSiteRecord, type SiteRecord } from '../site/record.js';
 
 /**
  * The key the cairnManifest plugin stashes its options under, so the write path can read them off the
@@ -52,6 +54,10 @@ const WRITE_RESOLVED_ID = '\0' + WRITE_VIRTUAL_ID;
 /** The virtual module the dev server loads to read the adapter facts the site-facts check compares. */
 const ADAPTER_FACTS_VIRTUAL_ID = 'virtual:cairn-manifest/adapter-facts';
 const ADAPTER_FACTS_RESOLVED_ID = '\0' + ADAPTER_FACTS_VIRTUAL_ID;
+
+/** The virtual module that hands `stock/site.ts` the site's adapter, site config, and record. */
+const SITE_CONFIG_ID = 'virtual:site-config';
+const SITE_CONFIG_RESOLVED_ID = '\0' + SITE_CONFIG_ID;
 
 /** The committed manifest path, app-root-absolute. */
 const DEFAULT_MANIFEST_PATH = '/src/content/.cairn/index.json';
@@ -294,6 +300,16 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * skipped with one warning naming the file and the message; the manifest verify just before it
  * loads the same adapter, so an adapter that cannot load at all still fails the build there. Run
  * `npx cairn-manifest` after editing the adapter's media, roles, or AI posture, and commit the result.
+ *
+ * Before either check, `buildStart` validates the site's `cairn-site.json` against
+ * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A site
+ * with no record skips the check.
+ *
+ * The plugin also serves `virtual:site-config`, only to a module at `stock/site.ts` (or its built
+ * `stock/site.js`); any other importer fails with one line that names it. The module re-exports
+ * `cairn` and `siteConfig` from `configModule` and exports each top-level key of `cairn-site.json`
+ * by name, `undefined` where the record leaves one out, so a chunk carries only the keys it imports.
+ * A site with no record fails to load it with one line.
  * @public
  */
 export function cairnManifest(opts: CairnManifestOptions): Plugin {
@@ -303,6 +319,8 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
   // The build's one verify. SvelteKit shares this plugin instance across the build environments, and
   // buildStart fires once for each, so every environment after the first awaits the same result.
   let buildChecks: Promise<StartChecks> | undefined;
+  // The record check's line, or null once it passed or found no record; shared like buildChecks.
+  let recordProblem: string | null | undefined;
   const plugin: CairnManifestPlugin = {
     name: 'cairn-manifest',
     // Supplies `__CAIRN_DEV_BUILD__`, the build-time half of the dev-backend gate (a handle that
@@ -323,18 +341,36 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     configureServer(server) {
       devServer = server;
     },
-    resolveId(id) {
+    resolveId(id, importer) {
       if (id === WRITE_VIRTUAL_ID) return WRITE_RESOLVED_ID;
       if (id === ADAPTER_FACTS_VIRTUAL_ID) return ADAPTER_FACTS_RESOLVED_ID;
+      if (id === SITE_CONFIG_ID) {
+        // One module reads the site's config, so every stock loader shares one reading of it.
+        if (importer !== undefined && isStockSiteImporter(importer)) return SITE_CONFIG_RESOLVED_ID;
+        this.error(`${SITE_CONFIG_ID}: only stock/site.ts may import it, not ${importer ?? 'an entry point'}`);
+      }
     },
     load(id) {
       if (id === WRITE_RESOLVED_ID) return virtualSource(opts, 'write');
       if (id === ADAPTER_FACTS_RESOLVED_ID) return adapterFactsSource(opts);
+      if (id === SITE_CONFIG_RESOLVED_ID) {
+        const recordFile = join(root, SITE_RECORD_FILE);
+        if (!existsSync(recordFile)) this.error(`${SITE_CONFIG_ID}: no ${SITE_RECORD_FILE} at ${root}`);
+        this.addWatchFile(recordFile);
+        const text = readFileSync(recordFile, 'utf8');
+        const problem = validateSiteRecord(text);
+        if (problem !== undefined) this.error(problem);
+        return siteConfigSource(opts, JSON.parse(text) as SiteRecord);
+      }
     },
     // Runs once per build environment and once per dev server start. A build verifies through a
     // nested SSR server, once for all its environments; a dev server regenerates through itself, once
     // every configureServer hook (the adapter's platform proxy setup among them) has finished.
     async buildStart() {
+      // The record check runs first, so a broken record fails with its own line before the nested
+      // server loads the config module that imports it.
+      recordProblem ??= checkSiteRecordAt(root) ?? null;
+      if (recordProblem !== null) this.error(recordProblem);
       const checks = devServer
         ? await runDevStartChecks(opts, root, devServer)
         : await (buildChecks ??= runStartChecks(opts, root));
@@ -352,6 +388,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     // A watch-mode rebuild follows a change, so it verifies afresh rather than reusing the first.
     watchChange() {
       buildChecks = undefined;
+      recordProblem = undefined;
     },
   };
   // Stash the options on the instance so the cairn-manifest bin's writeManifest can read the config
@@ -359,6 +396,35 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
   // verifies with.
   plugin[CAIRN_OPTIONS] = opts;
   return plugin;
+}
+
+/**
+ * Check the site's `cairn-site.json` against the record's schema.
+ * @returns one line naming the first problem, or `undefined` when the record is valid or absent
+ */
+function checkSiteRecordAt(root: string): string | undefined {
+  const recordFile = join(root, SITE_RECORD_FILE);
+  if (!existsSync(recordFile)) return undefined;
+  return validateSiteRecord(readFileSync(recordFile, 'utf8'));
+}
+
+/** True for `stock/site.ts` or its built `stock/site.js`, with any query Vite appends. */
+function isStockSiteImporter(importer: string): boolean {
+  return /(^|[\\/])stock[\\/]site\.[jt]s$/.test(importer.replace(/\?.*$/, ''));
+}
+
+/**
+ * The `virtual:site-config` source: the adapter and site config the config module exports, and each
+ *  top-level key of the record by name, so a chunk carries only the keys it imports. A key the
+ *  record leaves out is exported as `undefined`, so an import of it still resolves.
+ */
+function siteConfigSource(opts: CairnManifestOptions, record: SiteRecord): string {
+  // The keys come from the schema, so the record is read by name rather than through its type.
+  const values = record as unknown as Record<string, unknown>;
+  const keys = readSiteRecordKeys().map(
+    (key) => `export const ${key} = ${Object.hasOwn(values, key) ? JSON.stringify(values[key]) : 'undefined'};`,
+  );
+  return [`export { cairn, siteConfig } from ${JSON.stringify(opts.configModule)};`, ...keys, ''].join('\n');
 }
 
 /**

@@ -181,7 +181,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 ## Validate the site record
 
-**`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. The site's build reads this file and stops when it fails, so the site can't deploy. This check raises no condition of its own, so it appears in a report under the title `Site record does not validate`.
+**`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or a `deploy.publicOrigin` that is missing or isn't an `https` origin. cairn's Vite plugin checks this file when the site builds and stops the build when it fails, so the site can't deploy. This check raises no condition of its own, so it appears in a report under the title `Site record does not validate`.
 
 The `PUBLIC_ORIGIN` check also fails when the `PUBLIC_ORIGIN` in the wrangler config's `vars` differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
 

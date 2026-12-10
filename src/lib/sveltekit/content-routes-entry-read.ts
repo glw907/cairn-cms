@@ -221,11 +221,12 @@ interface CreateFailure {
 }
 
 /**
- * The entry's resolved permalink, or null when it cannot resolve: a dated pattern on an entry with
- *  no valid date yet (a new entry opened without one) shows the bare slug rather than failing the
- *  edit screen.
+ * The entry's resolved permalink, or null when it has none: its concept is not routable, or its
+ *  pattern needs a date the entry does not have yet (a new entry opened without one), which shows
+ *  the bare slug rather than failing the edit screen.
  */
 function entryAddress(concept: ConceptDescriptor, path: string, frontmatter: Record<string, unknown>): string | null {
+  if (!concept.routing.routable) return null;
   try {
     return entryIdentity(concept, path, frontmatter).permalink;
   } catch {
@@ -493,7 +494,7 @@ export function createEntryReadActions(ctx: ContentRoutesContext) {
       isNew,
       flash: editFlash(event.url.searchParams),
       slug: slugFromId(id, datePrefix),
-      address: concept.routing.routable ? entryAddress(concept, path, loadFrontmatter) : null,
+      address: entryAddress(concept, path, loadFrontmatter),
       linkTargets,
       fragmentTargets,
       routable: concept.routing.routable,

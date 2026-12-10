@@ -5,6 +5,7 @@
 // module needs that same one.
 import type { NamedField } from '../../content/types.js';
 import { resolvePermalink } from '../../content/url-policy.js';
+import { slugFromId } from '../../content/ids.js';
 import type { SiteRender } from '../../site/types.js';
 import { defineRegistry, type BlockRegistry } from '../../render/registry.js';
 import type { EditData } from '../../sveltekit/content-routes-entry-read.js';
@@ -164,7 +165,7 @@ const fixtureRender: SiteRender = async (input) => {
  * @returns the full prop bag `EditPage` takes
  */
 export function editPageProps(): Record<string, unknown> {
-  const slug = ENTRY.id.replace(/^\d{4}-\d{2}-\d{2}-/, '');
+  const slug = slugFromId(ENTRY.id, fixtureConcept.datePrefix);
   const data: EditData & { siteName: string } = {
     conceptId: fixtureConcept.id,
     id: ENTRY.id,

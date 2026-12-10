@@ -9,6 +9,7 @@ Contents:
 
 - [Shared inputs](#shared-inputs)
 - [Entry pages and the head](#entry-pages-and-the-head)
+- [Custom routes](#custom-routes)
 - [The home page route](#the-home-page-route)
 - [Feeds, sitemap, robots](#feeds-sitemap-robots)
 - [Archive, tag pages, other heads](#archive-tag-pages-other-heads)
@@ -79,6 +80,35 @@ Markdown twin: an `md` matcher in `src/params.ts` (`export const params = define
 there is no `src/params/` directory), a `[...path=md]/+server.ts` with
 `routes.markdownEntries()` and `buildMarkdownResponse({ body })` from `routes.markdownLoad({ url })`, and
 `markdownUrl` on `CairnHead`. `noindex` entries get no twin.
+
+## Custom routes
+
+A kind with `routing: 'custom'` has its pages served by a route the site writes, at the kind's
+`permalink`. The catch-all leaves those entries out of `entries()` and `markdownEntries()`. For an
+`events` kind at the default `/events/:slug`:
+
+```ts
+// src/routes/(site)/events/[slug]/+page.server.ts
+import type { EntryGenerator, PageServerLoad } from './$types';
+import { conceptEntryLoad } from '@glw907/cairn-cms/stock/concept-entry';
+import { site } from '@glw907/cairn-cms/stock/site';
+
+export const prerender = true;
+export const entries: EntryGenerator = () => (site.concept('events')?.all() ?? []).map((e) => ({ slug: e.slug }));
+export const load: PageServerLoad = (event) => conceptEntryLoad('events', event);
+```
+
+`conceptEntryLoad(kind, event)` reads the site's config through the stock site module and returns the
+same `EntryData` as `entryLoad`, so the page renders `CairnHead` and `data.html` the same way. It
+answers 404 for an address with no entry of that kind. It throws a `cairn:` line when the kind's
+routing isn't `'custom'`. The kind gets no markdown twin.
+
+The route's folders follow the kind's `permalink`: a `/events/:year/:slug` kind needs
+`events/[year]/[slug]`, and `entries` returns both values. Until the kind has a published entry,
+`entries` is empty and the build reports the route as unseen, so exempt it in `handleUnseenRoutes`.
+
+Without the route, the catch-all throws `cairn: no route serves "<address>"` for the kind's
+addresses. A page that links to one of them fails the build with that line.
 
 ## The home page route
 
@@ -206,6 +236,8 @@ A menu becomes admin-editable once it joins the list.
 | `cairn: <n> invalid frontmatter field(s):` then `<dir>/<id>: <field>: <message>` | Fix the field or mark the entry `draft: true` |
 | `cairn: permalink "<p>" resolves to both "<a>" and "<b>"` | Change one slug or permalink |
 | `cairn: link target "cairn:<concept>/<id>" not found` | Fix or remove the body link |
+| `cairn: no route serves "<address>"` | Add the route for the `'custom'` kind, or set its routing to `'page'` |
+| `cairn: conceptEntryLoad("<kind>") names a concept whose routing is not "custom"` | Call it for a `'custom'` kind, or let the catch-all serve the kind |
 | Unseen prerenderable route | Exempt it in `handleUnseenRoutes` |
 | `<fault>. Correct site.config.yaml; …`, with `conditionId` `config.site-config-invalid` | Fix the menu node or config key that the message names |
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createPublicRoutes, composeEntryData } from '../../lib/delivery/public-routes.js';
+import { createPublicRoutes, composeEntryData, siteServedEntryLoad } from '../../lib/delivery/public-routes.js';
 import { buildSiteResolver } from '../../lib/delivery/site-resolver.js';
 import { createContentIndex } from '../../lib/delivery/content-index.js';
 import { normalizeConcepts } from '../../lib/content/concepts.js';
@@ -358,7 +358,8 @@ describe('createPublicRoutes with a custom kind', () => {
     { descriptor: pages, index: createContentIndex([{ path: '/g/about.md', raw: '---\ntitle: About\n---\n\nAbout body.' }], pages) },
     { descriptor: events, index: createContentIndex([{ path: '/e/spring-regatta.md', raw: '---\ntitle: Spring Regatta\n---\n\nRace day.' }], events) },
   ]);
-  const eventRoutes = createPublicRoutes({ site: eventSite, render: ({ body }) => Promise.resolve(body), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null });
+  const eventConfig = { site: eventSite, render: ({ body }: { body: string }) => Promise.resolve(`<r>${body.trim()}</r>`), origin: 'https://example.com', siteName: 'Test', description: 'D.', resolveMedia: null };
+  const eventRoutes = createPublicRoutes(eventConfig);
 
   it('leaves a custom kind out of entries() and markdownEntries()', () => {
     expect(eventRoutes.entries()).toEqual([{ path: 'about' }]);
@@ -374,6 +375,30 @@ describe('createPublicRoutes with a custom kind', () => {
 
   it('answers 404 for the markdown twin of a custom entry', async () => {
     await expect(eventRoutes.markdownLoad({ url: new URL('https://example.com/events/spring-regatta.md') })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('returns the entry data at a custom address', async () => {
+    const data = await siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/events/spring-regatta') });
+    expect(data.concept).toBe('events');
+    expect(data.entry.id).toBe('spring-regatta');
+    expect(data.html).toBe('<r>Race day.</r>');
+    expect(data.canonicalUrl).toBe('https://example.com/events/spring-regatta');
+    expect(data.seo.title).toBe('Spring Regatta');
+  });
+
+  it('answers 404 for a custom entry that does not exist', async () => {
+    await expect(siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/events/no-such-event') })).rejects.toMatchObject({ status: 404 });
+    // An address of another concept is not this route's entry either.
+    await expect(siteServedEntryLoad(eventConfig, 'events', { url: new URL('https://example.com/about') })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('refuses a kind whose routing is not custom', async () => {
+    await expect(siteServedEntryLoad(eventConfig, 'pages', { url: new URL('https://example.com/about') })).rejects.toThrow(
+      'cairn: conceptEntryLoad("pages") names a concept whose routing is not "custom". Set its routing to "custom", or let the catch-all route serve its pages.',
+    );
+    await expect(siteServedEntryLoad(eventConfig, 'evnts', { url: new URL('https://example.com/events/spring-regatta') })).rejects.toThrow(
+      'cairn: conceptEntryLoad("evnts") names no concept. Use a concept id from the site\'s adapter.',
+    );
   });
 });
 

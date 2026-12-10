@@ -3,7 +3,7 @@
 // reference into the monorepo. Resolving the engine and dev-backend dependency specs from the
 // repo's package.json versions keeps the baked template honest: it fails loud rather than
 // emit a dependency spec no registry can install, an unpublished 0.0.0 most of all.
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from './emit-template.mjs';
@@ -325,45 +325,6 @@ export async function bake({ to, engineSpec, devSpec }) {
   return emitted;
 }
 
-/**
- * Rename the emitted template's copy of the showcase's `.gitignore` (which emitTemplate copies
- * across as-is, since it is neither excluded nor gitignored itself) to the dot-free `gitignore`.
- * npm's packlist unconditionally drops any file literally named `.gitignore` from a published
- * tarball, wherever it sits in the tree, so without this the packed template would carry none at
- * all; scaffold.mjs renames it back when it copies the template into a new site. Throws naming
- * the missing file rather than let a future change to the showcase, or to the emit exclusion
- * manifest, silently ship a template with no `.gitignore`.
- * @param {string} emitted the emitted template's root
- * @returns {Promise<void>}
- */
-async function renameGitignoreForPacking(emitted) {
-  try {
-    await rename(path.join(emitted, '.gitignore'), path.join(emitted, 'gitignore'));
-  } catch (cause) {
-    if (cause.code === 'ENOENT') {
-      throw new Error(
-        'bake: expected the emitted template to carry a .gitignore copied from the showcase, ' +
-          'found none. Check examples/showcase/.gitignore and .cairn-template.json\'s exclude list.',
-      );
-    }
-    throw cause;
-  }
-}
-
-/**
- * Bake the template, then store its `.gitignore` under the dot-free name a published tarball can
- * carry (see `renameGitignoreForPacking`). This is the entry point the release's
- * template bake uses to build what gets published. A caller that keeps the baked tree on disk
- * calls plain `bake()`, since a tree that is never packed has no npm packlist to survive.
- * @param {{ to: string, engineSpec?: string, devSpec?: string }} opts same as `bake`
- * @returns {Promise<string>} the emitted tree's root (`opts.to`)
- */
-export async function bakeForPacking(opts) {
-  const emitted = await bake(opts);
-  await renameGitignoreForPacking(emitted);
-  return emitted;
-}
-
 // CLI: node scripts/bake-template.mjs --to <dir> [--engine-spec <spec>] [--dev-spec <spec>]
 if (import.meta.url === `file://${process.argv[1]}`) {
   const USAGE = 'usage: bake-template.mjs --to <dir> [--engine-spec <spec>] [--dev-spec <spec>]';
@@ -389,7 +350,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   try {
     const to = path.resolve(values.to);
-    await bakeForPacking({ to, engineSpec: values['engine-spec'], devSpec: values['dev-spec'] });
+    await bake({ to, engineSpec: values['engine-spec'], devSpec: values['dev-spec'] });
     console.log(`baked template to ${to}`);
   } catch (err) {
     console.error(err.message);

@@ -1,0 +1,58 @@
+// cairn-cms: the site, read once for every stock module. This is the one module that imports
+// `virtual:site-config`, which the cairnManifest() Vite plugin serves from the site's
+// `src/site/cairn.config.ts` and `cairn-site.json`. Every other stock module reads the site through
+// the exports here, so a site has one composed runtime, one content resolver, and one metadata
+// record, however many routes ask for them.
+import { cairn, siteConfig, deploy } from 'virtual:site-config';
+import { composeRuntime } from '../site/compose.js';
+import type { CairnRuntime } from '../site/types.js';
+import { createSiteResolver, type UntypedSiteResolver } from '../delivery/site-resolver.js';
+
+// Every markdown file under the site's content root, read at build time. The path is the site's own,
+// since Vite resolves a glob that starts with `/` against the project root.
+const files = import.meta.glob<string>('/src/content/**/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** The description a site gets when its `site.config.yaml` sets none, so no page renders an empty tag. */
+const DEFAULT_DESCRIPTION = 'A cairn site.';
+
+/**
+ * The site's composed runtime, folded from its adapter and its `site.config.yaml` by
+ * `composeRuntime`. The admin, the guard, and the public loaders read this one value.
+ * @beta
+ */
+export const runtime: CairnRuntime = composeRuntime({ adapter: cairn, siteConfig });
+
+/**
+ * The site's content resolver over every markdown file under `src/content`: look an entry up by
+ * address, list a kind's entries, and list the addresses the catch-all route prerenders.
+ * @beta
+ */
+export const site: UntypedSiteResolver = createSiteResolver(cairn, files);
+
+/**
+ * The site's metadata, as the public pages, the feed, the sitemap, and `robots.txt` read it.
+ * @beta
+ */
+export interface SiteMeta {
+  /** The site's name, from `siteName` in `site.config.yaml`. */
+  title: string;
+  /** The site's description, from `description` in `site.config.yaml`, or a stock sentence when it sets none. */
+  description: string;
+  /** The site's public origin, from `deploy.publicOrigin` in `cairn-site.json`. */
+  origin: string;
+}
+
+/**
+ * The site's metadata, composed once so every page and feed reads the same name, description, and
+ * origin.
+ * @beta
+ */
+export const siteMeta: SiteMeta = {
+  title: siteConfig.siteName,
+  description: siteConfig.description ?? DEFAULT_DESCRIPTION,
+  origin: deploy.publicOrigin,
+};

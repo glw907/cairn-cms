@@ -37,14 +37,37 @@ export function useCsrfToken(): CsrfToken {
 
 const CSRF_HEADER = 'X-Cairn-CSRF';
 
+/** Stands in for the page where there is none, so only a URL that names no origin of its own passes. */
+const NO_PAGE = new URL('http://cairn.invalid/');
+
+/**
+ * Whether `url` names the page's own origin. It resolves against the document's base URL, the base
+ * `fetch` uses, so a `<base>` element can't send a checked URL elsewhere. A URL that doesn't parse
+ * counts as another origin.
+ */
+function isSameOrigin(url: string): boolean {
+  const page = typeof location === 'undefined' ? NO_PAGE : location;
+  const base = typeof document === 'undefined' ? page.href : document.baseURI;
+  try {
+    return new URL(url, base).origin === page.origin;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Send `init` to `url` with the CSRF header added beside the caller's headers, and return the raw
  * response. The token sent is always the getter's: a CSRF header the caller passes, in any letter
  * case, is replaced. The getter is called at send time. A token rotated since the component's init
- * is the one sent. A missing getter sends an empty token, which the guard refuses. A network
+ * is the one sent. A missing getter sends an empty token, which the guard refuses. A URL whose
+ * origin, resolved against the document's base URL as `fetch` resolves it, differs from the page's
+ * rejects and sends nothing, so the token never leaves the site. With no page, as in a test, only a relative URL is sent. A network
  * failure rejects, as `fetch` does.
  */
 export function sendAdminRequest(csrf: CsrfToken, url: string, init: AdminRequestInit): Promise<Response> {
+  if (!isSameOrigin(url)) {
+    return Promise.reject(new TypeError(`cairn: refused an admin request to another origin: ${url}`));
+  }
   const headers = Object.fromEntries(
     Object.entries(init.headers ?? {}).filter(([name]) => name.toLowerCase() !== CSRF_HEADER.toLowerCase()),
   );
@@ -54,9 +77,9 @@ export function sendAdminRequest(csrf: CsrfToken, url: string, init: AdminReques
 
 /**
  * Send `init` to `url` through `sendAdminRequest` and parse the response as a SvelteKit
- * `ActionResult` envelope via `deserialize`. A network throw and a non-success envelope both
- * resolve to `{ ok: false }` (the fail-closed branch), so the caller's default-failure object
- * handles both uniformly; a success envelope with falsy `data` also resolves fail-closed, matching
+ * `ActionResult` envelope via `deserialize`. A network throw, a refused origin, and a non-success
+ * envelope all resolve to `{ ok: false }` (the fail-closed branch), so the caller's default-failure
+ * object handles them alike; a success envelope with falsy `data` also resolves fail-closed, matching
  * the action-result contract (a success always carries data here). A caller that posts with
  * `redirect: 'manual'` sees the guard's expired-session 303 as an opaque, status-0 response with no
  * parseable body; that case resolves to `{ ok: false, sessionExpired: true }` before the parse is

@@ -1,5 +1,6 @@
 {
   "plain": [
+    {"file": "src/lib/admin/client-action.ts", "message": "refused an admin request to another origin", "reason": "Every caller catches it as a failed request, so it never reaches an editor."},
     {"file": "src/lib/admin/spellcheck-worker.ts", "message": "spellcheck asset", "reason": "The spellcheck client catches it and runs without spellcheck."},
     {"file": "src/lib/audit/config.ts", "message": "--config needs a value", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
     {"file": "src/lib/audit/config.ts", "message": "--rule needs a value", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},

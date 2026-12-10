@@ -4,6 +4,7 @@ import { defineFieldset } from '../../lib/content/fieldset.js';
 import { runtime as baseRuntime, postsConcept, contentEvent } from './_content-harness.js';
 import { testEvent } from '../helpers/test-event.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import { routingRule } from '../helpers/routing.js';
 
 function runtime(navMenus: CairnRuntime['navMenus']): CairnRuntime {
   return baseRuntime({
@@ -11,7 +12,7 @@ function runtime(navMenus: CairnRuntime['navMenus']): CairnRuntime {
       postsConcept(),
       {
         id: 'pages', label: 'Pages', singular: 'Pages', dir: 'src/content/pages',
-        routing: { routable: true, dated: false },
+        routing: routingRule(),
         permalink: '/:slug', datePrefix: 'day', fields: [], schema: defineFieldset({}), summaryFields: [],
         validate: () => ({ ok: true as const, data: {} }),
       },
@@ -39,6 +40,24 @@ function stubEmptyConfig() {
 }
 
 describe('navLoad', () => {
+  it('offers a page at its permalink when the kind sets one', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/git/trees/')) {
+        return new Response(JSON.stringify({ tree: [{ path: 'src/content/guides/setup.md', type: 'blob' }], truncated: false }), { status: 200 });
+      }
+      return new Response('Not Found', { status: 404 });
+    }));
+    const guides = {
+      id: 'guides', label: 'Guides', singular: 'Guide', dir: 'src/content/guides',
+      routing: routingRule(),
+      permalink: '/guides/:slug', datePrefix: 'day' as const, fields: [], schema: defineFieldset({}), summaryFields: [],
+      validate: () => ({ ok: true as const, data: {} }),
+    };
+    const routes = createNavRoutes({ runtime: baseRuntime({ concepts: [guides], navMenus: NAV }) });
+    const data = await routes.navLoad(loadEvent(), 'primary');
+    expect(data.pages).toEqual([{ label: 'setup', url: '/guides/setup' }]);
+  });
+
   it('reads the menu and lists page-like concepts for the picker', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url.includes('site.config.yaml')) {

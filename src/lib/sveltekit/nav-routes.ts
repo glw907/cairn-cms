@@ -6,6 +6,7 @@ import { redirect, error, fail, type ActionFailure } from '@sveltejs/kit';
 import { log } from '../log/emit.js';
 import { parseSiteConfig, readMenu, validateNavTree, setMenu, type NavNode } from '../nav/site-config.js';
 import { CairnError } from '../diagnostics/error.js';
+import { resolvePermalink } from '../content/url-policy.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import { commitFailure } from './commit-log.js';
 import {
@@ -92,7 +93,8 @@ export function createNavRoutes(config: NavRoutesConfig): NavRoutes {
       pageConcepts.map(async (c) => {
         try {
           const files = await backend.readEntries(c.dir, backend.defaultBranch);
-          return files.map((f): NavPageOption => ({ label: f.id, url: `/${f.id}` }));
+          // An undated entry's slug is its id, so its permalink needs no date.
+          return files.map((f): NavPageOption => ({ label: f.id, url: resolvePermalink(c, { id: f.id, slug: f.id }) }));
         } catch {
           return [];
         }

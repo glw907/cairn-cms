@@ -91,10 +91,10 @@ A kind with `routing: 'custom'` has its pages served by a route the site writes,
 // src/routes/(site)/events/[slug]/+page.server.ts
 import type { EntryGenerator, PageServerLoad } from './$types';
 import { conceptEntryLoad } from '@glw907/cairn-cms/stock/concept-entry';
-import { site } from '#chassis/content.js';
+import { site } from '@glw907/cairn-cms/stock/site';
 
 export const prerender = true;
-export const entries: EntryGenerator = () => site.concept('events').all().map((e) => ({ slug: e.slug }));
+export const entries: EntryGenerator = () => (site.concept('events')?.all() ?? []).map((e) => ({ slug: e.slug }));
 export const load: PageServerLoad = (event) => conceptEntryLoad('events', event);
 ```
 
@@ -102,6 +102,10 @@ export const load: PageServerLoad = (event) => conceptEntryLoad('events', event)
 same `EntryData` as `entryLoad`, so the page renders `CairnHead` and `data.html` the same way. It
 answers 404 for an address with no entry of that kind. It throws a `cairn:` line when the kind's
 routing isn't `'custom'`. The kind gets no markdown twin.
+
+The route's folders follow the kind's `permalink`: a `/events/:year/:slug` kind needs
+`events/[year]/[slug]`, and `entries` returns both values. Until the kind has a published entry,
+`entries` is empty and the build reports the route as unseen, so exempt it in `handleUnseenRoutes`.
 
 Without the route, the catch-all throws `cairn: no route serves "<address>"` for the kind's
 addresses. A page that links to one of them fails the build with that line.

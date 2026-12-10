@@ -62,7 +62,7 @@ const page = (id) => pages.find((p) => p.id === id);
 const archiveSource = await readFile(path.join(REPO, 'examples/showcase/src/chassis/archive.ts'), 'utf8');
 const PAGE_SIZE = Number(/ARCHIVE_PAGE_SIZE\s*=\s*(\d+)/.exec(archiveSource)?.[1]);
 const DIRECTIVES = Object.keys(
-  JSON.parse(await readFile(path.join(REPO, 'examples/showcase/src/chassis/directives/classes.json'), 'utf8')),
+  JSON.parse(await readFile(path.join(REPO, 'src/lib/stock/directives/classes.json'), 'utf8')),
 );
 
 /**

@@ -4,6 +4,6 @@
    ships with; the fixture route toggles between them with `data-theme`, never cairn's
    `cairn-admin`/`cairn-admin-dark`. Automatic source detection is on (no `source(none)`, no
    `@source` restriction), so this file scans the whole showcase project the same way
-   `chassis/tokens.css` already does. */
+   the showcase's theme sheet already does. */
 @import "tailwindcss";
 @plugin 'daisyui';

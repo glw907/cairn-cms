@@ -17,9 +17,9 @@ import {
 } from '@glw907/cairn-cms';
 import { createMediaResolver, readCommittedManifest } from '@glw907/cairn-cms/media';
 import { siteIslands } from '#theme/directives/islands/registry.js';
-import { proseTypography } from '#chassis/render.js';
+import { proseTypography } from '@glw907/cairn-cms/stock/render';
 import { icons } from '#theme/icons.js';
-import { composeBlocks } from '#chassis/directives/compose.js';
+import { composeBlocks } from '@glw907/cairn-cms/stock/directives/compose';
 import { renderers } from '#theme/directives/renderers.js';
 // The ?url import resolves the public chrome's stylesheet to its served URL (the hashed asset in
 // a build), so the editor's preview frame can link the same sheet the (site) layout loads. The

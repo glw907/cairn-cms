@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createRenderer } from '@glw907/cairn-cms';
-import { vocabulary } from './vocabulary.js';
-// cairn-template:exclude-start
-import { previewMarkdown } from '@glw907/cairn-cms';
-// The grammar's parse is engine-internal, so this import reaches into the engine source the
-// showcase sits beside. A site built from the template has no such source, and the template drops
-// these lines.
+import { createRenderer, previewMarkdown } from '../../lib/index.js';
+import { vocabulary } from '../../lib/stock/directives/vocabulary.js';
 import {
   componentRoundTripSafety,
   parseComponent,
   serializeComponent,
-} from '../../../../../src/lib/render/component-grammar.js';
-// cairn-template:exclude-end
+} from '../../lib/render/component-grammar.js';
 
 const cards = vocabulary.cards();
 const renderer = createRenderer({ blocks: [cards] });
@@ -29,7 +23,6 @@ async function render(items: string[], attrs = ''): Promise<string> {
   return renderer.render({ body: block(items, attrs) });
 }
 
-// cairn-template:exclude-start
 describe('the cards grammar', () => {
   const fixture = block(
     [
@@ -48,7 +41,6 @@ describe('the cards grammar', () => {
     expect(await componentRoundTripSafety(markdown, cards)).toEqual({ safe: true });
   });
 });
-// cairn-template:exclude-end
 
 describe('the cards build', () => {
   it('renders an image, a linked title, and the text that follows', async () => {

@@ -17,7 +17,8 @@
    `--font-weight-heading`, Big Shoulders Display (`--font-brand`, the `font-brand` utility) the
    site name and the crest, and Barlow (`--font-body`) the text.
    ============================================================================ */
-@import "../chassis/tokens.css";
+@import "tailwindcss";
+@import "@glw907/cairn-cms/stock/tokens.css";
 
 /* The faces, self-hosted from the woff2 files in `fonts/` so the real faces are the first paint
    with no third-party font origin. This `@import` must precede every other rule. Loading them
@@ -28,6 +29,12 @@
 /* The token values, imported after the chassis and the faces so each lands later in the build
    than the chassis default it overrides. */
 @import "./tokens/tokens.css";
+
+/* Tailwind scans the site from its root, but skips the agent guidance under `.claude/` and every
+   gitignored path. A site whose theme folder is gitignored (the showcase lays this one in) names
+   it here, so the theme's utilities reach the build. */
+@source not "../../.claude";
+@source ".";
 
 /* Hairline outlines: an uncolored outline button or badge gets a faint edge instead of full ink.
    This compiles into a sublayer declared after daisyUI's, so it outranks every state daisyUI's

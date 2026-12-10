@@ -88,7 +88,8 @@
        utilities; the chassis declares the same keys with generic defaults, and Waymark's
        overrides every one with its real numbers.
    ============================================================================ */
-@import "../chassis/tokens.css";
+@import "tailwindcss";
+@import "@glw907/cairn-cms/stock/tokens.css";
 
 /* The editorial pairing, self-hosted from the woff2 files in `fonts/` so the real faces are the
    default first paint (CLS-safe, the performance dimension) with no third-party font origin. This
@@ -103,6 +104,12 @@
    after the chassis and the faces, so a value still lands later in the build than the chassis
    default it overrides. */
 @import "./tokens/tokens.css";
+
+/* Tailwind scans the site from its root, but skips the agent guidance under `.claude/` and every
+   gitignored path. A site whose theme folder is gitignored (the showcase lays this one in) names
+   it here, so the theme's utilities reach the build. */
+@source not "../../.claude";
+@source ".";
 
 /* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
    outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule

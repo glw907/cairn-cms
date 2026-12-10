@@ -52,6 +52,7 @@ export const SCAN_SCOPE = [
   'src/lib/admin',
   'src/lib/public',
   'src/lib/admin-toolkit',
+  'src/lib/stock',
   'examples/showcase/src/chassis',
   'examples/showcase/src/routes',
   'examples/showcase/src/theme',

@@ -8,7 +8,7 @@ stylesheets link by their ?url-resolved URL rather than a static import, so the 
 frame can link the very same assets (the header comment in site.css explains why a static import
 would break that).
 
-The wrapper is a flex column at least the viewport tall (`cairn-site-shell`, chassis/composition.css),
+The wrapper is a flex column at least the viewport tall (`cairn-site-shell`, stock/composition.css),
 and `<main>` grows to fill it (`cairn-site-main`), so a short page still pushes the footer to the
 viewport bottom instead of leaving its background exposed as a seam below it.
 

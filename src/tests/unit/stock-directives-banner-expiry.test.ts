@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBannerExpired } from './banner-expiry.js';
+import { isBannerExpired } from '../../lib/stock/directives/banner-expiry.js';
 
 describe('isBannerExpired', () => {
   const now = new Date('2026-06-15T12:00:00');

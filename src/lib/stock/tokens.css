@@ -1,12 +1,13 @@
 /* ============================================================================
-   The chassis token SYSTEM: the mechanism a theme's values plug into, not a look.
-   A theme (Waymark, or any future theme) `@import`s this file first, then redeclares the design
+   The stock token SYSTEM: the mechanism a theme's values plug into, not a look.
+   A theme (Waymark, or any future theme) imports Tailwind, then this file as
+   `@glw907/cairn-cms/stock/tokens.css`, then redeclares the design
    scale below with its concrete numbers, and sets the daisyUI theme blocks that carry its
    colors. Cascade order does the rest: a property set again later in the same build wins over this
    file's default, so nothing here is ever visible on its own; it exists so a theme starts from a
    working, generic surface (a real type/space scale, a working DaisyUI activation) rather than an
    empty sheet, and so the boundary between "system" and "values" is explicit and enforced by
-   which file a property is declared in. See src/chassis/README.md for the full override-seam list.
+   which file a property is declared in. The `cairn-styling-public-pages` skill lists every override seam.
 
    OWNERSHIP SPLIT (every override seam this file offers a theme):
      - The engine owns the roles, through `@glw907/cairn-cms/cairn-public.css`, imported here right
@@ -15,7 +16,9 @@
        scroll-wrapper pair, and the focus-ring class. A theme overrides a role by setting it in its
        `:root` or daisyUI theme block, and overrides the two colors in its later `@theme`
        block. The import sits before `prose.css` so a theme's later `@theme` declaration wins.
-     - Tailwind and the DaisyUI plugin MECHANISM activate here (`@plugin "daisyui" { themes: false }`);
+     - The theme's sheet imports Tailwind (`@import "tailwindcss"`) just before this file and declares
+       its own `@source` lines, since both name the site's files, which a packaged sheet can't see.
+     - The DaisyUI plugin MECHANISM activates here (`@plugin "daisyui" { themes: false }`);
        the actual named themes (`@plugin "daisyui/theme"`, the DaisyUI role colors and geometry) are
        100% a theme's choice and never declared here.
      - The COMPONENT SET is scoped to what the public template genuinely renders plus `card`, not
@@ -28,10 +31,10 @@
        scaffolded site's compiled CSS does not change, and a site with no `.card` in its markup
        may exclude it.
        Everything else DaisyUI ships (accordion-style `collapse`,
-       `modal`, `navbar`, form controls, and so on) never appears in a chassis-descended template's
+       `modal`, `navbar`, form controls, and so on) never appears in a stock-descended site's
        markup and is excluded so the compiled theme.css does not carry ~50 component families of dead
        weight. A theme that adopts a currently-excluded component (a `.tooltip`, a `.modal`) drops its
-       key from the `exclude` list below; this is chassis-level, shared by every theme, since it is
+       key from the `exclude` list below; this is stock-level, shared by every theme, since it is
        about the template's markup, not a theme's look.
      - The design-SCALE keys (`--font-*`, `--text-step-*`, `--spacing-*`, `--leading-*`,
        `--tracking-*`, `--container-measure*`) get generic defaults here, inside `@theme`, so
@@ -48,14 +51,9 @@
      - prose.css (the reading-surface foundation) and composition.css (the card/band/section/hero/
        sidebar primitives) both import here, so a theme gets both by importing this one file.
    ============================================================================ */
-@import "tailwindcss";
-@import "@glw907/cairn-cms/cairn-public.css";
+@import "../public/cairn-public.css";
 @import "./prose.css";
 @import "./composition.css";
-@source not "../../.claude";
-/* Tailwind's automatic source detection skips gitignored paths, and the showcase gitignores its
-   generated src/theme/. Naming the directory keeps the theme's utilities in the build. */
-@source "../theme";
 
 @plugin "daisyui" {
   themes: false;

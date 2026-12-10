@@ -1,12 +1,15 @@
-/* The fixture theme: a second theme on the chassis, deliberately unlike Waymark, that proves the
+/* The fixture theme: a second theme on the stock layer, deliberately unlike Waymark, that proves the
    public contract is theme-independent. It carries system-stack faces, a square corner ladder, a
    dark-first palette, derived status inks on all but one status, the heading levers, one custom
-   token with its reader, and the tokens the styleguide and chrome read that the chassis leaves to
+   token with its reader, and the tokens the styleguide and chrome read that the stock layer leaves to
    a theme. The palette's values were fixed before any ink measurement ran and are never adjusted
    to make a pair pass: a pair that fails here is a finding about the derivation, not a reason to
    retune the palette. The dark block is the default, so a visitor with no stored choice and a
    light OS still sees it; the light block applies only when the page names it. */
-@import "../chassis/tokens.css";
+@import "tailwindcss";
+@import "@glw907/cairn-cms/stock/tokens.css";
+@source not "../../.claude";
+@source ".";
 
 @plugin "daisyui/theme" {
   name: "cairn";

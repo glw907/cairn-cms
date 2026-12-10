@@ -33,7 +33,7 @@ const ROOT = repoRoot(import.meta.url);
 const THEME_CSS = resolve(ROOT, 'examples/showcase/src/theme/theme.css');
 const TOKENS_CSS = resolve(ROOT, 'examples/showcase/src/theme/tokens/tokens.css');
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');
-const PROSE_CSS = resolve(ROOT, 'examples/showcase/src/chassis/prose.css');
+const PROSE_CSS = resolve(ROOT, 'src/lib/stock/prose.css');
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
 
 // A literal colour in CSS's literal colour syntaxes, the prose single-source check's test.

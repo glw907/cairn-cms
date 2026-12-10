@@ -10,6 +10,7 @@
  * unparsable `expires` counts as expired too: a broken date must fail silent-to-hidden, since showing
  * a broken banner forever is worse than showing nothing, and an expiring banner that cannot expire
  * defeats its own purpose.
+ * @beta
  */
 export function isBannerExpired(expires: string | undefined, now: Date = new Date()): boolean {
   if (!expires) return true;

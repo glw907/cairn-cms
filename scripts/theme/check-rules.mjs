@@ -13,7 +13,7 @@ import { layIn } from './lay-in.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
 
 const ROOT = repoRoot(import.meta.url);
-const CHASSIS = path.join(ROOT, 'examples/showcase/src/chassis');
+const STOCK = path.join(ROOT, 'src/lib/stock');
 const ENGINE_PUBLIC_CSS = path.join(ROOT, 'src/lib/public/cairn-public.css');
 const FONT_PAIRING_LIMIT = 400 * 1024;
 /** The two forms an `engine` range may take, read from the manifest schema so the two never differ. */
@@ -202,7 +202,7 @@ export const STATIC_RULES = {
   },
 
   'directive-styled'({ dir }) {
-    const classes = JSON.parse(readFileSync(path.join(CHASSIS, 'directives/classes.json'), 'utf8'));
+    const classes = JSON.parse(readFileSync(path.join(STOCK, 'directives/classes.json'), 'utf8'));
     const sheets = styleSheets(dir);
     const failures = [];
     const notes = [];
@@ -432,14 +432,14 @@ function hasClass(selector, cls) {
 }
 
 /**
- * The selectors of every sheet a theme's pages load: the chassis sheets, the engine's public sheet,
+ * The selectors of every sheet a theme's pages load: the stock sheets, the engine's public sheet,
  * and each CSS file in the theme directory, each with the name a failure report can cite.
  * @param {string} dir
  * @returns {{ name: string, selectors: string[] }[]}
  */
 function styleSheets(dir) {
   const files = [
-    ...filesUnder(CHASSIS).filter((rel) => rel.endsWith('.css')).map((rel) => path.join(CHASSIS, rel)),
+    ...filesUnder(STOCK).filter((rel) => rel.endsWith('.css')).map((rel) => path.join(STOCK, rel)),
     ENGINE_PUBLIC_CSS,
     ...filesUnder(dir).filter((rel) => rel.endsWith('.css')).map((rel) => path.join(dir, rel)),
   ];

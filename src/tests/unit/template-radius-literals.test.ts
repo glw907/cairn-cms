@@ -1,7 +1,7 @@
 // cairn-cms: the showcase is the template every scaffolded site starts from, and its corner radii
 // belong on the theme's roundness ladder (the `--radius-*` roles and `--cairn-focus-ring-radius`),
 // so a theme that changes the ladder changes every corner. This sweep reads the showcase's theme,
-// chassis, and site-route CSS, including each `.svelte` file's `<style>` block, and fails on a
+// chassis, and site-route CSS, plus the stock sheets it imports, including each `.svelte` file's `<style>` block, and fails on a
 // `border-radius` that carries a length literal. Three named shapes are the only exceptions, and an
 // exception the sweep no longer finds fails as stale.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { parseSheet } from '../../lib/audit/sheet.js';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const SHOWCASE = join(ROOT, 'examples/showcase');
-const SWEPT_ROOTS = ['src/theme', 'src/chassis', 'src/routes/(site)'];
+const SWEPT_ROOTS = ['src/theme', 'src/chassis', 'src/routes/(site)', '../../src/lib/stock'];
 
 /** A shape is not a step on the corner ladder, so it keeps its own literal. */
 interface ShapeException {
@@ -22,8 +22,8 @@ interface ShapeException {
 
 const SHAPE_EXCEPTIONS: ShapeException[] = [
   { file: 'src/routes/(site)/+page.svelte', value: 'var(--tag-filter-radius, 999px)', shape: 'the tag filter pill' },
-  { file: 'src/chassis/prose.css', value: '999px', shape: 'the video facade round button' },
-  { file: 'src/chassis/prose.css', value: '1px', shape: 'the diamond marker' },
+  { file: '../../src/lib/stock/prose.css', value: '999px', shape: 'the video facade round button' },
+  { file: '../../src/lib/stock/prose.css', value: '1px', shape: 'the diamond marker' },
 ];
 
 /** A non-zero length inside a value, so `0`, `0px`, and `var(--radius-box)` pass. */

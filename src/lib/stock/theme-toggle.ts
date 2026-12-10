@@ -1,11 +1,14 @@
-// The chassis's light/dark theme-toggle mechanism: read the live `data-theme` (or the scheme the
+// The stock light/dark theme-toggle mechanism: read the live `data-theme` (or the scheme the
 // root renders in, with no explicit choice yet), flip it, and persist the choice to a cookie so it
 // survives a reload. The mechanism knows nothing about which two DaisyUI theme names a theme
 // declares; every call site passes its ThemeToggleConfig, so a differently-named theme (or a
 // second theme entirely) reuses this module unchanged. Every function here assumes it runs in the
 // browser (guard with `$app/env`'s `browser` at the call site); none of it is SSR-safe.
 
-/** A theme's light/dark DaisyUI theme names and the cookie that persists the visitor's choice. */
+/**
+ * A theme's light/dark DaisyUI theme names and the cookie that persists the visitor's choice.
+ * @beta
+ */
 export interface ThemeToggleConfig<T extends string> {
   /** The DaisyUI theme name applied in light mode. */
   light: T;
@@ -24,6 +27,7 @@ export interface ThemeToggleConfig<T extends string> {
  * counts as `dark`. A computed value that leaves anything but a single `light` or `dark`
  * (`normal` from a block that omits the key, or `light dark`) says nothing definite, so the system
  * scheme decides.
+ * @beta
  */
 export function resolveTheme<T extends string>(config: ThemeToggleConfig<T>): T {
   const root = document.documentElement;
@@ -40,13 +44,19 @@ export function resolveTheme<T extends string>(config: ThemeToggleConfig<T>): T 
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? config.dark : config.light;
 }
 
-/** Applies `theme` to `<html>` and writes it to the persistence cookie. */
+/**
+ * Applies `theme` to `<html>` and writes it to the persistence cookie.
+ * @beta
+ */
 export function applyTheme<T extends string>(config: ThemeToggleConfig<T>, theme: T): void {
   document.documentElement.setAttribute('data-theme', theme);
   document.cookie = `${config.cookieName}=${theme}; path=/; max-age=31536000; samesite=lax`;
 }
 
-/** Flips `current` to the other of the config's two names, applies it, and returns the new value. */
+/**
+ * Flips `current` to the other of the config's two names, applies it, and returns the new value.
+ * @beta
+ */
 export function toggleTheme<T extends string>(config: ThemeToggleConfig<T>, current: T): T {
   const next = current === config.dark ? config.light : config.dark;
   applyTheme(config, next);
@@ -71,6 +81,7 @@ const FLIP_TRANSITION_TIMEOUT_MS = 300;
  * transition class lands on `<html>` just before the theme attribute changes and lifts again on the
  * root's `transitionend` (with a timeout fallback, in case no matched property actually transitions
  * on a given page). Instant, no class at all, under `prefers-reduced-motion`.
+ * @beta
  */
 export function toggleThemeWithTransition<T extends string>(
   config: ThemeToggleConfig<T>,

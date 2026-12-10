@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { h } from 'hastscript';
-import type { BlockContext } from '@glw907/cairn-cms';
-import { composeBlocks } from './compose.js';
-import classes from './classes.json';
+import type { BlockContext } from '../../lib/index.js';
+import { composeBlocks } from '../../lib/stock/directives/compose.js';
+import classes from '../../lib/stock/directives/classes.json';
 
 const icons = { flag: '<path d="M0 0"/>' };
 

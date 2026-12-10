@@ -397,7 +397,7 @@ or extend it; nothing here is a literal a re-skin would miss.
     </div>
   </section>
 
-  <!-- 5. Composition: the chassis's layout primitives (src/chassis/composition.css). Two
+  <!-- 5. Composition: the stock layout primitives (src/lib/stock/composition.css in the package). Two
        already have a real call site elsewhere (.cairn-hero on this page's masthead, .cairn-section
        on the home page's .index); the root error page uses .cairn-band. .cairn-card and
        .cairn-sidebar-layout have no real call site in this theme, so this section is where a
@@ -477,7 +477,7 @@ or extend it; nothing here is a literal a re-skin would miss.
     margin-inline: auto;
   }
 
-  /* The masthead now sits on .cairn-hero (src/chassis/composition.css): the primitive's
+  /* The masthead now sits on .cairn-hero (the package's stock/composition.css): the primitive's
      flex-column gap replaces the lead's former top margin, and the -title/-lead classes replace
      the deleted .sg-title/.sg-lead rules. Only the section-spacing margin below the header stays
      scoped here, since that rhythm belongs to this page, not the hero primitive. */

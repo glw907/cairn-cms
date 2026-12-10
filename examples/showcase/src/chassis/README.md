@@ -20,6 +20,24 @@ designed to be overridden, and each override seam is documented below. A theme t
 chassis default as-is changes nothing; a theme that wants a different look overrides the value, never
 the mechanism.
 
+## Moved into the package
+
+The directive vocabulary, the render helpers, the theme toggle, and the three base style sheets
+now ship in the package under `src/lib/stock/`, and a site imports each one by its published path:
+
+- `directives/vocabulary.ts`, `directives/compose.ts`, and `directives/banner-expiry.ts` are
+  `@glw907/cairn-cms/stock/directives/vocabulary`, `.../compose`, and `.../banner-expiry`.
+  `directives/classes.json` ships beside them as `src/lib/stock/directives/classes.json`.
+- `render.ts` and `theme-toggle.ts` are `@glw907/cairn-cms/stock/render` and
+  `@glw907/cairn-cms/stock/theme-toggle`.
+- `tokens.css`, `prose.css`, and `composition.css` are `@glw907/cairn-cms/stock/tokens.css`,
+  `@glw907/cairn-cms/stock/prose.css`, and `@glw907/cairn-cms/stock/composition.css`.
+
+A theme sheet imports Tailwind and then `@glw907/cairn-cms/stock/tokens.css`, which brings in the
+engine's `cairn-public.css`, `prose.css`, and `composition.css`. The theme sheet also carries the
+site's `@source` lines, since only a site file can name the site's own folders. The seams below
+still describe these files; they now live at the paths above.
+
 ## What lives here
 
 | File | What it is |
@@ -30,17 +48,8 @@ the mechanism.
 | `entry-data.ts` | The reference-edge resolution layered onto `EntryData`/`PreviewData`, shared the same way as `public-routes.ts`. |
 | `cairn.server.ts` | The one server-side runtime composition point (`composeRuntime`, `createCairnAdmin`); every server route that needs the runtime imports it from here. |
 | `dev-gate.ts` | The runtime half of the dev-backend gate (`CAIRN_DEV_BACKEND=1`), read by hooks and the runtime composition; its build-time half is the `__CAIRN_DEV_BUILD__` define the `cairnManifest()` plugin supplies. |
-| `render.ts` | The component-grammar wiring (a theme's icon set into the engine's glyph-rendering helpers) and the prose-typography remark plugin seam. |
 | `archive.ts` | The archive shape: year-grouped, paginated segments over the posts index, shared by the home page (page one) and the `/archive/[page]` route so the slicing rule never drifts between them. |
 | `date.ts` | The site's one date vocabulary: every date-bearing surface formats through the single `formatDate` helper. |
-| `theme-toggle.ts` | The light/dark toggle mechanism: resolve the active theme (from `data-theme`, else the root's computed `color-scheme`, else the system scheme), apply a choice, persist it to a cookie. |
-| `directives/vocabulary.ts` | The directive vocabulary: the blocks' names, fields, slots, previews, and field meaning, each with a default `build` that emits the chassis markup. |
-| `directives/compose.ts` | `composeBlocks`: registers the vocabulary's blocks over a theme's icon set and its partial renderer map (a replacement `build` per directive); a key outside the vocabulary throws, naming it. |
-| `directives/banner-expiry.ts` | The banner's expiry rule, shared by the banner's default `build` and the theme's live island. |
-| `directives/classes.json` | The documented class list: each block's root class, one entry per directive. |
-| `tokens.css` | The token SYSTEM: Tailwind and the DaisyUI plugin activation, the engine's `cairn-public.css` import (the roles, the code-highlight binding, and the focus-ring class), the design-scale keys with generic defaults, and the two heading levers (`--font-weight-heading`, `--cairn-heading-case`) with the `heading-case` utility. |
-| `prose.css` | The reading-surface foundation: every prose element bound to tokens, with the signature flourish gestures behind `[data-flourish]`. |
-| `composition.css` | The composition primitives: card, band, section, hero, sidebar-layout, site-shell. |
 
 The SvelteKit route files that touch delivery plumbing (`feed.xml`, `feed.json`, `sitemap.xml`,
 `robots.txt`, `media/[...path]`, `healthz`, the `/admin` mount) stay in `src/routes/`, since
@@ -81,8 +90,8 @@ them declares any content model or component. A theme with a different set of
 concepts or fields changes only `cairn.config.ts`; a different rendering for a registered directive
 passes a renderer in the theme's `directives/renderers.ts` (and `icons.ts` for a different glyph set).
 
-**The token system (`tokens.css`).** `tokens.css` imports `@glw907/cairn-cms/cairn-public.css`
-right after Tailwind. The engine owns the roles that file carries: the status inks
+**The token system (`tokens.css`).** `tokens.css` imports the engine's `cairn-public.css` first,
+right after the theme sheet's Tailwind import. The engine owns the roles that file carries: the status inks
 (`--cairn-*-ink`), the shadow (`--cairn-shadow`), the focus ring, the code-highlight ramp
 (`--cairn-code-*`), `--flow-space`, `--color-muted`, and `--color-card-border`. Each one is a
 generic default that resolves under any theme's colors with no tuning. A theme overrides one by
@@ -93,7 +102,7 @@ ink from its fill.
 
 `tokens.css` itself declares the design-scale keys (`--font-*`, `--text-step-*`, `--spacing-*`,
 `--leading-*`, `--tracking-*`, `--container-measure*`, `--font-weight-heading`) inside `@theme`
-with a generic default. A theme `@import`s `tokens.css` first, then redeclares the same keys in its
+with a generic default. A theme imports Tailwind and `tokens.css` first, then redeclares the same keys in its
 later `@theme` block with its real numbers; cascade order does the override (`theme.css` is the
 worked example). The CTA panel keys (`--cairn-cta-*`) and `--cairn-caption-tracking` stay
 site-owned: the chassis holds no default for them, and a theme that uses them defines them. The
@@ -148,7 +157,7 @@ default; a theme opts in by adding one `data-flourish` attribute to its `.prose`
 into the engine's `renderGlyph` helper; a directive's `build()` function calls the
 returned function and never import `renderGlyph` directly. This file also exports `headRow`, the
 icon-plus-heading head a titled component's `build()` calls (the alert directive is the one call
-site); both helpers are chassis-owned, not engine exports. `headRow` stamps `cairn-head-title` on
+site); both are stock exports from `@glw907/cairn-cms/stock/render`, not root engine exports. `headRow` stamps `cairn-head-title` on
 its heading element, and the alert directive's default build function (`directives/vocabulary.ts`)
 stamps `cairn-alert-body` on its wrapper; both are chassis-owned class names, not part of the
 engine's emitted-classes registry (the `cairn-styling-public-pages` skill's stylesheet contract). Swapping the icon set (the
@@ -250,7 +259,8 @@ Organization backs this up: one concern per file, and anything load-bearing for 
 element lives in a separate file rather than hiding inside a sibling, so removing one element's file
 never breaks another's. Each row below names the file's real dependents (found by grepping the
 tree, not assumed) and exactly what a removal touches. A note that lies (a dependent it misses,
-a build it silently breaks) fails this file's promise.
+a build it silently breaks) fails this file's promise. The files that moved into the package
+have no row here: a site that doesn't want one of them stops importing it.
 
 | File | Real dependents | Removal note |
 | --- | --- | --- |
@@ -258,13 +268,8 @@ a build it silently breaks) fails this file's promise.
 | `feed.ts` | `feed.xml/+server.ts`, `feed.json/+server.ts`. | Delete the file and the two feed route files (or replace their bodies with a theme's mapping); nothing else references it. |
 | `cairn.server.ts` | `admin/+layout.server.ts`, `admin/[...path]/+page.server.ts`, `media/[...path]/+server.ts`, `healthz/+server.ts`. | Only removable by dropping the `/admin` mount and `/media` serving entirely, that is, a site with no editor-facing CMS surface at all. Most themes keep it. |
 | `dev-gate.ts` | `hooks.server.ts`, `cairn.server.ts`, the three `test/*` diagnostic probe routes. | Delete the file, the three `test/*` probe routes (dev-only, never shipped), the one branch in `hooks.server.ts` and the one in `cairn.server.ts` that read the flag, and the `__CAIRN_DEV_BUILD__` define in `vite.config.ts` with its `app.d.ts` declaration; the gate defaults closed everywhere else, so nothing else changes behavior. |
-| `render.ts` | `directives/vocabulary.ts` and `directives/compose.ts` (the `headRow` and `makeIconRenderer` imports) and `cairn.config.ts` (the one `createRenderer` call passing `proseTypography`). | Delete the file, the icon and `headRow` imports (inlining `headRow`'s icon-plus-heading shape at its one call site), and the `remarkPlugins: proseTypography` option; a theme with no icon set in its component grammar, or one that wants no quote/dash/ellipsis smartening (or a remark plugin instead), needs nothing else. |
-| `theme-toggle.ts` | `SiteHeader.svelte` (the one worked example), through `src/theme/theme-names.ts`'s `ThemeToggleConfig`. | Delete the file, `SiteHeader.svelte`'s imports of it and of `theme-names.ts`, its `theme` state and `toggleTheme` function, and the toggle button markup plus its `.theme-toggle` style block; delete `theme-names.ts` and `theme-names.test.ts` with them. A theme with no light/dark switch, or a switch built from scratch, needs nothing else. |
 | `archive.ts` | `(site)/+page.server.ts`, `(site)/archive/[page]/+page.server.ts`. | Not a bare deletion while the paginated archive exists: a theme wanting a different archive shape (a flat list, an infinite scroll, no pagination) replaces both server routes' imports with the theme's slicing in the same change, and may delete the `/archive/[page]` route directory with it. |
 | `date.ts` | `(site)/+page.svelte`, `(site)/[...path]/+page.svelte`, `(site)/archive/[page]/+page.svelte`. | Delete the file and format dates at the three call sites with the theme's vocabulary; nothing else references it. It exists so the archive and the article can never disagree about what a date looks like. |
-| `tokens.css` | `theme.css`'s one `@import`; internally imports `prose.css` and `composition.css`. | The foundation the Tailwind and DaisyUI activation depend on; not a bare deletion. A theme drops only the two inner `@import`s it does not want (see the next two rows), never the whole file. |
-| `prose.css` | `tokens.css`'s `@import './prose.css'` (its only inclusion point). | Delete the file and that one `@import` line; a theme rendering no markdown prose (a fully component-composed site) needs nothing else. Waymark itself uses this for every body of copy, so removing it is a demonstration of the seam, not a change Waymark would make. |
-| `composition.css` | `tokens.css`'s `@import './composition.css'` (its only inclusion point); `(site)/+layout.svelte` and `+error.svelte` (`.cairn-site-shell`/`.cairn-site-main`); the showcase's styleguide page (`+page.svelte` in its route folder), in the showcase only (`.cairn-hero` on the masthead, `.cairn-card`/`.cairn-band`/`.cairn-section`/`.cairn-sidebar-layout` on the Composition section); `(site)/+page.svelte` (`.cairn-section`); `+error.svelte` (`.cairn-band`). | Not a bare deletion while the site shell and the composition primitives are in use: a theme dropping this file replaces the shell markup at both call sites with the theme's flex column, replaces the hero, section, and band markup at their real call sites with hand-rolled equivalents, and drops the showcase styleguide's Composition section (its `.cairn-card`/`.cairn-sidebar-layout` demonstration has no other call site in this theme). |
 
 ## Adding a new primitive or seam
 

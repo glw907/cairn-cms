@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { composeBlocks } from './compose.js';
-import type { BlockContext } from '@glw907/cairn-cms';
+import { composeBlocks } from '../../lib/stock/directives/compose.js';
+import type { BlockContext } from '../../lib/index.js';
 
 const banner = composeBlocks({}, {}).find((block) => block.name === 'banner')!;
 

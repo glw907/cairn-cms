@@ -1,16 +1,16 @@
 /* ============================================================================
-   The chassis's composition primitives: card, band, section, hero, and sidebar-layout. These are
-   the chassis's generosity made concrete: a theme reaches for one of
+   The stock composition primitives: card, band, section, hero, and sidebar-layout. These are
+   the stock layer's generosity made concrete: a theme reaches for one of
    these recipes instead of hand-rolling a card or two-column layout from scratch, the same
    way it reaches for a token instead of a literal color. This site's `(site)` chrome uses
    the site-shell pair; the rest are a theme's choice, never a requirement, and every recipe
    below is overridable per-instance through its `--cairn-<primitive>-*` custom properties
    (documented at each rule) rather than only through the shared design-scale tokens.
 
-   Every rule here reads chassis/tokens.css tokens exclusively (spacing, radius, and DaisyUI color
+   Every rule here reads stock/tokens.css tokens exclusively (spacing, radius, and DaisyUI color
    roles); none declares a literal color or a theme-specific value, so a re-skin (or an entirely
-   different theme) carries these forward unchanged. See src/chassis/README.md for the full
-   override-seam list, including how to add a new primitive.
+   different theme) carries these forward unchanged. The `cairn-styling-public-pages` skill lists
+   every override seam.
    ============================================================================ */
 @layer components {
   /* Card: a bordered, padded surface. The callout/alert/video-facade directives already hand-roll

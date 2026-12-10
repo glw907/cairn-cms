@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveTheme, type ThemeToggleConfig } from './theme-toggle.js';
+import { resolveTheme, type ThemeToggleConfig } from '../../lib/stock/theme-toggle.js';
 
 const config: ThemeToggleConfig<'day' | 'night'> = {
   light: 'day',

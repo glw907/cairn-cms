@@ -38,6 +38,7 @@ beforeAll(async () => {
         '$app/navigation': resolve(ROOT, 'src/tests/component/_app-navigation.ts'),
         '$app/state': resolve(ROOT, 'src/tests/component/_app-state.ts'),
         'cloudflare:workers': resolve(ROOT, 'src/tests/helpers/cloudflare-workers-fake.ts'),
+        'virtual:site-config': resolve(ROOT, 'src/tests/helpers/site-config.ts'),
       },
     },
     server: { middlewareMode: true, hmr: false, watch: null },
@@ -101,6 +102,8 @@ describe('CairnError stays closed to site code (run npm run package first)', () 
     const ctor = await builtConstructor();
     const targets = exportFiles();
     expect(targets.length).toBeGreaterThan(15);
+    // The stock modules ship under a wildcard path, so the list must reach them, not only the barrels.
+    expect(targets.map((target) => target.path)).toContain('./stock/site');
     const leaks: string[] = [];
     const unloaded: string[] = [];
     for (const { path, condition, file } of targets) {

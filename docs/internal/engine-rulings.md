@@ -298,6 +298,11 @@ A `decline` or `retire` entry with a live reopen condition is a heading and its 
 - **Reopens on:** A site needs a repeat rule, a time zone, or a sequence number in the feed, shown in code it has built, or a design proposes an events concept for the engine.
 - **Record:** Reverses the 2026-08-05 decline (ASC consumer-brief scope check), which reopened on "Deliberate reopening of the fixed-concepts model by an events-content decision". The events design is that decision.
 
+## routing-custom: the fourth routing value `'custom'`, for a kind whose pages a site route serves  (accept, 2026-11-17, routing design 20261117-080523-be1fbe)
+
+- **Verdict:** accept. `routable` means a kind's entries have addresses, and `siteServed` means a route in the site serves them. The catch-all lists only the pages it serves, so its lists and its loader agree by construction.
+- **Reopens on:** a feature that needs a site route for dated content, or a markdown twin for a site-served page.
+
 ## xcathletes-multi-team-isolation: per-team scoping of content visibility  (defer, 2026-08-05, xcathletes requirements)
 
 - **Verdict:** defer. Deferred at the site's own request: Gate 3 of the requirements'

@@ -18,6 +18,7 @@ import type { LinkResolve } from '../content/links.js';
 import type { FragmentResolve, MarkedFragmentResolve } from '../render/resolve-include.js';
 import type { MediaResolve } from '../media/resolver.js';
 import { parseMediaToken } from '../content/media-reference.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * Injected dependencies for the public loaders.
@@ -239,17 +240,26 @@ export async function composeEntryData(
 export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesConfig<S>): PublicRoutes<S> {
   const { site } = config;
 
-  /** One entry by request path, rendered through the site renderer, or a 404. */
+  /**
+   * One entry by request path, rendered through the site renderer, or a 404. A site-served entry's
+   *  address throws for the owner instead: the catch-all reached it only because the site's own route
+   *  is missing, and rendering it here would show the page in the wrong template with no warning.
+   */
   async function entryLoad(event: { url: URL }): Promise<EntryData<S>> {
     const entry = site.byPermalink(event.url.pathname);
     if (!entry) throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
+    if (site.siteServed(entry.concept)) {
+      throw new CairnError('config.declaration-invalid', {
+        message: `cairn: no route serves "${entry.permalink}", an entry of concept "${entry.concept}", whose routing is 'custom'. Add a route at that address, or change the concept's routing.`,
+      });
+    }
     // The cast is the one boundary between the runtime and the typed shape: byPermalink carries no
     // concept in its type, and the conditional cannot resolve while `S` is open. The entry came from
     // a validated index under its own concept, so its frontmatter is that concept's fieldset output.
     return (await composeEntryData(config, entry)) as unknown as EntryData<S>;
   }
 
-  /** Prerender enumeration: one `{ path }` per entry across every concept. */
+  /** Prerender enumeration: one `{ path }` per entry the catch-all serves, across every concept. */
   function entries(): { path: string }[] {
     return site.paths();
   }
@@ -275,7 +285,8 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
    *  uses, so the twin can only ever serve what the resolver itself carries. Throws `error(404)` on a
    *  miss, matching entryLoad.
    *
-   *  A `noindex` entry 404s here as well as being absent from {@link markdownEntries}. The
+   *  A `noindex` entry and a site-served entry 404 here as well as being absent from
+   *  {@link markdownEntries}. The
    *  enumerator alone would be enough while the site's route is prerendered, which is the wiring the
    *  guide teaches, but the two surfaces then agree only for as long as nobody switches the route to
    *  runtime SSR. Refusing here makes them agree by construction instead.
@@ -283,7 +294,7 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
   async function markdownLoad(event: { url: URL }): Promise<{ body: string }> {
     const path = event.url.pathname.replace(/\.md$/, '');
     const entry = site.byPermalink(path);
-    if (!entry || isNoindex(entry.frontmatter)) {
+    if (!entry || isNoindex(entry.frontmatter) || site.siteServed(entry.concept)) {
       throw (await import('@sveltejs/kit')).error(404, `Not found: ${event.url.pathname}`);
     }
     return { body: entry.body };
@@ -297,8 +308,11 @@ export function createPublicRoutes<S extends SiteResolver>(config: PublicRoutesC
  *  enumerations, and the raw-markdown twin's load.
  *
  *  `entryLoad` and `markdownLoad` throw `error(404)` for a path the resolver does not carry, and
- *  `markdownLoad` also throws it for a `noindex` entry, so the loader and `markdownEntries` agree
- *  even if the route is not prerendered. Both read only through the injected `SiteResolver`, so
+ *  `markdownLoad` also throws it for a `noindex` entry and for an entry of a concept whose routing is
+ *  `'custom'`, so the loader and `markdownEntries` agree even if the route is not prerendered.
+ *  `entryLoad` throws a `cairn:` error naming the address and the concept for a `'custom'` concept's
+ *  entry, since only a missing site route lets the catch-all reach one. `entries` and
+ *  `markdownEntries` leave those entries out. Both read only through the injected `SiteResolver`, so
  *  nothing outside the resolver's committed content reaches a response. `markdownEntries` lists one
  *  `.md`-suffixed path per entry whose frontmatter `robots` lacks `noindex`. Serve the twin with
  *  `buildMarkdownResponse` from a prerendered `+server.ts`, never a runtime one, so the served set is what

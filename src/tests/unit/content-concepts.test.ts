@@ -97,7 +97,7 @@ describe('normalizeConcepts', () => {
   it('rejects an object-form routing value on ConceptConfig at compile time', () => {
     const objectRouting: ConceptConfig = {
       dir: 'src/content/fragments',
-      // @ts-expect-error routing accepts only the 'dated' | 'page' | 'embedded' shorthand now
+      // @ts-expect-error routing accepts only the 'dated' | 'page' | 'embedded' | 'custom' shorthand now
       routing: routingRule({ routable: false }),
       fields: { title: fields.text({ label: 'Title' }) },
     };

@@ -33,7 +33,7 @@ import { resolveTidyConventions, type TidyConventions } from '../nav/site-config
  * @returns the dated, routable routing record
  */
 export function fixtureRouting(): RoutingRule {
-  return { routable: true, dated: true };
+  return { routable: true, dated: true, siteServed: false };
 }
 
 /** The one sample concept every fixture entry belongs to: a dated, routable "posts" concept. */

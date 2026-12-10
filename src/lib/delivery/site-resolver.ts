@@ -30,7 +30,11 @@ export interface ConceptIndex {
 export interface UntypedSiteResolver {
   /** Resolve a request path (with or without a trailing slash) to its entry, or undefined. */
   byPermalink(path: string): ContentEntry | undefined;
-  /** Every entry permalink across concepts, leading slash stripped, for SvelteKit `[...path]`. */
+  /**
+   * The permalink of every entry the catch-all route serves, leading slash stripped, for SvelteKit
+   *  `[...path]`. A site-served concept's entries resolve through `byPermalink` but are left out here,
+   *  since a route in the site serves them.
+   */
   paths(): { path: string }[];
   /** One concept's index, for its archive and feed loaders. */
   concept(id: string): ContentIndex | undefined;
@@ -46,6 +50,11 @@ export interface UntypedSiteResolver {
    *  true; the downstream `byId` lookup already misses it.
    */
   routable(id: string): boolean;
+  /**
+   * Whether a route in the site serves a concept's pages (`routing: 'custom'`), so the catch-all
+   *  route leaves its entries out. An unknown concept id reads false.
+   */
+  siteServed(id: string): boolean;
 }
 
 /**
@@ -104,12 +113,14 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       message: `cairn: ${problems.length} invalid frontmatter field(s):\n  ${problems.join('\n  ')}`,
     });
   }
-  const byPath = new Map<string, { index: ContentIndex; id: string }>();
+  const byPath = new Map<string, { index: ContentIndex; id: string; siteServed: boolean }>();
   const byId = new Map<string, ContentIndex>();
   const routableById = new Map<string, boolean>();
+  const siteServedIds = new Set<string>();
   for (const { descriptor, index } of concepts) {
     byId.set(descriptor.id, index);
     routableById.set(descriptor.id, descriptor.routing.routable);
+    if (descriptor.routing.siteServed) siteServedIds.add(descriptor.id);
     // The routable gate: a non-routable concept (e.g. Fragments' 'embedded' routing) stays
     // reachable through concept() for in-process body reads, but never enters the public
     // union, so it cannot be requested, prerendered, or enumerated.
@@ -121,7 +132,7 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
           message: `cairn: permalink "${summary.permalink}" resolves to both "${existing.id}" and "${summary.id}". Change one slug or the permalink pattern.`,
         });
       }
-      byPath.set(summary.permalink, { index, id: summary.id });
+      byPath.set(summary.permalink, { index, id: summary.id, siteServed: descriptor.routing.siteServed });
     }
   }
 
@@ -131,7 +142,9 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
       return hit ? hit.index.byId(hit.id) : undefined;
     },
     paths() {
-      return [...byPath.keys()].map((p) => ({ path: p.replace(/^\//, '') }));
+      return [...byPath]
+        .filter(([, hit]) => !hit.siteServed)
+        .map(([p]) => ({ path: p.replace(/^\//, '') }));
     },
     concept(id) {
       return byId.get(id);
@@ -144,6 +157,9 @@ export function buildSiteResolver(concepts: ConceptIndex[]): UntypedSiteResolver
     },
     routable(id) {
       return routableById.get(id) ?? true;
+    },
+    siteServed(id) {
+      return siteServedIds.has(id);
     },
   };
 }

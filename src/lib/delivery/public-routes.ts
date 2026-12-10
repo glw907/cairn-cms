@@ -249,10 +249,10 @@ export async function siteServedEntryLoad<S extends SiteResolver>(
 ): Promise<EntryData<S>> {
   const { site } = config;
   if (!site.siteServed(concept)) {
-    const subject = site.concept(concept) ? `the "${concept}" concept's routing is not "custom"` : `no concept is named "${concept}"`;
-    throw new CairnError('config.declaration-invalid', {
-      message: `cairn: conceptEntryLoad("${concept}") serves only a concept whose routing is "custom", and ${subject}. Set the concept's routing to "custom", or let the catch-all route serve its pages.`,
-    });
+    const message = site.concept(concept)
+      ? `cairn: conceptEntryLoad("${concept}") names a concept whose routing is not "custom". Set its routing to "custom", or let the catch-all route serve its pages.`
+      : `cairn: conceptEntryLoad("${concept}") names no concept. Use a concept id from the site's adapter.`;
+    throw new CairnError('config.declaration-invalid', { message });
   }
   const entry = site.byPermalink(event.url.pathname);
   if (!entry || entry.concept !== concept) {

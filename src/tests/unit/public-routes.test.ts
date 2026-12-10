@@ -395,10 +395,10 @@ describe('createPublicRoutes with a custom kind', () => {
 
   it('refuses a kind whose routing is not custom', async () => {
     await expect(siteServedEntryLoad(eventConfig, 'pages', { url: new URL('https://example.com/about') })).rejects.toThrow(
-      'cairn: conceptEntryLoad("pages") serves only a concept whose routing is "custom", and the "pages" concept\'s routing is not "custom". Set the concept\'s routing to "custom", or let the catch-all route serve its pages.',
+      'cairn: conceptEntryLoad("pages") names a concept whose routing is not "custom". Set its routing to "custom", or let the catch-all route serve its pages.',
     );
     await expect(siteServedEntryLoad(eventConfig, 'evnts', { url: new URL('https://example.com/events/spring-regatta') })).rejects.toThrow(
-      'and no concept is named "evnts".',
+      'cairn: conceptEntryLoad("evnts") names no concept. Use a concept id from the site\'s adapter.',
     );
   });
 });

@@ -233,7 +233,7 @@ A menu becomes admin-editable once it joins the list.
 | `cairn: permalink "<p>" resolves to both "<a>" and "<b>"` | Change one slug or permalink |
 | `cairn: link target "cairn:<concept>/<id>" not found` | Fix or remove the body link |
 | `cairn: no route serves "<address>"` | Add the route for the `'custom'` kind, or set its routing to `'page'` |
-| `cairn: conceptEntryLoad("<kind>") serves only a concept whose routing is "custom"` | Call it for a `'custom'` kind, or let the catch-all serve the kind |
+| `cairn: conceptEntryLoad("<kind>") names a concept whose routing is not "custom"` | Call it for a `'custom'` kind, or let the catch-all serve the kind |
 | Unseen prerenderable route | Exempt it in `handleUnseenRoutes` |
 | `<fault>. Correct site.config.yaml; …`, with `conditionId` `config.site-config-invalid` | Fix the menu node or config key that the message names |
 

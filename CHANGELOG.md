@@ -24,7 +24,7 @@
 
 - **A rate-limit resolver's `redirect()` or `error()` now reaches the response.** A `rateLimit` resolver that throws a SvelteKit `redirect()` or `error()` now sends that answer to the browser, as a `createSectionAction` handler does. Any other throw still lets the request through and logs `auth.rate_limit_failed`. A site has nothing to do.
 
-- **The `auth.link.send_failed` record no longer carries the sign-in token.** The record's `error` field now removes the token wherever it appears, raw or URL-encoded. A site has nothing to do.
+- **The sign-in token stays out of the send-failure log and the HTTPS refusal page.** The `auth.link.send_failed` record's `error` field now carries only the error's name, a fixed phrase, and a checked code, never the mail transport's message, so a transport that echoes a quoted-printable or base64 body can't leak a split token. Its `code` field is checked the same way. The "Open over HTTPS" link on the plain-HTTP refusal page keeps the path and every parameter but `token`. An editor who follows it from a confirm link lands on the confirm page with no token, and its submit sends them to sign-in with the expired-link message. A site has nothing to do.
 
 - **A refused declaration names the condition `config.declaration-invalid`.** A concept, field, block, adapter, renderer, media, nav menu, or sitemap argument that cairn refuses now throws a `CairnError` with that condition, where it threw a plain `Error`. The message keeps its words, and the condition's remedy follows them: correct the declaration in the site's code, then build again.
 
@@ -267,6 +267,54 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 - **Every admin icon is drawn the same way.** The icons the admin drew by hand are now Lucide glyphs at the admin's 1.75 stroke, so the checks, warning triangles, close buttons, search fields, toolbar buttons, and help page icons match the rest of the admin. Every icon is now 12, 14, 16, 20, 24, or 32 pixels: the alt-text status marks grow from 11 to 12 pixels, the figure dialog's marks from 13 to 14, the fold chevron from 11 to 12, and the media library's missing-image mark shrinks from 28 to 24. The logo, the stone stack on the help page, and a site's own block glyphs stay as drawn. The admin stylesheet no longer ships `h-[0.6875rem]`, `w-[0.6875rem]`, or `w-[3.25rem]`, since no built-in screen uses them now, and it ships `w-13` in their place.
 
   Consumers must: if your own admin markup uses `h-[0.6875rem]`, `w-[0.6875rem]`, or `w-[3.25rem]`, define that class in your own stylesheet.
+
+- **`@glw907/cairn-cms-dev` peers on a matching engine and refuses to load against one that names no dev flag.** The package's peer range on `@glw907/cairn-cms` was `*`. It is now `^0.99.0-0 || ^1.0.0-0`, and `devBackendHandle` refuses to load when the engine names no dev-backend flag, or names an empty one. Before, an engine without the flag could leave its name undefined and turn the deployed-host refusal off.
+
+  Consumers must: install matching versions of `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`.
+
+- **A media dialog ignores Escape while its request runs.** The bulk delete, orphan purge, replace, and upload dialogs now stay open through a second Escape until the request ends. Before, a second Escape closed the dialog and hid the work in progress. Once the request ends, Escape closes it as before. Dropping an image on the media library returns focus, when the upload dialog closes, to the control that had focus at the drop. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The edit screen publishes from the keyboard under zen, and Details returns focus.** With the title and action bar hidden under zen, Ctrl+Shift+S now publishes and Enter in a Details field still saves. Closing Details from **More actions** below `sm` returns focus to **More actions**. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **A blocked delete reads the same wherever it shows, and keeps an acronym's case.** The words an editor reads for a delete the engine refuses now come from one place, so the list, the edit screen, and the dialog agree. A noun written in capitals, such as FAQ, stays in capitals in the refusal. The server's `Cannot delete` text is unchanged. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The media library handles a refused delete once, and returns focus after its dialogs.** A cancelled delete refusal no longer reopens when the page refreshes the assets. The row and slide-over **Delete** buttons and the hero picker return focus to the button that opened them, in Safari too. A late preview answer no longer changes a Replace dialog that was closed and reopened, and a signed-out session in a media dialog no longer fetches the sign-in page. The alt status in the figure control names itself with its visible words, where it relied on an `aria-label` that screen readers ignore on a plain span. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The bulk delete and the orphan scan render correctly, and the edit screen's small controls grow.** The bulk delete reads "skipped. Each one" with its space, and its lists sit flush. The orphan scan's **Purge** reads as disabled when no file is chosen. The notice actions and the details close button on the edit screen are `btn-sm`, and **Sign in** tells a screen reader that it opens a new tab. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The admin has one icon stroke token, `--cairn-icon-stroke`.** The admin sheet declares it at 1.75. The Lucide icon rule and the editor's fold chevron read it, so a site that wants a heavier or lighter stroke sets the one property. Both insert dialogs now draw a site's glyph the same way. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The component insert form announces what it refuses.** Each "is required" message now reaches a screen reader through a polite status region as it appears, and a refused submit's alert reads "Check the fields that show an error:" and then the refused labels. A refused repeatable slot marks its empty items invalid and ties them to the message, and a refused icon field marks its group invalid. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The lists, the shell, and the settings screens fix six small defects.** A create error that lands after its dialog closed shows in the list's banner and is announced. The later of a delete refusal and a late create message leads the banner, and the live region never repeats an older one. A list that empties and grows back opens on its first page, and the mobile drawer stays open when the publish-all confirm mounts. On the editors and tags screens, the buttons are named by their visible text first ("Make editor, Ada Lovelace", "Add to list, <tag>"), a repeat editors success is announced again, and only the pending button reads busy. The tags empty state is a real heading, and the toolbar's scroll shadow holds in forced colors. A nav label that ends in "items" no longer reads "items items", and a final period is dropped from the saved message. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **A pending save on the settings screens keeps keyboard focus and sends one request.** On the menu, tags, and tidy settings screens and on the editors row and **Add** buttons, a pending save no longer drops focus, and a second press sends nothing. Removing a menu item or a tag that isn't the last moves focus to the item that took its place. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **A refused settings save says why, and logs it.** A save made after someone else's reads "Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits." and logs `commit.refused` at `warn` with `reason: 'stale'`. A save from a screen whose load couldn't read the site config has its own sentence and logs `config.unread`. Both events have rows in the log table, `debug.md`, and the troubleshooting page. A site has nothing to do.
+
+  Consumers must: nothing.
+
+- **The admin's request helper refuses a URL on another origin.** `sendAdminRequest` resolves the URL against the document's base URL, as `fetch` does, and rejects without sending when its origin differs from the page's, so the CSRF token can't leave the site. `postAdminAction` answers a refused origin as a failed request. Every built-in caller passes a same-origin path, so nothing an editor sees changes.
+
+  Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

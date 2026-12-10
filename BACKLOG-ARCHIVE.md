@@ -2,6 +2,168 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#689** Say in the design system that an icon is `aria-hidden` and an icon-only control carries `aria-label` `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  The "Icons" section of `.claude/skills/cairn-following-admin-design/references/admin-design-system.md` doesn't state the rule. Found by `editor-icons` (#338).
+  Done: pull request 350.
+- [x] **#688** Draw the site glyph once, in `SiteGlyphIcon.svelte` `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `ComponentInsertDialog.svelte` and `IconPicker.svelte` draw the same site glyph by hand. One component would put both under the icon-size test and shorten its named list. Found by `editor-icons` (#338).
+  Done: pull request 346.
+- [x] **#687** Add a `--cairn-icon-stroke` token for the 1.75 stroke `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  The fold chevron's stroke duplicates the 1.75 in `cairn-admin.css`. A token would make the rule the one source. Found by `editor-glyphs` (#337).
+  Done: pull request 346.
+- [x] **#686** Replace the `aria-label` on a role-less span in `MediaFigureControl` `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `src/lib/admin/MediaFigureControl.svelte:112-126` puts an `aria-label` on the role-less `<span data-cairn-alt-status>`, which is prohibited ARIA, so screen readers may skip it. The visible "Needs alt" and "Described" text still reads. Fix: an `sr-only` prefix in place of the label. Found by `editor-glyphs` (#337).
+  Done: pull request 343.
+- [x] **#684** Fix the Tags empty state's structure and the toolbar shadow in forced colors `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  "No tags yet" is a `p` beside `h2` siblings in `VocabularyAdmin.svelte`. The toolbar's scroll shadow, like the old cue, vanishes in forced-colors mode. Found by `editor-layout` (#336).
+  Done: pull request 352.
+- [x] **#683** Announce a repeat Editors success and scope `aria-busy` to the pending button `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  A second Editors success isn't announced again, and `aria-busy` marks every Editors button. Found by `editor-focus` (#335).
+  Done: pull request 352.
+- [x] **#682** Keep focus when a pending save disables its button `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  Pending buttons use `disabled`, so a save drops focus on four screens, and removing a row other than the last also drops it. `aria-disabled` would keep focus. Found by `editor-focus` (#335).
+  Done: pull request 354.
+- [x] **#681** Give the toggle and button names their visible text `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  The Editors role toggle's name, "Toggle role for X", lacks its visible "Make editor" (WCAG 2.5.3), and its **Change** button has no row context. The Tags **Add to list** button's name lacks its visible text. All predate the branch. Found by `editor-focus` (#335) and `editor-layout` (#336).
+  Done: pull request 352.
+- [x] **#680** Document that a `nav` label titles a one-menu site's screen `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `skills/cairn-building-admin-screens/references/sidebar-and-access.md` lines 85 and 119-122 teach `label` on the `nav` reference but not that it also titles the menu screen. `register-check` proposed: "On a site with one menu, a `label` on the `nav` reference also titles the menu screen." A label "Menu items" reads "Menu items items", and a label ending in a period gives "Links. saved."; both are cosmetic. Found by `editor-nav` (#334).
+  Done: pull requests 352 and 353.
+- [x] **#679** Mark refused repeatable slots and icon fields invalid, and name the fields in the form alert `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  A refused repeatable slot marks no item input invalid, and its message hangs on the fieldset, which screen readers read unevenly. `IconPicker.svelte:68` sets no `aria-invalid` on a refused icon field. The form alert names no field; listing the refused labels would help. Found by `editor-ids` (#333).
+  Done: pull request 348.
+- [x] **#678** Announce the insert form's live "is required" message `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  Since #333 the message is no longer announced as it appears, and Insert is disabled then, so no alert covers it. A polite status region would restore it. Found by `editor-ids` (#333).
+  Done: pull request 348.
+- [x] **#677** Update the two places that still teach per-field alerts `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `src/lib/admin/ComponentInsertDialog.svelte:341-344` still says the incomplete state reaches a screen reader through per-field `role="alert"` errors, and `.claude/skills/cairn-following-admin-design/references/admin-design-system.md:739` still prescribes an inline `role="alert"` message. Found by `editor-ids` (#333).
+  Done: pull requests 348 and 350.
+- [x] **#676** Reset a list's page when it empties and then grows back `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  A list that empties and then grows back reopens the old page. It predates the change that closed #609. Found by `editor-list` (#332).
+  Done: pull request 351.
+- [x] **#675** Keep an acronym's case in the delete refusal's noun `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  The builder lowercases the noun, so "FAQ" would read "faq". It predates the change. Found by `editor-list` (#332).
+  Done: pull request 344.
+- [x] **#673** Pass the clicked button to the library's delete dialog and the hero picker `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  Focus return in Safari needs the opener, and both dialogs had that gap before the move to `AdminDialog`. Found by `editor-dialog-media` (#328).
+  Done: pull request 343.
+- [x] **#672** Stop the shell's pathname effect from tracking its dialog refs `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  A rebinding publish-all ref closes an open mobile drawer, because the effect tracks the dialog refs. It predates the branch. Fix: `untrack` the closes. Found by `editor-dialog-list` (#331).
+  Done: pull request 351.
+- [x] **#671** Show a late create `error` and rank the list's late messages by arrival `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  A create `error` that lands after the dialog closed has no visible line (WCAG 3.3.1); `submitError` in `ConceptList.svelte` could fall back to the late text. A delete refusal in `form` outranks a late create `error`, and a rare sequence re-speaks an older late message. Found by `editor-dialog-list` (#331).
+  Done: pull request 351.
+- [x] **#670** Name `AdminDialog` in the `code-idioms.md` S2 recipe `#improvement` `#cairn-cms` `#tooling` *(2026-12-08 → 2026-12-09)*
+  `.claude/skills/cairn-writing-engine-code/references/code-idioms.md` S2 still teaches the inline `<dialog class="modal">` recipe. `.claude/**` is off a Show task's paths. Found by `editor-dialog-shell` (#326).
+  Done: pull request 350.
+- [x] **#669** Make `AdminDialog.open` ignore a second open and read an absent origin at call time `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `open()` on an already-open dialog replaces the stored origin, though nothing reaches it today. A media dialog opened with no origin reads the focused element one render later, which only the page-wide drop does today. Found by `editor-dialog-shell` (#326) and `editor-dialog-list` (#331).
+  Done: pull request 341.
+- [x] **#668** Size the edit screen's `btn-xs` controls and say that Sign in opens a new tab `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  The `btn-xs` controls sit at the 24px target minimum, and the Sign in link opens a new tab without saying so. Both predate the move. Found by `editor-markup-body` (#325).
+  Done: pull request 347.
+- [x] **#667** Put the edit screen's failure notice and post-save warnings in a live region `#bug` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  They mount outside any live region, and whether the polite or assertive message also carries their text is unconfirmed. The a11y reviewer found this in the moved markup, so it predates the move. Found by `editor-markup-body` (#325).
+  Closed without a change: it already holds (round `fixes` research, section 1).
+- [x] **#666** Point two CSS comments at the components that now hold the markup `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `src/lib/admin/cairn-admin.css:777` still places the bottom action bar in `EditPage.svelte`, and `:1515` places the guarded Publish button there. They are in `EditActionBar.svelte` and `EditDesk.svelte` now. Found by `editor-markup-chrome` (#323).
+  Done: pull request 346.
+- [x] **#665** Share the `pageshow` reset that four files repeat `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
+  `refusal.ts`, `RenameDialog.svelte`, `DeleteDialog.svelte`, and `edit-submit.svelte.ts` each repeat the `pageshow`-with-`persisted` reset. One helper would hold it. Found by `editor-state-submit` (#322).
+  Done: pull request 344.
+- [x] **#664** Handle a delete refusal once, so a later refresh doesn't reopen the delete dialog `#bug` `#cairn-cms` *(2026-12-07 → 2026-12-09)*
+  The form-failure effect in `src/lib/admin/CairnMediaLibrary.svelte` (the `$effect` that reopens the delete dialog on an in-use refusal) tracks `form` and `data.assets`. SvelteKit keeps `form` across `invalidateAll`, so after an editor cancels the reopened dialog, a later action that refreshes `data.assets` (bulk delete's Done, the orphan purge's Done) reruns the effect on the same stale refusal and reopens the dialog unasked. Not reproduced yet; found by the Svelte review of task `editor-dialog-media` (pull request 328), and it predates that change. Fix: remember the handled `form` in a plain variable and skip it, or read `data.assets` under `untrack`, with a test that refreshes after a cancelled refusal.
+  Done: pull request 343.
+- [x] **#663** Keep a held dialog open on a second Escape while its request runs `#bug` `#cairn-cms` *(2026-12-07 → 2026-12-09)*
+  The bulk delete, orphan purge, replace, and upload dialogs pass `holdOpen` to `AdminDialog`, which prevents the `cancel` event (`src/lib/admin/AdminDialog.svelte`, `handleCancel`). Chromium honors a prevented cancel once per user activation, so a second real Escape closes the dialog while the request still runs, and the component stays in its working state behind a closed dialog. Two `userEvent` Escapes during a bulk delete at `c50455967`, before the shell move, read `open` as `[true, false]`; the move keeps that behavior. Fix: the shell refuses a close while `holdOpen` (reopen it, or skip the close path), with a test that sends two real Escapes. Found by task `editor-dialog-media` (pull request 328).
+  Done: pull request 341.
+- [x] **#662** Clear a leftover hover tooltip before each EditDesk test clicks `#bug` `#cairn-cms` *(2026-12-07 → 2026-12-09)*
+  In a whole-project component run, three tests in `src/tests/component/EditDesk.test.ts` (the More actions delete origin, the Discard pick, and the Details toggle) time out on `click()`. A "Nothing new to publish" tooltip from an earlier hover covers the Details and More buttons at the page's top-left corner. Each file passes alone and beside its neighbours, so the whole-project lane fails on a test the change never touched. Fix: move the pointer away in the file's `beforeEach`, after its `page.viewport` call. Found in pull request 325's fast lane.
+  Done: commit e131ff315.
+- [x] **#661** Return focus to More actions when the Details panel closes below sm `#bug` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  Below sm the standalone Details trigger is `max-sm:hidden`, and the panel opens from the More actions menu. `closeDetails` in `src/lib/admin/EditPage.svelte` calls `detailsTrigger?.focus()` on the hidden button, so focus drops to the body (WCAG 2.4.3). Fix: pass an origin through `ontoggledetails` the way `ondiscard` and `ondelete` do, and return focus there. Found by pull request 323's Svelte review; it predates that move. May belong to milestone `surface`.
+  Done: pull request 342.
+- [x] **#660** Publish from the keyboard under zen instead of saving `#bug` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  Zen unmounts both Publish buttons (the shell drops the band, and `EditActionBar.svelte`'s `{#if !zen}` drops the bottom bar), so `publishButton` goes null and the Ctrl/Cmd+Shift+S chord's `editForm?.requestSubmit(publishButton)` in `src/lib/admin/EditPage.svelte` submits with no submitter. The form then posts `?/save`, and an author who asked to publish gets a save. Fix: an always-mounted hidden `?/publish` submitter inside the form, or a no-op while the ref is null; pin it with a component test that enters zen and fires the chord. Found by pull request 323's Svelte review; it predates that move. May belong to milestone `surface`.
+  Done: pull request 342.
+- [x] **#659** Advance the preview arbiter when a media dialog closes `#bug` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  A preview in flight at close still lands. This predates `editor-calls` (#309). Five posts also lack `redirect: 'manual'`.
+  Done: pull request 345.
+- [x] **#656** Give a screen that couldn't read the config its own message and event `#improvement` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  Such a screen shows the stale-save sentence on every save. A separate message and event is new behavior, so decide it with #654 and #655. Found by `editor-head` (#311).
+  Done: pull request 356.
+- [x] **#655** Log a stale settings refusal as `commit.refused` with `reason: stale` `#improvement` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  A stale settings refusal writes no log record. Add the event and its row in the `cairn-extending-a-site` skill's `references/log-events.md`. Found by `editor-head` (#311).
+  Done: pull request 356.
+- [x] **#654** Name the cause in the Tags screen's stale-save sentence `#improvement` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  The sentence names no setting and doesn't say what to do. `register-check` proposed: "Someone else saved a change here after you opened this page. Reload to see it. Reloading clears your edits." Found by `editor-head` (#311).
+  Done: pull request 356.
+- [x] **#653** Refuse a cross-origin URL in `sendAdminRequest` `#bug` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  `sendAdminRequest` sends the CSRF token with whatever URL its caller passes, so a future caller could post it to another origin. Fix: refuse a URL whose origin differs from the page's. Found by `editor-calls` (#309).
+  Done: pull request 355.
+- [x] **#652** Drop `ConceptList`'s singular-noun fallback the type rules out `#improvement` `#cairn-cms` *(2026-12-06 → 2026-12-09)*
+  `src/lib/admin/ConceptList.svelte:259`, `:264`, and `:522` still write `data.singular ?? data.label`, though `ListData.singular` is `singular: string` (`src/lib/sveltekit/content-routes-list.ts:46`). `EditPage` dropped the same fallback in task `editor-state-view` (pull request 318), so left alone the two screens trust one type two ways and a reader cannot tell which is right. Drop the three fallbacks.
+  Done: pull request 351.
+- [x] **#651** Point `is-it-working.md` readers at the section for build and admin errors `#improvement` `#cairn-cms` *(2026-12-05 → 2026-12-09)*
+  Three gaps from #297: no entry for a failed GitHub request under "Install the GitHub App" (commit
+  76bd58eff carries proposed text), no line at the top that routes a build or admin error to the new
+  section, and "Each section covers one check" no longer fits. The docs go public at release.
+  Done: pull request 353.
+- [x] **#643** Narrow the dev package's peer range on the engine `#bug` `#cairn-cms` *(2026-12-05 → 2026-12-09)*
+  `packages/cairn-cms-dev/package.json:29` accepts any engine (`"*"`), and its handle now reads the
+  dev-flag name from the engine. An engine without `CAIRN_DEV_BACKEND_FLAG` could leave the name
+  undefined and turn the deployed-host refusal off. Nobody has run it. Security review (Low) on #300.
+  Done: pull request 340.
+- [x] **#639** Keep the sign-in token out of the HTTPS refusal page `#bug` `#cairn-cms` *(2026-12-04 → 2026-12-09)*
+  The page echoes the full request URL, query included (`src/lib/sveltekit/condition-response.ts:55`),
+  so a plain-http hit on `/admin/auth/confirm?token=...` puts the token in the page. Predates #302.
+  Security review of #302 (Info). Geoff wants it ahead of the next release.
+  Done: pull request 340.
+- [x] **#638** Stop an encoded mail body from leaking the sign-in token into the send-failure log `#bug` `#cairn-cms` *(2026-12-04 → 2026-12-09)*
+  `scrubSendError` (`src/lib/sveltekit/auth-routes.ts:217`) matches the token's exact text, so a
+  transport that echoes a quoted-printable or base64 body can leak a split or encoded token. Logging
+  only the error's name and code, as `describeLimiterFailure` does, would close it. Security review L1
+  (Low) on #302. Geoff wants it ahead of the next release.
+  Done: pull request 340.
+- [x] **#632** Make the bounded install's retry survive a hung browser install `#bug` `#cairn-cms` `#tooling` *(2026-12-03 → 2026-12-09)*
+  `.github/actions/bounded-install` retries after killing a stalled attempt, but the retry of `npx playwright install --with-deps chromium` then fails with "Could not get lock /var/lib/dpkg/lock-frontend", held by the first attempt's `apt-get`. The kill likely leaves that process running. It reddened `test` twice on 2026-12-03 (pull request 288's first run, and `main` at `fca4ef4e3`) before any test ran. Fix: end the leftover `apt-get` or wait for the lock before the retry.
+  Done: pull request 349.
+- [x] **#596** The Unreleased migration notes still describe the deleted Go `cairn` tool `#bug` `#cairn-cms` *(2026-11-30 → 2026-12-09)*
+  `MIGRATION-NOTES.md` under `## Unreleased` keeps about eight paragraphs on the Go command that `a96deb40b` deleted: pipe output and `CAIRN_PLAIN` (:125-128), the `cairn new` opening check (:132), the template shipped for `cairn new` (:136), `npm create cairn-site` installing the prebuilt binary (:143-148), the `CAIRN_CF_SETUP_TOKEN` option (:204-205), the new terminal layout (:217-220), and the `cairn doctor` steps for a site record (:223-230). `CHANGELOG.md:5` already says the tool is removed, so the notes contradict the changelog that ships beside them. Replace the Go paragraphs with one note on the removal, keep the site-record steps with the doctor step cut, and load `cairn-writing-docs`. Found by the 2026-11-30 backlog sweep.
+  Done: pull request 353.
+- [x] **#576** Fix five stale wording lines left by the reshape `#improvement` `#cairn-cms` *(2026-11-23 → 2026-12-09)* *(swept 2026-11-30)*
+  Each line predates or escaped the reshape's greps. `ROADMAP.md:10` says "This file is a pass dimension". `.claude/skills/cairn-writing-engine-code/SKILL.md:16` says the log table changes "in the same pass". `.claude/skills/cairn-proving-setup/SKILL.md:36` says to "write it to STATUS", and a task never edits `docs/STATUS.md`. `.claude/skills/cairn-releasing/SKILL.md:261` cites "the ruling 10 carve-out in `cairn-build`", which that skill no longer carries, and :266 says the naive budget is "five" runs where `cairn-proving-setup/SKILL.md:95` and Geoff's 2026-11-10 ruling say fifteen. Reword each. Found by the review of pull request 263.
+  Done: pull request 350.
+- [x] **#559** `docs/admin/setup-reference.md` says `make reference` generates it, and no such target exists `#bug` `#cairn-cms` *(2026-11-17 → 2026-12-09)* *(swept 2026-11-30)*
+  Line 5 of the page says it is generated by `make reference`. The Go tool's Makefile is deleted, so a reader who looks for the generator finds nothing, and the page's "do not edit by hand" has no source behind it. The route design either rebuilds the generator inside the package or retires the line. Found in the Go tool deletion (PR #260), which leaves a page's text alone.
+  Done: pull request 353.
+- [x] **#556** Rewrite the origin bullet in `skills/cairn-extending-a-site/references/public-routes.md` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-09)* *(swept 2026-11-30)*
+  Lines 25-29 run past the line width and pack four things into one bullet: `deploy.publicOrigin`, the scaffold's `'https://showcase.test'` literal, what the build writes (canonicals, `og:url`, feeds, sitemap), and `PUBLIC_ORIGIN`. Line 29 also says "Setup writes both values" and splits on Workers Builds, but the Go setup is deleted and Workers Builds is gone (Won't do #350). Split the bullet into short sentences, and replace :29 with the hand-change rule (edit both values, rebuild, redeploy). Run `npm run emit:template` after. Found by the diff reviewer in round `foundation` pass 3.
+  Done: pull request 353.
+- [x] **#545** A single-menu `navLayout` relabel changes the sidebar entry but not the screen's `<h1>` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-09)* *(swept 2026-11-30)*
+  `NavTree.svelte:138` titles the page with `data.menu.label` from `editor.nav`, while the sidebar entry shows the `navLayout` relabel from `checkEngineRef` in `admin-nav.ts`, so a site that relabels its one menu sees two names for it. Two menus take no relabel, so only a one-menu site is affected. Found by the menus pass (PR #257).
+  Done: round `editor`.
+- [x] **#544** Rename the `navMenu` test names and the `navMenuLabel` fixture option to the `navMenus` wording `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-09)* *(swept 2026-11-30)*
+  `src/tests/unit/cairn-admin-actions.test.ts:598` and `:917`, `cairn-admin-load.test.ts:234`, `nav-routes-load.test.ts:142`, `nav-layout-resolve.test.ts:157`, `content-routes-layout.test.ts:148` and `:256` still say "navMenu", and `src/tests/component/CairnAdminShell.test.ts:63-112` names a fixture option `navMenuLabel` beside the `navMenus` override. Found by the whole-branch review of foundation-2 (PR #257). Reads wrong, breaks nothing.
+  Done: round `editor`.
+- [x] **#542** Build `NavTree.svelte`'s copy from the menu's label, so the Action links screen stops saying "Save navigation" `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-09)* *(swept 2026-11-30)*
+  `src/lib/admin/NavTree.svelte` keeps "Navigation saved.", the `Navigation items` list label, and "Save navigation" for every menu, so the `actions` screen reads as if it edited the main navigation. Menu-neutral copy changes the `refused-forms.spec.ts` selectors and the admin baselines, so the menus pass (foundation-2) left it. Fix: derive the strings from `data.menu.label`, update the selectors, regenerate the baselines.
+  Done: round `editor`.
+- [x] **#372** Make the pre-cut dependency sweep a numbered step of the release skill `#improvement` `#cairn-cms` `#docs-process` *(2026-11-07 → 2026-12-09)* *(swept 2026-11-29)*
+  `.claude/skills/cairn-releasing/SKILL.md:56-60` says dependencies are current before the gate, but only as prose inside step 2, ahead of the preflight. The numbered list under step 6, "Cut the candidate" (:167, list at :182-216), has no sweep step. The rc.4 run sheet, built from the numbered steps, left the sweep out, and it ran as an unplanned pass. Fix: give the sweep its own numbered step before the cut, with the skip condition in the step. Source: rc.4 release retro, a planning miss.
+  Done: pull request 350.
+- [x] **#371** Point the release skill at the reinstall steps, and name the `$app` prune `#improvement` `#cairn-cms` `#docs-process` *(2026-11-07 → 2026-12-09)* *(swept 2026-11-13)*
+  `.claude/skills/cairn-writing-engine-code/references/durable-gotchas.md` covers `npx playwright install chromium` after a reinstall or a Playwright bump (:124-128) and `npx svelte-kit sync` in a new worktree (:331-333). `.claude/skills/cairn-releasing/SKILL.md` names neither and does not point at that file. No page says that a reinstall prunes the showcase's generated `node_modules/$app`, which `npx svelte-kit sync` restores. Left alone, each pre-cut sweep rediscovers both from a failing e2e or check. Fix: one line in the release skill's dependency step pointing at the gotchas, plus the `$app` prune in the reinstall gotcha. Source: rc.4 release retro.
+  Done: pull request 350.
+- [x] **#359** Move SECURITY.md's reporting contact to the public technical address `#improvement` `#cairn-cms` *(2026-11-07 → 2026-12-09)* *(swept 2026-11-13)*
+  `SECURITY.md:10` names the maintainer's login address as the vulnerability-report contact. Change it to `glw@907.life`, the public alias that delivers to the technical mailbox (Geoff, credential-hygiene design approved 2026-11-03, Approval Queue item 20261103T202632-2969677). #initiative:credential-hygiene
+  Done: pull request 353.
+- [x] **#293** Load the settings head at page load so a kept working copy can't overwrite a newer save `#improvement` `#cairn-cms` *(2026-11-02 → 2026-12-09)* *(swept 2026-11-13)*
+  A refused settings save now keeps the editor's working copy, so a second Save reads the current head and replaces another editor's change. The conflict sentence says so (`Someone else changed these settings. Saving again replaces their change.`), but the screen offers the overwrite one click after naming the conflict. Carry the head the editor opened with in the form and refuse a save against a newer one. A stale tab could already do this, so the pass added no new class of overwrite. Found by the `p2-p4` pass.
+  Done: round `editor`.
+- [x] **#292** Check that a scoped class never shares a DaisyUI component's name `#improvement` `#cairn-cms` *(2026-11-02 → 2026-12-09)* *(swept 2026-11-13)*
+  `HelpHome`'s `.steps` and `.step` shared DaisyUI's Steps names, which set `grid-auto-flow: column` and `content: counter(step)` on `li.step::after`. The first-steps panel was broken at every width from the day it shipped; the classes are `start-steps` and `start-step` now. No gate saw it, and none would see the next one, since no rule under `src/lib/audit/rules/static/` compares a scoped `<style>` class against DaisyUI's component roots. `HelpHome.svelte` still scopes `.card` (`:411`) and `.kbd` (`:749`), which render correctly today. Add that comparison as an audit rule or check. Found by the `p2-p4` render probe.
+  Done: round `editor`.
 - [x] **#634** Announce one message when the insert form refuses several fields `#improvement` `#cairn-cms` *(2026-12-03 → 2026-12-08)*
   A submit that refuses several fields raises one `role="alert"` per field plus the form alert, so a screen reader can announce them over each other. It predates pull request 289, which noted it.
   Done: pull request 333.

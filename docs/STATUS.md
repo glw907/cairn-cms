@@ -16,13 +16,10 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 `surface` (#283 to #287), round `layers` with the six "Now" defects (#288 to #296), and round `errors` (#297 to #308,
 `docs/internal/plans/2026-12-04-errors-spec.md`, record 0003) are merged. Round `editor`
 (`docs/internal/plans/2026-12-05-editor-spec.md`) is merged: all 25 tasks, through `editor-icons` (#338), with records
-0004, 0005, and 0006 accepted. Round `fixes` (`docs/internal/plans/2026-12-08-fixes-spec.md`, approved 2026-12-08)
-builds its findings and the `release` milestone's security, doc, and skill items as one overnight chain: 17 tasks, five
-of them Ask leaves that nothing waits on, under an 85 percent usage ceiling. It runs in background session
-`fixes-chain`, started 2026-12-08 with
-`/loop 15m Run one chain tick for docs/internal/plans/2026-12-08-fixes-spec.md, by building-from-specs "Chains".`
-dubplate's `intake-chain` runs beside it and shares the session cap and usage.
-Its closeout writes the changelog and backlog edits. What follows is open (the records plan, round `stock`, or
+0004, 0005, and 0006 accepted. Round `fixes` (`docs/internal/plans/2026-12-08-fixes-spec.md`) is merged: all 17 tasks
+(#340 to #356), its changelog and backlog edits in the closeout pull request. The milestone `surface` is closed. Two
+items stay open from it: `fixes-pixels`' Purge fix needs a follow-up that may change the sheet (#657), and the
+exemplar's delete-refusal sample needs a pixel task (#674). What follows is open (the records plan, round `stock`, or
 milestone `setup design`), and the next brainstorm settles it. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 

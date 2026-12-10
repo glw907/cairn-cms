@@ -13,6 +13,9 @@ import { ReproContext, type ReproStory } from '../../lib/reproductions/index.js'
 // NavIcon-class leak); read structurally off `ReproStory.pose`'s own signature instead.
 type ReproInstance = Parameters<NonNullable<ReproStory['pose']>>[1];
 
+// Named, so the declaration build needn't spell `ReproContext`'s private `Props` type.
+type StoryScreen = Awaited<ReturnType<typeof render>>;
+
 /**
  * Mount `story` through `ReproContext` and bring it to the state its page contract names: `settle`
  * for a surface that only exists after hydration, then `pose` for a state that lives in internal
@@ -25,7 +28,7 @@ type ReproInstance = Parameters<NonNullable<ReproStory['pose']>>[1];
  * @param mediaBase - `ReproContext`'s own `mediaBase` prop; omitted mounts at the engine default
  * @returns the render result, mounted and posed
  */
-export async function renderStory(story: ReproStory, mediaBase?: string) {
+export async function renderStory(story: ReproStory, mediaBase?: string): Promise<StoryScreen> {
   let instance: ReproInstance | undefined;
   const screen = await render(ReproContext, {
     props: {

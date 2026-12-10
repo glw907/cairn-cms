@@ -33,7 +33,7 @@
     "markdown"
   ],
   "scripts": {
-    "package": "svelte-package && node scripts/build/build-admin-css.mjs && node scripts/build/transpile-dist-svelte.mjs && chmod +x dist/vite/bin.js dist/audit/bin.js dist/guidance/bin.js && tsc -p packages/cairn-cms-dev/tsconfig.build.json && chmod +x packages/cairn-cms-dev/dist/media-seed/bin.js",
+    "package": "svelte-package && node scripts/build/build-admin-css.mjs && node scripts/build/transpile-dist-svelte.mjs && node scripts/build/prune-declaration-maps.mjs && chmod +x dist/vite/bin.js dist/audit/bin.js dist/guidance/bin.js && tsc -p packages/cairn-cms-dev/tsconfig.build.json && chmod +x packages/cairn-cms-dev/dist/media-seed/bin.js",
     "check:package": "node scripts/checks/run.mjs check:package",
     "check:audit-pack": "node scripts/checks/run.mjs check:audit-pack",
     "check:options": "node scripts/checks/run.mjs check:options",
@@ -178,6 +178,11 @@
       "types": "./dist/log/public.d.ts",
       "default": "./dist/log/public.js"
     },
+    "./stock/*": {
+      "types": "./dist/stock/*.d.ts",
+      "svelte": "./dist/stock/*.js",
+      "default": "./dist/stock/*.js"
+    },
     "./admin-sources.css": "./dist/admin-sources.css",
     "./cairn-public.css": "./dist/public/cairn-public.css",
     "./package.json": "./package.json"
@@ -189,6 +194,7 @@
   },
   "files": [
     "dist",
+    "src/lib/stock",
     "migrations",
     "schema",
     "skills",

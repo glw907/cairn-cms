@@ -19,6 +19,7 @@
     "admin-toolkit",
     "admin",
     "public",
+    "stock",
     "vite",
     "guidance",
     "reproductions",
@@ -29,5 +30,8 @@
     "internal.ts",
     "ambient.ts",
     "auth-crypto"
-  ]
+  ],
+  "virtual": {
+    "virtual:site-config": "stock/site.ts"
+  }
 }

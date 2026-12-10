@@ -14,8 +14,8 @@ import ts from 'typescript';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { moduleExports } from './dts-exports.mjs';
-import { surfaceSubpaths } from './check-surface.mjs';
-import { ROOT, runCheck } from './shared.mjs';
+import { builtSubpaths } from './check-surface.mjs';
+import { runCheck } from './shared.mjs';
 
 /** @typedef {'Extension' | 'Unstable' | 'Scaffold'} Tier */
 
@@ -70,11 +70,6 @@ export function exportTiers(subpaths) {
 
 /** The smallest export count a real build reads (532 at the time of writing). */
 const MIN_EXPORTS = 100;
-
-/** The built declaration of every subpath that has one. */
-export function builtSubpaths() {
-  return surfaceSubpaths().map((entry) => ({ subpath: entry.subpath, dts: resolve(ROOT, entry.dts) }));
-}
 
 function main() {
   const { entries, failures } = exportTiers(builtSubpaths());

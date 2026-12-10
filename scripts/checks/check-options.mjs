@@ -34,7 +34,7 @@ import ts from 'typescript';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { moduleExports } from './dts-exports.mjs';
-import { surfaceSubpaths } from './check-surface.mjs';
+import { builtSubpaths } from './check-surface.mjs';
 import { ROOT, runCheck } from './shared.mjs';
 
 const DECL_ROOT = join(ROOT, 'dist');
@@ -383,7 +383,7 @@ export function checkOptionDocs({ generated, exclusions = EXCLUDED_PATHS }) {
 
 function main() {
   const { paths, failures: walkFailures } = generateOptionPaths({
-    subpaths: surfaceSubpaths().map((entry) => ({ subpath: entry.subpath, dts: resolve(ROOT, entry.dts) })),
+    subpaths: builtSubpaths(),
     declRoot: DECL_ROOT,
   });
   const failures = [...walkFailures, ...checkOptionDocs({ generated: paths })];

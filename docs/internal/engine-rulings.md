@@ -474,11 +474,6 @@ when the remediation pass lands.
 - **Reopens on:** A site rebuild misses the audit. The `pre-agent-first` tag preserves it.
 - **Record:** Reverses the 2026-08-08 charter line that the audit "ships whole". Tag verdicts: `audit-cli-cairn-audit-rendered-harness-base-url-dynamic-playwright-bot` (keep), `audit-cli-cairn-audit-norms-subcommand-and-the-shipped-norms-manifest` (keep), `audit-cli-rendered-allowlist-and-rule-declared-exemptions` (keep), `audit-cli-the-post-hydration-page-identity-guard` (keep), `audit-cli-cairn-audit-cookies-environment-seam` (keep), `audit-cli-one-filled-action-focus-renders-interactive-contrast-viewpor` (keep), `audit-cli-touch-targets-rendered-rule` (keep), `audit-cli-border-contrast-weight-budget-screen-anatomy-relational-spac` (keep), `audit-cli-container-inset-asymmetry-and-field-edge-alignment-rendered-` (keep); `audit-cli-chip-ground-collision-rendered-rule` (reshape), `audit-cli-form-font-parity-rendered-rule` (reshape), and, in part, `audit-cli-cairn-audit-config-json-contract-scope-cssfiles-palettefiles` (reshape). The tag preserves them: `https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md`.
 
-## cleanup-starter-template: `templates/waymark` stays committed, and `/styleguide` leaves the scaffold's production build  (keep, 2026-11-01, cleanup design 20261101T122027-138291)
-
-- **Verdict:** keep. `templates/waymark` stays committed as the scaffold's source, and its `/styleguide` route stays out of the production build.
-- **Reopens on:** The Deploy button leaves `ROADMAP.md`, so nothing points at the subdirectory.
-
 ## cleanup-history-reset: the changelog, migration notes, roadmap history, and the Go tool's mockups reset  (accept, 2026-11-01, cleanup design 20261101T122027-138291)
 
 - **Verdict:** accept. The changelog, migration notes, roadmap history, and the Go tool's mockups reset to a fresh start, with the old lines kept at the tag.
@@ -543,8 +538,8 @@ when the remediation pass lands.
 
 ## scope-verdict-361: a theme chosen at setup and declared by a static manifest stays outside the engine surface  (accept, 2026-11-08, theme-garden design, #361)
 
-- **Verdict:** accept, reshaped where noted. Setup asking for the theme first, or taking `--theme`, is accepted: choosing which template `cairn new` copies belongs to the operator's tool, not the engine surface. A theme declaring its options in a manifest is accepted, reshaped: the manifest is static data that only `cairn new` reads, at scaffold time, and it never becomes a runtime API, an admin theme switcher, or an npm export. The free-form brand color prompt retires. The `app.html` cookie regex is accepted: it is generated from the theme's names, so a theme never edits a file outside its directory.
-- **Shape:** out of scope are a theme shipped as an npm dependency that updates in place, a marketplace for outside themes, and per-theme content or directives.
+- **Verdict:** accept, reshaped where noted. Setup asking for the theme first, or taking `--theme`, is accepted: choosing which template `cairn new` copies belongs to the operator's tool, not the engine surface. A theme declaring its options in a manifest is accepted, reshaped: the manifest is static data that only `cairn new` reads, at scaffold time, and it never becomes a runtime API or an admin theme switcher. Its npm-export clause is struck by `stock-published-paths`. The free-form brand color prompt retires. The `app.html` cookie regex is accepted: it is generated from the theme's names, so a theme never edits a file outside its directory.
+- **Shape:** out of scope are a marketplace for outside themes and per-theme content or directives. A theme's views ship from the package under `stock-published-paths`.
 - **Reopens on:** closed. Ratified with the theme-garden design (2026-11-08), which names no evidence that would reopen it; filed by theme-garden pass G1.
 
 ## scope-verdict-setup-token: `cairn new` takes a Cloudflare token from one environment variable  (accept, 2026-11-09, setup-tooling-2)
@@ -562,13 +557,13 @@ when the remediation pass lands.
 ## scope-verdict-page-home: the page with id `home` serves `/`  (accept, 2026-11-15, 2026-11-14 triage, reshaped and approved)
 
 - **Verdict:** accept, reshaped. The 2026-11-14 triage accepted it in a reshaped form, and Geoff approved it 2026-11-15.
-- **Shape:** the page with id `home` serves `/`, and the route is site-owned, so `src/lib/` does not change. The archive serves page one, the newest three posts join the home, and `home` is not served again at `/home`.
+- **Shape:** the page with id `home` serves `/`. Its loader moves to `src/lib/stock` under `stock-published-paths`. The archive serves page one, the newest three posts join the home, and `home` is not served again at `/home`.
 - **Reopens on:** a need the template route can't meet without engine code.
 
 
 ## scope-verdict-home-site-convention: the home page is a site convention in the template's routes, with no engine surface  (accept, 2026-11-15, pennant pass 2 plan)
 
-- **Verdict:** accept. A page with id `home` serving `/`, with the newest posts set into its body, ships as template route code and Waymark's `home` prop. It adds nothing to `src/lib/`, so a later pass doesn't move it there.
+- **Verdict:** accept. A page with id `home` serving `/`, with the newest posts set into its body, ships as route code and Waymark's `home` prop. Its `src/lib/` clause is struck by `stock-published-paths`, which moves the loader and the view into the package.
 - **Shape:** the marker is one optional `ArticleView` prop, `home`, and the lists are named members of it (`posts` today), so a later round adds `events` beside `posts`. The editor places the list with an ordinary markdown rule and no block is added. `/home` redirects to `/` and has no markdown twin. The archive starts at page one only when the page exists.
 - **Reopens on:** a second site that needs the split or the redirect to behave the same without copying template routes.
 
@@ -583,3 +578,10 @@ when the remediation pass lands.
 - **Verdict:** accept. Geoff approved the rule with `docs/internal/plans/2026-12-01-surface-spec.md`. It applies the reopen condition of `cleanup-hide-internals` to each type the leak check finds.
 - **Shape:** the evidence that a site has to name a type is a workaround in the showcase, a packaged skill, or a page under `docs/admin`: an indexed access such as `CairnAdminConfig['tidy']`, a `ReturnType` or `Parameters`, a cast, or a copied shape. A type with that evidence is published on the subpath of the types beside it, with their tier tag and a changelog line. Every other type stays unnamed, with an entry in `scripts/checks/check-surface-leaks.json` whose note says why. A type the rule doesn't settle stays unnamed, since publishing a name later breaks nothing.
 - **Reopens on:** a site that names a type the check records as unnamed, shown in code it has built.
+
+## stock-published-paths: the package publishes `./stock/*` and `./themes/*` and ships their source with declaration maps  (accept, 2026-12-09, route 20261117-210356-a03b21)
+
+- **Verdict:** accept. What every site runs lives in `src/lib/stock` and each theme's views in `src/lib/themes/<id>`, so a site's route file is a shell over a published path and an engine update reaches every page the site has not taken over.
+- **Shape:** `stock/site.ts` is the one module that imports `virtual:site-config`. The package ships `src/lib/{stock,features,themes}` beside `dist`, with declaration maps for those folders only. Every relative import in a view resolves to a published path, and that list is the theme contract.
+- **Reopens on:** a site that took over a stock page and can't take an update without rework, shown in code it has built.
+- **Record:** Reverses `cleanup-starter-template` (keep), the `src/lib` clauses of `scope-verdict-page-home` and `scope-verdict-home-site-convention` (accept), and the npm-export clauses of `scope-verdict-361` (accept). Geoff approved the route on 2026-11-17.

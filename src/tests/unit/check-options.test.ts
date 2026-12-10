@@ -3,10 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { generateOptionPaths, checkOptionDocs } from '../../../scripts/checks/check-options.mjs';
+import { builtSubpaths } from '../../../scripts/checks/check-surface.mjs';
+import { removeStockPackages, stockPackage } from '../helpers/stock-package.js';
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  removeStockPackages();
 });
 
 // Write each named declaration file into a fresh temp directory and return the walker's input: one
@@ -324,5 +327,25 @@ describe('checkOptionDocs', () => {
     const failures = checkOptionDocs({ generated: [], exclusions: { 'Gone.member': 'removed' } });
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('Gone.member');
+  });
+});
+
+describe('a wildcard export', () => {
+  it('check:options fails an undocumented option under ./stock/*', () => {
+    const root = stockPackage({
+      'home.d.ts': [
+        'export interface HomeOptions {',
+        '  /** How many posts the home page lists. */',
+        '  limit: number;',
+        '  heading: string;',
+        '}',
+        '/** Build the home loader. @beta */',
+        'export declare function createHome(options: HomeOptions): void;',
+      ].join('\n'),
+    });
+    const { paths, failures } = generateOptionPaths({ subpaths: builtSubpaths(root), declRoot: join(root, 'dist') });
+    expect(failures).toEqual([]);
+    const docs = checkOptionDocs({ generated: paths, exclusions: {} });
+    expect(docs).toEqual([expect.stringContaining('HomeOptions.heading (export createHome, subpath /stock/home')]);
   });
 });

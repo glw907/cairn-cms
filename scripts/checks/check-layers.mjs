@@ -5,7 +5,9 @@
 // `.ts`, `.js`, and `.svelte` script, resolves relative, `$lib`, and package-name paths
 // to a library file, and fails on each upward import or entry import that `exceptions` doesn't list.
 // It also fails on an exception no import needs, so the list only shrinks, and on a folder or root
-// script with no row. A missing `exceptions` key means none. Wired as `npm run check:layers`.
+// script with no row. A missing `exceptions` key means none. The `virtual` map names, for each virtual
+// module id, the one library file that may import it, and the check fails on any other importer.
+// Wired as `npm run check:layers`.
 //
 // Interface:
 //   node scripts/checks/check-layers.mjs
@@ -35,6 +37,7 @@ const SCRIPT = /\.(ts|js|svelte)$/;
  * @property {Record<string, LayerException[]>} [exceptions] - The upward imports allowed today, grouped by the task that clears them.
  * @property {string[]} rows - Folders and root scripts, top row first; a row imports only from itself and the rows above it.
  * @property {string[]} entries - Folders and root scripts that import from anywhere and that nothing imports.
+ * @property {Record<string, string>} [virtual] - Each virtual module id, and the one file, relative to the library, that may import it.
  */
 
 /**
@@ -114,14 +117,27 @@ export function layerOf(path) {
  * @returns {string | null} The target path, or null when the subpath has none.
  */
 function exportTarget(pkg, subpath) {
-  const target = pkg.exports?.[subpath];
-  if (typeof target === 'string') return target;
+  const exportsMap = pkg.exports ?? {};
+  let target = exportsMap[subpath];
+  let tail = '';
+  if (target === undefined) {
+    // A wildcard key such as `./stock/*` matches a subpath under its prefix, and the `*` in its
+    // target takes the matched tail.
+    const key = Object.keys(exportsMap).find((k) => {
+      const [before, after] = k.split('*');
+      return after !== undefined && subpath.length > before.length + after.length && subpath.startsWith(before) && subpath.endsWith(after);
+    });
+    if (key === undefined) return null;
+    const [before, after] = key.split('*');
+    tail = subpath.slice(before.length, subpath.length - after.length);
+    target = exportsMap[key];
+  }
+  let pick = target;
   if (target && typeof target === 'object') {
     const conditions = /** @type {Record<string, unknown>} */ (target);
-    const pick = conditions.default ?? conditions.svelte ?? Object.values(conditions).find((v) => typeof v === 'string');
-    return typeof pick === 'string' ? pick : null;
+    pick = conditions.default ?? conditions.svelte ?? Object.values(conditions).find((v) => typeof v === 'string');
   }
-  return null;
+  return typeof pick === 'string' ? pick.replace('*', tail) : null;
 }
 
 /**
@@ -166,6 +182,7 @@ export function resolveImport({ libDir, from, spec, pkg }) {
 export function checkLayers({ libDir, layers, pkg }) {
   const rank = new Map(layers.rows.map((row, index) => [row, index]));
   const entries = new Set(layers.entries);
+  const virtualReaders = new Map(Object.entries(layers.virtual ?? {}));
   const allowed = new Map(
     Object.values(layers.exceptions ?? {})
       .flat()
@@ -178,13 +195,19 @@ export function checkLayers({ libDir, layers, pkg }) {
 
   for (const from of listFiles(libDir).filter((path) => SCRIPT.test(path))) {
     const layer = layerOf(from);
+    const specs = importPaths(scriptText(from, readFileSync(join(libDir, from), 'utf8')));
+    // The virtual-module rule holds for every file, an entry or an unplaced one included.
+    for (const spec of specs) {
+      const reader = virtualReaders.get(spec);
+      if (reader !== undefined && from !== reader) problems.push(`${from} imports ${spec}; only ${reader} may`);
+    }
     if (entries.has(layer)) continue;
     if (!rank.has(layer)) {
       unplaced.add(layer);
       continue;
     }
-    const text = scriptText(from, readFileSync(join(libDir, from), 'utf8'));
-    for (const spec of importPaths(text)) {
+    for (const spec of specs) {
+      if (virtualReaders.has(spec)) continue;
       const to = resolveImport({ libDir, from, spec, pkg });
       if (to === null) continue;
       const target = layerOf(to);

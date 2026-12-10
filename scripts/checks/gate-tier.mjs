@@ -238,6 +238,7 @@ export function loadTable(root = ROOT) {
  * @property {Map<string, Check>} rows - Each row the fast lane can pick, by name.
  * @property {Map<string, Set<string>>} closures - Row name to the script files its command reaches.
  * @property {Set<string>} exportEntries - Source files behind a package export.
+ * @property {RegExp[]} exportPatterns - Source files behind a wildcard package export, as patterns.
  */
 
 /** @type {Map<string, Context>} */
@@ -261,8 +262,15 @@ export function loadContext(root = ROOT) {
     universe.map((row) => [row.name, scriptClosure([row.command, ...(row.targets ?? [])].join(' '), root)]),
   );
   const exportEntries = new Set();
+  /** @type {RegExp[]} */
+  const exportPatterns = [];
   for (const target of JSON.stringify(pkg.exports ?? {}).matchAll(/"\.\/dist\/([^"]+?)\.(?:d\.ts|js)"/g)) {
-    exportEntries.add(`src/lib/${target[1]}.ts`);
+    const source = `src/lib/${target[1]}.ts`;
+    // A wildcard target such as `./dist/stock/*.js` stands for every module under its folder.
+    if (source.includes('*')) {
+      const [before, after] = source.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
+      exportPatterns.push(new RegExp(`^${before}.+${after}$`));
+    } else exportEntries.add(source);
   }
   const context = {
     root,
@@ -272,6 +280,7 @@ export function loadContext(root = ROOT) {
     rows,
     closures,
     exportEntries,
+    exportPatterns,
   };
   contexts.set(root, context);
   return context;
@@ -313,7 +322,7 @@ export function pathBuckets(path, context) {
       .filter(([, patterns]) => matchesAny(path, patterns))
       .map(([name]) => name),
   );
-  if (context.exportEntries.has(path)) found.add('exportSurface');
+  if (context.exportEntries.has(path) || context.exportPatterns.some((pattern) => pattern.test(path))) found.add('exportSurface');
   return found;
 }
 

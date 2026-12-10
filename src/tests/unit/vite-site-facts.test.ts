@@ -21,6 +21,7 @@ import {
   writeSiteFacts,
   siteFactsAbsentWarning,
 } from '../../lib/vite/internal.js';
+import { ADAPTER_NO_FACTS, fakeContext } from './_vite-plugin.js';
 
 const WORKTREE = process.cwd();
 const VITE_ARM = resolve(WORKTREE, 'src/lib/vite/index.ts');
@@ -37,17 +38,6 @@ export default {
 };
 `;
 
-const ADAPTER_NO_FACTS = `import { defineAdapter, fields, parseSiteConfig } from '@glw907/cairn-cms';
-export const cairn = defineAdapter({
-  rendering: { render: ({ body }) => Promise.resolve(body) },
-  email: { from: 'cms@test.example' },
-  content: {
-    posts: { dir: 'src/content/posts', fields: { title: fields.text({ label: 'Title', required: true }) } },
-    pages: { dir: 'src/content/pages', fields: { title: fields.text({ label: 'Title', required: true }) } },
-  },
-});
-export const siteConfig = parseSiteConfig('siteName: Test\\n');
-`;
 
 const ADAPTER_FULL = `import { defineAdapter, fields, parseSiteConfig } from '@glw907/cairn-cms';
 export const cairn = defineAdapter({
@@ -102,22 +92,6 @@ async function seedManifest(dir: string): Promise<void> {
   writeFileSync(out, manifest);
 }
 
-/** A fake Rollup plugin context recording warn/error calls, error rethrown as buildStart itself does. */
-function fakeContext(): { warn: (m: unknown) => void; error: (m: unknown) => never; warnings: string[] } {
-  const warnings: string[] = [];
-  // Rollup hands warn and error either a string or an object carrying the text on `message`.
-  const text = (m: unknown): string =>
-    typeof m === 'string' ? m : String((m as { message?: string }).message ?? m);
-  return {
-    warnings,
-    warn: (m: unknown) => {
-      warnings.push(text(m));
-    },
-    error: (m: unknown) => {
-      throw new Error(text(m));
-    },
-  };
-}
 
 describe('formatSiteFacts', () => {
   it('writes {"version": 1} and nothing else when the adapter declares no facts', () => {

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cairn.pub/schemas/cairn-site/1.json",
   "title": "cairn site record, contract 1",
-  "description": "The record, cairn-site.json, at the root of a site. It holds the facts about a site that have no other home: its kind, its features, its theme options, the engine that scaffolded it, and the deploy values the setup tool writes once. cairn.config.ts imports it.",
+  "description": "The record, cairn-site.json, at the root of a site. It holds the facts about a site that have no other home: its kind, its features, its theme options, the engine that scaffolded it, and the deploy values the setup tool writes once. cairn.config.ts imports it. Every value in it is public, since a page that imports a key carries it to the browser.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -72,11 +72,13 @@
       "properties": {
         "publicOrigin": {
           "description": "The site's public address, an https origin with no path.",
-          "type": "string"
+          "type": "string",
+          "pattern": "^https://[^/?#]+$"
         },
         "emailFrom": {
           "description": "The address sign-in emails come from.",
-          "type": "string"
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
         },
         "github": {
           "description": "The GitHub repository and App that commit the site's content.",

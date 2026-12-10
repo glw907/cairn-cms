@@ -33,5 +33,5 @@ Reads:
 Override seams:
 
 - Retune a tone by changing its status fill. The ink follows unless the block sets it.
-- The tint percentages are `prose.css` rules, so a theme that wants another tint edits that file or replaces it.
+- The tint percentages are `prose.css` rules, so a theme that wants another tint overrides them in its own sheet.
 - The empty `callout-points` list keeps no margin, so a callout with no points needs no override.

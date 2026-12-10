@@ -47,7 +47,7 @@ answers to `fonts`, not to `paths-unlisted`.
 | `tokens-stale` | A built file differs from what `scripts/theme/build-tokens.mjs` writes from the tokens, or an option sheet is one no option value builds. |
 | `tokens-required` | A token name in the contract's `tokens.required` is not declared by the theme's built sheets in each color mode and option value. |
 | `render` | The build fails, a page returns a status other than 200 (the 404 pages excepted), a page logs a console error, or no page runs. The run covers every standard and conformance page, under each option value, in both color modes, at 1440 pixels. |
-| `directive-styled` | A class in `src/chassis/directives/classes.json` is styled by no sheet the theme loads. The report names the sheet that styles each class. |
+| `directive-styled` | A class in the package's `src/lib/stock/directives/classes.json` is styled by no sheet the theme loads. The report names the sheet that styles each class. |
 | `audit` | `cairn-audit`'s `theme-contrast`, `theme-conformance`, or `public-literals` rule reports a finding, or the run measured no theme block. |
 | `fonts` | A file under `fonts/` other than `fonts.css` is not woff2, or no manifest font names it. A font has no SPDX license, or the theme's fonts total more than 400 KB. |
 | `external-host` | A CSS `url()` or `@import`, or a component's `src` or `href`, names a URL with a scheme or `//`. |

@@ -20,8 +20,8 @@ file for a key's value; this page holds what the file cannot show.
 ## Floor, not ceiling
 
 The contract names what a theme provides so cairn's parts render. It never limits what a theme
-adds, replaces, or skips: define tokens of your own, replace or drop `prose.css` and
-`composition.css`, restyle through the cascade. The audit checks that a value comes from a token,
+adds, replaces, or skips: define tokens of your own, restyle through the cascade, or skip the stock
+`tokens.css` (which imports `prose.css` and `composition.css`) for a token sheet of your own. The audit checks that a value comes from a token,
 never which token. The sheet never redefines a Tailwind stock key such as `--leading-tight`, so a
 built-in public component sizes type and space in `em` or `inherit`, or from `--size-field`, never
 from a scale key.
@@ -71,7 +71,7 @@ optional override, not a hole. A theme's own additions take the `--site-*` prefi
 ## The sheet's rules
 
 - `pre.shiki` and the six `.cairn-tok-*` classes bind to the `--cairn-code-*` roles.
-- `.table-scroll` carries only `display: block; overflow-x: auto`. The chassis `prose.css` adds the
+- `.table-scroll` carries only `display: block; overflow-x: auto`. The stock `prose.css` adds the
   design and drops the structural pair.
 - `.cairn-focus-ring:focus-visible` applies the outline and offset roles, never the radius. A
   `outline-*` utility, or a daisyUI component class that sets an outline, wins over it because both

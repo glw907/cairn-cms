@@ -22,7 +22,7 @@ Waymark is cairn's public reading template, neutral by default: a humanist sans 
 clean, hue-free paper. Read this before any work on the public theme:
 `themes/waymark/tokens/tokens.json` (the token values, built into `tokens/tokens.css`) and
 `themes/waymark/theme.css` (the re-skin recipe and the hand-written rules),
-`examples/showcase/src/chassis/prose.css` (the reading surface), the `(site)` chrome components in
+`src/lib/stock/prose.css` (the reading surface), the `(site)` chrome components in
 `themes/waymark/components/`, and the `/styleguide` route. It is written for an
 implementing agent, so it leads with the rules that are easy to break and not visible in the markup,
 then the tokens, the type, the recipes, the component model, the cairn theme opt-in identity layer, and
@@ -396,7 +396,7 @@ measure it, rather than trusting the read.
 ## Pointers
 
 - The theme and the re-skin recipe: `themes/waymark/theme.css`. The reading surface:
-  `examples/showcase/src/chassis/prose.css`. The chrome: `themes/waymark/components/`.
+  `src/lib/stock/prose.css`. The chrome: `themes/waymark/components/`.
 - The live demo: `/styleguide`. The criteria and the settled design: the design bar
   ([`2026-06-25-cairn-b2-design-bar.md`](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/specs/2026-06-25-cairn-b2-design-bar.md)).
 - The gates: `scripts/checks/check-public-scope.mjs` (the audit's public-scope rules),

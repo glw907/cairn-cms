@@ -10,6 +10,7 @@ const BASE = JSON.parse(
   close: string[];
   builtAtBase: string[];
   renamed: Record<string, string>;
+  retired: string[];
 };
 
 const SCRIPTS = (
@@ -19,8 +20,8 @@ const SCRIPTS = (
 // The root scripts that are rows under their own names, which the CI workflows and the engine tier call.
 const ROOT_ROWS = ['check', 'test:emit', 'test:catalog', 'test:theme'];
 
-// The base names a later change deleted outright: check:template bound the generated template tree, which is gone.
-const RETIRED = new Set(['check:template']);
+// The base names a later change deleted outright, so no row or group answers to them now.
+const RETIRED = new Set(BASE.retired);
 const live = (names: string[]) => names.filter((name) => !RETIRED.has(name));
 
 const renamed = (name: string) => BASE.renamed[name] ?? name;

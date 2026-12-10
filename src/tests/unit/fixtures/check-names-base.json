@@ -205,5 +205,6 @@
     "npm --prefix examples/showcase run check:cairn": "check:showcase-cairn",
     "npm --prefix examples/showcase run format:check": "check:showcase-format",
     "showcase:test:unit": "check:showcase-unit"
-  }
+  },
+  "retired": ["check:template"]
 }

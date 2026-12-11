@@ -14,7 +14,7 @@ the stable hook other tests key off.
 -->
 <script lang="ts">
   import type { ContentSummary } from '@glw907/cairn-cms/delivery';
-  import { formatDate } from '#chassis/date.js';
+  import { formatDate } from '@glw907/cairn-cms/stock/date';
 
   interface Props {
     /** The post this row renders: its date, title, permalink, and summary fields. */

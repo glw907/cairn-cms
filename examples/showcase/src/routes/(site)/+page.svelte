@@ -1,6 +1,6 @@
 <!-- @component The showcase home: a masthead over a composed front page, the newest entry given a lead
      treatment above a year-grouped, paginated archive index. Archive page one; deeper pages live at
-     /archive/[page], sharing this page's markup shape and the #chassis/archive pagination helper. It
+     /archive/[page], sharing this page's markup shape and the `@glw907/cairn-cms/stock/archive` pagination helper. It
      is token-backed throughout: DaisyUI role utilities and cairn-token arbitrary-value utilities for
      the markup, a scoped `<style>` only for the lead card, the index grid, and the hairlines a utility
      cannot express. No hard-coded color or px font-size. When the site has a page whose id is `home`,
@@ -10,7 +10,7 @@
   import type { ComponentProps } from 'svelte';
   import type { PageData } from './$types';
   import { CairnHead } from '@glw907/cairn-cms/public';
-  import { formatDate } from '#chassis/date.js';
+  import { formatDate } from '@glw907/cairn-cms/stock/date';
   import { page } from '$app/state';
   import ArticleView from '#theme/components/ArticleView.svelte';
   import EntryRow from '#theme/components/EntryRow.svelte';

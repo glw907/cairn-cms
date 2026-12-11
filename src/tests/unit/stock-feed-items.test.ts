@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createRenderer, type CairnAdapter } from '@glw907/cairn-cms';
-import type { SiteResolver } from '@glw907/cairn-cms/delivery';
-import { feedItemsFrom } from './feed-items.js';
+import { createRenderer } from '../../lib/index.js';
+import type { SiteResolver } from '../../lib/delivery/site-resolver.js';
+import type { SiteRender } from '../../lib/site/types.js';
+import { feedItemsFrom } from '../../lib/stock/feed-items.js';
 
 const ORIGIN = 'https://feed.test';
 
-const render: CairnAdapter['rendering']['render'] = createRenderer().render;
+const render: SiteRender = createRenderer().render;
 
 /** A one-post site whose body includes a fragment and a media image. */
 function stubSite(): SiteResolver {

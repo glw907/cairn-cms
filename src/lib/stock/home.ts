@@ -14,7 +14,7 @@ import type { VocabularyEntry } from '../nav/site-config.js';
 import { paginateArchive, type ArchivePage } from './archive.js';
 import { withReferences } from './entry-data.js';
 import { publicRoutesConfig } from './public-routes.js';
-import { runtime, site } from './site.js';
+import { hasHomePage, runtime, site } from './site.js';
 
 /**
  * The rendered body either side of the split point. The rule itself is dropped.
@@ -239,11 +239,7 @@ async function loadHomePage(): Promise<HomePageData> {
  * @beta
  */
 export async function load(): Promise<HomeLoadData> {
-  const hasHomePage = site
-    .concept('pages')
-    ?.all()
-    .some((page) => page.id === 'home');
-  if (hasHomePage) return loadHomePage();
+  if (hasHomePage(site)) return loadHomePage();
   const posts = newestPosts();
   const { origin, siteName, description, feeds } = publicRoutesConfig;
   return {

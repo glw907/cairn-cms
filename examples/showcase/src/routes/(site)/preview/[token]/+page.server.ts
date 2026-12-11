@@ -7,9 +7,9 @@
 import type { PageServerLoad } from './$types';
 import { loadPreview } from '@glw907/cairn-cms/sveltekit';
 import { runtime } from '#chassis/cairn.server.js';
-import { publicRoutesConfig } from '#chassis/public-routes.js';
-import { withReferences } from '#chassis/entry-data.js';
-import { posts } from '#chassis/content.js';
+import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
+import { withReferences } from '@glw907/cairn-cms/stock/entry-data';
+import { site } from '@glw907/cairn-cms/stock/site';
 import { buildHomeData } from '@glw907/cairn-cms/stock/home';
 
 // REQUIRED: a preview link is a bearer credential (whoever holds the URL can read the draft with no
@@ -26,5 +26,5 @@ export const load: PageServerLoad = async (event) => {
     withReferences,
   );
   if (data.concept !== 'pages' || data.entry.id !== 'home') return data;
-  return { ...data, home: buildHomeData(data.html, posts.all()) };
+  return { ...data, home: buildHomeData(data.html, site.concept('posts')?.all() ?? []) };
 };

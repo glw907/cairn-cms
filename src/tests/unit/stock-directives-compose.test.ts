@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { h } from 'hastscript';
 import type { BlockContext } from '../../lib/index.js';
 import { composeBlocks } from '../../lib/stock/directives/compose.js';
-import classes from '../../lib/stock/directives/classes.json';
+import classes from '../../lib/stock/directives/classes.json' with { type: 'json' };
 
 const icons = { flag: '<path d="M0 0"/>' };
 

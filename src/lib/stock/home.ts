@@ -204,12 +204,11 @@ function newestPosts(): ContentSummary[] {
   return site.concept('posts')?.all() ?? [];
 }
 
-const routes = createPublicRoutes(publicRoutesConfig);
-
 // The `home` page served at `/`. The page's address, `/home`, redirects here in the catch-all route,
 // so the page's canonical and `og:url` name `/`.
 async function loadHomePage(): Promise<HomePageData> {
   const { origin, siteName, description, feeds, defaultImage } = publicRoutesConfig;
+  const routes = createPublicRoutes(publicRoutesConfig);
   const data = withReferences(await routes.entryLoad({ url: new URL('/home', origin) }));
   const canonicalUrl = origin + '/';
   // The same head inputs the engine composes for any page, with `/` as its address.

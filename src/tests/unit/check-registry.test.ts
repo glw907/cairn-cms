@@ -28,8 +28,10 @@ const renamed = (name: string) => BASE.renamed[name] ?? name;
 const original = Object.fromEntries(Object.entries(BASE.renamed).map(([from, to]) => [to, from]));
 const rowNames = CHECKS.map((row) => row.name);
 
-// The rows added since the base was recorded, in registry order: each is new work, not a renamed home.
-const ADDED = ['check:shipped-source', 'test:theme'];
+// The rows added since the base was recorded, in registry order, each with whether it builds: each is
+// new work, not a renamed home.
+const ADDED_BUILDS: Readonly<Record<string, boolean>> = { 'check:shipped-source': true, 'test:theme': false };
+const ADDED = Object.keys(ADDED_BUILDS);
 
 const membersOf = (group: string) =>
   CHECKS.filter((row) => Object.hasOwn(row.groups, group)).sort((a, b) => a.groups[group] - b.groups[group]);
@@ -50,7 +52,7 @@ describe('the check registry', () => {
 
   it('builds for exactly the checks whose script built at the base', () => {
     const built = CHECKS.filter((row) => row.build).map((row) => row.name);
-    const addedBuilt = CHECKS.filter((row) => row.build && ADDED.includes(row.name)).map((row) => row.name);
+    const addedBuilt = ADDED.filter((name) => ADDED_BUILDS[name]);
     expect(built.sort()).toEqual([...BASE.builtAtBase, ...addedBuilt].sort());
   });
 

@@ -310,6 +310,15 @@ export const CHECKS = deepFreeze(
       groups: { full: 33 },
     },
     {
+      name: 'check:view-imports',
+      // Fails when a relative import in a view under src/lib/themes names a file no export publishes.
+      command: 'node scripts/checks/check-view-imports.mjs',
+      build: false,
+      buckets: ['engine', 'scripts'],
+      groups: { full: 34 },
+      distFree: true,
+    },
+    {
       name: 'check:definitions',
       command: 'node scripts/checks/check-definitions.mjs',
       build: false,

@@ -121,6 +121,24 @@ export { load } from '@glw907/cairn-cms/stock/home';
 export const prerender = true;
 ```
 
+Its `(site)/+page.svelte` is a shell too. It renders the theme's home view, published under
+`@glw907/cairn-cms/themes/<theme>/`, with the loader's data:
+
+```svelte
+<script lang="ts">
+  import Home from '@glw907/cairn-cms/themes/waymark/Home.svelte';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<Home {data} />
+```
+
+To change the page's markup, copy the view into the site and rewrite each relative import to the
+published path it names, such as `../../stock/date.js` to `@glw907/cairn-cms/stock/date`. Every
+relative import in a packaged view names a published path.
+
 When a published `pages` entry has the id `home`, `load` returns that page's data with a `home`
 member and no archive lead; with no such page it returns archive page one under a lead for the
 newest post. The routes treat the `home` page as one convention, each in its own file:
@@ -138,7 +156,8 @@ newest post. The routes treat the `home` page as one convention, each in its own
 - `@glw907/cairn-cms/stock/archive` exports `paginateArchive`, the year-grouped page shape the home
   page and `archive/[page]` both build from, and `stock/date` exports `formatDate`.
 
-The home page's canonical and `og:url` are `origin + '/'`.
+The home page's canonical and `og:url` are `origin + '/'`. Its head title is the site's name
+alone on both branches, so a `home` page's own title shows only as its heading.
 
 ## Feeds, sitemap, robots
 

@@ -161,7 +161,7 @@ export function buildHomeData(html: string, posts: ContentSummary[]): HomeData {
 
 /**
  * The home route's data when the site has a `home` page: that page's entry data, its references,
- * its head at `/`, and the parts the theme sets the news list into.
+ * its head at `/` under the site's name, and the parts the theme sets the news list into.
  * @beta
  */
 export type HomePageData = EntryData & {
@@ -169,7 +169,7 @@ export type HomePageData = EntryData & {
   references: Record<string, EntryRef | EntryRef[]>;
   /** The page's canonical address, the site's origin and `/`. */
   canonicalUrl: string;
-  /** The page's head, with `/` as its address. */
+  /** The page's head, with the site's name as its title and `/` as its address. */
   seo: SeoMeta;
   /** The body split around the news list, and the list. */
   home: HomeData;
@@ -205,7 +205,9 @@ function newestPosts(): ContentSummary[] {
 }
 
 // The `home` page served at `/`. The page's address, `/home`, redirects here in the catch-all route,
-// so the page's canonical and `og:url` name `/`.
+// so the page's canonical and `og:url` name `/`. Its head title is the site's name alone, as the
+// archive front page's is, so a page titled "Home" or titled with the site's name never reads as
+// "<title> · <site>" in a tab or a search result.
 async function loadHomePage(): Promise<HomePageData> {
   const { origin, siteName, description, feeds, defaultImage } = publicRoutesConfig;
   const routes = createPublicRoutes(publicRoutesConfig);
@@ -218,7 +220,7 @@ async function loadHomePage(): Promise<HomePageData> {
     data.heroImage?.absoluteUrl ?? (rawImage ? resolveImageUrl(rawImage, origin) : undefined);
   const imageAlt = data.heroImage?.alt.trim() ? data.heroImage.alt : undefined;
   const seo = buildSeoMeta({
-    title: data.entry.title,
+    title: siteName,
     description: fields.description || data.entry.excerpt || description,
     canonicalUrl,
     siteName,

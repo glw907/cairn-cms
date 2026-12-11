@@ -401,8 +401,9 @@ export function formatDrift(drift) {
 }
 
 // The one-path rule: every public name imports from one subpath. A name on two subpaths is reported
-// with the subpaths that export it, and no record can excuse it. Pure over the model so the unit test
-// drives it directly.
+// with the subpaths that export it, and no record can excuse it. A `default` export is left out: a
+// consumer imports it by its module's path, never by a name, so each module's default is its own.
+// Pure over the model so the unit test drives it directly.
 /**
  * @param {Record<string, Record<string, string>>} model
  * @returns {{ name: string, subpaths: string[] }[]} each name exported from more than one subpath
@@ -411,7 +412,9 @@ export function findHomeViolations(model) {
   /** @type {Record<string, string[]>} */
   const subpathsOf = {};
   for (const [subpath, exports] of Object.entries(model)) {
-    for (const name of Object.keys(exports)) (subpathsOf[name] ??= []).push(subpath);
+    for (const name of Object.keys(exports)) {
+      if (name !== 'default') (subpathsOf[name] ??= []).push(subpath);
+    }
   }
   return Object.keys(subpathsOf)
     .sort()

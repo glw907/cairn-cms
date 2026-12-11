@@ -17,6 +17,9 @@ const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
 /** The frozen route files a base-routes copy lays over its emitted routes. */
 export const BASE_ROUTES_DIR = path.join(showcase, 'e2e', 'fixtures', 'home-base-routes');
 
+/** Waymark's manifest, whose version a copy's laid-in theme carries. */
+export const WAYMARK_MANIFEST = path.join(showcase, '../../themes/waymark/cairn-theme.json');
+
 /** The golden `/` of a copy with no `home` page, normalized by {@link normalizeBuildNoise}. */
 export const HOME_GOLDEN_FILE = path.join(showcase, 'e2e', 'fixtures', 'home-golden', 'index.html');
 

@@ -42,12 +42,25 @@ export const media: MediaConfig | undefined = cairn.media;
  */
 export const runtime: CairnRuntime = composeRuntime({ adapter: cairn, siteConfig });
 
+// The resolver parses every markdown file, so it is built on its first read. The root layout reads
+// this module on every request, `/admin` included, and never touches the content.
+let resolver: UntypedSiteResolver | undefined;
+const built = (): UntypedSiteResolver => (resolver ??= createSiteResolver(cairn, files));
+
 /**
  * The site's content resolver over every markdown file under `src/content`: look an entry up by
- * address, list a kind's entries, and list the addresses the catch-all route prerenders.
+ * address, list a kind's entries, and list the addresses the catch-all route prerenders. It parses
+ * the content on its first call.
  * @beta
  */
-export const site: UntypedSiteResolver = createSiteResolver(cairn, files);
+export const site: UntypedSiteResolver = {
+  byPermalink: (path) => built().byPermalink(path),
+  paths: () => built().paths(),
+  concept: (id) => built().concept(id),
+  all: () => built().all(),
+  routable: (id) => built().routable(id),
+  siteServed: (id) => built().siteServed(id),
+};
 
 /**
  * The site's metadata, as the public pages, the feed, the sitemap, and `robots.txt` read it.

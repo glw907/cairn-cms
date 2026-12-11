@@ -1,22 +1,11 @@
-// This site's one PublicRoutesConfig literal, carrying site/render/origin plus the SEO
-// (siteName, description, feeds) and media (resolveMedia) fields.
-// `(site)/[...path]/+page.server.ts` (the build's prerendered entry route, via createPublicRoutes),
-// `(site)/preview/[token]/+page.server.ts` (the runtime preview route, via loadPreview),
-// `(site)/[...path=md]/+server.ts` (the raw-markdown route, via createPublicRoutes), and
-// `(site)/+page.server.ts` (the home page's SEO head) all import this ONE binding, so the four
-// routes can never drift their rendering config apart by editing one copy and forgetting the others.
+// The public routes' one config. The engine's stock module builds it from the site record and the
+// adapter, so the catch-all route, the raw-markdown route, the preview route, and the home page
+// share one origin, one render, and one media resolver.
 import type { PublicRoutesConfig } from '@glw907/cairn-cms/delivery';
-import { site, siteMeta } from './content.js';
-import { cairn, resolveMedia } from '#site/cairn.config.js';
+import { publicRoutesConfig as stockConfig } from '@glw907/cairn-cms/stock/public-routes';
+import type { site } from './content.js';
 
-export const publicRoutesConfig: PublicRoutesConfig<typeof site> = {
-  site,
-  render: cairn.rendering.render,
-  origin: siteMeta.origin,
-  siteName: siteMeta.title,
-  description: siteMeta.description,
-  feeds: { rss: siteMeta.origin + '/feed.xml', json: siteMeta.origin + '/feed.json' },
-  // The same resolver the body render path uses, injected so the read path resolves the frontmatter
-  // `image` hero into the `heroImage` projection the template and the SEO head read.
-  resolveMedia,
-};
+// The stock config reads the site through `virtual:site-config`, which carries no type of this
+// site's concepts. Its resolver globs the same files with the same adapter as `site`, so typing it
+// by `site` restores the typed entry data the theme's article view reads.
+export const publicRoutesConfig = stockConfig as unknown as PublicRoutesConfig<typeof site>;

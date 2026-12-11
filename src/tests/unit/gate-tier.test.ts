@@ -192,7 +192,7 @@ describe('static check selection', () => {
     for (const label of inherited) expect(labelsFor('src/lib/foo/bar.ts'), label).toContain(label);
   });
 
-  // The six checks whose input is the shape of the built export surface.
+  // The seven checks whose input is the shape of the built export surface.
   const distSurface = [
     'check:package',
     'check:surface',
@@ -200,6 +200,7 @@ describe('static check selection', () => {
     'check:audit-pack',
     'check:consumers',
     'check:public-skill',
+    'check:shipped-source',
   ];
 
   it('pins the dist-surface checks', () => {

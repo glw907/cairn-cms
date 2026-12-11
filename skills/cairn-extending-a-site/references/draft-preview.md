@@ -28,7 +28,7 @@ subsystem. They never interact.
    import { publicRoutesConfig } from '#chassis/public-routes.js';
    import { withReferences } from '#chassis/entry-data.js';
    import { posts } from '#chassis/content.js';
-   import { buildHomeData } from '../../home.js';
+   import { buildHomeData } from '@glw907/cairn-cms/stock/home';
 
    export const prerender = false;
    export const load: PageServerLoad = async (event) => {

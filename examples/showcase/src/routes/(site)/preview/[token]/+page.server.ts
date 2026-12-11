@@ -10,7 +10,7 @@ import { runtime } from '#chassis/cairn.server.js';
 import { publicRoutesConfig } from '#chassis/public-routes.js';
 import { withReferences } from '#chassis/entry-data.js';
 import { posts } from '#chassis/content.js';
-import { buildHomeData } from '../../home.js';
+import { buildHomeData } from '@glw907/cairn-cms/stock/home';
 
 // REQUIRED: a preview link is a bearer credential (whoever holds the URL can read the draft with no
 // session). Prerendering this route would bake a token into a static asset every build ships;

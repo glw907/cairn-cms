@@ -44,12 +44,12 @@ still describe these files; they now live at the paths above.
 | --- | --- |
 | `content.ts` | The delivery content layer: globs the markdown, builds the typed site resolver through `createSiteResolver`. |
 | `feed.ts` | Maps the site's posts index into `cairn-cms/delivery`'s `FeedItem` shape, shared by the RSS and JSON Feed routes. |
-| `public-routes.ts` | The one `PublicRoutesConfig` literal, shared by the prerendered entry route, the raw-markdown route, the preview route, and the home page's SEO head so their rendering config can never drift apart. |
-| `entry-data.ts` | The reference-edge resolution layered onto `EntryData`/`PreviewData`, shared the same way as `public-routes.ts`. |
+| `public-routes.ts` | The one `PublicRoutesConfig`, shared by the prerendered entry route, the raw-markdown route, and the preview route. It re-exports `@glw907/cairn-cms/stock/public-routes`, typed by this site's concepts. |
+| `entry-data.ts` | The reference-edge resolution layered onto `EntryData`/`PreviewData`, shared the same way as `public-routes.ts`. It re-exports `@glw907/cairn-cms/stock/entry-data`. |
 | `cairn.server.ts` | The one server-side runtime composition point (`composeRuntime`, `createCairnAdmin`); every server route that needs the runtime imports it from here. |
 | `dev-gate.ts` | The runtime half of the dev-backend gate (`CAIRN_DEV_BACKEND=1`), read by hooks and the runtime composition; its build-time half is the `__CAIRN_DEV_BUILD__` define the `cairnManifest()` plugin supplies. |
-| `archive.ts` | The archive shape: year-grouped, paginated segments over the posts index, shared by the home page (page one) and the `/archive/[page]` route so the slicing rule never drifts between them. |
-| `date.ts` | The site's one date vocabulary: every date-bearing surface formats through the single `formatDate` helper. |
+| `archive.ts` | The archive shape: year-grouped, paginated segments over the posts index, shared by the home page (page one) and the `/archive/[page]` route. It re-exports `@glw907/cairn-cms/stock/archive`. |
+| `date.ts` | The site's one date vocabulary: every date-bearing surface formats through the single `formatDate` helper. It re-exports `@glw907/cairn-cms/stock/date`. |
 
 The SvelteKit route files that touch delivery plumbing (`feed.xml`, `feed.json`, `sitemap.xml`,
 `robots.txt`, `media/[...path]`, `healthz`, the `/admin` mount) stay in `src/routes/`, since
@@ -193,12 +193,11 @@ applies `font-heading heading-case`; a scoped `<style>` rule reads the two keys 
 `var()`. An eyebrow keeps its `uppercase tracking-eyebrow` and weight, and a bold run, a
 label, or a control keeps a literal weight, since none of them is a heading.
 
-**The archive page size (`archive.ts`).** `ARCHIVE_PAGE_SIZE` is a site's knob, not a chassis
-constant tuned for this site: `paginateArchive` reads it as a default, and both the home
-page's featured segment and the `/archive/[page]` route pass no override, so raising or lowering
-it changes pagination everywhere at once. The scaffold ships fourteen sample posts, sized so the
-pagination block stays hidden until a fifteenth post crosses the page boundary; a site with a
-larger corpus, or one that wants a shorter page, sets a different value here.
+**The archive page size (`archive.ts`).** `ARCHIVE_PAGE_SIZE` comes from the engine's
+`stock/archive` module, and `paginateArchive` reads it as a default. The home page uses that default,
+and the `/archive/[page]` route passes no override, so both paginate the same way. The scaffold ships
+fourteen sample posts, sized so the pagination block stays hidden until a fifteenth post crosses the
+page boundary.
 
 **Composition primitives (`composition.css`).** `.cairn-card`, `.cairn-band`, `.cairn-section`,
 `.cairn-hero`, `.cairn-sidebar-layout` make the chassis's generosity concrete: a
@@ -264,11 +263,11 @@ have no row here: a site that doesn't want one of them stops importing it.
 
 | File | Real dependents | Removal note |
 | --- | --- | --- |
-| `content.ts` | `public-routes.ts`, `feed.ts`, `entry-data.ts`, the home `(site)/+page.server.ts`, `archive/[page]/+page.server.ts`, `robots.txt`, `feed.json`, `feed.xml`, `sitemap.xml`. | Not a bare deletion: it is the one content-index builder the delivery code reads. A theme dropping it must replace all nine importers with the theme's index logic in the same change, never delete it alone. |
+| `content.ts` | `feed.ts`, `[...path]/+page.server.ts`, `[...path=md]/+server.ts`, `preview/[token]/+page.server.ts`, `archive/[page]/+page.server.ts`, `robots.txt`, `feed.json`, `feed.xml`, `sitemap.xml`, and, for its type alone, `public-routes.ts` and `ArticleView.svelte`. | Not a bare deletion: it is the content-index builder the site's own routes read. A theme dropping it must replace every importer with the theme's index logic in the same change, never delete it alone. |
 | `feed.ts` | `feed.xml/+server.ts`, `feed.json/+server.ts`. | Delete the file and the two feed route files (or replace their bodies with a theme's mapping); nothing else references it. |
 | `cairn.server.ts` | `admin/+layout.server.ts`, `admin/[...path]/+page.server.ts`, `media/[...path]/+server.ts`, `healthz/+server.ts`. | Only removable by dropping the `/admin` mount and `/media` serving entirely, that is, a site with no editor-facing CMS surface at all. Most themes keep it. |
 | `dev-gate.ts` | `hooks.server.ts`, `cairn.server.ts`, the three `test/*` diagnostic probe routes. | Delete the file, the three `test/*` probe routes (dev-only, never shipped), the one branch in `hooks.server.ts` and the one in `cairn.server.ts` that read the flag, and the `__CAIRN_DEV_BUILD__` define in `vite.config.ts` with its `app.d.ts` declaration; the gate defaults closed everywhere else, so nothing else changes behavior. |
-| `archive.ts` | `(site)/+page.server.ts`, `(site)/archive/[page]/+page.server.ts`. | Not a bare deletion while the paginated archive exists: a theme wanting a different archive shape (a flat list, an infinite scroll, no pagination) replaces both server routes' imports with the theme's slicing in the same change, and may delete the `/archive/[page]` route directory with it. |
+| `archive.ts` | `(site)/archive/[page]/+page.server.ts`. The home route reads the same module through the engine's `stock/home`. | Not a bare deletion while the paginated archive exists: a theme wanting a different archive shape (a flat list, an infinite scroll, no pagination) replaces the home route's re-export with a loader of its own and the archive route's import with the theme's slicing in the same change, and may delete the `/archive/[page]` route directory with it. |
 | `date.ts` | `(site)/+page.svelte`, `(site)/[...path]/+page.svelte`, `(site)/archive/[page]/+page.svelte`. | Delete the file and format dates at the three call sites with the theme's vocabulary; nothing else references it. It exists so the archive and the article can never disagree about what a date looks like. |
 
 ## Adding a new primitive or seam

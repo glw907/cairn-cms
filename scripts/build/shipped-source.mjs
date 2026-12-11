@@ -39,6 +39,7 @@ import { parseArgs } from 'node:util';
 import ts from 'typescript';
 import { loadDts } from '../checks/dts-exports.mjs';
 import { exportLeaves, matchPattern } from '../checks/export-patterns.mjs';
+import { runCheck } from '../checks/shared.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
@@ -277,8 +278,8 @@ function installIntoCopy(root, siteDir, tarball) {
  * Packs the repo's built package, installs the tarball into a copy of the showcase, traces every
  * stock and theme module's map, and builds and prerenders the copy.
  * @param {string} root The repo root.
- * @returns {number} The exit code: 0 when every target is shipped source and the build prerendered
- *   at least one page, 1 otherwise.
+ * @returns {string[]} The problems: each map target that isn't shipped source, and a build that
+ *   prerendered no page. A failed build throws.
  */
 function check(root) {
   if (!existsSync(join(root, 'dist', 'index.js'))) throw new Error('no dist: run `npm run package` first');
@@ -292,16 +293,13 @@ function check(root) {
     const tarball = join(work, packed.trim().split('\n').pop() ?? '');
     const packageDir = installIntoCopy(root, copy.dir, tarball);
 
-    let faults = 0;
+    /** @type {string[]} */
+    const problems = [];
     const modules = wildcardModules(packageDir);
-    if (modules.length === 0) {
-      console.error(`shipped-source: the tarball publishes no module under ${SOURCE_KEYS.join(' or ')}`);
-      faults += 1;
-    }
+    if (modules.length === 0) problems.push(`the tarball publishes no module under ${SOURCE_KEYS.join(' or ')}`);
     for (const trace of traceModules(packageDir, modules)) {
       for (const target of trace.targets) console.log(`${trace.subpath} -> ${relative(packageDir, target)}`);
-      for (const fault of trace.faults) console.error(`${trace.subpath}: ${fault}`);
-      faults += trace.faults.length;
+      for (const fault of trace.faults) problems.push(`${trace.subpath}: ${fault}`);
     }
 
     // A copy whose engine resolved to the repo would prove nothing about the tarball.
@@ -318,8 +316,8 @@ function check(root) {
     node('vite/bin/vite.js', ['build', '--logLevel', 'warn']);
     const pages = prerenderedPages(copy.dir);
     console.log(`shipped-source: prerendered ${pages} pages from the installed tarball`);
-    if (pages === 0) faults += 1;
-    return faults === 0 ? 0 : 1;
+    if (pages === 0) problems.push('the build prerendered no page');
+    return problems;
   } finally {
     copy.remove();
     rmSync(work, { recursive: true, force: true });
@@ -384,7 +382,8 @@ function installTarball(stage, site) {
  * Reads the arguments and runs the check, or the probe's build, pack, and trace, printing one line
  * per target.
  * @param {string[]} argv The arguments after the script path.
- * @returns {number} The exit code: 0 when every target is shipped source, 1 otherwise.
+ * @returns {string[]} The problems: each target that isn't shipped source, or, in the check, a
+ *   build that prerendered nothing.
  */
 function main(argv) {
   const { values } = parseArgs({
@@ -418,25 +417,20 @@ function main(argv) {
       recursive: true,
     }).filter((f) => String(f).endsWith('.d.ts.map'));
     console.log(`installed ${PACKAGE_NAME} with ${maps.length} declaration maps in ${packageDir}`);
-    let faults = 0;
+    /** @type {string[]} */
+    const problems = [];
     for (const trace of traceExports(site, PACKAGE_NAME, refs)) {
       for (const target of trace.targets) {
         console.log(`${trace.subpath} ${trace.name} -> ${relative(packageDir, target)}`);
       }
-      for (const fault of trace.faults) console.error(`${trace.subpath} ${trace.name}: ${fault}`);
-      faults += trace.faults.length;
+      for (const fault of trace.faults) problems.push(`${trace.subpath} ${trace.name}: ${fault}`);
     }
-    return faults === 0 ? 0 : 1;
+    return problems;
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    process.exitCode = main(process.argv.slice(2));
-  } catch (error) {
-    console.error(/** @type {Error} */ (error).message);
-    process.exitCode = 1;
-  }
+  runCheck('shipped-source', () => main(process.argv.slice(2)));
 }

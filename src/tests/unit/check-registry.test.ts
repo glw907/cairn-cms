@@ -28,17 +28,20 @@ const renamed = (name: string) => BASE.renamed[name] ?? name;
 const original = Object.fromEntries(Object.entries(BASE.renamed).map(([from, to]) => [to, from]));
 const rowNames = CHECKS.map((row) => row.name);
 
+// The rows added since the base was recorded, in registry order: each is new work, not a renamed home.
+const ADDED = ['check:shipped-source', 'test:theme'];
+
 const membersOf = (group: string) =>
   CHECKS.filter((row) => Object.hasOwn(row.groups, group)).sort((a, b) => a.groups[group] - b.groups[group]);
 
 describe('the check registry', () => {
-  it('holds every name the base homes held, and nothing they lacked but test:theme', () => {
+  it('holds every name the base homes held, and nothing they lacked but the rows added since', () => {
     const homeNames = new Set(live(Object.values(BASE.homes).flat()).map(renamed));
     const groupScripts = Object.values(GROUPS).filter((script) => script !== null);
     const missing = [...homeNames].filter((name) => !rowNames.includes(name) && !groupScripts.includes(name));
     expect(missing).toEqual([]);
     const extra = rowNames.filter((name) => !homeNames.has(name));
-    expect(extra).toEqual(['test:theme']);
+    expect(extra).toEqual(ADDED);
   });
 
   it('runs the close group in the base close order', () => {
@@ -47,7 +50,8 @@ describe('the check registry', () => {
 
   it('builds for exactly the checks whose script built at the base', () => {
     const built = CHECKS.filter((row) => row.build).map((row) => row.name);
-    expect(built.sort()).toEqual([...BASE.builtAtBase].sort());
+    const addedBuilt = CHECKS.filter((row) => row.build && ADDED.includes(row.name)).map((row) => row.name);
+    expect(built.sort()).toEqual([...BASE.builtAtBase, ...addedBuilt].sort());
   });
 
   it('gives every row in a group a distinct place, and no command builds the package', () => {

@@ -165,8 +165,10 @@ test('a missing, unparseable, or origin-less record fails the build with one lin
   try {
     const recordPath = path.join(site.dir, 'cairn-site.json');
 
+    // The engine's plugin skips its check for a site with no record, so a missing record fails where
+    // `src/site/cairn.config.ts` imports it.
     await rm(recordPath);
-    expect(await failingBuild(site.dir)).toContain(`cairn-site.json: not found at ${recordPath}`);
+    expect(await failingBuild(site.dir)).toContain('Failed to load url ../../cairn-site.json');
 
     await writeFile(recordPath, '{ "kind": ');
     expect(await failingBuild(site.dir)).toContain('cairn-site.json: not valid JSON (');

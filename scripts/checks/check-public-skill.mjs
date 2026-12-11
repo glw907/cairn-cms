@@ -524,7 +524,7 @@ export async function runGate(root) {
 
   const exclusion = compileClaudeExclusion(root);
   if (!exclusion.control) problems.push('the .claude exclusion compile generated no utility for its control file, so it proves nothing');
-  if (exclusion.leaked) problems.push('a utility used only under .claude/skills/cairn-styling-public-pages reached a scaffolded site sheet: the theme sheet's @source not line does not exclude the project-root .claude');
+  if (exclusion.leaked) problems.push('a utility used only under .claude/skills/cairn-styling-public-pages reached a scaffolded site sheet: the @source not line in the theme sheet does not exclude the project-root .claude');
 
   const sources = expectedPages({
     directives,

@@ -51,7 +51,7 @@
      - prose.css (the reading-surface foundation) and composition.css (the card/band/section/hero/
        sidebar primitives) both import here, so a theme gets both by importing this one file.
    ============================================================================ */
-@import "../public/cairn-public.css";
+@import "@glw907/cairn-cms/cairn-public.css";
 @import "./prose.css";
 @import "./composition.css";
 

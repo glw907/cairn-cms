@@ -57,6 +57,7 @@
     "check:public-skill": "node scripts/checks/run.mjs check:public-skill",
     "check:custom-surface": "node scripts/checks/run.mjs check:custom-surface",
     "check:chassis-boundary": "node scripts/checks/run.mjs check:chassis-boundary",
+    "check:route-reexports": "node scripts/checks/run.mjs check:route-reexports",
     "check:cm-internals": "node scripts/checks/run.mjs check:cm-internals",
     "check:idioms": "node scripts/checks/run.mjs check:idioms",
     "check:invisible-craft": "node scripts/checks/run.mjs check:invisible-craft",

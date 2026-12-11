@@ -21,7 +21,7 @@
     // its built-in default-404 handling, which renders the root `+error.svelte`
     // (src/routes/+error.svelte) through a real SSR response. Setting this to "404-page" would
     // instead serve a static, unthemed file straight from the edge and never reach the Worker at
-    // all (see src/chassis/README.md's "The themed-404 pattern").
+    // all. A `fallback: 'spa'` adapter option fails the same way.
     "not_found_handling": "none"
   },
   // Email Sending binding for magic links (arbitrary recipients). A real site sets remote = true

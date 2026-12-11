@@ -10,11 +10,11 @@ export default defineConfig({
     tailwindcss(),
     // The whole SvelteKit config lives here, so the site carries no svelte.config.js. The
     // #chassis, #site, #theme, and #lib specifiers are subpath imports declared in package.json:
-    // #chassis is the genre-free layer (src/chassis/), the plumbing and composition primitives any
-    // cairn theme mounts onto; #site is the site's files (src/site/), the adapter config, the site
-    // config, and the two option sheets; #theme is the theme's content (src/theme/), the chrome,
-    // the token values, and the starter component looks (see src/chassis/README.md for the
-    // boundary rule); #lib is the site's helpers (src/lib/).
+    // #chassis is the admin composition and the dev-backend gate (src/chassis/), which the request
+    // hook and the admin routes read; #site is the site's files (src/site/), the adapter config, the
+    // site config, and the two option sheets; #theme is the theme's content (src/theme/), the
+    // chrome, the token values, and the starter component looks; #lib is the site's helpers and
+    // the showcase's fixtures (src/lib/).
     sveltekit({
       preprocess: vitePreprocess(),
       // remoteBindings: false keeps `vite dev`'s platform proxy local, so a binding marked

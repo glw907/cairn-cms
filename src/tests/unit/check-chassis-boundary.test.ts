@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   seamBaseName,
-  parseSeams,
+  SEAMS,
   referencesChassis,
   reachInsInSource,
 } from '../../../scripts/checks/check-chassis-boundary.mjs';
@@ -14,18 +14,9 @@ describe('seamBaseName', () => {
   });
 });
 
-describe('parseSeams', () => {
-  it('reads every backtick-quoted filename out of a table row', () => {
-    const readme = `
-# The chassis
-
-| File | What it is |
-| --- | --- |
-| \`content.ts\` | The delivery content layer. |
-| \`cairn.server.ts\` | The runtime composition point. |
-| \`tokens.css\` | The token system. |
-`;
-    expect(parseSeams(readme)).toEqual(new Set(['content', 'cairn.server', 'tokens']));
+describe('SEAMS', () => {
+  it('names the two chassis files the showcase keeps', () => {
+    expect(SEAMS).toEqual(new Set(['cairn.server', 'dev-gate']));
   });
 });
 

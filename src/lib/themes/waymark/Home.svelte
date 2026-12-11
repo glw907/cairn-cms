@@ -9,7 +9,8 @@ font-size. When the site has a page whose id is `home`, the data is that page in
 markup below renders then.
 
 A site's home route renders this view as its whole page, over the data `load` (`/stock/home`)
-returns. Every import below names a path the package publishes, so a site that copies this view to
+returns. It renders the package's `ArticleView` and `EntryRow`, never a site's own copies, so a site
+that changes those changes this view too by copying it. Every import below names a path the package publishes, so a site that copies this view to
 change it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 @beta
 -->

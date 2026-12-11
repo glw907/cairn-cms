@@ -26,18 +26,6 @@ const VIEWS = 'themes';
  */
 
 /**
- * Whether an `exports` target publishes a library file. The package step writes a `.ts` file to
- * `dist` as `.js` and copies every other file as it is, so the file's built path is matched against
- * each target, a wildcard target included.
- * @param {PackageJson} pkg - The package manifest.
- * @param {string} file - The library file, relative to the library.
- * @returns {boolean}
- */
-export function isPublished(pkg, file) {
-  return publishedBy(exportTargets(pkg), file);
-}
-
-/**
  * Every target the `exports` map names, however its conditions nest.
  * @param {PackageJson} pkg - The package manifest.
  * @returns {string[]}
@@ -47,7 +35,9 @@ function exportTargets(pkg) {
 }
 
 /**
- * Whether one of the targets publishes a library file.
+ * Whether one of the targets publishes a library file. The package step writes a `.ts` file to
+ * `dist` as `.js` and copies every other file as it is, so the file's built path is matched against
+ * each target, a wildcard target included.
  * @param {string[]} targets - The `exports` targets.
  * @param {string} file - The library file, relative to the library.
  * @returns {boolean}

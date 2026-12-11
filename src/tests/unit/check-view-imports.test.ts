@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkViewImports, isPublished } from '../../../scripts/checks/check-view-imports.mjs';
+import { checkViewImports } from '../../../scripts/checks/check-view-imports.mjs';
 
 const PKG = {
   name: '@acme/lib',
@@ -65,6 +65,13 @@ describe('check-view-imports', () => {
     ]);
   });
 
+  it('fails on a file behind a barrel, which an exact target never names', () => {
+    const lib = library({ 'themes/plain/Home.svelte': view("  import Head from '../../public/Head.svelte';") });
+    expect(checkViewImports({ libDir: lib, pkg: PKG })).toEqual([
+      'themes/plain/Home.svelte imports ../../public/Head.svelte, and no export publishes public/Head.svelte',
+    ]);
+  });
+
   it('fails when a view imports a file the library lacks', () => {
     const lib = library({ 'themes/plain/helper.ts': "export { x } from './missing.js';\n" });
     expect(checkViewImports({ libDir: lib, pkg: PKG })).toEqual([
@@ -77,14 +84,5 @@ describe('check-view-imports', () => {
       'themes/plain/Home.svelte': view("  import { mount } from 'svelte';\n  import { x } from '@acme/lib/internal';"),
     });
     expect(checkViewImports({ libDir: lib, pkg: PKG })).toEqual([]);
-  });
-});
-
-describe('isPublished', () => {
-  it('matches a source file to the built path a wildcard or exact target names', () => {
-    expect(isPublished(PKG, 'stock/date.ts')).toBe(true);
-    expect(isPublished(PKG, 'themes/plain/Row.svelte')).toBe(true);
-    expect(isPublished(PKG, 'public/index.ts')).toBe(true);
-    expect(isPublished(PKG, 'public/Head.svelte')).toBe(false);
   });
 });

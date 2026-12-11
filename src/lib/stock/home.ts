@@ -176,7 +176,8 @@ export type HomePageData = EntryData & {
 };
 
 /**
- * The home route's data when the site has no `home` page: archive page one under a lead.
+ * The home route's data when the site has no `home` page: archive page one under a lead. It has no
+ * `home` member, so a view tells the two shapes apart with `'home' in data`.
  * @beta
  */
 export interface HomeArchiveData {

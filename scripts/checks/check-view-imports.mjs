@@ -7,12 +7,12 @@
 //
 // Interface:
 //   node scripts/checks/check-view-imports.mjs
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
 import { exportLeaves, matchPattern } from './export-patterns.mjs';
-import { importPaths, resolveImport, scriptText } from './check-layers.mjs';
+import { SCRIPT, importPaths, listFiles, resolveImport, scriptText } from './check-layers.mjs';
 
 /** The library the views import from, relative to the repo root. */
 const LIBRARY = 'src/lib';
@@ -20,25 +20,10 @@ const LIBRARY = 'src/lib';
 /** The views' folder, relative to the library. */
 const VIEWS = 'themes';
 
-/** The extensions of a file the check reads as a script. */
-const SCRIPT = /\.(ts|js|svelte)$/;
-
 /**
  * The parts of `package.json` the check reads.
  * @typedef {{ name: string, exports?: Record<string, unknown> }} PackageJson
  */
-
-/**
- * List every file under a directory, as paths relative to it with `/` separators.
- * @param {string} dir - The directory to walk.
- * @returns {string[]} The files, sorted.
- */
-function listFiles(dir) {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join('/'))
-    .sort();
-}
 
 /**
  * Whether an `exports` target publishes a library file. The package step writes a `.ts` file to
@@ -49,10 +34,27 @@ function listFiles(dir) {
  * @returns {boolean}
  */
 export function isPublished(pkg, file) {
+  return publishedBy(exportTargets(pkg), file);
+}
+
+/**
+ * Every target the `exports` map names, however its conditions nest.
+ * @param {PackageJson} pkg - The package manifest.
+ * @returns {string[]}
+ */
+function exportTargets(pkg) {
+  return Object.values(pkg.exports ?? {}).flatMap(exportLeaves);
+}
+
+/**
+ * Whether one of the targets publishes a library file.
+ * @param {string[]} targets - The `exports` targets.
+ * @param {string} file - The library file, relative to the library.
+ * @returns {boolean}
+ */
+function publishedBy(targets, file) {
   const built = `./dist/${file.replace(/\.ts$/, '.js')}`;
-  return Object.values(pkg.exports ?? {})
-    .flatMap(exportLeaves)
-    .some((target) => matchPattern(target, built) !== null);
+  return targets.some((target) => matchPattern(target, built) !== null);
 }
 
 /**
@@ -65,6 +67,7 @@ export function isPublished(pkg, file) {
 export function checkViewImports({ libDir, pkg }) {
   /** @type {string[]} */
   const problems = [];
+  const targets = exportTargets(pkg);
   const views = listFiles(join(libDir, VIEWS))
     .filter((path) => SCRIPT.test(path))
     .map((path) => `${VIEWS}/${path}`);
@@ -73,7 +76,7 @@ export function checkViewImports({ libDir, pkg }) {
     for (const spec of specs.filter((s) => s.startsWith('./') || s.startsWith('../'))) {
       const to = resolveImport({ libDir, from, spec, pkg });
       if (to === null) problems.push(`${from} imports ${spec}, which names no library file`);
-      else if (!isPublished(pkg, to)) problems.push(`${from} imports ${spec}, and no export publishes ${to}`);
+      else if (!publishedBy(targets, to)) problems.push(`${from} imports ${spec}, and no export publishes ${to}`);
     }
   }
   return problems;

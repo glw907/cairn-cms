@@ -22,13 +22,13 @@ items stay open from it: `fixes-pixels`' Purge fix needs a follow-up that may ch
 exemplar's delete-refusal sample needs a pixel task (#674); both stay out of round `stock`. Round `stock`
 (`docs/internal/plans/2026-12-09-stock-spec.md`, approved 2026-12-09) builds route round 5, re-cut for the 90-minute
 cap: 13 tasks, 3 Show and 10 Ask, under an 85 percent usage ceiling. Seven run the first night in three lanes, and
-the rest follow Geoff's merges, in the order the spec's `Stops:` line gives. #359 to #364 are merged. The chain runs
-in background session `stock-chain` (Sonnet, started 2026-12-10), which ticks
+the rest follow Geoff's merges, in the order the spec's `Stops:` line gives. #359 to #366 are merged. The chain runs
+in session `stock-chain`, resumed after the 2026-12-10 memory crashes in a `claude-as chain` tab (Sonnet), which ticks
 `/loop 15m Run one chain tick for docs/internal/plans/2026-12-09-stock-spec.md, by building-from-specs "Chains".`
-`stock-entry` waits on `stock-frame`'s `stock/site.ts` though its parent is `stock-routing`, and Geoff hasn't ruled
-on stopping and relaunching it. Both "Show, last" goal rows were unmeetable from a task session, so #360 and #363
-became asks.
-Its closeout pull request writes the changelog and the backlog edits the spec lists. The round follows the route's
+`stock-loader` and `stock-move-render` (#367) were resumed one at a time and told to run one suite at a time. Both
+"Show, last" goal rows were unmeetable from a task session, so #360 and #363 became asks.
+Its closeout pull request writes the changelog and the backlog edits the spec lists, and names one planning miss:
+`[file-list]` `stock-entry` needed `stock-frame`'s `stock/site.ts` but its `Parent:` line named only `stock-routing`. The round follows the route's
 order, though `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 

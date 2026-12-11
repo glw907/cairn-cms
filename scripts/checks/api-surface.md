@@ -223,9 +223,36 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `validateReproFence`: (body: string, manifest: ReproManifestEntry[], options?: ValidateReproFenceOptions) => { issues: string[] }
 - `ValidateReproFenceOptions`: { altPrefix?: RegExp; maxAltLength?: number; extraKeys?: string[] }
 
+## `/stock/archive`
+
+- `ARCHIVE_PAGE_SIZE`: 13
+- `ArchivePage`: { page: number; totalPages: number; years: ArchiveYearGroup[] }
+- `ArchiveYearGroup`: { year: string; entries: ContentSummary[] }
+- `paginateArchive`: (entries: ContentSummary[], page: number, pageSize?: number) => ArchivePage
+
 ## `/stock/concept-entry`
 
 - `conceptEntryLoad`: (kind: string, event: { url: URL }) => Promise<ConceptEntryData<string, Record<string, unknown>>>
+
+## `/stock/date`
+
+- `formatDate`: (iso: string) => string
+
+## `/stock/entry-data`
+
+- `WithConceptAndEntry`: { concept: string; entry: { frontmatter: Record<string, unknown> } }
+- `withReferences`: <T extends WithConceptAndEntry>(data: T) => T & { references: Record<string, EntryRef | EntryRef[]> }
+
+## `/stock/home`
+
+- `buildHomeData`: (html: string, posts: ContentSummary[]) => HomeData
+- `HomeArchiveData`: { featured: ContentSummary | undefined; archive: ArchivePage; vocabulary: VocabularyEntry[]; seo: SeoMeta; description: string }
+- `HomeData`: { posts: ContentSummary[]; archiveUrl: string; before: string; after: string }
+- `HomeLoadData`: HomePageData | HomeArchiveData
+- `HomePageData`: ConceptEntryData<string, Record<string, unknown>> & { references: Record<string, EntryRef | EntryRef[]>; canonicalUrl: string; seo: SeoMeta; home: HomeData }
+- `load`: () => Promise<HomeLoadData>
+- `splitAtLastRule`: (html: string) => SplitBody
+- `SplitBody`: { before: string; after: string }
 
 ## `/stock/public-routes`
 

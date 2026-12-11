@@ -4,7 +4,12 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { parseExportRef, traceExports } from '../../../scripts/build/shipped-source.mjs';
+import {
+  parseExportRef,
+  traceExports,
+  traceModules,
+  wildcardModules,
+} from '../../../scripts/build/shipped-source.mjs';
 
 const PACKAGE = '@fixture/pkg';
 const dirs: string[] = [];
@@ -69,6 +74,47 @@ describe('traceExports', () => {
     const { siteDir } = site('../../src/lib/tools/thing.ts', { 'src/lib/tools/thing.ts': 'export {};\n' });
     const [trace] = traceExports(siteDir, PACKAGE, [{ subpath: './tools', name: 'makeOther' }]);
     expect(trace.faults).toEqual([`${PACKAGE}/tools does not export makeOther`]);
+  });
+});
+
+describe('wildcardModules and traceModules', () => {
+  /** A package that publishes `./stock/*` with two modules, `home` shipping its source and `site` not. */
+  function stockPackage(): string {
+    const { packageDir } = site('../../src/lib/tools/thing.ts');
+    const write = (path: string, text: string) => {
+      mkdirSync(dirname(join(packageDir, path)), { recursive: true });
+      writeFileSync(join(packageDir, path), text);
+    };
+    write(
+      'package.json',
+      JSON.stringify({
+        name: PACKAGE,
+        exports: { './stock/*': { types: './dist/stock/*.d.ts', default: './dist/stock/*.js' } },
+      }),
+    );
+    for (const name of ['home', 'site']) {
+      write(`dist/stock/${name}.js`, 'export {};\n');
+      write(`dist/stock/${name}.d.ts`, `export {};\n//# sourceMappingURL=${name}.d.ts.map\n`);
+      write(
+        `dist/stock/${name}.d.ts.map`,
+        JSON.stringify({ version: 3, file: `${name}.d.ts`, sources: [`../../src/lib/stock/${name}.ts`], mappings: '' }),
+      );
+    }
+    write('src/lib/stock/home.ts', 'export {};\n');
+    return packageDir;
+  }
+
+  it('expands a wildcard key over the declarations the package holds', () => {
+    const packageDir = stockPackage();
+    expect(wildcardModules(packageDir).map((m) => m.subpath)).toEqual(['./stock/home', './stock/site']);
+  });
+
+  it('traces each module to its source and fails a module whose source the tarball lacks', () => {
+    const packageDir = stockPackage();
+    const [home, siteModule] = traceModules(packageDir, wildcardModules(packageDir));
+    expect(home).toEqual({ subpath: './stock/home', targets: [join(packageDir, 'src/lib/stock/home.ts')], faults: [] });
+    expect(siteModule.faults).toHaveLength(1);
+    expect(siteModule.faults[0]).toMatch(/names src\/lib\/stock\/site\.ts, which the tarball lacks$/);
   });
 });
 

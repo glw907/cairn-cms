@@ -98,8 +98,9 @@ The registry. "Sheet" means `cairn-public.css`; "theme" means the reading-surfac
 | `cairn-place-center`, `cairn-place-wide`, `cairn-place-full` | a `figure` directive's placement; absent when none is named | theme only; a placement is a layout decision, so style each you honor |
 | `table-scroll` | the wrapper around every rendered table | sheet (the structural pair); theme adds design |
 
-A site's component code stamps more classes on top (`cairn-alert-body`, `cairn-head-title`); those
-are chassis-owned, documented in `src/chassis/README.md`.
+The stock directive code stamps more classes on top (`cairn-alert-body`, `cairn-head-title`). They
+come from `@glw907/cairn-cms/stock/directives/vocabulary` and `@glw907/cairn-cms/stock/render`, not
+from this sheet.
 
 **Namespace.** `cairn-*` is shared. The admin sheet owns about sixty (`cairn-type-*`, `cairn-chip-*`).
 Before adding a `cairn-*` name on the public side, check it against the admin's list so the two

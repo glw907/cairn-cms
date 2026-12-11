@@ -48,8 +48,8 @@ The contract also allows these, and a theme needs one only when its files use it
 - `**/*.test.ts`, the theme's tests, which lay in with it.
 
 `theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
-chassis helper, such as the theme toggle, through the `#chassis` subpath import. CSS reaches the
-chassis by relative import, since aliases do not resolve in CSS.
+stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
+toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
 
 ## The manifest
 

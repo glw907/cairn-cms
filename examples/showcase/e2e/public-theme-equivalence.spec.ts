@@ -40,7 +40,7 @@ interface Expectation {
 const UPDATE = process.env.CAIRN_UPDATE_PUBLIC_THEME_EXPECTATIONS === '1';
 
 const FIXTURE_URL = new URL('./fixtures/public-theme-computed.json', import.meta.url);
-const CHASSIS_TOKENS_URL = new URL('../src/chassis/tokens.css', import.meta.url);
+const STOCK_TOKENS_URL = new URL('../../../src/lib/stock/tokens.css', import.meta.url);
 const THEME_CSS_URL = new URL('../src/theme/theme.css', import.meta.url);
 
 const STATES: State[] = ['light', 'dark-os', 'dark-explicit'];
@@ -156,7 +156,7 @@ async function discoverRootKeys(): Promise<string[]> {
     default: Record<string, Record<string, string>>;
   };
   const daisyKeys = Object.keys(Object.values(themes)[0]);
-  const declared = [CHASSIS_TOKENS_URL, THEME_CSS_URL].flatMap((url) =>
+  const declared = [STOCK_TOKENS_URL, THEME_CSS_URL].flatMap((url) =>
     rootLevelCustomProperties(readFileSync(url, 'utf8')),
   );
   return [...new Set([...daisyKeys, ...declared])].sort();

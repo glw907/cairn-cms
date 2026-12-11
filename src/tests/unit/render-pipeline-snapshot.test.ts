@@ -33,7 +33,7 @@ function markFirstList(children: ElementContent[]): Element | undefined {
 
 // Local fixture copies of the render trio the engine retired, kept byte-for-byte so this suite's
 // byte-identical lock stands on no engine export beyond the ones the engine still ships. A real
-// site's copy lives beside its own icon renderer, e.g. examples/showcase/src/chassis/render.ts.
+// site's copy lives beside its own icon renderer, e.g. src/lib/stock/render.ts.
 function fixtureIconSpan(glyphEl: Element, role?: string): Element {
   const className = role === 'secondary' ? ['cairn-icon', 'cairn-icon-secondary'] : ['cairn-icon'];
   return h('span', { className }, [glyphEl]);

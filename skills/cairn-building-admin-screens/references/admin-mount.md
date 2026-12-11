@@ -26,6 +26,7 @@ export const adminLoad = admin.load;
 export const adminActions = admin.actions;
 ```
 
+<!-- snippet-check-skip: re-exports from the site's server module above, which only a site has -->
 ```ts
 // src/routes/admin/[...path]/+page.server.ts
 export { adminLoad as load, adminActions as actions } from '#chassis/cairn.server.js';

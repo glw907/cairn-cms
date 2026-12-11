@@ -25,7 +25,7 @@ const LAYERS_PATH = 'scripts/checks/layers.json';
 const LIBRARY = 'src/lib';
 
 /** The extensions of a file the check reads as a script. */
-const SCRIPT = /\.(ts|js|svelte)$/;
+export const SCRIPT = /\.(ts|js|svelte)$/;
 
 /**
  * One allowed upward import, as two paths relative to the library.
@@ -51,7 +51,7 @@ const SCRIPT = /\.(ts|js|svelte)$/;
  * @param {string} dir - The directory to walk.
  * @returns {string[]} The files, sorted.
  */
-function listFiles(dir) {
+export function listFiles(dir) {
   /** @type {string[]} */
   const out = [];
   const walk = (/** @type {string} */ at) => {

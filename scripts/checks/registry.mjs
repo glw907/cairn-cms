@@ -112,7 +112,7 @@ export const CHECKS = deepFreeze(
       command: 'node scripts/checks/check-route-reexports.mjs',
       build: false,
       buckets: ['showcase', 'scripts'],
-      groups: { full: 34 },
+      groups: { full: 35 },
       distFree: true,
     },
     {
@@ -316,6 +316,15 @@ export const CHECKS = deepFreeze(
       build: true,
       buckets: ['exportSurface'],
       groups: { full: 33 },
+    },
+    {
+      name: 'check:view-imports',
+      // Fails when a relative import in a view under src/lib/themes names a file no export publishes.
+      command: 'node scripts/checks/check-view-imports.mjs',
+      build: false,
+      buckets: ['engine', 'scripts'],
+      groups: { full: 34 },
+      distFree: true,
     },
     {
       name: 'check:definitions',

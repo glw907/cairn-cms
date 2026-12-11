@@ -289,6 +289,14 @@ test.describe('home page copies', () => {
     ]);
   });
 
+  test('reads the home `<title>` as the site name', async ({ page }) => {
+    await load(page, withRule, 'index.html');
+    const siteName = await page.locator('meta[property="og:site_name"]').getAttribute('content');
+    expect(siteName).toBeTruthy();
+    expect(siteName).not.toBe(HOME_TITLE);
+    await expect(page).toHaveTitle(siteName!);
+  });
+
   test('the home list shows the newest three published posts with dates and the archive link', async ({
     page,
   }) => {

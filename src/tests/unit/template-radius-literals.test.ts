@@ -13,7 +13,9 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const SHOWCASE = join(ROOT, 'examples/showcase');
 /** The stock sheets the theme imports, reached from the showcase root. */
 const STOCK = '../../src/lib/stock';
-const SWEPT_ROOTS = ['src/theme', 'src/chassis', 'src/routes/(site)', STOCK];
+/** The packaged theme views the showcase's routes render, reached from the showcase root. */
+const VIEWS = '../../src/lib/themes';
+const SWEPT_ROOTS = ['src/theme', 'src/chassis', 'src/routes/(site)', STOCK, VIEWS];
 
 /** A shape is not a step on the corner ladder, so it keeps its own literal. */
 interface ShapeException {
@@ -23,7 +25,7 @@ interface ShapeException {
 }
 
 const SHAPE_EXCEPTIONS: ShapeException[] = [
-  { file: 'src/routes/(site)/+page.svelte', value: 'var(--tag-filter-radius, 999px)', shape: 'the tag filter pill' },
+  { file: `${VIEWS}/waymark/Home.svelte`, value: 'var(--tag-filter-radius, 999px)', shape: 'the tag filter pill' },
   { file: `${STOCK}/prose.css`, value: '999px', shape: 'the video facade round button' },
   { file: `${STOCK}/prose.css`, value: '1px', shape: 'the diamond marker' },
 ];

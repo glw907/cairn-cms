@@ -286,6 +286,8 @@ To make the page, follow these steps:
 3. In the **Address** box, type `home`, and then select **Create**.
 4. Write the page, and then publish it. The page replaces your site's front page only after you publish it.
 
+The title shows as the heading at the top of the front page. Browser tabs and search results show your site's name instead.
+
 The **Details** panel has a **Description** box and a **Hero image** box for the page. The description is the summary that search engines and social sites show for your site.
 
 ### Place the news list

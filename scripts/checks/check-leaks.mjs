@@ -204,7 +204,7 @@ export function profileFor(relPath) {
   if (
     /^(?:skills|claude|migrations)\//.test(path) ||
     path.startsWith('examples/showcase/src/chassis/') ||
-    /^src\/lib\/stock\/.+\.(?:css|json)$/.test(path) ||
+    /^src\/lib\/(?:stock|themes)\/.+\.(?:css|json)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
   ) {
     return { tier: 'T2', classes: all, mode: 'whole' };

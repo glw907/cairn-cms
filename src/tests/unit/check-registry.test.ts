@@ -33,6 +33,7 @@ const rowNames = CHECKS.map((row) => row.name);
 const ADDED_BUILDS: Readonly<Record<string, boolean>> = {
   'check:route-reexports': false,
   'check:shipped-source': true,
+  'check:view-imports': false,
   'test:theme': false,
 };
 const ADDED = Object.keys(ADDED_BUILDS);

@@ -1,0 +1,4 @@
+/* Waymark's packaged views carry Tailwind utilities, and a site's build skips its `node_modules`.
+   The theme's sheet imports this file, so the scan reaches the views wherever the package is
+   installed. */
+@source ".";

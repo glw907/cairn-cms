@@ -118,6 +118,7 @@ jobs:
       # showcase check's `svelte-kit sync` just wrote, so this step must come after it.
       - run: npm run check:dead-code
       - run: npm run check:layers
+      - run: npm run check:view-imports
       - run: npm run check:errors
       - run: npm --prefix examples/showcase run check:cairn
       - run: npm --prefix examples/showcase run test:unit

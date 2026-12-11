@@ -22,7 +22,7 @@ Paths are relative to the theme directory. The contract requires these:
 | `tokens/tokens.json` | The values, as tokens in the Design Tokens Community Group (DTCG) format. |
 | `tokens/resolver.json` | The resolver that names the token groups, the color modes, and the options. |
 | `tokens/tokens.css` | The built sheet: the two daisyUI blocks, the `@theme` scale, and the unlayered rules. |
-| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. It also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. |
+| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. Waymark's also imports `@glw907/cairn-cms/themes/waymark/views.css`, which points Tailwind at the packaged views. It also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. |
 | `modes/light.css`, `modes/dark.css` | The built sheets that pin the no-cookie color mode. |
 | `site.css` | The theme's chrome rules. The site layout, the error page, and the editor preview link it with `theme.css`. |
 | `components/SiteHeader.svelte`, `SiteFooter.svelte`, `ArticleView.svelte`, `EntryRow.svelte` | The four components the routes import. `SiteHeader` and `SiteFooter` read `page.data` (site name, resolved nav) and never import site config. |
@@ -30,8 +30,14 @@ Paths are relative to the theme directory. The contract requires these:
 | `icons.ts` | The icon set the adapter and the directives use. |
 | `fonts/fonts.css` | The `@font-face` rules for the theme's faces. |
 
+Waymark's `ArticleView` and `EntryRow` render the package's views,
+`@glw907/cairn-cms/themes/waymark/ArticleView.svelte` and `EntryRow.svelte`, which carry the markup
+and the styles. The package also publishes Waymark's home view, `Home.svelte`, which the home route
+renders.
+
 `ArticleView` takes one optional prop, `home`, that marks the page as the site's home page. Its type,
-`HomeData`, is exported from `ArticleView.svelte`'s module script and holds `posts` (the entries
+`HomeData`, is exported from `ArticleView.svelte`'s module script (and from
+`@glw907/cairn-cms/stock/home`) and holds `posts` (the entries
 `EntryRow` renders, newest first), `archiveUrl`, and `before` and `after`, the two halves of the
 rendered body. With `home`, the component renders `before`, a "Latest news" list of `posts` through
 `EntryRow` with a link to `archiveUrl`, then `after`, and it advertises no markdown-twin link. An empty

@@ -112,9 +112,18 @@ addresses. A page that links to one of them fails the build with that line.
 
 ## The home page route
 
-The scaffold's `(site)/+page.server.ts` serves `/`. When a published `pages` entry has the id `home`,
-it returns that page's data with a `home` member and no archive lead; with no such page it returns
-the post list as before. The routes treat the `home` page as one convention, each in its own file:
+The scaffold's `(site)/+page.server.ts` serves `/` with two lines, so the loader lives in the
+engine:
+
+```ts
+export { load } from '@glw907/cairn-cms/stock/home';
+
+export const prerender = true;
+```
+
+When a published `pages` entry has the id `home`, `load` returns that page's data with a `home`
+member and no archive lead; with no such page it returns archive page one under a lead for the
+newest post. The routes treat the `home` page as one convention, each in its own file:
 
 - `/home` answers a 308 to `/` from the `[...path]` load, so the page has one address. The entries
   generator keeps `/home`, which makes the build write the redirect into `_redirects`.
@@ -122,10 +131,12 @@ the post list as before. The routes treat the `home` page as one convention, eac
 - The archive starts at page one: `archive/[page]` lists every post, its entries start at `1`, and
   page one drops `noindex`. With no posts it builds no archive page.
 - `sitemap.xml/+server.ts` filters `/home` and lists `/archive/1` when posts exist.
-- `home.ts` holds `splitAtLastRule`, which splits the rendered body at its last top-level `<hr>`,
-  and `buildHomeData`, which returns the `home` prop with the newest three posts, `archiveUrl`
-  `/archive/1`, and the `before` and `after` halves. The preview mount builds the same prop for the
-  `home` page.
+- `@glw907/cairn-cms/stock/home` exports `splitAtLastRule`, which splits the rendered body at its
+  last top-level `<hr>`, and `buildHomeData`, which returns the `home` prop with the newest three
+  posts, `archiveUrl` `/archive/1`, and the `before` and `after` halves. The preview mount builds
+  the same prop for the `home` page.
+- `@glw907/cairn-cms/stock/archive` exports `paginateArchive`, the year-grouped page shape the home
+  page and `archive/[page]` both build from, and `stock/date` exports `formatDate`.
 
 The home page's canonical and `og:url` are `origin + '/'`.
 

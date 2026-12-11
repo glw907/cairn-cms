@@ -301,6 +301,15 @@ export const CHECKS = deepFreeze(
       distFree: true,
     },
     {
+      name: 'check:shipped-source',
+      // Packs the built package, follows every stock and theme module's declaration map inside the
+      // tarball, then builds and prerenders a showcase copy that installs the tarball.
+      command: 'node scripts/build/shipped-source.mjs --check',
+      build: true,
+      buckets: ['exportSurface'],
+      groups: { full: 33 },
+    },
+    {
       name: 'check:definitions',
       command: 'node scripts/checks/check-definitions.mjs',
       build: false,

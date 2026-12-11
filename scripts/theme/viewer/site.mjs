@@ -402,8 +402,10 @@ async function launch(siteDir, command, port) {
  */
 export function listRoutes(siteDir) {
   const index = JSON.parse(readFileSync(path.join(siteDir, 'src/content/.cairn/index.json'), 'utf8'));
-  const archiveSource = readFileSync(path.join(siteDir, 'src/chassis/archive.ts'), 'utf8');
+  // The page size lives in the engine's stock archive module, which every site's archive reads.
+  const archiveSource = readFileSync(new URL('../../../src/lib/stock/archive.ts', import.meta.url), 'utf8');
   const pageSize = Number(/ARCHIVE_PAGE_SIZE\s*=\s*(\d+)/.exec(archiveSource)?.[1]);
+  if (!(pageSize > 0)) throw new Error('viewer: no ARCHIVE_PAGE_SIZE = <number> in src/lib/stock/archive.ts');
   const live = index.entries.filter((/** @type {any} */ e) => e.concept === 'posts' && !e.draft).length;
   const archive = Array.from({ length: Math.max(0, Math.ceil(live / pageSize) - 1) }, (_, i) => `/archive/${i + 2}`);
   const entries = index.entries

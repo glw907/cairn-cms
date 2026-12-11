@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ContentSummary } from '@glw907/cairn-cms/delivery';
-import { paginateArchive } from './archive.js';
+import type { ContentSummary } from '../../lib/delivery/content-index.js';
+import { paginateArchive } from '../../lib/stock/archive.js';
 
 function entry(date: string | undefined, id: string): ContentSummary {
   return {

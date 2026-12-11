@@ -3,19 +3,20 @@
 // site's routes stay one-line shells over stock loaders or the site's own modules. The request hook
 // and the admin layout are exempt: both read `#chassis/cairn.server.ts` until the request hook
 // moves into the package.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { walk } from '../walk-files.mjs';
 import { ROOT, runCheck } from './shared.mjs';
 
 const ROUTES = 'examples/showcase/src/routes';
 
 /** The route files the gate leaves alone, relative to the repo root. */
-export const EXEMPT = new Set([`${ROUTES}/admin/+layout.server.ts`]);
+const EXEMPT = new Set([`${ROUTES}/admin/+layout.server.ts`]);
 
 /** The page options SvelteKit reads from a route file. */
-export const PAGE_OPTIONS = new Set(['prerender', 'ssr', 'csr', 'trailingSlash']);
+const PAGE_OPTIONS = new Set(['prerender', 'ssr', 'csr', 'trailingSlash']);
 
 /**
  * Whether an expression is a literal: a string, a number, `true`, or `false`.
@@ -73,23 +74,8 @@ export function routeFileProblems(label, source) {
   return problems;
 }
 
-/**
- * Every server route file under `dir`, recursive.
- * @param {string} dir
- * @returns {string[]}
- */
-function serverRouteFiles(dir) {
-  const out = [];
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) out.push(...serverRouteFiles(full));
-    else if (name.endsWith('.server.ts') || name === '+server.ts') out.push(full);
-  }
-  return out;
-}
-
 function main() {
-  const files = serverRouteFiles(resolve(ROOT, ROUTES))
+  const files = walk(resolve(ROOT, ROUTES), (name) => name.endsWith('.server.ts') || name === '+server.ts')
     .map((full) => relative(ROOT, full))
     .filter((path) => !EXEMPT.has(path));
   const problems = files.flatMap((path) => routeFileProblems(path, readFileSync(resolve(ROOT, path), 'utf8')));

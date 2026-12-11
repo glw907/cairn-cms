@@ -24,9 +24,9 @@ const IMPORT_SPEC =
   /from\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|@import\s+['"]([^'"]+)['"]/g;
 
 /**
- * The basename of an import specifier or a table filename, with its extension stripped once. Both
- * sides of the comparison run through this, so `#chassis/cairn.server.js` (the NodeNext import
- * form) and `cairn.server.ts` (a chassis filename) normalize to the same `cairn.server`.
+ * The basename of an import specifier with its extension stripped once, the form {@link SEAMS}
+ * holds, so `#chassis/cairn.server.js` (the NodeNext import form) and `cairn.server.ts` both
+ * normalize to `cairn.server`.
  * @param {string} spec
  * @returns {string}
  */
@@ -98,15 +98,14 @@ export function findReachIns(srcDir, chassisDir, seams) {
 }
 
 function main() {
-  const seams = SEAMS;
   const roots = [CANONICAL_SRC];
-  const violations = roots.flatMap((src) => findReachIns(src, resolve(src, 'chassis'), seams));
+  const violations = roots.flatMap((src) => findReachIns(src, resolve(src, 'chassis'), SEAMS));
   if (violations.length === 0) {
-    console.log(`chassis-boundary: PASS (${seams.size} seams, ${roots.length} chassis roots, no reach-ins)`);
+    console.log(`chassis-boundary: PASS (${SEAMS.size} seams, ${roots.length} chassis roots, no reach-ins)`);
     return;
   }
   console.error('chassis-boundary: FAIL');
-  for (const v of violations) console.error(`  ${v.file}: reaches into chassis via "${v.spec}", which is not one of the seams (${[...seams].join(', ')})`);
+  for (const v of violations) console.error(`  ${v.file}: reaches into chassis via "${v.spec}", which is not one of the seams (${[...SEAMS].join(', ')})`);
   process.exitCode = 1;
 }
 

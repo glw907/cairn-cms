@@ -12,6 +12,8 @@ import { buildDemo, writeOrigin } from './demo.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const WAYMARK = path.join(ROOT, 'themes/waymark');
+// The release the demo marks, read from Waymark's manifest so raising the theme needs no edit here.
+const WAYMARK_RELEASE = `waymark@${JSON.parse(readFileSync(path.join(WAYMARK, 'cairn-theme.json'), 'utf8')).version}`;
 const CONFORMANCE_INDEX = path.join(ROOT, 'scripts/theme/conformance/src/content/.cairn/index.json');
 
 const ORIGIN = 'https://demo-test.example';
@@ -80,10 +82,10 @@ before(() => {
 after(() => rmSync(out, { recursive: true, force: true }));
 
 test('every page carries the release marker in its head', () => {
-  const marker = '<meta name="cairn-theme-release" content="waymark@1.2.2"';
+  const marker = `<meta name="cairn-theme-release" content="${WAYMARK_RELEASE}"`;
   const home = readFileSync(path.join(assets, 'index.html'), 'utf8');
   const head = home.slice(0, home.indexOf('</head>'));
-  assert.ok(head.includes(marker), 'index.html has no waymark@1.2.2 marker in its head');
+  assert.ok(head.includes(marker), `index.html has no ${WAYMARK_RELEASE} marker in its head`);
   for (const page of files.filter((file) => file.endsWith('.html'))) {
     assert.ok(readFileSync(path.join(assets, page), 'utf8').includes(marker), `${page} has no release marker`);
   }

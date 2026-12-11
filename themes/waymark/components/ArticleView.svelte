@@ -45,18 +45,16 @@ as it did before the prop existed. -->
 <script lang="ts">
   import type { EntryData, EntryRef } from '@glw907/cairn-cms/delivery';
   import { CairnHead } from '@glw907/cairn-cms/public';
-  import { formatDate } from '#chassis/date.js';
+  import { formatDate } from '@glw907/cairn-cms/stock/date';
   import EntryRow from './EntryRow.svelte';
-  import type { site } from '#chassis/content.js';
 
   interface Props {
     /**
-     * The composed entry data, plus the reference-edge resolution `#chassis/entry-data.js` layers on.
-     * Typed by the site's concepts: both routes assign the same shape, since `loadPreview` and
-     * `createPublicRoutes` infer it from the one `publicRoutesConfig`. The raw `image` value is still
-     * checked at runtime below.
+     * The composed entry data, plus the reference edges `@glw907/cairn-cms/stock/entry-data` adds.
+     * Both routes assign the same shape, since `loadPreview` and `createPublicRoutes` read the one
+     * stock `publicRoutesConfig`. The raw `image` value is checked at runtime below.
      */
-    data: EntryData<typeof site> & { references: Record<string, EntryRef | EntryRef[]> };
+    data: EntryData & { references: Record<string, EntryRef | EntryRef[]> };
     /** True on the preview route: suppresses canonical, og:url, and the `.md` twin link. Defaults to false (the public route). */
     preview?: boolean;
     /**

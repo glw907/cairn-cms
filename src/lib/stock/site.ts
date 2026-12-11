@@ -6,7 +6,8 @@
 import { cairn, siteConfig, deploy } from 'virtual:site-config';
 import { composeRuntime } from '../site/compose.js';
 import type { CairnRuntime, SiteRender } from '../site/types.js';
-import type { MediaConfig } from '../content/types.js';
+import type { AiPosture, MediaConfig } from '../content/types.js';
+import type { SiteConfig } from '../nav/site-config.js';
 import { createSiteResolver, type UntypedSiteResolver } from '../delivery/site-resolver.js';
 
 // Every markdown file under the site's content root, read at build time. The path is the site's own,
@@ -71,3 +72,40 @@ export const siteMeta: SiteMeta = {
   description: siteConfig.description ?? DEFAULT_DESCRIPTION,
   origin: deploy.publicOrigin,
 };
+
+/**
+ * The site's parsed `site.config.yaml`, for a stock loader that reads a menu or another key the
+ * composed runtime doesn't carry.
+ * @beta
+ */
+export const config: SiteConfig = siteConfig;
+
+/**
+ * The adapter's stance on AI crawlers, or `undefined` when the site declares none. The stock
+ * `robots.txt` reads it.
+ * @beta
+ */
+export const aiPosture: AiPosture | undefined = cairn.aiPosture;
+
+/**
+ * Whether the adapter registers any island component, so a theme's layout loads its hydration code
+ * only when a page can hold an island.
+ * @beta
+ */
+export const hasIslands: boolean = Object.keys(cairn.rendering.islands ?? {}).length > 0;
+
+/**
+ * Whether `resolver` holds a published `pages` entry whose id is `home`. With one, that page is
+ * served at `/`, its own address redirects there, and the archive starts at page one. Every stock
+ * loader that serves `/`, the catch-all, the archive, the sitemap, or the markdown twins asks
+ * here, so they all agree.
+ * @beta
+ */
+export function hasHomePage(resolver: UntypedSiteResolver): boolean {
+  return (
+    resolver
+      .concept('pages')
+      ?.all()
+      .some((page) => page.id === 'home') ?? false
+  );
+}

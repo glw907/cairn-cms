@@ -46,8 +46,7 @@ bare title. Everything else renders identically on both. -->
   import type { EntryData, EntryRef } from '@glw907/cairn-cms/delivery';
   import { CairnHead } from '@glw907/cairn-cms/public';
   import { page } from '$app/state';
-  import { formatDate } from '#chassis/date.js';
-  import type { site } from '#chassis/content.js';
+  import { formatDate } from '@glw907/cairn-cms/stock/date';
   import { isAdminHref } from './admin-link.js';
   import Crest from './Crest.svelte';
   import EntryRow from './EntryRow.svelte';
@@ -55,11 +54,11 @@ bare title. Everything else renders identically on both. -->
 
   interface Props {
     /**
-     * The composed entry data, plus the reference-edge resolution `#chassis/entry-data.js` layers on.
-     * Typed by the site's concepts: every route assigns the same shape. The raw `image` and
-     * `description` values are still checked at runtime below.
+     * The composed entry data, plus the reference edges `@glw907/cairn-cms/stock/entry-data` adds.
+     * Every route assigns the same shape. The raw `image` and `description` values are checked at
+     * runtime below.
      */
-    data: EntryData<typeof site> & { references: Record<string, EntryRef | EntryRef[]> };
+    data: EntryData & { references: Record<string, EntryRef | EntryRef[]> };
     /** True on the preview route: suppresses canonical, og:url, and the `.md` twin link. Defaults to false (the public route). */
     preview?: boolean;
     /**

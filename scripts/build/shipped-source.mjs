@@ -46,7 +46,7 @@ import { repoRoot } from '../repo-root.mjs';
 const PACKAGE_NAME = '@glw907/cairn-cms';
 
 /** The `exports` keys whose modules a site's route files re-export, so their maps must reach source. */
-export const SOURCE_KEYS = ['./stock/*', './themes/*'];
+const SOURCE_KEYS = ['./stock/*', './themes/*'];
 
 /** A declaration file whose map points here has led the reader to more types, not to source. */
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
@@ -176,18 +176,17 @@ export function traceExports(siteDir, packageName, refs) {
 }
 
 /**
- * Lists the modules an installed package publishes under each wildcard key in `keys`, by matching
+ * Lists the modules an installed package publishes under each key in `SOURCE_KEYS`, by matching
  * the key's `types` target against the files the package holds. A key the package doesn't publish
  * lists nothing, so a package with no `./themes/*` yet passes.
  * @param {string} packageDir The installed package's directory.
- * @param {string[]} [keys] The `exports` keys to expand.
  * @returns {ShippedModule[]} One entry per module, sorted by subpath.
  */
-export function wildcardModules(packageDir, keys = SOURCE_KEYS) {
+export function wildcardModules(packageDir) {
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
   /** @type {ShippedModule[]} */
   const modules = [];
-  for (const key of keys) {
+  for (const key of SOURCE_KEYS) {
     const value = manifest.exports?.[key];
     if (value === undefined) continue;
     const types = typeof value === 'object' && value !== null ? exportLeaves(value.types) : [];

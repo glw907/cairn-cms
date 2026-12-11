@@ -184,9 +184,6 @@ export function traceExports(siteDir, packageName, refs) {
  */
 export function wildcardModules(packageDir, keys = SOURCE_KEYS) {
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'));
-  const files = readdirSync(packageDir, { recursive: true })
-    .map((file) => `./${String(file).split(sep).join('/')}`)
-    .filter((file) => !file.startsWith('./node_modules/'));
   /** @type {ShippedModule[]} */
   const modules = [];
   for (const key of keys) {
@@ -194,6 +191,13 @@ export function wildcardModules(packageDir, keys = SOURCE_KEYS) {
     if (value === undefined) continue;
     const types = typeof value === 'object' && value !== null ? exportLeaves(value.types) : [];
     if (types.length !== 1) throw new Error(`exports["${key}"] needs one \`types\` target`);
+    // Only the folder above the `*` is listed: the package root also holds a `node_modules`, which
+    // in an installed copy can be a link to a whole dependency tree.
+    const folder = dirname(types[0].split('*')[0] + 'x');
+    if (!existsSync(join(packageDir, folder))) continue;
+    const files = readdirSync(join(packageDir, folder), { recursive: true }).map(
+      (file) => `${folder}/${String(file).split(sep).join('/')}`,
+    );
     for (const file of files) {
       const tail = matchPattern(types[0], file);
       if (tail === null) continue;

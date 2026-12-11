@@ -362,7 +362,7 @@ test("Waymark's theme.css imports the built tokens after Tailwind, the stock tok
     }
     if (node.type === 'atrule' && node.name === 'theme') assert.fail('theme.css declares an @theme block');
   });
-  assert.deepEqual(imports, ['"tailwindcss"', '"@glw907/cairn-cms/stock/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"']);
+  assert.deepEqual(imports, ['"tailwindcss"', '"@glw907/cairn-cms/stock/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"', '"@glw907/cairn-cms/themes/waymark/views.css"']);
   for (const prop of [...new Set(Object.values(MOVED).flat()), ...NEW_ROLES]) {
     assert.ok(!props.has(prop), `theme.css still declares ${prop}`);
   }

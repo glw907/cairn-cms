@@ -83,7 +83,7 @@ export function directiveCounts(markdown, names) {
 
 /**
  * The directive names a site's markdown can use: the engine's reserved built-ins, read from the
- * render registry's source, plus every block the chassis vocabulary registers, read from its
+ * render registry's source, plus every block the stock vocabulary registers, read from its
  * `classes.json`. Reading source keeps the list from drifting when either one changes.
  * @returns {Promise<string[]>} the names, in source order
  */
@@ -92,7 +92,7 @@ export async function engineDirectiveNames() {
   const reserved = /RESERVED_DIRECTIVE_NAMES\s*=\s*new Set\(\[([^\]]*)\]\)/.exec(registry)?.[1];
   const builtIns = [...(reserved ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
   const classes = await readFile(
-    path.join(ROOT, 'examples', 'showcase', 'src', 'chassis', 'directives', 'classes.json'),
+    path.join(ROOT, 'src', 'lib', 'stock', 'directives', 'classes.json'),
     'utf8',
   );
   const registered = Object.keys(JSON.parse(classes));

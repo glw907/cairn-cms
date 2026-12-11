@@ -229,5 +229,5 @@ describe('ctx.attr', () => {
   });
 });
 
-// headRow's own unit coverage moved with it: it is chassis-owned code now
-// (examples/showcase/src/chassis/render.ts), not an engine export this suite proves.
+// headRow's own unit coverage moved with it, to src/tests/unit/stock-render.test.ts; it lives in
+// src/lib/stock/render.ts, not in the render layer this suite proves.

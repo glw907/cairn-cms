@@ -6,10 +6,10 @@
    over those four in `tokens/tokens.json`, so a value of the `colors` option or a site's own
    override of the four recolors the whole theme in both color modes.
 
-   This file is the theme half of the chassis boundary (src/chassis/README.md): it imports the
-   chassis token system, then the faces, then the built `tokens/tokens.css`, which redeclares
+   This file is the theme half of the stock boundary: it imports Tailwind and the engine's stock
+   token system, then the faces, then the built `tokens/tokens.css`, which redeclares
    every design-scale key with Pennant's values plus the two daisyUI theme blocks, `pennant` and
-   `pennant-dark`. A value declared later in the build wins, so this file restates no chassis
+   `pennant-dark`. A value declared later in the build wins, so this file restates no stock
    machinery. Edit `tokens/tokens.json` and run `node scripts/theme/build-tokens.mjs
    themes/pennant` to change a value; never edit a built file.
 
@@ -17,7 +17,8 @@
    `--font-weight-heading`, Big Shoulders Display (`--font-brand`, the `font-brand` utility) the
    site name and the crest, and Barlow (`--font-body`) the text.
    ============================================================================ */
-@import "../chassis/tokens.css";
+@import "tailwindcss";
+@import "@glw907/cairn-cms/stock/tokens.css";
 
 /* The faces, self-hosted from the woff2 files in `fonts/` so the real faces are the first paint
    with no third-party font origin. This `@import` must precede every other rule. Loading them
@@ -25,9 +26,15 @@
    faces. */
 @import "./fonts/fonts.css";
 
-/* The token values, imported after the chassis and the faces so each lands later in the build
-   than the chassis default it overrides. */
+/* The token values, imported after the stock sheet and the faces so each lands later in the build
+   than the stock default it overrides. */
 @import "./tokens/tokens.css";
+
+/* Tailwind scans the site from its root, but skips the agent guidance under `.claude/` and every
+   gitignored path. A site whose theme folder is gitignored (the showcase lays this one in) names
+   it here, so the theme's utilities reach the build. */
+@source not "../../.claude";
+@source ".";
 
 /* Hairline outlines: an uncolored outline button or badge gets a faint edge instead of full ink.
    This compiles into a sublayer declared after daisyUI's, so it outranks every state daisyUI's

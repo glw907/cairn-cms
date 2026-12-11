@@ -14,6 +14,7 @@ import {
 import type { ChainFs } from '../../../../lib/audit/import-chain.js';
 import type { PeerAccess } from '../../../../lib/audit/peers.js';
 import type { Finding, StaticRuleContext } from '../../../../lib/audit/types.js';
+import { engineSheets } from '../../../helpers/engine-sheets.js';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${REPO}${path}`, 'utf8');
@@ -28,14 +29,8 @@ const BUILT_IN = (() => {
 const ROOT = '/site';
 const PUBLIC_CSS = '@glw907/cairn-cms/cairn-public.css';
 
-/** The engine package as a site's node_modules holds it: the real stylesheet under its export. */
-const ENGINE: Record<string, string> = {
-  '/site/node_modules/@glw907/cairn-cms/package.json': JSON.stringify({
-    name: '@glw907/cairn-cms',
-    exports: { './cairn-public.css': './dist/public/cairn-public.css' },
-  }),
-  '/site/node_modules/@glw907/cairn-cms/dist/public/cairn-public.css': read('src/lib/public/cairn-public.css'),
-};
+/** The engine package as a site's node_modules holds it. */
+const ENGINE = engineSheets();
 
 /**
  * A light and a dark palette that pass every pair with the engine's derived inks and muted: the
@@ -156,15 +151,12 @@ function measure(tree: Tree) {
 }
 
 /**
- * The showcase's real theme and chassis files, laid out as a site holds them. Waymark's daisyUI
- * blocks live in the built `tokens/tokens.css` its theme.css imports.
+ * The showcase's real theme files, laid out as a site holds them, with the stock sheets in the
+ * engine package. Waymark's daisyUI blocks live in the built `tokens/tokens.css` its theme.css
+ * imports.
  */
 function showcaseTree(tokens = read('examples/showcase/src/theme/tokens/tokens.css')): Tree {
-  const files: Record<string, string> = { 'src/theme/tokens/tokens.css': tokens };
-  for (const name of ['tokens.css', 'prose.css', 'composition.css']) {
-    files[`src/chassis/${name}`] = read(`examples/showcase/src/chassis/${name}`);
-  }
-  return { theme: read('examples/showcase/src/theme/theme.css'), files };
+  return { theme: read('examples/showcase/src/theme/theme.css'), files: { 'src/theme/tokens/tokens.css': tokens } };
 }
 
 /** Waymark's built tokens with its four hand-tuned status inks removed from both daisyUI blocks. */

@@ -326,7 +326,7 @@ test("Waymark's built tokens.css declares exactly the old blocks, the moved rule
 
   // The new roles at the chassis defaults, under the root selector.
   const roles = [];
-  postcss.parse(await readFile(path.join(ROOT, 'examples/showcase/src/chassis/tokens.css'), 'utf8')).walkDecls((d) => {
+  postcss.parse(await readFile(path.join(ROOT, 'src/lib/stock/tokens.css'), 'utf8')).walkDecls((d) => {
     if (NEW_ROLES.includes(d.prop)) roles.push({ context: ROOT_SELECTOR, prop: d.prop, value: normalize(d.value) });
   });
   assert.equal(roles.length, NEW_ROLES.length, 'the chassis declares each new role once');
@@ -350,7 +350,7 @@ test("Waymark's built tokens.css declares exactly the old blocks, the moved rule
   assert.deepEqual(names, ['"cairn"', '"cairn-dark"']);
 });
 
-test("Waymark's theme.css imports the built tokens after the chassis and fonts, and keeps no moved declaration", async () => {
+test("Waymark's theme.css imports the built tokens after Tailwind, the stock tokens, and fonts, and keeps no moved declaration", async () => {
   const css = await readFile(path.join(WAYMARK, 'theme.css'), 'utf8');
   const imports = [];
   const props = new Set();
@@ -362,7 +362,7 @@ test("Waymark's theme.css imports the built tokens after the chassis and fonts, 
     }
     if (node.type === 'atrule' && node.name === 'theme') assert.fail('theme.css declares an @theme block');
   });
-  assert.deepEqual(imports, ['"../chassis/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"']);
+  assert.deepEqual(imports, ['"tailwindcss"', '"@glw907/cairn-cms/stock/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"']);
   for (const prop of [...new Set(Object.values(MOVED).flat()), ...NEW_ROLES]) {
     assert.ok(!props.has(prop), `theme.css still declares ${prop}`);
   }

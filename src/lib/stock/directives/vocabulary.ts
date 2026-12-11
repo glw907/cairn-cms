@@ -1,15 +1,20 @@
 // The directive vocabulary: each block's name, fields, slots, preview, and the meaning of its
-// fields (the banner's expiry), with a default `build` that emits the chassis's markup. A theme
+// fields (the banner's expiry), with a default `build` that emits the stock markup. A theme
 // never edits this file; it passes a renderer map to `composeBlocks` (compose.ts) to replace a
 // build and leaves the vocabulary alone. Each block is a factory over the theme's icon kit, since
-// the icon glyphs are the theme's data and the chassis holds none.
-import { defineBlock, fields, type IconSet } from '@glw907/cairn-cms';
+// the icon glyphs are the theme's data and the stock layer holds none.
+import { defineBlock } from '../../render/registry.js';
+import { fields } from '../../content/fields.js';
+import type { IconSet } from '../../render/glyph.js';
 import { h } from 'hastscript';
 import type { Element, ElementContent } from 'hast';
 import { headRow } from '../render.js';
 import { isBannerExpired } from './banner-expiry.js';
 
-/** The theme's icon data and the renderer wired over it, handed to every default build. */
+/**
+ * The theme's icon data and the renderer wired over it, handed to every default build.
+ * @beta
+ */
 export interface DirectiveKit {
   /** The theme's icon set, for the check that an `icon` directive names a declared glyph. */
   icons: IconSet;
@@ -439,7 +444,7 @@ function card(line: ElementContent[]): Element {
   return h('div', { className: ['cards-item'], role: 'listitem' }, children);
 }
 
-// A grid of cards, one per list item, laid out and given its default look by the chassis sheet, so
+// A grid of cards, one per list item, laid out and given its default look by the stock sheet, so
 // a theme owes no rule for it. Each item is one line of markdown, which keeps the insert form a
 // plain list of text fields. The grid is div-based, since a ul would inherit the prose list
 // markers, so the `list` and `listitem` roles give assistive technology the list semantics a ul
@@ -489,6 +494,7 @@ const cards = () =>
 /**
  * The vocabulary's directive blocks as factories over the theme's icon kit, keyed by directive
  * name. The key order is the registration order.
+ * @beta
  */
 export const vocabulary = {
   callout,
@@ -503,5 +509,8 @@ export const vocabulary = {
   cards,
 };
 
-/** A directive name the chassis vocabulary defines. */
+/**
+ * A directive name the stock vocabulary defines.
+ * @beta
+ */
 export type DirectiveName = keyof typeof vocabulary;

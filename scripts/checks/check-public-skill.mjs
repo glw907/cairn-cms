@@ -6,7 +6,7 @@
 //   1. Every source has a page. The sources are the showcase registry's component list (counted from
 //      the list itself, so a directive with no `preview` still needs its page), the engine's two
 //      built-in directives, every hydrating directive (an island), the engine's public components,
-//      every `.cairn-*` class the chassis composition sheet defines, and the six prose pages.
+//      every `.cairn-*` class the stock composition sheet defines, and the six prose pages.
 //   2. Every class a snippet uses compiles. A snippet is a fenced block; its `class="..."` values
 //      must appear in the showcase's public sheet (compiled by the showcase's Tailwind CLI, its
 //      sources the showcase's alone, never the skill's files, or every valid utility would compile
@@ -333,13 +333,13 @@ export function evaluate(ctx) {
 }
 
 /**
- * Compile the showcase's chassis into a standalone copy that also carries a skill file under
+ * Compile the showcase's public sheets into a standalone copy that also carries a skill file under
  * `.claude/skills/cairn-styling-public-pages/`, and report whether a utility used only in that file reached the
  * compiled sheet. A control utility used in a plain source file must reach it, so a compile that
  * generates nothing cannot pass.
  * @param {string} root the repository root
  * @param {object} [options]
- * @param {string} [options.exclusionLine] a replacement for the chassis `@source not` line, for
+ * @param {string} [options.exclusionLine] a replacement for the theme sheet's `@source not` line, for
  *   proving the compile can see a leak
  * @returns {{ leaked: boolean, control: boolean }}
  */
@@ -353,10 +353,10 @@ export function compileClaudeExclusion(root, { exclusionLine } = {}) {
     cpSync(join(showcase, 'package.json'), join(dir, 'package.json'));
     symlinkSync(join(showcase, 'node_modules'), join(dir, 'node_modules'), 'dir');
     if (exclusionLine !== undefined) {
-      const tokens = join(dir, 'src/chassis/tokens.css');
-      const css = readFileSync(tokens, 'utf8');
-      if (!/^@source not .*;$/m.test(css)) throw new Error('the chassis tokens.css carries no @source not line to replace');
-      writeFileSync(tokens, css.replace(/^@source not .*;$/m, exclusionLine));
+      const theme = join(dir, 'src/theme/theme.css');
+      const css = readFileSync(theme, 'utf8');
+      if (!/^@source not .*;$/m.test(css)) throw new Error('the theme sheet carries no @source not line to replace');
+      writeFileSync(theme, css.replace(/^@source not .*;$/m, exclusionLine));
     }
     mkdirSync(join(dir, '.claude/skills/cairn-styling-public-pages/references'), { recursive: true });
     writeFileSync(join(dir, '.claude/skills/cairn-styling-public-pages/references/exclusion-probe.md'), '```html\n<p class="bg-[#0c1d2e]">probe</p>\n```\n');
@@ -438,7 +438,7 @@ async function loadRegistry(root) {
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   try {
-    const { composeBlocks } = await server.ssrLoadModule('/src/chassis/directives/compose.ts');
+    const { composeBlocks } = await server.ssrLoadModule('@glw907/cairn-cms/stock/directives/compose');
     const { icons } = await server.ssrLoadModule('/src/theme/icons.ts');
     const { renderers } = await server.ssrLoadModule('/src/theme/directives/renderers.ts');
     const blocks = composeBlocks(icons, renderers);
@@ -514,7 +514,7 @@ export async function runGate(root) {
     gateBuiltins: [...ENGINE_BUILTIN_DIRECTIVES],
     engineBuiltins: parseReservedDirectives(readFileSync(resolve(root, 'src/lib/render/registry.ts'), 'utf8')),
     components,
-    compositionClasses: compositionClasses(readFileSync(resolve(showcase, 'src/chassis/composition.css'), 'utf8')),
+    compositionClasses: compositionClasses(readFileSync(resolve(root, 'src/lib/stock/composition.css'), 'utf8')),
     pages: readSkillPages(root),
     mentionsClass: (/** @type {string} */ name) => compiled.mentions(name) || siteSheet.mentions(name) || scopedClasses.has(name),
     registryClasses: parseEmittedRegistry(readFileSync(resolve(root, EMITTED_REGISTRY_PAGE), 'utf8')),
@@ -524,7 +524,7 @@ export async function runGate(root) {
 
   const exclusion = compileClaudeExclusion(root);
   if (!exclusion.control) problems.push('the .claude exclusion compile generated no utility for its control file, so it proves nothing');
-  if (exclusion.leaked) problems.push('a utility used only under .claude/skills/cairn-styling-public-pages reached a scaffolded site sheet: the chassis @source not line does not exclude the project-root .claude');
+  if (exclusion.leaked) problems.push('a utility used only under .claude/skills/cairn-styling-public-pages reached a scaffolded site sheet: the @source not line in the theme sheet does not exclude the project-root .claude');
 
   const sources = expectedPages({
     directives,

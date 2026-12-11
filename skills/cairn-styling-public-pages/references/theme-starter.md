@@ -48,7 +48,7 @@ A scaffolded site edits `src/theme/tokens/tokens.css` directly. The tokens build
 
 ## The design scale
 
-The chassis `tokens.css` defaults every design-scale key inside `@theme`, so a key a theme omits still generates its named utility. The contract does not count that default as the theme's definition. A theme's built sheets declare each name in `tokens.required` in each color mode and each option value, and a chassis or engine default never fills that gap.
+The stock `tokens.css` defaults every design-scale key inside `@theme`, so a key a theme omits still generates its named utility. The contract does not count that default as the theme's definition. A theme's built sheets declare each name in `tokens.required` in each color mode and each option value, and a chassis or engine default never fills that gap.
 
 The required design-scale names are:
 

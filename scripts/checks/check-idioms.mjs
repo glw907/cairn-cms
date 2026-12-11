@@ -351,6 +351,13 @@ const HOSTNAME_ALLOWED_HOSTS = new Set([
   'openai.com',
   'facebook.com',
   'gitmcp.io',
+  // The video directive's two platforms, which its URL parser names and its preview links.
+  'youtube.com',
+  'www.youtube.com',
+  'youtube-nocookie.com',
+  'youtu.be',
+  'vimeo.com',
+  'player.vimeo.com',
 ]);
 
 // Not hostnames: dotted identifiers or ids that happen to collide with the HOSTNAME_SHAPE_PATTERN

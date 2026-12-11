@@ -63,7 +63,7 @@ const archiveSource = await readFile(path.join(REPO, 'src/lib/stock/archive.ts')
 const PAGE_SIZE = Number(/ARCHIVE_PAGE_SIZE\s*=\s*(\d+)/.exec(archiveSource)?.[1]);
 if (!(PAGE_SIZE > 0)) throw new Error('no ARCHIVE_PAGE_SIZE = <number> in src/lib/stock/archive.ts');
 const DIRECTIVES = Object.keys(
-  JSON.parse(await readFile(path.join(REPO, 'examples/showcase/src/chassis/directives/classes.json'), 'utf8')),
+  JSON.parse(await readFile(path.join(REPO, 'src/lib/stock/directives/classes.json'), 'utf8')),
 );
 
 /**

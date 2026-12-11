@@ -38,7 +38,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
 <script lang="ts">
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { resolveTheme, toggleThemeWithTransition } from '#chassis/theme-toggle.js';
+  import { resolveTheme, toggleThemeWithTransition } from '@glw907/cairn-cms/stock/theme-toggle';
   import type { NavNode } from '@glw907/cairn-cms';
   import Crest from './Crest.svelte';
   import { isAdminHref } from './admin-link.js';

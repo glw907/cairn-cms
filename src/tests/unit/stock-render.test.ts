@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { h } from 'hastscript';
-import { headRow } from './render.js';
+import { headRow } from '../../lib/stock/render.js';
 
 describe('headRow', () => {
   it('builds a heading with no icon at the default level', () => {

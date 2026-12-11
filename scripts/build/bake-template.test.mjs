@@ -12,6 +12,7 @@ import {
   rewriteDevScript,
   stripLayIn,
 } from './bake-template.mjs';
+import { layIn } from '../theme/lay-in.mjs';
 
 // Published specs, so a bake under test never depends on what the monorepo's versions
 // happen to be. The resolved defaults have their test below.
@@ -268,16 +269,18 @@ test("bake writes the template's root CLAUDE.md with the import line and a site 
   }
 });
 
-test('bake excludes .claude from the site\'s Tailwind build', async (t) => {
+test('a baked site with Waymark laid in excludes .claude from its Tailwind build', async (t) => {
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });
-  const tokensPath = path.join(to, 'src', 'chassis', 'tokens.css');
-  const tokens = await readFile(tokensPath, 'utf8');
+  // The exclusion lives in the theme sheet, so the site carries it once a theme is laid in.
+  layIn(path.join(import.meta.dirname, '../../themes/waymark'), to);
+  const themePath = path.join(to, 'src', 'theme', 'theme.css');
+  const theme = await readFile(themePath, 'utf8');
   // Tailwind resolves the path against the stylesheet that carries the directive, so the line must
   // land on the project-root .claude, not a .claude beside the stylesheet.
-  const excluded = /@source not "([^"]+)";/.exec(tokens)?.[1];
-  assert.ok(excluded, 'tokens.css carries an @source not line');
-  assert.equal(path.resolve(path.dirname(tokensPath), excluded), path.join(to, '.claude'));
+  const excluded = /@source not "([^"]+)";/.exec(theme)?.[1];
+  assert.ok(excluded, 'theme.css carries an @source not line');
+  assert.equal(path.resolve(path.dirname(themePath), excluded), path.join(to, '.claude'));
 });
 
 test('the emitted gitignore ignores .claude/agent-memory/', async (t) => {

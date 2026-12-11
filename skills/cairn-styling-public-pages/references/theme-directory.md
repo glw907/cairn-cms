@@ -22,7 +22,7 @@ Paths are relative to the theme directory. The contract requires these:
 | `tokens/tokens.json` | The values, as tokens in the Design Tokens Community Group (DTCG) format. |
 | `tokens/resolver.json` | The resolver that names the token groups, the color modes, and the options. |
 | `tokens/tokens.css` | The built sheet: the two daisyUI blocks, the `@theme` scale, and the unlayered rules. |
-| `theme.css` | The theme's entry sheet. It imports `../chassis/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. From a site, `../chassis/tokens.css` is `src/chassis/tokens.css`. From `themes/<id>/` the path points at a `themes/chassis/` that does not exist, so the import resolves only once the theme is laid in. |
+| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. It also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. |
 | `modes/light.css`, `modes/dark.css` | The built sheets that pin the no-cookie color mode. |
 | `site.css` | The theme's chrome rules. The site layout, the error page, and the editor preview link it with `theme.css`. |
 | `components/SiteHeader.svelte`, `SiteFooter.svelte`, `ArticleView.svelte`, `EntryRow.svelte` | The four components the routes import. `SiteHeader` and `SiteFooter` read `page.data` (site name, resolved nav) and never import site config. |
@@ -48,8 +48,8 @@ The contract also allows these, and a theme needs one only when its files use it
 - `**/*.test.ts`, the theme's tests, which lay in with it.
 
 `theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
-chassis helper, such as the theme toggle, through the `#chassis` subpath import. CSS reaches the
-chassis by relative import, since aliases do not resolve in CSS.
+stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
+toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
 
 ## The manifest
 
@@ -106,9 +106,10 @@ raises `version`, and CI's version-rise check fails a change that doesn't. A rel
 
 ## The directive seam
 
-The chassis owns the directive vocabulary: the standard directives in
-`src/chassis/directives/` and their class names in `classes.json`. It also owns `composeBlocks`, a
-function the adapter calls as `composeBlocks(icons, renderers)`. A theme's `directives/renderers.ts` exports a
+The package owns the directive vocabulary: the standard directives in
+`@glw907/cairn-cms/stock/directives/vocabulary` and their class names in the package's
+`src/lib/stock/directives/classes.json`. It also owns `composeBlocks`, from
+`@glw907/cairn-cms/stock/directives/compose`, a function the adapter calls as `composeBlocks(icons, renderers)`. A theme's `directives/renderers.ts` exports a
 `renderers` map from a directive name to a `build` function, and each entry replaces how that
 directive renders. A theme cannot add, drop, or rename a directive, so the fields and slots an editor
 fills never depend on the theme. A renderer changes only the markup a directive produces. A key

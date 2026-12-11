@@ -1,1 +1,4 @@
-export { sectionRefusalsLoad as load, sectionRefusalsActions as actions } from '#lib/fixtures/section-refusals.js';
+export {
+  sectionRefusalsLoad as load,
+  sectionRefusalsActions as actions,
+} from '#lib/fixtures/section-refusals.js';

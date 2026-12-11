@@ -1,25 +1,36 @@
-// The pure half of the feed: maps a site's posts into cairn-cms/delivery's FeedItem shape from
-// injected pieces, so a unit test drives it without the theme's Svelte imports. feed.ts binds it
-// to this site.
-import type { CairnAdapter, MediaResolve } from '@glw907/cairn-cms';
+// cairn-cms: the pure half of the stock feed. It maps a site's posts into the delivery feed's
+// `FeedItem` shape from the pieces it is handed, so a unit test drives it with no site. `feed.ts`
+// binds it to the site that `stock/site.ts` reads.
+import type { MediaResolve } from '../media/resolver.js';
+import type { FeedItem } from '../delivery/feeds.js';
 import {
   createFragmentResolver,
   createLinkResolver,
-  type FeedItem,
   type SiteResolver,
-} from '@glw907/cairn-cms/delivery';
+} from '../delivery/site-resolver.js';
+import type { SiteRender } from '../site/types.js';
+import { CairnError } from '../diagnostics/error.js';
 
-/** What the feed reads: the site, its origin, the render call, and the media resolver. */
+/**
+ * What the feed reads: the site, its origin, the render call, and the media resolver.
+ * @beta
+ */
 export interface FeedSource {
+  /** The site's content resolver, whose `posts` the feed lists. */
   site: SiteResolver;
+  /** The site's public origin, which every link and image URL in a feed body is made absolute against. */
   origin: string;
-  render: CairnAdapter['rendering']['render'];
+  /** The adapter's render function, which turns each post's markdown body into html. */
+  render: SiteRender;
+  /** The site's media resolver, whose URLs the feed makes absolute. */
   resolveMedia: MediaResolve;
 }
 
 /**
  * Map a site's posts into feed items. A feed body leaves the site, so each link and each image
  * URL is absolute, and `::include` fragments render from the site's fragments.
+ * @throws When the site declares no `posts` concept.
+ * @beta
  */
 export async function feedItemsFrom({
   site,
@@ -29,9 +40,10 @@ export async function feedItemsFrom({
 }: FeedSource): Promise<FeedItem[]> {
   const posts = site.concept('posts');
   if (!posts) {
-    throw new Error(
-      "feedItemsFrom: the site has no 'posts' concept. Declare a 'posts' concept in the adapter, or remove the feed routes and chassis/feed.ts.",
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message:
+        "cairn: the feed lists the site's 'posts' concept, and the site has none. Declare a 'posts' concept in the adapter, or remove the feed.xml and feed.json routes.",
+    });
   }
   const toPermalink = createLinkResolver(site);
   const resolve = (ref: Parameters<typeof toPermalink>[0]) => origin + toPermalink(ref);

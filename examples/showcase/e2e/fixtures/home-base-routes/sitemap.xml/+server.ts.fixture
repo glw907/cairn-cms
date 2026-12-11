@@ -4,7 +4,7 @@ import {
   buildSitemapView,
   buildSiteDescriptors,
 } from '@glw907/cairn-cms/delivery';
-import { site, siteMeta } from '#chassis/content.js';
+import { site, siteMeta } from '@glw907/cairn-cms/stock/site';
 import { cairn } from '#site/cairn.config.js';
 
 export const prerender = true;

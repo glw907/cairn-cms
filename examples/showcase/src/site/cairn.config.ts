@@ -72,8 +72,8 @@ const media: MediaConfig = { bucketBinding: 'MEDIA_BUCKET' };
 
 // The site's one media resolver, backing the public build over the committed manifest. The preview
 // path injects its resolveMedia from the edit page's mediaTargets; this default keeps a published
-// `media:` reference from throwing when no per-call resolver is supplied. Exported so the public
-// route can inject the same resolver for the frontmatter hero, one source of truth.
+// `media:` reference from throwing when no per-call resolver is supplied. The stock public routes
+// build the same resolver from the adapter's `media`; the export serves a route of the site's own.
 export const resolveMedia = createMediaResolver(media, mediaManifest);
 
 // The registered directive blocks: the chassis vocabulary over this theme's icon set, with the

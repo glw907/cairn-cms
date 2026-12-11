@@ -1,9 +1,9 @@
 # Build the public routes
 
 Public pages are site route files around engine builders. Everything prerenders from the deployed
-commit except `/preview/[token]` (`references/draft-preview.md`). A scaffold keeps the shared modules
-in `src/chassis/` (`content.ts`, `public-routes.ts`, `feed.ts`) and the routes under
-`src/routes/(site)/`.
+commit except `/preview/[token]` (`references/draft-preview.md`). The shared modules ship in the
+package under `@glw907/cairn-cms/stock/` (`site`, `public-routes`, `feed`), and a scaffold's route
+files under `src/routes/` re-export the stock loaders.
 
 Contents:
 
@@ -18,9 +18,9 @@ Contents:
 
 ## Shared inputs
 
-- One `createSiteResolver(cairn, files)` call in the content module
-  (`references/content-model.md` has the glob shape). It returns `site`, and `site.concept(id)` is
-  one concept's index.
+- One `createSiteResolver(cairn, files)` call, which `@glw907/cairn-cms/stock/site` makes over
+  `src/content` and exports as `site` (`references/content-model.md` has the glob shape).
+  `site.concept(id)` is one concept's index.
   `all()` and `byTag()` omit drafts unless `{ includeDrafts: true }`; `allTags()` and `adjacent()`
   always do; `byId` returns drafts, so check `draft` there.
 - One origin string, no trailing slash, set to the deployed origin before a production build.
@@ -37,9 +37,20 @@ Contents:
 
 ```ts
 // src/routes/(site)/[...path]/+page.server.ts
+export { entryPageLoad as load, entryPageEntries as entries } from '@glw907/cairn-cms/stock/entry';
+
+export const prerender = true;
+```
+
+The stock loader builds its routes from `stock/public-routes`, adds each entry's reference edges,
+and redirects `/home` to `/` when the site has a `home` page. A site that writes its own catch-all
+builds the same routes by hand:
+
+```ts
+// src/routes/(site)/[...path]/+page.server.ts
 import type { EntryGenerator, PageServerLoad } from './$types';
 import { createPublicRoutes } from '@glw907/cairn-cms/delivery';
-import { publicRoutesConfig } from '#chassis/public-routes.js';
+import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
 
 export const prerender = true;
 const routes = createPublicRoutes(publicRoutesConfig);
@@ -65,8 +76,8 @@ assigns to it.
 
 To show reference fields, return `references` from the same load:
 `resolveReferences(site, descriptor, data.entry.frontmatter)` with the descriptor from
-`buildSiteDescriptors(cairn)` matched on `data.concept`. A scaffold's `withReferences`
-in `src/chassis/entry-data.ts` already does this on the entry and preview routes. Missing and draft
+`buildSiteDescriptors(cairn)` matched on `data.concept`. `withReferences`, from
+`@glw907/cairn-cms/stock/entry-data`, already does this on the entry and preview routes. Missing and draft
 targets are dropped, so guard absent keys.
 
 The head reads `description` always, and `image`, `robots`, `author` only when the fieldset declares
@@ -141,14 +152,15 @@ relative import in a packaged view names a published path.
 
 When a published `pages` entry has the id `home`, `load` returns that page's data with a `home`
 member and no archive lead; with no such page it returns archive page one under a lead for the
-newest post. The routes treat the `home` page as one convention, each in its own file:
+newest post. Every stock loader asks `hasHomePage(site)`, from `@glw907/cairn-cms/stock/site`,
+whether the site has that page, so the routes treat it as one convention:
 
-- `/home` answers a 308 to `/` from the `[...path]` load, so the page has one address. The entries
+- `/home` answers a 308 to `/` from `stock/entry`'s `entryPageLoad`, so the page has one address. The entries
   generator keeps `/home`, which makes the build write the redirect into `_redirects`.
-- `[...path=md]/+server.ts` drops the `home` page from its entries, so no `/home.md` is built.
-- The archive starts at page one: `archive/[page]` lists every post, its entries start at `1`, and
-  page one drops `noindex`. With no posts it builds no archive page.
-- `sitemap.xml/+server.ts` filters `/home` and lists `/archive/1` when posts exist.
+- `stock/markdown` drops the `home` page from its entries, so no `/home.md` is built.
+- The archive starts at page one: `stock/archive-page` lists every post, its entries start at `1`,
+  and page one drops `noindex`. With no posts it builds no archive page.
+- `stock/sitemap` filters `/home` and lists `/archive/1` when posts exist.
 - `@glw907/cairn-cms/stock/home` exports `splitAtLastRule`, which splits the rendered body at its
   last top-level `<hr>`, and `buildHomeData`, which returns the `home` prop with the newest three
   posts, `archiveUrl` `/archive/1`, and the `before` and `after` halves. The preview mount builds
@@ -161,7 +173,8 @@ alone on both branches, so a `home` page's own title shows only as its heading.
 
 ## Feeds, sitemap, robots
 
-- Feeds: map `posts.all()` to `FeedItem`s (render bodies with an origin-prefixing link resolver from
+- Feeds: `feed.xml/+server.ts` re-exports `rssFeed` as `GET` from `@glw907/cairn-cms/stock/feed`,
+  and `feed.json/+server.ts` re-exports `jsonFeed`. By hand, map `posts.all()` to `FeedItem`s (render bodies with an origin-prefixing link resolver from
   `createLinkResolver(site)`), return `buildRssResponse(channel, items)` or `buildJsonFeedResponse`, and set
   `feeds` in the config so entry heads link them.
 - Calendar feed: a `+server.ts` `GET` returns `buildICalendarResponse({ name, productId, events })`.
@@ -170,9 +183,9 @@ alone on both branches, so a `home` page's own title shows only as its heading.
   instant yourself, and write each repeat as its own event. Keep a cancelled occurrence in the feed
   with `status: 'cancelled'` so subscribers' copies update, and open its summary with "Cancelled:",
   since some apps ignore the status. The charset note below applies.
-- Sitemap: `buildSitemapResponse(urls)`; `buildSitemapView(site, buildSiteDescriptors(cairn), origin, extraRoutes)`
+- Sitemap: `sitemap.xml/+server.ts` re-exports `sitemapXml` as `GET` from `stock/sitemap`. By hand, `buildSitemapResponse(urls)`; `buildSitemapView(site, buildSiteDescriptors(cairn), origin, extraRoutes)`
   takes `lastmod` from `updated` then `date`, skips `noindex` entries, and adds non-entry pages.
-- Robots: `buildRobotsResponse({ sitemapUrl, disallow: ['/admin'], posture })`. Pass the adapter's
+- Robots: `robots.txt/+server.ts` re-exports `robotsTxt` as `GET` from `stock/robots`. By hand, `buildRobotsResponse({ sitemapUrl, disallow: ['/admin'], posture })`. Pass the adapter's
   `aiPosture` as `posture` (`references/tidy-and-ai-posture.md`).
 - `noindex` entries stay out of the sitemap but still appear in feeds; filter feed items with
   `readSeoFields`.
@@ -197,11 +210,12 @@ export function GET(): Response {
 }
 ```
 
-A second concept in the feed: the scaffold's `feedItemsFrom` reads `posts` only, takes no concept option,
-and throws when `posts` is absent. To feed another routable concept, such as `guides`, map it by hand into
-the same `FeedItem` shape in `chassis/feed.ts` and merge the lists:
+A second concept in the feed: `feedItemsFrom`, from `@glw907/cairn-cms/stock/feed-items`, reads `posts`
+only, takes no concept option, and throws when `posts` is absent. To feed another routable concept, such as
+`guides`, write a feed module of the site's own that maps it by hand into the same `FeedItem` shape and merges
+the lists, and point both feed routes at it:
 
-<!-- snippet-check-skip: continues the scaffold's feed module, which imports site, siteMeta, render, and resolveMedia -->
+<!-- snippet-check-skip: continues a site feed module, which imports site, siteMeta, render, and resolveMedia -->
 ```ts
 export async function buildFeedItems(): Promise<FeedItem[]> {
   const source = { site, origin: siteMeta.origin, render: cairn.rendering.render, resolveMedia };
@@ -251,9 +265,11 @@ under `menus.<menuName>` in the site config, and read it in a server load with
 malformed site config, with the `conditionId` `config.site-config-invalid`. Its `detail` names the
 fault, and its `message` adds the remedy after it.
 
-The scaffold's root `+layout.server.ts` also reads `readMenu(siteConfig, 'actions', 1)`, the menu for
-call-to-action links such as a Join button. It returns `actions` in the layout data only when the menu
-holds a link, and a theme reads `page.data.actions`. The template lists `actions` in `editor.nav`, so
+The scaffold's root `+layout.server.ts` re-exports `layoutLoad` as `load` from `@glw907/cairn-cms/stock/layout`. It
+returns `nav` from `menus.primary` two levels deep, `footerNav` from `menus.footer`, `siteName`,
+`hasIslands`, and `actions` from `menus.actions`, the menu for call-to-action links such as a Join
+button. `actions` is in the layout data only when the menu holds a link, and a theme reads
+`page.data.actions`. The template lists `actions` in `editor.nav`, so
 the admin edits it at `/admin/nav/actions` and the first save writes the key to `site.config.yaml`.
 A menu becomes admin-editable once it joins the list.
 

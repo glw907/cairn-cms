@@ -56,6 +56,12 @@
     },
     {
       "name": "ConceptEntryData",
+      "subpath": "/stock/entry",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#cleanup-hide-internals (`ConceptEntryData`: the arm `EntryData` is built from, reached through `EntryPageData`, the catch-all loader's data. A site names the whole shape as `EntryData` from `/delivery`, so the arm's own name stays unexported.)"
+    },
+    {
+      "name": "ConceptEntryData",
       "subpath": "/stock/home",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#cleanup-hide-internals (`ConceptEntryData`: the arm `EntryData` is built from, reached through `HomePageData`, the home loader's data for a site's `home` page. A site names the whole shape as `EntryData` from `/delivery`, so the arm's own name stays unexported.)"

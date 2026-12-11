@@ -25,9 +25,9 @@ subsystem. They never interact.
    import type { PageServerLoad } from './$types';
    import { loadPreview } from '@glw907/cairn-cms/sveltekit';
    import { runtime } from '#chassis/cairn.server.js';
-   import { publicRoutesConfig } from '#chassis/public-routes.js';
-   import { withReferences } from '#chassis/entry-data.js';
-   import { posts } from '#chassis/content.js';
+   import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
+   import { withReferences } from '@glw907/cairn-cms/stock/entry-data';
+   import { site } from '@glw907/cairn-cms/stock/site';
    import { buildHomeData } from '@glw907/cairn-cms/stock/home';
 
    export const prerender = false;
@@ -36,13 +36,13 @@ subsystem. They never interact.
        withReferences,
      );
      if (data.concept !== 'pages' || data.entry.id !== 'home') return data;
-     return { ...data, home: buildHomeData(data.html, posts.all()) };
+     return { ...data, home: buildHomeData(data.html, site.concept('posts')?.all() ?? []) };
    };
    ```
 
    `prerender = false` is required (a prerendered copy would ship a token; `loadPreview` throws at
-   build). It reuses the entry pages' `PublicRoutesConfig`, so export that object from a shared
-   module if the entry route builds it inline. The scaffold chains `.then(withReferences)`. Its
+   build). It reuses the entry pages' `PublicRoutesConfig`, the one `stock/public-routes` exports. A
+   site whose entry route builds its own config exports that object from a shared module instead. The scaffold chains `.then(withReferences)`. Its
    `home` branch runs after `loadPreview` has verified the token, and the posts come from the
    published index, so a preview shows no other draft. A site with no home page convention
    returns `loadPreview`'s result alone.

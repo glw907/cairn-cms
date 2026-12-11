@@ -83,25 +83,19 @@ off. The save rewrites only `tidy.conventions`, so a comment inside that block i
 
 1. In `cairn-site.json`, set `"aiPosture": "decline"` (or `"invite"`). `cairn.config.ts` reads it
    onto the adapter. Unset emits nothing, byte-identical to a site that never states one.
-2. Pass it to the robots route. Setting it on the adapter or in the record alone changes nothing served: the route
-   must hand it to `buildRobotsResponse`. Older scaffolds omit this line.
+2. Serve it from the robots route. Setting it on the adapter or in the record alone changes nothing
+   served: the route must hand it to `buildRobotsResponse`. The stock route does, so a site on it
+   needs no edit:
 
    ```ts
    // src/routes/robots.txt/+server.ts
-   import { buildRobotsResponse } from '@glw907/cairn-cms/delivery';
-   import { siteMeta } from '#chassis/content.js';
-   import { cairn } from '#site/cairn.config.js';
+   export { robotsTxt as GET } from '@glw907/cairn-cms/stock/robots';
 
    export const prerender = true;
-
-   export function GET(): Response {
-     return buildRobotsResponse({
-       sitemapUrl: siteMeta.origin + '/sitemap.xml',
-       disallow: ['/admin'],
-       posture: cairn.aiPosture,
-     });
-   }
    ```
+
+   A site with its own robots route passes `posture: cairn.aiPosture` to `buildRobotsResponse`.
+   Older scaffolds omit that line.
 
 3. Run `npx cairn-manifest` and commit `site-facts.json`: the posture is one of the adapter facts the
    build checks.

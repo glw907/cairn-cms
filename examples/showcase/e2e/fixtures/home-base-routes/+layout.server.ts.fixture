@@ -16,7 +16,12 @@
 // still has exactly one source no matter which module reads it.
 import type { LayoutServerLoad } from './$types';
 import { siteIslands } from '#theme/directives/islands/registry.js';
-import { primaryNav, footerNav, siteName } from '#site/site-config.js';
+import { readMenu } from '@glw907/cairn-cms';
+import { siteConfig } from '#site/site-config.js';
+
+const primaryNav = readMenu(siteConfig, 'primary', 2);
+const footerNav = readMenu(siteConfig, 'footer', 1);
+const siteName = siteConfig.siteName;
 
 export const load: LayoutServerLoad = () => {
   return {

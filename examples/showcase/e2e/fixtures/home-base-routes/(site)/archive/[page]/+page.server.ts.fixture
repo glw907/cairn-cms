@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad, EntryGenerator } from './$types';
-import { posts } from '#chassis/content.js';
-import { paginateArchive } from '#chassis/archive.js';
+import { site } from '@glw907/cairn-cms/stock/site';
+import { paginateArchive } from '@glw907/cairn-cms/stock/archive';
 
 export const prerender = true;
 
@@ -10,7 +10,7 @@ export const prerender = true;
 // newest-first (a dated concept's engine ordering contract, documented in
 // the concept reader's doc comment), so no re-sort is needed here.
 function archiveEntries() {
-  return posts.all().slice(1);
+  return (site.concept('posts')?.all() ?? []).slice(1);
 }
 
 // Page one is the home route ("/"); this route only ever serves page two and on, so the

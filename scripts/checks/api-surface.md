@@ -411,6 +411,18 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `VocabularyData`: { vocabulary: VocabularyEntry[]; usage: { [x: string]: number }; unlisted: { value: string; count: number }[]; version: string; saved: boolean }
 - `WelcomeData`: { displayName: string; siteName: string }
 
+## `/themes/waymark/ArticleView.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/waymark/EntryRow.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/waymark/Home.svelte`
+
+- `default`: Component<Props, {}, "">
+
 ## `/vite`
 
 - `cairnManifest`: (opts: CairnManifestOptions) => Plugin<any>

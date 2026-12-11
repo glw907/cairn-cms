@@ -68,6 +68,18 @@
     },
     {
       "name": "ConceptEntryData",
+      "subpath": "/themes/waymark/ArticleView.svelte",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#cleanup-hide-internals (`ConceptEntryData`: the arm `EntryData` is built from, reached through the view's `data` prop. A site names the whole shape as `EntryData` from `/delivery`, so the arm's own name stays unexported.)"
+    },
+    {
+      "name": "ConceptEntryData",
+      "subpath": "/themes/waymark/Home.svelte",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#cleanup-hide-internals (`ConceptEntryData`: the arm `EntryData` is built from, reached through the view's `data` prop, `HomeLoadData` from `/stock/home`. A site names the whole shape as `EntryData` from `/delivery`, so the arm's own name stays unexported.)"
+    },
+    {
+      "name": "ConceptEntryData",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#cleanup-hide-internals (`ConceptEntryData`: the arm `EntryData` is built from, reached through `PreviewData`. A site names the whole shape as `EntryData` or `EntryData<typeof site>` and one arm through `Extract` on `concept`, so the arm's own name stays unexported.)"

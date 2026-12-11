@@ -72,6 +72,7 @@
     "check:layers": "node scripts/checks/run.mjs check:layers",
     "check:errors": "node scripts/checks/run.mjs check:errors",
     "check:shipped-source": "node scripts/checks/run.mjs check:shipped-source",
+    "check:view-imports": "node scripts/checks/run.mjs check:view-imports",
     "prepare": "npm run package && npm run theme:lay-in",
     "theme:view": "node scripts/theme/viewer.mjs",
     "theme:lay-in": "node scripts/theme/lay-in.mjs themes/waymark examples/showcase",
@@ -187,6 +188,11 @@
     "./stock/tokens.css": "./dist/stock/tokens.css",
     "./stock/prose.css": "./dist/stock/prose.css",
     "./stock/composition.css": "./dist/stock/composition.css",
+    "./themes/*": {
+      "types": "./dist/themes/*.d.ts",
+      "svelte": "./dist/themes/*",
+      "default": "./dist/themes/*"
+    },
     "./admin-sources.css": "./dist/admin-sources.css",
     "./cairn-public.css": "./dist/public/cairn-public.css",
     "./package.json": "./package.json"
@@ -199,6 +205,7 @@
   "files": [
     "dist",
     "src/lib/stock",
+    "src/lib/themes",
     "migrations",
     "schema",
     "skills",

@@ -106,6 +106,10 @@
    default it overrides. */
 @import "./tokens/tokens.css";
 
+/* The theme's views ship in the package (`@glw907/cairn-cms/themes/waymark/`), which the site's own
+   scan never reaches. This sheet names their folder, so their utilities compile here. */
+@import "@glw907/cairn-cms/themes/waymark/views.css";
+
 /* Tailwind scans the site from its root, but skips the agent guidance under `.claude/` and every
    gitignored path. A site whose theme folder is gitignored (the showcase lays this one in) names
    it here, so the theme's utilities reach the build. */

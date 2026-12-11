@@ -282,6 +282,10 @@ describe('findHomeViolations', () => {
       { name: 'NavLayout', subpaths: ['.', '/media', '/sveltekit'] },
     ]);
   });
+  it('leaves out a default export, which each component module carries as its own', () => {
+    const model = { '/themes/a/Home.svelte': { default: 'C' }, '/themes/a/Row.svelte': { default: 'C' } };
+    expect(findHomeViolations(model)).toEqual([]);
+  });
 });
 
 describe('formatHomeViolations', () => {

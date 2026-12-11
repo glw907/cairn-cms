@@ -217,7 +217,10 @@ export async function removeCopy(output: string): Promise<void> {
  * while the page itself does not. The plain block markers `<!--[-->`, `<!--[-1-->`, `<!--]-->`,
  * and `<!---->` are dropped too: they are invisible hydration anchors, and wrapping markup in a
  * new `{#if}` branch adds or moves a pair without changing what renders. The numbered branch
- * markers `<!--[0-->` and `<!--[1-->` stay, since they record which branch rendered.
+ * markers `<!--[0-->` and `<!--[1-->` stay, since they record which branch rendered. The
+ * `svelte-<hash>` scoping class in a `class` attribute becomes `svelte-HASH`: Svelte derives it
+ * from the component's file path, so it changes when a component moves into the package while
+ * the markup, the styles, and the page stay the same.
  */
 export function normalizeBuildNoise(html: string): string {
   return html
@@ -230,5 +233,6 @@ export function normalizeBuildNoise(html: string): string {
     .replace(/version: "\d+"/g, 'version: "VERSION"')
     .replace(/__sveltekit_[a-z0-9]+/g, '__sveltekit_ID')
     .replace(/<!--[a-z0-9]{5,}-->/g, '<!--HASH-->')
-    .replace(/<!--(?:\[|\[-1|\]|)-->/g, '');
+    .replace(/<!--(?:\[|\[-1|\]|)-->/g, '')
+    .replace(/class="[^"]*"/g, (attr) => attr.replace(/\bsvelte-[a-z0-9]+\b/g, 'svelte-HASH'));
 }

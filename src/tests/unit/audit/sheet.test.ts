@@ -233,8 +233,8 @@ describe('parseSheet comment handling', () => {
   });
 
   it('never fuses a comment into a property of the showcase theme and token sheets', () => {
-    const root = new URL('../../../../examples/showcase/src/', import.meta.url);
-    for (const file of ['theme/theme.css', '../../../src/lib/stock/tokens.css']) {
+    const root = new URL('../../../../', import.meta.url);
+    for (const file of ['examples/showcase/src/theme/theme.css', 'src/lib/stock/tokens.css']) {
       const css = readFileSync(new URL(file, root), 'utf8');
       const sheet = parseSheet(css);
       for (const rule of sheet.rules) {

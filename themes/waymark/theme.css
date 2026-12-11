@@ -9,13 +9,14 @@
    display face and the paper tint are a separate, ordinary re-skin edit (see the recipe below),
    not gated by that attribute.
 
-   This file is the THEME half of the chassis boundary (src/chassis/README.md): it `@import`s the
-   chassis token SYSTEM (Tailwind, the engine's cairn-public.css role defaults, the DaisyUI plugin
-   activation, prose.css, composition.css, and every design-scale key with a generic default),
-   then the built `tokens/tokens.css`, which redeclares every one of those design-scale keys with
-   Waymark's concrete numbers and colors, plus the two named DaisyUI themes the chassis
-   deliberately never declares. Cascade order does the override: a property declared again later
-   in the same build wins, so nothing here duplicates chassis machinery, only chassis VALUES, plus
+   This file is the THEME half of the stock boundary: it imports Tailwind, then the engine's stock
+   token SYSTEM (`@glw907/cairn-cms/stock/tokens.css`: the engine's cairn-public.css role
+   defaults, the DaisyUI plugin activation, prose.css, composition.css, and every design-scale key
+   with a generic default), then the built `tokens/tokens.css`, which redeclares every one of
+   those design-scale keys with Waymark's concrete numbers and colors, plus the two named DaisyUI
+   themes the stock sheet deliberately never declares. Cascade order does the override: a property
+   declared again later in the same build wins, so nothing here duplicates stock machinery, only
+   stock VALUES, plus
    the hand-written rules below: the hairline edge an uncolored outline gets (see "Hairline
    outlines") and the motion rules.
 
@@ -85,7 +86,7 @@
        @theme (so the border-card-border utility generates) but keeps its Tier-2 role.
      - Tier 3: the design-scale token home (--text-step-*, --spacing-*, --font-*, the tracking/
        leading/measure values), built into `@theme`. Tailwind 4 `@theme` generates the named
-       utilities; the chassis declares the same keys with generic defaults, and Waymark's
+       utilities; the stock sheet declares the same keys with generic defaults, and Waymark's
        overrides every one with its real numbers.
    ============================================================================ */
 @import "tailwindcss";
@@ -93,7 +94,7 @@
 
 /* The editorial pairing, self-hosted from the woff2 files in `fonts/` so the real faces are the
    default first paint (CLS-safe, the performance dimension) with no third-party font origin. This
-   `@import` must precede every other rule, so it sits directly under the chassis import. Each
+   `@import` must precede every other rule, so it sits directly under the stock import. Each
    family registers as "<Name> Variable"; the `font-*` tokens in `tokens/tokens.json` name them exactly. Loading
    them here, not in the layout, means the editor preview frame links this same sheet and gets the
    same faces (the parity rule). All three faces here need only the `wght` axis. */
@@ -101,7 +102,7 @@
 
 /* The token values: the two daisyUI theme blocks, the `@theme` scale, and the unlayered root and
    dark rules, built from `tokens/tokens.json` by scripts/theme/build-tokens.mjs. Imported here,
-   after the chassis and the faces, so a value still lands later in the build than the chassis
+   after the stock sheet and the faces, so a value still lands later in the build than the stock
    default it overrides. */
 @import "./tokens/tokens.css";
 

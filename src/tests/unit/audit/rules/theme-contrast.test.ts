@@ -14,6 +14,7 @@ import {
 import type { ChainFs } from '../../../../lib/audit/import-chain.js';
 import type { PeerAccess } from '../../../../lib/audit/peers.js';
 import type { Finding, StaticRuleContext } from '../../../../lib/audit/types.js';
+import { engineSheets } from '../../../helpers/engine-sheets.js';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${REPO}${path}`, 'utf8');
@@ -28,22 +29,8 @@ const BUILT_IN = (() => {
 const ROOT = '/site';
 const PUBLIC_CSS = '@glw907/cairn-cms/cairn-public.css';
 
-/** The engine package as a site's node_modules holds it: the real stylesheets under their exports. */
-const ENGINE: Record<string, string> = {
-  '/site/node_modules/@glw907/cairn-cms/package.json': JSON.stringify({
-    name: '@glw907/cairn-cms',
-    exports: {
-      './cairn-public.css': './dist/public/cairn-public.css',
-      './stock/tokens.css': './dist/stock/tokens.css',
-      './stock/prose.css': './dist/stock/prose.css',
-      './stock/composition.css': './dist/stock/composition.css',
-    },
-  }),
-  '/site/node_modules/@glw907/cairn-cms/dist/public/cairn-public.css': read('src/lib/public/cairn-public.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/tokens.css': read('src/lib/stock/tokens.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/prose.css': read('src/lib/stock/prose.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/composition.css': read('src/lib/stock/composition.css'),
-};
+/** The engine package as a site's node_modules holds it. */
+const ENGINE = engineSheets();
 
 /**
  * A light and a dark palette that pass every pair with the engine's derived inks and muted: the
@@ -169,8 +156,7 @@ function measure(tree: Tree) {
  * imports.
  */
 function showcaseTree(tokens = read('examples/showcase/src/theme/tokens/tokens.css')): Tree {
-  const files: Record<string, string> = { 'src/theme/tokens/tokens.css': tokens };
-  return { theme: read('examples/showcase/src/theme/theme.css'), files };
+  return { theme: read('examples/showcase/src/theme/theme.css'), files: { 'src/theme/tokens/tokens.css': tokens } };
 }
 
 /** Waymark's built tokens with its four hand-tuned status inks removed from both daisyUI blocks. */

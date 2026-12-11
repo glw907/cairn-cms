@@ -10,6 +10,7 @@ import { createThemeConformance, themeConformance } from '../../../../lib/audit/
 import type { ChainFs } from '../../../../lib/audit/import-chain.js';
 import type { PeerAccess } from '../../../../lib/audit/peers.js';
 import type { StaticRuleContext } from '../../../../lib/audit/types.js';
+import { engineSheets } from '../../../helpers/engine-sheets.js';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${REPO}${path}`, 'utf8');
@@ -38,22 +39,8 @@ const REAL_PEERS: PeerAccess = { ...nodePeers, resolve: (specifier) => nodePeers
 const ROOT = '/site';
 const PUBLIC_CSS = '@glw907/cairn-cms/cairn-public.css';
 
-/** The engine package as a site's node_modules holds it: the real stylesheets under their exports. */
-const ENGINE: Record<string, string> = {
-  '/site/node_modules/@glw907/cairn-cms/package.json': JSON.stringify({
-    name: '@glw907/cairn-cms',
-    exports: {
-      './cairn-public.css': './dist/public/cairn-public.css',
-      './stock/tokens.css': './dist/stock/tokens.css',
-      './stock/prose.css': './dist/stock/prose.css',
-      './stock/composition.css': './dist/stock/composition.css',
-    },
-  }),
-  '/site/node_modules/@glw907/cairn-cms/dist/public/cairn-public.css': read('src/lib/public/cairn-public.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/tokens.css': read('src/lib/stock/tokens.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/prose.css': read('src/lib/stock/prose.css'),
-  '/site/node_modules/@glw907/cairn-cms/dist/stock/composition.css': read('src/lib/stock/composition.css'),
-};
+/** The engine package as a site's node_modules holds it. */
+const ENGINE = engineSheets();
 
 interface Tree {
   /** The `src/theme/theme.css` entry text; the chain starts here. */
@@ -93,15 +80,14 @@ function run(tree: Tree, peers: PeerAccess = REAL_PEERS) {
 }
 
 /**
- * The showcase's real theme files, laid out as a site holds them (the stock sheets come from the
- * engine package), with the built
- * `tokens/tokens.css` that Waymark's theme.css imports.
+ * The showcase's real theme files, laid out as a site holds them, with the stock sheets in the
+ * engine package and the built `tokens/tokens.css` that Waymark's theme.css imports.
  */
 function showcaseTree(): Tree {
-  const files: Record<string, string> = {
-    'src/theme/tokens/tokens.css': read('examples/showcase/src/theme/tokens/tokens.css'),
+  return {
+    theme: read('examples/showcase/src/theme/theme.css'),
+    files: { 'src/theme/tokens/tokens.css': read('examples/showcase/src/theme/tokens/tokens.css') },
   };
-  return { theme: read('examples/showcase/src/theme/theme.css'), files };
 }
 
 /** A complete, clean theme: the import, one default block, one dark block. */

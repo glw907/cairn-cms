@@ -12,7 +12,7 @@
     "src/lib/env-check.ts",
     "src/lib/log.ts",
     "src/lib/fixtures",
-    "src/lib/signups.ts",
+    "src/lib/signups.server.ts",
     "src/lib/signups.test.ts",
     ".cairn",
     "e2e",

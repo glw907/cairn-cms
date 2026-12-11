@@ -32,14 +32,14 @@ const devPackageRoutes: DevPackageRoute[] = [
   {
     name: 'last-commit',
     call: async () => {
-      const { lastCommit } = await import('./test-routes.js');
+      const { lastCommit } = await import('./test-routes.server.js');
       return lastCommit({} as Parameters<typeof lastCommit>[0]);
     },
   },
   {
     name: 'branch-file',
     call: async () => {
-      const { branchFile } = await import('./test-routes.js');
+      const { branchFile } = await import('./test-routes.server.js');
       return branchFile({
         url: new URL('http://localhost:4392/test/branch-file?branch=b&path=p'),
       } as Parameters<typeof branchFile>[0]);
@@ -48,7 +48,7 @@ const devPackageRoutes: DevPackageRoute[] = [
   {
     name: 'render-media',
     call: async () => {
-      const { renderMedia } = await import('./test-routes.js');
+      const { renderMedia } = await import('./test-routes.server.js');
       const record = { hash: 'abc', mime: 'image/png' };
       return renderMedia({
         request: new Request('http://localhost:4392/test/render-media', {

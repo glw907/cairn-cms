@@ -20,7 +20,7 @@ const build = () => ({ type: 'element' as const, tagName: 'div', properties: {},
 async function loadWith(defs: BlockDef[]) {
   mockCairn.cairn.rendering.blocks = defs;
   vi.resetModules();
-  const { styleguideLoad } = await import('./styleguide.js');
+  const { styleguideLoad } = await import('./styleguide.server.js');
   return styleguideLoad();
 }
 

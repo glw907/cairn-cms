@@ -15,8 +15,26 @@ const ROUTES = 'examples/showcase/src/routes';
 /** The route files the gate leaves alone, relative to the repo root. */
 const EXEMPT = new Set([`${ROUTES}/admin/+layout.server.ts`]);
 
-/** The page options SvelteKit reads from a route file. */
+/** The page options SvelteKit reads from a route file. Each one is set to a literal in the file. */
 const PAGE_OPTIONS = new Set(['prerender', 'ssr', 'csr', 'trailingSlash']);
+
+/**
+ * The names a route file may re-export: a load, its actions and prerender entries, and the HTTP
+ * handlers. A page option never arrives by re-export, so a reader of the route file sees it.
+ */
+const HANDLERS = new Set([
+  'load',
+  'actions',
+  'entries',
+  'GET',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+  'OPTIONS',
+  'HEAD',
+  'fallback',
+]);
 
 /**
  * Whether an expression is a literal: a string, a number, `true`, or `false`.
@@ -34,13 +52,23 @@ function isLiteral(node) {
 }
 
 /**
- * Whether one top-level statement is a re-export (`export { x as load } from '...'`) or a page
- * option set to a literal (`export const prerender = true`).
+ * Whether one top-level statement is a named re-export of handlers (`export { x as load } from
+ * '...'`) or a page option set to a literal (`export const prerender = true`).
  * @param {ts.Statement} statement
  * @returns {boolean}
  */
 function isAllowed(statement) {
-  if (ts.isExportDeclaration(statement)) return statement.moduleSpecifier !== undefined;
+  if (ts.isExportDeclaration(statement)) {
+    // WATCH: Kit's static page-option analysis reads a re-exported `load` as unanalysable, which is
+    // harmless while no route under these files adds a universal `+page.ts` that sets `ssr`.
+    const clause = statement.exportClause;
+    return (
+      statement.moduleSpecifier !== undefined &&
+      clause !== undefined &&
+      ts.isNamedExports(clause) &&
+      clause.elements.every((element) => HANDLERS.has(element.name.text))
+    );
+  }
   if (!ts.isVariableStatement(statement)) return false;
   const exported = statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
   const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;

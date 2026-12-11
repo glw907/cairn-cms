@@ -4,6 +4,10 @@
 // Every endpoint 404s unless the dev backend is on. The dev-package import sits behind
 // `__CAIRN_DEV_BUILD__`, the Vite define each branch reads directly (#chassis/dev-gate.ts), and is
 // dynamic, so a default production build drops the body and the route answers 404 in a real deploy.
+//
+// WATCH: the unit test stubs the define as a runtime global, so only CI's `wrangler deploy
+// --dry-run` grep proves a default build drops the dev package. A handler added here must read
+// `__CAIRN_DEV_BUILD__` itself before any dev-package import.
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { createMediaResolver, type MediaEntry } from '@glw907/cairn-cms/media';
 import { cairn } from '#site/cairn.config.js';

@@ -1,1 +1,1 @@
-export { signupsLoad as load, signupsActions as actions } from '#lib/signups.js';
+export { signupsLoad as load, signupsActions as actions } from '#lib/signups.server.js';

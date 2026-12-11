@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { signupsActions as actions, signupsLoad as load } from './signups.js';
+import { signupsActions as actions, signupsLoad as load } from './signups.server.js';
 
 // `cloudflare:workers` exists only where a Worker runs, so this Node test stands in a Worker env
 // that carries no APP_DB binding, for the route and the engine alike.

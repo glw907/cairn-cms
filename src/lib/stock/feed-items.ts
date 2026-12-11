@@ -9,6 +9,7 @@ import {
   type SiteResolver,
 } from '../delivery/site-resolver.js';
 import type { SiteRender } from '../site/types.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * What the feed reads: the site, its origin, the render call, and the media resolver.
@@ -39,9 +40,10 @@ export async function feedItemsFrom({
 }: FeedSource): Promise<FeedItem[]> {
   const posts = site.concept('posts');
   if (!posts) {
-    throw new Error(
-      "feedItemsFrom: the site has no 'posts' concept. Declare a 'posts' concept in the adapter, or remove the feed.xml and feed.json routes.",
-    );
+    throw new CairnError('config.declaration-invalid', {
+      message:
+        "cairn: the feed lists the site's 'posts' concept, and the site has none. Declare a 'posts' concept in the adapter, or remove the feed.xml and feed.json routes.",
+    });
   }
   const toPermalink = createLinkResolver(site);
   const resolve = (ref: Parameters<typeof toPermalink>[0]) => origin + toPermalink(ref);

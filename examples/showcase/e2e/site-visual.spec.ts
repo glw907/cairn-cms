@@ -356,12 +356,12 @@ test.describe('home page copies', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${ORIGIN}/`);
   });
 
-  test('a site on the frozen base routes with Waymark 1.2.1 renders `/` as before', async () => {
+  test('a site on the frozen base routes with Waymark 1.2.2 renders `/` as before', async () => {
     const root = copyRoot(baseRoutes!);
     const theme = JSON.parse(
       await readFile(path.join(root, 'src', 'theme', 'cairn-theme.json'), 'utf8'),
     );
-    expect(theme.version).toBe('1.2.1');
+    expect(theme.version).toBe('1.2.2');
     expect(existsSync(path.join(baseRoutes!, 'home.html'))).toBe(false);
     expect(existsSync(path.join(baseRoutes!, 'archive', '1.html'))).toBe(false);
     // Build noise only: the frozen routes import nothing new, so no named difference applies.

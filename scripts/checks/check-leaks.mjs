@@ -12,7 +12,7 @@
 //
 //   T1  published docs: README.md, docs/{extend,reference,admin,editors,claude-code}, docs/why-cairn.md,
 //       examples/showcase/README.md. C1 to C4.
-//   T2  shipped files: skills, claude, the showcase chassis, the reproductions, the CLI's messages,
+//   T2  shipped files: skills, claude, the showcase chassis, the stock sheets, the reproductions, the CLI's messages,
 //       the scaffold and waymark templates (minus seed content, LICENSE, and the synced `.claude/`
 //       copies), and CHANGELOG.md. Whole files get C1 to C4. In src/lib only the doc comments
 //       (`/** */` and `<!-- @component -->`) are scanned, for C1 and C2. The `## Unreleased`
@@ -204,6 +204,7 @@ export function profileFor(relPath) {
   if (
     /^(?:skills|claude|migrations)\//.test(path) ||
     path.startsWith('examples/showcase/src/chassis/') ||
+    /^src\/lib\/stock\/.+\.(?:css|json)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
   ) {
     return { tier: 'T2', classes: all, mode: 'whole' };

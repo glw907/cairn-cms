@@ -53,12 +53,12 @@ describe('composeBlocks', () => {
   });
 
   it('throws naming a renderer key outside the vocabulary', () => {
-    const renderers = { 'not-a-block': () => h('div') } as never;
+    const renderers = { 'not-a-block': () => h('div') } as never; // idioms-allow: as-never  a key outside the vocabulary is the case under test
     expect(() => composeBlocks(icons, renderers)).toThrow(/not-a-block/);
   });
 
   it('refuses a key inherited from Object.prototype, not only an unlisted name', () => {
-    const renderers = { toString: () => h('div') } as never;
+    const renderers = { toString: () => h('div') } as never; // idioms-allow: as-never  an inherited key is the case under test
     expect(() => composeBlocks(icons, renderers)).toThrow(/toString/);
   });
 

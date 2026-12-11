@@ -28,13 +28,21 @@ const BUILT_IN = (() => {
 const ROOT = '/site';
 const PUBLIC_CSS = '@glw907/cairn-cms/cairn-public.css';
 
-/** The engine package as a site's node_modules holds it: the real stylesheet under its export. */
+/** The engine package as a site's node_modules holds it: the real stylesheets under their exports. */
 const ENGINE: Record<string, string> = {
   '/site/node_modules/@glw907/cairn-cms/package.json': JSON.stringify({
     name: '@glw907/cairn-cms',
-    exports: { './cairn-public.css': './dist/public/cairn-public.css' },
+    exports: {
+      './cairn-public.css': './dist/public/cairn-public.css',
+      './stock/tokens.css': './dist/stock/tokens.css',
+      './stock/prose.css': './dist/stock/prose.css',
+      './stock/composition.css': './dist/stock/composition.css',
+    },
   }),
   '/site/node_modules/@glw907/cairn-cms/dist/public/cairn-public.css': read('src/lib/public/cairn-public.css'),
+  '/site/node_modules/@glw907/cairn-cms/dist/stock/tokens.css': read('src/lib/stock/tokens.css'),
+  '/site/node_modules/@glw907/cairn-cms/dist/stock/prose.css': read('src/lib/stock/prose.css'),
+  '/site/node_modules/@glw907/cairn-cms/dist/stock/composition.css': read('src/lib/stock/composition.css'),
 };
 
 /**
@@ -156,14 +164,12 @@ function measure(tree: Tree) {
 }
 
 /**
- * The showcase's real theme and chassis files, laid out as a site holds them. Waymark's daisyUI
- * blocks live in the built `tokens/tokens.css` its theme.css imports.
+ * The showcase's real theme files, laid out as a site holds them, with the stock sheets in the
+ * engine package. Waymark's daisyUI blocks live in the built `tokens/tokens.css` its theme.css
+ * imports.
  */
 function showcaseTree(tokens = read('examples/showcase/src/theme/tokens/tokens.css')): Tree {
   const files: Record<string, string> = { 'src/theme/tokens/tokens.css': tokens };
-  for (const name of ['tokens.css', 'prose.css', 'composition.css']) {
-    files[`src/chassis/${name}`] = read(`examples/showcase/src/chassis/${name}`);
-  }
   return { theme: read('examples/showcase/src/theme/theme.css'), files };
 }
 

@@ -17,7 +17,7 @@ const WAYMARK = path.join(ROOT, 'themes/waymark');
 // The fixture theme's archive digest. The builder writes ustar and stored-deflate gzip itself, so
 // the bytes depend on no tar or zlib build, and CI and the workstation must both reach this value.
 // It changes only when the fixture, the lay-in, or the generated theme-names text changes.
-const FIXTURE_THEME_INTEGRITY = 'sha512-AsoScXYhTGKOYgXJJQ2m/JwcJx9jd6Nl0uhtw9y3VL4pR6WCFA9UT8E0L3zy/McSmDrTLIwaE9vMsjkkLgw1LQ==';
+const FIXTURE_THEME_INTEGRITY = 'sha512-vq4qTFcAkndBR9lh0LMFFKMzNqjwzlAUBtDQKho6fMnif8VNztDodGjKI12vsPO0/RKx1XfP2FUcD4iCai75ng==';
 
 /**
  * A scratch directory removed when the test ends.

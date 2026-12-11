@@ -95,13 +95,30 @@ function postFile(post: FixturePost): string {
 }
 
 /**
+ * Restores the showcase's `@sveltejs/kit` dedupe in a copy's Vite config, which the template emit
+ * strips. The copy reaches the engine through the same `file:../..` link as the showcase, so without
+ * it the engine's stock loaders import a second Kit, and a redirect they throw reaches the build as
+ * a 500. An installed package shares the site's one Kit and needs no such line.
+ */
+async function keepKitDedupe(root: string): Promise<void> {
+  const configPath = path.join(root, 'vite.config.ts');
+  const config = await readFile(configPath, 'utf8');
+  const opening = 'export default defineConfig({';
+  if (!config.includes(opening)) throw new Error(`home-fixture: no "${opening}" in ${configPath}`);
+  await writeFile(
+    configPath,
+    config.replace(opening, `${opening}\n  resolve: { dedupe: ['@sveltejs/kit'] },`),
+  );
+}
+
+/**
  * Builds a template copy the way a new site gets it, with content the helper owns, and returns
  * the build's output directory (the one `wrangler dev` serves). Starts no server.
  * @remarks
- * The copy is the showcase's emit plus the starter overlay, with Waymark laid in and the lay-in
- * stripped from its scripts, and the showcase's `node_modules` symlinked in. The starter posts and
- * the `about` and `author` pages are removed: they link to one another, and the crawl fails on a
- * dangling link. The `contact` page stays. Copies share that one `node_modules`, so build them one
+ * The copy is the showcase's emit plus the starter overlay, with Waymark laid in, the lay-in
+ * stripped from its scripts, the showcase's Kit dedupe kept, and the showcase's `node_modules`
+ * symlinked in. The starter posts and the `about` and `author` pages are removed: they link to one
+ * another, and the crawl fails on a dangling link. The `contact` page stays. Copies share that one `node_modules`, so build them one
  * after another. The build runs under `TZ=UTC` and without `VITE_CAIRN_E2E` so that a capture and
  * a later test build the same thing. The engine's `dist` must be built.
  * Pass the returned directory to {@link removeCopy} when done.
@@ -118,6 +135,7 @@ export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<stri
       starterOverlay: STARTER_OVERLAY_DIR,
     });
     layIn(path.join(showcase, '../../themes/waymark'), root);
+    await keepKitDedupe(root);
     const packagePath = path.join(root, 'package.json');
     const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
     stripLayIn(pkg);

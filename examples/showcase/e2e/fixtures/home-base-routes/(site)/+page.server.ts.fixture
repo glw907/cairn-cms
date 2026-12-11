@@ -1,10 +1,10 @@
 import type { PageServerLoad } from './$types';
 import { readVocabulary } from '@glw907/cairn-cms';
 import { buildSeoMeta } from '@glw907/cairn-cms/delivery';
-import { posts } from '#chassis/content.js';
+import { site } from '@glw907/cairn-cms/stock/site';
 import { siteConfig } from '#site/site-config.js';
-import { paginateArchive } from '#chassis/archive.js';
-import { publicRoutesConfig } from '#chassis/public-routes.js';
+import { paginateArchive } from '@glw907/cairn-cms/stock/archive';
+import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
 
 export const prerender = true;
 
@@ -15,7 +15,7 @@ export const prerender = true;
 // posts.all() is already newest-first (a dated concept's engine ordering contract, documented in
 // the concept reader's doc comment), so this route relies on that order rather than re-sorting it.
 export const load: PageServerLoad = () => {
-  const entries = posts.all();
+  const entries = site.concept('posts')?.all() ?? [];
   const featured = entries[0];
   const archive = paginateArchive(entries.slice(1), 1);
   // The home reads its tag-filter options from the site's committed vocabulary (the {value,label}

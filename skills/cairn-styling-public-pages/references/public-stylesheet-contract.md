@@ -59,6 +59,12 @@ The two `@theme` colors do not recompute. Tailwind resolves them at `:root` and 
 inherits the result, so a theme that nests a region sets `--color-muted` and `--color-card-border` in
 the nested block. Import order breaks ties between the sheet and a theme: the sheet comes first.
 
+Tailwind's utilities sit in `@layer utilities`, and an unlayered rule beats any layered rule,
+whatever its specificity or order. A theme's plain container class that sets `margin: 0 auto` also
+sets the block margins to zero, so an `mt-*` or `mb-*` utility on the same element does nothing. Write
+the single-axis longhand, `margin-inline: auto`, in any unlayered class that might share an element
+with a spacing utility.
+
 ## Site-owned keys
 
 Nothing defaults these; a chassis-based theme defines them or the `var()` resolves to nothing and
@@ -105,6 +111,12 @@ from this sheet.
 **Namespace.** `cairn-*` is shared. The admin sheet owns about sixty (`cairn-type-*`, `cairn-chip-*`).
 Before adding a `cairn-*` name on the public side, check it against the admin's list so the two
 vocabularies never collide. `cairn-icon-label` is an admin label class, not an emitted name.
+
+The other prefixes name their owner too. The stock composition primitives (`cairn-card`,
+`cairn-band`, `cairn-section`, `cairn-hero`, and `cairn-sidebar-layout`) take `cairn-*`, and a theme
+colors them through tokens without restyling their structure. A theme's own chrome and page classes
+take `site-*`, as its custom properties do. A directive class with no prefix, such as `.callout` or
+`.alert`, comes from the stock directive vocabulary, and a theme renames it through a renderer.
 
 ## The seam promise
 

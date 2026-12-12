@@ -64,6 +64,20 @@ Redeclare each in the theme's `@theme` block, after the `tokens.css` import. The
 
 Both daisyUI blocks are the theme's to write, since the chassis declares none. Waymark's `SiteHeader.svelte` reads `text-step--2` for the tracked nav, and the chassis scale starts at `--text-step--1`, so the theme supplies that step.
 
+## The theme's own classes
+
+A class prefix names its owner. The stock composition primitives (`cairn-card`,
+`cairn-band`, `cairn-section`, `cairn-hero`, and `cairn-sidebar-layout`) take `cairn-*`, and a theme
+colors them through tokens without restyling their structure. A theme's own chrome and page classes
+take `site-*`, as its custom properties do. A directive class with no prefix, such as `.callout` or
+`.alert`, comes from the stock directive vocabulary, and a theme renames it through a renderer.
+
+Tailwind's utilities sit in `@layer utilities`, and an unlayered rule beats any layered rule,
+whatever its specificity or order. A theme's plain container class that sets `margin: 0 auto` also
+sets the block margins to zero, so an `mt-*` or `mb-*` utility on the same element does nothing. Write
+the single-axis longhand, `margin-inline: auto`, in any unlayered class that might share an element
+with a spacing utility.
+
 ## See also
 
 - [Retheme by tokens](retheme-by-tokens.md) covers where each token lands.

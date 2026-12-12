@@ -1,13 +1,18 @@
-// The one server-side composition point. The runtime composes once here, and every server
-// route that needs it (the /admin mount, /healthz) imports it instead of re-running
-// composeRuntime per route.
-import { composeRuntime } from '@glw907/cairn-cms';
+// The site's one admin composition point, read by `hooks.server.ts`, `admin/+layout.server.ts`,
+// and the `/admin` catch-all. The runtime is the stock one (`@glw907/cairn-cms/stock/site`), so the
+// request hook, the admin, and every stock loader share one composed value. The admin is built
+// here, not in a stock module, because its dev-backend tidy stub must read the build define
+// directly (./dev-gate.ts).
+//
+// Every other route the chassis once served now re-exports a stock loader, so this file is
+// removable only with the `/admin` mount itself: a site with no editor-facing CMS drops this file,
+// the admin routes, and the request hook's guard together.
 import { createCairnAdmin } from '@glw907/cairn-cms/sveltekit';
 import type { CairnAdminConfig } from '@glw907/cairn-cms/sveltekit';
-import { cairn, siteConfig } from '#site/cairn.config.js';
+import { runtime } from '@glw907/cairn-cms/stock/site';
 import { devBackendOptIn } from './dev-gate.js';
 
-export const runtime = composeRuntime({ adapter: cairn, siteConfig });
+export { runtime };
 
 // Under the dev backend the tidy action calls a deterministic stub instead of the real Anthropic
 // SDK. The dev content backend rides event.locals.cairnBackend, set by the fenced devBackendHandle.
@@ -31,4 +36,11 @@ if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
   });
 }
 
+/** The site's admin: the shell load for the admin layout, and the catch-all's load and actions. */
 export const admin = createCairnAdmin({ runtime, tidyClient });
+
+/** The `/admin` catch-all's load, which `admin/[...path]/+page.server.ts` re-exports as `load`. */
+export const adminLoad = admin.load;
+
+/** The `/admin` catch-all's actions, which `admin/[...path]/+page.server.ts` re-exports as `actions`. */
+export const adminActions = admin.actions;

@@ -33,16 +33,14 @@ Refusals log `media.upload_failed` with `too_large` or `unsupported_type`.
 ## Image URLs
 
 Every image URL is `/media/<slug>.<hash>.<ext>` (or `/media/<hash>.<ext>` with no slug), served by
-one route at `src/routes/media/[...path]/+server.ts` that exports `createMediaRoute`. The catch-all
+one route at `src/routes/media/[...path]/+server.ts` that re-exports the stock `mediaFile` handler,
+which `createMediaRoute` builds on the site's runtime. The catch-all
 param must be named `path`: the handler reads `event.params.path` and takes the hash and extension
 from its last segment. Another name, or no route, makes every image 404.
 
 ```ts
 // src/routes/media/[...path]/+server.ts
-import { createMediaRoute } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '#chassis/cairn.server.js';
-
-export const GET = createMediaRoute({ runtime });
+export { mediaFile as GET } from '@glw907/cairn-cms/stock/media';
 ```
 
 A rendered `<img>` for a managed image carries `width` and `height` when the manifest row recorded

@@ -86,9 +86,9 @@ them. The hero and social image come from the key `image` alone: declare
 `defaultImage` only to a file that exists; the scaffold leaves it unset. A
 `resolveMedia` other than `null` turns hero resolution on.
 
-Markdown twin: an `md` matcher in `src/params.ts` (`export const params = defineParams({ md: (param)
-=> (param.endsWith('.md') ? param : undefined) })`, with `defineParams` from `@sveltejs/kit/params`;
-there is no `src/params/` directory), a `[...path=md]/+server.ts` with
+Markdown twin: an `md` matcher in `src/params.ts`, which re-exports the stock matchers
+(`export { paramMatchers as params } from '@glw907/cairn-cms/stock/params'`; there is no
+`src/params/` directory), a `[...path=md]/+server.ts` with
 `routes.markdownEntries()` and `buildMarkdownResponse({ body })` from `routes.markdownLoad({ url })`, and
 `markdownUrl` on `CairnHead`. `noindex` entries get no twin.
 

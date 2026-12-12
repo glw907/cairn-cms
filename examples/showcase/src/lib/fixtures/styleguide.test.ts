@@ -20,12 +20,8 @@ const build = () => ({ type: 'element' as const, tagName: 'div', properties: {},
 async function loadWith(defs: BlockDef[]) {
   mockCairn.cairn.rendering.blocks = defs;
   vi.resetModules();
-  const { load } = await import('./+page.server.js');
-  return (await load({} as Parameters<typeof load>[0])) as {
-    proseHtml: string;
-    blocks: { name: string; label: string; html: string }[];
-    withoutPreview: string[];
-  };
+  const { styleguideLoad } = await import('./styleguide.server.js');
+  return styleguideLoad();
 }
 
 describe('styleguide load', () => {

@@ -16,22 +16,22 @@ release reaches the site through the version bump alone.
 ## The four route files and the composer
 
 ```ts
-// src/chassis/cairn.server.ts: build the runtime once; every server route imports it.
-import { composeRuntime } from '@glw907/cairn-cms';
+// src/chassis/cairn.server.ts: build the admin once, on the site's one stock runtime.
 import { createCairnAdmin } from '@glw907/cairn-cms/sveltekit';
-import { cairn, siteConfig } from '#site/cairn.config.js';
+import { runtime } from '@glw907/cairn-cms/stock/site';
 
-export const runtime = composeRuntime({ adapter: cairn, siteConfig });
+export { runtime };
 export const admin = createCairnAdmin({ runtime });
+export const adminLoad = admin.load;
+export const adminActions = admin.actions;
 ```
 
+<!-- snippet-check-skip: re-exports from the site's server module above, which only a site has -->
 ```ts
 // src/routes/admin/[...path]/+page.server.ts
-import { admin } from '#chassis/cairn.server.js';
+export { adminLoad as load, adminActions as actions } from '#chassis/cairn.server.js';
 
 export const prerender = false;
-export const load = admin.load;
-export const actions = admin.actions;
 ```
 
 ```svelte
@@ -144,28 +144,15 @@ A deploy health check needs no session, so it lives at the site root, not under 
 
 ```ts
 // src/routes/healthz/+server.ts
-import type { RequestHandler } from './$types';
-import { loadHealth } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '#chassis/cairn.server.js';
+export { healthCheck as GET } from '@glw907/cairn-cms/stock/health';
 
 export const prerender = false;
-export const GET: RequestHandler = async (event) => {
-  const headers = { 'cache-control': 'no-store' };
-  try {
-    const report = await loadHealth(event, { runtime });
-    return Response.json(report, { status: report.ok ? 200 : 503, headers });
-  } catch {
-    // loadHealth has already logged health.failed; answer with a fixed body, never the message.
-    return Response.json(
-      { ok: false, checks: { githubAppSigning: { ok: false, detail: 'health check failed' } } },
-      { status: 503, headers },
-    );
-  }
-};
 ```
 
-The scaffold's route is this shape: `no-store` on every answer, and a thrown check answers 503 with
-the fixed body in place of an unguarded 500. `/healthz?live=1` mints one installation token and
+The stock handler wraps `loadHealth`: it answers 200 or 503 by the check's verdict, sets `no-store`
+on every answer, and answers a thrown check with 503 and a fixed body in place of an unguarded 500.
+A site that wants another shape writes its own handler over `loadHealth` from
+`@glw907/cairn-cms/sveltekit`. `/healthz?live=1` mints one installation token and
 reports it under `githubAppToken`. A settled verdict answers every live request in the same
 isolate for 60 seconds, and parallel callers share one mint. The admin side of the check is
 `docs/admin/rotate-the-github-app-key.md`.

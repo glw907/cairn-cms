@@ -7,8 +7,8 @@
      built-in default-404 SSR (see `wrangler.jsonc`'s `assets.not_found_handling` comment). The
      root has no shared layout, so this page rebuilds the `(site)` chrome directly:
      both stylesheets, `SiteHeader`, and `SiteFooter`, the same components and token classes the
-     `(site)` layout uses. See `src/chassis/README.md`'s "The themed-404 pattern" for the full
-     mechanism and why. -->
+     `(site)` layout uses. A themed 404 needs both halves: this page, and
+     `assets.not_found_handling` left at `"none"`. -->
 <script lang="ts">
   import { page } from '$app/state';
   import themeCss from '#theme/theme.css?url';

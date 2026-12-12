@@ -22,30 +22,18 @@ subsystem. They never interact.
 
    ```ts
    // src/routes/(site)/preview/[token]/+page.server.ts
-   import type { PageServerLoad } from './$types';
-   import { loadPreview } from '@glw907/cairn-cms/sveltekit';
-   import { runtime } from '#chassis/cairn.server.js';
-   import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
-   import { withReferences } from '@glw907/cairn-cms/stock/entry-data';
-   import { site } from '@glw907/cairn-cms/stock/site';
-   import { buildHomeData } from '@glw907/cairn-cms/stock/home';
+   export { previewPageLoad as load } from '@glw907/cairn-cms/stock/preview';
 
    export const prerender = false;
-   export const load: PageServerLoad = async (event) => {
-     const data = await loadPreview(event, { runtime, publicRoutes: publicRoutesConfig }).then(
-       withReferences,
-     );
-     if (data.concept !== 'pages' || data.entry.id !== 'home') return data;
-     return { ...data, home: buildHomeData(data.html, site.concept('posts')?.all() ?? []) };
-   };
    ```
 
    `prerender = false` is required (a prerendered copy would ship a token; `loadPreview` throws at
-   build). It reuses the entry pages' `PublicRoutesConfig`, the one `stock/public-routes` exports. A
-   site whose entry route builds its own config exports that object from a shared module instead. The scaffold chains `.then(withReferences)`. Its
-   `home` branch runs after `loadPreview` has verified the token, and the posts come from the
-   published index, so a preview shows no other draft. A site with no home page convention
-   returns `loadPreview`'s result alone.
+   build). The stock loader calls `loadPreview` with the site's runtime and the entry pages'
+   `PublicRoutesConfig`, the one `stock/public-routes` exports, and adds each entry's reference
+   edges. Its `home` branch runs after `loadPreview` has verified the token, and the posts come
+   from the published index, so a preview shows no other draft. A site whose entry route builds
+   its own config, or that has no home page convention, writes its own `load` over `loadPreview`
+   from `@glw907/cairn-cms/sveltekit` with that config.
 4. In `+page.svelte`, render `<PreviewBanner preview={data.preview} />` from
    `@glw907/cairn-cms/public`, then the entry pages' article view with canonical, `og:url`, and the
    twin link left out. The scaffold passes `home={data.home}` too, so the `home` page previews with its news list. The banner reads `--cairn-preview-bg`, `-border`, `-fg`, `-link`, `-radius`.

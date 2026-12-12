@@ -106,6 +106,8 @@ from this sheet.
 Before adding a `cairn-*` name on the public side, check it against the admin's list so the two
 vocabularies never collide. `cairn-icon-label` is an admin label class, not an emitted name.
 
+[Theme starter](theme-starter.md) ("The theme's own classes") gives the other prefixes.
+
 ## The seam promise
 
 The sheet and the registry are public surface. Renaming or removing a key or an emitted class is a

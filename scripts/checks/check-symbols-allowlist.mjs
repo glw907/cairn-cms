@@ -44,7 +44,6 @@ export const ALLOWLIST = new Set([
   // prose describes the equivalent path in a reader's scaffolded site (the same convention
   // `src/site/cairn.config.ts` above already carries).
   'file-path:src/params/md.ts', // examples/showcase/src/params/md.ts's convention path
-  'file-path:src/chassis/README.md', // examples/showcase/src/chassis/README.md's convention path
   'file-path:src/routes/robots.txt', // examples/showcase/src/routes/robots.txt/+server.ts; the `+server.ts` filename splits the extractor's run at the `+`, leaving this bare directory-shaped remainder as its candidate
   // The literal `main` value from a Cloudflare `wrangler.jsonc`, a build output rather than a
   // tracked file.

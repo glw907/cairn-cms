@@ -108,6 +108,14 @@ export const CHECKS = deepFreeze(
       groups: { close: 9, full: 8 },
     },
     {
+      name: 'check:route-reexports',
+      command: 'node scripts/checks/check-route-reexports.mjs',
+      build: false,
+      buckets: ['showcase', 'scripts'],
+      groups: { full: 35 },
+      distFree: true,
+    },
+    {
       name: 'check:cm-internals',
       command: 'node scripts/checks/check-cm-internals.mjs',
       build: false,

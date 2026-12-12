@@ -31,6 +31,7 @@ const rowNames = CHECKS.map((row) => row.name);
 // The rows added since the base was recorded, in registry order, each with whether it builds: each is
 // new work, not a renamed home.
 const ADDED_BUILDS: Readonly<Record<string, boolean>> = {
+  'check:route-reexports': false,
   'check:shipped-source': true,
   'check:view-imports': false,
   'test:theme': false,

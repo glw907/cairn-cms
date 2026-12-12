@@ -1,6 +1,6 @@
-// The runtime half of this site's dev-backend gate, read by hooks.server.ts,
-// cairn.server.ts, and the three /test fixture routes. The gate has two halves and they live
-// apart on purpose.
+// The runtime half of this site's dev-backend gate, read by hooks.server.ts, cairn.server.ts,
+// and the showcase's /test endpoints (src/lib/fixtures/test-routes.server.ts). The gate has two
+// halves and they live apart on purpose.
 //
 // The build-time half is `__CAIRN_DEV_BUILD__`, a Vite `define` the `cairnManifest()` plugin supplies. Vite
 // substitutes it as a literal into the text of every module that names it, so `if
@@ -14,6 +14,11 @@
 //
 // The runtime half is below. It reads an environment variable that no build can know, so it has
 // nothing to fold and one shared home costs nothing.
+//
+// To drop the dev backend, delete this file, the /test routes with their module
+// (src/lib/fixtures/test-routes.server.ts), the one branch in
+// hooks.server.ts and the one in cairn.server.ts that read the flag, and the `__CAIRN_DEV_BUILD__`
+// declaration in app.d.ts. The gate defaults closed everywhere else, so nothing else changes.
 import { env } from 'cloudflare:workers';
 
 /**

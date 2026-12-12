@@ -282,6 +282,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `feedItemsFrom`: ({ site, origin, render, resolveMedia, }: FeedSource) => Promise<FeedItem[]>
 - `FeedSource`: { site: UntypedSiteResolver; origin: string; render: (input: RenderInput) => Promise<string>; resolveMedia: (ref: MediaRef) => string | undefined }
 
+## `/stock/health`
+
+- `healthCheck`: RequestHandler
+
 ## `/stock/home`
 
 - `buildHomeData`: (html: string, posts: ContentSummary[]) => HomeData
@@ -302,6 +306,19 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `markdownTwin`: ({ url }: { url: URL }) => Promise<Response>
 - `markdownTwinEntries`: () => { path: string }[]
+
+## `/stock/media`
+
+- `mediaFile`: RequestHandler
+
+## `/stock/params`
+
+- `paramMatchers`: { readonly md: StandardSchemaV1<any, string> }
+
+## `/stock/preview`
+
+- `PreviewPageData`: ConceptEntryData<string, Record<string, unknown>> & { preview: { state: "draft" | "published"; expiresAt: string; published: { permalink: string } | null } } & { references: Record<string, EntryRef | EntryRef[]>; home?: HomeData }
+- `previewPageLoad`: (event: CairnEvent) => Promise<PreviewPageData>
 
 ## `/stock/public-routes`
 

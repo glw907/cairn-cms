@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Every /test fixture route refuses with a 404 unless the dev backend is on: each of the three
+// Every /test fixture endpoint refuses with a 404 unless the dev backend is on: each of the three
 // dev-package routes checks the build define and the runtime opt-in, which reads the Worker env
 // and then the process env. Each route has a control that proves the same setup does reach the
 // handler when the backend is on.
@@ -32,30 +32,30 @@ const devPackageRoutes: DevPackageRoute[] = [
   {
     name: 'last-commit',
     call: async () => {
-      const { GET } = await import('./last-commit/+server.js');
-      return GET({} as Parameters<typeof GET>[0]);
+      const { lastCommit } = await import('./test-routes.server.js');
+      return lastCommit({} as Parameters<typeof lastCommit>[0]);
     },
   },
   {
     name: 'branch-file',
     call: async () => {
-      const { GET } = await import('./branch-file/+server.js');
-      return GET({
+      const { branchFile } = await import('./test-routes.server.js');
+      return branchFile({
         url: new URL('http://localhost:4392/test/branch-file?branch=b&path=p'),
-      } as Parameters<typeof GET>[0]);
+      } as Parameters<typeof branchFile>[0]);
     },
   },
   {
     name: 'render-media',
     call: async () => {
-      const { POST } = await import('./render-media/+server.js');
+      const { renderMedia } = await import('./test-routes.server.js');
       const record = { hash: 'abc', mime: 'image/png' };
-      return POST({
+      return renderMedia({
         request: new Request('http://localhost:4392/test/render-media', {
           method: 'POST',
           body: JSON.stringify({ body: 'x', record }),
         }),
-      } as Parameters<typeof POST>[0]);
+      } as Parameters<typeof renderMedia>[0]);
     },
   },
 ];

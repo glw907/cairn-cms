@@ -1,15 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The route's wiring is what is under test: how it maps loadHealth's payload to a status. The
-// engine's health check and the site's runtime are stood in for, since neither needs the full
-// adapter chain this standalone vitest config cannot parse.
+// The endpoint's wiring is what is under test: how it maps loadHealth's payload to a status. The
+// engine's health check and the site's runtime are stood in for, since neither needs the adapter.
 const health = vi.hoisted(() => ({ loadHealth: vi.fn() }));
-vi.mock('@glw907/cairn-cms/sveltekit', () => health);
-vi.mock('#chassis/cairn.server.js', () => ({ runtime: {} }));
+vi.mock('../../lib/sveltekit/health.js', () => health);
+vi.mock('../../lib/stock/site.js', () => ({ runtime: {} }));
 
-const event = {} as Parameters<(typeof import('./+server.js'))['GET']>[0];
+const event = {} as Parameters<(typeof import('../../lib/stock/health.js'))['healthCheck']>[0];
 
-describe('healthz route', () => {
+describe('stock health endpoint', () => {
   beforeEach(() => {
     health.loadHealth.mockReset();
   });
@@ -17,7 +16,7 @@ describe('healthz route', () => {
   it('answers 200 with the payload when the check is ok', async () => {
     const payload = { ok: true, checks: { githubAppSigning: { ok: true } } };
     health.loadHealth.mockResolvedValue(payload);
-    const { GET } = await import('./+server.js');
+    const { healthCheck: GET } = await import('../../lib/stock/health.js');
     const res = await GET(event);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(payload);
@@ -32,14 +31,14 @@ describe('healthz route', () => {
       },
     };
     health.loadHealth.mockResolvedValue(payload);
-    const { GET } = await import('./+server.js');
+    const { healthCheck: GET } = await import('../../lib/stock/health.js');
     const res = await GET(event);
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual(payload);
   });
 
   it('answers with cache-control no-store on both the passing and the failing payload', async () => {
-    const { GET } = await import('./+server.js');
+    const { healthCheck: GET } = await import('../../lib/stock/health.js');
     health.loadHealth.mockResolvedValue({ ok: true, checks: { githubAppSigning: { ok: true } } });
     expect((await GET(event)).headers.get('cache-control')).toBe('no-store');
     health.loadHealth.mockRejectedValue(new Error('boom'));
@@ -48,7 +47,7 @@ describe('healthz route', () => {
 
   it('answers 503 with a fixed detail when the check throws, never the thrown message', async () => {
     health.loadHealth.mockRejectedValue(new Error('secret-bearing failure text'));
-    const { GET } = await import('./+server.js');
+    const { healthCheck: GET } = await import('../../lib/stock/health.js');
     const res = await GET(event);
     expect(res.status).toBe(503);
     const text = await res.text();

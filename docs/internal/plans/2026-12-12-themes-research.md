@@ -71,6 +71,12 @@ From the second subagent's report, spot-checked.
   (`theme-fixture-copy.mjs:97` lays Waymark in) and lays the theme over the copy (`site.mjs:163`).
 - `cairn-catalog-1` describes per-release `version`, `engine`, `url` (archive), `integrity`, `size`, `colorModes`;
   `cairn-theme-1` requires `version`, `engine`, `notes`, `contract`, `colorModes`.
+- Sets stay as they are until round `made-site`, which owns `sets/**` (the coordinator's ruling). Sets use
+  `buildSetArchive` (`archive.mjs:230`), which needs no lay-in, and the catalog schema's `release` def.
+- `.github/workflows/e2e.yml`: job `e2e` has `timeout-minutes: 25` (line 18); the regenerate step runs
+  `e2e/admin-visual.spec.ts e2e/site-visual.spec.ts --update-snapshots`, and the commit step stages those two
+  snapshot folders. Playwright retries twice on CI (`playwright.config.ts:30`). `site-visual.spec.ts` holds six
+  `toHaveScreenshot(` calls.
 - Held files the change reaches: `catalog.yml` (path filters), `test.yml:129-133` (version-rise step). `catalog-check.yml`
   calls `reference-check.mjs --catalog` only (line 36) and changes only if its flags do. `design.yml` names no theme
   folder, archive, or version; its `test:reskin` (line 53) and `test:theme-fixture` (line 66) commands stay, and
@@ -101,6 +107,7 @@ CI wait a session sat through 32.7 minutes; lock wait behind other gates 381 min
 | Moves into the package with many importers | `stock-theme` (90, 133), `stock-move-content` (90, 158), `stock-move-endpoints` (90, 280), `stock-entry` (75, 125); `stock-move-render` (90, 632) was two restarts and queued gates | the two theme moves and the two view tasks |
 | A check or module with tests, no importers | `stock-plugin` (75, 62), `stock-probe` (75, 44), `stock-frame` (90, 80), `stock-routing` (90, 65) | `themes-record`, `themes-shell`, `themes-rise` |
 | A rename or repoint across tests | `fixes-list` (85, 40), `fixes-names` (80, 55), `stock-route-prep` (60, 55), `editor-ids` (60, 36) | `themes-root`, `themes-modes`, `themes-readers` |
+| A pure builder and its reader, tests first | `stock-plugin` (75, 62), `stock-route-prep` (60, 55) | `themes-gallery-index` (75), `themes-rise` (35) |
 | Baselines regenerated on CI | `stock-address` (75, 85), `editor-shots-media` (80, 103), `editor-shots-dialogs` (85, 102) | `themes-shots` |
 
 `themes-readers` repoints seven source reads and states a call for five entry reads, with no behavior
@@ -214,10 +221,12 @@ match, read on `main` with the stock spec's closeout verdicts taken as applied.
   Everything else a site takes from its theme goes through one shell per path the site's files import through
   `#theme/*`: `theme.css` (the site's Tailwind entry, which imports the theme's packaged sheet and excludes the site's
   `.claude`), `site.css`, `icons.ts`, `directives/renderers.ts`, and `directives/islands/registry.ts`. `shellFor`
-  writes all of them, and the `#theme/*` alias keeps pointing at `src/theme/`.
+  writes all of them, and the `#theme/*` alias keeps pointing at `src/theme/`. The site's Tailwind entry is the one
+  sheet entry: a packaged view imports no sheet, and the layout and error shells pass the `#theme/*.css?url` hrefs
+  to their views as props. `shellFor` stays internal until round `made-site` publishes `scaffold`.
 - Consequences: an owner's file names no theme and `cairn.config.ts` keeps its imports. The checks that read
-  `src/theme/theme.css` keep that path, but the tokens and manifest beside it move into the package, so each
-  such reader is repointed (unprobed). The plainest option, a theme import in `cairn.config.ts`, fails the
+  `src/theme/theme.css` keep that path, and `themes-readers` points each reader of the theme's tokens or
+  manifest at the theme root first. The plainest option, a theme import in `cairn.config.ts`, fails the
   switch-by-key test. Undoing it means editing each site's config.
 
 ## 11. Today checks run in this worktree
@@ -240,6 +249,12 @@ Run on 2026-12-12 after `npm ci && npm ci --prefix examples/showcase && (cd exam
 | `themes-gallery-schema` 1 | the row's `node -p` | 4 |
 | `themes-gallery-publish` 3 | the two `grep -c` lines | 0; 2 |
 | `themes-tools` 1 | the row's `ls \| wc -l` | 3 |
+| `themes-rise` 1 | `grep -c "themes" scripts/catalog/version-rise.mjs` | 3 (lines 2, 13, 34) |
+| `themes-root` 1 | `git grep -nE "join\((ROOT\|root), 'themes'\)" -- scripts/theme scripts/lab \| wc -l` | 2: `check.mjs:80`, `viewer/site.mjs:45` (`publish.mjs:255` is outside, by mechanism 4) |
+| `themes-chrome` 2, `themes-pages` 2 | `git grep -h "#theme/components" -- examples/showcase/src/routes \| wc -l` | 7: `+error.svelte` 2, `(site)/+layout.svelte` 2, `[...path]`, `archive`, and `preview` 1 each |
+| `themes-gallery-schema` 2 | `git grep -hF engine-range -- scripts/theme \| wc -l` | 8 |
+| `themes-gallery-publish` 1 | `git grep -c "buildThemeArchive" -- scripts \| wc -l`; `git grep -l "buildSetArchive" -- scripts/catalog/archive.mjs \| wc -l` | 4; 1 |
+| the owner-file guard | its `git grep` | 0 |
 | `themes-root` 2, `themes-waymark` 6, `themes-pennant` 4 | `npm run test:theme && npm run test:catalog && npm run check:theme -- --catalog` | 155 passed; 120 passed; `check:theme: pennant pass`, `waymark pass`, `OK`; all exit 0, in 19 minutes 38 seconds of wall time |
 | `themes-modes` 2 | the row's lay-in and `cmp`, through `mktemp` | `differ: byte 998, line 17`, exit 1: `(cairn-dark\|cairn)` against `(pennant-dark\|pennant)`; `app.html` restored after, `git status` clean |
 | `themes-readers` 2 | `npm run check:public-tokens && npm run test:reskin` (`test:theme` as above) | both exit 0, 14 seconds |

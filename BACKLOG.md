@@ -241,7 +241,7 @@ Each item fires when a task changes the path it names, or when the event it name
   editor. No screen does today (review L2).
   Placement: on touch `src/lib/github/`.
 - [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
-  `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. The cause is untraced. Left alone it can redden an unrelated pull request.
+  `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. So did "the list density: the table, the usage pill, the sortable Added header" (`:86`) in pull request 372's. The cause is untraced. Left alone it can redden an unrelated pull request.
   Placement: on touch `examples/showcase/e2e/media-library.spec.ts`.
 - [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
   The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.

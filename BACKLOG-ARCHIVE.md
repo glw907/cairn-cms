@@ -2,6 +2,18 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#590** The `hasHomePage` check is copied into five route files, and `/home` is hard-coded in four places instead of reading `entry.permalink` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15 → 2026-12-11)* *(swept 2026-11-30)* *(renumbered from #496, 2026-11-30)*
+  Renaming the page's permalink would need nine edits that nothing ties together. Fix: one helper in `home.ts`, read everywhere. Found in `pennant-2` (PR #253) review.
+  Done: pull request 369.
+- [x] **#547** Give the site record's `deploy.publicOrigin` and `deploy.emailFrom` patterns in the schema `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-10)* *(swept 2026-11-30)*
+  `schema/cairn-site-1.schema.json:73-80` describes `publicOrigin` as "an https origin with no path" and `emailFrom` as an address, but declares only `type: string`. A hand edit can therefore put any string into canonical, feed, and sitemap URLs (magic links read the runtime `PUBLIC_ORIGIN`, not the record). The build check compiles this schema with Ajv (`examples/showcase/src/site/record-check.ts:21-22`), so a schema pattern is enforced with no second copy. Add `"pattern": "^https://[^/?#]+$"` and an address pattern, and add a failing case to `record-check.test.ts`. Found by the `web-auth-security-reviewer` in round `foundation` pass 3.
+  Done: pull request 360.
+- [x] **#546** Move the `cairn-site.json` build check into the engine's `cairnManifest()` plugin `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-10)* *(swept 2026-11-30)*
+  The check lives in the site today (`examples/showcase/src/site/record-check.ts` and a plugin in `vite.config.ts`, copied into `templates/waymark`), with `ajv` as a site devDependency, because `cairnManifest()` sits under `src/lib/vite/`, outside the record pass's file row. Left alone, every site carries a copy of the check and of the `ajv` dependency, and a site that drops the plugin builds with no check. Fix: take the check into `cairnManifest()` so a site's `vite.config.ts` stays plain, keeping Ajv out of the Worker bundle. Found in round `foundation` pass 3 (plan Decisions 4).
+  Done: pull requests 360 and 368.
+- [x] **#526** The home page `<title>` repeats the site name when the home title equals `siteName` `#improvement` `#cairn-cms` *(2026-11-15 → 2026-12-11)* *(swept 2026-11-30)*
+  `templates/waymark/src/routes/(site)/+page.svelte:55` (and `examples/showcase/src/routes/(site)/+page.svelte:55`) passes the home `ArticleView` a `titleTemplate` of `${title} · ${siteName}`. Every catalog set demo sets `siteName` to the home page's title (`scripts/catalog/demo.mjs:69`), so the organization demo's tab reads "The Turnagain Geographic Society · The Turnagain Geographic Society". An owner who titles the home page with the site name sees the same. Fix: drop the suffix on the home route, or drop it when the two are equal, in the template and the showcase.
+  Done: pull request 370.
 - [x] **#689** Say in the design system that an icon is `aria-hidden` and an icon-only control carries `aria-label` `#improvement` `#cairn-cms` *(2026-12-08 → 2026-12-09)*
   The "Icons" section of `.claude/skills/cairn-following-admin-design/references/admin-design-system.md` doesn't state the rule. Found by `editor-icons` (#338).
   Done: pull request 350.

@@ -20,16 +20,12 @@ choices. Its audit (`docs/internal/record/`, rulings accepted 2026-11-30), the d
 (#340 to #356), its changelog and backlog edits in the closeout pull request. The milestone `surface` is closed. Two
 items stay open from it: `fixes-pixels`' Purge fix needs a follow-up that may change the sheet (#657), and the
 exemplar's delete-refusal sample needs a pixel task (#674); both stay out of round `stock`. Round `stock`
-(`docs/internal/plans/2026-12-09-stock-spec.md`, approved 2026-12-09) builds route round 5, re-cut for the 90-minute
-cap: 13 tasks, 3 Show and 10 Ask, under an 85 percent usage ceiling. Seven run the first night in three lanes, and
-the rest follow Geoff's merges, in the order the spec's `Stops:` line gives. #359 to #368 are merged. Left:
-`stock-theme`, `stock-move-content`, `stock-move-endpoints`. The chain runs overnight in a background Sonnet session,
-`stock-chain-2`, ticking `/loop 15m Run one chain tick for docs/internal/plans/2026-12-09-stock-spec.md, by building-from-specs "Chains".`
-Geoff's rulings for it (2026-12-10): the usage ceiling is 95 percent; his advance "Merge" covers `stock-theme` and
-`stock-move-content`, each once it is ready by `chains.md` "A tick" step 3 with no `## For Geoff` or `## Before merge`,
-merged by "Merging" steps 2 to 5 in chain order. `stock-move-endpoints` (auth-data) builds overnight and waits for him.
-Its closeout pull request writes the changelog and the backlog edits the spec lists, and names one planning miss:
-`[file-list]` `stock-entry` needed `stock-frame`'s `stock/site.ts` but its `Parent:` line named only `stock-routing`. The round follows the route's
+(`docs/internal/plans/2026-12-09-stock-spec.md`) is merged: all 13 tasks (#359 to #371). Its closeout, #372,
+writes the changelog, the migration notes, and the backlog edits; #548 stays open, since it was never built. Round
+`themes`, route round 7, waits for Geoff's approval in #373 (`docs/internal/plans/2026-12-12-themes-spec.md`): 16
+tasks, 6 Show and 10 Ask, under the 95 percent ceiling, with two questions at the spec's top. On his approval his
+session writes `Status: approved` with his words, merges #373, and starts the chain with `claude-as chain`, which arms
+`/loop 15m Run one chain tick for docs/internal/plans/2026-12-12-themes-spec.md, by building-from-specs "Chains".` The round follows the route's
 order, though `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 

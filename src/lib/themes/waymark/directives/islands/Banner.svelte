@@ -8,6 +8,7 @@ reader must never see a banner the author meant to have disappeared by now. Uses
 `$effect`), so the check runs once, lazily, on first read, with no interval; a banner does not need
 to vanish mid-visit, only stay correct across a fresh mount. Every prop is author-controlled and
 untrusted, so `message` only ever reaches a text binding, never `{@html}`.
+@beta
 -->
 <script lang="ts">
   import { isBannerExpired } from '../../../../stock/directives/banner-expiry.js';

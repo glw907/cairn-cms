@@ -118,7 +118,7 @@ async function keepKitDedupe(root: string): Promise<void> {
  * Builds a template copy the way a new site gets it, with content the helper owns, and returns
  * the build's output directory (the one `wrangler dev` serves). Starts no server.
  * @remarks
- * The copy is the showcase's emit plus the starter overlay, with Waymark laid in, the lay-in
+ * The copy is the showcase's emit plus the starter overlay, with Waymark's shells written, the lay-in
  * stripped from its scripts, the showcase's Kit dedupe kept, and the showcase's `node_modules`
  * symlinked in. The starter posts and the `about` and `author` pages are removed: they link to one
  * another, and the crawl fails on a dangling link. The `contact` page stays. Copies share that one `node_modules`, so build them one

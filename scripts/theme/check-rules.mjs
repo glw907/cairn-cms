@@ -8,7 +8,7 @@ import postcss from 'postcss';
 import semver from 'semver';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, orphanedOptionSheets, validateManifest, validateTokens } from './build-tokens.mjs';
-import { CONTRACT, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
+import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
 import { layThemeDir } from './roots.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
 
@@ -140,6 +140,7 @@ export const STATIC_RULES = {
   },
 
   'paths-required'({ dir, manifest }) {
+    const required = contractPaths(dir).required;
     const named = manifest
       ? [
           ...(manifest.fonts ?? []).flatMap((font) => font.files ?? []),
@@ -147,13 +148,13 @@ export const STATIC_RULES = {
           ...(manifest.options ?? []).flatMap((option) => (option.values ?? []).map((v) => `options/${option.key}/${v.value}.css`)),
         ]
       : [];
-    return [...new Set([...CONTRACT.paths.required, ...named])]
+    return [...new Set([...required, ...named])]
       .filter((rel) => !existsSync(path.join(dir, rel)))
       .map((rel) => ({ file: rel, message: 'a required path is missing' }));
   },
 
   'paths-unlisted'({ dir }) {
-    const allowed = CONTRACT.paths.allowed.map(globRegExp);
+    const allowed = contractPaths(dir).allowed.map(globRegExp);
     // fonts/ belongs to the `fonts` rule, which says why a file there is refused. A README.md at the
     // theme root is admitted beside contract 1's paths, which do not list it: it is where a theme
     // tells a developer how to set it up, and lay-in copies it into the site's src/theme/, where

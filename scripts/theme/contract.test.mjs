@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
-import { CONTRACT, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
+import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
 import { themeDir } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -31,7 +31,7 @@ test('the required token names are the computed-fixture names minus the chassis-
 
 for (const [label, dir] of Object.entries(THEMES)) {
   test(`every ${label} file is an allowed contract path`, () => {
-    const allowed = CONTRACT.paths.allowed.map(globRegExp);
+    const allowed = contractPaths(dir).allowed.map(globRegExp);
     const strays = filesUnder(dir).filter((file) => !allowed.some((re) => re.test(file)));
     assert.deepEqual(strays, []);
   });
@@ -43,7 +43,7 @@ for (const [label, dir] of Object.entries(THEMES)) {
       ...manifest.screenshots.map((shot) => shot.path),
       ...manifest.options.flatMap((option) => option.values.map((v) => `options/${option.key}/${v.value}.css`)),
     ];
-    const missing = [...CONTRACT.paths.required, ...named].filter((rel) => !existsSync(path.join(dir, rel)));
+    const missing = [...contractPaths(dir).required, ...named].filter((rel) => !existsSync(path.join(dir, rel)));
     assert.deepEqual(missing, []);
   });
 

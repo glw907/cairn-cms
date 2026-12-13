@@ -1,8 +1,12 @@
 // The theme's icon set: the concrete glyph data the render helpers (`@glw907/cairn-cms/stock/render`) and the
 // picker fields draw from. Kept in a separate module, apart from `cairn.config.ts`, so re-skinning
 // the glyph set never touches the adapter or the component declarations that reference it.
-import type { IconSet } from '../../render/glyph.js';
+import type { IconSet } from '../../stock/render.js';
 
+/**
+ * Waymark's glyphs, keyed by the names a site's picker fields and content use.
+ * @beta
+ */
 export const icons: IconSet = {
   snowflake: 'M128 24v208M44 76l168 104M212 76L44 180',
   leaf: 'M48 208c0-88 72-160 160-160 0 88-72 160-160 160Z',

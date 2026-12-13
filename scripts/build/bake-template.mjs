@@ -171,7 +171,7 @@ Imports use the aliases in \`package.json\`: \`#site/*\`, \`#theme/*\`, \`#chass
 
 - \`cairn-site.json\`: the site record, the facts the setup tool wrote once. Edit it by hand when they change.
 - \`src/site\`: the site's files (\`site.config.yaml\`, \`cairn.config.ts\`, \`theme-options.css\`, \`overrides.css\`). Edit these.
-- \`src/theme\`: the theme's components and look (\`theme.css\`), laid in from the theme you chose.
+- \`src/theme\`: small files that import the theme \`cairn-site.json\` names from the package, its look (\`theme.css\`) included. Don't edit them.
 - \`src/chassis\`: the public reading layer (tokens, prose styles, content readers, feeds). Change it last.
 - \`src/routes\`: the public pages and the mounted \`/admin\`.
 - \`src/content\`: your markdown, one folder per content type.

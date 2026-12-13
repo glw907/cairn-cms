@@ -7,4 +7,8 @@
 import type { IslandRegistry } from '../../../../islands/index.js';
 import Banner from './Banner.svelte';
 
+/**
+ * Waymark's islands, keyed by directive name.
+ * @beta
+ */
 export const siteIslands: IslandRegistry = { banner: Banner };

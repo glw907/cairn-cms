@@ -1,5 +1,5 @@
 <!-- @component
-This site's public header: an owned, copy-in chrome component on the token layer. A sticky
+Waymark's public header, a chrome view on the token layer. A sticky
 band over a translucent `base-100` with a hairline bottom, carrying the site's wordmark on the left
 and the primary nav plus the theme toggle on the right. Every colour and size reads a DaisyUI role
 utility or a cairn token (`--font-display`, `--cairn-*`), never a literal, and the inner content caps
@@ -13,8 +13,8 @@ brand link falls back to an `aria-label` of "Home" rather than shipping with no 
 The nav links come from `page.data.nav`, the site's `menus.primary` (`site.config.yaml`), resolved
 by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
 `/admin/nav/<menuName>`, so these links are edited at `/admin/nav/primary` when it declares
-`primary`. A site owner edits this file to re-shape the chrome itself, and the look re-skins from
-`theme.css` with no edit here. The current route's nav link gets `aria-current="page"` and the
+`primary`. The look re-skins from `theme.css` with no edit here, and a site that wants other chrome
+copies this view. The current route's nav link gets `aria-current="page"` and the
 accent colour; the `/admin` entry renders
 `rel="external"` (the shared `isAdminHref` predicate, also used by `SiteFooter`) so SvelteKit's
 prerender crawler skips a target that answers every crawl-time request with a 400 by design.
@@ -27,6 +27,7 @@ JS: the toggle is a standing override from the first explicit choice on, never a
 
 The layout is no-JS-first responsive, with a deliberate two-row lockup below the `md` breakpoint
 rather than an unplanned wrap; see the markup comment above the nav/toggle group for the mechanism.
+@beta
 -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -37,7 +38,7 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
     toggleThemeWithTransition,
     type ColorMode,
   } from '../../stock/theme-toggle.js';
-  import type { NavNode } from '../../nav/site-config.js';
+  import type { NavNode } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
 
   // The root layout server load resolves menus.primary into NavNode[] and hands it down through

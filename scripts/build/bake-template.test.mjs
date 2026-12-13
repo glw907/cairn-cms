@@ -269,10 +269,10 @@ test("bake writes the template's root CLAUDE.md with the import line and a site 
   }
 });
 
-test('a baked site with Waymark laid in excludes .claude from its Tailwind build', async (t) => {
+test("a baked site given Waymark's shells excludes .claude from its Tailwind build", async (t) => {
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });
-  // The exclusion lives in the theme sheet, so the site carries it once a theme is laid in.
+  // The exclusion lives in the site's Tailwind entry, the theme.css shell layTheme writes.
   layTheme(to, 'waymark');
   const themePath = path.join(to, 'src', 'theme', 'theme.css');
   const theme = await readFile(themePath, 'utf8');

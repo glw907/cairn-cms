@@ -4,6 +4,9 @@
 import { readMenu, type NavNode } from '../nav/site-config.js';
 import { config, hasIslands } from './site.js';
 
+// The menu node type, published here beside the loader so a theme's chrome can name it.
+export type { NavNode };
+
 /**
  * The root layout's data, which a theme's header, footer, and `<title>` read.
  * @beta

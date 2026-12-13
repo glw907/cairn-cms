@@ -65,7 +65,7 @@ export function combinations(manifest, asked) {
  * @returns {Promise<Shot[]>}
  */
 export async function runHeadless({ root, theme, pages, widths, modes, options = {}, viewportOnly = false, outDir, inspect }) {
-  const ref = resolveTheme(root, theme);
+  const ref = resolveTheme(theme);
   const manifest = readManifest(ref.dir);
   const wantedModes = modes ?? Object.keys(manifest.colorModes);
   const out = outDir ?? mkdtempSync(path.join(tmpdir(), 'cairn-theme-view-'));

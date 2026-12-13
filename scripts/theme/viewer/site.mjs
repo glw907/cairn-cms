@@ -4,12 +4,13 @@
 // `vite dev` runs its platform proxy locally (the showcase config sets `remoteBindings: false`), so a
 // workstation with no account runs every step.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
 import { layIn } from '../lay-in.mjs';
+import { themeDir, themeIds } from '../roots.mjs';
 
 /** The five widths the family's bar names. */
 export const WIDTHS = [320, 390, 768, 1440, 2560];
@@ -37,16 +38,14 @@ export function readManifest(dir) {
 }
 
 /**
- * The themes in the catalog: every directory under `themes/` that holds a manifest, read through it.
- * @param {string} root the repository root
+ * The themes in the catalog: every theme directory that holds a manifest, read through it.
  * @returns {ThemeRef[]}
  */
-export function catalogThemes(root) {
-  const themes = path.join(root, 'themes');
-  return readdirSync(themes, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(path.join(themes, entry.name, 'cairn-theme.json')))
-    .map((entry) => {
-      const dir = path.join(themes, entry.name);
+export function catalogThemes() {
+  return themeIds()
+    .map((id) => themeDir(id))
+    .filter((dir) => existsSync(path.join(dir, 'cairn-theme.json')))
+    .map((dir) => {
       const manifest = readManifest(dir);
       return { id: manifest.id, name: manifest.name, dir };
     })
@@ -56,17 +55,16 @@ export function catalogThemes(root) {
 /**
  * Find a theme by catalog id or by directory. A value that names an existing directory wins; any
  * other value is a catalog id. With no value the first catalog theme loads.
- * @param {string} root the repository root
  * @param {string} [spec] a catalog id or a path
  * @returns {ThemeRef}
  */
-export function resolveTheme(root, spec) {
+export function resolveTheme(spec) {
   if (spec && existsSync(path.resolve(spec))) {
     const dir = path.resolve(spec);
     const manifest = readManifest(dir);
     return { id: manifest.id, name: manifest.name, dir };
   }
-  const themes = catalogThemes(root);
+  const themes = catalogThemes();
   const found = spec ? themes.find((theme) => theme.id === spec) : themes[0];
   if (!found) throw new Error(`viewer: no theme "${spec}" under themes/ and no directory by that name`);
   return found;

@@ -7,10 +7,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
 import { CONTRACT, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
+import { themeDir } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const THEMES = {
-  waymark: path.join(ROOT, 'themes/waymark'),
+  waymark: themeDir('waymark'),
   'options fixture': path.join(ROOT, 'scripts/theme/fixtures/options-theme'),
 };
 const COMPUTED = path.join(ROOT, 'examples/showcase/e2e/fixtures/public-theme-computed.json');

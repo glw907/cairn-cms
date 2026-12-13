@@ -8,11 +8,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
 import { rewriteAppHtml } from '../theme/theme-names.mjs';
+import { themeDir } from '../theme/roots.mjs';
 import { buildSetArchive, buildThemeArchive, MAX_ARCHIVE_BYTES, MAX_SET_IMAGE_BYTES } from './archive.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const FIXTURES = path.join(ROOT, 'scripts/catalog/fixtures/archive');
-const WAYMARK = path.join(ROOT, 'themes/waymark');
+const WAYMARK = themeDir('waymark');
 
 // The fixture theme's archive digest. The builder writes ustar and stored-deflate gzip itself, so
 // the bytes depend on no tar or zlib build, and CI and the workstation must both reach this value.

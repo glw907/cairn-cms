@@ -8,14 +8,12 @@
 // directory under `themes/`, and prints one `check:theme: <id> pass|fail` line per theme. `--json`
 // prints the verdict as one JSON document, valid against `schema/cairn-theme-check.schema.json`.
 // `--rules` limits a run to the named rules. Only the `render` rule builds a site.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { repoRoot } from '../repo-root.mjs';
 import { runCheck } from '../checks/shared.mjs';
 import { STATIC_RULES, themeContext } from './check-rules.mjs';
-
-const ROOT = repoRoot(import.meta.url);
+import { themeDir, themeIds } from './roots.mjs';
 
 /** Every rule id, in the order a report lists them. */
 export const RULE_IDS = [
@@ -77,15 +75,12 @@ export async function checkTheme(dir, options = {}) {
  * @param {string} [themesDir] the directory that holds the themes; the repository's `themes/` when omitted
  * @returns {{ dirs: { id: string, dir: string }[], problems: string[] }}
  */
-export function catalogThemes(themesDir = path.join(ROOT, 'themes')) {
+export function catalogThemes(themesDir) {
   const dirs = [];
   const problems = [];
-  const names = readdirSync(themesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  const names = themeIds(themesDir);
   for (const id of names) {
-    const dir = path.join(themesDir, id);
+    const dir = themeDir(id, themesDir);
     if (existsSync(path.join(dir, 'cairn-theme.json'))) dirs.push({ id, dir });
     else problems.push(`themes/${id} has no cairn-theme.json`);
   }

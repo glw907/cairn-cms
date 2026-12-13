@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { repoRoot } from '../repo-root.mjs';
+import { themeDir } from './roots.mjs';
 
-const THEME = path.join(repoRoot(import.meta.url), 'themes/waymark');
+const THEME = themeDir('waymark');
 
 /**
  * Read a PNG's width and height from its IHDR chunk.

@@ -15,7 +15,7 @@ import { expect, test } from 'vitest';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { EXPECTED_STARTER_ROUTES } from '../../../scripts/build/starter-content.mjs';
 import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
-import { layIn } from '../../../scripts/theme/lay-in.mjs';
+import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,7 +43,7 @@ test(
       });
       // A real template has its theme laid in and the lay-in stripped from its scripts, as the bake
       // does; the emit alone copies the showcase's scripts, which call a file only cairn-cms has.
-      layIn(path.join(showcase, '../../themes/waymark'), to);
+      layTheme(to, 'waymark');
       const packagePath = path.join(to, 'package.json');
       const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
       stripLayIn(pkg);

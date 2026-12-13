@@ -7,18 +7,21 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import postcss from 'postcss';
 import semver from 'semver';
-import { crestInitials } from '../../themes/pennant/components/crest.ts';
-import { splitHomeBanner } from '../../themes/pennant/components/home-split.ts';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme } from './build-tokens.mjs';
 import { RULE_IDS, catalogThemes, checkTheme } from './check.mjs';
 import { renderBuilds } from './check-render.mjs';
+import { themeDir } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const FIXTURE = path.join(ROOT, 'scripts/theme/fixtures/options-theme');
-const PENNANT = path.join(ROOT, 'themes/pennant');
+const PENNANT = themeDir('pennant');
+const pennantModule = (file) => import(pathToFileURL(path.join(PENNANT, file)).href);
+const { crestInitials } = await pennantModule('components/crest.ts');
+const { splitHomeBanner } = await pennantModule('components/home-split.ts');
 const NO_RENDER = RULE_IDS.filter((id) => id !== 'render');
 const scratch = mkdtempSync(path.join(tmpdir(), 'cairn-theme-check-'));
 let count = 0;
@@ -60,7 +63,7 @@ test('the unbroken options fixture passes every rule but render', async () => {
 });
 
 test('waymark passes every rule but render', async () => {
-  const result = await checkTheme(path.join(ROOT, 'themes/waymark'), { rules: NO_RENDER });
+  const result = await checkTheme(themeDir('waymark'), { rules: NO_RENDER });
   assert.deepEqual(result.failures, []);
 });
 

@@ -44,7 +44,7 @@ const PICK_SETTLE_MS = 180_000;
  * @returns {Promise<{ controlUrl: string, siteUrl: string, stop: () => void }>}
  */
 export async function startInteractive({ root, theme, endpoints = {} }) {
-  const extra = resolveTheme(root, theme);
+  const extra = resolveTheme(theme);
   const site = composeSite({ root, themeDir: extra.dir });
 
   /** @type {ViewerContext & { error?: string }} */
@@ -108,7 +108,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
   /** @returns {import('./control.mjs').ViewState} */
   const state = () => {
     const manifest = readManifest(context.theme.dir);
-    const themes = catalogThemes(root);
+    const themes = catalogThemes();
     if (!themes.some((t) => t.id === context.theme.id)) themes.push(context.theme);
     return {
       themes: themes.map((t) => ({ id: t.id, name: t.name })),
@@ -146,7 +146,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
   /** The form actions: each changes the loaded theme's choices, then the page reloads. */
   const actions = {
     '/api/theme': async (/** @type {Record<string, string>} */ body) => {
-      const themes = catalogThemes(root);
+      const themes = catalogThemes();
       if (!themes.some((t) => t.id === extra.id)) themes.push(extra);
       const found = themes.find((t) => t.id === body.theme);
       if (!found) throw new Error(`no theme "${body.theme}"`);

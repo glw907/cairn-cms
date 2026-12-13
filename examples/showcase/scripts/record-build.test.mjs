@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
-import { layIn } from '../../../scripts/theme/lay-in.mjs';
+import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SETUP_OVERLAY_DIR = path.resolve(showcase, '../../scripts/build/setup-overlay');
@@ -38,7 +38,7 @@ async function emitSite() {
     devSpec: 'file:../../packages/cairn-cms-dev',
     starterOverlay: STARTER_OVERLAY_DIR,
   });
-  layIn(path.join(showcase, '../../themes/waymark'), dir);
+  layTheme(dir, 'waymark');
   const packagePath = path.join(dir, 'package.json');
   const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
   stripLayIn(pkg);

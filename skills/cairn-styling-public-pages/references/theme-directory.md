@@ -100,8 +100,9 @@ release is its manifest's `version`. When `main` holds a version the catalog doe
 site. The release's catalog entry takes its `notes` and its other fields from the manifest. A new
 theme's demo site needs a one-time setup by a cairn-cms maintainer.
 
-A release path is written once and never replaced. So a change to any file under `themes/<id>/`
-raises `version`, and CI's version-rise check fails a change that doesn't. A release also needs:
+A release path is written once and never replaced. A changed file reaches the catalog only under a
+new `version`, and the `catalog` workflow on `main` skips a change that keeps the old one. A release
+needs:
 
 - At least one screenshot. The first is the card's source and must be exactly 3:2, such as 1440 by
   960. The card is a 720 by 480 WebP of at most 100 KB.

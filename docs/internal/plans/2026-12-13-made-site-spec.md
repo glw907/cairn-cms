@@ -1,6 +1,6 @@
 # Approve round `made-site`: the hook and the admin move into stock, and the showcase equals `scaffold`
 
-Status: proposed
+Status: approved 2026-12-13 (Geoff: "1. Yes. 2. yes. 3. Yes.")
 
 This spec builds route round 8, `made-site`, re-cut into eleven tasks under the 90-minute cap: 850
 planned minutes, all Ask. It launches only once round `themes` has closed, and it builds on five things
@@ -10,22 +10,23 @@ you merge at four sittings. Approval covers the tasks, their tiers, two records,
 closeout, and the backlog edits. `2026-12-13-made-site-research.md` holds the evidence, measured at
 `f21ce1780`.
 
-## Questions for Geoff
+## Rulings
 
-1. **An advance "Merge"?** For round `themes` you ruled "Yes on the advanced merge" (2026-12-12) and "Yes,
-   extend the advange merge." (2026-12-13). Drafted: your yes covers `made-site-wrangler`,
-   `made-site-files`, `made-site-firsts`, `made-site-equal`, `made-site-publish`, `made-site-writer`, and
-   `made-site-tools`. Each merges once it is ready by `chains.md` "A tick" step 3 with no `## For Geoff`,
-   by "Merging" steps 1 to 5 in chain order. These seven touch no sign-in or data path and no held file.
-   Passed over: letting your yes also merge `made-site-hook`, `made-site-migrations`, `made-site-admin`,
-   and `made-site-delete` without a sitting. Those four are `auth-data` or carry a `## Before merge`.
-2. **Sets in the package?** Drafted: `files` gains `sets`, so a made site's command can read a kind's
-   starter set, and the catalog's set archives and the set version-rise rule stay until round `basics`
-   writes the second set. Passed over: retiring both now.
-3. **The Ask-only list?** No Ask-only glob covers the new homes of the hook, the admin mount, and the dev
-   gate (research section 7). Drafted: the closeout adds `src/lib/stock/{hooks,admin}.ts` and
-   `src/lib/sveltekit/dev-gate.ts` to `claude-show-merge`'s `ASK_ONLY` for `glw907/cairn-cms`, a direct
-   change in `~/.dotfiles` on your yes. Passed over: no change.
+Geoff answered the three questions on 2026-12-13: "1. Yes. 2. yes. 3. Yes." Each yes takes the drafted
+option, so the spec stands as written.
+
+1. **Advance "Merge."** It covers `made-site-wrangler`, `made-site-files`, `made-site-firsts`,
+   `made-site-equal`, `made-site-publish`, `made-site-writer`, and `made-site-tools`. Each merges once it
+   is ready by `chains.md` "A tick" step 3 with no `## For Geoff`, by "Merging" steps 1 to 5 in chain
+   order. `made-site-hook`, `made-site-migrations`, `made-site-admin`, and `made-site-delete` wait for his
+   sitting, and the advance "Merge" covers no `## Before merge` section. His rulings for round `themes`
+   were "Yes on the advanced merge" (2026-12-12) and "Yes, extend the advange merge." (2026-12-13).
+2. **Sets in the package.** `files` gains `sets`, so a made site's command can read a kind's starter set.
+   The catalog's set archives and the set version-rise rule stay until round `basics` writes the second
+   set.
+3. **The Ask-only list.** The closeout adds `src/lib/stock/{hooks,admin}.ts` and
+   `src/lib/sveltekit/dev-gate.ts` to `claude-show-merge`'s `ASK_ONLY` for `glw907/cairn-cms`, as a direct
+   change in `~/.dotfiles` (research section 7).
 
 ## Intent
 
@@ -469,7 +470,7 @@ After the last merge your session opens one closeout pull request. It writes:
 4. The `.claude/**` lines that name the chassis, the emitter, or the showcase's `migrations/`.
 5. `cairn-build`'s `auth-data` class, gaining `src/lib/stock/{hooks,admin}.ts` and
    `src/lib/sveltekit/dev-gate.ts`.
-6. The `ASK_ONLY` edit, on your yes to question 3.
+6. The `ASK_ONLY` edit, under ruling 3.
 7. These backlog verdicts:
 
    - Archive #551, #728, #711, #721, #725, and #614 (done); drop #709 and #712 with their files.

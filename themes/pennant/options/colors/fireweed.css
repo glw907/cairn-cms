@@ -1,5 +1,5 @@
 /* The "fireweed" value of the "colors" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
-:where(:root),:root:has(input.theme-controller[value="pennant"]:checked),[data-theme="pennant"] {
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
   --color-neutral: oklch(52% 0.21 357);
   --color-neutral-content: oklch(99% 0.003 357);
   --color-secondary: oklch(25% 0.035 175);
@@ -13,7 +13,7 @@
     --color-secondary-content: oklch(96% 0.008 175);
   }
 }
-:root:has(input.theme-controller[value="pennant-dark"]:checked),[data-theme="pennant-dark"] {
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
   --color-neutral: oklch(52% 0.21 357);
   --color-neutral-content: oklch(99% 0.003 357);
   --color-secondary: oklch(25% 0.035 175);

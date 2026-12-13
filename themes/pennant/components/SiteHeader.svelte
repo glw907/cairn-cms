@@ -24,7 +24,7 @@ Under 760px the links fold into a native `<details>` menu that opens with no scr
 name wraps rather than overflowing at 320px. The menu closes on each navigation because it is
 keyed on the path.
 
-The color-mode toggle sets `data-theme` on `<html>` between `pennant` and `pennant-dark` and
+The color-mode toggle sets `data-theme` on `<html>` between `light` and `dark` and
 persists the choice to a `cairn-site-theme` cookie (path `/`, a year); the inline script in
 `app.html` reads that cookie before first paint so a returning visitor's choice never flashes the
 system default. With no stored choice, the page renders in the site's default mode, or, where the

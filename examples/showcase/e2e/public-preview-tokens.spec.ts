@@ -4,7 +4,7 @@ import { fillTitleWhenHydrated, openCreateDialog } from './editor-helpers.js';
 // The preview surfaces read the site's theme tokens, in every scheme Waymark ships. Two surfaces:
 //
 //   1. The public preview page's PreviewBanner, in its draft and ended states, under light, dark by
-//      OS preference, and dark by explicit choice (`data-theme="cairn-dark"` on <html>). Its
+//      OS preference, and dark by explicit choice (`data-theme="dark"` on <html>). Its
 //      computed ground and ink equal the computed values of the contract tokens, its text and link
 //      clear 4.5:1 on that ground, and the two states paint different grounds.
 //   2. The editor's preview frame. The frame document's <html> carries no `data-theme`, so only an
@@ -60,7 +60,7 @@ async function applyScheme(page: Page, scheme: Scheme, url: string): Promise<voi
   await page.goto(url);
   await expect(page.locator('.cairn-preview-banner')).toBeVisible();
   if (scheme === 'dark-explicit') {
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'cairn-dark'));
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   }
 }
 

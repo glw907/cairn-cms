@@ -72,7 +72,7 @@ is its schema, and the tokens build validates the manifest against it.
 | `kinds` | Yes | One to five kinds of site the theme suits, from `blog`, `portfolio`, `docs`, `landing`, and `organization`. The first is the kind it was designed for. |
 | `notes` | Yes | One line, at most 200 characters, on what this version changed. |
 | `contract` | Yes | The contract version, `1`. |
-| `colorModes` | Yes | The daisyUI theme name of the `light` block and of the `dark` block. |
+| `colorModes` | Yes | The daisyUI theme name of the `light` block and of the `dark` block: `light` and `dark` in every theme. |
 | `options` | Yes | Zero to four choices an owner makes. |
 | `menus` | No | The names of the menus the theme shows, as `site.config.yaml` keys them under `menus`. |
 | `features` | No | The features whose views the theme styles. |
@@ -82,8 +82,8 @@ is its schema, and the tokens build validates the manifest against it.
 | `screenshots` | No | Each image, with its `path` and what it `shows`. A listed image that is missing fails the theme check's `paths-required` rule. |
 | `derivedFrom` | No | The design system the theme was built from, as a `repository` and a `commit`. |
 
-The names in `colorModes` have no other source: the build, the toggle, and the cookie regex all read
-them. Each option has a `key`, a `label`, two to eight `values`, and a `default`. An option key is a
+Every theme names its modes `light` and `dark`, so the build, the toggle, and the cookie regex agree
+in every site. Each option has a `key`, a `label`, two to eight `values`, and a `default`. An option key is a
 contract. The schema notes that a later update or switch matches options by key, so renaming or
 removing one breaks a theme that already uses it.
 

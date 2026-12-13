@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 // 29 theme keys, and for the elements the engine's public stylesheet styles (every
 // `cairn-focus-ring` element on the pages loaded here, `pre.shiki`, the `.cairn-tok-*` classes,
 // and `.table-scroll`). The values are read in three states: light, dark by OS preference with no
-// cookie, and dark by explicit choice (`data-theme="cairn-dark"`). A stylesheet move that changes
+// cookie, and dark by explicit choice (`data-theme="dark"`). A stylesheet move that changes
 // any computed value fails here and names the first key that differs.
 //
 // The committed expectation, `fixtures/public-theme-computed.json`, is the only source of the key
@@ -64,7 +64,7 @@ async function loadIn(page: Page, state: State, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.locator('main#main')).toBeVisible();
   if (state === 'dark-explicit') {
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'cairn-dark'));
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   }
 }
 

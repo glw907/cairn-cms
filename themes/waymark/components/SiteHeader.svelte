@@ -19,7 +19,7 @@ accent colour; the `/admin` entry renders
 `rel="external"` (the shared `isAdminHref` predicate, also used by `SiteFooter`) so SvelteKit's
 prerender crawler skips a target that answers every crawl-time request with a 400 by design.
 
-The theme toggle sets `data-theme` on `<html>` between `cairn` and `cairn-dark` and persists the
+The theme toggle sets `data-theme` on `<html>` between `light` and `dark` and persists the
 choice to a `cairn-site-theme` cookie (path `/`, a year); the inline script in `app.html` reads that
 cookie before first paint so a returning visitor's choice never flashes the system default. With no
 stored choice, `theme.css`'s `prefers-color-scheme` block follows the OS setting live, with no

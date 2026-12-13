@@ -84,7 +84,7 @@ test('the extracted block equals what rewriteAppHtml writes for Waymark, uninden
   const end = lines.findIndex((l) => l.includes('cairn-theme-names:end'));
   const written = lines.slice(start + 1, end).map((l) => l.trimStart());
   assert.equal(block, `${written.join('\n')}\n`);
-  assert.match(block, /cairn-site-theme=\(cairn-dark\|cairn\)/);
+  assert.match(block, /cairn-site-theme=\(dark\|light\)/);
 });
 
 test('a theme archive entry is owned by 0 with mtime 0 and fixed modes', async (t) => {

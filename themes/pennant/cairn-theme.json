@@ -16,8 +16,8 @@
   },
   "contract": 1,
   "colorModes": {
-    "light": "pennant",
-    "dark": "pennant-dark"
+    "light": "light",
+    "dark": "dark"
   },
   "options": [
     {

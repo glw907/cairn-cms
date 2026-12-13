@@ -189,9 +189,9 @@ A token that names a face with no `@font-face` rule falls through to `system-ui`
 
 A site that writes its daisyUI blocks by hand can write both blocks with every key daisyUI's theme
 object carries ([Theme starter](theme-starter.md)), since nothing merges and a missing key is a
-runtime hole. To start faster, name a block after a built-in daisyUI theme, as in `name: "nord"`, and
-set only what differs. In the repository the block names come only from `colorModes`, so set
-`colorModes.light` to `nord` in the manifest.
+runtime hole. The blocks are named `light` and `dark`, the names of two built-in daisyUI themes, so
+daisyUI fills a key a block leaves out from that built-in theme. The fill hides a missing key rather
+than breaking the page, so write every key anyway.
 
 ## Escapes from a literal
 
@@ -200,24 +200,13 @@ set only what differs. In the repository the block names come only from `colorMo
 - For a one-line `@theme` token, define the value once under a theme root and read it through its utility or `var()`. A definition under a theme root is not a finding.
 - For a reasoned suppression, put `cairn-audit-disable-next-line public-literals -- <reason>` in a comment on the line above the literal. A missing reason, or a directive that silences nothing, is itself a finding.
 
-## Renaming a theme
+## Color mode names
 
-The two daisyUI names live once, in `colorModes` in `cairn-theme.json`. The tokens build reads them
-for the `name:` of each daisyUI block and for the dark selector. `npm run theme:lay-in` generates
-`src/theme/theme-names.ts`, which feeds the toggle, and rewrites the cookie regex in `src/app.html`
-between its two marker comments. In the cairn-cms repository:
-
-1. Rename the mode in `colorModes`.
-2. Rebuild the tokens.
-3. Lay the theme in again.
-
-A scaffolded site has no lay-in, so it edits by hand every place the old name appears: the block
-names and the dark selectors in `tokens.css` and any `options/` sheets, the names in
-`src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the regex in `src/app.html`. Search
-the site for the old name to find them all.
-
-Check the regex after a rename. A stale one fails silently: a returning visitor's saved choice does
-not apply, and the page shows the system scheme.
+Every theme names its daisyUI blocks `light` and `dark`, in `colorModes` in `cairn-theme.json`.
+The tokens build reads them for the `name:` of each block and for the dark selector, and the toggle
+and the cookie regex in `src/app.html` name the same two values. Because the names are fixed,
+`src/app.html` is one file whatever theme a site runs. Keep the names when you build a theme, so
+that file stays the same in every site.
 
 ## See also
 

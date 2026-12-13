@@ -106,8 +106,9 @@ read no block. An empty scope can't pass as a clean theme.
   pass. A custom-property definition is legal anywhere under a theme root, and the root `font-size`
   is exempt. A Sass or Less `<style lang>` block is reported unparsed and the run continues.
 - **`theme-conformance`.** Each `@plugin "daisyui/theme"` block defines every key daisyUI's theme
-  object carries, `color-scheme` included, unless it is named after a built-in daisyUI theme
-  (`nord`), which daisyUI merges. A scope with no theme block is a finding. A `var()` with no
+  object carries, `color-scheme` included, unless it is named after a built-in daisyUI theme,
+  which daisyUI merges. Every theme names its blocks `light` and `dark`, both built-in names, so
+  this check passes a missing key in any of them. A scope with no theme block is a finding. A `var()` with no
   fallback must resolve through the import chain, a Tailwind variable, a complete theme block, or a
   custom property declared in the scanned tree. Also a finding: the chain never imports
   `cairn-public.css`; a chassis file redeclares a default the sheet sets (a stale `tokens.css`

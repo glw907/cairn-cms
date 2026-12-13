@@ -17,6 +17,13 @@ step 3 with no `## For Geoff`, merged by "Merging" steps 1 to 5 in chain order. 
 covers `themes-shots`' `## Before merge`: the chain session applies that exact `e2e.yml` text and runs
 its check before it merges. It merges `themes-shell` only after the other two have merged.
 
+On 2026-12-13 Geoff extended the advance "Merge" ("Yes, extend the advange merge."). It now covers
+`themes-waymark`, `themes-pennant`, `themes-chrome`, `themes-pages`, and `themes-404`, each once it is
+ready by `chains.md` "A tick" step 3 with no `## For Geoff`, merged by "Merging" steps 1 to 5 in chain
+order. Three Ask tasks stay outside it and wait for his sitting: `themes-preview`, which is `auth-data`;
+`themes-gallery-publish`, which changes held files and the live catalog; and `themes-tools`, whose
+`## Before merge` edits `design.yml`. The extension covers no `## Before merge` section.
+
 On Pennant's 404 he ruled: "You can just create the 404 restyle after a research round of what makes a
 good 404 page." No mockup is waited for. `themes-404` researches published 404-page practice, cites it,
 and restyles Pennant's 404 from it in Pennant's tokens and voice.
@@ -147,16 +154,14 @@ Rows every table names by these words:
 
 ## Tasks
 
-Stops: on the first night after approval, the Show tasks `themes-rise`, `themes-root`,
-`themes-modes`, and `themes-record` merge in turn as each passes. Your advance "Merge" then takes
-`themes-shots`, `themes-readers`, and last `themes-shell`, and `themes-waymark` launches once all three
-have merged. One that isn't ready waits for you, and `themes-waymark` with it. Sitting 1:
-`themes-waymark`, which `themes-pennant` waits on. Sitting 2: `themes-pennant`. `themes-chrome` waits on
-it, and so does `themes-gallery-index` (Show), which merges itself. Sitting 3: `themes-chrome`, then
-`themes-gallery-publish`. The first starts `themes-pages` and `themes-404`. The second turns the live
-catalog into a gallery and starts `themes-gallery-schema` (Show), and `themes-tools` waits on that
-merge. Sitting 4: `themes-pages`, `themes-404`, and `themes-tools`; `themes-preview` waits on the first.
-Sitting 5: `themes-preview`.
+Stops (amended 2026-12-13 by the extended "Merge"): the Show tasks `themes-rise`, `themes-root`,
+`themes-modes`, and `themes-record` merge in turn as each passes. Your advance "Merge" takes
+`themes-shots`, `themes-readers`, and last `themes-shell`, then `themes-waymark`, `themes-pennant`,
+`themes-chrome`, `themes-pages`, and `themes-404`, each as it is ready. `themes-gallery-index` (Show)
+merges itself once `themes-pennant` has merged. Three wait for your sitting: `themes-gallery-publish`,
+which `themes-gallery-schema` (Show) and then `themes-tools` wait on; `themes-tools`; and
+`themes-preview`, which waits on `themes-pages`. A task that isn't ready waits for you, and its children
+with it.
 
 ### Narrow the version-rise rule to sets
 

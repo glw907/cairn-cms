@@ -110,7 +110,11 @@ task:
 - **The pixel guard**: `git diff --name-only <base>...HEAD -- examples/showcase/e2e | grep -c -- '-snapshots/'`
   prints 0, apart from the baselines the section names, which the e2e workflow's `update_snapshots` run
   writes and `standards:visual-verifier` reads. `git diff <base>...HEAD -- examples/showcase/playwright.config.ts 'examples/showcase/e2e/*visual*.spec.ts' | grep -cE '^[-+].*(maxDiffPixel|threshold|mask|retries|toHaveScreenshot)'`
-  prints 0, apart from the lines the section names. A visual test the CI run retried fails the item.
+  prints 0, apart from the lines the section names. A visual test the CI run retried fails the item when the task's diff touches what its suite draws:
+  `admin-visual.spec.ts` draws `src/lib/admin`, `src/lib/admin-toolkit`, and `src/lib/cairn-admin.css`, and
+  every other visual spec draws `src/lib/themes`, `src/lib/stock`, `themes/`, and `examples/showcase/src`.
+  A change to the retried test's spec or baselines also fails it. Any other retry is listed by test name
+  under `## Findings outside the task`, and one green rerun of the failed job clears it (Geoff, 2026-12-12).
 - **The owner-file guard**: `git grep -nE "themes/(waymark|pennant)|cairn-cms/themes/" -- examples/showcase/src/site examples/showcase/src/content examples/showcase/cairn-site.json | wc -l`
   prints 0 (today 0).
 - **The revert proof**: a row marked "(revert proof)" holds only when its test fails with its subject

@@ -11,6 +11,7 @@ import {
   docCommentLines,
   runLeakCheck,
   formatFindings,
+  isBinaryPath,
   KNOWN_ID_HASHES,
   SCAN_ROOTS,
 } from '../../../scripts/checks/check-leaks.mjs';
@@ -82,16 +83,17 @@ describe('shipped roots', () => {
   it('maps every tracked file under a package.json "files" root to a scanned tier and a scan root', () => {
     const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { files: string[] };
     // `dist` is built from src/lib, whose doc comments are scanned as `tsdoc`. An arm with no
-    // tracked page yet lists nothing, and `.gitkeep` is empty.
+    // tracked page yet lists nothing, `.gitkeep` is empty, a binary file holds no text to scan,
+    // and a `!` entry only leaves files out.
     const exceptions = new Set(['dist']);
     const unscanned: string[] = [];
     const unreached: string[] = [];
     let checked = 0;
     for (const entry of pkg.files) {
-      if (exceptions.has(entry)) continue;
+      if (exceptions.has(entry) || entry.startsWith('!')) continue;
       const tracked = execFileSync('git', ['ls-files', '--', entry], { cwd: repoRoot, encoding: 'utf8' })
         .split('\n')
-        .filter((file) => file && !file.endsWith('/.gitkeep'));
+        .filter((file) => file && !file.endsWith('/.gitkeep') && !isBinaryPath(file));
       checked += tracked.length;
       for (const file of tracked) {
         if (!profileFor(file)) unscanned.push(file);

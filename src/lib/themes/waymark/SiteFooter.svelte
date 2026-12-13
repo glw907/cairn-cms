@@ -43,7 +43,7 @@ site edits `site.config.yaml` directly.
      anyway. */
   const nav = $derived(
     (page.data.footerNav ?? []).filter(
-      (item): item is NavNode & { url: string } => item.url !== undefined,
+      (item: NavNode): item is NavNode & { url: string } => item.url !== undefined,
     ),
   );
 

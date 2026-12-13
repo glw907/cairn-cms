@@ -47,7 +47,7 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
   // renders only top-level entries with a url, flat.
   const nav = $derived(
     (page.data.nav ?? []).filter(
-      (item): item is NavNode & { url: string } => item.url !== undefined,
+      (item: NavNode): item is NavNode & { url: string } => item.url !== undefined,
     ),
   );
 

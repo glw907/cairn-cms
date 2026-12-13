@@ -158,7 +158,10 @@ function measure(tree: Tree) {
  * imports.
  */
 function showcaseTree(tokens = readFileSync(join(themeDir('waymark'), 'tokens/tokens.css'), 'utf8')): Tree {
-  return { theme: readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8'), files: { 'src/theme/tokens/tokens.css': tokens } };
+  // The packaged sheet reaches the stock sheet by a relative path, which a site's copy names by the
+  // package's.
+  const theme = readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8').replace('"../../stock/tokens.css"', '"@glw907/cairn-cms/stock/tokens.css"');
+  return { theme, files: { 'src/theme/tokens/tokens.css': tokens } };
 }
 
 /** Waymark's built tokens with its four hand-tuned status inks removed from both daisyUI blocks. */

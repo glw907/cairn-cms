@@ -134,14 +134,18 @@ The spec drafts each generated or ambiguous file's place for `made-site-files`, 
 
 | Path | Kind in `siteFiles` | In the showcase |
 | --- | --- | --- |
-| `src/app.html`, `src/admin.css`, `.gitignore`, `.prettierrc`, `.prettierignore`, `.gitattributes`, `cairn-audit.config.json`, `tsconfig.json` | generated | byte-equal; `tsconfig.json`'s marked comment goes |
+| `src/app.html`, `src/admin.css`, `.gitignore`, `.prettierrc`, `.prettierignore`, `.gitattributes`, `cairn-audit.config.json`, `tsconfig.json` | generated (`made-site-files`) | byte-equal; `tsconfig.json`'s marked comment goes |
+| `vite.config.ts` | generated | byte-equal: the text keeps `resolve.dedupe: ['@sveltejs/kit']`, harmless in a registry install and needed by a linked one (#716), and drops the showcase's explicit `server.fs.allow`, since Vite's default allows the workspace root, which `searchForWorkspaceRoot` finds at the repo root by its `workspaces` field (documented, Vite "server.fs.allow"; unprobed here); its marker pair goes |
 | `src/app.d.ts` | generated | byte-equal once `made-site-hook` drops the fenced `CAIRN_DEV_CONTENT` member |
-| `.github/workflows/check.yml` | generated, from the setup overlay | byte-equal: the showcase's copy gains `npm run test:unit` and loses its `push` trigger (diff of the two today: 3 hunks) |
-| `.github/workflows/deploy.yml`, `src/site/record.test.ts` | generated | `deploy.yml` added, inert under `examples/`; `record.test.ts` on the list, since the showcase's record names `https://showcase.test` and its `wrangler.jsonc` `http://localhost:4173` |
+| `.github/workflows/check.yml`, `.github/workflows/deploy.yml` | generated, from the setup overlay | byte-equal: the showcase's `check.yml` gains `npm run test:unit` and loses its `push` trigger (3 hunks today); `deploy.yml` is added, inert under `examples/` |
 | `src/hooks.server.ts`, `src/params.ts`, every route shell | shell | byte-equal |
-| `package.json`, `vite.config.ts`, `vitest.config.ts`, `worker-configuration.d.ts` | generated | on the list: `file:` engine specs and e2e scripts; `server.fs.allow` and Kit `dedupe` for a linked engine (#716); the scripts tests; the `APP_DB` binding's types |
-| `cairn-site.json`, `src/site/*`, `wrangler.jsonc`, `README.md`, `.mcp.json`, `.claude/settings.json` | owner's, written once | never compared |
-| `src/content/**`, `e2e/`, `scripts/`, `migrations-app/`, test routes, `src/lib/`, `playwright.config.ts`, `package-lock.json` | none | on the list, as directory or file paths |
+| `package.json`, `vitest.config.ts`, `src/site/record.test.ts`, `cairn-site.json`, `src/site/{cairn.config.ts,site.config.yaml,overrides.css,theme-options.css}`, `wrangler.jsonc`, `README.md`, `.mcp.json`, `.claude/settings.json` | owner's, written once (`made-site-firsts`) | never compared. `package.json` departs from the route target's generated "`package.json` scripts": round 10's `update` merges scripts into the owner's file. `record.test.ts` is the owner's because the showcase's record names `https://showcase.test` and its `wrangler.jsonc` `http://localhost:4173` |
+| `worker-configuration.d.ts`, `src/content/**`, `e2e/**`, `scripts/**`, `migrations-app/**`, the test and demo routes, `src/lib/**`, `playwright.config.ts`, `package-lock.json` | none | on the exceptions list, one file per entry |
+
+The exceptions list is `examples/showcase/scaffold-exceptions.json`, which lists itself: an array of `{ "path",
+"reason" }`, one file each, no folder and no pattern. No shell and no path `siteFiles` generates may appear on it.
+The equality test, `write-site.mjs` (which skips each entry in write mode and in `--check`, and never overwrites a
+listed path), and `check-stable-source.test.ts` (in place of `.cairn-template.json`'s excludes) import it.
 
 ## 6. Probes and reads behind the mechanisms
 
@@ -182,8 +186,9 @@ The spec drafts each generated or ambiguous file's place for `made-site-files`, 
 `migrations*/**`, `examples/showcase/migrations*/**`, `**/hooks.server.ts`, `**/preview/[[]token[]]/**`,
 `**/admin/signups/**`, `wrangler.*`, `scripts/checks/**`, `scripts/gate/**`, `scripts/release/**`,
 `.github/workflows/**`, `.github/ci-green.json`, `.claude/**`, `CLAUDE.md`. The list lives in the workstation script
-(`ASK_ONLY`, line 133). No glob covers `src/lib/stock/**`, so once the hook and the admin mount live there a later
-Show task could change them. The same gap holds in `cairn-build`'s risk classes.
+(`ASK_ONLY`, line 133). No glob covers `src/lib/stock/{hooks,admin}.ts` or `src/lib/sveltekit/dev-gate.ts`, so once
+the hook, the admin mount, and the gate live there a later Show task could change them. The same gap holds in
+`cairn-build`'s risk classes.
 
 ## 8. Like tasks, by `task-report` and the task-score comments
 
@@ -276,30 +281,37 @@ Screened out: `write-site.mjs` replacing `write-shells.mjs` (mechanical); the st
 - Context: a site's `hooks.server.ts` must be a shell, but the hook loads the dev backend behind a Vite define that
   folds only where it is named, and the dev package must stay out of every deployed Worker.
 - Decision: options were (1) the site keeps a hook file with the dev branch; (2) `src/lib/stock/hooks.ts` exports
-  `handle` and `createSiteHandle({ guard })`, which returns the dev handle when `__CAIRN_DEV_BUILD__ &&
-  devBackendOptIn()` holds and the guard otherwise, with the define named inside that function; (3) the dev package
-  exports the whole hook. We pick 2. Option 1 fails the shell test; option 3 puts the production guard inside a
-  package a deployed site never installs. The dev backend's content mode comes from `CAIRN_DEV_CONTENT` (`fixtures`,
-  `empty`, or unset for `repository`), read like the opt-in flag, through `isDevBackendFlagSet`'s strict rule for
-  the flag. The engine names `@glw907/cairn-cms-dev` as an optional peer and types the dynamic import with a local
-  interface, since its declarations are built from the engine. The admin's dev tidy stub moves to `stock/admin.ts`
-  under the same gate.
-- Consequences: the hook shell is one line, and a site that customizes its guard keeps the dev gate by one call. The
-  e2e workflow's dry-run grep holds the fold. The showcase's e2e server passes `--var CAIRN_DEV_CONTENT:fixtures`.
-  Undoing it means a hook file in every site again.
+  `handle` and `createSiteHandle(config)`, which returns the dev handle when `__CAIRN_DEV_BUILD__ &&
+  devBackendOptIn()` holds and otherwise `sequence(...config.before, createAuthGuard({ runtime, ...config.guard }))`,
+  naming the define inside that function; (3) the dev package exports the whole hook. We pick 2. Option 1 fails the
+  shell test; option 3 puts the production guard in a package a deployed site never installs. `SiteHandleConfig`
+  takes `guard` (the guard's options less `runtime`) and `before` (site handles run ahead of it), so a site that
+  customizes its guard never calls `createAuthGuard` itself.
+- The runtime half, `devBackendOptIn` and the content-mode reader, lives in `src/lib/sveltekit/dev-gate.ts`, which
+  `./sveltekit`'s index doesn't re-export and the `./stock/*` wildcard (record 0008) doesn't reach. Stock imports it
+  by relative path; the showcase's test routes take it from `./internal`, which carries no tier and no surface
+  snapshot (`internal.ts:1-4`). The content mode comes from `CAIRN_DEV_CONTENT` (`fixtures`, `empty`, or unset for
+  `repository`); the flag uses `isDevBackendFlagSet`'s strict rule. The engine names `@glw907/cairn-cms-dev` as a
+  peer that `peerDependenciesMeta` marks optional, and types the dynamic import with a local interface, since the
+  dev package's declarations are built from the engine. The admin's dev tidy stub moves to `stock/admin.ts` under
+  the same gate.
+- Consequences: the hook shell is one line, and no site code names the dev package. The e2e workflow's dry-run grep
+  and a tarball-installed site's grep hold the fold. Each `wrangler dev` launcher that wants fixtures passes the
+  var. Undoing it means a hook file in every site again.
 
 ### 0012: `siteFiles` returns every file of a made site, each with its kind
 
 - Status: Accepted.
 - Context: the command, the showcase test, and the repo's tools must agree on what a made site holds.
-- Decision: `siteFiles(record, { set })` returns `{ path, kind, text }` for each text file and `{ path, kind,
+- Decision: `siteFiles(record, options)` returns `{ path, kind, text }` for each text file and `{ path, kind,
   source }` for a file copied from the package (a set's files, read by the caller, mapped from `sets/<kind>/` to the
   site root). `kind` is `owner`, `shell`, or `generated`. Shells come from `shellFor`; generated texts are string
   constants under `src/lib/scaffold/`, so the function stays pure; owner's first-write texts include
-  `wranglerConfig`'s output when `resources` are given. The showcase test lists literal paths, files or folders,
-  never a pattern, each with its reason; a listed generated path keeps the showcase's own text.
+  `wranglerConfig`'s output when `resources` are given. The showcase's exceptions live in
+  `examples/showcase/scaffold-exceptions.json`, one file per entry with its reason, never a shell or a generated
+  path; the equality test, `write-site.mjs`, and the stable-source test read it.
 - Consequences: `cairn new`, `update`, and `doctor` read one table. A generated text changes in one place. The
-  showcase list is the one place the showcase may differ, so its length is the measure of drift. Undoing it after
+  exceptions file is the one place the showcase may differ, so its length is the measure of drift. Undoing it after
   six months means rewriting every reader of the table.
 
 ## 13. Today checks run in this worktree
@@ -313,7 +325,9 @@ Screened out: `write-site.mjs` replacing `write-shells.mjs` (mechanical); the st
 | `made-site-admin` 1 | `git ls-files examples/showcase/src/chassis \| wc -l`; `node scripts/checks/check-chassis-boundary.mjs` | 2; `PASS (2 seams, 1 chassis roots, no reach-ins)` |
 | `made-site-admin` 3 | `node scripts/checks/check-route-reexports.mjs` | `22 server route files, each re-exports only`, OK |
 | `made-site-migrations` 1, 2 | section 6's two scratch applies; from `examples/showcase`, `npx wrangler d1 migrations apply AUTH_DB --local --persist-to <scratch>` | 4 then `0002_audit.sql` alone; 5 from the package path; the showcase applies its 4 |
-| `made-site-delete` 3 | the row's `git grep -lE` | 44 |
+| `made-site-delete` 3 | the row's `git grep -lE`, with `':!.claude'` | 41 |
+| `made-site-delete` 1 | `grep -c defineAccess examples/showcase/src/site/cairn.config.ts`; `grep -c Styleguide examples/showcase/src/site/site.config.yaml` | 3; 1 |
+| `made-site-wrangler` 2 | a hand-written config with `AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`, `upload_source_maps`, and an address holding a quote and a backslash, then `wrangler types --config <scratch>/wrangler.jsonc <scratch>/env.d.ts` (wrangler 4.171.0) | exit 0, the five names in the output; a bucket named `m` exits 1 naming `bucket_name`, so the command validates the config |
 | `made-site-tools` 1 | the row's `git grep -lE` | 8 (section 14, row 9) |
 | `made-site-publish` 1 | the `exports` probe in section 1 | `false` |
 | `made-site-delete` 1 | `ls scripts/build/{bake-template,emit-template,starter-content,starter-manifest}.mjs \| wc -l`; `git grep -h 'cairn-template:exclude-start' -- examples \| wc -l` | 4; 14 |
@@ -329,7 +343,7 @@ for an amendment. Today's outputs were run on 2026-12-13 at `f21ce1780`.
 | # | Command | Today | At launch |
 | --- | --- | --- | --- |
 | 1 | `gh pr list --repo glw907/cairn-cms --state merged --head worktree-themes-closeout --json number --jq length` | 0 | 1 (the closeout's head, as `worktree-stock-closeout` was #372; read the themes closeout's real head if it differs) |
-| 2 | `gh pr list --repo glw907/cairn-cms --state open --search "head:worktree-themes-" --json number --jq length` | 1 (#379) | 0 |
+| 2 | `gh pr list --repo glw907/cairn-cms --state open --search "head:worktree-themes-" --json number --jq length`; `gh pr list --repo glw907/cairn-cms --state closed --search "head:worktree-themes- is:unmerged" --json number --jq length` | 1 (#379); 0 | 0; 0 |
 | 3 | `git ls-tree -r --name-only origin/main -- src/lib/scaffold/shell.ts scripts/build/write-shells.mjs docs/decisions \| grep -cE 'shell.ts\|write-shells\|0010-'` | 0 | 3 |
 | 4 | `git show origin/main:examples/showcase/cairn-site.json \| node -p "JSON.parse(require('fs').readFileSync(0)).theme"` | `undefined` | `waymark` |
 | 5 | `git ls-tree origin/main themes scripts/build/strip-lay-in.mjs \| wc -l` | 2 | 0 |
@@ -340,8 +354,19 @@ for an amendment. Today's outputs were run on 2026-12-13 at `f21ce1780`.
 | 10 | `git grep -l "write-shells" origin/main -- . ':!docs/internal' ':!docs/decisions' ':!BACKLOG*' ':!CHANGELOG.md' ':!MIGRATION-NOTES.md' \| wc -l` | 0 | 1 or more; each hit is in `made-site-writer`'s `Files:` |
 | 11 | each search of section 3, `git grep -lE <pattern> origin/main` with the excludes | section 3's counts | each new hit sits inside the named task's `Files:` |
 | 12 | `node scripts/checks/run.mjs --list \| wc -l` at `origin/main` | 49 | the figure the check guards read; still names `check:chassis-boundary`, `check:route-reexports`, `test:emit` |
+| 13 | in that checkout after `npm ci && npm ci --prefix examples/showcase && npm run package`: `node scripts/build/write-shells.mjs examples/showcase --check; echo $?` | no script | `0` |
+| 14 | `git ls-tree -d --name-only origin/main src/lib/themes/waymark src/lib/themes/pennant \| wc -l` | 0 | 2 |
+| 15 | `git ls-tree -r --name-only origin/main -- examples/showcase/src/theme \| grep -cE 'src/theme/(theme\.css\|site\.css\|icons\.ts\|directives/renderers\.ts\|directives/islands/registry\.ts)$'` | 0 | 5 |
+| 16 | `git ls-tree -r --name-only origin/main -- examples/showcase \| cut -d/ -f3 \| sort \| uniq -c` | section 5's census (e2e 327, src 98, scripts 5, migrations 4, migrations-app 1, .github 1, 16 root files) | the same, apart from `src/` gaining the tracked `src/theme/` shells and any path a themes pull request names in its body |
+| 17 | in the checkout of row 13: `node --input-type=module -e "const m=await import('./dist/scaffold/shell.js');console.log(Object.entries(m).filter(([k,v])=>k!=='shellFor'&&v&&typeof v==='object').map(([k])=>k).join(' '))"` | no module | one or more names: an exported route table `siteFiles` can iterate. None holds the launch for an amendment |
+| 18 | `git show origin/main:knip.jsonc \| grep -c "scaffold"`; `git show origin/main:scripts/checks/layers.json \| grep -c '"scaffold"'` | 0; 0 | 1 or more; 1. `made-site-wrangler` and `made-site-files` copy `themes-shell`'s knip entry form |
 
 ## 15. Tests the round deletes, read test by test
+
+Of `emit-template.test.ts`'s six claims about a made site, `made-site-firsts` ports four. The other two need shells
+that later tasks add: "hooks that pass no content option" becomes `made-site-hook`'s title 'gives siteFiles a hook
+shell that names only stock/hooks', and "the admin error page" becomes `made-site-admin`'s 'gives siteFiles the
+admin error shell over CairnAdminError'.
 
 | File | Tests | Where each claim goes |
 | --- | --- | --- |
@@ -357,11 +382,41 @@ for an amendment. Today's outputs were run on 2026-12-13 at `f21ce1780`.
 
 - `knip.jsonc` counts only `!` entries in production mode, and a test is no caller (`check-dead-code.mjs:1-6`). An
   internal `src/lib/scaffold` module that only tests import reads as unused until `./scaffold` is published, and
-  the baseline only shrinks. `made-site-wrangler` and `made-site-files` therefore list `knip.jsonc` and mark the
-  scaffold modules' entry the way `themes-shell` marks `shell.ts`; `knip.jsonc` is on no Ask-only glob.
+  the baseline only shrinks. `made-site-wrangler` and `made-site-files` therefore list `knip.jsonc` and copy the
+  entry form `themes-shell` gives `shell.ts`; section 14 row 18 confirms that form exists before launch.
+- Record 0003 makes an owner-fixable failure a `CairnError` with a registered condition and a checklist entry in
+  `docs/admin/is-it-working.md` (`check-readiness.mjs:26`), and an engine mistake a plain `Error` opening `cairn: `
+  on `scripts/checks/errors.json` (35 of 55 used). `wranglerConfig` is called only by the command, with a record
+  it just wrote, so a record with no `deploy` block is an engine mistake: one plain-error entry, the smaller task,
+  under `scripts/checks/**`, which makes `made-site-wrangler` Ask.
 - `claude-show-merge` matches globs with `PurePosixPath.full_match` (line 225), so `.github/workflows/**` and
   `wrangler.*` match only at the repo root. The showcase's nested `.github/workflows/check.yml` is not a held path.
 - Scope (`cairn-judging-scope`): `createSiteHandle` and `CairnAdminError` sit inside cairn's core job, the editor
   and admin frame and the guard that mounts it. Each is the leanest form: one function that takes the developer's
   own guard, and one component that replaces 41 lines every site would copy. Neither adds an actor or a subsystem.
 - The launch conditions 1 to 5 of section 14 all fail today, as expected: round `themes` hasn't closed.
+
+## 17. Task notes the spec points at
+
+- `made-site-wrangler`: `resources` is `{ workerName: string; authDatabase: { name: string; id: string };
+  mediaBucket: string }`; the Worker name comes from `resources.workerName`, which `cairn new` creates. Binding
+  names (`AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`), `observability`, `upload_source_maps`, the assets block, and
+  the compatibility date follow `examples/showcase/wrangler.jsonc`. The output is serialized JSON with no comments.
+- `made-site-files` pins research section 5's generated rows by path and kind in one test, and every generated
+  path there must be present.
+- `made-site-hook`: launchers that pass `--var CAIRN_DEV_CONTENT:fixtures` are the main and Pennant servers in
+  `playwright.config.ts`, `capture-surfaces.mjs:313`, and both arms of `theme-fixture.mjs` (section 3). The tarball
+  leg packs the engine and the dev package with `npm pack`, writes a site with `node
+  scripts/build/emit-template.mjs <dir> file:<engine.tgz> file:<dev.tgz> fold-probe` (the template arm's own
+  command, `theme-fixture.mjs:337`), installs it, and runs the default build, the dry run, and the marker grep there.
+- `made-site-admin`: the five admin route files are `+layout.server.ts`, `+layout.svelte`, `+error.svelte`,
+  `[...path]/+page.server.ts`, and `[...path]/+page.svelte`. `CairnAdminError`'s root carries
+  `data-cairn-admin-error`, which row 5 greps in the 404 body.
+- `made-site-publish` writes `src/lib/scaffold/index.ts`, the entry `./scaffold` points at. The worktree showcase
+  runs `npm ci --prefix examples/showcase` before row 1, since a worktree showcase otherwise resolves the main
+  checkout's engine (`durable-gotchas.md`).
+- `made-site-tools`: the template arm logs `write-site --new`, both theme builds, and the two `npm pack` tarballs
+  it installs.
+- `made-site-delete`: the 14 demo-content files are `src/content/.cairn/{index,site-facts}.json`,
+  `src/content/fragments/sample-content-note.md`, `src/content/pages/{about,author,contact}.md`, the seven
+  `src/content/posts/2026-11-0[1-7]-*.md`, and `static/images/starter-cairn.svg`.

@@ -2,9 +2,9 @@
 // role values re-skins the whole surface and AA still holds, the field's only complete and gated
 // re-skin recipe. Three theme cases run through the same `theme-contrast` measurement the live gate
 // runs (`check:public-tokens`), read from the packaged audit in dist/audit, over the showcase's real
-// import chain with a rewritten sheet read in place of the file on disk. Waymark's two daisyUI theme
-// blocks are built into src/theme/tokens/tokens.css, which theme.css imports, so the first two cases
-// rewrite that sheet:
+// import chain with a rewritten sheet read in place of the site's copy of one of Waymark's sheets.
+// Waymark's two daisyUI theme blocks are built into its tokens/tokens.css, which its theme.css
+// imports, so the first two cases rewrite that sheet:
 //
 //   1. The hue rotation. It rotates the `--color-primary` hue by a large amount in BOTH daisyUI theme
 //      blocks (holding lightness and chroma, the contrast-stable recolor rule) and asserts every
@@ -26,12 +26,13 @@
 // engine and daisyUI, so the showcase's node_modules must be installed. Exits non-zero if either
 // theme case drops or leaves unmeasured a pair, or prose holds a second colour source.
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
+import { themeDir } from '../theme/roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
-const THEME_CSS = resolve(ROOT, 'examples/showcase/src/theme/theme.css');
-const TOKENS_CSS = resolve(ROOT, 'examples/showcase/src/theme/tokens/tokens.css');
+const THEME_CSS = join(themeDir('waymark'), 'theme.css');
+const TOKENS_CSS = join(themeDir('waymark'), 'tokens/tokens.css');
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');
 const PROSE_CSS = resolve(ROOT, 'src/lib/stock/prose.css');
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
@@ -122,18 +123,28 @@ function stripInks(css) {
 }
 
 /**
- * Measure theme-contrast over the showcase's import chain with `css` read in place of the file at
- * `target`, through the packaged audit.
+ * Measure theme-contrast over the showcase's import chain with `css` read in place of the theme
+ * sheet at `source`, through the packaged audit. The chain reads the site's own copy of the sheet,
+ * so the sheet is matched by its text, not its path.
  * @param {any} audit the packaged audit functions it calls
- * @param {string} target the absolute path of the sheet to replace
+ * @param {string} source the absolute path of the theme's sheet to replace
  * @param {string} css
+ * @throws When the chain reads no sheet with that text, so a case never measures the unchanged theme.
  */
-function measure(audit, target, css) {
+function measure(audit, source, css) {
+  const original = readFileSync(source, 'utf8');
+  let replaced = false;
   const fs = {
     /** @param {string} path */
-    readText: (path) => (path === target ? css : audit.nodeChainFs.readText(path)),
+    readText: (path) => {
+      const text = audit.nodeChainFs.readText(path);
+      if (text !== original) return text;
+      replaced = true;
+      return css;
+    },
   };
   const chain = audit.loadImportChain(SHOWCASE, ['src/theme/theme.css'], fs);
+  if (!replaced) throw new Error(`reskin-fixture: the showcase's import chain reads no copy of ${source}`);
   const { themes } = audit.loadDaisyThemeKeys(SHOWCASE, audit.nodePeers);
   return audit.measureThemeContrast(chain.files, themes);
 }

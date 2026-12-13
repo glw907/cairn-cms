@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { CSS_FILES, SCAN_SCOPE } from '../../../scripts/checks/check-invisible-craft.mjs';
+import { themeDir } from '../../../scripts/theme/roots.mjs';
 
 // The rule fixtures for motion-band, gap-scale, and token-colors (the three rules this gate
 // graduated into) already carry their own exhaustive behavioral coverage under
@@ -35,7 +36,7 @@ describe('SCAN_SCOPE', () => {
 // back to being unscanned entirely, the same silent narrowing SCAN_SCOPE guards against above.
 describe('CSS_FILES', () => {
   it('names the showcase theme\'s own palette declaration site', () => {
-    expect(CSS_FILES).toContain('examples/showcase/src/theme/theme.css');
+    expect(CSS_FILES).toContain(relative(process.cwd(), join(themeDir('waymark'), 'theme.css')));
   });
 
   it('names only files the tree actually has, so a rename fails loudly', () => {

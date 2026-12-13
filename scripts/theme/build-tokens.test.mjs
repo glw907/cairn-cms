@@ -10,7 +10,7 @@ import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, validateManifest, validateTokens } from './build-tokens.mjs';
-import { themeDir } from './roots.mjs';
+import { themeDir, themeIds } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const SCRIPT = path.join(ROOT, 'scripts/theme/build-tokens.mjs');
@@ -227,7 +227,10 @@ const BEFORE_PATH = 'examples/showcase/src/theme/theme.css';
 
 const ROOT_SELECTOR = ':root';
 const DARK_OS = '@media (prefers-color-scheme: dark) :root:not([data-theme])';
-const DARK_EXPLICIT = ':root[data-theme="cairn-dark"]';
+const DARK_EXPLICIT = ':root[data-theme="dark"]';
+
+/** The snapshot's text under the mode names every theme now uses, `light` and `dark`. */
+const underModeNames = (css) => css.replaceAll('"cairn-dark"', '"dark"').replaceAll('"cairn"', '"light"');
 
 /**
  * The declarations that sat in hand-written rules after the `@theme` block and moved into the
@@ -311,7 +314,7 @@ test('the before snapshot is the theme.css of the commit it names, when that com
 });
 
 test("Waymark's built tokens.css declares exactly the old blocks, the moved rules, and the two new roles", async () => {
-  const before = await readFile(BEFORE, 'utf8');
+  const before = underModeNames(await readFile(BEFORE, 'utf8'));
   const lines = before.split('\n');
   assert.equal(lines[103], '@plugin "daisyui/theme" {', 'line 104 opens the light block');
   assert.equal(lines[272], '}', 'line 273 closes the @theme block');
@@ -349,7 +352,26 @@ test("Waymark's built tokens.css declares exactly the old blocks, the moved rule
   assert.deepEqual(got, want);
 
   const names = built.filter((d) => d.prop === 'name' && d.context.startsWith('daisyui/theme ')).map((d) => d.value);
-  assert.deepEqual(names, ['"cairn"', '"cairn-dark"']);
+  assert.deepEqual(names, ['"light"', '"dark"']);
+});
+
+// daisyUI fills a key a block named `light` or `dark` leaves out from its built-in theme of that
+// name, so a house theme that left one out would take a value its tokens never set.
+test("every theme's daisyUI blocks set each key daisyUI's built-in theme of the same name carries", async () => {
+  const { default: builtIns } = await import('daisyui/theme/object.js');
+  for (const id of themeIds()) {
+    const built = declarationsOf(await readFile(path.join(themeDir(id), 'tokens/tokens.css'), 'utf8'));
+    const blocks = Object.groupBy(
+      built.filter((d) => d.context.startsWith('daisyui/theme ')),
+      (d) => d.context.slice('daisyui/theme '.length).replaceAll('"', ''),
+    );
+    assert.deepEqual(Object.keys(blocks), ['light', 'dark'], `${id} names its blocks light and dark`);
+    for (const [name, decls] of Object.entries(blocks)) {
+      const keys = new Set(decls.map((d) => d.prop));
+      const missing = Object.keys(builtIns[name]).filter((key) => !keys.has(key));
+      assert.deepEqual(missing, [], `${id}'s ${name} block leaves out keys daisyUI would fill`);
+    }
+  }
 });
 
 test("Waymark's theme.css imports the built tokens after Tailwind, the stock tokens, and fonts, and keeps no moved declaration", async () => {

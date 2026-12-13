@@ -1,7 +1,7 @@
 /* The daisyUI theme blocks, the `@theme` scale, and the unlayered root and dark rules. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
 
 @plugin "daisyui/theme" {
-  name: "pennant";
+  name: "light";
   default: true;
   prefersdark: false;
   color-scheme: light;
@@ -41,7 +41,7 @@
 }
 
 @plugin "daisyui/theme" {
-  name: "pennant-dark";
+  name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: dark;
@@ -149,7 +149,7 @@
   }
 }
 
-:root[data-theme="pennant-dark"] {
+:root[data-theme="dark"] {
   --cairn-mix-base-100: color-mix(in oklab, var(--color-neutral) 6%, oklch(16% 0 0));
   --cairn-mix-base-200: color-mix(in oklab, var(--color-neutral) 7%, oklch(20% 0 0));
   --cairn-mix-base-300: color-mix(in oklab, var(--color-neutral) 10%, oklch(29% 0 0));

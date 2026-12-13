@@ -14,7 +14,7 @@
       // falls back to the system scheme.
       (function () {
         // cairn-theme-names:start
-        var match = document.cookie.match(/(?:^|; )cairn-site-theme=(cairn-dark|cairn)(?:;|$)/);
+        var match = document.cookie.match(/(?:^|; )cairn-site-theme=(dark|light)(?:;|$)/);
         // cairn-theme-names:end
         if (match) document.documentElement.setAttribute('data-theme', match[1]);
       })();

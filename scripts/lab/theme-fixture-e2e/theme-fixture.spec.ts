@@ -65,7 +65,7 @@ test.describe('fixture values', () => {
         getComputedStyle(document.documentElement).getPropertyValue('--radius-box').trim(),
       );
     expect(await read()).toBe('0');
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'cairn'));
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     expect(await read()).toBe('0');
   });
 
@@ -125,12 +125,12 @@ test.describe('fixture values', () => {
       const line = document.querySelector<HTMLElement>(selector)!;
       const outside = getComputedStyle(line).color;
       const region = document.createElement('div');
-      region.setAttribute('data-theme', 'cairn');
+      region.setAttribute('data-theme', 'light');
       const inner = line.cloneNode(true) as HTMLElement;
       region.append(inner);
       document.body.append(region);
       const inside = getComputedStyle(inner).color;
-      document.documentElement.setAttribute('data-theme', 'cairn');
+      document.documentElement.setAttribute('data-theme', 'light');
       const onRoot = getComputedStyle(line).color;
       return { outside, inside, onRoot };
     }, INK_LINE('--cairn-success-ink'));

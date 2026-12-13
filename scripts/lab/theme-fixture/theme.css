@@ -12,7 +12,7 @@
 @source ".";
 
 @plugin "daisyui/theme" {
-  name: "cairn";
+  name: "light";
   default: false;
   prefersdark: false;
   color-scheme: light;
@@ -59,7 +59,7 @@
 }
 
 @plugin "daisyui/theme" {
-  name: "cairn-dark";
+  name: "dark";
   default: true;
   prefersdark: false;
   color-scheme: dark;

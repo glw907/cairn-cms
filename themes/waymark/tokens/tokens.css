@@ -1,7 +1,7 @@
 /* The daisyUI theme blocks, the `@theme` scale, and the unlayered root and dark rules. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
 
 @plugin "daisyui/theme" {
-  name: "cairn";
+  name: "light";
   default: true;
   prefersdark: false;
   color-scheme: light;
@@ -42,7 +42,7 @@
 }
 
 @plugin "daisyui/theme" {
-  name: "cairn-dark";
+  name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: dark;
@@ -136,7 +136,7 @@
   }
 }
 
-:root[data-theme="cairn-dark"] {
+:root[data-theme="dark"] {
   --color-card-border: color-mix(in oklab, var(--color-base-content) 16%, transparent);
   --cairn-shadow: 0 1px 2px color-mix(in oklab, black 40%, transparent), 0 8px 24px -10px color-mix(in oklab, black 55%, transparent);
   --cairn-cta-bg: var(--color-base-200);

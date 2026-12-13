@@ -39,11 +39,11 @@
   --text-step-5: clamp(2.3rem, 1.82rem + 2.1vw, 3.6rem); /* h1, masthead */
 }
 
-/* The warm-tinted paper. DaisyUI compiles the `cairn` theme's base ladder to a plain, unlayered rule
+/* The warm-tinted paper. DaisyUI compiles the `light` theme's base ladder to a plain, unlayered rule
    too, so specificity and source order both matter here, unlike the theme-layer tokens above.
    `!important` makes the override unconditional regardless of exactly how a future DaisyUI or
    Tailwind version compiles that rule, an implementation detail this file should not have to track.
-   The dark media block is guarded by `:not([data-theme])`, and a separate `[data-theme='cairn-dark']`
+   The dark media block is guarded by `:not([data-theme])`, and a separate `[data-theme='dark']`
    rule repeats it unconditionally, so a site that adopts theme.css's manual toggle (SiteHeader.svelte's
    data-theme attribute on <html>) gets the warm dark paper on an explicit choice too, not only when the
    OS scheme happens to agree. The attribute selector's higher specificity wins over the plain `:root`
@@ -66,7 +66,7 @@
   }
 }
 
-:root[data-theme='cairn-dark'] {
+:root[data-theme='dark'] {
   --color-base-100: oklch(24% 0.01 78) !important;
   --color-base-200: oklch(20% 0.01 78) !important;
   --color-base-300: oklch(32% 0.012 78) !important;

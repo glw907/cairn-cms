@@ -1,5 +1,5 @@
 /* The "navy" value of the "colors" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
-:where(:root),:root:has(input.theme-controller[value="pennant"]:checked),[data-theme="pennant"] {
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
   --color-neutral: oklch(30% 0.09 260);
   --color-neutral-content: oklch(98% 0.005 260);
   --color-secondary: oklch(80% 0.15 85);
@@ -13,7 +13,7 @@
     --color-secondary-content: oklch(22% 0.04 260);
   }
 }
-:root:has(input.theme-controller[value="pennant-dark"]:checked),[data-theme="pennant-dark"] {
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
   --color-neutral: oklch(30% 0.09 260);
   --color-neutral-content: oklch(98% 0.005 260);
   --color-secondary: oklch(80% 0.15 85);

@@ -7,7 +7,7 @@
 // Any tree already at <dir> is replaced, so a run never builds over a stale copy. The copy's
 // node_modules is a link to the showcase's, so the engine and daisyUI resolve to the working build
 // without a second install.
-import { cpSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { layTheme } from '../../../scripts/theme/roots.mjs';
@@ -39,7 +39,6 @@ if (target === showcase || showcase.startsWith(target + path.sep)) {
 }
 
 rmSync(target, { recursive: true, force: true });
-mkdirSync(target, { recursive: true });
 cpSync(showcase, target, {
   recursive: true,
   filter: (source) => {

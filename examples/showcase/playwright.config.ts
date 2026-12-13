@@ -8,7 +8,10 @@ import { defineConfig } from '@playwright/test';
 const E2E_PORT = process.env.E2E_PORT ?? '4173';
 
 /** The port of the showcase copy that wears Pennant, four above the first pair. */
-export const PENNANT_PORT = Number(E2E_PORT) + 4;
+const PENNANT_PORT = Number(E2E_PORT) + 4;
+
+/** The origin `pennant-visual.spec.ts` reads its pages from. */
+export const PENNANT_ORIGIN = `http://localhost:${PENNANT_PORT}`;
 
 /** Where `e2e/pennant-copy.mjs` writes that copy, keyed by port so two local runs never share it. */
 const PENNANT_COPY = path.join(tmpdir(), `cairn-pennant-showcase-${PENNANT_PORT}`);
@@ -82,7 +85,7 @@ export default defineConfig({
         `cd ${PENNANT_COPY}`,
         'npm run build:admin-css',
         'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
-        `npx wrangler dev --port ${PENNANT_PORT} --inspector-port ${PENNANT_PORT + 1} --var CAIRN_DEV_BACKEND:1 --var PUBLIC_ORIGIN:http://localhost:${PENNANT_PORT}`,
+        `npx wrangler dev --port ${PENNANT_PORT} --inspector-port ${PENNANT_PORT + 1} --var CAIRN_DEV_BACKEND:1 --var PUBLIC_ORIGIN:${PENNANT_ORIGIN}`,
       ].join(' && '),
       port: PENNANT_PORT,
       reuseExistingServer: !process.env.CI,

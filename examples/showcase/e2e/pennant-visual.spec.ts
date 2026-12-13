@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { PENNANT_PORT } from '../playwright.config';
+import { PENNANT_ORIGIN } from '../playwright.config';
 
 // Pennant's baselines: a copy of the showcase with Pennant laid into `src/theme/`, served by the
 // config's third web server, at the five widths of the family bar (320, 390, 768, 1440, 2560) in
@@ -7,7 +7,6 @@ import { PENNANT_PORT } from '../playwright.config';
 // reading-surface article (the richest content page), archive page two (a paged list), and an
 // unmatched path (the 404). The copy holds the showcase's content, so a difference from the
 // Waymark baselines in `site-visual.spec.ts` is the theme's alone.
-const ORIGIN = `http://localhost:${PENNANT_PORT}`;
 const VIEWPORT_WIDTHS = [320, 390, 768, 1440, 2560];
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 
@@ -20,52 +19,66 @@ async function waitForImagesToLoad(page: Page): Promise<void> {
   );
 }
 
-for (const colorScheme of COLOR_SCHEMES) {
-  for (const width of VIEWPORT_WIDTHS) {
-    test(`pennant home — ${colorScheme} — ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ colorScheme });
-      await page.goto(`${ORIGIN}/`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveScreenshot(`pennant-home-${colorScheme}-${width}.png`, {
-        fullPage: true,
-      });
-    });
+interface Surface {
+  /** The test title's lead. */
+  title: string;
+  /** The baseline's name between `pennant-` and the color scheme. */
+  stem: string;
+  path: string;
+  /** Waits until the page has settled enough to capture. */
+  ready: (page: Page) => Promise<void>;
+  /** The screenshot's time limit, where the default is too short. */
+  timeout?: number;
+}
 
-    test(`pennant article — ${colorScheme} — ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ colorScheme });
-      await page.goto(`${ORIGIN}/posts/the-reading-surface`);
+const SURFACES: Surface[] = [
+  {
+    title: 'pennant home',
+    stem: 'home',
+    path: '/',
+    ready: (page) => expect(page.getByRole('heading', { level: 1 })).toBeVisible(),
+  },
+  {
+    title: 'pennant article',
+    stem: 'article',
+    path: '/posts/the-reading-surface',
+    ready: async (page) => {
       await expect(
         page.getByRole('heading', { level: 1, name: 'The reading surface' }),
       ).toBeVisible();
       await waitForImagesToLoad(page);
-      await expect(page).toHaveScreenshot(`pennant-article-${colorScheme}-${width}.png`, {
-        fullPage: true,
-        timeout: 20000,
-      });
-    });
+    },
+    timeout: 20000,
+  },
+  {
+    title: 'pennant archive page 2',
+    stem: 'archive2',
+    path: '/archive/2',
+    ready: (page) => expect(page.getByRole('heading', { level: 2, name: '2025' })).toBeVisible(),
+  },
+  {
+    // An unmatched path renders the root error page with the theme's chrome and status 404.
+    // That page is the surface under test, so the response status is left unchecked.
+    title: 'pennant error404',
+    stem: 'error404',
+    path: '/this-surface-does-not-exist',
+    ready: (page) => expect(page.getByRole('heading', { level: 1 })).toBeVisible(),
+  },
+];
 
-    test(`pennant archive page 2 — ${colorScheme} — ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ colorScheme });
-      await page.goto(`${ORIGIN}/archive/2`);
-      await expect(page.getByRole('heading', { level: 2, name: '2025' })).toBeVisible();
-      await expect(page).toHaveScreenshot(`pennant-archive2-${colorScheme}-${width}.png`, {
-        fullPage: true,
+for (const colorScheme of COLOR_SCHEMES) {
+  for (const width of VIEWPORT_WIDTHS) {
+    for (const surface of SURFACES) {
+      test(`${surface.title} — ${colorScheme} — ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto(`${PENNANT_ORIGIN}${surface.path}`);
+        await surface.ready(page);
+        await expect(page).toHaveScreenshot(`pennant-${surface.stem}-${colorScheme}-${width}.png`, {
+          fullPage: true,
+          timeout: surface.timeout,
+        });
       });
-    });
-
-    test(`pennant error404 — ${colorScheme} — ${width}px`, async ({ page }) => {
-      // An unmatched path renders the root error page with the theme's chrome and status 404.
-      // That page is the surface under test, so the response status is left unchecked.
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ colorScheme });
-      await page.goto(`${ORIGIN}/this-surface-does-not-exist`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page).toHaveScreenshot(`pennant-error404-${colorScheme}-${width}.png`, {
-        fullPage: true,
-      });
-    });
+    }
   }
 }

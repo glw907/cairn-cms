@@ -2,21 +2,24 @@
 
 Status: proposed
 
-This spec builds route round 7, `themes`, re-cut into sixteen tasks under the 90-minute cap: 1,160
-planned minutes. Six are Show and ten are Ask, because each move into `src/lib/themes` changes the
-published surface under `scripts/checks/`. The first night after approval runs seven tasks and stops at
-your merge of `themes-shots`, `themes-readers`, and `themes-shell`. You merge at six sittings. Approval
-covers the tasks and their tiers, two decision records, the departures, the closeout, and the backlog
-edits. `2026-12-12-themes-research.md` holds the evidence, measured at `55c8ea0a6`.
+This spec builds route round 7, `themes`, re-cut into seventeen tasks under the 90-minute cap: 1,240
+planned minutes. Six are Show and eleven are Ask, because each move into `src/lib/themes` changes the
+published surface under `scripts/checks/`. The first night after approval runs eight tasks, merging
+three Ask tasks under your advance "Merge", and stops at `themes-waymark`. You merge at five sittings.
+Approval covers the tasks and their tiers, two decision records, the departures, the closeout, and the
+backlog edits. `2026-12-12-themes-research.md` holds the evidence, measured at `55c8ea0a6`.
 
-## Questions for Geoff
+## Rulings
 
-1. Does the first night after approval stop at your merge of `themes-shots`, `themes-readers`, and
-   `themes-shell`? Drafted on yes. Passed over: an advance "Merge" for those three, as on 2026-12-10.
-   It lets `themes-waymark` launch the same night and saves a sitting.
-2. Does Pennant's 404 restyle wait for a mockup? Drafted on yes: `themes-chrome` gives each theme an
-   `Error.svelte` view, and #535's restyle is reworded to that file. Passed over: `themes-chrome` restyles
-   it from Pennant's tokens, graded with no mockup.
+Geoff's rulings for this round (2026-12-12): his advance "Merge" ("Yes on the advanced merge") covers
+`themes-shots`, `themes-readers`, and `themes-shell`, each once it is ready by `chains.md` "A tick"
+step 3 with no `## For Geoff`, merged by "Merging" steps 1 to 5 in chain order. Unlike 2026-12-10, it
+covers `themes-shots`' `## Before merge`: the chain session applies that exact `e2e.yml` text and runs
+its check before it merges. It merges `themes-shell` only after the other two have merged.
+
+On Pennant's 404 he ruled: "You can just create the 404 restyle after a research round of what makes a
+good 404 page." No mockup is waited for. `themes-404` researches published 404-page practice, cites it,
+and restyles Pennant's 404 from it in Pennant's tokens and voice.
 
 ## Intent
 
@@ -52,8 +55,8 @@ a Pennant page other than its home changes, or if an owner's file names a theme.
 - The Pennant suite adds a second showcase build to the e2e job, its most-failed step (19 reds in five
   days), so `themes-shots` raises the job's limit from 25 to 40 minutes.
 - Usage reaches the ceiling, 95 percent of `Current week (all models)`. Running tasks finish and nothing
-  launches. At round `stock`'s 32 minutes a point the round spends about 36 points, the first night
-  about 13. No Fable is spent.
+  launches. At round `stock`'s 32 minutes a point the round spends about 39 points, the first night
+  about 16. No Fable is spent.
 
 ## Mechanisms and assumptions
 
@@ -83,7 +86,7 @@ named under `## Findings outside the task` and doesn't hold the task (#361's `[c
 page stays a showcase route, untouched (#371 kept it so), and `shellFor` stays internal until round
 `made-site` publishes `scaffold`.
 
-## Rulings and records
+## Records
 
 `themes-modes` writes `0009-fixed-color-mode-names.md`; `themes-shell` writes
 `0010-themes-reach-a-site-through-shells.md`. Drafts are in research section 10. No ruling changes:
@@ -141,15 +144,15 @@ Rows every table names by these words:
 ## Tasks
 
 Stops: on the first night after approval, the Show tasks `themes-rise`, `themes-root`,
-`themes-modes`, and `themes-record` merge in turn as each passes. Sitting 1: `themes-shots`, then
-`themes-readers`, then `themes-shell`. `themes-waymark` needs all three and launches when
-`themes-shell` merges, so send `themes-shell` back if you send either other one back. Sitting 2:
-`themes-waymark`, which `themes-pennant` waits on. Sitting 3: `themes-pennant`. `themes-chrome` waits
-on it, and so does `themes-gallery-index` (Show), which merges itself. Sitting 4: `themes-chrome`, then
-`themes-gallery-publish`. That merge turns the live catalog into a gallery and starts
-`themes-gallery-schema` (Show); `themes-tools` waits on that merge, and `themes-pages` on
-`themes-chrome`. Sitting 5: `themes-pages` and `themes-tools`. `themes-preview` waits on the first.
-Sitting 6: `themes-preview`.
+`themes-modes`, and `themes-record` merge in turn as each passes. Your advance "Merge" then takes
+`themes-shots`, `themes-readers`, and last `themes-shell`, and `themes-waymark` launches once all three
+have merged. One that isn't ready waits for you, and `themes-waymark` with it. Sitting 1:
+`themes-waymark`, which `themes-pennant` waits on. Sitting 2: `themes-pennant`. `themes-chrome` waits on
+it, and so does `themes-gallery-index` (Show), which merges itself. Sitting 3: `themes-chrome`, then
+`themes-gallery-publish`. The first starts `themes-pages` and `themes-404`. The second turns the live
+catalog into a gallery and starts `themes-gallery-schema` (Show), and `themes-tools` waits on that
+merge. Sitting 4: `themes-pages`, `themes-404`, and `themes-tools`; `themes-preview` waits on the first.
+Sitting 5: `themes-preview`.
 
 ### Narrow the version-rise rule to sets
 
@@ -469,6 +472,36 @@ Load `cairn-pass`. Build task themes-pages of docs/internal/plans/2026-12-12-the
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
+### Restyle Pennant's 404 from published practice
+
+Name: themes-404
+Tier: ask
+Files: `src/lib/themes/pennant/**`, `scripts/checks/**`, `examples/showcase/e2e/pennant-visual.spec.ts-snapshots/**`, `src/tests/**`
+Parent: themes-chrome
+Launch: Opus at medium
+
+Minutes: 80, time clause 160. Risk class `ordinary`; `standards:svelte-reviewer`,
+`standards:daisyui-a11y-reviewer`, and `standards:visual-verifier` read it. Geoff's ruling of
+2026-12-12, and #535's restyle. The task first reads published 404-page practice, at least the GOV.UK
+Design System's "Page not found pages" pattern and Nielsen Norman Group's guidance on error pages, and
+writes what it takes from each under `## Research` with its URL. Pennant's `Error.svelte` then follows
+those points in Pennant's tokens, faces, and voice. The words go through `register-check`. A
+full-page render at 320, 390, 768, 1440, and 2560 is read by the task's main loop, not a subagent, and the pixel
+guard allows only `pennant-visual`'s `pennant-error404-*`.
+
+```text
+Load `cairn-pass`. Build task themes-404 of docs/internal/plans/2026-12-12-themes-spec.md under its "Every task" rules. Each row holds on the final commit.
+| # | Claim | Command | Today | Holds |
+| --- | --- | --- | --- | --- |
+| 1 | Research | `gh pr view <n> --json body --jq .body \| awk '/^## Research$/{p=1;next} /^## /{p=0} p' \| grep -oE 'https://[^ )]+' \| sort -u \| wc -l`, with one URL under `design-system.service.gov.uk` and one under `nngroup.com` | - | 2 or more |
+| 2 | Five renders | the five full-page light renders of Pennant's 404, one per width, linked in the pull request | - | 5 |
+| 3 | Graded | `standards:visual-verifier` on the five renders against the `## Research` points and Pennant's home baselines | - | accept |
+| 4 | Only Pennant's 404 | `git diff --name-only <base>...HEAD -- examples/showcase/e2e \| grep -- '-snapshots/' \| grep -c 'pennant-error404-'`; the same with `grep -cv 'pennant-error404-'` | 0; 0 | 10; 0 |
+| 5 | Copy | `register-check` on the page's words, quoted in the pull request | - | clean |
+| 6 | Guards, Files, CI | the named rows | - | hold |
+The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 160 minutes.
+```
+
 ### Make the preview page a shell, and finish the shell table
 
 Name: themes-preview
@@ -642,9 +675,9 @@ round 7 landed only then. It writes each pull request's `## Changelog` under `##
 `MIGRATION-NOTES.md` note for each `Consumers must:` line, each `## Findings outside the task` to
 `BACKLOG.md`, the `.claude/**` lines that name a moved path or a mode name, and these verdicts:
 
-- Archive #410, #488, and #415 (dropped), #480 (its rule gone), and #535's structural half.
+- Archive #410, #488, and #415 (dropped), #480 (its rule gone), and #535 once `themes-404` lands.
 - Archive #586 once `themes-pages` builds its test.
-- Reword to `src/lib/themes` paths: #535's restyle, #539, #534, #412, #584, #588, and #591; #539 and
+- Reword to `src/lib/themes` paths: #539, #534, #412, #584, #588, and #591; #539 and
   #534 lose their release trigger. Reword #589 to `src/lib/stock/sitemap.ts`, #531 to
   `src/lib/audit/config.ts`, #483 to `demo.mjs` as it stands, and #417's trigger to an outside theme
   author asking to run the viewer.
@@ -654,7 +687,7 @@ No full sweep is due.
 
 ## Calls Claude made
 
-- The route's two passes become sixteen tasks, with the catalog's work after both moves, and the
+- The route's two passes become seventeen tasks, with the catalog's work after both moves, and the
   gallery publishing before the manifest drops the fields it read.
 - Color modes are fixed names (record 0009), since the hook option waits on round `made-site`.
 - Theme wiring outside routes goes through shells in `src/theme/` (record 0010), so an owner's file
@@ -680,6 +713,9 @@ No full sweep is due.
 - `themes-record`'s parent is `themes-modes` only to keep the chain serial, so no task launches before
   a second dependency merges (#365).
 - Pennant gains a home view, ending the Waymark front page it has drawn since #370.
+- `themes-404` is a separate task, since `themes-chrome` is at 90 minutes. It is Ask so you see its renders
+  at sitting 4, which you already have, and its 80 minutes come from `stock-address` (75, 85) and the
+  editor's screenshot tasks (80, 103; 85, 102).
 - Screenshots live at `src/lib/themes/<id>/screenshots/`, and a `files` negation keeps them out of the
   tarball (the coordinator's ruling); fonts ship.
 - The record's `theme` key is optional, read as `waymark`, so no site must act.

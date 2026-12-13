@@ -174,7 +174,7 @@ match, read on `main` with the stock spec's closeout verdicts taken as applied.
 
 | Item | Verdict | Evidence |
 | --- | --- | --- |
-| #535 | fold, reshaped: `themes-chrome` gives each theme an `Error.svelte`, so Pennant can restyle it; Pennant's restyle has no mockup and is reworded to `on touch src/lib/themes/pennant/Error.svelte` | `examples/showcase/src/routes/+error.svelte:14-19` imports the theme's header, footer, and sheets; no 404 mockup under `theme-garden/research/pennant-mockups` |
+| #535 | fold: `themes-chrome` gives each theme an `Error.svelte`, so Pennant can restyle its 404, and `themes-404` restyles it from published 404-page practice (Geoff, 2026-12-12: "You can just create the 404 restyle after a research round of what makes a good 404 page"); archived once `themes-404` lands | `examples/showcase/src/routes/+error.svelte:14-19` imports the theme's header, footer, and sheets; no 404 mockup under `theme-garden/research/pennant-mockups` |
 | #410 | drop at `themes-tools`: no site holds `tokens.json` once no lay-in copies it | `lay-in.mjs` is the only writer of a site's `src/theme/tokens/` |
 | #488 | drop at `themes-tools`, with `theme-names.mjs` | `theme-names.mjs:89-90` |
 | #415 | drop at `themes-tools`, with `lay-in.mjs` | `BACKLOG.md:364-366` |

@@ -22,8 +22,8 @@ items stay open from it: `fixes-pixels`' Purge fix needs a follow-up that may ch
 exemplar's delete-refusal sample needs a pixel task (#674); both stay out of round `stock`. Round `stock`
 (`docs/internal/plans/2026-12-09-stock-spec.md`) is merged: all 13 tasks (#359 to #371). Its closeout, #372,
 writes the changelog, the migration notes, and the backlog edits; #548 stays open, since it was never built. Round
-`themes`, route round 7, waits for Geoff's approval in #373 (`docs/internal/plans/2026-12-12-themes-spec.md`): 16
-tasks, 6 Show and 10 Ask, under the 95 percent ceiling, with two questions at the spec's top. On his approval his
+`themes`, route round 7, waits for Geoff's approval in #373 (`docs/internal/plans/2026-12-12-themes-spec.md`): 17
+tasks, 6 Show and 11 Ask, under the 95 percent ceiling; Geoff's two rulings are in its top section. On his approval his
 session writes `Status: approved` with his words, merges #373, and starts the chain with `claude-as chain`, which arms
 `/loop 15m Run one chain tick for docs/internal/plans/2026-12-12-themes-spec.md, by building-from-specs "Chains".` The round follows the route's
 order, though `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev

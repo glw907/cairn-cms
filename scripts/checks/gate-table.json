@@ -227,6 +227,10 @@
       { "prefixes": ["src/lib/diagnostics/"], "specs": ["healthz.spec.ts", "golden-path.spec.ts"] },
       { "prefixes": ["scripts/gate/browser.mjs"], "specs": ["gate-publish.spec.ts"] },
       {
+        "prefixes": ["themes/pennant/", "examples/showcase/e2e/pennant-copy.mjs"],
+        "specs": ["pennant-visual.spec.ts"]
+      },
+      {
         "prefixes": [
           "examples/showcase/src/routes/(site)/",
           "examples/showcase/src/chassis/",

@@ -76,6 +76,8 @@ export const ADMIN_SCOPE = [
   'src/lib/admin-toolkit',
   'examples/showcase/src/routes/admin',
 ];
+const WAYMARK = relative(ROOT, themeDir('waymark'));
+
 /**
  * Standalone CSS files this gate's CSS-family rules scan, beyond a component's scoped
  * `<style>` block. Waymark's palette declaration site is its folder's `theme.css` with the token sheet it
@@ -87,8 +89,8 @@ export const ADMIN_SCOPE = [
  * while `gap-scale`, `token-colors`, and `motion-band` keep reading all three.
  */
 export const CSS_FILES = [
-  relative(ROOT, join(themeDir('waymark'), 'theme.css')),
-  relative(ROOT, join(themeDir('waymark'), 'tokens/tokens.css')),
+  join(WAYMARK, 'theme.css'),
+  join(WAYMARK, 'tokens/tokens.css'),
   'src/lib/admin/cairn-admin.css',
 ];
 

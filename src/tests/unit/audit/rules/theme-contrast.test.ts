@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveConfig } from '../../../../lib/audit/config.js';
 import { dualGamutRatio } from '../../../../lib/audit/contrast.js';
@@ -15,6 +16,7 @@ import type { ChainFs } from '../../../../lib/audit/import-chain.js';
 import type { PeerAccess } from '../../../../lib/audit/peers.js';
 import type { Finding, StaticRuleContext } from '../../../../lib/audit/types.js';
 import { engineSheets } from '../../../helpers/engine-sheets.js';
+import { themeDir } from '../../../../../scripts/theme/roots.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${REPO}${path}`, 'utf8');
@@ -155,13 +157,13 @@ function measure(tree: Tree) {
  * engine package. Waymark's daisyUI blocks live in the built `tokens/tokens.css` its theme.css
  * imports.
  */
-function showcaseTree(tokens = read('examples/showcase/src/theme/tokens/tokens.css')): Tree {
-  return { theme: read('examples/showcase/src/theme/theme.css'), files: { 'src/theme/tokens/tokens.css': tokens } };
+function showcaseTree(tokens = readFileSync(join(themeDir('waymark'), 'tokens/tokens.css'), 'utf8')): Tree {
+  return { theme: readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8'), files: { 'src/theme/tokens/tokens.css': tokens } };
 }
 
 /** Waymark's built tokens with its four hand-tuned status inks removed from both daisyUI blocks. */
 function strippedWaymark(): string {
-  return read('examples/showcase/src/theme/tokens/tokens.css').replace(/^\s*--cairn-(?:success|warning|error|info)-ink:[^;]*;\n/gm, '');
+  return readFileSync(join(themeDir('waymark'), 'tokens/tokens.css'), 'utf8').replace(/^\s*--cairn-(?:success|warning|error|info)-ink:[^;]*;\n/gm, '');
 }
 
 describe('theme-contrast: registration', () => {

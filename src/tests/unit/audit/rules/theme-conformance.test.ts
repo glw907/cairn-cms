@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveConfig } from '../../../../lib/audit/config.js';
 import { loadImportChain } from '../../../../lib/audit/import-chain.js';
@@ -11,6 +12,7 @@ import type { ChainFs } from '../../../../lib/audit/import-chain.js';
 import type { PeerAccess } from '../../../../lib/audit/peers.js';
 import type { StaticRuleContext } from '../../../../lib/audit/types.js';
 import { engineSheets } from '../../../helpers/engine-sheets.js';
+import { themeDir } from '../../../../../scripts/theme/roots.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${REPO}${path}`, 'utf8');
@@ -85,8 +87,8 @@ function run(tree: Tree, peers: PeerAccess = REAL_PEERS) {
  */
 function showcaseTree(): Tree {
   return {
-    theme: read('examples/showcase/src/theme/theme.css'),
-    files: { 'src/theme/tokens/tokens.css': read('examples/showcase/src/theme/tokens/tokens.css') },
+    theme: readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8'),
+    files: { 'src/theme/tokens/tokens.css': readFileSync(join(themeDir('waymark'), 'tokens/tokens.css'), 'utf8') },
   };
 }
 

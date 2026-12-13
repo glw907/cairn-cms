@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { conditionalConditions, parseSheet, parseStatements } from '../../../lib/audit/sheet.js';
+import { themeDir } from '../../../../scripts/theme/roots.mjs';
 
 describe('parseSheet', () => {
   it('resolves a class token to its declarations', () => {
@@ -233,9 +236,9 @@ describe('parseSheet comment handling', () => {
   });
 
   it('never fuses a comment into a property of the showcase theme and token sheets', () => {
-    const root = new URL('../../../../', import.meta.url);
-    for (const file of ['examples/showcase/src/theme/theme.css', 'src/lib/stock/tokens.css']) {
-      const css = readFileSync(new URL(file, root), 'utf8');
+    const stockTokens = fileURLToPath(new URL('../../../lib/stock/tokens.css', import.meta.url));
+    for (const file of [join(themeDir('waymark'), 'theme.css'), stockTokens]) {
+      const css = readFileSync(file, 'utf8');
       const sheet = parseSheet(css);
       for (const rule of sheet.rules) {
         for (const decl of rule.declarations) {

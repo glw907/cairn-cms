@@ -2,9 +2,9 @@
 // role values re-skins the whole surface and AA still holds, the field's only complete and gated
 // re-skin recipe. Three theme cases run through the same `theme-contrast` measurement the live gate
 // runs (`check:public-tokens`), read from the packaged audit in dist/audit, over the showcase's real
-// import chain with a rewritten sheet read in place of the site's copy of one of Waymark's sheets.
-// Waymark's two daisyUI theme blocks are built into its tokens/tokens.css, which its theme.css
-// imports, so the first two cases rewrite that sheet:
+// import chain with another sheet read in place of one the chain reaches. Waymark's two daisyUI
+// theme blocks are built into its tokens/tokens.css, which its theme.css imports, so the first two
+// cases rewrite that sheet, and the third replaces the site's entry:
 //
 //   1. The hue rotation. It rotates the `--color-primary` hue by a large amount in BOTH daisyUI theme
 //      blocks (holding lightness and chroma, the contrast-stable recolor rule) and asserts every
@@ -31,11 +31,11 @@ import { repoRoot } from '../repo-root.mjs';
 import { themeDir } from '../theme/roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
-const THEME_CSS = join(themeDir('waymark'), 'theme.css');
 const TOKENS_CSS = join(themeDir('waymark'), 'tokens/tokens.css');
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');
 const PROSE_CSS = resolve(ROOT, 'src/lib/stock/prose.css');
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
+const SITE_ENTRY = resolve(SHOWCASE, 'src/theme/theme.css');
 
 // A literal colour in CSS's literal colour syntaxes, the prose single-source check's test.
 // `oklch(` is matched with its trailing `c`, so the `color-mix(in oklab, <token>, ...)` colour-space
@@ -123,28 +123,29 @@ function stripInks(css) {
 }
 
 /**
- * Measure theme-contrast over the showcase's import chain with `css` read in place of the theme
- * sheet at `source`, through the packaged audit. The chain reads the site's own copy of the sheet,
- * so the sheet is matched by its text, not its path.
+ * Measure theme-contrast over the showcase's import chain with `css` read in place of each sheet
+ * `replaces` picks, through the packaged audit.
  * @param {any} audit the packaged audit functions it calls
- * @param {string} source the absolute path of the theme's sheet to replace
+ * @param {(path: string, text: string | undefined) => boolean} replaces picks a sheet by the path
+ *   or the text the chain reads
  * @param {string} css
- * @throws When the chain reads no sheet with that text, so a case never measures the unchanged theme.
+ * @throws When the chain reads no sheet to replace, so a case never measures the unchanged theme.
  */
-function measure(audit, source, css) {
-  const original = readFileSync(source, 'utf8');
+function measure(audit, replaces, css) {
   let replaced = false;
   const fs = {
     /** @param {string} path */
     readText: (path) => {
       const text = audit.nodeChainFs.readText(path);
-      if (text !== original) return text;
+      if (!replaces(path, text)) return text;
       replaced = true;
       return css;
     },
   };
   const chain = audit.loadImportChain(SHOWCASE, ['src/theme/theme.css'], fs);
-  if (!replaced) throw new Error(`reskin-fixture: the showcase's import chain reads no copy of ${source}`);
+  if (!replaced) {
+    throw new Error('reskin-fixture: the import chain reads no sheet to replace; run `npm run theme:lay-in`');
+  }
   const { themes } = audit.loadDaisyThemeKeys(SHOWCASE, audit.nodePeers);
   return audit.measureThemeContrast(chain.files, themes);
 }
@@ -209,6 +210,8 @@ async function main() {
   const { measureThemeContrast } = await import('../../dist/audit/rules/static/theme-contrast.js');
   const audit = { loadImportChain, nodeChainFs, loadDaisyThemeKeys, nodePeers, measureThemeContrast };
   const original = readFileSync(TOKENS_CSS, 'utf8');
+  // The chain reads the site's copy of the token sheet, so it is picked by its text.
+  const isTokens = (/** @type {string} */ _path, /** @type {string | undefined} */ text) => text === original;
 
   // 1. The hue rotation.
   const rotated = rotatePrimaryHue(original);
@@ -217,7 +220,7 @@ async function main() {
     console.error(`Re-skin fixture: FAIL (expected to rotate the accent in both the light and dark block, edited ${rotated.edits}).`);
     failed = true;
   }
-  if (!reportCase('Re-skin contrast (hue rotation)', measure(audit, TOKENS_CSS, rotated.rewritten), false)) failed = true;
+  if (!reportCase('Re-skin contrast (hue rotation)', measure(audit, isTokens, rotated.rewritten), false)) failed = true;
 
   // 2. The stripped inks.
   const stripped = stripInks(original);
@@ -227,11 +230,11 @@ async function main() {
     console.error(`Re-skin fixture: FAIL (expected four ink overrides in each of the two blocks, stripped ${stripped.edits}).`);
     failed = true;
   }
-  if (!reportCase('Re-skin contrast (stripped inks)', measure(audit, TOKENS_CSS, stripped.rewritten), true)) failed = true;
+  if (!reportCase('Re-skin contrast (stripped inks)', measure(audit, isTokens, stripped.rewritten), true)) failed = true;
 
   // 3. The fixture theme.
   console.log('');
-  if (!reportCase('Re-skin contrast (fixture theme)', measure(audit, THEME_CSS, readFileSync(FIXTURE_CSS, 'utf8')), false)) failed = true;
+  if (!reportCase('Re-skin contrast (fixture theme)', measure(audit, (path) => path === SITE_ENTRY, readFileSync(FIXTURE_CSS, 'utf8')), false)) failed = true;
 
   // 4. Prove the prose surface has no second colour source.
   const proseViolations = checkProseSecondSource();

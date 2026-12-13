@@ -40,7 +40,7 @@ The brief's "Verify before designing" list:
   puts both packages in `ssr.noExternal`.
 - `check:chassis-boundary` checks only that no showcase file reaches into `src/chassis` past its two seams; it does
   not read the template build. `check:route-reexports` exempts `routes/admin/+layout.server.ts`
-  (`check-route-reexports.mjs:15`); its header's claim that the hook is exempt is stale, since the walk never reaches
+  (`check-route-reexports.mjs:16`); its header's claim that the hook is exempt is stale, since the walk never reaches
   `src/hooks.server.ts`.
 - What reads the bake now: nothing runs `bake-template.mjs`'s CLI. Its exports reach `home-fixture.ts`,
   `record-build.test.mjs`, `starter-build.test.mjs`, and `theme-fixture*.mjs` (section 4).
@@ -220,18 +220,18 @@ searches in section 3.
 - #367, #368, #369: importers of moved files (`scripts/{theme,catalog,build,lab}/**`, e2e fixtures,
   `package-lock.json`). Each task's `Files:` comes from section 3; `made-site-hook` names `scripts/lab/**` for
   `theme-fixture.mjs:350`.
-- #376: the gate's e2e map and the copy script. `made-site-writer` names `scripts/checks/**` (`gate-tier.mjs`) and
+- PR #376: the gate's e2e map and the copy script. `made-site-writer` names `scripts/checks/**` (`gate-tier.mjs`) and
   `examples/showcase/e2e/**` (`pennant-copy.mjs`).
 - #377: three unit tests missed in a reader list. Every task names `src/tests/**`.
 - #378: an overlay outside `themes/` matched by name. `made-site-delete`'s row 3 searches the whole tree.
 
-Other misses that bind here: #365 `[mechanism]`, a task launched beside a second dependency (the chain is serial
+Other misses that bind here: PR #365 `[mechanism]`, a task launched beside a second dependency (the chain is serial
 where a second dependency exists); #367 `[mechanism]`, moved code meets the engine checks (the engine-check rule);
 #367 `[estimate]`, queued gates; #371 `[mechanism]`, a smoke needs a minted preview; #374 `[estimate]`, CI minutes
 inside small tasks.
 
 Findings that reach this round's files: #369 and #716, a linked engine needs Kit `dedupe`; #371, `check:route-reexports`
-does not require `prerender = false` (#728), `/healthz` and the sign-up demo's validation (outside); #376,
+does not require `prerender = false` (#728), `/healthz` and the sign-up demo's validation (outside); PR #376,
 `pennant-copy.mjs` imports `layTheme`; #377, `check-public-skill.mjs` reads `src/theme/` entries.
 
 ## 10. The day's start conditions
@@ -275,7 +275,22 @@ Screened out: `write-site.mjs` replacing `write-shells.mjs` (mechanical); the st
 `git mv`); `wranglerConfig`'s signature (the route fixes it); the showcase list's form (a test detail); record 0009
 (section 6).
 
-### 0011: The packaged request hook holds the dev gate
+### 0011: `siteFiles` returns every file of a made site, each with its kind
+
+- Status: Accepted.
+- Context: the command, the showcase test, and the repo's tools must agree on what a made site holds.
+- Decision: `siteFiles(record, options)` returns `{ path, kind, text }` for each text file and `{ path, kind,
+  source }` for a file copied from the package (a set's files, read by the caller, mapped from `sets/<kind>/` to the
+  site root). `kind` is `owner`, `shell`, or `generated`. Shells come from `shellFor`; generated texts are string
+  constants under `src/lib/scaffold/`, so the function stays pure; owner's first-write texts include
+  `wranglerConfig`'s output when `resources` are given. The showcase's exceptions live in
+  `examples/showcase/scaffold-exceptions.json`, one file per entry with its reason, never a shell or a generated
+  path; the equality test, `write-site.mjs`, and the stable-source test read it.
+- Consequences: `cairn new`, `update`, and `doctor` read one table. A generated text changes in one place. The
+  exceptions file is the one place the showcase may differ, so its length is the measure of drift. Undoing it after
+  six months means rewriting every reader of the table.
+
+### 0012: The packaged request hook holds the dev gate
 
 - Status: Accepted.
 - Context: a site's `hooks.server.ts` must be a shell, but the hook loads the dev backend behind a Vite define that
@@ -298,21 +313,6 @@ Screened out: `write-site.mjs` replacing `write-shells.mjs` (mechanical); the st
 - Consequences: the hook shell is one line, and no site code names the dev package. The e2e workflow's dry-run grep
   and a tarball-installed site's grep hold the fold. Each `wrangler dev` launcher that wants fixtures passes the
   var. Undoing it means a hook file in every site again.
-
-### 0012: `siteFiles` returns every file of a made site, each with its kind
-
-- Status: Accepted.
-- Context: the command, the showcase test, and the repo's tools must agree on what a made site holds.
-- Decision: `siteFiles(record, options)` returns `{ path, kind, text }` for each text file and `{ path, kind,
-  source }` for a file copied from the package (a set's files, read by the caller, mapped from `sets/<kind>/` to the
-  site root). `kind` is `owner`, `shell`, or `generated`. Shells come from `shellFor`; generated texts are string
-  constants under `src/lib/scaffold/`, so the function stays pure; owner's first-write texts include
-  `wranglerConfig`'s output when `resources` are given. The showcase's exceptions live in
-  `examples/showcase/scaffold-exceptions.json`, one file per entry with its reason, never a shell or a generated
-  path; the equality test, `write-site.mjs`, and the stable-source test read it.
-- Consequences: `cairn new`, `update`, and `doctor` read one table. A generated text changes in one place. The
-  exceptions file is the one place the showcase may differ, so its length is the measure of drift. Undoing it after
-  six months means rewriting every reader of the table.
 
 ## 13. Today checks run in this worktree
 
@@ -370,13 +370,13 @@ admin error shell over CairnAdminError'.
 
 | File | Tests | Where each claim goes |
 | --- | --- | --- |
-| `src/tests/unit/emit-template.test.ts` | 16 | "carries none of the forbidden fixture tokens", "AUTH_DB as its only D1 binding", "neither the Signups screen nor its migrations", "hooks that pass no content option", "the admin error page", "no secrets declaration" become `siteFiles` tests in `made-site-firsts`; the migrations count is `made-site-migrations` row 1; `isAlwaysSkippedPath` (4) tests deleted code |
+| `src/tests/unit/emit-template.test.ts` | 16 | "carries none of the forbidden fixture tokens", "AUTH_DB as its only D1 binding", "neither the Signups screen nor its migrations", and "no secrets declaration" become `siteFiles` tests in `made-site-firsts`; "hooks that pass no content option" goes to `made-site-hook` row 4 and "the admin error page" to `made-site-admin` row 4; the migrations count is `made-site-migrations` row 1; `isAlwaysSkippedPath` (4) tests deleted code |
 | `examples/showcase/scripts/record-build.test.mjs` | 4 | the robots posture, deploy values, and bad-record failures move to a site `write-site.mjs --new` writes, in `made-site-tools`; "the overlay" test goes with the overlay |
 | `examples/showcase/scripts/starter-build.test.mjs` | 1 | the prerender of a fresh site: `test:theme-fixture`'s template arm, rebuilt on `siteFiles` in `made-site-tools`, is the replacement proof |
 | `scripts/build/plugin-manifests.test.mjs` | 3 | the vendor marketplaces and the Svelte server become `siteFiles` tests over `.claude/settings.json` and `.mcp.json` (`made-site-firsts`); the cairn marketplace and root readme tests stay, moved beside `emit-definitions.test.mjs` |
 | `scripts/build/starter-overlay.test.mjs` | 9 | the image, directive, and route tests follow the content to `scripts/catalog/demo-content/` (`made-site-delete`); "an emitted template carries the overlay content" tests deleted code |
 | `scripts/build/emit-template.test.mjs`, `bake-template.test.mjs` | 10, 22 | test deleted code |
-| `src/tests/unit/check-stable-source.test.ts:236` | 1 read | it reads `.cairn-template.json`'s excludes to list the tarball's inputs from the showcase; `made-site-delete` reads the equality test's list in its place |
+| `src/tests/unit/check-stable-source.test.ts:236` | 1 read | it reads `.cairn-template.json`'s excludes to list the tarball's inputs from the showcase; `made-site-delete` reads `examples/showcase/scaffold-exceptions.json` in its place |
 
 ## 16. Other reads
 
@@ -409,7 +409,13 @@ admin error shell over CairnAdminError'.
   leg packs the engine and the dev package with `npm pack`, writes a site with `node
   scripts/build/emit-template.mjs <dir> file:<engine.tgz> file:<dev.tgz> fold-probe` (the template arm's own
   command, `theme-fixture.mjs:337`), installs it, and runs the default build, the dry run, and the marker grep there.
-- `made-site-admin`: the five admin route files are `+layout.server.ts`, `+layout.svelte`, `+error.svelte`,
+- `made-site-hook`: the four pages row 5 measures are
+  `skills/cairn-building-admin-screens/references/{admin-mount,custom-screen}.md` and
+  `skills/cairn-extending-a-site/references/{adopt-cairn,cloudflare-access}.md`.
+- `made-site-admin`: `examples/showcase/e2e/fixtures/home-base-routes/(site)/preview/[token]/+page.server.ts.fixture:9`
+  imports `#chassis/cairn.server.js`, and `home-fixture.ts` copies it into the build `site-visual.spec.ts:228` and
+  `:368` use, so the task repoints that import when it deletes `cairn.server.ts` (the coordinator's call). The five
+  admin route files are `+layout.server.ts`, `+layout.svelte`, `+error.svelte`,
   `[...path]/+page.server.ts`, and `[...path]/+page.svelte`. `CairnAdminError`'s root carries
   `data-cairn-admin-error`, which row 5 greps in the 404 body.
 - `made-site-publish` writes `src/lib/scaffold/index.ts`, the entry `./scaffold` points at. The worktree showcase

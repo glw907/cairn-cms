@@ -6,10 +6,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import { repoRoot } from '../repo-root.mjs';
+import { themeDir } from '../theme/roots.mjs';
 import { buildCard, CARD_HEIGHT, CARD_WIDTH, MAX_CARD_BYTES } from './card.mjs';
-
-const ROOT = repoRoot(import.meta.url);
 
 /**
  * A scratch theme whose manifest names one screenshot, the given raw RGB pixels as a PNG.
@@ -33,7 +31,7 @@ async function themeWithScreenshot(t, width, height, pixel) {
 }
 
 test("Waymark's card is a 720 by 480 WebP within the limit", async () => {
-  const card = await buildCard(path.join(ROOT, 'themes/waymark'));
+  const card = await buildCard(themeDir('waymark'));
   assert.equal(CARD_WIDTH, 720);
   assert.equal(CARD_HEIGHT, 480);
   const meta = await sharp(card.bytes).metadata();

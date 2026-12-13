@@ -6,10 +6,11 @@ import { existsSync, lstatSync, readlinkSync, statSync, symlinkSync } from 'node
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
+import { themeDir } from './roots.mjs';
 
 const REPO = repoRoot(import.meta.url);
 const LAY_IN = path.join(REPO, 'scripts/theme/lay-in.mjs');
-const WAYMARK = path.join(REPO, 'themes/waymark');
+const WAYMARK = themeDir('waymark');
 
 /** A scratch site: a package.json and the app shell the generated names rewrite. */
 async function scratchSite(t) {

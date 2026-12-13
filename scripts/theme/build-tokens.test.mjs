@@ -10,6 +10,7 @@ import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, validateManifest, validateTokens } from './build-tokens.mjs';
+import { themeDir } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const SCRIPT = path.join(ROOT, 'scripts/theme/build-tokens.mjs');
@@ -214,7 +215,8 @@ test('the build writes the values with the same text as the source CSS', async (
   ]);
 });
 
-const WAYMARK = path.join(ROOT, 'themes/waymark');
+const WAYMARK_ID = 'waymark';
+const WAYMARK = themeDir(WAYMARK_ID);
 
 // Waymark's theme.css as it stood before its values moved into tokens (commit 9a193ca, the last
 // with the blocks inline), kept as a snapshot so the comparison survives a shallow clone and a
@@ -362,7 +364,7 @@ test("Waymark's theme.css imports the built tokens after Tailwind, the stock tok
     }
     if (node.type === 'atrule' && node.name === 'theme') assert.fail('theme.css declares an @theme block');
   });
-  assert.deepEqual(imports, ['"tailwindcss"', '"@glw907/cairn-cms/stock/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"', '"@glw907/cairn-cms/themes/waymark/views.css"']);
+  assert.deepEqual(imports, ['"tailwindcss"', '"@glw907/cairn-cms/stock/tokens.css"', '"./fonts/fonts.css"', '"./tokens/tokens.css"', `"@glw907/cairn-cms/themes/${WAYMARK_ID}/views.css"`]);
   for (const prop of [...new Set(Object.values(MOVED).flat()), ...NEW_ROLES]) {
     assert.ok(!props.has(prop), `theme.css still declares ${prop}`);
   }

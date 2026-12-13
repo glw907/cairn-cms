@@ -8,10 +8,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
+import { themeDir } from '../theme/roots.mjs';
 import { buildDemo, writeOrigin } from './demo.mjs';
 
 const ROOT = repoRoot(import.meta.url);
-const WAYMARK = path.join(ROOT, 'themes/waymark');
+const WAYMARK = themeDir('waymark');
 // The release the demo marks, read from Waymark's manifest so raising the theme needs no edit here.
 const WAYMARK_RELEASE = `waymark@${JSON.parse(readFileSync(path.join(WAYMARK, 'cairn-theme.json'), 'utf8')).version}`;
 const CONFORMANCE_INDEX = path.join(ROOT, 'scripts/theme/conformance/src/content/.cairn/index.json');

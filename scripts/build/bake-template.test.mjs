@@ -12,7 +12,7 @@ import {
   rewriteDevScript,
   stripLayIn,
 } from './bake-template.mjs';
-import { layIn } from '../theme/lay-in.mjs';
+import { layTheme } from '../theme/roots.mjs';
 
 // Published specs, so a bake under test never depends on what the monorepo's versions
 // happen to be. The resolved defaults have their test below.
@@ -273,7 +273,7 @@ test('a baked site with Waymark laid in excludes .claude from its Tailwind build
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });
   // The exclusion lives in the theme sheet, so the site carries it once a theme is laid in.
-  layIn(path.join(import.meta.dirname, '../../themes/waymark'), to);
+  layTheme(to, 'waymark');
   const themePath = path.join(to, 'src', 'theme', 'theme.css');
   const theme = await readFile(themePath, 'utf8');
   // Tailwind resolves the path against the stylesheet that carries the directive, so the line must

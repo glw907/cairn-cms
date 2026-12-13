@@ -76,7 +76,7 @@
     "check:view-imports": "node scripts/checks/run.mjs check:view-imports",
     "prepare": "npm run package && npm run theme:lay-in",
     "theme:view": "node scripts/theme/viewer.mjs",
-    "theme:lay-in": "node scripts/theme/lay-in.mjs themes/waymark examples/showcase",
+    "theme:lay-in": "node scripts/theme/roots.mjs examples/showcase waymark",
     "check": "node scripts/checks/run.mjs check",
     "check:close": "node scripts/checks/run.mjs close",
     "lane:fast": "node scripts/checks/fast-lane.mjs",

@@ -52,7 +52,7 @@ import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { walk } from '../walk-files.mjs';
 import { stripLayIn } from '../build/strip-lay-in.mjs';
-import { layIn } from '../theme/lay-in.mjs';
+import { layTheme } from '../theme/roots.mjs';
 import { makeShowcaseCopy } from './theme-fixture-copy.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -337,7 +337,7 @@ async function templateArm({ themeFile, themeDir, probe }) {
     run('node', ['scripts/build/emit-template.mjs', site, `file:${engine}`, `file:${dev}`, 'fixture-template'], { cwd: ROOT });
     // The raw emit leaves out src/theme and keeps the showcase's lay-in scripts. Give the site what the
     // bake gives a real template: Waymark laid in, and the lay-in step stripped from its scripts.
-    layIn(join(ROOT, 'themes/waymark'), site);
+    layTheme(site, 'waymark');
     const sitePackagePath = join(site, 'package.json');
     const sitePackage = JSON.parse(readFileSync(sitePackagePath, 'utf8'));
     stripLayIn(sitePackage);

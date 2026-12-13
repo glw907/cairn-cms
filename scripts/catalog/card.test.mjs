@@ -9,7 +9,6 @@ import sharp from 'sharp';
 import { themeDir } from '../theme/roots.mjs';
 import { buildCard, CARD_HEIGHT, CARD_WIDTH, MAX_CARD_BYTES } from './card.mjs';
 
-
 /**
  * A scratch theme whose manifest names one screenshot, the given raw RGB pixels as a PNG.
  * @param {import('node:test').TestContext} t

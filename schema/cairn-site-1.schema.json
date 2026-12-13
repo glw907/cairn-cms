@@ -25,9 +25,10 @@
       }
     },
     "theme": {
-      "description": "The id of the site's public theme, a folder under the installed package's src/lib/themes. A site with no theme key gets waymark.",
+      "description": "The id of the site's public theme, a folder under the installed package's src/lib/themes. A record with no theme key reads as waymark.",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*$"
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "default": "waymark"
     },
     "themeOptions": {
       "description": "The theme's option choices, keyed by the option keys in the theme's manifest.",

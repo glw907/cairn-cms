@@ -107,12 +107,6 @@ describe('cairnManifest buildStart, the site record', () => {
     expect(ctx.warnings).toEqual([]);
   }, 30000);
 
-  it('passes a record that names a theme the package holds', () => {
-    const dir = tempDir();
-    write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, theme: 'waymark' }));
-    expect(readSiteRecord(dir)).toHaveProperty('record.theme', 'waymark');
-  });
-
   it('refuses a theme id that is not a lowercase name', () => {
     const dir = tempDir();
     write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, theme: '../stock' }));

@@ -11,9 +11,6 @@ import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 /** The record's file name, at the site's root. */
 export const SITE_RECORD_FILE = 'cairn-site.json';
 
-/** The theme a record with no `theme` key reads as. */
-export const DEFAULT_THEME = 'waymark';
-
 /**
  * A site record as `schema/cairn-site-1.schema.json` describes it. Every value is public: a page
  * that imports a key carries it to the browser.
@@ -25,9 +22,9 @@ export interface SiteRecord {
   features: string[];
   /**
    * The id of the site's public theme, a folder under the installed package's `src/lib/themes`.
-   * Absent reads as {@link DEFAULT_THEME}.
+   * The schema's default fills `waymark` when the file leaves the key out.
    */
-  theme?: string;
+  theme: string;
   /** The theme's option choices, keyed by the option keys in the theme's manifest. */
   themeOptions: Record<string, string | number | boolean>;
   /** Whether the site invites or declines AI use of its content; absent until the owner chooses. */
@@ -42,27 +39,26 @@ export interface SiteRecord {
   };
 }
 
-/** The schema's top-level keys and its compiled validator. */
+/** The schema's top-level keys, its compiled validator, and the installed package's root. */
 interface LoadedSchema {
   keys: string[];
   validate: ValidateFunction;
+  root: string;
 }
 
 let loaded: LoadedSchema | undefined;
 
-/** The installed package's root folder, found through the package's self-reference. */
-function packageRoot(): string {
-  return dirname(createRequire(import.meta.url).resolve('@glw907/cairn-cms/package.json'));
-}
-
 /** The schema's keys and validator, compiled once per process. */
 function loadSchema(): LoadedSchema {
   if (loaded === undefined) {
-    const root = packageRoot();
+    const root = dirname(createRequire(import.meta.url).resolve('@glw907/cairn-cms/package.json'));
     const schema = JSON.parse(readFileSync(join(root, 'schema/cairn-site-1.schema.json'), 'utf8')) as {
       properties: Record<string, unknown>;
     };
-    loaded = { keys: Object.keys(schema.properties), validate: new Ajv2020({ strict: false }).compile(schema) };
+    // useDefaults writes each schema default into the parsed record, so a record with no theme key
+    // reads as the default theme for every reader.
+    const ajv = new Ajv2020({ strict: false, useDefaults: true });
+    loaded = { keys: Object.keys(schema.properties), validate: ajv.compile(schema), root };
   }
   return loaded;
 }
@@ -107,9 +103,8 @@ function validateSiteRecord(text: string): { record: SiteRecord } | { problem: s
  * schema has already held the id to a lowercase name, so it can't climb out of the themes folder.
  */
 function themeProblem(record: SiteRecord): { problem: string } | undefined {
-  if (record.theme === undefined) return undefined;
-  const themes = join(packageRoot(), 'src/lib/themes');
+  const themes = join(loadSchema().root, 'src/lib/themes');
   if (existsSync(join(themes, record.theme))) return undefined;
-  const held = existsSync(themes) ? readdirSync(themes).sort().join(', ') : 'none';
+  const held = readdirSync(themes).sort().join(', ');
   return { problem: `${SITE_RECORD_FILE}: theme "${record.theme}" is not a theme this package holds (it holds ${held})` };
 }

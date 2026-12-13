@@ -23,7 +23,7 @@ import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
 import type { RolesDeclaration } from '../auth/roles.js';
 import type { AiPosture } from '../content/types.js';
-import { DEFAULT_THEME, SITE_RECORD_FILE, readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../site/record.js';
+import { SITE_RECORD_FILE, readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../site/record.js';
 
 /**
  * The key the cairnManifest plugin stashes its options under, so the write path can read them off the
@@ -309,7 +309,7 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `stock/site.js`); any other importer fails with one line that names it. The module re-exports
  * `cairn` and `siteConfig` from `configModule` and exports each top-level key of `cairn-site.json`
  * by name, `undefined` where the record leaves one out, so a chunk carries only the keys it imports.
- * The one exception is `theme`, which reads as `waymark` when the record leaves it out.
+ * The record check fills `theme` with `waymark` when the record leaves it out.
  * A site with no record fails to load it with one line.
  * @public
  */
@@ -406,9 +406,8 @@ function isStockSiteImporter(importer: string): boolean {
  *  record leaves out is exported as `undefined`, so an import of it still resolves.
  */
 function siteConfigSource(opts: CairnManifestOptions, record: SiteRecord): string {
-  // The keys come from the schema, so the record is read by name rather than through its type. The
-  // theme alone has a default, so a site with no theme key still names the one it renders.
-  const values = { ...record, theme: record.theme ?? DEFAULT_THEME } as unknown as Record<string, unknown>;
+  // The keys come from the schema, so the record is read by name rather than through its type.
+  const values = record as unknown as Record<string, unknown>;
   const keys = readSiteRecordKeys().map(
     (key) => `export const ${key} = ${JSON.stringify(values[key]) ?? 'undefined'};`,
   );

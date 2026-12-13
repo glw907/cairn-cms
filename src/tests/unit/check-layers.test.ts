@@ -198,6 +198,18 @@ describe('check-layers', () => {
     expect(text).not.toMatch(/['"`][\w$.-]+\/[\w.-]+\.(ts|js|svelte)['"`]/);
   });
 
+  it('fails when a lower layer imports scaffold', () => {
+    const layers = JSON.parse(readFileSync(resolve(ROOT, 'scripts/checks/layers.json'), 'utf8'));
+    const problems = run(
+      {
+        'scaffold/shell.ts': 'export const shell = 1;\n',
+        'themes/view.ts': "import { shell } from '../scaffold/shell.js';\nexport const view = shell;\n",
+      },
+      layers,
+    );
+    expect(problems).toContain('upward import themes/view.ts -> scaffold/shell.ts');
+  });
+
   it('passes the repository, whose upward imports all sit in layers.json', () => {
     const layers = JSON.parse(readFileSync(resolve(ROOT, 'scripts/checks/layers.json'), 'utf8'));
     const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));

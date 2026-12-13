@@ -1,9 +1,17 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 // Another project on this workstation can hold port 4173, so a fixed port would let a local e2e
 // run connect to that project's server and silently test the wrong site. E2E_PORT overrides the
 // port for a local run; CI never sets it, so CI keeps the 4173 default.
 const E2E_PORT = process.env.E2E_PORT ?? '4173';
+
+/** The port of the showcase copy that wears Pennant, four above the first pair. */
+export const PENNANT_PORT = Number(E2E_PORT) + 4;
+
+/** Where `e2e/pennant-copy.mjs` writes that copy, keyed by port so two local runs never share it. */
+const PENNANT_COPY = path.join(tmpdir(), `cairn-pennant-showcase-${PENNANT_PORT}`);
 
 export default defineConfig({
   // CI's renderer produces run-to-run anti-aliasing jitter of a few dozen pixels;
@@ -61,6 +69,24 @@ export default defineConfig({
       port: Number(E2E_PORT) + 2,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
+    },
+    // The third entry builds and serves a copy of the showcase with Pennant laid into `src/theme/`,
+    // for `pennant-visual.spec.ts`. The copy sits outside the repository, reaches the engine through
+    // a link to the showcase's node_modules, and builds with Vite directly, because the copy's
+    // `prebuild` would lay Waymark back into the showcase, not into the copy. It builds under the
+    // same flag and serves with the same variables as the first entry, so the two suites differ
+    // only in the theme.
+    {
+      command: [
+        `node e2e/pennant-copy.mjs ${PENNANT_COPY}`,
+        `cd ${PENNANT_COPY}`,
+        'npm run build:admin-css',
+        'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
+        `npx wrangler dev --port ${PENNANT_PORT} --inspector-port ${PENNANT_PORT + 1} --var CAIRN_DEV_BACKEND:1 --var PUBLIC_ORIGIN:http://localhost:${PENNANT_PORT}`,
+      ].join(' && '),
+      port: PENNANT_PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
     },
   ],
   use: { baseURL: `http://localhost:${E2E_PORT}` },

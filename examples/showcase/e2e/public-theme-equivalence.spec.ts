@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { themeDir } from '../../../scripts/theme/roots.mjs';
 
 // The public theme's computed-value equivalence test. It pins what the built showcase computes for
 // every custom property the chassis token system and Waymark's theme sheet declare, for daisyUI's
@@ -41,7 +43,7 @@ const UPDATE = process.env.CAIRN_UPDATE_PUBLIC_THEME_EXPECTATIONS === '1';
 
 const FIXTURE_URL = new URL('./fixtures/public-theme-computed.json', import.meta.url);
 const STOCK_TOKENS_URL = new URL('../../../src/lib/stock/tokens.css', import.meta.url);
-const THEME_CSS_URL = new URL('../src/theme/theme.css', import.meta.url);
+const THEME_CSS_URL = pathToFileURL(path.join(themeDir('waymark'), 'theme.css'));
 
 const STATES: State[] = ['light', 'dark-os', 'dark-explicit'];
 

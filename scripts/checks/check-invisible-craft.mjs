@@ -34,8 +34,9 @@
 //
 // Wired as `npm run check:invisible-craft`.
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { themeDir } from '../theme/roots.mjs';
 import { scopeReport } from './audit-gate.mjs';
 import { ROOT, runCheck } from './shared.mjs';
 
@@ -75,9 +76,11 @@ export const ADMIN_SCOPE = [
   'src/lib/admin-toolkit',
   'examples/showcase/src/routes/admin',
 ];
+const WAYMARK = relative(ROOT, themeDir('waymark'));
+
 /**
  * Standalone CSS files this gate's CSS-family rules scan, beyond a component's scoped
- * `<style>` block. Waymark's palette declaration site is `theme.css` with the token sheet it
+ * `<style>` block. Waymark's palette declaration site is its folder's `theme.css` with the token sheet it
  * imports, `tokens/tokens.css`, built from the theme's tokens (the achromatic `--color-base-*`
  * ladder and the `--cairn-shadow` color-mix blacks are the point, not a hazard), so `main` also
  * passes both as declared palette sites (`static.paletteFiles`), which excludes them from
@@ -86,8 +89,8 @@ export const ADMIN_SCOPE = [
  * while `gap-scale`, `token-colors`, and `motion-band` keep reading all three.
  */
 export const CSS_FILES = [
-  'examples/showcase/src/theme/theme.css',
-  'examples/showcase/src/theme/tokens/tokens.css',
+  join(WAYMARK, 'theme.css'),
+  join(WAYMARK, 'tokens/tokens.css'),
   'src/lib/admin/cairn-admin.css',
 ];
 

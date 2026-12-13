@@ -5,9 +5,10 @@
 //
 // Interface:
 //   node scripts/build/write-shells.mjs <site> [--check]
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { repoRoot } from '../repo-root.mjs';
 
 /**
  * The shells that differ from what `shellFor` writes, writing each one unless asked only to check.
@@ -24,13 +25,7 @@ export function writeShells({ site, check, paths, text }) {
   for (const path of paths) {
     const file = join(site, path);
     const want = text(path);
-    let have;
-    try {
-      have = readFileSync(file, 'utf8');
-    } catch {
-      have = undefined;
-    }
-    if (have === want) continue;
+    if (existsSync(file) && readFileSync(file, 'utf8') === want) continue;
     differing.push(path);
     if (!check) {
       mkdirSync(dirname(file), { recursive: true });
@@ -50,7 +45,7 @@ async function main() {
     process.exit(2);
   }
   const site = resolve(sites[0]);
-  const dist = resolve(dirname(fileURLToPath(import.meta.url)), '../../dist');
+  const dist = join(repoRoot(import.meta.url), 'dist');
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
   const { SHELL_PATHS, shellFor } = await import(pathToFileURL(join(dist, 'scaffold/shell.js')).href);
   const read = readSiteRecord(site);
@@ -65,8 +60,8 @@ async function main() {
     text: (/** @type {string} */ path) => shellFor(path, read.record),
   });
   for (const path of differing) console.log(`${check ? 'differs' : 'wrote'}: ${path}`);
-  if (check && differing.length > 0) process.exit(1);
   if (!check) console.log(`write-shells: ${differing.length} of ${SHELL_PATHS.length} shells written`);
+  else if (differing.length > 0) process.exit(1);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -6,44 +6,64 @@
 // route becomes a shell. No row writes under `src/theme/`: those files still come from the lay-in.
 import type { SiteRecord } from '../site/record.js';
 
-/** The page views each theme ships, as paths under the package's `themes/` export. */
-interface ThemeViews {
-  /** The view the home page draws. */
-  home: string;
-}
+/** The home page shell's path, the one shell whose text depends on the theme. */
+const HOME = 'src/routes/(site)/+page.svelte';
 
-/** Each theme's views, keyed by the id a site record's `theme` key names. */
-const THEME_VIEWS = new Map<string, ThemeViews>([
-  ['waymark', { home: 'waymark/Home.svelte' }],
+/** Each theme's home view, as a path under the package's `themes/` export, keyed by theme id. */
+const HOME_VIEW = new Map([
+  ['waymark', 'waymark/Home.svelte'],
   // Pennant has no home view of its own yet, so a Pennant site draws Waymark's front page inside
   // Pennant's chrome, as the showcase did before its home route was a shell.
-  ['pennant', { home: 'waymark/Home.svelte' }],
+  ['pennant', 'waymark/Home.svelte'],
 ]);
 
-/** The line width the showcase's Prettier config sets, so a written shell is already formatted. */
-const PRINT_WIDTH = 100;
-
-/**
- * A server route that re-exports a stock module's names, with a literal `prerender` when the route
- * sets one.
- * @param module - the stock module's name under the package's `stock/` export
- * @param names - each exported name, and the name the route gives it (the same when equal)
- * @param prerender - the route's `prerender` option, or `undefined` for none
- */
-function buildReexport(module: string, names: [string, string][], prerender?: boolean): string {
-  const specifiers = names.map(([name, as]) => (name === as ? name : `${name} as ${as}`));
-  const from = `from '@glw907/cairn-cms/stock/${module}';`;
-  const oneLine = `export { ${specifiers.join(', ')} } ${from}`;
-  const exportLine =
-    oneLine.length <= PRINT_WIDTH ? oneLine : `export {\n${specifiers.map((s) => `  ${s},\n`).join('')}} ${from}`;
-  return prerender === undefined ? `${exportLine}\n` : `${exportLine}\n\nexport const prerender = ${prerender};\n`;
-}
+/** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
+const STOCK_SHELLS = new Map([
+  ['src/routes/+layout.server.ts', "export { layoutLoad as load } from '@glw907/cairn-cms/stock/layout';\n"],
+  [
+    'src/routes/feed.json/+server.ts',
+    "export { jsonFeed as GET } from '@glw907/cairn-cms/stock/feed';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/feed.xml/+server.ts',
+    "export { rssFeed as GET } from '@glw907/cairn-cms/stock/feed';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/healthz/+server.ts',
+    "export { healthCheck as GET } from '@glw907/cairn-cms/stock/health';\n\nexport const prerender = false;\n",
+  ],
+  ['src/routes/media/[...path]/+server.ts', "export { mediaFile as GET } from '@glw907/cairn-cms/stock/media';\n"],
+  [
+    'src/routes/robots.txt/+server.ts',
+    "export { robotsTxt as GET } from '@glw907/cairn-cms/stock/robots';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/sitemap.xml/+server.ts',
+    "export { sitemapXml as GET } from '@glw907/cairn-cms/stock/sitemap';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/+page.server.ts',
+    "export { load } from '@glw907/cairn-cms/stock/home';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/[...path]/+page.server.ts',
+    "export { entryPageLoad as load, entryPageEntries as entries } from '@glw907/cairn-cms/stock/entry';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/[...path=md]/+server.ts',
+    "export {\n  markdownTwin as GET,\n  markdownTwinEntries as entries,\n} from '@glw907/cairn-cms/stock/markdown';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/archive/[page]/+page.server.ts',
+    "export {\n  archivePageLoad as load,\n  archivePageEntries as entries,\n} from '@glw907/cairn-cms/stock/archive-page';\n\nexport const prerender = true;\n",
+  ],
+]);
 
 /** The home page shell: the theme's home view over the stock home loader's data. */
-function buildHome(views: ThemeViews): string {
+function buildHome(view: string): string {
   return `<!-- @component The home page: the site theme's home view over the stock home loader's data. -->
 <script lang="ts">
-  import Home from '@glw907/cairn-cms/themes/${views.home}';
+  import Home from '@glw907/cairn-cms/themes/${view}';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -53,62 +73,22 @@ function buildHome(views: ThemeViews): string {
 `;
 }
 
-/** Each shell's writer, keyed by its path from the site's root. */
-const SHELLS = new Map<string, (views: ThemeViews) => string>([
-  ['src/routes/+layout.server.ts', () => buildReexport('layout', [['layoutLoad', 'load']])],
-  ['src/routes/feed.json/+server.ts', () => buildReexport('feed', [['jsonFeed', 'GET']], true)],
-  ['src/routes/feed.xml/+server.ts', () => buildReexport('feed', [['rssFeed', 'GET']], true)],
-  ['src/routes/healthz/+server.ts', () => buildReexport('health', [['healthCheck', 'GET']], false)],
-  ['src/routes/media/[...path]/+server.ts', () => buildReexport('media', [['mediaFile', 'GET']])],
-  ['src/routes/robots.txt/+server.ts', () => buildReexport('robots', [['robotsTxt', 'GET']], true)],
-  ['src/routes/sitemap.xml/+server.ts', () => buildReexport('sitemap', [['sitemapXml', 'GET']], true)],
-  ['src/routes/(site)/+page.server.ts', () => buildReexport('home', [['load', 'load']], true)],
-  ['src/routes/(site)/+page.svelte', buildHome],
-  ['src/routes/(site)/[...path]/+page.server.ts', () =>
-    buildReexport(
-      'entry',
-      [
-        ['entryPageLoad', 'load'],
-        ['entryPageEntries', 'entries'],
-      ],
-      true,
-    ),
-  ],
-  ['src/routes/(site)/[...path=md]/+server.ts', () =>
-    buildReexport(
-      'markdown',
-      [
-        ['markdownTwin', 'GET'],
-        ['markdownTwinEntries', 'entries'],
-      ],
-      true,
-    ),
-  ],
-  ['src/routes/(site)/archive/[page]/+page.server.ts', () =>
-    buildReexport(
-      'archive-page',
-      [
-        ['archivePageLoad', 'load'],
-        ['archivePageEntries', 'entries'],
-      ],
-      true,
-    ),
-  ],
-]);
-
-/** Every path `shellFor` writes, from the site's root, in the table's order. */
-export const SHELL_PATHS: readonly string[] = [...SHELLS.keys()];
+/** Every path `shellFor` writes, from the site's root. */
+export const SHELL_PATHS: readonly string[] = [...STOCK_SHELLS.keys(), HOME];
 
 /**
  * The text of one shell for a site.
  * @param route - the shell's path from the site's root, one of {@link SHELL_PATHS}
- * @param record - the site's record, whose `theme` key picks the views a page shell draws
+ * @param record - the site's record, whose `theme` key picks the view a page shell draws
  * @returns the file's whole text
  */
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
-  const write = SHELLS.get(route);
-  if (write === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
-  const views = THEME_VIEWS.get(record.theme);
-  if (views === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-  return write(views);
+  if (route === HOME) {
+    const view = HOME_VIEW.get(record.theme);
+    if (view === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+    return buildHome(view);
+  }
+  const text = STOCK_SHELLS.get(route);
+  if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);
+  return text;
 }

@@ -1,8 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SHELL_PATHS, shellFor } from '../../lib/scaffold/shell.js';
+import { readSiteRecord } from '../../lib/site/record.js';
+import { walk } from '../../../scripts/walk-files.mjs';
 import { writeShells } from '../../../scripts/build/write-shells.mjs';
 
 const ROOT = process.cwd();
@@ -14,13 +16,6 @@ const made: string[] = [];
 afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
-
-/** Every file under a folder, as paths relative to it. */
-function filesUnder(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(dir, join(entry.parentPath, entry.name)));
-}
 
 /** The package file a home shell's view import names. */
 function homeView(text: string): string {
@@ -41,16 +36,17 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
     expect(homeView(shellFor(HOME, { theme: 'pennant' }))).toBe('waymark/Home.svelte');
   });
 
-  it('writes the same server shells whatever the theme', () => {
+  it('writes the server shells whatever the theme, even one with no views', () => {
     for (const path of SHELL_PATHS.filter((p) => p !== HOME)) {
-      expect(shellFor(path, { theme: 'pennant' })).toBe(shellFor(path, { theme: 'waymark' }));
+      expect(shellFor(path, { theme: 'nope' })).toBe(shellFor(path, { theme: 'waymark' }));
     }
   });
 
   it('matches every shell the showcase holds', () => {
-    const record = JSON.parse(readFileSync(join(SHOWCASE, 'cairn-site.json'), 'utf8')) as { theme: string };
+    const read = readSiteRecord(SHOWCASE);
+    if (read === undefined || 'problem' in read) throw new Error('the showcase has no valid record');
     for (const path of SHELL_PATHS) {
-      expect(readFileSync(join(SHOWCASE, path), 'utf8'), path).toBe(shellFor(path, record));
+      expect(readFileSync(join(SHOWCASE, path), 'utf8'), path).toBe(shellFor(path, read.record));
     }
   });
 
@@ -68,7 +64,7 @@ describe('writeShells: writes or checks a site against shellFor', () => {
     const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
     made.push(site);
     writeShells({ site, check: false, paths: SHELL_PATHS, text });
-    const written = filesUnder(site);
+    const written = walk(site, () => true).map((file: string) => relative(site, file));
     expect(written.sort()).toEqual([...SHELL_PATHS].sort());
     expect(written.filter((path) => path.startsWith('src/theme/'))).toEqual([]);
     expect(SHELL_PATHS.every((path) => path.startsWith('src/routes/'))).toBe(true);

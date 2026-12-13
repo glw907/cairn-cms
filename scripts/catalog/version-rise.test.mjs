@@ -1,5 +1,5 @@
-// The version-rise check's contract, run against a scratch git repository: a changed catalog
-// directory must carry a manifest whose version rose by SemVer precedence.
+// The version-rise check's contract, run against a scratch git repository: a changed set
+// directory must carry a manifest whose version rose by SemVer precedence. A theme carries none.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -43,40 +43,39 @@ function run(change, extraArgs) {
   }
 }
 
-test('a changed theme file with an unchanged version fails and names the theme', () => {
+test('passes a theme folder change with no version rise', () => {
   const r = run((cwd) => write(cwd, 'themes/alpha', 'cairn-theme.json', '1.0.0', 'two'));
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /themes\/alpha/);
+  assert.equal(r.status, 0, r.stderr);
 });
 
-test('a changed set file with an unchanged version fails and names the set', () => {
+test('fails a set change with no version rise', () => {
   const r = run((cwd) => write(cwd, 'sets/blog', 'cairn-set.json', '1.0.0', 'two'));
   assert.equal(r.status, 1);
   assert.match(r.stderr, /sets\/blog/);
 });
 
 test('the same change with a raised version passes', () => {
-  const r = run((cwd) => write(cwd, 'themes/alpha', 'cairn-theme.json', '1.0.1', 'two'));
+  const r = run((cwd) => write(cwd, 'sets/blog', 'cairn-set.json', '1.0.1', 'two'));
   assert.equal(r.status, 0, r.stderr);
 });
 
 test('a lowered version fails', () => {
-  const r = run((cwd) => write(cwd, 'themes/alpha', 'cairn-theme.json', '0.9.0', 'two'));
+  const r = run((cwd) => write(cwd, 'sets/blog', 'cairn-set.json', '0.9.0', 'two'));
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /themes\/alpha/);
+  assert.match(r.stderr, /sets\/blog/);
 });
 
 test('a prerelease below its release counts as lowered', () => {
-  assert.equal(run((cwd) => write(cwd, 'themes/alpha', 'cairn-theme.json', '1.0.0-rc.1', 'two')).status, 1);
+  assert.equal(run((cwd) => write(cwd, 'sets/blog', 'cairn-set.json', '1.0.0-rc.1', 'two')).status, 1);
 });
 
-test('a new theme passes', () => {
-  const r = run((cwd) => write(cwd, 'themes/beta', 'cairn-theme.json', '0.1.0', 'new'));
+test('a new set passes', () => {
+  const r = run((cwd) => write(cwd, 'sets/beta', 'cairn-set.json', '0.1.0', 'new'));
   assert.equal(r.status, 0, r.stderr);
 });
 
 test('a deleted directory is ignored', () => {
-  const r = run((cwd) => rmSync(path.join(cwd, 'themes/alpha'), { recursive: true }));
+  const r = run((cwd) => rmSync(path.join(cwd, 'sets/blog'), { recursive: true }));
   assert.equal(r.status, 0, r.stderr);
 });
 
@@ -89,14 +88,14 @@ test('with no --range it compares from the merge base with origin/main', () => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'version-rise-'));
   try {
     git(cwd, 'init', '-q', '-b', 'main');
-    write(cwd, 'themes/alpha', 'cairn-theme.json', '1.0.0', 'one');
+    write(cwd, 'sets/blog', 'cairn-set.json', '1.0.0', 'one');
     const base = commit(cwd, 'base');
     git(cwd, 'update-ref', 'refs/remotes/origin/main', base);
-    write(cwd, 'themes/alpha', 'cairn-theme.json', '1.0.0', 'two');
+    write(cwd, 'sets/blog', 'cairn-set.json', '1.0.0', 'two');
     commit(cwd, 'change');
     const r = spawnSync('node', [SCRIPT], { cwd, encoding: 'utf8' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /themes\/alpha/);
+    assert.match(r.stderr, /sets\/blog/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

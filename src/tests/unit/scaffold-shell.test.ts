@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SHELL_PATHS, shellFor } from '../../lib/scaffold/shell.js';
+import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { readSiteRecord } from '../../lib/site/record.js';
 import { walk } from '../../../scripts/walk-files.mjs';
 import { writeShells } from '../../../scripts/build/write-shells.mjs';
@@ -10,6 +10,8 @@ import { writeShells } from '../../../scripts/build/write-shells.mjs';
 const ROOT = process.cwd();
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
 const HOME = 'src/routes/(site)/+page.svelte';
+const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
+const ROUTE_PATHS = WAYMARK_PATHS.filter((path) => path.startsWith('src/routes/'));
 
 const made: string[] = [];
 
@@ -37,7 +39,7 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   });
 
   it('writes the server shells whatever the theme, even one with no views', () => {
-    for (const path of SHELL_PATHS.filter((p) => p !== HOME)) {
+    for (const path of ROUTE_PATHS.filter((p) => p !== HOME)) {
       expect(shellFor(path, { theme: 'nope' })).toBe(shellFor(path, { theme: 'waymark' }));
     }
   });
@@ -45,39 +47,53 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   it('matches every shell the showcase holds', () => {
     const read = readSiteRecord(SHOWCASE);
     if (read === undefined || 'problem' in read) throw new Error('the showcase has no valid record');
-    for (const path of SHELL_PATHS) {
+    for (const path of shellPaths(read.record)) {
       expect(readFileSync(join(SHOWCASE, path), 'utf8'), path).toBe(shellFor(path, read.record));
     }
+  });
+
+  it("draws each of a packaged theme's src/theme files from the theme's package folder", () => {
+    const files = WAYMARK_PATHS.filter((path) => path.startsWith('src/theme/'));
+    expect(files).toContain('src/theme/theme.css');
+    for (const path of files) {
+      const text = shellFor(path, { theme: 'waymark' });
+      const target = /@glw907\/cairn-cms\/themes\/(waymark\/[^'"]+)/.exec(text)?.[1];
+      expect(target, path).toBeDefined();
+      const source = resolve(ROOT, 'src/lib/themes', target!.replace(/\.js$/, '.ts'));
+      expect(existsSync(source), source).toBe(true);
+    }
+    expect(shellFor('src/theme/theme.css', { theme: 'waymark' })).toContain('@source not "../../.claude";');
   });
 
   it('throws on a route with no shell, and on a theme with no views', () => {
     expect(() => shellFor('src/routes/nope/+page.svelte', { theme: 'waymark' })).toThrow(/no shell for/);
     expect(() => shellFor('toString', { theme: 'waymark' })).toThrow(/no shell for/);
     expect(() => shellFor(HOME, { theme: 'nope' })).toThrow(/no views for theme nope/);
+    expect(() => shellFor('src/theme/theme.css', { theme: 'pennant' })).toThrow(/no theme.css for theme pennant/);
   });
 });
 
 describe('writeShells: writes or checks a site against shellFor', () => {
   const text = (path: string) => shellFor(path, { theme: 'waymark' });
 
-  it('writes no file under src/theme', () => {
+  it('writes src/theme shells for a packaged theme, and none for a theme still laid in', () => {
     const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
     made.push(site);
-    writeShells({ site, check: false, paths: SHELL_PATHS, text });
+    writeShells({ site, check: false, paths: WAYMARK_PATHS, text });
     const written = walk(site, () => true).map((file: string) => relative(site, file));
-    expect(written.sort()).toEqual([...SHELL_PATHS].sort());
-    expect(written.filter((path) => path.startsWith('src/theme/'))).toEqual([]);
-    expect(SHELL_PATHS.every((path) => path.startsWith('src/routes/'))).toBe(true);
+    expect(written.sort()).toEqual([...WAYMARK_PATHS].sort());
+    expect(written.filter((path) => path.startsWith('src/theme/')).length).toBeGreaterThanOrEqual(5);
+    expect(shellPaths({ theme: 'pennant' }).every((path) => path.startsWith('src/routes/'))).toBe(true);
   });
 
   it('names a hand-edited shell when checking, and writes nothing', () => {
     const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
     made.push(site);
-    writeShells({ site, check: false, paths: SHELL_PATHS, text });
+    writeShells({ site, check: false, paths: WAYMARK_PATHS, text });
     writeFileSync(join(site, HOME), `${text(HOME)}\n`);
-    expect(writeShells({ site, check: true, paths: SHELL_PATHS, text })).toEqual([HOME]);
+    expect(writeShells({ site, check: true, paths: WAYMARK_PATHS, text })).toEqual([HOME]);
     expect(readFileSync(join(site, HOME), 'utf8')).toBe(`${text(HOME)}\n`);
-    expect(writeShells({ site, check: false, paths: SHELL_PATHS, text })).toEqual([HOME]);
-    expect(writeShells({ site, check: true, paths: SHELL_PATHS, text })).toEqual([]);
+    expect(writeShells({ site, check: false, paths: WAYMARK_PATHS, text })).toEqual([HOME]);
+    expect(writeShells({ site, check: true, paths: WAYMARK_PATHS, text })).toEqual([]);
   });
 });

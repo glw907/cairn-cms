@@ -1,4 +1,4 @@
-// Writes a site's shells, the route files `shellFor` owns, from the site's `cairn-site.json`. It
+// Writes a site's shells, the route and theme files `shellFor` owns, from the site's `cairn-site.json`. It
 // imports the built package, so run `npm run package` first. With `--check` it writes nothing and
 // exits 1 when any shell differs from what `shellFor` writes, naming each one, so a hand edit to a
 // shell fails.
@@ -47,20 +47,21 @@ async function main() {
   const site = resolve(sites[0]);
   const dist = join(repoRoot(import.meta.url), 'dist');
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
-  const { SHELL_PATHS, shellFor } = await import(pathToFileURL(join(dist, 'scaffold/shell.js')).href);
+  const { shellPaths, shellFor } = await import(pathToFileURL(join(dist, 'scaffold/shell.js')).href);
   const read = readSiteRecord(site);
   if (read === undefined || 'problem' in read) {
     console.error(`write-shells: ${read === undefined ? `no cairn-site.json in ${site}` : read.problem}`);
     process.exit(2);
   }
+  const paths = shellPaths(read.record);
   const differing = writeShells({
     site,
     check,
-    paths: SHELL_PATHS,
+    paths,
     text: (/** @type {string} */ path) => shellFor(path, read.record),
   });
   for (const path of differing) console.log(`${check ? 'differs' : 'wrote'}: ${path}`);
-  if (!check) console.log(`write-shells: ${differing.length} of ${SHELL_PATHS.length} shells written`);
+  if (!check) console.log(`write-shells: ${differing.length} of ${paths.length} shells written`);
   else if (differing.length > 0) process.exit(1);
 }
 

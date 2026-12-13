@@ -15,7 +15,7 @@ const LAY_IN_SCRIPTS = {
 
 /**
  * Strip the lay-in step from an emitted package.json's scripts in place, leaving each in its
- * template form. Throws naming the script when it is not the exact string expected, so a change to
+ * template form. A script already in that form is left alone. Throws naming the script when it is not the exact string expected, so a change to
  * a showcase script surfaces here rather than shipping a script that calls a file the site lacks.
  * @param {{ scripts?: Record<string, string> }} pkg the parsed, emitted package.json
  * @returns {void}
@@ -24,6 +24,7 @@ export function stripLayIn(pkg) {
   const scripts = pkg.scripts ?? {};
   for (const [name, templateForm] of Object.entries(LAY_IN_SCRIPTS)) {
     const expected = `${LAY_IN_COMMAND} && ${templateForm}`;
+    if (scripts[name] === templateForm) continue;
     if (scripts[name] !== expected) {
       throw new Error(`bake: expected the showcase script "${name}" to be "${expected}", found "${scripts[name]}"`);
     }

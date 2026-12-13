@@ -9,8 +9,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
-import { layIn } from '../lay-in.mjs';
-import { themeDir, themeIds } from '../roots.mjs';
+import { layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
 /** The five widths the family's bar names. */
 export const WIDTHS = [320, 390, 768, 1440, 2560];
@@ -158,7 +157,7 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
     });
     cpSync(path.join(set, 'static'), path.join(dir, 'static'), { recursive: true });
   }
-  layIn(themeDir, dir);
+  layThemeDir(dir, themeDir);
   mkdirSync(path.join(content, '.cairn'), { recursive: true });
   runNode(path.join(root, 'dist/vite/bin.js'), [], dir);
   runNode(path.join(dir, 'node_modules/@tailwindcss/cli/dist/index.mjs'), ['-i', 'src/admin.css', '-o', '.cairn/admin.css'], dir);

@@ -31,10 +31,14 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
 <script lang="ts">
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { resolveTheme, toggleThemeWithTransition } from '@glw907/cairn-cms/stock/theme-toggle';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import {
+    colorModeToggle,
+    resolveTheme,
+    toggleThemeWithTransition,
+    type ColorMode,
+  } from '../../stock/theme-toggle.js';
+  import type { NavNode } from '../../nav/site-config.js';
   import { isAdminHref } from './admin-link.js';
-  import { themeConfig, type Theme } from '../theme-names.js';
 
   // The root layout server load resolves menus.primary into NavNode[] and hands it down through
   // page.data (both mounts of this component, the (site) layout and the root +error.svelte, sit
@@ -65,14 +69,14 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
   // The icon is correct on first paint even before any explicit choice exists (resolveTheme reads
   // `<html>`'s live data-theme, set by the head script, or the scheme the root renders in). Never
   // called during SSR (`browser` guards every call site), so `document`/`window` are always safe.
-  let theme = $state<Theme>(browser ? resolveTheme(themeConfig) : themeConfig.light);
+  let theme = $state<ColorMode>(browser ? resolveTheme(colorModeToggle) : colorModeToggle.light);
 
   /**
    * Flips the explicit theme via the chassis mechanism, which also persists the choice and gates
    * a short cross-fade behind a temporary class (instant under prefers-reduced-motion).
    */
   function toggleTheme() {
-    theme = toggleThemeWithTransition(themeConfig, theme);
+    theme = toggleThemeWithTransition(colorModeToggle, theme);
   }
 </script>
 
@@ -122,10 +126,10 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
       <button
         type="button"
         onclick={toggleTheme}
-        aria-label={theme === themeConfig.dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={theme === colorModeToggle.dark ? 'Switch to light mode' : 'Switch to dark mode'}
         class="theme-toggle cairn-focus-ring order-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-field text-muted hover:text-base-content md:order-none"
       >
-        {#if theme === themeConfig.dark}
+        {#if theme === colorModeToggle.dark}
           <!-- Sun: shown while dark is active, click to switch to light. -->
           <svg
             class="h-5 w-5"

@@ -9,7 +9,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { stripLayIn } from '../build/strip-lay-in.mjs';
-import { layTheme } from '../theme/roots.mjs';
 
 /** The directory-name prefix every copy carries, matched by `.gitignore`. */
 export const COPY_PREFIX = '.cairn-theme-fixture-';
@@ -91,10 +90,8 @@ export function makeShowcaseCopy({ root, themeFile, themeDir }) {
     },
   });
   symlinkSync(join(showcase, 'node_modules'), join(dir, 'node_modules'), 'dir');
-  // The copy sits at the repo root, where the showcase's `npm --prefix ../..` lay-in step would miss
-  // the root package. Lay Waymark in here and strip the step from the copy's scripts, so the copy
-  // does not depend on the showcase's generated src/theme/ being present or current.
-  layTheme(dir, 'waymark');
+  // The copy carries the showcase's src/theme/ shells, which draw Waymark from the package. Strip
+  // any lay-in step from its scripts, since the copy sits where `npm --prefix ../..` misses the root.
   const packagePath = join(dir, 'package.json');
   const pkg = JSON.parse(readFileSync(packagePath, 'utf8'));
   stripLayIn(pkg);

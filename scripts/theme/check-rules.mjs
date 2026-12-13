@@ -9,7 +9,7 @@ import semver from 'semver';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, orphanedOptionSheets, validateManifest, validateTokens } from './build-tokens.mjs';
 import { CONTRACT, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
-import { layIn } from './lay-in.mjs';
+import { layThemeDir } from './roots.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -280,7 +280,7 @@ export const STATIC_RULES = {
     const audit = { resolveConfig, loadImportChain, loadDaisyThemeKeys, nodePeers, staticRules, measureThemeContrast, runStatic, selectRules };
     const copy = makeShowcaseCopy({ root: ROOT });
     try {
-      layIn(dir, copy.dir);
+      layThemeDir(copy.dir, dir);
       const picks = optionPicks(dir, manifest);
       if (picks.length === 0) return auditChain(audit, copy.dir, [THEME_SHEET]).map(({ failure }) => failure);
       const modeOf = new Map(Object.entries(manifest.colorModes ?? {}).map(([mode, block]) => [block, mode]));

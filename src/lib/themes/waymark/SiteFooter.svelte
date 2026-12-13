@@ -19,7 +19,7 @@ site edits `site.config.yaml` directly.
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import type { NavNode } from '../../nav/site-config.js';
   import { isAdminHref } from './admin-link.js';
 
   /* The root layout server load resolves menus.footer into NavNode[] and hands it down through

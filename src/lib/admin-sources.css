@@ -9,3 +9,7 @@
    of the engine's utility set and keeps the engine's responsive variants (`sm:`, `lg:`, ...)
    ahead of your base utilities inside the shared `utilities` cascade layer. */
 @source ".";
+
+/* The public themes ship under `themes/`, and the admin never renders their views or chrome, so
+   their utilities stay out of the admin sheet. */
+@source not "./themes";

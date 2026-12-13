@@ -24,8 +24,8 @@
    tokens in `tokens/tokens.json`, so editing them re-skins everything. The prose reading surface
    is included at zero extra edits. Each token key is the custom property name without its leading
    dashes; `color.light` is the `light` daisyUI block, `color.dark` the `dark` one, and
-   `base` the values both share. Run `node scripts/theme/build-tokens.mjs themes/waymark` after an
-   edit.
+   `base` the values both share. Run `node scripts/theme/build-tokens.mjs src/lib/themes/waymark` after
+   an edit.
 
      1. The brand accent: edit `color-primary` in both modes. To stay contrast-stable, ROTATE THE
         HUE only: change the third oklch component (the 248 here) and hold the lightness and
@@ -90,7 +90,7 @@
        overrides every one with its real numbers.
    ============================================================================ */
 @import "tailwindcss";
-@import "@glw907/cairn-cms/stock/tokens.css";
+@import "../../stock/tokens.css";
 
 /* The editorial pairing, self-hosted from the woff2 files in `fonts/` so the real faces are the
    default first paint (CLS-safe, the performance dimension) with no third-party font origin. This
@@ -106,15 +106,11 @@
    default it overrides. */
 @import "./tokens/tokens.css";
 
-/* The theme's views ship in the package (`@glw907/cairn-cms/themes/waymark/`), which the site's own
-   scan never reaches. This sheet names their folder, so their utilities compile here. */
-@import "@glw907/cairn-cms/themes/waymark/views.css";
-
-/* Tailwind scans the site from its root, but skips the agent guidance under `.claude/` and every
-   gitignored path. A site whose theme folder is gitignored (the showcase lays this one in) names
-   it here, so the theme's utilities reach the build. */
-@source not "../../.claude";
-@source ".";
+/* The theme ships in the package, which the site's own scan never reaches, since it skips
+   `node_modules`. This sheet names the theme's folder, so its components' utilities compile here.
+   The site's entry sheet, `src/theme/theme.css`, imports this one and leaves the site's `.claude`
+   out of the scan. */
+@import "./views.css";
 
 /* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
    outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule

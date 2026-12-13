@@ -144,7 +144,7 @@ function measure(audit, replaces, css) {
   };
   const chain = audit.loadImportChain(SHOWCASE, ['src/theme/theme.css'], fs);
   if (!replaced) {
-    throw new Error('reskin-fixture: the import chain reads no sheet to replace; run `npm run theme:lay-in`');
+    throw new Error('reskin-fixture: the import chain reads no sheet to replace; run `npm run package`');
   }
   const { themes } = audit.loadDaisyThemeKeys(SHOWCASE, audit.nodePeers);
   return audit.measureThemeContrast(chain.files, themes);
@@ -210,7 +210,7 @@ async function main() {
   const { measureThemeContrast } = await import('../../dist/audit/rules/static/theme-contrast.js');
   const audit = { loadImportChain, nodeChainFs, loadDaisyThemeKeys, nodePeers, measureThemeContrast };
   const original = readFileSync(TOKENS_CSS, 'utf8');
-  // The chain reads the site's copy of the token sheet, so it is picked by its text.
+  // The chain reads the packaged copy of the token sheet under dist, so it is picked by its text.
   const isTokens = (/** @type {string} */ _path, /** @type {string | undefined} */ text) => text === original;
 
   // 1. The hue rotation.

@@ -10,7 +10,7 @@ import { themeDir } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const SHOWCASE = path.join(ROOT, 'examples/showcase');
-const WAYMARK = { light: 'cairn', dark: 'cairn-dark' };
+const WAYMARK = { light: 'light', dark: 'dark' };
 
 /** A scratch site holding the showcase's committed app.html, ready for a generator run. */
 async function scratchSite(transformHtml = (html) => html) {
@@ -31,7 +31,7 @@ test('the generator names a theme in both files', async () => {
     assert.match(names, /dark: 'survey-dark'/);
     assert.match(names, /export type Theme = 'survey' \| 'survey-dark'/);
     assert.match(html, /cairn-site-theme=\(survey-dark\|survey\)/);
-    assert.doesNotMatch(html, /cairn-dark/);
+    assert.doesNotMatch(html, /=\(dark\|light\)/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

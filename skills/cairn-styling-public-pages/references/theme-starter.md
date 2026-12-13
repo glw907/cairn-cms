@@ -1,10 +1,10 @@
 # Theme starter
 
-One complete daisyUI theme block. daisyUI does not merge a block that names no built-in theme, so a key left out is a runtime hole. Copy the block into `src/theme/tokens/tokens.css` once per scheme, change `name`, `default`, `prefersdark`, and `color-scheme` for the second scheme, and replace every value.
+One complete daisyUI theme block. Every theme names its blocks `light` and `dark`, the names of two built-in daisyUI themes, so daisyUI fills any key a block leaves out with that built-in theme's value. Copy the block into `src/theme/tokens/tokens.css` once per scheme, set `name` to `dark` and change `default`, `prefersdark`, and `color-scheme` for the second scheme, and replace every value.
 
 ```css
 @plugin "daisyui/theme" {
-  name: "mytheme";
+  name: "light";
   default: true;
   prefersdark: false;
   color-scheme: light;

@@ -1,7 +1,7 @@
 # Retheme by tokens
 
 Contents: the paths to a change, the brand recipe, job to token, what the chassis owns, where a
-value goes, what is derived, status colors, faces, escapes from a literal, renaming a theme, see also.
+value goes, what is derived, status colors, faces, escapes from a literal, color mode names, see also.
 
 The prose, the chrome, the components, and the code highlighter all read the role tokens, so a
 retheme changes token values and edits no stylesheet, component, or chassis file. To recolor, change
@@ -187,11 +187,10 @@ To self-host a face:
 
 A token that names a face with no `@font-face` rule falls through to `system-ui` with no error.
 
-A site that writes its daisyUI blocks by hand can write both blocks with every key daisyUI's theme
-object carries ([Theme starter](theme-starter.md)), since nothing merges and a missing key is a
-runtime hole. To start faster, name a block after a built-in daisyUI theme, as in `name: "nord"`, and
-set only what differs. In the repository the block names come only from `colorModes`, so set
-`colorModes.light` to `nord` in the manifest.
+A site that writes its daisyUI blocks by hand writes both blocks with every key daisyUI's theme
+object carries ([Theme starter](theme-starter.md)). The blocks are named `light` and `dark`, the
+names of two built-in daisyUI themes. daisyUI fills any key a block leaves out with that built-in
+theme's value. The page still renders, but that key shows daisyUI's color instead of the theme's.
 
 ## Escapes from a literal
 
@@ -200,24 +199,18 @@ set only what differs. In the repository the block names come only from `colorMo
 - For a one-line `@theme` token, define the value once under a theme root and read it through its utility or `var()`. A definition under a theme root is not a finding.
 - For a reasoned suppression, put `cairn-audit-disable-next-line public-literals -- <reason>` in a comment on the line above the literal. A missing reason, or a directive that silences nothing, is itself a finding.
 
-## Renaming a theme
+## Color mode names
 
-The two daisyUI names live once, in `colorModes` in `cairn-theme.json`. The tokens build reads them
-for the `name:` of each daisyUI block and for the dark selector. `npm run theme:lay-in` generates
-`src/theme/theme-names.ts`, which feeds the toggle, and rewrites the cookie regex in `src/app.html`
-between its two marker comments. In the cairn-cms repository:
+`colorModes` in `cairn-theme.json` names a theme's two daisyUI blocks, and every theme sets them to
+`light` and `dark`. The tokens build uses those names for each block's `name:` and for the dark
+selector. The toggle and the cookie check in `src/app.html` expect the same two values, so
+`src/app.html` is one file whatever theme a site runs. A theme you build keeps the names `light`
+and `dark`.
 
-1. Rename the mode in `colorModes`.
-2. Rebuild the tokens.
-3. Lay the theme in again.
-
-A scaffolded site has no lay-in, so it edits by hand every place the old name appears: the block
-names and the dark selectors in `tokens.css` and any `options/` sheets, the names in
-`src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the regex in `src/app.html`. Search
-the site for the old name to find them all.
-
-Check the regex after a rename. A stale one fails silently: a returning visitor's saved choice does
-not apply, and the page shows the system scheme.
+A site laid in with other names, such as `cairn` and `cairn-dark`, renames them to `light` and
+`dark` everywhere they appear: the block names and the dark selectors in `tokens.css` and any
+`options/` sheets, `colorModes` in `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the
+cookie check in `src/app.html`. Search the site for the old names to find them all.
 
 ## See also
 

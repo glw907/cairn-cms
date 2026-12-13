@@ -23,7 +23,7 @@
    RE-SKIN RECIPE (the committed N). The whole surface, chrome and article alike, reads the role
    tokens in `tokens/tokens.json`, so editing them re-skins everything. The prose reading surface
    is included at zero extra edits. Each token key is the custom property name without its leading
-   dashes; `color.light` is the `cairn` daisyUI block, `color.dark` the `cairn-dark` one, and
+   dashes; `color.light` is the `light` daisyUI block, `color.dark` the `dark` one, and
    `base` the values both share. Run `node scripts/theme/build-tokens.mjs themes/waymark` after an
    edit.
 
@@ -74,7 +74,7 @@
    (`src/lib/admin/cairn-admin.css`); only the palette differs.
 
    TIER MAP (this theme's token ownership, by how far a re-skin reaches):
-     - Tier 1: the two daisyUI theme blocks (cairn, cairn-dark), built from `color.light` and
+     - Tier 1: the two daisyUI theme blocks (light, dark), built from `color.light` and
        `color.dark`. This site's DaisyUI theme. Not the admin's Warm Stone.
      - Tier 2 (owned, the documented floor): the on-surface inks (--color-muted and the
        --cairn-<status>-ink set, hand-tuned per scheme in the two daisyUI blocks), the elevation

@@ -29,17 +29,17 @@ test('clicking the toggle sets data-theme, persists the cookie, and survives a r
   await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cairn-dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
 
   const cookies = await context.cookies();
   const themeCookie = cookies.find((c) => c.name === 'cairn-site-theme');
-  expect(themeCookie?.value).toBe('cairn-dark');
+  expect(themeCookie?.value).toBe('dark');
 
   // A reload with the system still light must keep the explicit dark choice: the head script in
   // app.html reads the cookie before first paint, and the button resolves the same attribute.
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cairn-dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
 });
 
@@ -48,10 +48,10 @@ test('an explicit light choice overrides a dark system scheme', async ({
   context,
   baseURL,
 }) => {
-  await context.addCookies([{ name: 'cairn-site-theme', value: 'cairn', url: baseURL! }]);
+  await context.addCookies([{ name: 'cairn-site-theme', value: 'light', url: baseURL! }]);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cairn');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
 });

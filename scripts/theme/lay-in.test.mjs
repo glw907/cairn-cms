@@ -40,7 +40,7 @@ test('a lay-in copies the theme, writes the generated names, and leaves the scre
   }
   assert.ok(!existsSync(path.join(site, 'src/theme/screenshots')), 'screenshots must not be laid in');
   const names = await readFile(path.join(site, 'src/theme/theme-names.ts'), 'utf8');
-  assert.match(names, /light: 'cairn'/);
+  assert.match(names, /light: 'light'/);
 });
 
 test('a lay-in removes a file the theme lacks, so a stale file is gone afterward', async (t) => {

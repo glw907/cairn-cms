@@ -463,7 +463,7 @@ describe('theme-contrast: the showcase', () => {
     const tree = showcaseTree();
     expect(run(tree)).toEqual([]);
     const measured = measure(tree);
-    expect(measured.schemes.map((scheme) => scheme.name)).toEqual(['cairn', 'cairn-dark']);
+    expect(measured.schemes.map((scheme) => scheme.name)).toEqual(['light', 'dark']);
     for (const scheme of measured.schemes) {
       // Two base-content grounds, primary on base-100, eight role/-content pairs, muted on two
       // grounds, four inks on two grounds, the three statuses prose.css tints, seven code roles on
@@ -496,7 +496,7 @@ describe('theme-contrast: the showcase', () => {
     );
     const findings = run({ ...tree, files: { ...tree.files, 'cairn.css': broken }, entries: ['src/theme/theme.css', 'cairn.css'] });
     expect(findings.length).toBeGreaterThan(0);
-    expect(findings.every((finding) => finding.message.includes('"cairn"'))).toBe(true);
+    expect(findings.every((finding) => finding.message.includes('"light"'))).toBe(true);
   });
 });
 

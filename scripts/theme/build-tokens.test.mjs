@@ -227,22 +227,10 @@ const BEFORE_PATH = 'examples/showcase/src/theme/theme.css';
 
 const ROOT_SELECTOR = ':root';
 const DARK_OS = '@media (prefers-color-scheme: dark) :root:not([data-theme])';
-const DARK_EXPLICIT = ':root[data-theme="cairn-dark"]';
+const DARK_EXPLICIT = ':root[data-theme="dark"]';
 
-/**
- * The snapshot's daisyUI names and the names the manifest gives the built blocks, which differ
- * since every theme names its modes `light` and `dark`.
- */
-const RENAMED = { '"cairn"': '"light"', '"cairn-dark"': '"dark"' };
-
-/** A snapshot declaration under the names the built sheet uses. */
-function renamed({ context, prop, value }) {
-  const block = /^daisyui\/theme (.+)$/.exec(context);
-  if (block) context = `daisyui/theme ${RENAMED[block[1]] ?? block[1]}`;
-  if (context === DARK_EXPLICIT) context = ':root[data-theme="dark"]';
-  if (prop === 'name') value = RENAMED[value] ?? value;
-  return { context, prop, value };
-}
+/** The snapshot's text under the mode names every theme now uses, `light` and `dark`. */
+const underModeNames = (css) => css.replaceAll('"cairn-dark"', '"dark"').replaceAll('"cairn"', '"light"');
 
 /**
  * The declarations that sat in hand-written rules after the `@theme` block and moved into the
@@ -326,7 +314,7 @@ test('the before snapshot is the theme.css of the commit it names, when that com
 });
 
 test("Waymark's built tokens.css declares exactly the old blocks, the moved rules, and the two new roles", async () => {
-  const before = await readFile(BEFORE, 'utf8');
+  const before = underModeNames(await readFile(BEFORE, 'utf8'));
   const lines = before.split('\n');
   assert.equal(lines[103], '@plugin "daisyui/theme" {', 'line 104 opens the light block');
   assert.equal(lines[272], '}', 'line 273 closes the @theme block');
@@ -348,7 +336,7 @@ test("Waymark's built tokens.css declares exactly the old blocks, the moved rule
   });
   assert.equal(roles.length, NEW_ROLES.length, 'the chassis declares each new role once');
 
-  const want = [...blocks, ...handWritten].map(renamed).concat(roles).map(keyOf).sort();
+  const want = [...blocks, ...handWritten, ...roles].map(keyOf).sort();
   const built = declarationsOf(await readFile(path.join(WAYMARK, 'tokens/tokens.css'), 'utf8'));
   const got = built.map(keyOf).sort();
   assert.deepEqual(

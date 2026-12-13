@@ -32,8 +32,8 @@ test in `build-tokens.test.mjs` checks that every key is set.
 
 ## Consequences
 
-`app.html` and the toggle's config are the same in every site. `theme-names.mjs` has nothing left to
-rewrite, and it is removed with the lay-in step. The theme schema still accepts other names, so the
+`app.html` and the toggle's config are the same in every site. `theme-names.mjs` now writes the same
+output for every theme, and a later change removes it along with the lay-in step. The theme schema still accepts other names, so the
 names are a convention the house themes keep until the manifest drops `colorModes`.
 
 A block that leaves out a key now takes daisyUI's built-in value, where before the key had no

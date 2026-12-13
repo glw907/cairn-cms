@@ -1,6 +1,6 @@
 # Approve round `themes`: Waymark and Pennant move into the package, and the catalog becomes a gallery
 
-Status: proposed
+Status: approved 2026-12-12 (Geoff: "approved.")
 
 This spec builds route round 7, `themes`, re-cut into seventeen tasks under the 90-minute cap: 1,240
 planned minutes. Six are Show and eleven are Ask, because each move into `src/lib/themes` changes the

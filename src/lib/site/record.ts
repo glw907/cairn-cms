@@ -3,7 +3,7 @@
 // `new Function`, which a Worker refuses, so only the Vite plugin imports this module and it
 // never reaches a Worker bundle. The schema is read from the installed package through the
 // package's self-reference, the way `readEnginePeers` finds the dependency floors.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
@@ -20,6 +20,11 @@ export interface SiteRecord {
   kind: string;
   /** The features the site turns on. */
   features: string[];
+  /**
+   * The id of the site's public theme, a folder under the installed package's `src/lib/themes`.
+   * The schema's default fills `waymark` when the file leaves the key out.
+   */
+  theme: string;
   /** The theme's option choices, keyed by the option keys in the theme's manifest. */
   themeOptions: Record<string, string | number | boolean>;
   /** Whether the site invites or declines AI use of its content; absent until the owner chooses. */
@@ -34,10 +39,11 @@ export interface SiteRecord {
   };
 }
 
-/** The schema's top-level keys and its compiled validator. */
+/** The schema's top-level keys, its compiled validator, and the installed package's root. */
 interface LoadedSchema {
   keys: string[];
   validate: ValidateFunction;
+  root: string;
 }
 
 let loaded: LoadedSchema | undefined;
@@ -49,7 +55,10 @@ function loadSchema(): LoadedSchema {
     const schema = JSON.parse(readFileSync(join(root, 'schema/cairn-site-1.schema.json'), 'utf8')) as {
       properties: Record<string, unknown>;
     };
-    loaded = { keys: Object.keys(schema.properties), validate: new Ajv2020({ strict: false }).compile(schema) };
+    // useDefaults writes each schema default into the parsed record, so a record with no theme key
+    // reads as the default theme for every reader.
+    const ajv = new Ajv2020({ strict: false, useDefaults: true });
+    loaded = { keys: Object.keys(schema.properties), validate: ajv.compile(schema), root };
   }
   return loaded;
 }
@@ -79,7 +88,7 @@ function validateSiteRecord(text: string): { record: SiteRecord } | { problem: s
     return { problem: `${SITE_RECORD_FILE}: not valid JSON (${err instanceof Error ? err.message : String(err)})` };
   }
   const { validate } = loadSchema();
-  if (validate(record)) return { record: record as SiteRecord };
+  if (validate(record)) return themeProblem(record as SiteRecord) ?? { record: record as SiteRecord };
   const first = validate.errors?.[0];
   if (first === undefined) return { problem: `${SITE_RECORD_FILE}: does not match its rules` };
   // Ajv reports a missing or unknown key at its parent, so the key joins the path here.
@@ -87,4 +96,16 @@ function validateSiteRecord(text: string): { record: SiteRecord } | { problem: s
   const key = params.missingProperty ?? params.additionalProperty;
   const field = [...first.instancePath.split('/').filter(Boolean), ...(key === undefined ? [] : [key])].join('.');
   return { problem: `${SITE_RECORD_FILE}: ${field === '' ? '(root)' : field} ${first.message ?? 'is invalid'}` };
+}
+
+/**
+ * One line when the record names a theme the installed package doesn't hold, or `undefined`. The
+ * schema has already held the id to a lowercase name, so it can't climb out of the themes folder.
+ */
+function themeProblem(record: SiteRecord): { problem: string } | undefined {
+  const themes = join(loadSchema().root, 'src/lib/themes');
+  if (statSync(join(themes, record.theme), { throwIfNoEntry: false })?.isDirectory()) return undefined;
+  const entries = readdirSync(themes, { withFileTypes: true });
+  const held = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().join(', ');
+  return { problem: `${SITE_RECORD_FILE}: theme "${record.theme}" is not a theme this package holds (it holds ${held})` };
 }

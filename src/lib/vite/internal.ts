@@ -301,13 +301,15 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `npx cairn-manifest` after editing the adapter's media, roles, or AI posture, and commit the result.
  *
  * Before either check, `buildStart` validates the site's `cairn-site.json` against
- * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A site
- * with no record skips the check.
+ * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A record
+ * whose `theme` names a folder the installed package's `src/lib/themes` lacks fails the same way. A
+ * site with no record skips the check.
  *
  * The plugin also serves `virtual:site-config`, only to a module at `stock/site.ts` (or its built
  * `stock/site.js`); any other importer fails with one line that names it. The module re-exports
  * `cairn` and `siteConfig` from `configModule` and exports each top-level key of `cairn-site.json`
  * by name, `undefined` where the record leaves one out, so a chunk carries only the keys it imports.
+ * The record check fills `theme` with `waymark` when the record leaves it out.
  * A site with no record fails to load it with one line.
  * @public
  */

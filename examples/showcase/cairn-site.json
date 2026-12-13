@@ -1,6 +1,7 @@
 {
   "kind": "blog",
   "features": [],
+  "theme": "waymark",
   "themeOptions": {},
   "scaffold": {
     "engine": "0.99.0-rc.4"

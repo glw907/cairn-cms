@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cairn.pub/schemas/cairn-site/1.json",
   "title": "cairn site record, contract 1",
-  "description": "The record, cairn-site.json, at the root of a site. It holds the facts about a site that have no other home: its kind, its features, its theme options, the engine that scaffolded it, and the deploy values the setup tool writes once. cairn.config.ts imports it. Every value in it is public, since a page that imports a key carries it to the browser.",
+  "description": "The record, cairn-site.json, at the root of a site. It holds the facts about a site that have no other home: its kind, its features, its theme and its options, the engine that scaffolded it, and the deploy values the setup tool writes once. cairn.config.ts imports it. Every value in it is public, since a page that imports a key carries it to the browser.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,6 +23,12 @@
       "items": {
         "$ref": "#/$defs/featureId"
       }
+    },
+    "theme": {
+      "description": "The id of the site's public theme, a folder under the installed package's src/lib/themes. A record with no theme key reads as waymark.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "default": "waymark"
     },
     "themeOptions": {
       "description": "The theme's option choices, keyed by the option keys in the theme's manifest.",

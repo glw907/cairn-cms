@@ -14,7 +14,7 @@ declare module 'virtual:site-config' {
   /** The record's `features`. */
   export const features: import('../lib/site/record.js').SiteRecord['features'];
   /** The record's `theme`, `waymark` when the record leaves it out. */
-  export const theme: string;
+  export const theme: import('../lib/site/record.js').SiteRecord['theme'];
   /** The record's `themeOptions`. */
   export const themeOptions: import('../lib/site/record.js').SiteRecord['themeOptions'];
   /** The record's `aiPosture`, `undefined` until the owner chooses. */

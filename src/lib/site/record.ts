@@ -3,7 +3,7 @@
 // `new Function`, which a Worker refuses, so only the Vite plugin imports this module and it
 // never reaches a Worker bundle. The schema is read from the installed package through the
 // package's self-reference, the way `readEnginePeers` finds the dependency floors.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
@@ -104,7 +104,8 @@ function validateSiteRecord(text: string): { record: SiteRecord } | { problem: s
  */
 function themeProblem(record: SiteRecord): { problem: string } | undefined {
   const themes = join(loadSchema().root, 'src/lib/themes');
-  if (existsSync(join(themes, record.theme))) return undefined;
-  const held = readdirSync(themes).sort().join(', ');
+  if (statSync(join(themes, record.theme), { throwIfNoEntry: false })?.isDirectory()) return undefined;
+  const entries = readdirSync(themes, { withFileTypes: true });
+  const held = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().join(', ');
   return { problem: `${SITE_RECORD_FILE}: theme "${record.theme}" is not a theme this package holds (it holds ${held})` };
 }

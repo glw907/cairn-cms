@@ -316,6 +316,38 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The package publishes its stock modules under `./stock/*`.** A site's route and style files can import the engine's stock code by path, from `@glw907/cairn-cms/stock/`. `stock/site` exports the site's composed `runtime`, its content resolver `site`, and `siteMeta`, read through the `virtual:site-config` module that `cairnManifest()` serves. It also exports `render`, `media`, `config`, `aiPosture`, `hasIslands`, and `hasHomePage(site)`, which every stock loader that serves `/` or the addresses around it asks. `stock/site`'s `site` parses the content on its first call. The directive vocabulary, the render helpers, the theme toggle, and the base style sheets ship at `stock/directives/{vocabulary,compose,banner-expiry}`, `stock/{render,theme-toggle}`, and `stock/{tokens,prose,composition}.css`. The package ships `src/lib/stock` with declaration maps, so go-to-definition opens its source. `remark-smartypants` is now an engine dependency. A site's own `src/chassis/` copies keep working. A site that switches to the stock sheets replaces `@import "../chassis/tokens.css"` in its theme sheet with `@import "tailwindcss";` and then `@import "@glw907/cairn-cms/stock/tokens.css";`, and moves its `@source` lines into the theme sheet.
+
+  Consumers must: nothing.
+
+- **Stock loaders serve a site's public routes.** A site's route file re-exports one under SvelteKit's name. The home route is `stock/home`, and `stock/archive`, `stock/date`, and `stock/entry-data` sit beside it. The catch-all route, the markdown twins, the archive, the RSS and JSON feeds, the sitemap, `robots.txt`, and the root layout each have a loader at `@glw907/cairn-cms/stock/<name>`, with `stock/feed-items` for the feed items. The health check, media files, the draft preview, and the param matchers are at `stock/health`, `stock/media`, `stock/preview`, and `stock/params`. The showcase drops its own `cairn-site.json` check, since `cairnManifest()` runs it, and `npm run check:shipped-source` prerenders the showcase from the installed tarball.
+
+  Consumers must: nothing.
+
+- **Waymark's views ship in the package under `./themes/*`.** `Home.svelte`, `ArticleView.svelte`, and `EntryRow.svelte` are published at `@glw907/cairn-cms/themes/waymark/`, and a site's `(site)/+page.svelte` can render `Home` over the stock home loader's data. With a `home` page, the home page's `<title>` and `og:title` are the site's name, so the name no longer appears twice. Waymark 1.2.4 renders the package's views, and its `theme.css` imports `@glw907/cairn-cms/themes/waymark/views.css`. Waymark, and Pennant at 1.0.3, format dates through `stock/date`.
+
+  Consumers must: nothing.
+
+- **A content kind can take the routing value `'custom'`, and `conceptEntryLoad` serves its pages.** Set `routing: 'custom'` when a route in the site serves the kind's pages. Its entries keep their addresses: they resolve through `byPermalink`, appear in the sitemap and the link picker, work as `cairn:` link targets, and show in the menu editor's list of pages. The catch-all route leaves them out of `entries()` and `markdownEntries()`, `entryLoad` refuses their addresses with a `cairn:` line naming the route to add, and their markdown twin answers 404. The site's route calls `conceptEntryLoad(kind, event)` from `@glw907/cairn-cms/stock/concept-entry`, which returns the catch-all's entry data, answers 404 for a missing entry, and throws a `cairn:` line when the kind's routing isn't `'custom'`. `publicRoutesConfig` is exported from `stock/public-routes`. `RoutingRule` gains `siteServed`, and each site resolver gains `siteServed(id)`. No site has to change.
+
+  Consumers must: nothing.
+
+- **The edit screen shows an entry's full address.** The Details panel shows an address such as `/posts/my-post` where it showed a slash and the short name, and the Change address dialog names the full new address as the author types. `EditData` gains `address`, the entry's resolved permalink, or `null` for an entry with no address.
+
+  Consumers must: add `address` to each `EditData` value the site builds by hand, such as a test fixture.
+
+- **The menu picker offers each page at its real address.** A page of a kind that sets a permalink is now listed at that address, where the picker offered a slash and its id. A kind with the default `/:slug` pattern sees no change.
+
+  Consumers must: nothing.
+
+- **`cairnManifest()` checks `cairn-site.json` when a build starts.** A record that breaks its schema stops the build with one line naming the first field at fault, and a site with no record skips the check. The schema requires `deploy.publicOrigin` to be an `https` origin and `deploy.emailFrom` to be an email address. The plugin also serves `virtual:site-config` to `stock/site` alone, with each record key exported by name. `ajv` is now an engine dependency.
+
+  Consumers must: nothing.
+
+- **The npm package no longer carries a `template/` directory.** The generated Waymark starter tree and its `catalog.json` are gone from the repository and the package, and nothing in the engine read them.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

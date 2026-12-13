@@ -265,6 +265,14 @@ Consumers must: nothing.
 
 Consumers must: install matching versions of `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`.
 
+A content kind can now set `routing: 'custom'` when a route in the site serves its pages, and `conceptEntryLoad` from `@glw907/cairn-cms/stock/concept-entry` is that route's loader. `RoutingRule` gains a required `siteServed` member, and each site resolver gains `siteServed(id)`. No site has to change.
+
+Consumers must: nothing.
+
+The edit screen shows an entry's full address, and `EditData` gains `address`, the entry's resolved permalink, or `null` for an entry with no address. Code that builds an `EditData` value by hand, such as a test fixture, adds `address`.
+
+Consumers must: add `address` to each `EditData` value the site builds by hand.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

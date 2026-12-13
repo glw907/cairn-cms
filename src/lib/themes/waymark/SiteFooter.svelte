@@ -20,8 +20,11 @@ site edits `site.config.yaml` directly.
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import type { NavNode } from '../../stock/layout.js';
+  import type { LayoutData } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   /* The root layout server load resolves menus.footer into NavNode[] and hands it down through
      page.data. This footer renders only top-level entries with a url, flat.

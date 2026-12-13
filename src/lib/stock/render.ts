@@ -10,9 +10,6 @@ import { h } from 'hastscript';
 import remarkSmartypants from 'remark-smartypants';
 import type { PluggableList } from 'unified';
 
-// The glyph set type, published here beside the renderer so a theme's icon module can name it.
-export type { IconSet };
-
 /**
  * Wires a theme's icon set into the engine's glyph-rendering helper, returning a function that
  * looks up one glyph by name and renders it as an inline icon span, with an optional semantic

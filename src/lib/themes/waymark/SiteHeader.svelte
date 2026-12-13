@@ -38,8 +38,11 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
     toggleThemeWithTransition,
     type ColorMode,
   } from '../../stock/theme-toggle.js';
-  import type { NavNode } from '../../stock/layout.js';
+  import type { LayoutData } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   // The root layout server load resolves menus.primary into NavNode[] and hands it down through
   // page.data (both mounts of this component, the (site) layout and the root +error.svelte, sit

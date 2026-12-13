@@ -354,6 +354,8 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/stock/theme-toggle`
 
 - `applyTheme`: <T extends string>(config: ThemeToggleConfig<T>, theme: T) => void
+- `ColorMode`: "light" | "dark"
+- `colorModeToggle`: ThemeToggleConfig<ColorMode>
 - `resolveTheme`: <T extends string>(config: ThemeToggleConfig<T>) => T
 - `ThemeToggleConfig`: { light: T; dark: T; cookieName: string }
 - `toggleTheme`: <T extends string>(config: ThemeToggleConfig<T>, current: T) => T
@@ -428,9 +430,25 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `VocabularyData`: { vocabulary: VocabularyEntry[]; usage: { [x: string]: number }; unlisted: { value: string; count: number }[]; version: string; saved: boolean }
 - `WelcomeData`: { displayName: string; siteName: string }
 
+## `/themes/waymark/admin-link`
+
+- `isAdminHref`: (href: string) => boolean
+
 ## `/themes/waymark/ArticleView.svelte`
 
 - `default`: Component<Props, {}, "">
+
+## `/themes/waymark/directives/islands/Banner.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/waymark/directives/islands/registry`
+
+- `siteIslands`: { [x: string]: Component<Record<string, unknown>, {}, string> }
+
+## `/themes/waymark/directives/renderers`
+
+- `renderers`: { callout?: DirectiveRenderer; alert?: DirectiveRenderer; icon?: DirectiveRenderer; video?: DirectiveRenderer; "pull-quote"?: DirectiveRenderer; cta?: DirectiveRenderer; "micro-cta"?: DirectiveRenderer; faq?: DirectiveRenderer; banner?: DirectiveRenderer; cards?: DirectiveRenderer }
 
 ## `/themes/waymark/EntryRow.svelte`
 
@@ -439,6 +457,18 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/themes/waymark/Home.svelte`
 
 - `default`: Component<Props, {}, "">
+
+## `/themes/waymark/icons`
+
+- `icons`: { [x: string]: string }
+
+## `/themes/waymark/SiteFooter.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
+
+## `/themes/waymark/SiteHeader.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
 
 ## `/vite`
 

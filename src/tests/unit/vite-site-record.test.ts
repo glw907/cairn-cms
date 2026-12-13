@@ -90,6 +90,35 @@ describe('cairnManifest buildStart, the site record', () => {
     expect(ctx.warnings).toEqual([]);
   }, 30000);
 
+  it('fails the build when the record names a theme the package lacks', async () => {
+    const dir = tempDir();
+    write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, theme: 'nope' }));
+    const err = await Promise.resolve(pluginAt(dir).buildStart.call(fakeContext())).catch((e: Error) => e);
+    expect((err as Error).message).toMatch(/^cairn-site\.json: theme "nope" is not a theme this package holds \(it holds .*\bwaymark\b.*\)$/);
+    expect((err as Error).message).not.toContain('\n');
+  });
+
+  it('passes a record with no theme key', async () => {
+    const dir = await currentSite();
+    expect(VALID).not.toHaveProperty('theme');
+    write(dir, 'cairn-site.json', JSON.stringify(VALID));
+    const ctx = fakeContext();
+    await expect(Promise.resolve(pluginAt(dir).buildStart.call(ctx))).resolves.toBeUndefined();
+    expect(ctx.warnings).toEqual([]);
+  }, 30000);
+
+  it('passes a record that names a theme the package holds', () => {
+    const dir = tempDir();
+    write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, theme: 'waymark' }));
+    expect(readSiteRecord(dir)).toHaveProperty('record.theme', 'waymark');
+  });
+
+  it('refuses a theme id that is not a lowercase name', () => {
+    const dir = tempDir();
+    write(dir, 'cairn-site.json', JSON.stringify({ ...VALID, theme: '../stock' }));
+    expect(readSiteRecord(dir)).toEqual({ problem: expect.stringMatching(/^cairn-site\.json: theme must match pattern /) });
+  });
+
   it('skips the check when the site has no record', async () => {
     const dir = await currentSite();
     const ctx = fakeContext();
@@ -165,9 +194,11 @@ describe('cairnManifest, virtual:site-config', () => {
     write(dir, 'site-config.mjs', source);
     const mod = (await import(pathToFileURL(join(dir, 'site-config.mjs')).href)) as Record<string, unknown>;
     expect(Object.keys(mod).sort()).toEqual(
-      ['aiPosture', 'cairn', 'deploy', 'features', 'kind', 'scaffold', 'siteConfig', 'themeOptions'],
+      ['aiPosture', 'cairn', 'deploy', 'features', 'kind', 'scaffold', 'siteConfig', 'theme', 'themeOptions'],
     );
     expect(mod.deploy).toEqual(VALID.deploy);
+    // A record with no theme key still names the theme it renders.
+    expect(mod.theme).toBe('waymark');
     expect(mod.kind).toBe('blog');
     expect(mod.aiPosture).toBeUndefined();
     expect(mod.cairn).toEqual({ name: 'adapter' });
@@ -189,6 +220,7 @@ describe('the shipped schema', () => {
     const typed: Record<keyof SiteRecord, true> = {
       kind: true,
       features: true,
+      theme: true,
       themeOptions: true,
       aiPosture: true,
       scaffold: true,

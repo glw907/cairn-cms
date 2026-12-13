@@ -9,6 +9,7 @@ export const siteConfig = { ...testSiteConfig, description: 'A test site.' };
 
 export const kind: SiteRecord['kind'] = 'blog';
 export const features: SiteRecord['features'] = [];
+export const theme = 'waymark';
 export const themeOptions: SiteRecord['themeOptions'] = {};
 export const aiPosture: SiteRecord['aiPosture'] = undefined;
 export const scaffold: SiteRecord['scaffold'] = { engine: 'test' };

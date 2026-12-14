@@ -34,8 +34,7 @@ export function isPackagedTheme(dir) {
  */
 export function themeDir(id, themesDir) {
   if (themesDir !== undefined) return path.join(themesDir, id);
-  const packaged = path.join(PACKAGED, id);
-  return existsSync(path.join(packaged, 'cairn-theme.json')) ? packaged : path.join(THEMES, id);
+  return packagedIds().includes(id) ? path.join(PACKAGED, id) : path.join(THEMES, id);
 }
 
 /**
@@ -51,6 +50,14 @@ function subdirectories(dir) {
 }
 
 /**
+ * The id of every theme the package holds: each folder under `src/lib/themes` with a manifest.
+ * @returns {string[]}
+ */
+function packagedIds() {
+  return subdirectories(PACKAGED).filter((id) => existsSync(path.join(PACKAGED, id, 'cairn-theme.json')));
+}
+
+/**
  * The id of every theme, sorted. In the repository that is each packaged theme and each directory
  * under `themes/`; a directory there with no manifest is listed too, so the theme check can report
  * it.
@@ -59,8 +66,7 @@ function subdirectories(dir) {
  */
 export function themeIds(themesDir) {
   if (themesDir !== undefined) return subdirectories(themesDir).sort();
-  const packaged = subdirectories(PACKAGED).filter((id) => existsSync(path.join(PACKAGED, id, 'cairn-theme.json')));
-  return [...new Set([...packaged, ...subdirectories(THEMES)])].sort();
+  return [...new Set([...packagedIds(), ...subdirectories(THEMES)])].sort();
 }
 
 /**

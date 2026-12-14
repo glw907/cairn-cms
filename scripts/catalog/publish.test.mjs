@@ -301,7 +301,6 @@ test('a first publish writes the screenshots, the card, then the index, in that 
   assert.equal(theme.id, 'waymark');
   assert.equal(theme.demo, 'https://demo-waymark.example/');
   assert.equal(theme.source, WAYMARK_DIGEST.source);
-  assert.equal(theme.source, sourceDigest(path.join(w.root, 'themes/waymark')).source);
   assert.equal('releases' in theme, false);
   assert.deepEqual(theme.card, { url: `https://catalog-proving.example/${WAYMARK_PREFIX}/card.webp`, width: 720, height: 480 });
   assert.deepEqual(

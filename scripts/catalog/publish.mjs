@@ -34,6 +34,7 @@ import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import sharp from 'sharp';
 import { repoRoot } from '../repo-root.mjs';
+import { walk } from '../walk-files.mjs';
 import { checkTheme as realCheckTheme } from '../theme/check.mjs';
 import { buildSetArchive } from './archive.mjs';
 import { buildCard } from './card.mjs';
@@ -90,23 +91,6 @@ function releaseDirs(dir, manifest) {
 }
 
 /**
- * The files under a folder, as sorted POSIX paths relative to it.
- * @param {string} dir
- * @param {string} [prefix]
- * @returns {string[]}
- */
-function filesUnder(dir, prefix = '') {
-  const files = [];
-  for (const entry of readdirSync(path.join(dir, prefix), { withFileTypes: true })) {
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) files.push(...filesUnder(dir, rel));
-    else if (entry.isFile()) files.push(rel);
-    else throw new Error(`${path.join(dir, rel)} is neither a file nor a folder; a theme folder holds only those`);
-  }
-  return files.sort();
-}
-
-/**
  * The digest of a theme folder: SHA-256 over each file's relative path and the digest of its
  * bytes, in path order. It changes when a file is added, removed, renamed, or edited, and not when
  * the folder is copied elsewhere or its files' times change.
@@ -117,7 +101,8 @@ function filesUnder(dir, prefix = '') {
 export function sourceDigest(dir) {
   if (!statSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
   const hash = createHash('sha256');
-  for (const rel of filesUnder(dir)) {
+  const files = walk(dir, () => true).map((file) => path.relative(dir, file).split(path.sep).join('/'));
+  for (const rel of files.sort()) {
     hash.update(`${rel}\0${createHash('sha256').update(readFileSync(path.join(dir, rel))).digest('hex')}\n`);
   }
   const bytes = hash.digest();
@@ -191,7 +176,7 @@ async function readIndex(s3, validate, log) {
   } catch {
     throw new Error('index.json in the bucket is not JSON');
   }
-  const { index: doc, dropped } = parsed !== null && typeof parsed === 'object' ? dropReleaseThemes(parsed) : { index: parsed, dropped: [] };
+  const { index: doc, dropped } = dropReleaseThemes(parsed);
   if (dropped.length) log(`catalog: index.json lists ${dropped.join(', ')} by release; the next index lists them from their folders`);
   if (!validate(doc)) {
     const errors = validate.errors.map((e) => `${e.instancePath || '/'} ${e.message}`).join('; ');
@@ -209,7 +194,7 @@ async function readIndex(s3, validate, log) {
  * @param {{ keepExisting?: boolean, log: (line: string) => void }} options `keepExisting` keeps
  *   whatever is at the path without comparing it
  */
-async function putRelease(s3, key, bytes, cacheControl, { keepExisting = false, log }) {
+async function putObject(s3, key, bytes, cacheControl, { keepExisting = false, log }) {
   const result = await s3.putIfAbsent(key, bytes, { cacheControl, contentType: contentType(key) });
   if (result === 'created') {
     log(`catalog: wrote ${key}`);
@@ -344,8 +329,8 @@ export async function run({
     const records = [];
     for (const build of themeBuilds) {
       const { manifest, digest, prefix, card } = build;
-      for (const shot of build.screenshots) await putRelease(s3, shot.key, shot.bytes, releaseCache, { log });
-      await putRelease(s3, `${prefix}/card.webp`, card.bytes, releaseCache, { keepExisting: true, log });
+      for (const shot of build.screenshots) await putObject(s3, shot.key, shot.bytes, releaseCache, { log });
+      await putObject(s3, `${prefix}/card.webp`, card.bytes, releaseCache, { keepExisting: true, log });
 
       const worker = /** @type {string} */ (env.DEMO_WORKER).replaceAll('{id}', manifest.id);
       const demo = new URL('/', /** @type {string} */ (env.DEMO_ORIGIN).replaceAll('{id}', manifest.id)).href;
@@ -373,7 +358,7 @@ export async function run({
     }
     for (const { manifest, archive } of setBuilds) {
       const key = `sets/${manifest.kind}/${manifest.version}.tgz`;
-      await putRelease(s3, key, archive.bytes, releaseCache, { log });
+      await putObject(s3, key, archive.bytes, releaseCache, { log });
       records.push({ set: manifest, date, url: `${origin}/${key}`, integrity: archive.integrity, size: archive.size });
     }
 

@@ -54,21 +54,20 @@ const OPTIONAL_THEME_FIELDS = ['summary', 'repository', 'fonts'];
  * bucket's index through this, so the first publish after the change rewrites those themes from
  * their folders.
  *
- * @param {Record<string, any>} index The parsed index, in either shape.
- * @returns {{ index: Record<string, any>, dropped: string[] }} A new index holding no
- * release-shaped theme, and the ids of the entries it dropped. The input is not changed.
+ * @param {any} index The parsed index, in either shape. Anything else comes back as it is, for
+ *   the schema to refuse.
+ * @returns {{ index: Record<string, any>, dropped: string[] }} A shallow copy of the index holding
+ * no release-shaped theme, and the ids of the entries it dropped. The input is not changed.
  */
 export function dropReleaseThemes(index) {
-  const next = structuredClone(index);
   const dropped = [];
-  if (Array.isArray(next.themes)) {
-    next.themes = next.themes.filter((theme) => {
-      if (theme === null || typeof theme !== 'object' || !('releases' in theme)) return true;
-      dropped.push(String(theme.id));
-      return false;
-    });
-  }
-  return { index: next, dropped };
+  if (index === null || typeof index !== 'object' || !Array.isArray(index.themes)) return { index, dropped };
+  const themes = index.themes.filter((theme) => {
+    if (theme === null || typeof theme !== 'object' || !('releases' in theme)) return true;
+    dropped.push(String(theme.id));
+    return false;
+  });
+  return { index: { ...index, themes }, dropped };
 }
 
 /**

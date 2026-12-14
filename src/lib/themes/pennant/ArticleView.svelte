@@ -71,7 +71,8 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
   const hero = $derived(heroOf(data));
 
   /**
-   * The entry's raw-markdown twin, `undefined` for a `noindex` entry and on preview. Read off the rendered robots meta tag so this agrees with whatever the head decided.
+   * The entry's raw-markdown twin, `undefined` for a `noindex` entry and on preview. Read off the
+   * rendered robots meta tag so this agrees with whatever the head decided.
    */
   const markdownUrl = $derived(
     preview || data.seo.meta.some((m) => m.name === 'robots' && m.content.includes('noindex'))
@@ -81,7 +82,7 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 </script>
 
 {#if home}
-  <Home data={{ ...data, seo, home }} {parts} />
+  <Home data={{ ...data, seo, home }} {parts} {titleTemplate} />
 {:else}
   <CairnHead {seo} {markdownUrl} {titleTemplate} />
 

@@ -42,9 +42,11 @@ and nothing else.
     data: HomeLoadData;
     /** Parts that replace the theme's own; a part left out keeps the theme's. */
     parts?: { EntryRow?: Component<{ post: ContentSummary }> };
+    /** Forwarded to `CairnHead`'s `titleTemplate`, which wraps the head's title in the caller's convention. */
+    titleTemplate?: (title: string) => string;
   }
 
-  let { data, parts = {} }: Props = $props();
+  let { data, parts = {}, titleTemplate }: Props = $props();
 
   const EntryRow = $derived(parts.EntryRow ?? ThemeEntryRow);
 
@@ -75,8 +77,10 @@ and nothing else.
       };
     }
     const entries = data.archive.years.flatMap((group) => group.entries);
+    // The head's title is the site's name too, so the heading is never empty when the layout's
+    // data carries none.
     return {
-      title: siteName,
+      title: siteName || data.seo.title,
       lede: data.description.trim() !== '' ? data.description : undefined,
       hero: undefined,
       banner: '',
@@ -96,7 +100,7 @@ and nothing else.
   );
 </script>
 
-<CairnHead seo={data.seo} />
+<CairnHead seo={data.seo} {titleTemplate} />
 
 <div class="pennant-home">
   {#if front.banner}

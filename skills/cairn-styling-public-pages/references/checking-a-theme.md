@@ -79,7 +79,7 @@ check**. The control page shows the check's `--json` document. `THEME_VIEWER_POR
 Headless mode builds once per option combination and color mode, loads each page in Chromium, saves
 a full-page PNG (the first screen under `--viewport-only`), and prints a JSON list with each page's
 `status`, `options`, `mode`, `width`, `file`, and `consoleErrors`. `--out` names the directory the PNGs
-go to. Headless mode makes the catalog images in `themes/<id>/screenshots/`: the home page at 1440 by
+go to. Headless mode makes the catalog images in the theme folder's `screenshots/`: the home page at 1440 by
 960 in light and dark, and at 390 wide in light.
 
 ## The audit

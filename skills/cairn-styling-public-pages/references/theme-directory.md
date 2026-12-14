@@ -28,7 +28,7 @@ Paths are relative to the theme directory. The contract requires these:
 | `tokens/tokens.json` | The values, as tokens in the Design Tokens Community Group (DTCG) format. |
 | `tokens/resolver.json` | The resolver that names the token groups, the color modes, and the options. |
 | `tokens/tokens.css` | The built sheet: the two daisyUI blocks, the `@theme` scale, and the unlayered rules. |
-| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. Waymark's also imports `@glw907/cairn-cms/themes/waymark/views.css`, which points Tailwind at the packaged views. A laid-in theme's sheet also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. A packaged theme's sheet carries one `@source` line, for its own folder. The site's `src/theme/theme.css` shell imports that sheet and carries the `@source` line that leaves `.claude/` out. |
+| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. A packaged theme imports the stock sheet by relative path, `../../stock/tokens.css`, and also imports `./views.css`. A laid-in theme's sheet also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. A packaged theme's sheet imports its `views.css`, whose one `@source` line names the theme's folder. The site's `src/theme/theme.css` shell imports that sheet and carries the `@source` line that leaves `.claude/` out. |
 | `modes/light.css`, `modes/dark.css` | The built sheets that pin the no-cookie color mode. |
 | `site.css` | The theme's chrome rules. The site layout, the error page, and the editor preview link it with `theme.css`. |
 | `components/SiteHeader.svelte`, `SiteFooter.svelte`, `ArticleView.svelte`, `EntryRow.svelte` | The four components the routes import. `SiteHeader` and `SiteFooter` read `page.data` (site name, resolved nav) and never import site config. |
@@ -60,9 +60,9 @@ The contract also allows these, and a theme needs one only when its files use it
 `theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
 stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
 toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
-Every theme cairn ships names its blocks `light` and `dark`, so its header passes `colorModeToggle`
-from `@glw907/cairn-cms/stock/theme-toggle` to the toggle functions and needs no `theme-names.ts`. A
-packaged theme imports the same helpers by relative path. When you copy one of its views into a
+Waymark's header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to the toggle
+functions and has no `theme-names.ts`. Any theme whose blocks are named `light` and `dark` can do
+the same; Pennant still imports the generated `theme-names.ts`. A packaged theme imports the same helpers by relative path. When you copy one of its views into a
 site, change those imports to the published paths.
 
 ## The manifest
@@ -168,8 +168,8 @@ include a theme directory with no `cairn-theme.json`, a site directory with no `
 theme directory that overlaps `<siteDir>/src/theme/`. The lay-in can also throw after it replaces
 `src/theme/`, when `src/app.html` has no marker comment or a `colorModes` name is invalid. In the
 cairn-cms repository, `node scripts/theme/roots.mjs <siteDir> <id>` sets a site's theme. For a theme
-the package holds, it writes the `theme` key in `cairn-site.json` and the shells. For any other
-theme, it lays the theme in.
+the package holds, it writes the `theme` key in `cairn-site.json` and the shells, which it reads
+from the built package, so run `npm run package` first. For any other theme, it lays the theme in.
 
 ## See also
 

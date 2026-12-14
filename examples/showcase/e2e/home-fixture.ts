@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
-import { layTheme, themeDir } from '../../../scripts/theme/roots.mjs';
+import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
@@ -16,9 +16,6 @@ const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
 
 /** The frozen route files a base-routes copy lays over its emitted routes. */
 export const BASE_ROUTES_DIR = path.join(showcase, 'e2e', 'fixtures', 'home-base-routes');
-
-/** Waymark's manifest, whose version a copy's laid-in theme carries. */
-export const WAYMARK_MANIFEST = path.join(themeDir('waymark'), 'cairn-theme.json');
 
 /** The golden `/` of a copy with no `home` page, normalized by {@link normalizeBuildNoise}. */
 export const HOME_GOLDEN_FILE = path.join(showcase, 'e2e', 'fixtures', 'home-golden', 'index.html');

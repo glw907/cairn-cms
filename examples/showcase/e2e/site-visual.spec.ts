@@ -9,7 +9,6 @@ import {
   HOME_TITLE,
   normalizeBuildNoise,
   removeCopy,
-  WAYMARK_MANIFEST,
 } from './home-fixture.js';
 
 // The reading-surface article carries several real (network-fetched) images: a hero and three figure
@@ -367,11 +366,11 @@ test.describe('home page copies', () => {
 
   test('a site on the frozen base routes with the current Waymark renders `/` as before', async () => {
     const root = copyRoot(baseRoutes!);
-    const theme = JSON.parse(
-      await readFile(path.join(root, 'src', 'theme', 'cairn-theme.json'), 'utf8'),
-    );
-    const waymark = JSON.parse(await readFile(WAYMARK_MANIFEST, 'utf8'));
-    expect(theme.version).toBe(waymark.version);
+    // The copy draws Waymark from the package it builds against, so it is the current Waymark.
+    const record = JSON.parse(await readFile(path.join(root, 'cairn-site.json'), 'utf8'));
+    expect(record.theme).toBe('waymark');
+    const entry = await readFile(path.join(root, 'src', 'theme', 'theme.css'), 'utf8');
+    expect(entry).toContain('@glw907/cairn-cms/themes/waymark/theme.css');
     expect(existsSync(path.join(baseRoutes!, 'home.html'))).toBe(false);
     expect(existsSync(path.join(baseRoutes!, 'archive', '1.html'))).toBe(false);
     // Build noise only: the frozen routes import nothing new, so no named difference applies.

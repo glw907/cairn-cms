@@ -61,10 +61,10 @@ The contract also allows these, and a theme needs one only when its files use it
 `theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
 stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
 toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
-Waymark's header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to the toggle
-functions and has no `theme-names.ts`. Any theme whose blocks are named `light` and `dark` can do
-the same; Pennant still imports the generated `theme-names.ts`. A packaged theme imports the same helpers by relative path. When you copy one of its views into a
-site, change those imports to the published paths.
+Each house theme's header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to
+the toggle functions and has no `theme-names.ts`. Any theme whose blocks are named `light` and
+`dark` can do the same. A packaged theme imports the same helpers by relative path. When you copy
+one of its views into a site, change those imports to the published paths.
 
 ## The manifest
 

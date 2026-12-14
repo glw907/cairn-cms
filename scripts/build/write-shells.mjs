@@ -1,13 +1,15 @@
 // Writes a site's shells, the route and theme files `shellFor` owns, from the site's `cairn-site.json`. It
 // imports the built package, so run `npm run package` first. With `--check` it writes nothing and
 // exits 1 when any shell differs from what `shellFor` writes, naming each one, so a hand edit to a
-// shell fails.
+// shell fails. With `--theme <id>` it first sets the record's `theme` key, so a site changes theme
+// by this one command.
 //
 // Interface:
-//   node scripts/build/write-shells.mjs <site> [--check]
+//   node scripts/build/write-shells.mjs <site> [--check] [--theme <id>]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { repoRoot } from '../repo-root.mjs';
 
 /**
@@ -35,17 +37,47 @@ export function writeShells({ site, check, paths, text }) {
   return differing;
 }
 
+/**
+ * Set a site's `theme` key in its `cairn-site.json`, leaving the file alone when it already names
+ * the theme. The record check refuses a theme the package lacks when the shells are written next.
+ * @param {string} site - The site's root folder.
+ * @param {string} id - The theme's id.
+ */
+export function setRecordTheme(site, id) {
+  const path = join(site, 'cairn-site.json');
+  if (!existsSync(path)) throw new Error(`write-shells: ${site} has no cairn-site.json to name the theme in`);
+  const record = JSON.parse(readFileSync(path, 'utf8'));
+  if (record.theme !== id) writeFileSync(path, `${JSON.stringify({ ...record, theme: id }, null, 2)}\n`);
+}
+
 /** Read the arguments, the site's record, and the built package, then write or check the shells. */
 async function main() {
-  const args = process.argv.slice(2);
-  const check = args.includes('--check');
-  const sites = args.filter((arg) => arg !== '--check');
-  if (sites.length !== 1) {
-    console.error('usage: node scripts/build/write-shells.mjs <site> [--check]');
+  /** @type {{ values: { check?: boolean, theme?: string }, positionals: string[] }} */
+  let parsed;
+  try {
+    parsed = parseArgs({ allowPositionals: true, options: { check: { type: 'boolean' }, theme: { type: 'string' } } });
+  } catch {
+    parsed = { values: {}, positionals: [] };
+  }
+  const { values: { check = false, theme }, positionals: sites } = parsed;
+  if (sites.length !== 1 || (check && theme !== undefined)) {
+    console.error('usage: node scripts/build/write-shells.mjs <site> [--check] [--theme <id>]');
     process.exit(2);
   }
   const site = resolve(sites[0]);
   const dist = join(repoRoot(import.meta.url), 'dist');
+  if (theme !== undefined && !existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
+    console.error(`write-shells: the built package holds no theme "${theme}"`);
+    process.exit(2);
+  }
+  if (theme !== undefined) {
+    try {
+      setRecordTheme(site, theme);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(2);
+    }
+  }
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
   const { shellPaths, shellFor } = await import(pathToFileURL(join(dist, 'scaffold/shell.js')).href);
   const read = readSiteRecord(site);

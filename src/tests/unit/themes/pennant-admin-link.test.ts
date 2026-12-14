@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminHref } from './admin-link.js';
+import { isAdminHref } from '../../../lib/themes/pennant/admin-link.js';
 
 describe('isAdminHref', () => {
   it.each([

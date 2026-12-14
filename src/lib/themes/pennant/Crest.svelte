@@ -4,6 +4,7 @@ site name, set in `--font-brand`. The header and the home hero both place it. Th
 with `clip-path`, so it scales with the surrounding font size; set `font-size` on a parent to size
 it. A name with no letters gives an empty shield, never a missing one. The initials are
 decorative beside the site name, so the shield is hidden from assistive technology.
+@beta
 -->
 <script lang="ts">
   import { crestInitials } from './crest.js';

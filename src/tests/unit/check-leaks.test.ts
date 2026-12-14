@@ -42,6 +42,13 @@ describe('profileFor', () => {
     }
   });
 
+  it("scans Pennant's folder without consumer vocabulary, and every other theme with it", () => {
+    expect(profileFor('src/lib/themes/pennant/theme.css')).toEqual({ tier: 'T2', classes: ['C1', 'C3', 'C4'], mode: 'whole' });
+    expect(profileFor('src/lib/themes/pennant/SiteHeader.svelte')).toEqual({ tier: 'T2', classes: ['C1'], mode: 'tsdoc' });
+    expect(profileFor('src/lib/themes/waymark/theme.css')).toEqual({ tier: 'T2', classes: ['C1', 'C2', 'C3', 'C4'], mode: 'whole' });
+    expect(profileFor('src/lib/themes/waymark/SiteHeader.svelte')).toEqual({ tier: 'T2', classes: ['C1', 'C2'], mode: 'tsdoc' });
+  });
+
   it('puts shipped files in T2 and agent inputs in T3 without process vocabulary', () => {
     for (const path of [
       'skills/cairn-building-admin-screens/references/exemplar-list.md',

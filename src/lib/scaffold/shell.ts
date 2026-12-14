@@ -76,24 +76,19 @@ function buildHome(view: string): string {
 
 /**
  * The files a site imports through `#theme/*`, from its `src/theme/`, each a shell over the file the
- * package ships for the theme. Pennant is still laid in, so only Waymark has them.
+ * package ships for the theme. Every theme the package holds ships each of them.
  */
-const THEME_FILES = new Map<string, readonly string[]>([
-  [
-    'waymark',
-    [
-      'theme.css',
-      'site.css',
-      'icons.ts',
-      'directives/renderers.ts',
-      'directives/islands/registry.ts',
-      'components/SiteHeader.svelte',
-      'components/SiteFooter.svelte',
-      'components/ArticleView.svelte',
-      'components/EntryRow.svelte',
-    ],
-  ],
-]);
+const THEME_FILES: readonly string[] = [
+  'theme.css',
+  'site.css',
+  'icons.ts',
+  'directives/renderers.ts',
+  'directives/islands/registry.ts',
+  'components/SiteHeader.svelte',
+  'components/SiteFooter.svelte',
+  'components/ArticleView.svelte',
+  'components/EntryRow.svelte',
+];
 
 const THEME_DIR = 'src/theme/';
 
@@ -138,7 +133,7 @@ export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
  * @returns the paths, in a fixed order
  */
 export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
-  const files = THEME_FILES.get(record.theme) ?? [];
+  const files = HOME_VIEW.has(record.theme) ? THEME_FILES : [];
   return [...STOCK_SHELLS.keys(), HOME, ...files.map((file) => `${THEME_DIR}${file}`)];
 }
 
@@ -151,7 +146,7 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {
     const file = route.slice(THEME_DIR.length);
-    if (!THEME_FILES.get(record.theme)?.includes(file)) {
+    if (!HOME_VIEW.has(record.theme) || !THEME_FILES.includes(file)) {
       throw new Error(`cairn: shellFor has no ${file} for theme ${record.theme}`);
     }
     return buildThemeFile(record.theme, file);

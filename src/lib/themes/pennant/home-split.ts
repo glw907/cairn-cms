@@ -2,7 +2,10 @@
 // block of the home page's body. This lifts that one block out so the page can place it first and
 // render the rest of the body in its usual place.
 
-/** The home body's opening part, split into a leading banner and the rest. */
+/**
+ * The home body's opening part, split into a leading banner and the rest.
+ * @beta
+ */
 export interface HomeSplit {
   /** The banner's whole wrapper, or an empty string when the body opens with no banner. */
   banner: string;
@@ -22,6 +25,7 @@ const TAG = new RegExp(`<!--[\\s\\S]*?-->|<(\\/?)([a-zA-Z][\\w-]*)${ATTRS}>`, 'g
  * whitespace. Its end is found by counting `<div` and `</div>` depth over whole tags, so a quoted
  * attribute value never ends a tag early, and comments are skipped. Any other body, or a wrapper
  * that never closes, comes back whole as `rest`.
+ * @beta
  */
 export function splitHomeBanner(before: string): HomeSplit {
   const opening = BANNER_OPEN.exec(before);

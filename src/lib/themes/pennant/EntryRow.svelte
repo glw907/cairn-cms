@@ -11,10 +11,11 @@ The thumbnail reads `post.summaryFields.image`, which reaches a row only when th
 the row silently renders without one. The thumbnail is decorative beside the linked title, so it
 carries empty alt text, and no row prints a caption or a name with its photo. `data-cairn-post` is
 the stable hook other tests key off.
+@beta
 -->
 <script lang="ts">
-  import type { ContentSummary } from '@glw907/cairn-cms/delivery';
-  import { formatDate } from '@glw907/cairn-cms/stock/date';
+  import type { ContentSummary } from '../../delivery/index.js';
+  import { formatDate } from '../../stock/date.js';
 
   interface Props {
     /** The post this row renders: its date, title, permalink, and summary fields. */

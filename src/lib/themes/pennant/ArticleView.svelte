@@ -21,36 +21,23 @@ this component emits no `<link rel="canonical">`, no `og:url`, and no raw-markdo
 since the entry's eventual public permalink is not yet live (or, on the ended page, already
 superseded). The public route also passes `titleTemplate` (the site's `<page> · <siteName>`
 convention); the preview route leaves it unset, so a minted preview's `<title>` stays the entry's
-bare title. Everything else renders identically on both. -->
-<script lang="ts" module>
-  import type { ContentSummary } from '@glw907/cairn-cms/delivery';
-
-  /** One entry in the home page's news list: the shape `EntryRow` renders. */
-  export type HomePost = ContentSummary;
-
-  /** The home page's parts: the body split around the news list, and the list itself. */
-  export interface HomeData {
-    /** The newest posts, newest first. Empty renders no news section. */
-    posts: HomePost[];
-    /** Where the "All news" link points. */
-    archiveUrl: string;
-    /** Trusted rendered HTML shown above the news list. A leading banner island is lifted above the hero. */
-    before: string;
-    /** Trusted rendered HTML shown below the news list. */
-    after: string;
-  }
-</script>
-
+bare title. Everything else renders identically on both.
+@beta
+-->
 <script lang="ts">
-  import type { NavNode } from '@glw907/cairn-cms';
-  import type { EntryData, EntryRef } from '@glw907/cairn-cms/delivery';
-  import { CairnHead } from '@glw907/cairn-cms/public';
+  import type { HomeData } from '../../stock/home.js';
+  import type { LayoutData } from '../../stock/layout.js';
+  import type { EntryData, EntryRef } from '../../delivery/index.js';
+  import { CairnHead } from '../../public/index.js';
   import { page } from '$app/state';
-  import { formatDate } from '@glw907/cairn-cms/stock/date';
+  import { formatDate } from '../../stock/date.js';
   import { isAdminHref } from './admin-link.js';
   import Crest from './Crest.svelte';
   import EntryRow from './EntryRow.svelte';
   import { splitHomeBanner } from './home-split.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   interface Props {
     /**
@@ -133,7 +120,7 @@ bare title. Everything else renders identically on both. -->
   // The site's `menus.actions`, from the root layout. The hero shows the first two linked ones.
   const actions = $derived(
     (page.data.actions ?? [])
-      .filter((node): node is NavNode & { url: string } => typeof node.url === 'string')
+      .filter((node: NavNode): node is NavNode & { url: string } => typeof node.url === 'string')
       .slice(0, 2),
   );
 

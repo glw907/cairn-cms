@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { readSiteRecord } from '../../lib/site/record.js';
 import { walk } from '../../../scripts/walk-files.mjs';
-import { writeShells } from '../../../scripts/build/write-shells.mjs';
+import { setRecordTheme, writeShells } from '../../../scripts/build/write-shells.mjs';
 
 const ROOT = process.cwd();
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
@@ -53,37 +53,40 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   });
 
   it("draws each of a packaged theme's src/theme files from the theme's package folder", () => {
-    const files = WAYMARK_PATHS.filter((path) => path.startsWith('src/theme/'));
-    expect(files).toContain('src/theme/theme.css');
-    for (const path of files) {
-      const text = shellFor(path, { theme: 'waymark' });
-      const target = /@glw907\/cairn-cms\/themes\/(waymark\/[^'"]+)/.exec(text)?.[1];
-      expect(target, path).toBeDefined();
-      const source = resolve(ROOT, 'src/lib/themes', target!.replace(/\.js$/, '.ts'));
-      expect(existsSync(source), source).toBe(true);
+    for (const theme of ['waymark', 'pennant']) {
+      const files = shellPaths({ theme }).filter((path) => path.startsWith('src/theme/'));
+      expect(files).toContain('src/theme/theme.css');
+      for (const path of files) {
+        const text = shellFor(path, { theme });
+        const target = new RegExp(`@glw907/cairn-cms/themes/(${theme}/[^'"]+)`).exec(text)?.[1];
+        expect(target, `${theme} ${path}`).toBeDefined();
+        const source = resolve(ROOT, 'src/lib/themes', target!.replace(/\.js$/, '.ts'));
+        expect(existsSync(source), source).toBe(true);
+      }
+      expect(shellFor('src/theme/theme.css', { theme })).toContain('@source not "../../.claude";');
     }
-    expect(shellFor('src/theme/theme.css', { theme: 'waymark' })).toContain('@source not "../../.claude";');
   });
 
   it('throws on a route with no shell, and on a theme with no views', () => {
     expect(() => shellFor('src/routes/nope/+page.svelte', { theme: 'waymark' })).toThrow(/no shell for/);
     expect(() => shellFor('toString', { theme: 'waymark' })).toThrow(/no shell for/);
     expect(() => shellFor(HOME, { theme: 'nope' })).toThrow(/no views for theme nope/);
-    expect(() => shellFor('src/theme/theme.css', { theme: 'pennant' })).toThrow(/no theme.css for theme pennant/);
+    expect(() => shellFor('src/theme/theme.css', { theme: 'nope' })).toThrow(/no theme.css for theme nope/);
   });
 });
 
 describe('writeShells: writes or checks a site against shellFor', () => {
   const text = (path: string) => shellFor(path, { theme: 'waymark' });
 
-  it('writes src/theme shells for a packaged theme, and none for a theme still laid in', () => {
+  it('writes src/theme shells for a packaged theme, and none for a theme the package lacks', () => {
     const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
     made.push(site);
     writeShells({ site, check: false, paths: WAYMARK_PATHS, text });
     const written = walk(site, () => true).map((file: string) => relative(site, file));
     expect(written.sort()).toEqual([...WAYMARK_PATHS].sort());
     expect(written.filter((path) => path.startsWith('src/theme/')).length).toBeGreaterThanOrEqual(5);
-    expect(shellPaths({ theme: 'pennant' }).every((path) => path.startsWith('src/routes/'))).toBe(true);
+    expect(shellPaths({ theme: 'pennant' })).toEqual(WAYMARK_PATHS);
+    expect(shellPaths({ theme: 'nope' }).every((path) => path.startsWith('src/routes/'))).toBe(true);
   });
 
   it('names a hand-edited shell when checking, and writes nothing', () => {
@@ -95,5 +98,30 @@ describe('writeShells: writes or checks a site against shellFor', () => {
     expect(readFileSync(join(site, HOME), 'utf8')).toBe(`${text(HOME)}\n`);
     expect(writeShells({ site, check: false, paths: WAYMARK_PATHS, text })).toEqual([HOME]);
     expect(writeShells({ site, check: true, paths: WAYMARK_PATHS, text })).toEqual([]);
+  });
+});
+
+describe('setRecordTheme: names a theme in a site record', () => {
+  it('writes the theme key and keeps every other field', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    writeFileSync(join(site, 'cairn-site.json'), '{\n  "format": "1",\n  "theme": "waymark"\n}\n');
+    setRecordTheme(site, 'pennant');
+    expect(JSON.parse(readFileSync(join(site, 'cairn-site.json'), 'utf8'))).toEqual({ format: '1', theme: 'pennant' });
+  });
+
+  it('leaves a record that already names the theme byte for byte alone', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    const text = '{"format":"1","theme":"pennant"}';
+    writeFileSync(join(site, 'cairn-site.json'), text);
+    setRecordTheme(site, 'pennant');
+    expect(readFileSync(join(site, 'cairn-site.json'), 'utf8')).toBe(text);
+  });
+
+  it('throws for a site with no record', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    expect(() => setRecordTheme(site, 'pennant')).toThrow(/no cairn-site.json/);
   });
 });

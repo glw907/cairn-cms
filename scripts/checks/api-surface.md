@@ -430,6 +430,55 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `VocabularyData`: { vocabulary: VocabularyEntry[]; usage: { [x: string]: number }; unlisted: { value: string; count: number }[]; version: string; saved: boolean }
 - `WelcomeData`: { displayName: string; siteName: string }
 
+## `/themes/pennant/admin-link`
+
+- `isAdminHref`: (href: string) => boolean
+
+## `/themes/pennant/ArticleView.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/pennant/crest`
+
+- `crestInitials`: (siteName: string) => string
+
+## `/themes/pennant/Crest.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/pennant/directives/islands/Banner.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/pennant/directives/islands/registry`
+
+- `siteIslands`: { [x: string]: Component<Record<string, unknown>, {}, string> }
+
+## `/themes/pennant/directives/renderers`
+
+- `renderers`: { callout?: DirectiveRenderer; alert?: DirectiveRenderer; icon?: DirectiveRenderer; video?: DirectiveRenderer; "pull-quote"?: DirectiveRenderer; cta?: DirectiveRenderer; "micro-cta"?: DirectiveRenderer; faq?: DirectiveRenderer; banner?: DirectiveRenderer; cards?: DirectiveRenderer }
+
+## `/themes/pennant/EntryRow.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/pennant/home-split`
+
+- `HomeSplit`: { banner: string; rest: string }
+- `splitHomeBanner`: (before: string) => HomeSplit
+
+## `/themes/pennant/icons`
+
+- `icons`: { [x: string]: string }
+
+## `/themes/pennant/SiteFooter.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
+
+## `/themes/pennant/SiteHeader.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
+
 ## `/themes/waymark/admin-link`
 
 - `isAdminHref`: (href: string) => boolean

@@ -24,8 +24,8 @@ its rule, file, and message. The text output then ends with one `check:theme: OK
 `check:theme: FAIL` line. `--json` prints the verdict as one document that validates against
 `schema/cairn-theme-check.schema.json`: a `failures` list of `file`, `rule`, and `message`, and a
 `notes` list of what a passing rule measured. `--rules` runs only the named rules. `--catalog` checks
-every directory under `themes/` and fails when `themes/` holds no theme or a directory has no
-`cairn-theme.json`. In CI, the `theme-catalog` job runs `--catalog` on every pull request and on each push to
+every directory under `src/lib/themes/` and fails when that folder holds no theme or a directory
+has no `cairn-theme.json`. In CI, the `theme-catalog` job runs `--catalog` on every pull request and on each push to
 `main`. A release waits on that job, and a failing catalog theme blocks it. The `catalog`
 workflow runs the theme check again on each release before it publishes it, as
 [What a theme directory holds](theme-directory.md#a-catalog-release) describes.
@@ -58,8 +58,7 @@ Run all of them before you call a theme finished.
 `npm run theme:view` renders the standard content and the conformance set under any theme, option,
 color mode, and width. It needs no Cloudflare account. It builds a scratch copy of the showcase, runs
 its D1, R2, and email bindings locally, and never calls a Cloudflare API or reads a wrangler login. It
-finds the themes the package holds under `src/lib/themes/`, the directories under `themes/` that
-hold a manifest, and a directory passed to `--theme`. Without `--theme`, it renders the first theme
+finds the themes the package holds under `src/lib/themes/`, and a directory passed to `--theme`. Without `--theme`, it renders the first theme
 by id, which is Waymark.
 
 ```bash

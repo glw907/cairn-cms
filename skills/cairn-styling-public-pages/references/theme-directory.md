@@ -109,22 +109,25 @@ description. `features` takes its ids from `definitions/features.json`, which li
 
 ## The catalog entry
 
-The hosted catalog is a gallery of the themes the engine package ships. It lists each theme under
-`src/lib/themes/` once, with no releases and no archive, since a site gets the theme from the package.
-The entry takes its fields from the manifest and adds the theme's demo address, its card image, its
-screenshots, and `source`, the SHA-256 digest of the theme folder's files.
+The hosted catalog is a gallery of the themes the engine package ships. A site gets a theme from the
+package, so the catalog lists each theme under `src/lib/themes/` once, with no versions and nothing to
+download. Content sets keep their versioned releases.
 
-When `main` holds a theme folder whose digest differs from the `source` the catalog lists, the
-`catalog` workflow publishes the theme again: it writes the screenshots and the card under a path
-named for the new digest, rebuilds and deploys the theme's demo site, and rewrites the entry. A run
+A theme's entry takes its fields from the manifest. It adds the theme's demo address, its card image,
+its screenshots, and `source`, a SHA-256 digest of the theme folder that changes when any file in it
+is added, removed, renamed, or edited.
+
+The `catalog` workflow publishes a theme from `main` when the catalog has no entry for it, or when
+its folder's digest differs from the entry's `source`. It writes the screenshots and the card under a
+path named for that digest, builds and deploys the theme's demo site, and writes the entry. A run
 that finds every digest listed prints `catalog: nothing to publish`. A new theme's demo site needs a
 one-time setup by a cairn-cms maintainer.
 
-An entry needs:
+The workflow publishes a theme that meets these conditions:
 
-- At least one screenshot. The first is the card's source and must be exactly 3:2, such as 1440 by
-  960. The card is a 720 by 480 WebP of at most 100 KB.
-- A passing theme check.
+- It lists at least one screenshot. The workflow builds the card, a 720 by 480 WebP of at most
+  100 KB, from the first screenshot, so that screenshot must be exactly 3:2, such as 1440 by 960.
+- It passes the theme check.
 
 ## The directive seam
 

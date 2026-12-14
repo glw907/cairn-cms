@@ -61,13 +61,13 @@ test('a lay-in over a laid-in theme rewrites only the files that changed', async
   await cp(THEME, theme, { recursive: true });
   assert.equal(layIn(theme, site).status, 0);
   const stamp = (/** @type {string} */ rel) => statSync(path.join(site, 'src/theme', rel), { bigint: true }).mtimeNs;
-  const before = { theme: stamp('theme.css'), header: stamp('components/SiteHeader.svelte') };
+  const before = { theme: stamp('theme.css'), header: stamp('SiteHeader.svelte') };
   await writeFile(path.join(theme, 'site.css'), '/* edited */\n');
   const run = layIn(theme, site);
   assert.equal(run.status, 0, run.stderr);
   assert.equal(await readFile(path.join(site, 'src/theme/site.css'), 'utf8'), '/* edited */\n');
   assert.equal(stamp('theme.css'), before.theme, 'an unchanged stylesheet is not rewritten');
-  assert.equal(stamp('components/SiteHeader.svelte'), before.header, 'an unchanged component is not rewritten');
+  assert.equal(stamp('SiteHeader.svelte'), before.header, 'an unchanged component is not rewritten');
   assert.ok(existsSync(path.join(site, 'src/theme/theme-names.ts')));
 });
 

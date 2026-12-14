@@ -10,6 +10,11 @@
    ahead of your base utilities inside the shared `utilities` cascade layer. */
 @source ".";
 
-/* The public themes ship under `themes/`, and the admin never renders their views or chrome, so
-   their utilities stay out of the admin sheet. */
+/* The admin renders no public theme, so the themes stay out of this scan, except Waymark's three
+   views, whose utilities the admin sheet has always carried.
+   WATCH: dropping the three lines below removes two unused utilities from every site's admin
+   sheet; do it in a change that owns that difference. */
 @source not "./themes";
+@source "./themes/waymark/Home.svelte";
+@source "./themes/waymark/ArticleView.svelte";
+@source "./themes/waymark/EntryRow.svelte";

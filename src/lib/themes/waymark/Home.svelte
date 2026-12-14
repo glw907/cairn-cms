@@ -10,9 +10,10 @@ markup below renders then.
 
 A site's home route renders this view as its whole page, over the data `load` (`/stock/home`)
 returns. It renders the package's `ArticleView`, never a site's own copy, so a site that changes
-that view changes this one too by copying it. Each row is the theme's `EntryRow` unless `parts` names
-another, and the parts reach `ArticleView` on a site with a `home` page. Every import below names a path the package publishes, so a site that copies this view to
-change it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
+that view changes this one too by copying it. Each row is the theme's `EntryRow` unless `parts`
+names another, and the parts reach `ArticleView` on a site with a `home` page. Every import below
+names a path the package publishes, so a site that copies this view to change it rewrites each one
+to `@glw907/cairn-cms/...` and nothing else.
 @beta
 -->
 <script lang="ts">

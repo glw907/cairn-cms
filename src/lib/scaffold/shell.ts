@@ -27,11 +27,8 @@ function viewsOf(id: string): Views {
   };
 }
 
-/** Each theme's views, keyed by theme id. */
-const VIEWS = new Map<string, Views>([
-  ['waymark', viewsOf('waymark')],
-  ['pennant', viewsOf('pennant')],
-]);
+/** The id of each theme the package holds, each with every view {@link viewsOf} names. */
+const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
 
 /** The four sheets a chrome view links, in cascade order: the theme's two, then the site's two. */
 const SHEET_IMPORTS = `  import themeCss from '#theme/theme.css?url';
@@ -256,7 +253,7 @@ export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
  * @returns the paths, in a fixed order
  */
 export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
-  const files = VIEWS.has(record.theme) ? THEME_FILES : [];
+  const files = THEMES.has(record.theme) ? THEME_FILES : [];
   return [...STOCK_SHELLS.keys(), ...PAGE_SHELLS.keys(), ...files.map((file) => `${THEME_DIR}${file}`)];
 }
 
@@ -269,16 +266,15 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {
     const file = route.slice(THEME_DIR.length);
-    if (!VIEWS.has(record.theme) || !THEME_FILES.includes(file)) {
+    if (!THEMES.has(record.theme) || !THEME_FILES.includes(file)) {
       throw new Error(`cairn: shellFor has no ${file} for theme ${record.theme}`);
     }
     return buildThemeFile(record.theme, file);
   }
   const build = PAGE_SHELLS.get(route);
   if (build !== undefined) {
-    const views = VIEWS.get(record.theme);
-    if (views === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return build(views);
+    if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+    return build(viewsOf(record.theme));
   }
   const text = STOCK_SHELLS.get(route);
   if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);

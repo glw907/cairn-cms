@@ -652,7 +652,7 @@ test('a checkout with no theme folder fails the run with nothing written', async
   rmSync(path.join(root, THEMES), { recursive: true });
   const w = world({ root });
   assert.equal(await w.publish(), 1);
-  assert.match(w.output(), /src\/lib\/themes holds no theme to publish/);
+  assert.match(w.output(), /src\/lib\/themes: themes\/ holds no theme/);
   assert.deepEqual(w.bucket.writes, []);
 });
 
@@ -661,7 +661,7 @@ test('an empty theme folder fails the run with nothing written', async () => {
   rmSync(path.join(root, THEMES, 'waymark'), { recursive: true });
   const w = world({ root });
   assert.equal(await w.publish(), 1);
-  assert.match(w.output(), /src\/lib\/themes holds no theme to publish/);
+  assert.match(w.output(), /src\/lib\/themes: themes\/ holds no theme/);
   assert.deepEqual(w.bucket.writes, []);
 });
 

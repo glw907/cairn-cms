@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { demoMarker } from './source.mjs';
 
 /** The page the check serves. */
 export const PAGE_FILE = path.join(import.meta.dirname, 'reference/index.html');
@@ -108,7 +109,7 @@ async function checkAddresses(catalog, fetchImpl, failures, notes) {
   }
   await Promise.all(
     catalog.themes.map(async (theme) => {
-      const want = `${theme.id}@${theme.source}`;
+      const want = demoMarker(theme.id, theme.source);
       const { status, body, error } = await read(fetchImpl, theme.demo);
       if (status !== 200) return failures.push(`${theme.id}: the demo at ${theme.demo} answered ${status || error}`);
       if (holder.get(theme.demo) !== theme) return;

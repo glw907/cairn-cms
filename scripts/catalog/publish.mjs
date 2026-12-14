@@ -35,13 +35,13 @@ import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import sharp from 'sharp';
 import { repoRoot } from '../repo-root.mjs';
-import { checkTheme as realCheckTheme } from '../theme/check.mjs';
+import { catalogThemes, checkTheme as realCheckTheme } from '../theme/check.mjs';
 import { buildSetArchive } from './archive.mjs';
 import { buildCard } from './card.mjs';
 import { buildDemo as realBuildDemo, MARKER_NAME } from './demo.mjs';
 import { buildIndex, dropReleaseThemes } from './index.mjs';
 import { createR2 } from './r2.mjs';
-import { sourceDigest } from './source.mjs';
+import { demoMarker, sourceDigest } from './source.mjs';
 
 const REPO = repoRoot(import.meta.url);
 
@@ -72,8 +72,8 @@ function contentType(key) {
 }
 
 /**
- * The directories under `dir`, each holding the named manifest. A directory
- * without one fails the run, since it is a theme or set the run would otherwise skip.
+ * The set directories under `dir`, each holding the named manifest. A directory without one fails
+ * the run, since it is a set the run would otherwise skip.
  * @param {string} dir
  * @param {string} manifest
  * @returns {{ dir: string, manifest: Record<string, any> }[]}
@@ -92,15 +92,16 @@ function releaseDirs(dir, manifest) {
 }
 
 /**
- * The themes the engine package ships. A missing or empty folder fails the run, since a run that
- * found no theme would otherwise publish nothing and pass.
+ * The themes the engine package ships, listed as the theme check lists them. A missing or empty
+ * folder, or a theme with no manifest, fails the run, since a run that found no theme would
+ * otherwise publish nothing and pass.
  * @param {string} root the directory holding `src/lib/themes/`
+ * @returns {{ dir: string, manifest: Record<string, any> }[]}
  */
 function packagedThemes(root) {
-  const dir = path.join(root, 'src/lib/themes');
-  const themes = releaseDirs(dir, 'cairn-theme.json');
-  if (themes.length === 0) throw new Error(`${path.relative(root, dir) || dir} holds no theme to publish`);
-  return themes;
+  const { dirs, problems } = catalogThemes(path.join(root, 'src/lib/themes'));
+  if (problems.length) throw new Error(`src/lib/themes: ${problems.join('; ')}`);
+  return dirs.map(({ dir }) => ({ dir, manifest: readJson(path.join(dir, 'cairn-theme.json')) }));
 }
 
 /**
@@ -110,7 +111,7 @@ function packagedThemes(root) {
  */
 function requireNotes(what, manifest) {
   if (typeof manifest.notes !== 'string' || manifest.notes.trim() === '') {
-    throw new Error(`${what} has no notes; the catalog refuses a release that does not say what it changed`);
+    throw new Error(`${what} has no notes; the catalog refuses a set release that does not say what it changed`);
   }
 }
 
@@ -332,7 +333,15 @@ export async function run({
         const setDir = path.join(root, 'sets', String(manifest.kinds[0]));
         const set = existsSync(path.join(setDir, 'cairn-set.json')) ? setDir : undefined;
         log(`catalog: demo for ${manifest.id} uses ${set ? `the ${manifest.kinds[0]} set` : 'the starter overlay'}`);
-        const { release } = buildDemo({ root, themeDir: build.dir, out, worker, origin: new URL(demo).origin, ...(set && { set }) });
+        const { release } = buildDemo({
+          root,
+          themeDir: build.dir,
+          out,
+          worker,
+          origin: new URL(demo).origin,
+          release: demoMarker(manifest.id, digest.source),
+          ...(set && { set }),
+        });
         await deploy({ dir: out, worker });
         log(`catalog: deployed ${release} to ${worker}`);
         await waitForDemo({ fetch, now, sleep }, demo, release);

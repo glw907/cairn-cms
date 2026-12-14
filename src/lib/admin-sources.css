@@ -10,11 +10,10 @@
    ahead of your base utilities inside the shared `utilities` cascade layer. */
 @source ".";
 
-/* The admin renders no public theme, so the themes stay out of this scan, except Waymark's three
-   views, whose utilities the admin sheet has always carried.
-   WATCH: dropping the three lines below removes two unused utilities from every site's admin
-   sheet; do it in a change that owns that difference. */
+/* The admin renders no public theme, so the themes stay out of this scan. Before Waymark moved
+   into the package, the scan reached its home view, and the admin sheet carried the two utilities
+   below, which no admin markup uses. Naming them keeps every site's admin sheet the same.
+   WATCH: dropping the inline line removes those two utilities from every admin sheet; do it in a
+   change that owns that difference. */
 @source not "./themes";
-@source "./themes/waymark/Home.svelte";
-@source "./themes/waymark/ArticleView.svelte";
-@source "./themes/waymark/EntryRow.svelte";
+@source inline("max-w-[38rem] tracking-tight");

@@ -2,7 +2,7 @@
 // fake demo address. The real R2 client signs every request and parses every reply, so the client
 // is under test too. The theme check and the demo build are faked, since each builds a whole site;
 // the card and the set archive are the real builders over a scratch copy of Waymark and the fixture
-// set, laid out under the scratch root's `themes/` and `sets/` as the publish run reads them.
+// set, laid out under the scratch root's `src/lib/themes/` and `sets/` as the publish run reads them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -14,15 +14,12 @@ import { AwsClient } from 'aws4fetch';
 import { parse as parseYaml } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
 import { REPLIES, fakeBucket } from './fixtures/r2/fake-bucket.mjs';
-import { run, sourceDigest } from './publish.mjs';
+import { run } from './publish.mjs';
 import { createR2 } from './r2.mjs';
+import { demoMarker, sourceDigest } from './source.mjs';
 import { themeDir } from '../theme/roots.mjs';
 
 const REPO = repoRoot(import.meta.url);
-// The Waymark release the catalog publishes, read from its manifest so raising the theme needs no
-// edit here.
-const WAYMARK_VERSION = JSON.parse(readFileSync(path.join(themeDir('waymark'), 'cairn-theme.json'), 'utf8')).version;
-const WAYMARK_VERSION_RE = WAYMARK_VERSION.replaceAll('.', '\\.');
 const validateIndex = new Ajv2020({ allErrors: true }).compile(JSON.parse(readFileSync(path.join(REPO, 'schema/cairn-catalog-1.schema.json'), 'utf8')));
 const ACCOUNT = 'acct0123';
 const RELEASE_CC = 'public, max-age=60';
@@ -40,6 +37,7 @@ const ENV = {
 // The digest of Waymark's folder, which names its objects; a scratch copy has the same digest.
 const WAYMARK_DIGEST = sourceDigest(themeDir('waymark'));
 const WAYMARK_PREFIX = `themes/waymark/${WAYMARK_DIGEST.hex}`;
+const THEMES = 'src/lib/themes';
 const WAYMARK_KEYS = [`${WAYMARK_PREFIX}/home-light.png`, `${WAYMARK_PREFIX}/home-dark.png`, `${WAYMARK_PREFIX}/home-mobile.png`, `${WAYMARK_PREFIX}/card.webp`];
 // A copy of the catalog's live index.json from before themes moved into the engine package: two
 // themes listed by release, and one organization set.
@@ -50,12 +48,12 @@ const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('b
 /**
  * A scratch repository root holding a copy of Waymark, the kinds data, and optionally the fixture
  * blog set, with an edit applied to each manifest. `second` adds another copy of Waymark under
- * `themes/<id>/`, with that `id` and `name`.
+ * `src/lib/themes/<id>/`, with that `id` and `name`.
  * @param {{ theme?: (m: any) => void, set?: boolean | ((m: any) => void), second?: { id: string, name: string } }} [edits]
  */
 function scratchRoot(edits = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'cairn-publish-'));
-  const theme = path.join(root, 'themes/waymark');
+  const theme = path.join(root, THEMES, 'waymark');
   cpSync(themeDir('waymark'), theme, { recursive: true });
   mkdirSync(path.join(root, 'sets'), { recursive: true });
   mkdirSync(path.join(root, 'definitions'), { recursive: true });
@@ -68,7 +66,7 @@ function scratchRoot(edits = {}) {
   if (edits.theme) editJson(path.join(theme, 'cairn-theme.json'), edits.theme);
   if (edits.second) {
     const { id, name } = edits.second;
-    const copy = path.join(root, 'themes', id);
+    const copy = path.join(root, THEMES, id);
     cpSync(themeDir('waymark'), copy, { recursive: true });
     editJson(path.join(copy, 'cairn-theme.json'), (m) => Object.assign(m, { id, name }));
   }
@@ -142,7 +140,7 @@ function world(options = {}) {
       },
       buildDemo: (args) => {
         const manifest = JSON.parse(readFileSync(path.join(args.themeDir, 'cairn-theme.json'), 'utf8'));
-        const release = `${manifest.id}@${manifest.version}`;
+        const release = demoMarker(manifest.id, sourceDigest(args.themeDir).source);
         w.demos.push({ ...args, release });
         w.events.push(`build ${release}`);
         mkdirSync(path.join(args.out, 'assets'), { recursive: true });
@@ -312,13 +310,13 @@ test('a first publish writes the screenshots, the card, then the index, in that 
     ],
   );
   assert.equal(theme.screenshots[0].shows, 'The home page in the light color mode at 1440 pixels wide');
-  const manifest = JSON.parse(readFileSync(path.join(w.root, 'themes/waymark/cairn-theme.json'), 'utf8'));
+  const manifest = JSON.parse(readFileSync(path.join(w.root, THEMES, 'waymark', 'cairn-theme.json'), 'utf8'));
   assert.deepEqual(theme.options, manifest.options);
   assert.deepEqual(theme.fonts, manifest.fonts);
   assert.deepEqual(theme.kinds, manifest.kinds);
   for (const s of theme.screenshots) {
     const key = new URL(s.url).pathname.slice(1);
-    const local = readFileSync(path.join(w.root, 'themes/waymark/screenshots', path.basename(key)));
+    const local = readFileSync(path.join(w.root, THEMES, 'waymark', 'screenshots', path.basename(key)));
     assert.ok(w.bucket.store.get(key).bytes.equals(local), key);
   }
 });
@@ -326,9 +324,9 @@ test('a first publish writes the screenshots, the card, then the index, in that 
 test('the run checks the theme, builds its demo for the worker, and polls the demo address', async () => {
   const w = world({ markerAfter: 2 });
   assert.equal(await w.publish(), 0, w.output());
-  assert.deepEqual(w.checks, [path.join(w.root, 'themes/waymark')]);
+  assert.deepEqual(w.checks, [path.join(w.root, THEMES, 'waymark')]);
   assert.equal(w.demos.length, 1);
-  assert.equal(w.demos[0].themeDir, path.join(w.root, 'themes/waymark'));
+  assert.equal(w.demos[0].themeDir, path.join(w.root, THEMES, 'waymark'));
   assert.equal(w.demos[0].worker, 'cairn-demo-proving');
   assert.equal(w.demos[0].root, w.root);
   assert.equal(w.demos[0].origin, 'https://demo-waymark.example');
@@ -348,7 +346,10 @@ test('two themes sharing one demo address each deploy and are waited on in turn'
   assert.ok(w.index().themes.every((t) => t.demo === 'https://demo-proving.example/'), 'both themes share the demo address');
   assert.deepEqual(
     w.events,
-    order.flatMap((id) => [`build ${id}@${WAYMARK_VERSION}`, `deploy ${id}@${WAYMARK_VERSION}`, `poll ${id}@${WAYMARK_VERSION}`]),
+    order.flatMap((id) => {
+      const marker = demoMarker(id, sourceDigest(path.join(w.root, THEMES, id)).source);
+      return [`build ${marker}`, `deploy ${marker}`, `poll ${marker}`];
+    }),
     'each theme is built, deployed, and seen at the address before the next, in catalog order',
   );
 });
@@ -508,7 +509,7 @@ test('a demo marker that never appears fails the run after two minutes, with the
   assert.equal(w.t - start, 120_000);
   assert.ok(w.fetched.length > 1);
   assert.ok(w.fetched.every((url) => url === 'https://demo-waymark.example/'));
-  assert.match(w.output(), new RegExp(`waymark@${WAYMARK_VERSION_RE}`));
+  assert.ok(w.output().includes(demoMarker('waymark', WAYMARK_DIGEST.source)), w.output());
   assert.match(w.output(), /two minutes/);
 });
 
@@ -568,8 +569,8 @@ test('a card already at its path is kept', async () => {
 test('a changed theme folder publishes again under its new digest, with the version unchanged', async () => {
   const w = world();
   assert.equal(await w.publish(), 0, w.output());
-  writeFileSync(path.join(w.root, 'themes/waymark/theme.css'), `${readFileSync(path.join(w.root, 'themes/waymark/theme.css'), 'utf8')}\n/* edited */\n`);
-  const changed = sourceDigest(path.join(w.root, 'themes/waymark'));
+  writeFileSync(path.join(w.root, THEMES, 'waymark', 'theme.css'), `${readFileSync(path.join(w.root, THEMES, 'waymark', 'theme.css'), 'utf8')}\n/* edited */\n`);
+  const changed = sourceDigest(path.join(w.root, THEMES, 'waymark'));
   assert.notEqual(changed.source, WAYMARK_DIGEST.source);
   const writes = w.bucket.writes.length;
   assert.equal(await w.publish(), 0, w.output());
@@ -584,7 +585,7 @@ test('a changed theme folder publishes again under its new digest, with the vers
 
 test('a folder digest follows its files and their paths, not where the folder sits', () => {
   const root = scratchRoot();
-  const dir = path.join(root, 'themes/waymark');
+  const dir = path.join(root, THEMES, 'waymark');
   const first = sourceDigest(dir);
   assert.equal(first.source, WAYMARK_DIGEST.source, 'a copy has the same digest');
   assert.match(first.source, /^sha256-[A-Za-z0-9+/]{43}=$/);
@@ -608,22 +609,21 @@ const liveWorld = (root) => world({ root, objects: { 'index.json': { bytes: Buff
 test('reads a release-shaped index and keeps its sets', async () => {
   const live = JSON.parse(LIVE_INDEX.toString('utf8'));
   const root = scratchRoot();
-  rmSync(path.join(root, 'themes'), { recursive: true });
   cpSync(path.join(REPO, 'sets/organization'), path.join(root, 'sets/organization'), { recursive: true });
-  const quiet = liveWorld(root);
-  assert.equal(await quiet.publish(), 0, quiet.output());
-  assert.match(quiet.output(), /^catalog: nothing to publish$/m, 'with no theme folder and the set listed, as on main');
-  assert.deepEqual(quiet.bucket.writes, [], 'the live index is left as it is');
+  const first = liveWorld(root);
+  assert.equal(await first.publish(), 0, first.output());
+  assert.deepEqual(first.putKeys(), [...WAYMARK_KEYS, 'index.json'], 'the listed organization release is not written again');
+  const afterThemes = first.bucket.store.get('index.json');
 
   cpSync(path.join(REPO, 'scripts/catalog/fixtures/archive/set-blog'), path.join(root, 'sets/blog'), { recursive: true });
-  const w = liveWorld(root);
+  const w = world({ root, objects: { 'index.json': afterThemes } });
   assert.equal(await w.publish(), 0, w.output());
   const index = w.index();
   assert.ok(validateIndex(index), JSON.stringify(validateIndex.errors));
   assert.deepEqual(index.sets.find((s) => s.kind === 'organization'), live.sets[0]);
   assert.deepEqual(index.sets.map((s) => s.kind), ['organization', 'blog']);
   assert.deepEqual(index.kinds.map((k) => k.id), ['blog', 'organization']);
-  assert.deepEqual(w.putKeys(), ['sets/blog/1.0.0.tgz', 'index.json'], 'the listed organization release is not written again');
+  assert.deepEqual(w.putKeys(), ['sets/blog/1.0.0.tgz', 'index.json'], 'the listed theme and organization release are not written again');
 });
 
 test('drops a release-shaped theme entry on the next publish', async () => {
@@ -641,19 +641,36 @@ test('drops a release-shaped theme entry on the next publish', async () => {
 
 // ---- Refusals.
 
-test('a theme release with no notes is refused before anything is written', async () => {
+test('a theme with no notes publishes, since the catalog lists no theme release', async () => {
   const w = world({ root: scratchRoot({ theme: (m) => delete m.notes }) });
+  assert.equal(await w.publish(), 0, w.output());
+  assert.equal('notes' in w.index().themes[0], false);
+});
+
+test('a checkout with no theme folder fails the run with nothing written', async () => {
+  const root = scratchRoot();
+  rmSync(path.join(root, THEMES), { recursive: true });
+  const w = world({ root });
   assert.equal(await w.publish(), 1);
-  assert.match(w.output(), /waymark.*notes/);
+  assert.match(w.output(), /src\/lib\/themes holds no theme to publish/);
+  assert.deepEqual(w.bucket.writes, []);
+});
+
+test('an empty theme folder fails the run with nothing written', async () => {
+  const root = scratchRoot();
+  rmSync(path.join(root, THEMES, 'waymark'), { recursive: true });
+  const w = world({ root });
+  assert.equal(await w.publish(), 1);
+  assert.match(w.output(), /src\/lib\/themes holds no theme to publish/);
   assert.deepEqual(w.bucket.writes, []);
 });
 
 test('a screenshot with no served content type is refused before anything is written', async () => {
   const root = scratchRoot();
-  const file = path.join(root, 'themes/waymark/cairn-theme.json');
+  const file = path.join(root, THEMES, 'waymark', 'cairn-theme.json');
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
   const first = manifest.screenshots[0].path;
-  cpSync(path.join(root, 'themes/waymark', first), path.join(root, 'themes/waymark', 'shot.svg'));
+  cpSync(path.join(root, THEMES, 'waymark', first), path.join(root, THEMES, 'waymark', 'shot.svg'));
   manifest.screenshots[0].path = 'shot.svg';
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
   const w = world({ root });

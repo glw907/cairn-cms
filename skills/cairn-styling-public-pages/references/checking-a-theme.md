@@ -27,8 +27,8 @@ its rule, file, and message. The text output then ends with one `check:theme: OK
 every directory under `src/lib/themes/` and fails when that folder holds no theme or a directory
 has no `cairn-theme.json`. In CI, the `theme-catalog` job runs `--catalog` on every pull request and on each push to
 `main`. A release waits on that job, and a failing catalog theme blocks it. The `catalog`
-workflow runs the theme check again on each release before it publishes it, as
-[What a theme directory holds](theme-directory.md#a-catalog-release) describes.
+workflow runs the theme check again on each theme before it publishes it, as
+[What a theme directory holds](theme-directory.md#the-catalog-entry) describes.
 
 Each rule covers one kind of defect, and the rules don't overlap. A file under `fonts/`, for example,
 answers to `fonts`, not to `paths-unlisted`.

@@ -3,11 +3,13 @@
 // against it. The page is served from 127.0.0.1, so its read of the catalog is cross-origin and
 // needs the catalog's CORS header. The check fails on a request the page makes that is neither the
 // page, the catalog, nor an image; on a row of the theme section the page cannot show; on a kind
-// or engine choice whose shown themes differ from what the data says; on a card, screenshot, or
-// demo address that does not answer 200; and on a demo whose release marker is not its theme's
-// newest release. Where several themes share one demo address, only the last of them in catalog
-// order is held to the marker, since the publish run deploys in that order and the last deploy is
-// the one the address serves; each theme skipped that way is reported as a note.
+// choice whose shown themes differ from what the data says; on a card, screenshot, or demo address
+// that does not answer 200; and on a demo whose marker does not name its theme's `source` digest.
+// Where several themes share one demo address, only the last of them in catalog order is held to
+// the marker, since the publish run deploys in that order and the last deploy is the one the
+// address serves; each theme skipped that way is reported as a note. Every read from node sends
+// `cache-control: no-cache`, as the publish run's demo poll does, so a check run right after a
+// deploy asks for the new page and not a cached one.
 //
 // Usage: node scripts/catalog/reference-check.mjs [--catalog <url>]
 // With no --catalog it reads https://catalog.cairn.pub/index.json.
@@ -16,7 +18,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import semver from 'semver';
 
 /** The page the check serves. */
 export const PAGE_FILE = path.join(import.meta.dirname, 'reference/index.html');
@@ -40,58 +41,34 @@ const READY_TIMEOUT_MS = 30_000;
  *  theme and the address it shares with a later theme
  * @property {Array<{ width: number, view: string, scrollWidth: number, innerWidth: number }>} viewports
  *  the page's width at each viewport, on the grid and on each theme's page
- * @property {{ all: string[], kinds: Record<string, string[]>, engines: Record<string, string[]> }} observed
- *  the themes the page showed, as `id@version`, unfiltered and for each kind and engine choice
+ * @property {{ all: string[], kinds: Record<string, string[]> }} observed
+ *  the ids of the themes the page showed, unfiltered and for each kind choice
  * @property {string[]} requests every request the page made, as `<type> <url>`
  * @property {number} themes how many themes the catalog lists
  * @property {number} kinds how many kinds the catalog lists
  */
 
-/** The newest release of a theme that admits an engine version, by SemVer precedence with prereleases. */
-function expectedRelease(theme, engine) {
-  const releases = [...theme.releases].sort((a, b) => semver.rcompare(a.version, b.version));
-  if (engine === null) return releases[0];
-  return releases.find((r) => semver.satisfies(engine, r.engine, { includePrerelease: true }));
-}
-
-/** What the grid should show: `id@version` for each theme the choices let through, in catalog order. */
-function expectedShown(catalog, { kind = '', engine = null } = {}) {
-  return catalog.themes
-    .filter((theme) => !kind || theme.kinds.includes(kind))
-    .map((theme) => ({ theme, release: expectedRelease(theme, engine) }))
-    .filter((entry) => entry.release)
-    .map((entry) => `${entry.theme.id}@${entry.release.version}`);
+/** What the grid should show: the id of each theme the kind choice lets through, in catalog order. */
+function expectedShown(catalog, kind = '') {
+  return catalog.themes.filter((theme) => !kind || theme.kinds.includes(kind)).map((theme) => theme.id);
 }
 
 /**
- * The engine versions worth choosing: every bound a release names, and one below them all. Each
- * bound is where a theme's shown release can change.
- */
-function engineChoices(catalog) {
-  const versions = new Set(['0.0.0-0']);
-  for (const theme of catalog.themes) {
-    for (const release of theme.releases) {
-      for (const bound of release.engine.split(' ')) versions.add(bound.replace(/^[<>=]+/, ''));
-    }
-  }
-  return [...versions].sort(semver.compare);
-}
-
-/**
- * Reads an address from node and returns its status and body text, or the error's message.
+ * Reads an address from node and returns its status and body text, or the error's message. The
+ * read sends `cache-control: no-cache`, asking a cache on the way for the newest object.
  * @param {typeof fetch} fetchImpl
  * @param {string} url
  */
 async function read(fetchImpl, url) {
   try {
-    const response = await fetchImpl(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: 'follow' });
+    const response = await fetchImpl(url, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: 'follow' });
     return { status: response.status, body: await response.text() };
   } catch (error) {
     return { status: 0, body: '', error: error instanceof Error ? error.message : String(error) };
   }
 }
 
-/** The `content` of each `<meta name="cairn-theme-release">` in an HTML page. */
+/** The `content` of each `<meta name="cairn-theme-release">` in an HTML page, the demo marker. */
 function releaseMarkers(html) {
   const markers = [];
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
@@ -102,7 +79,7 @@ function releaseMarkers(html) {
 }
 
 /**
- * Checks every card, screenshot, and demo address from node, and each demo's release marker. A
+ * Checks every card, screenshot, and demo address from node, and each demo's marker. A
  * demo address several themes share is held to the marker of the last of them in catalog order
  * alone, and each earlier one is noted as skipped.
  * @param {any} catalog
@@ -114,9 +91,7 @@ async function checkAddresses(catalog, fetchImpl, failures, notes) {
   const jobs = [];
   for (const theme of catalog.themes) {
     jobs.push(['card', theme, theme.card?.url]);
-    for (const release of theme.releases) {
-      for (const shot of release.screenshots ?? []) jobs.push([`screenshot of ${release.version}`, theme, shot.url]);
-    }
+    for (const [i, shot] of (theme.screenshots ?? []).entries()) jobs.push([`screenshot ${i + 1}`, theme, shot.url]);
   }
   await Promise.all(
     jobs.map(async ([what, theme, url]) => {
@@ -133,8 +108,7 @@ async function checkAddresses(catalog, fetchImpl, failures, notes) {
   }
   await Promise.all(
     catalog.themes.map(async (theme) => {
-      const newest = expectedRelease(theme, null);
-      const want = `${theme.id}@${newest.version}`;
+      const want = `${theme.id}@${theme.source}`;
       const { status, body, error } = await read(fetchImpl, theme.demo);
       if (status !== 200) return failures.push(`${theme.id}: the demo at ${theme.demo} answered ${status || error}`);
       if (holder.get(theme.demo) !== theme) return;
@@ -169,9 +143,8 @@ async function servePage(file) {
   };
 }
 
-/** The `id@version` of each card the grid shows, in page order. */
-const readGrid = (/** @type {import('playwright').Page} */ page) =>
-  page.$$eval('#grid > li', (cards) => cards.map((card) => `${card.getAttribute('data-theme')}@${card.getAttribute('data-version')}`));
+/** The theme id of each card the grid shows, in page order. */
+const readGrid = (/** @type {import('playwright').Page} */ page) => page.$$eval('#grid > li', (cards) => cards.map((card) => card.getAttribute('data-theme') ?? ''));
 
 /** Waits until the page has read the catalog, or has said it could not. */
 async function waitReady(page) {
@@ -233,22 +206,15 @@ async function checkBrowseRows(page, catalog, failures) {
       }
     }
   }
-
-  const engineRow = await page.evaluate(() => {
-    const input = document.querySelector('[data-row="engine-filter"] input');
-    return input instanceof HTMLInputElement && input.labels !== null && input.labels.length > 0 && input.offsetParent !== null;
-  });
-  if (!engineRow) failures.push('row "engine filter": the page shows no labeled engine version field');
 }
 
 /**
- * Checks every row a theme's open page owes it, at the theme's newest release.
+ * Checks every row a theme's open page owes it.
  * @param {import('playwright').Page} page
  * @param {any} theme
  * @param {string[]} failures
  */
 async function checkThemeRows(page, theme, failures) {
-  const newest = expectedRelease(theme, null);
   const shown = await page.evaluate(() => {
     const article = document.querySelector('[data-row="theme-page"]');
     if (!(article instanceof HTMLElement) || article.hidden) return null;
@@ -256,7 +222,6 @@ async function checkThemeRows(page, theme, failures) {
     return {
       title: article.querySelector('h2')?.textContent?.trim() ?? '',
       text: article.textContent ?? '',
-      version: part('version')?.getAttribute('data-version') ?? '',
       summary: part('summary')?.textContent?.trim() ?? null,
       shots: [...(part('screenshots')?.querySelectorAll('img') ?? [])].map((img) => ({
         src: img.getAttribute('src'),
@@ -265,16 +230,9 @@ async function checkThemeRows(page, theme, failures) {
         height: img.getAttribute('height'),
       })),
       demo: part('demo')?.getAttribute('href') ?? null,
-      history: [...(part('history')?.querySelectorAll('li') ?? [])].map((li) => ({
-        version: li.getAttribute('data-version'),
-        engine: li.getAttribute('data-engine'),
-        date: li.querySelector('time')?.getAttribute('datetime') ?? '',
-        notes: li.querySelector('[data-part="notes"]')?.textContent?.trim() ?? '',
-      })),
       install: part('install')?.querySelector('code')?.textContent?.trim() ?? null,
       options: part('options')?.textContent ?? '',
       fonts: part('fonts')?.textContent ?? '',
-      modes: part('color-modes')?.textContent ?? '',
       license: part('license')?.textContent?.trim() ?? '',
       author: part('author')?.textContent?.trim() ?? '',
       repository: part('repository')?.getAttribute('href') ?? null,
@@ -283,9 +241,8 @@ async function checkThemeRows(page, theme, failures) {
   const where = `${theme.id}'s page`;
   if (!shown) return failures.push(`row "theme page": opening ${theme.id}'s card shows no theme page`);
   if (shown.title !== theme.name) failures.push(`row "theme page": ${where} is titled "${shown.title}", not "${theme.name}"`);
-  if (shown.version !== newest.version) failures.push(`row "theme page": ${where} shows version ${shown.version}, not ${newest.version}`);
   if (theme.summary && shown.summary !== theme.summary) failures.push(`row "theme page": ${where} lacks its summary`);
-  const shots = newest.screenshots ?? [];
+  const shots = theme.screenshots ?? [];
   if (shown.shots.length !== shots.length) failures.push(`row "theme page": ${where} shows ${shown.shots.length} screenshots, not ${shots.length}`);
   for (const shot of shots) {
     const img = shown.shots.find((s) => s.src === shot.url);
@@ -294,30 +251,18 @@ async function checkThemeRows(page, theme, failures) {
       failures.push(`row "theme page": ${where} shows ${shot.url} without its text or its size`);
     }
   }
-  for (const option of newest.options ?? []) {
+  for (const option of theme.options ?? []) {
     const words = [option.label, ...(option.values ?? []).map((v) => v.label)];
     if (!words.every((w) => shown.options.includes(w))) failures.push(`row "theme page": ${where} lacks the option "${option.label}" or its values`);
   }
-  for (const font of newest.fonts ?? []) {
+  for (const font of theme.fonts ?? []) {
     if (!shown.fonts.includes(font.name)) failures.push(`row "theme page": ${where} lacks the font ${font.name}`);
-  }
-  for (const mode of [newest.colorModes?.light, newest.colorModes?.dark]) {
-    if (!mode || !shown.modes.includes(mode)) failures.push(`row "theme page": ${where} lacks the color mode ${mode}`);
   }
   if (shown.license !== theme.license) failures.push(`row "theme page": ${where} lacks its license`);
   if (!shown.author.includes(theme.author.name)) failures.push(`row "theme page": ${where} lacks its author`);
   if (theme.repository && shown.repository !== theme.repository) failures.push(`row "theme page": ${where} lacks its repository link`);
   if (shown.demo !== theme.demo) failures.push(`row "demo link": ${where} links the demo as ${shown.demo}, not ${theme.demo}`);
 
-  const releases = [...theme.releases].sort((a, b) => semver.rcompare(a.version, b.version));
-  const history = shown.history.map((h) => h.version).join(', ');
-  if (history !== releases.map((r) => r.version).join(', ')) failures.push(`row "version history": ${where} lists [${history}]`);
-  for (const release of releases) {
-    const entry = shown.history.find((h) => h.version === release.version);
-    if (entry && (entry.engine !== release.engine || entry.date !== release.date || entry.notes !== release.notes)) {
-      failures.push(`row "version history": ${where} shows ${release.version} without its date, notes, or engine`);
-    }
-  }
   const command = `cairn new --theme ${theme.id}`;
   if (shown.install !== command) failures.push(`row "install command": ${where} shows ${JSON.stringify(shown.install)}, not "${command}"`);
 }
@@ -347,7 +292,7 @@ export async function runReferenceCheck({ catalog: catalogUrl, page: pageFile = 
     failures: [],
     notes: [],
     viewports: [],
-    observed: { all: [], kinds: {}, engines: {} },
+    observed: { all: [], kinds: {} },
     requests: [],
     themes: 0,
     kinds: 0,
@@ -434,23 +379,11 @@ export async function runReferenceCheck({ catalog: catalogUrl, page: pageFile = 
       await radio.check();
       const seen = await readGrid(page);
       result.observed.kinds[kind.id] = seen;
-      const want = expectedShown(catalog, { kind: kind.id });
+      const want = expectedShown(catalog, kind.id);
       if (seen.join(' ') !== want.join(' ')) failures.push(`choosing the kind ${kind.id} shows [${seen.join(', ')}], but the data says [${want.join(', ')}]`);
     }
     const anyKind = page.locator('input[name="kind"][value=""]');
     if ((await anyKind.count()) > 0) await anyKind.check();
-
-    const engineInput = page.locator('[data-row="engine-filter"] input');
-    if ((await engineInput.count()) > 0) {
-      for (const engine of engineChoices(catalog)) {
-        await engineInput.fill(engine);
-        const seen = await readGrid(page);
-        result.observed.engines[engine] = seen;
-        const want = expectedShown(catalog, { engine });
-        if (seen.join(' ') !== want.join(' ')) failures.push(`choosing the engine ${engine} shows [${seen.join(', ')}], but the data says [${want.join(', ')}]`);
-      }
-      await engineInput.fill('');
-    }
 
     for (const v of result.viewports) {
       if (v.scrollWidth > v.innerWidth) failures.push(`at ${v.width} pixels ${v.view} scrolls sideways (${v.scrollWidth} wide in ${v.innerWidth})`);
@@ -484,11 +417,7 @@ export async function main(argv, { page, print = (line) => console.log(line) } =
     print(`reference-check: ${result.failures.length} failure${result.failures.length === 1 ? '' : 's'} against ${catalog}`);
     return 1;
   }
-  const engines = Object.keys(result.observed.engines).length;
-  print(
-    `reference-check: ok against ${catalog}: ${result.themes} themes, ${result.kinds} kinds, ${engines} engine choices, ` +
-      `${WIDTHS.length} widths, ${result.requests.length} requests`,
-  );
+  print(`reference-check: ok against ${catalog}: ${result.themes} themes, ${result.kinds} kinds, ${WIDTHS.length} widths, ${result.requests.length} requests`);
   return 0;
 }
 

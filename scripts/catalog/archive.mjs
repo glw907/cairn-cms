@@ -1,4 +1,4 @@
-// Builds the gzipped tar the catalog publishes for a theme or a content set, the same bytes every
+// Builds the gzipped tar the catalog publishes for a content set, the same bytes every
 // time from the same source, because the publish job's resume rule compares a release path's
 // digest with the one it would write and fails on any difference.
 //
@@ -7,21 +7,17 @@
 // written here too, with mtime 0, no file name, and a fixed OS byte, and its deflate stream is
 // stored blocks only. A zlib-compressed stream is not a fixed function of its input: Node bundles
 // Chromium's zlib, whose output can change with the zlib version and the CPU's SIMD paths, so the
-// workstation and the runner could disagree on the digest. Theme and set payloads are mostly
-// woff2 fonts and images, which deflate does not shrink, so storing costs little.
+// workstation and the runner could disagree on the digest. Set payloads are mostly images, which
+// deflate does not shrink, so storing costs little.
 //
-// A theme archive's root is `theme/` and holds what a lay-in puts in `src/theme/` (generated
-// `theme-names.ts` included) plus `app-html-block.html`, the lines the lay-in writes between the
-// two markers in `src/app.html`, unindented. A set archive's root is `set/` and holds the set
-// directory as it is.
+// A set archive's root is `set/` and holds the set directory as it is. A theme has no archive: the
+// engine package carries it.
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { crc32 } from 'node:zlib';
-import { layIn } from '../theme/lay-in.mjs';
 
-/** The largest theme or set archive the catalog accepts, in bytes (8 MiB). */
+/** The largest set archive the catalog accepts, in bytes (8 MiB). */
 export const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 
 /** The largest single image a set may carry, in bytes (400 KB). */
@@ -32,8 +28,6 @@ export const SITE_NAME_LITERAL = 'siteName: Waymark';
 
 const IMAGE = /\.(avif|gif|jpe?g|png|svg|webp)$/i;
 const BLOCK = 512;
-const START = 'cairn-theme-names:start';
-const END = 'cairn-theme-names:end';
 
 /**
  * @typedef {object} Archive
@@ -185,40 +179,6 @@ function walk(dir, root) {
     else throw new Error(`archive: ${full} is neither a file nor a directory`);
   }
   return entries;
-}
-
-/**
- * The lines between the two theme-name markers in an `app.html`, each without its indentation.
- * @param {string} html
- * @returns {string}
- */
-function markedBlock(html) {
-  const lines = html.split('\n');
-  const start = lines.findIndex((l) => l.includes(START));
-  const end = lines.findIndex((l) => l.includes(END));
-  return `${lines.slice(start + 1, end).map((l) => l.trimStart()).join('\n')}\n`;
-}
-
-/**
- * Builds a theme's archive by laying the theme into a scratch site, so the archive holds exactly
- * what a lay-in writes and no second copy of its rules exists.
- * @param {string} themeDir the theme directory, holding `cairn-theme.json`
- * @returns {Archive}
- */
-export function buildThemeArchive(themeDir) {
-  const scratch = mkdtempSync(path.join(tmpdir(), 'cairn-archive-'));
-  try {
-    mkdirSync(path.join(scratch, 'src'), { recursive: true });
-    writeFileSync(path.join(scratch, 'package.json'), '{ "name": "cairn-archive-scratch" }\n');
-    writeFileSync(path.join(scratch, 'src/app.html'), `<script>\n// ${START}\n// ${END}\n</script>\n`);
-    layIn(themeDir, scratch);
-    const entries = walk(path.join(scratch, 'src/theme'), 'theme');
-    const block = markedBlock(readFileSync(path.join(scratch, 'src/app.html'), 'utf8'));
-    entries.push({ path: 'theme/app-html-block.html', data: Buffer.from(block, 'utf8') });
-    return seal(entries);
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
 }
 
 /**

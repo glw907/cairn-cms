@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// The catalog's publish run. It publishes each theme under `themes/` whose folder digest differs
-// from the `source` the bucket's `index.json` lists for it, and each set under `sets/` whose
-// version the index does not list. It checks each one, builds a theme's card and a set's archive,
-// puts every object create-only, builds and deploys a theme's demo and waits for the demo to name
-// the theme, then writes the next `index.json`, last. A theme's objects sit under a path named for
-// its folder digest, so a changed folder writes new paths and an unchanged one writes nothing. A
-// theme's demo is built over the set `sets/<kind>/` of the first kind its manifest lists when that
-// set exists in the checkout, and over the starter overlay otherwise, at the origin its demo
-// address names.
+// The catalog's publish run. It publishes each theme the engine package ships, under
+// `src/lib/themes/`, whose folder digest differs from the `source` the bucket's `index.json` lists
+// for it, and each set under `sets/` whose version the index does not list. It checks each one,
+// builds a theme's card and a set's archive, puts every object create-only, builds and deploys a
+// theme's demo and waits for the demo to name the theme's folder digest, then writes the next
+// `index.json`, last. A theme's objects sit under a path named for its folder digest, so a changed
+// folder writes new paths and an unchanged one writes nothing. A theme's demo is built over the set
+// `sets/<kind>/` of the first kind its manifest lists when that set exists in the checkout, and
+// over the starter overlay otherwise, at the origin its demo address names. A theme publishes no
+// archive, since a site gets it from the engine package.
 //
 // An index written before themes moved into the engine package lists each theme's releases. The
 // run drops those theme entries on read and keeps the sets, so the next publish rewrites each theme
@@ -27,20 +28,20 @@
 // its bytes need not repeat across machines.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import sharp from 'sharp';
 import { repoRoot } from '../repo-root.mjs';
-import { walk } from '../walk-files.mjs';
 import { checkTheme as realCheckTheme } from '../theme/check.mjs';
 import { buildSetArchive } from './archive.mjs';
 import { buildCard } from './card.mjs';
 import { buildDemo as realBuildDemo, MARKER_NAME } from './demo.mjs';
 import { buildIndex, dropReleaseThemes } from './index.mjs';
 import { createR2 } from './r2.mjs';
+import { sourceDigest } from './source.mjs';
 
 const REPO = repoRoot(import.meta.url);
 
@@ -50,7 +51,7 @@ const REQUIRED = ['CATALOG_BUCKET', 'CATALOG_ORIGIN', 'DEMO_WORKER', 'DEMO_ORIGI
 /** The index's caching: the edge always reads the newest file, and a browser holds it five minutes. */
 const INDEX_HEADERS = { cacheControl: 'max-age=300', contentType: 'application/json' };
 
-/** How long a deployed demo has to name its release. */
+/** How long a deployed demo has to name its build. */
 const DEMO_TIMEOUT_MS = 120_000;
 const DEMO_POLL_MS = 5_000;
 const DEMO_FETCH_TIMEOUT_MS = 15_000;
@@ -71,7 +72,7 @@ function contentType(key) {
 }
 
 /**
- * The release directories under `root/<kind>/`, each holding the named manifest. A directory
+ * The directories under `dir`, each holding the named manifest. A directory
  * without one fails the run, since it is a theme or set the run would otherwise skip.
  * @param {string} dir
  * @param {string} manifest
@@ -91,26 +92,19 @@ function releaseDirs(dir, manifest) {
 }
 
 /**
- * The digest of a theme folder: SHA-256 over each file's relative path and the digest of its
- * bytes, in path order. It changes when a file is added, removed, renamed, or edited, and not when
- * the folder is copied elsewhere or its files' times change.
- * @param {string} dir
- * @returns {{ source: string, hex: string }} `source` in Subresource Integrity form, and the same
- *   digest in hex, which names the folder's objects in the bucket
+ * The themes the engine package ships. A missing or empty folder fails the run, since a run that
+ * found no theme would otherwise publish nothing and pass.
+ * @param {string} root the directory holding `src/lib/themes/`
  */
-export function sourceDigest(dir) {
-  if (!statSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
-  const hash = createHash('sha256');
-  const files = walk(dir, () => true).map((file) => path.relative(dir, file).split(path.sep).join('/'));
-  for (const rel of files.sort()) {
-    hash.update(`${rel}\0${createHash('sha256').update(readFileSync(path.join(dir, rel))).digest('hex')}\n`);
-  }
-  const bytes = hash.digest();
-  return { source: `sha256-${bytes.toString('base64')}`, hex: bytes.toString('hex') };
+function packagedThemes(root) {
+  const dir = path.join(root, 'src/lib/themes');
+  const themes = releaseDirs(dir, 'cairn-theme.json');
+  if (themes.length === 0) throw new Error(`${path.relative(root, dir) || dir} holds no theme to publish`);
+  return themes;
 }
 
 /**
- * Refuse a release whose manifest carries no `notes`, the one line the catalog shows for it.
+ * Refuse a set release whose manifest carries no `notes`, the one line the catalog shows for it.
  * @param {string} what
  * @param {Record<string, any>} manifest
  */
@@ -138,7 +132,7 @@ async function readMarker(fetch, url) {
 }
 
 /**
- * Poll a demo address until its marker names the release, for at most {@link DEMO_TIMEOUT_MS}.
+ * Poll a demo address until its marker names the build, for at most {@link DEMO_TIMEOUT_MS}.
  * @param {{ fetch: typeof globalThis.fetch, now: () => number, sleep: (ms: number) => Promise<void> }} io
  * @param {string} url
  * @param {string} release
@@ -223,7 +217,7 @@ async function putObject(s3, key, bytes, cacheControl, { keepExisting = false, l
  * @param {(args: { dir: string, worker: string }) => Promise<void>} options.deploy deploys a demo
  *   output directory to the named Worker, throwing when the deploy fails
  * @param {typeof globalThis.fetch} options.fetch reads the demo address
- * @param {string} [options.root] the directory holding `themes/` and `sets/`
+ * @param {string} [options.root] the directory holding `src/lib/themes/` and `sets/`
  * @param {() => number} [options.now] the clock, in milliseconds
  * @param {(ms: number) => Promise<void>} [options.sleep]
  * @param {(line: string) => void} [options.log]
@@ -284,7 +278,7 @@ export async function run({
     const { kinds } = readJson(path.join(root, 'definitions/kinds.json'));
     const listedSource = (id) => (previous?.themes ?? []).find((t) => t.id === id)?.source;
     const listedVersions = (kind) => new Set((previous?.sets ?? []).find((s) => s.kind === kind)?.releases.map((r) => r.version) ?? []);
-    const themes = releaseDirs(path.join(root, 'themes'), 'cairn-theme.json')
+    const themes = packagedThemes(root)
       .map((theme) => ({ ...theme, digest: sourceDigest(theme.dir) }))
       .filter(({ manifest, digest }) => listedSource(manifest.id) !== digest.source);
     const sets = releaseDirs(path.join(root, 'sets'), 'cairn-set.json').filter(({ manifest }) => !listedVersions(manifest.kind).has(manifest.version));
@@ -297,7 +291,6 @@ export async function run({
     const themeBuilds = [];
     for (const { dir, manifest, digest } of themes) {
       const name = `theme ${manifest.id} (${digest.source})`;
-      requireNotes(name, manifest);
       const verdict = await checkTheme(dir);
       if (verdict.verdict !== 'pass') {
         const failures = verdict.failures.map((f) => `\n  ${f.rule}  ${f.file}  ${f.message}`).join('');

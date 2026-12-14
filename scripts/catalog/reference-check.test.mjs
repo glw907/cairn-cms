@@ -70,7 +70,7 @@ async function command(catalog, options = {}) {
   return { code, text: lines.join('\n') };
 }
 
-test('the page shows the fixture catalog, holds every width, and filters by kind and engine', { timeout: 180_000 }, async () => {
+test('the page shows the fixture catalog, holds every width, and filters by kind', { timeout: 180_000 }, async () => {
   const catalog = await serveFixtures();
   const result = await runReferenceCheck({ catalog });
   assert.deepEqual(result.failures, []);
@@ -81,16 +81,12 @@ test('the page shows the fixture catalog, holds every width, and filters by kind
     assert.ok(v.scrollWidth <= v.innerWidth, `no horizontal scroll at ${v.width} on ${v.view} (${v.scrollWidth} > ${v.innerWidth})`);
   }
 
-  assert.deepEqual(result.observed.all, ['alder@2.0.0', 'birch@1.0.0']);
-  assert.deepEqual(result.observed.kinds.portfolio, ['birch@1.0.0'], 'the second kind hides the first theme');
-  assert.deepEqual(result.observed.kinds.blog, ['alder@2.0.0']);
-  assert.deepEqual(result.observed.engines['0.9.0-0'], ['alder@1.0.0'], 'below birch minimum hides birch; only alder 1.0.0 admits it');
-  assert.deepEqual(result.observed.engines['0.95.0'], ['alder@1.0.0', 'birch@1.0.0'], 'only the older alder release admits 0.95.0');
-  assert.deepEqual(result.observed.engines['0.0.0-0'], [], 'an engine below every minimum hides every theme');
-  assert.deepEqual(result.observed.engines['1.0.0'], ['alder@2.0.0', 'birch@1.0.0']);
+  assert.deepEqual(result.observed.all, ['alder', 'birch']);
+  assert.deepEqual(result.observed.kinds.portfolio, ['birch'], 'the second kind hides the first theme');
+  assert.deepEqual(result.observed.kinds.blog, ['alder']);
 });
 
-test('a demo serving an older release than the catalog names exits 1 naming the theme', { timeout: 180_000 }, async () => {
+test('a demo serving an older build than the catalog names exits 1 naming the theme', { timeout: 180_000 }, async () => {
   const catalog = await serveFixtures({
     edit: (data) => {
       data.themes[0].demo = data.themes[0].demo.replace('/demo/alder/', '/demo/stale/');
@@ -98,7 +94,7 @@ test('a demo serving an older release than the catalog names exits 1 naming the 
   });
   const { code, text } = await command(catalog);
   assert.equal(code, 1, text);
-  assert.match(text, /alder: the demo .* serves alder@1\.0\.0, not alder@2\.0\.0/);
+  assert.match(text, /alder: the demo .* serves alder@sha256-Z+=, not alder@sha256-A+=/);
 });
 
 /** Points every theme's demo at one fixture demo directory, as the proving target does. */
@@ -118,9 +114,25 @@ test('a shared demo address serving an earlier theme exits 1 naming the last the
   const catalog = await serveFixtures({ edit: shareDemo('alder') });
   const { code, text } = await command(catalog);
   assert.equal(code, 1, text);
-  assert.match(text, /birch: the demo .* serves alder@2\.0\.0, not birch@1\.0\.0/);
+  assert.match(text, /birch: the demo .* serves alder@sha256-A+=, not birch@sha256-B+=/);
   assert.match(text, /reference-check: note alder: .*\/demo\/alder\//);
   assert.doesNotMatch(text, /FAIL alder: the demo/, 'the earlier theme is not held to the shared marker');
+});
+
+test('every read from node sends cache-control: no-cache', { timeout: 180_000 }, async () => {
+  const catalog = await serveFixtures();
+  /** @type {Array<{ url: string, cacheControl: string | null }>} */
+  const reads = [];
+  const result = await runReferenceCheck({
+    catalog,
+    fetch: (url, init) => {
+      reads.push({ url: String(url), cacheControl: new Headers(init?.headers).get('cache-control') });
+      return globalThis.fetch(url, init);
+    },
+  });
+  assert.deepEqual(result.failures, []);
+  assert.ok(reads.some((r) => r.url.endsWith('/demo/alder/')), 'the demo is read from node');
+  for (const r of reads) assert.equal(r.cacheControl, 'no-cache', r.url);
 });
 
 test('a card that does not answer 200 exits 1 naming the card', { timeout: 180_000 }, async () => {
@@ -174,18 +186,6 @@ test('the skip link on a theme page leaves the theme page open', { timeout: 60_0
     assert.equal(await page.locator('[data-row="theme-page"]').isVisible(), true, 'the theme page stays open');
     assert.equal(await page.locator('#grid').isVisible(), false, 'the grid stays hidden');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'main', 'focus moves to the main region');
-  });
-});
-
-test('the engine field names its error only while the version is not valid', { timeout: 60_000 }, async () => {
-  await withPage(async (page) => {
-    const input = page.locator('#engine');
-    const describedby = () => input.getAttribute('aria-describedby');
-    assert.equal(await describedby(), 'engine-hint', 'a valid empty field names only the hint');
-    await input.fill('nope');
-    assert.equal(await describedby(), 'engine-hint engine-error');
-    await input.fill('1.0.0');
-    assert.equal(await describedby(), 'engine-hint', 'a valid version drops the error again');
   });
 });
 

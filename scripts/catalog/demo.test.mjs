@@ -1,5 +1,5 @@
 // The demo build: Waymark over the starter overlay, built once, then read as the deployed assets
-// would be. The pages carry the release marker, hold no admin link and no conformance page, every
+// would be. The pages carry the demo marker, hold no admin link and no conformance page, every
 // internal address in them lands on a file, and the Wrangler file deploys assets with no script.
 // A second build runs over a fixture set, and `writeOrigin` is read on a scratch directory.
 import { test, describe, before, after } from 'node:test';
@@ -10,11 +10,12 @@ import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
 import { themeDir } from '../theme/roots.mjs';
 import { buildDemo, writeOrigin } from './demo.mjs';
+import { sourceDigest } from './source.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const WAYMARK = themeDir('waymark');
-// The release the demo marks, read from Waymark's manifest so raising the theme needs no edit here.
-const WAYMARK_RELEASE = `waymark@${JSON.parse(readFileSync(path.join(WAYMARK, 'cairn-theme.json'), 'utf8')).version}`;
+// The marker the demo carries, from Waymark's folder digest, so an edit to the theme needs no edit here.
+const WAYMARK_RELEASE = `waymark@${sourceDigest(WAYMARK).source}`;
 const CONFORMANCE_INDEX = path.join(ROOT, 'scripts/theme/conformance/src/content/.cairn/index.json');
 
 const ORIGIN = 'https://demo-test.example';
@@ -82,13 +83,13 @@ before(() => {
 
 after(() => rmSync(out, { recursive: true, force: true }));
 
-test('every page carries the release marker in its head', () => {
+test('every page carries the demo marker in its head', () => {
   const marker = `<meta name="cairn-theme-release" content="${WAYMARK_RELEASE}"`;
   const home = readFileSync(path.join(assets, 'index.html'), 'utf8');
   const head = home.slice(0, home.indexOf('</head>'));
   assert.ok(head.includes(marker), `index.html has no ${WAYMARK_RELEASE} marker in its head`);
   for (const page of files.filter((file) => file.endsWith('.html'))) {
-    assert.ok(readFileSync(path.join(assets, page), 'utf8').includes(marker), `${page} has no release marker`);
+    assert.ok(readFileSync(path.join(assets, page), 'utf8').includes(marker), `${page} has no demo marker`);
   }
 });
 

@@ -437,7 +437,6 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/themes/pennant/ArticleView.svelte`
 
 - `default`: Component<Props, {}, "">
-- `HomeParts`: { posts: ContentSummary[]; archiveUrl: string; before: string; after: string }
 
 ## `/themes/pennant/crest`
 

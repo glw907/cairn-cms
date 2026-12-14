@@ -127,6 +127,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
         </nav>
 
         {#key page.url.pathname}
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape closes the native disclosure from any focused descendant; the summary stays the keyboard control) -->
           <details class="nav-menu" onkeydown={closeOnEscape} onfocusout={closeOnLeave}>
             <summary>Menu</summary>
             <nav class="menu-panel" aria-label="Primary">

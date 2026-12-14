@@ -24,26 +24,8 @@ convention); the preview route leaves it unset, so a minted preview's `<title>` 
 bare title. Everything else renders identically on both.
 @beta
 -->
-<script lang="ts" module>
-  import type { ContentSummary } from '../../delivery/index.js';
-
-  /**
-   * The home page's parts: the body split around the news list, and the list itself.
-   * @beta
-   */
-  export interface HomeParts {
-    /** The newest posts, newest first, each the shape `EntryRow` renders. Empty renders no news section. */
-    posts: ContentSummary[];
-    /** Where the "All news" link points. */
-    archiveUrl: string;
-    /** Trusted rendered HTML shown above the news list. A leading banner island is lifted above the hero. */
-    before: string;
-    /** Trusted rendered HTML shown below the news list. */
-    after: string;
-  }
-</script>
-
 <script lang="ts">
+  import type { HomeData } from '../../stock/home.js';
   import type { LayoutData } from '../../stock/layout.js';
   import type { EntryData, EntryRef } from '../../delivery/index.js';
   import { CairnHead } from '../../public/index.js';
@@ -73,7 +55,7 @@ bare title. Everything else renders identically on both.
      */
     titleTemplate?: (title: string) => string;
     /** Present on the home page: renders the front-page layout and drops the `.md` twin link. */
-    home?: HomeParts;
+    home?: HomeData;
   }
 
   let { data, preview = false, titleTemplate, home }: Props = $props();

@@ -434,6 +434,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `isAdminHref`: (href: string) => boolean
 
+## `/themes/pennant/Archive.svelte`
+
+- `default`: Component<Props, {}, "">
+
 ## `/themes/pennant/ArticleView.svelte`
 
 - `default`: Component<Props, {}, "">
@@ -466,10 +470,18 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `default`: Component<Props, {}, "">
 
+## `/themes/pennant/hero`
+
+- `heroOf`: (data: ConceptEntryData<string, Record<string, unknown>>) => { url: string; alt: string } | undefined
+
 ## `/themes/pennant/home-split`
 
 - `HomeSplit`: { banner: string; rest: string }
 - `splitHomeBanner`: (before: string) => HomeSplit
+
+## `/themes/pennant/Home.svelte`
+
+- `default`: Component<Props, {}, "">
 
 ## `/themes/pennant/icons`
 
@@ -490,6 +502,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/themes/waymark/admin-link`
 
 - `isAdminHref`: (href: string) => boolean
+
+## `/themes/waymark/Archive.svelte`
+
+- `default`: Component<Props, {}, "">
 
 ## `/themes/waymark/ArticleView.svelte`
 

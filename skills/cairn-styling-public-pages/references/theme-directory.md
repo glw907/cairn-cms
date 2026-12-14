@@ -38,24 +38,34 @@ Paths are relative to the theme directory. The contract requires these:
 | `fonts/fonts.css` | The `@font-face` rules for the theme's faces. |
 
 A packaged theme keeps these four components at its folder's root, not under `components/`. Beside
-them sit its views: `Home.svelte`, which the home route renders, and `Layout.svelte` and
-`Error.svelte`, which the `(site)` layout and the root error page render. The theme check accepts
-this layout for a packaged theme. A site's `src/theme/components/` holds one shell for each
-component a route imports.
+them sit its views, one for each page a route draws: `Home.svelte` for the home route,
+`ArticleView.svelte` for an entry page, `Archive.svelte` for a deeper archive page, and
+`Layout.svelte` and `Error.svelte` for the `(site)` layout and the root error page. Each of those
+routes is a shell that imports its view from the package. The theme check accepts this layout for a
+packaged theme. A site's `src/theme/components/` holds one shell for each component the preview route
+imports.
 
 `Layout.svelte` and `Error.svelte` each take `sheets`, the stylesheet hrefs to link in cascade order,
 and an optional `parts` prop that names a `SiteHeader` or `SiteFooter` component to draw in place of
 the theme's. A part left out keeps the theme's. A view imports no sheet: the route passes the hrefs
 its `?url` imports resolve, so the site's Tailwind entry stays the one sheet entry.
 
+`Home.svelte`, `ArticleView.svelte`, and `Archive.svelte` each take an optional `parts` prop that
+names an `EntryRow` component to draw each listed entry in place of the theme's. `Home` takes `data`,
+the home loader's data from `@glw907/cairn-cms/stock/home`: the site's `home` page when it has one,
+otherwise archive page one under a lead. `Archive` takes the data `archivePageLoad` returns, from
+`@glw907/cairn-cms/stock/archive-page`. Beside a `home` page, page two's Newer link goes to
+`/archive/1`; without one it goes to `/`, the archive's front.
+
 `ArticleView` takes one optional prop, `home`, that marks the page as the site's home page. Its type,
 `HomeData`, is exported from `@glw907/cairn-cms/stock/home` and holds `posts` (the entries
 `EntryRow` renders, newest first), `archiveUrl`, and `before` and `after`, the two halves of the
 rendered body. With `home`, the component renders `before`, a "Latest news" list of `posts` through
 `EntryRow` with a link to `archiveUrl`, then `after`, and it advertises no markdown-twin link. An empty
-`posts` renders neither the heading nor the link. Without `home` it renders the body whole. The prop is
-optional, so a theme that doesn't declare it renders a home page as an ordinary page with no list, and
-the contract data file lists paths and tokens only, so the prop changes nothing in it.
+`posts` renders neither the heading nor the link. Without `home` it renders the body whole. Pennant's
+`ArticleView` renders its `Home` view in that case, so a preview of the `home` page reads as `/` does.
+The prop is optional, so a theme that doesn't declare it renders a home page as an ordinary page with
+no list, and the contract data file lists paths and tokens only, so the prop changes nothing in it.
 
 The contract also allows these, and a theme needs one only when its files use it:
 

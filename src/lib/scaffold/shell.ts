@@ -10,16 +10,27 @@ import type { SiteRecord } from '../site/record.js';
 /** A theme's views, each a path under the package's `themes/` export. */
 interface Views {
   readonly home: string;
+  readonly article: string;
+  readonly archive: string;
   readonly layout: string;
   readonly error: string;
 }
 
+/** A theme's views, each named by the file the theme's folder holds. */
+function viewsOf(id: string): Views {
+  return {
+    home: `${id}/Home.svelte`,
+    article: `${id}/ArticleView.svelte`,
+    archive: `${id}/Archive.svelte`,
+    layout: `${id}/Layout.svelte`,
+    error: `${id}/Error.svelte`,
+  };
+}
+
 /** Each theme's views, keyed by theme id. */
 const VIEWS = new Map<string, Views>([
-  ['waymark', { home: 'waymark/Home.svelte', layout: 'waymark/Layout.svelte', error: 'waymark/Error.svelte' }],
-  // Pennant has no home view of its own yet, so a Pennant site draws Waymark's front page inside
-  // Pennant's chrome, as the showcase did before its home route was a shell.
-  ['pennant', { home: 'waymark/Home.svelte', layout: 'pennant/Layout.svelte', error: 'pennant/Error.svelte' }],
+  ['waymark', viewsOf('waymark')],
+  ['pennant', viewsOf('pennant')],
 ]);
 
 /** The four sheets a chrome view links, in cascade order: the theme's two, then the site's two. */
@@ -41,6 +52,35 @@ function buildHome(view: string): string {
 </script>
 
 <Home {data} />
+`;
+}
+
+/** The entry page shell: the theme's article view over the stock entry loader's data. */
+function buildEntry(view: string): string {
+  return `<!-- @component An entry page: the site theme's article view over the stock entry loader's data. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import ArticleView from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<ArticleView {data} titleTemplate={(title) => \`\${title} · \${page.data.siteName}\`} />
+`;
+}
+
+/** The archive page shell: the theme's archive view over the stock archive loader's data. */
+function buildArchive(view: string): string {
+  return `<!-- @component A deeper archive page: the site theme's archive view over the stock archive loader's data. -->
+<script lang="ts">
+  import Archive from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<Archive {data} />
 `;
 }
 
@@ -83,6 +123,8 @@ ${SHEET_IMPORTS}
 const PAGE_SHELLS = new Map<string, (views: Views) => string>([
   ['src/routes/(site)/+layout.svelte', (views) => buildLayout(views.layout)],
   ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
+  ['src/routes/(site)/[...path]/+page.svelte', (views) => buildEntry(views.article)],
+  ['src/routes/(site)/archive/[page]/+page.svelte', (views) => buildArchive(views.archive)],
   ['src/routes/+error.svelte', (views) => buildError(views.error)],
 ]);
 

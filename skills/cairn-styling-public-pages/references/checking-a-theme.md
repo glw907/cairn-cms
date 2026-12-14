@@ -59,7 +59,8 @@ Run all of them before you call a theme finished.
 color mode, and width. It needs no Cloudflare account. It builds a scratch copy of the showcase, runs
 its D1, R2, and email bindings locally, and never calls a Cloudflare API or reads a wrangler login. It
 finds the themes the package holds under `src/lib/themes/`, the directories under `themes/` that
-hold a manifest, and a directory passed to `--theme`. Without `--theme`, it renders the first theme by id, which is Waymark.
+hold a manifest, and a directory passed to `--theme`. Without `--theme`, it renders the first theme
+by id, which is Waymark.
 
 ```bash
 npm run theme:view -- --theme src/lib/themes/waymark

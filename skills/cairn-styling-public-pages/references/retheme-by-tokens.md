@@ -16,7 +16,7 @@ Which path you take depends on where the theme lives.
   site that edits the CSS leaves `tokens.json` as the theme's original source.
 - In the cairn-cms repository, a theme's values live in its folder's `tokens/tokens.json`: under
   `src/lib/themes/<id>/` for a theme the package holds, such as Waymark, and under `themes/<id>/`
-  for one it doesn't yet. The showcase's `src/theme/` holds shells that import the packaged theme,
+  for any other theme. The showcase's `src/theme/` holds shells that import the packaged theme,
   so edit the source, as [What a theme directory holds](theme-directory.md) explains.
 - A hand-built site with no `tokens.json` edits wherever its two `@plugin "daisyui/theme"` blocks
   live.
@@ -26,7 +26,7 @@ To retheme in the repository:
 1. Edit `src/lib/themes/waymark/tokens/tokens.json`.
 2. Run `node scripts/theme/build-tokens.mjs src/lib/themes/waymark`. It rewrites `tokens/tokens.css`
    and `modes/`, and it writes `options/` only when the theme has options, which Waymark does not.
-3. Run `npm run package`, so the showcase's shells import the rebuilt sheets.
+3. Run `npm run package` to rebuild the packaged sheets that the showcase's shells import.
 
 ## The brand recipe
 

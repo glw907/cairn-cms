@@ -44,7 +44,7 @@ One complete daisyUI theme block. Every theme names its blocks `light` and `dark
 
 A hand-tuned ink, `--color-muted`, or `--cairn-<status>-ink` goes in this block too, and in the other scheme's block. [Retheme by tokens](retheme-by-tokens.md) ("Where a value goes") covers the keys that cannot go here.
 
-A scaffolded site edits `src/theme/tokens/tokens.css` directly. The tokens build that regenerates that file from `tokens/tokens.json` ships in the cairn-cms repository, not in a scaffolded site, so a site that edits the CSS leaves `tokens.json` as the theme's original source. In the repository, edit the theme's `tokens/tokens.json`, run the build, and then package the engine for a packaged theme or lay any other theme in.
+A scaffolded site edits `src/theme/tokens/tokens.css` directly. The tokens build that regenerates that file from `tokens/tokens.json` ships in the cairn-cms repository, not in a scaffolded site, so a site that edits the CSS leaves `tokens.json` as the theme's original source. In the repository, edit the theme's `tokens/tokens.json` and run the tokens build. For a theme the package holds, then run `npm run package`. For any other theme, lay it in with `node scripts/theme/roots.mjs <siteDir> <id>`.
 
 ## The design scale
 

@@ -29,7 +29,7 @@ names others.
 </script>
 
 <svelte:head>
-  <!-- A space between links keeps the head the bytes a hand-written list of links renders. -->
+  <!-- A space between links, as a hand-written list of links renders. -->
   {#each sheets as href, i (i)}{i > 0 ? ' ' : ''}<link rel="stylesheet" {href} />{/each}
   <title>{page.status} · {page.data.siteName ?? 'Site'}</title>
 </svelte:head>

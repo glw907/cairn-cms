@@ -9,6 +9,7 @@ import WaymarkError from '../../lib/themes/waymark/Error.svelte';
 import PennantLayout from '../../lib/themes/pennant/Layout.svelte';
 import PennantError from '../../lib/themes/pennant/Error.svelte';
 import SuppliedHeader from './_SuppliedHeader.svelte';
+import SuppliedFooter from './_SuppliedFooter.svelte';
 
 const page = createRawSnippet(() => ({ render: () => '<p>the page</p>' }));
 
@@ -27,6 +28,16 @@ describe('the chrome views', () => {
       await expect.element(screen.getByTestId('supplied-header'), { message: label }).toBeInTheDocument();
       expect(screen.container.querySelector('.site-header'), label).toBeNull();
       expect(screen.container.querySelector('footer'), label).not.toBeNull();
+      screen.unmount();
+    }
+  });
+
+  it('renders a site footer the parts prop supplies in place of the theme footer', async () => {
+    for (const [label, View] of VIEWS) {
+      const screen = await render(View, { sheets: [], parts: { SiteFooter: SuppliedFooter }, children: page });
+      await expect.element(screen.getByTestId('supplied-footer'), { message: label }).toBeInTheDocument();
+      expect(screen.container.querySelectorAll('footer'), label).toHaveLength(1);
+      expect(screen.container.querySelector('.site-header'), label).not.toBeNull();
       screen.unmount();
     }
   });

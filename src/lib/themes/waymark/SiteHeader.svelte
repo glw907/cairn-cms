@@ -1,5 +1,5 @@
 <!-- @component
-This site's public header: an owned, copy-in chrome component on the token layer. A sticky
+Waymark's public header, a chrome view on the token layer. A sticky
 band over a translucent `base-100` with a hairline bottom, carrying the site's wordmark on the left
 and the primary nav plus the theme toggle on the right. Every colour and size reads a DaisyUI role
 utility or a cairn token (`--font-display`, `--cairn-*`), never a literal, and the inner content caps
@@ -13,8 +13,8 @@ brand link falls back to an `aria-label` of "Home" rather than shipping with no 
 The nav links come from `page.data.nav`, the site's `menus.primary` (`site.config.yaml`), resolved
 by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
 `/admin/nav/<menuName>`, so these links are edited at `/admin/nav/primary` when it declares
-`primary`. A site owner edits this file to re-shape the chrome itself, and the look re-skins from
-`theme.css` with no edit here. The current route's nav link gets `aria-current="page"` and the
+`primary`. The look re-skins from `theme.css` with no edit here, and a site that wants other chrome
+copies this view. The current route's nav link gets `aria-current="page"` and the
 accent colour; the `/admin` entry renders
 `rel="external"` (the shared `isAdminHref` predicate, also used by `SiteFooter`) so SvelteKit's
 prerender crawler skips a target that answers every crawl-time request with a 400 by design.
@@ -27,14 +27,22 @@ JS: the toggle is a standing override from the first explicit choice on, never a
 
 The layout is no-JS-first responsive, with a deliberate two-row lockup below the `md` breakpoint
 rather than an unplanned wrap; see the markup comment above the nav/toggle group for the mechanism.
+@beta
 -->
 <script lang="ts">
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { resolveTheme, toggleThemeWithTransition } from '@glw907/cairn-cms/stock/theme-toggle';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import {
+    colorModeToggle,
+    resolveTheme,
+    toggleThemeWithTransition,
+    type ColorMode,
+  } from '../../stock/theme-toggle.js';
+  import type { LayoutData } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
-  import { themeConfig, type Theme } from '../theme-names.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   // The root layout server load resolves menus.primary into NavNode[] and hands it down through
   // page.data (both mounts of this component, the (site) layout and the root +error.svelte, sit
@@ -42,7 +50,7 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
   // renders only top-level entries with a url, flat.
   const nav = $derived(
     (page.data.nav ?? []).filter(
-      (item): item is NavNode & { url: string } => item.url !== undefined,
+      (item: NavNode): item is NavNode & { url: string } => item.url !== undefined,
     ),
   );
 
@@ -65,14 +73,14 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
   // The icon is correct on first paint even before any explicit choice exists (resolveTheme reads
   // `<html>`'s live data-theme, set by the head script, or the scheme the root renders in). Never
   // called during SSR (`browser` guards every call site), so `document`/`window` are always safe.
-  let theme = $state<Theme>(browser ? resolveTheme(themeConfig) : themeConfig.light);
+  let theme = $state<ColorMode>(browser ? resolveTheme(colorModeToggle) : colorModeToggle.light);
 
   /**
    * Flips the explicit theme via the chassis mechanism, which also persists the choice and gates
    * a short cross-fade behind a temporary class (instant under prefers-reduced-motion).
    */
   function toggleTheme() {
-    theme = toggleThemeWithTransition(themeConfig, theme);
+    theme = toggleThemeWithTransition(colorModeToggle, theme);
   }
 </script>
 
@@ -122,10 +130,10 @@ rather than an unplanned wrap; see the markup comment above the nav/toggle group
       <button
         type="button"
         onclick={toggleTheme}
-        aria-label={theme === themeConfig.dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={theme === colorModeToggle.dark ? 'Switch to light mode' : 'Switch to dark mode'}
         class="theme-toggle cairn-focus-ring order-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-field text-muted hover:text-base-content md:order-none"
       >
-        {#if theme === themeConfig.dark}
+        {#if theme === colorModeToggle.dark}
           <!-- Sun: shown while dark is active, click to switch to light. -->
           <svg
             class="h-5 w-5"

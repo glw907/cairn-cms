@@ -1,7 +1,8 @@
 // The publish run against a fake bucket that answers as R2 did at pre-flight, a fake deploy, and a
 // fake demo address. The real R2 client signs every request and parses every reply, so the client
 // is under test too. The theme check and the demo build are faked, since each builds a whole site;
-// the archive and the card are the real builders over a scratch copy of Waymark.
+// the archive and the card are the real builders over a scratch copy of Waymark, laid out under
+// the scratch root's `themes/` as the publish run reads it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -18,11 +19,12 @@ import { REPLIES, fakeBucket } from './fixtures/r2/fake-bucket.mjs';
 import { run } from './publish.mjs';
 import { createR2 } from './r2.mjs';
 import { runReferenceCheck } from './reference-check.mjs';
+import { themeDir } from '../theme/roots.mjs';
 
 const REPO = repoRoot(import.meta.url);
 // The Waymark release the catalog publishes, read from its manifest so raising the theme needs no
 // edit here.
-const WAYMARK_VERSION = JSON.parse(readFileSync(path.join(REPO, 'themes/waymark/cairn-theme.json'), 'utf8')).version;
+const WAYMARK_VERSION = JSON.parse(readFileSync(path.join(themeDir('waymark'), 'cairn-theme.json'), 'utf8')).version;
 const WAYMARK_VERSION_RE = WAYMARK_VERSION.replaceAll('.', '\\.');
 const validateIndex = new Ajv2020({ allErrors: true }).compile(JSON.parse(readFileSync(path.join(REPO, 'schema/cairn-catalog-1.schema.json'), 'utf8')));
 const ACCOUNT = 'acct0123';
@@ -57,7 +59,7 @@ const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('b
 function scratchRoot(edits = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'cairn-publish-'));
   const theme = path.join(root, 'themes/waymark');
-  cpSync(path.join(REPO, 'themes/waymark'), theme, { recursive: true });
+  cpSync(themeDir('waymark'), theme, { recursive: true });
   mkdirSync(path.join(root, 'sets'), { recursive: true });
   mkdirSync(path.join(root, 'definitions'), { recursive: true });
   for (const file of ['kinds.json', 'features.json']) cpSync(path.join(REPO, 'definitions', file), path.join(root, 'definitions', file));
@@ -70,7 +72,7 @@ function scratchRoot(edits = {}) {
   if (edits.second) {
     const { id, name } = edits.second;
     const copy = path.join(root, 'themes', id);
-    cpSync(path.join(REPO, 'themes/waymark'), copy, { recursive: true });
+    cpSync(themeDir('waymark'), copy, { recursive: true });
     editJson(path.join(copy, 'cairn-theme.json'), (m) => Object.assign(m, { id, name }));
   }
   if (edits.set) {

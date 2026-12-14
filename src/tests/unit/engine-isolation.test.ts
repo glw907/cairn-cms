@@ -28,7 +28,7 @@ describe('engine isolation', () => {
     ];
     const cssImports = files
       .filter((f) => f.endsWith('.svelte') || f.endsWith('.ts'))
-      .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g)].map((m) => m[1]));
+      .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/(?<!@)import\s+['"]([^'"]+\.css)['"]/g)].map((m) => m[1]));
     for (const imp of cssImports) expect(allow, `unexpected CSS import ${imp}`).toContain(imp);
   });
 

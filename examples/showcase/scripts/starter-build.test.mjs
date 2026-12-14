@@ -41,8 +41,8 @@ test(
         devSpec: 'file:../../packages/cairn-cms-dev',
         starterOverlay: STARTER_OVERLAY_DIR,
       });
-      // A real template has its theme laid in and the lay-in stripped from its scripts, as the bake
-      // does; the emit alone copies the showcase's scripts, which call a file only cairn-cms has.
+      // A real template has its theme's shells under src/theme/, which the emit leaves out, and no
+      // lay-in step in its scripts, as the bake gives it.
       layTheme(to, 'waymark');
       const packagePath = path.join(to, 'package.json');
       const pkg = JSON.parse(await readFile(packagePath, 'utf8'));

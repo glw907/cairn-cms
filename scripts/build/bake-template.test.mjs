@@ -158,7 +158,7 @@ test('rewriteDevScript throws naming an unexpected showcase dev script', () => {
   );
 });
 
-test('stripLayIn leaves each script in its template form and throws naming an unexpected one', () => {
+test('stripLayIn leaves each script in its template form, keeps one already there, and throws naming an unexpected one', () => {
   const lay = 'npm --prefix ../.. run theme:lay-in && ';
   const pkg = {
     scripts: {
@@ -175,7 +175,10 @@ test('stripLayIn leaves each script in its template form and throws naming an un
     precheck: 'npm run build:admin-css',
     'pretest:unit': 'svelte-kit sync',
   });
-  assert.throws(() => stripLayIn({ scripts: { ...pkg.scripts } }), /"predev"/);
+  const again = { scripts: { ...pkg.scripts } };
+  stripLayIn(again);
+  assert.deepEqual(again.scripts, pkg.scripts);
+  assert.throws(() => stripLayIn({ scripts: { ...pkg.scripts, predev: 'vite dev' } }), /"predev"/);
 });
 
 // bake() keeps the emitted .gitignore under its real dot name.
@@ -269,10 +272,10 @@ test("bake writes the template's root CLAUDE.md with the import line and a site 
   }
 });
 
-test('a baked site with Waymark laid in excludes .claude from its Tailwind build', async (t) => {
+test("a baked site given Waymark's shells excludes .claude from its Tailwind build", async (t) => {
   const to = await tempTarget(t);
   await bake({ to, ...PUBLISHED_SPECS });
-  // The exclusion lives in the theme sheet, so the site carries it once a theme is laid in.
+  // The exclusion lives in the site's Tailwind entry, the theme.css shell layTheme writes.
   layTheme(to, 'waymark');
   const themePath = path.join(to, 'src', 'theme', 'theme.css');
   const theme = await readFile(themePath, 'utf8');

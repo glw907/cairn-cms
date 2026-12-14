@@ -1,7 +1,7 @@
 // Lays a theme into a site: makes `<siteDir>/src/theme/` an exact copy of the theme directory minus
 // `screenshots/`, then writes the names generated from the manifest (`theme-names.ts` and the cookie
-// regex in `src/app.html`). Every channel that carries a theme calls this one step: the showcase
-// (through `npm run theme:lay-in`) and the emitted template.
+// regex in `src/app.html`). Every channel that lays a theme in calls this one step, through
+// `scripts/theme/roots.mjs` for a theme outside the package.
 //
 //   node scripts/theme/lay-in.mjs <themeDir> <siteDir>
 //

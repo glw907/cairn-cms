@@ -83,11 +83,12 @@ function run(tree: Tree, peers: PeerAccess = REAL_PEERS) {
 
 /**
  * The showcase's real theme files, laid out as a site holds them, with the stock sheets in the
- * engine package and the built `tokens/tokens.css` that Waymark's theme.css imports.
+ * engine package and the built `tokens/tokens.css` that Waymark's theme.css imports. The packaged
+ * sheet reaches the stock sheet by a relative path, which a site's copy names by the package's.
  */
 function showcaseTree(): Tree {
   return {
-    theme: readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8'),
+    theme: readFileSync(join(themeDir('waymark'), 'theme.css'), 'utf8').replace('"../../stock/tokens.css"', '"@glw907/cairn-cms/stock/tokens.css"'),
     files: { 'src/theme/tokens/tokens.css': readFileSync(join(themeDir('waymark'), 'tokens/tokens.css'), 'utf8') },
   };
 }

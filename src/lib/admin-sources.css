@@ -9,3 +9,11 @@
    of the engine's utility set and keeps the engine's responsive variants (`sm:`, `lg:`, ...)
    ahead of your base utilities inside the shared `utilities` cascade layer. */
 @source ".";
+
+/* The admin renders no public theme, so the themes stay out of this scan. Before this file left
+   `themes/` out, the scan reached Waymark's views, and its home view gave the admin sheet the two
+   utilities below, which no admin markup uses. Naming them keeps every site's admin sheet the same.
+   WATCH: dropping the inline line removes those two utilities from every admin sheet; do it in a
+   change that owns that difference. */
+@source not "./themes";
+@source inline("max-w-[38rem] tracking-tight");

@@ -35,6 +35,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
+import { themeDir } from '../theme/roots.mjs';
 
 /**
  * The engine's built-in directive names, which the render step handles and a site cannot register
@@ -487,7 +488,9 @@ export async function runGate(root) {
   const chain = loadImportChain(showcase, config.publicStylesheets);
 
   const compiled = parseSheet(compilePublicSheet(showcase));
-  const siteSheet = parseSheet(readFileSync(resolve(showcase, 'src/theme/site.css'), 'utf8'));
+  // The showcase's src/theme/ files are shells over Waymark's packaged files, so read the source.
+  const waymark = themeDir('waymark');
+  const siteSheet = parseSheet(readFileSync(join(waymark, 'site.css'), 'utf8'));
   const componentFiles = walkFiles(resolve(root, 'src/lib/public'), /\.svelte$/);
   const scopedClasses = styleBlockClasses(componentFiles);
 
@@ -500,7 +503,8 @@ export async function runGate(root) {
       for (const declaration of rule.declarations) if (declaration.property.startsWith('--')) declared.add(declaration.property);
     }
   }
-  for (const file of walkFiles(resolve(showcase, 'src'), /\.(css|svelte|ts)$/)) {
+  const siteFiles = [...walkFiles(resolve(showcase, 'src'), /\.(css|svelte|ts)$/), ...walkFiles(waymark, /\.(css|svelte|ts)$/)];
+  for (const file of siteFiles) {
     for (const match of readFileSync(file, 'utf8').matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)) declared.add(match[1]);
   }
   for (const file of componentFiles) {

@@ -1,11 +1,11 @@
 <!-- @component
-This site's public footer: an owned, copy-in chrome component on the token layer. It sits on
+Waymark's public footer, a chrome view on the token layer. It sits on
 `base-200` over a top hairline and carries the wordmark, a footer nav, and a fine-print line. The
 wordmark is the same plain, glyph-free type lockup the header uses; cairn ships no logo mark on the
 public chrome by default. Every colour and size reads a DaisyUI role utility or a cairn token, never
 a literal. The inner content caps at `--container-measure`, matching the header and the article/home
-reading column, so the footer's left edge lines up with the body copy above it. A site owner edits
-this file; the look re-skins from `theme.css`.
+reading column, so the footer's left edge lines up with the body copy above it. The look re-skins
+from `theme.css`, and a site that wants other markup copies this view.
 
 The wordmark text is `page.data.siteName`, the same root layout server load's reading `SiteHeader`
 uses; this component never imports `siteConfig` itself. `page.data.siteName` is optional in
@@ -16,11 +16,15 @@ The nav links come from `page.data.footerNav`, the site's `menus.footer` (`site.
 resolved by the root layout server load. Each menu the adapter's `editor.nav` declares is edited at
 `/admin/nav/<menuName>`, so a site that declares `footer` edits these links there, and any other
 site edits `site.config.yaml` directly.
+@beta
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import type { LayoutData } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   /* The root layout server load resolves menus.footer into NavNode[] and hands it down through
      page.data. This footer renders only top-level entries with a url, flat.
@@ -42,7 +46,7 @@ site edits `site.config.yaml` directly.
      anyway. */
   const nav = $derived(
     (page.data.footerNav ?? []).filter(
-      (item): item is NavNode & { url: string } => item.url !== undefined,
+      (item: NavNode): item is NavNode & { url: string } => item.url !== undefined,
     ),
   );
 

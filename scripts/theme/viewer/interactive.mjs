@@ -5,7 +5,8 @@ import { execFile, spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { layIn, mirrorTheme } from '../lay-in.mjs';
+import { mirrorTheme } from '../lay-in.mjs';
+import { isPackagedTheme, layThemeDir } from '../roots.mjs';
 import { renderControl } from './control.mjs';
 import { catalogThemes, chooseOptions, composeSite, freePort, listRoutes, readManifest, resolveTheme, settles, startSite, writeOptions } from './site.mjs';
 
@@ -61,7 +62,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
 
   /** Load a theme: lay it in unless the site already holds it, reset its options to the defaults, and watch its directory. */
   const load = (/** @type {import('./site.mjs').ThemeRef} */ ref, relay = true) => {
-    if (relay) layIn(ref.dir, site.dir);
+    if (relay) layThemeDir(site.dir, ref.dir);
     const manifest = readManifest(ref.dir);
     context.theme = ref;
     context.options = chooseOptions(manifest);
@@ -79,7 +80,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
     });
   };
 
-  /** Copy a batch of theme edits to the scratch site, rebuilding the tokens first when a source changed. */
+  /** Carry a batch of theme edits to the scratch site, rebuilding the tokens first when a source changed. */
   const sync = () => {
     const changed = [...pending];
     pending = new Set();
@@ -92,7 +93,17 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
         return;
       }
     }
-    mirrorTheme(themeDir, path.join(site.dir, 'src/theme'));
+    // A packaged theme reaches the site through its shells, so an edit to it reaches the site
+    // through a rebuilt package.
+    if (isPackagedTheme(themeDir)) {
+      const packaged = spawnSync('npm', ['run', 'package'], { cwd: root, encoding: 'utf8' });
+      if (packaged.status !== 0) {
+        context.error = `The package build failed: ${packaged.stderr || packaged.stdout}`;
+        return;
+      }
+    } else {
+      mirrorTheme(themeDir, path.join(site.dir, 'src/theme'));
+    }
     try {
       writeSheet();
     } catch (error) {

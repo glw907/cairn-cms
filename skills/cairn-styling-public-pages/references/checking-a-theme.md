@@ -13,7 +13,7 @@ passed them.
 From the cairn-cms repository:
 
 ```bash
-npm run check:theme -- themes/waymark
+npm run check:theme -- src/lib/themes/waymark
 npm run check:theme -- <themeDir> --json
 npm run check:theme -- <themeDir> --rules paths-required,fonts
 npm run check:theme -- --catalog
@@ -58,13 +58,14 @@ Run all of them before you call a theme finished.
 `npm run theme:view` renders the standard content and the conformance set under any theme, option,
 color mode, and width. It needs no Cloudflare account. It builds a scratch copy of the showcase, runs
 its D1, R2, and email bindings locally, and never calls a Cloudflare API or reads a wrangler login. It
-finds themes only as directories under `themes/` that hold a manifest, or as a directory passed
-to `--theme`. Without `--theme`, it renders the first theme by id, which is Waymark.
+finds the themes the package holds under `src/lib/themes/`, the directories under `themes/` that
+hold a manifest, and a directory passed to `--theme`. Without `--theme`, it renders the first theme
+by id, which is Waymark.
 
 ```bash
-npm run theme:view -- --theme themes/waymark
-npm run theme:view -- --headless --theme themes/waymark --pages all --widths 390,1440 --modes light,dark
-npm run theme:view -- --headless --theme themes/waymark --pages / --widths 390 --modes light --viewport-only --out /tmp/shots
+npm run theme:view -- --theme src/lib/themes/waymark
+npm run theme:view -- --headless --theme src/lib/themes/waymark --pages all --widths 390,1440 --modes light,dark
+npm run theme:view -- --headless --theme src/lib/themes/waymark --pages / --widths 390 --modes light --viewport-only --out /tmp/shots
 ```
 
 Interactive mode serves a control page and prints one JSON line with its address and the site's.
@@ -78,7 +79,7 @@ check**. The control page shows the check's `--json` document. `THEME_VIEWER_POR
 Headless mode builds once per option combination and color mode, loads each page in Chromium, saves
 a full-page PNG (the first screen under `--viewport-only`), and prints a JSON list with each page's
 `status`, `options`, `mode`, `width`, `file`, and `consoleErrors`. `--out` names the directory the PNGs
-go to. Headless mode makes the catalog images in `themes/<id>/screenshots/`: the home page at 1440 by
+go to. Headless mode makes the catalog images in the theme folder's `screenshots/`: the home page at 1440 by
 960 in light and dark, and at 390 wide in light.
 
 ## The audit

@@ -171,6 +171,16 @@ const BINARY_EXTENSIONS = new Set([
 ]);
 
 /**
+ * Whether a path names a binary file, which the gate never scans.
+ * @param {string} path Repo-relative, forward slashes.
+ * @returns {boolean}
+ */
+export function isBinaryPath(path) {
+  const dot = path.lastIndexOf('.');
+  return dot > path.lastIndexOf('/') && BINARY_EXTENSIONS.has(path.slice(dot).toLowerCase());
+}
+
+/**
  * Classify a repo-relative path. Returns null for a path the gate does not scan: a path outside
  * every tier, a binary file, or one of the two path exceptions (seed content and LICENSE).
  * @param {string} relPath Repo-relative, forward slashes.
@@ -180,8 +190,7 @@ export function profileFor(relPath) {
   const path = relPath.split(sep).join('/');
   if (/(^|\/)(node_modules|\.svelte-kit|dist|\.git)\//.test(path)) return null;
   if (/(^|\/)LICENSE$/.test(path)) return null;
-  const dot = path.lastIndexOf('.');
-  if (dot > path.lastIndexOf('/') && BINARY_EXTENSIONS.has(path.slice(dot).toLowerCase())) return null;
+  if (isBinaryPath(path)) return null;
 
   const all = ['C1', 'C2', 'C3', 'C4'];
   if (

@@ -5,11 +5,29 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import { repoRoot } from '../repo-root.mjs';
+import { isPackagedTheme } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 
 /** The contract's data: required, allowed, and generated paths, and the required token names. */
 export const CONTRACT = JSON.parse(readFileSync(path.join(ROOT, 'schema/cairn-theme-contract-1.json'), 'utf8'));
+
+/**
+ * Contract 1's required and allowed paths as a theme's folder holds them. The contract describes a
+ * folder laid into a site's `src/theme/`. A theme the package holds reaches a site through shells
+ * instead, so its views and their helpers sit at the folder's root, beside the sheet that names the
+ * folder for Tailwind.
+ * @param {string} dir
+ * @returns {{ required: string[], allowed: string[] }}
+ */
+export function contractPaths(dir) {
+  if (!isPackagedTheme(dir)) return { required: CONTRACT.paths.required, allowed: CONTRACT.paths.allowed };
+  const atRoot = (/** @type {string} */ rel) => rel.replace(/^components\//, '');
+  return {
+    required: CONTRACT.paths.required.map(atRoot),
+    allowed: [...CONTRACT.paths.allowed.filter((glob) => glob !== 'components/**'), '*.svelte', '*.ts', 'views.css'],
+  };
+}
 
 /**
  * A contract path glob as a regular expression: `*` stays inside one segment, `**` spans any.

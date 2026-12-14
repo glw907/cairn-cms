@@ -19,6 +19,24 @@ export interface ThemeToggleConfig<T extends string> {
 }
 
 /**
+ * The two color-mode names a house theme gives its daisyUI blocks.
+ * @beta
+ */
+export type ColorMode = 'light' | 'dark';
+
+/**
+ * The toggle config for a theme whose daisyUI blocks are named `light` and `dark`. Its cookie is
+ * the one a site's `app.html` reads before first paint, so a returning visitor's choice never
+ * flashes the system scheme.
+ * @beta
+ */
+export const colorModeToggle: ThemeToggleConfig<ColorMode> = {
+  light: 'light',
+  dark: 'dark',
+  cookieName: 'cairn-site-theme',
+};
+
+/**
  * Resolves which of a theme's two names should be showing right now: `<html>`'s live
  * `data-theme` if an explicit choice (the visitor's toggle, or the head script reading the
  * persistence cookie) already set one. With no explicit choice, the scheme the root actually

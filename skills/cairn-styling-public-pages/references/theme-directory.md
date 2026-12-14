@@ -6,11 +6,17 @@ seam, the contract data file, the tokens build, the lay-in, see also.
 A site's files and its theme's files sit in separate directories. `src/site/` holds the site:
 `cairn.config.ts`, `site-config.ts`, `site.config.yaml`, `theme-options.css`, and `overrides.css`,
 reached by `#site`. `vite.config.ts` reads `src/site/cairn.config.ts` by path. `src/theme/` holds
-the theme, reached by `#theme`. A theme is developed in `themes/<id>/`, and a site's `src/theme/`
-is that directory laid in. The showcase's `src/theme/` is generated from `themes/waymark/` and is
-not tracked, so do not edit the generated copy: the next lay-in replaces it. In the cairn-cms
-repository, edit `themes/waymark/` and run `npm run theme:lay-in`. A scaffolded site has no
-`themes/` directory, and its `src/theme/` is the working copy.
+the theme, reached by `#theme`.
+
+A theme the package holds, such as Waymark, lives in `src/lib/themes/<id>/` and ships at
+`@glw907/cairn-cms/themes/<id>/`. A site that uses it names it in `cairn-site.json`'s `theme` key,
+and its `src/theme/` holds shells: small files that import the theme's packaged files. The
+showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` writes them. To
+change Waymark, edit `src/lib/themes/waymark/` and run `npm run package`.
+
+A theme outside the package, such as Pennant, is developed in `themes/<id>/`, and a site's
+`src/theme/` is that directory laid in. A scaffolded site has no `themes/` directory, and its
+`src/theme/` is the working copy.
 
 ## The contract's paths
 
@@ -22,7 +28,7 @@ Paths are relative to the theme directory. The contract requires these:
 | `tokens/tokens.json` | The values, as tokens in the Design Tokens Community Group (DTCG) format. |
 | `tokens/resolver.json` | The resolver that names the token groups, the color modes, and the options. |
 | `tokens/tokens.css` | The built sheet: the two daisyUI blocks, the `@theme` scale, and the unlayered rules. |
-| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. Waymark's also imports `@glw907/cairn-cms/themes/waymark/views.css`, which points Tailwind at the packaged views. It also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. |
+| `theme.css` | The theme's entry sheet. It imports `tailwindcss`, then `@glw907/cairn-cms/stock/tokens.css`, then `fonts/fonts.css`, then `tokens/tokens.css`, and holds the rules written by hand. A packaged theme imports the stock sheet by relative path, `../../stock/tokens.css`, and also imports `./views.css`. A laid-in theme's sheet also carries the site's two `@source` lines: one that leaves `.claude/` out of the build, and one that names the theme folder, which a site may gitignore. A packaged theme's sheet imports its `views.css`, whose one `@source` line names the theme's folder. The site's `src/theme/theme.css` shell imports that sheet and carries the `@source` line that leaves `.claude/` out. |
 | `modes/light.css`, `modes/dark.css` | The built sheets that pin the no-cookie color mode. |
 | `site.css` | The theme's chrome rules. The site layout, the error page, and the editor preview link it with `theme.css`. |
 | `components/SiteHeader.svelte`, `SiteFooter.svelte`, `ArticleView.svelte`, `EntryRow.svelte` | The four components the routes import. `SiteHeader` and `SiteFooter` read `page.data` (site name, resolved nav) and never import site config. |
@@ -30,14 +36,12 @@ Paths are relative to the theme directory. The contract requires these:
 | `icons.ts` | The icon set the adapter and the directives use. |
 | `fonts/fonts.css` | The `@font-face` rules for the theme's faces. |
 
-Waymark's `ArticleView` and `EntryRow` render the package's views,
-`@glw907/cairn-cms/themes/waymark/ArticleView.svelte` and `EntryRow.svelte`, which carry the markup
-and the styles. The package also publishes Waymark's home view, `Home.svelte`, which the home route
-renders.
+A packaged theme keeps these four components at its folder's root, not under `components/`, beside
+`Home.svelte`, the view the home route renders. The theme check accepts this layout for a packaged
+theme. A site's `src/theme/components/` holds one shell for each component a route imports.
 
 `ArticleView` takes one optional prop, `home`, that marks the page as the site's home page. Its type,
-`HomeData`, is exported from `ArticleView.svelte`'s module script (and from
-`@glw907/cairn-cms/stock/home`) and holds `posts` (the entries
+`HomeData`, is exported from `@glw907/cairn-cms/stock/home` and holds `posts` (the entries
 `EntryRow` renders, newest first), `archiveUrl`, and `before` and `after`, the two halves of the
 rendered body. With `home`, the component renders `before`, a "Latest news" list of `posts` through
 `EntryRow` with a link to `archiveUrl`, then `after`, and it advertises no markdown-twin link. An empty
@@ -56,6 +60,10 @@ The contract also allows these, and a theme needs one only when its files use it
 `theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
 stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
 toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
+Waymark's header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to the toggle
+functions and has no `theme-names.ts`. Any theme whose blocks are named `light` and `dark` can do
+the same; Pennant still imports the generated `theme-names.ts`. A packaged theme imports the same helpers by relative path. When you copy one of its views into a
+site, change those imports to the published paths.
 
 ## The manifest
 
@@ -146,8 +154,10 @@ built file is stale. The built files begin with a comment that says not to edit 
 
 The build ships in the cairn-cms repository, not in a scaffolded site. A scaffolded site edits
 `src/theme/tokens/tokens.css` directly, and a site that does leaves `tokens/tokens.json` as the
-theme's original source. In the repository, edit `themes/<id>/tokens/tokens.json`, then run the
-build and the lay-in. [Retheme by tokens](retheme-by-tokens.md) shows where each token lands.
+theme's original source. In the repository, edit the theme's `tokens/tokens.json` and run the
+tokens build. For a theme the package holds, then run `npm run package`. For any other theme, lay it
+in with `node scripts/theme/roots.mjs <siteDir> <id>`. [Retheme by tokens](retheme-by-tokens.md)
+shows where each token lands.
 
 ## The lay-in
 
@@ -157,7 +167,9 @@ theme directory minus `screenshots/`. It then writes `src/theme/theme-names.ts` 
 include a theme directory with no `cairn-theme.json`, a site directory with no `package.json`, and a
 theme directory that overlaps `<siteDir>/src/theme/`. The lay-in can also throw after it replaces
 `src/theme/`, when `src/app.html` has no marker comment or a `colorModes` name is invalid. In the
-cairn-cms repository, `npm run theme:lay-in` lays `themes/waymark/` into `examples/showcase`.
+cairn-cms repository, `node scripts/theme/roots.mjs <siteDir> <id>` sets a site's theme. For a theme
+the package holds, it writes the `theme` key in `cairn-site.json` and the shells, which it reads
+from the built package, so run `npm run package` first. For any other theme, it lays the theme in.
 
 ## See also
 

@@ -7,16 +7,15 @@
 // through `#theme/*`, under `src/theme/`; a theme outside the package is still laid in there.
 import type { SiteRecord } from '../site/record.js';
 
-/** The page shells, each drawing one of the theme's views: the home page, the layout, and the error page. */
-const HOME = 'src/routes/(site)/+page.svelte';
-const LAYOUT = 'src/routes/(site)/+layout.svelte';
-const ERROR = 'src/routes/+error.svelte';
+/** A theme's views, each a path under the package's `themes/` export. */
+interface Views {
+  readonly home: string;
+  readonly layout: string;
+  readonly error: string;
+}
 
-/** A view a page shell draws. */
-type View = 'home' | 'layout' | 'error';
-
-/** Each theme's views, as paths under the package's `themes/` export, keyed by theme id. */
-const VIEWS = new Map<string, Readonly<Record<View, string>>>([
+/** Each theme's views, keyed by theme id. */
+const VIEWS = new Map<string, Views>([
   ['waymark', { home: 'waymark/Home.svelte', layout: 'waymark/Layout.svelte', error: 'waymark/Error.svelte' }],
   // Pennant has no home view of its own yet, so a Pennant site draws Waymark's front page inside
   // Pennant's chrome, as the showcase did before its home route was a shell.
@@ -80,11 +79,11 @@ ${SHEET_IMPORTS}
 `;
 }
 
-/** Each page shell, keyed by its path from the site's root: the view it draws, and its text. */
-const PAGE_SHELLS = new Map<string, { view: View; build: (view: string) => string }>([
-  [LAYOUT, { view: 'layout', build: buildLayout }],
-  [HOME, { view: 'home', build: buildHome }],
-  [ERROR, { view: 'error', build: buildError }],
+/** Each page shell, keyed by its path from the site's root: the text it writes from the theme's views. */
+const PAGE_SHELLS = new Map<string, (views: Views) => string>([
+  ['src/routes/(site)/+layout.svelte', (views) => buildLayout(views.layout)],
+  ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
+  ['src/routes/+error.svelte', (views) => buildError(views.error)],
 ]);
 
 /**
@@ -233,11 +232,11 @@ export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): stri
     }
     return buildThemeFile(record.theme, file);
   }
-  const page = PAGE_SHELLS.get(route);
-  if (page !== undefined) {
+  const build = PAGE_SHELLS.get(route);
+  if (build !== undefined) {
     const views = VIEWS.get(record.theme);
     if (views === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return page.build(views[page.view]);
+    return build(views);
   }
   const text = STOCK_SHELLS.get(route);
   if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);

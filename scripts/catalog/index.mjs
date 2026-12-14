@@ -1,6 +1,6 @@
-// The catalog index generator: a pure function from the previous index, the new release records,
-// and the kinds data to the next index. It reads no file and writes none, so the publish job owns
-// every effect and this stays testable against fixtures.
+// The catalog index generator: a pure function from the previous index, the new theme and set
+// records, and the kinds data to the next index. It reads no file and writes none, so the publish
+// job owns every effect and this stays testable against fixtures.
 import semver from 'semver';
 
 /** The catalog schema's `format`. */
@@ -8,13 +8,10 @@ const FORMAT = 1;
 const SCHEMA_URL = 'https://cairn.pub/schemas/cairn-catalog/1.json';
 
 /**
- * A theme release record: a theme's manifest plus the facts only the publish job knows.
+ * A theme record: a theme's manifest plus the facts only the publish job knows.
  * @typedef {object} ThemeRecord
- * @property {Record<string, any>} theme The release's `cairn-theme.json`.
- * @property {string} date Release date, `YYYY-MM-DD`.
- * @property {string} url Absolute address of the archive.
- * @property {string} integrity The archive's `sha512-` digest.
- * @property {number} size The archive's size in bytes.
+ * @property {Record<string, any>} theme The theme's `cairn-theme.json`.
+ * @property {string} source The `sha256-` digest of the theme's folder.
  * @property {string} demo Absolute address of the hosted demo.
  * @property {{url: string, width: number, height: number}} card The grid image.
  * @property {{url: string, shows: string, width: number, height: number}[]} screenshots Hosted screenshots, the card's source first.
@@ -48,45 +45,49 @@ function addRelease(releases, release, what) {
   releases.sort((a, b) => newestFirst(a.version, b.version));
 }
 
+/** The theme fields copied from the manifest when present and dropped when absent. */
+const OPTIONAL_THEME_FIELDS = ['summary', 'repository', 'fonts'];
+
 /**
- * Turns a theme record into its entry in a theme's `releases`.
- * @param {ThemeRecord} record
+ * Drops the theme entries an index wrote before themes moved into the engine package, when each
+ * entry listed its releases. Sets and every other field carry forward. The publish run reads the
+ * bucket's index through this, so the first publish after the change rewrites those themes from
+ * their folders.
+ *
+ * @param {Record<string, any>} index The parsed index, in either shape.
+ * @returns {{ index: Record<string, any>, dropped: string[] }} A new index holding no
+ * release-shaped theme, and the ids of the entries it dropped. The input is not changed.
  */
-function themeRelease(record) {
-  const m = record.theme;
-  const release = {
-    version: m.version,
-    date: record.date,
-    notes: m.notes,
-    engine: m.engine,
-    contract: m.contract,
-    url: record.url,
-    integrity: record.integrity,
-    size: record.size,
-    colorModes: m.colorModes,
-    options: m.options,
-    screenshots: record.screenshots,
-  };
-  if (m.fonts !== undefined) release.fonts = m.fonts;
-  return release;
+export function dropReleaseThemes(index) {
+  const next = structuredClone(index);
+  const dropped = [];
+  if (Array.isArray(next.themes)) {
+    next.themes = next.themes.filter((theme) => {
+      if (theme === null || typeof theme !== 'object' || !('releases' in theme)) return true;
+      dropped.push(String(theme.id));
+      return false;
+    });
+  }
+  return { index: next, dropped };
 }
 
 /**
  * Builds the next index.
  *
- * A theme's top-level fields come from its newest release's manifest, and an older release added
- * later leaves them alone. `releases` is newest first by SemVer precedence. A kind is listed only
- * when a set for it has a release. Fields the previous index holds that this function does not
- * know survive, because a later format may add them.
+ * A theme record replaces its theme's entry field by field, so the entry always matches the folder
+ * the record was built from. A set release joins its set's `releases`, newest first by SemVer
+ * precedence. A kind is listed only when a set for it has a release. Fields the previous index
+ * holds that this function does not know survive, because a later format may add them.
  *
  * @param {object} input
  * @param {Record<string, any> | null} input.previous The index now published, or `null` for the first.
- * @param {(ThemeRecord | SetRecord)[]} input.releases The releases this run adds.
+ * @param {(ThemeRecord | SetRecord)[]} input.releases The theme records and set releases this run adds.
  * @param {{id: string, label: string, description: string, defaultFeatures?: string[]}[]} input.kinds The kinds data, in display order. Only `id`, `label`, and `description` reach the index; a kind's `defaultFeatures` stays in the data and is dropped here.
  * @param {string} input.now The `generated` time, in UTC.
  * @returns {Record<string, any>} A new object; no input is changed.
- * @throws When a release repeats a version, names a kind the kinds data lacks, or lacks a theme's
- * `demo`, `card`, or `screenshots`.
+ * @throws When a set release repeats a version, a set names a kind the kinds data lacks, a theme
+ * record lacks its `source`, `demo`, `card`, or `screenshots`, or one run holds two records for a
+ * theme.
  */
 export function buildIndex({ previous, releases, kinds, now }) {
   const next = structuredClone(previous ?? {});
@@ -96,6 +97,7 @@ export function buildIndex({ previous, releases, kinds, now }) {
   const themes = (next.themes ??= []);
   const sets = (next.sets ??= []);
   const known = new Set(kinds.map((k) => k.id));
+  const seen = new Set();
 
   for (const record of structuredClone(releases)) {
     if ('set' in record) {
@@ -111,26 +113,28 @@ export function buildIndex({ previous, releases, kinds, now }) {
       continue;
     }
     const m = record.theme;
-    for (const field of ['demo', 'card', 'screenshots']) {
-      if (record[field] === undefined) throw new Error(`catalog index: theme "${m.id}" ${m.version} has no ${field}`);
+    for (const field of ['source', 'demo', 'card', 'screenshots']) {
+      if (record[field] === undefined) throw new Error(`catalog index: theme "${m.id}" has no ${field}`);
     }
+    if (seen.has(m.id)) throw new Error(`catalog index: theme "${m.id}" appears twice in one run`);
+    seen.add(m.id);
     let theme = themes.find((t) => t.id === m.id);
-    if (!theme) themes.push((theme = { id: m.id, releases: [] }));
-    addRelease(theme.releases, themeRelease(record), `theme "${m.id}"`);
-    if (theme.releases[0].version === m.version) {
-      Object.assign(theme, {
-        name: m.name,
-        description: m.description,
-        author: m.author,
-        license: m.license,
-        kinds: m.kinds,
-        demo: record.demo,
-        card: record.card,
-      });
-      for (const optional of ['summary', 'repository']) {
-        if (m[optional] === undefined) delete theme[optional];
-        else theme[optional] = m[optional];
-      }
+    if (!theme) themes.push((theme = { id: m.id }));
+    Object.assign(theme, {
+      name: m.name,
+      description: m.description,
+      author: m.author,
+      license: m.license,
+      kinds: m.kinds,
+      demo: record.demo,
+      card: record.card,
+      screenshots: record.screenshots,
+      options: m.options,
+      source: record.source,
+    });
+    for (const optional of OPTIONAL_THEME_FIELDS) {
+      if (m[optional] === undefined) delete theme[optional];
+      else theme[optional] = m[optional];
     }
   }
 

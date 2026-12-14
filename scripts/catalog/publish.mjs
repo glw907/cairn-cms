@@ -1,10 +1,17 @@
 #!/usr/bin/env node
-// The catalog's publish run. For each theme under `themes/` and each set under `sets/` whose
-// version the bucket's `index.json` does not list, it checks the release, builds its archive (and
-// for a theme its card), puts every release object create-only, builds and deploys a theme's demo
-// and waits for the demo to name the release, then writes the next `index.json`, last. A theme's
-// demo is built over the set `sets/<kind>/` of the first kind its manifest lists when that set
-// exists in the checkout, and over the starter overlay otherwise, at the origin its demo address names.
+// The catalog's publish run. It publishes each theme under `themes/` whose folder digest differs
+// from the `source` the bucket's `index.json` lists for it, and each set under `sets/` whose
+// version the index does not list. It checks each one, builds a theme's card and a set's archive,
+// puts every object create-only, builds and deploys a theme's demo and waits for the demo to name
+// the theme, then writes the next `index.json`, last. A theme's objects sit under a path named for
+// its folder digest, so a changed folder writes new paths and an unchanged one writes nothing. A
+// theme's demo is built over the set `sets/<kind>/` of the first kind its manifest lists when that
+// set exists in the checkout, and over the starter overlay otherwise, at the origin its demo
+// address names.
+//
+// An index written before themes moved into the engine package lists each theme's releases. The
+// run drops those theme entries on read and keeps the sets, so the next publish rewrites each theme
+// from its folder.
 //
 //   node scripts/catalog/publish.mjs [--reset]
 //
@@ -14,13 +21,13 @@
 // DEMO_WORKER and DEMO_ORIGIN stands for the theme id. `--reset` empties the bucket first, and is
 // refused unless the bucket's name ends in `-proving`.
 //
-// A release path is written once. When a put finds its path taken (412, or 409 under a lock rule),
+// An object path is written once. When a put finds its path taken (412, or 409 under a lock rule),
 // the run reads what is there: the same bytes mean an earlier run stopped partway and this one goes
 // on, and different bytes fail the run naming the path. A card already at its path is kept, since
 // its bytes need not repeat across machines.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,10 +35,10 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import sharp from 'sharp';
 import { repoRoot } from '../repo-root.mjs';
 import { checkTheme as realCheckTheme } from '../theme/check.mjs';
-import { buildSetArchive, buildThemeArchive } from './archive.mjs';
+import { buildSetArchive } from './archive.mjs';
 import { buildCard } from './card.mjs';
 import { buildDemo as realBuildDemo, MARKER_NAME } from './demo.mjs';
-import { buildIndex } from './index.mjs';
+import { buildIndex, dropReleaseThemes } from './index.mjs';
 import { createR2 } from './r2.mjs';
 
 const REPO = repoRoot(import.meta.url);
@@ -83,6 +90,41 @@ function releaseDirs(dir, manifest) {
 }
 
 /**
+ * The files under a folder, as sorted POSIX paths relative to it.
+ * @param {string} dir
+ * @param {string} [prefix]
+ * @returns {string[]}
+ */
+function filesUnder(dir, prefix = '') {
+  const files = [];
+  for (const entry of readdirSync(path.join(dir, prefix), { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) files.push(...filesUnder(dir, rel));
+    else if (entry.isFile()) files.push(rel);
+    else throw new Error(`${path.join(dir, rel)} is neither a file nor a folder; a theme folder holds only those`);
+  }
+  return files.sort();
+}
+
+/**
+ * The digest of a theme folder: SHA-256 over each file's relative path and the digest of its
+ * bytes, in path order. It changes when a file is added, removed, renamed, or edited, and not when
+ * the folder is copied elsewhere or its files' times change.
+ * @param {string} dir
+ * @returns {{ source: string, hex: string }} `source` in Subresource Integrity form, and the same
+ *   digest in hex, which names the folder's objects in the bucket
+ */
+export function sourceDigest(dir) {
+  if (!statSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
+  const hash = createHash('sha256');
+  for (const rel of filesUnder(dir)) {
+    hash.update(`${rel}\0${createHash('sha256').update(readFileSync(path.join(dir, rel))).digest('hex')}\n`);
+  }
+  const bytes = hash.digest();
+  return { source: `sha256-${bytes.toString('base64')}`, hex: bytes.toString('hex') };
+}
+
+/**
  * Refuse a release whose manifest carries no `notes`, the one line the catalog shows for it.
  * @param {string} what
  * @param {Record<string, any>} manifest
@@ -130,10 +172,12 @@ async function waitForDemo({ fetch, now, sleep }, url, release) {
 /**
  * The catalog index as the bucket holds it, read over S3 so no edge cache stands in front of it.
  * Only a missing key is an empty catalog; anything else unreadable fails the run before a write.
+ * Theme entries that list releases are dropped before the index is checked against the schema.
  * @param {ReturnType<typeof createR2>} s3
  * @param {(doc: unknown) => boolean} validate
+ * @param {(line: string) => void} log
  */
-async function readIndex(s3, validate) {
+async function readIndex(s3, validate, log) {
   let stored;
   try {
     stored = await s3.get('index.json');
@@ -141,12 +185,14 @@ async function readIndex(s3, validate) {
     throw new Error(`reading index.json from the bucket failed: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (stored === null) return null;
-  let doc;
+  let parsed;
   try {
-    doc = JSON.parse(stored.bytes.toString('utf8'));
+    parsed = JSON.parse(stored.bytes.toString('utf8'));
   } catch {
     throw new Error('index.json in the bucket is not JSON');
   }
+  const { index: doc, dropped } = parsed !== null && typeof parsed === 'object' ? dropReleaseThemes(parsed) : { index: parsed, dropped: [] };
+  if (dropped.length) log(`catalog: index.json lists ${dropped.join(', ')} by release; the next index lists them from their folders`);
   if (!validate(doc)) {
     const errors = validate.errors.map((e) => `${e.instancePath || '/'} ${e.message}`).join('; ');
     throw new Error(`index.json in the bucket does not match the catalog schema: ${errors}`);
@@ -155,7 +201,7 @@ async function readIndex(s3, validate) {
 }
 
 /**
- * Put a release object create-only, applying the resume rule when its path is taken.
+ * Put a catalog object create-only, applying the resume rule when its path is taken.
  * @param {ReturnType<typeof createR2>} s3
  * @param {string} key
  * @param {Buffer} bytes
@@ -178,7 +224,7 @@ async function putRelease(s3, key, bytes, cacheControl, { keepExisting = false, 
   const there = integrityOf(existing.bytes);
   const built = integrityOf(bytes);
   if (there !== built) {
-    throw new Error(`${key} already holds different bytes (${there} there, ${built} built); a release path is written once`);
+    throw new Error(`${key} already holds different bytes (${there} there, ${built} built); an object path is written once`);
   }
   log(`catalog: kept ${key}, already there with the same digest`);
 }
@@ -249,11 +295,14 @@ export async function run({
       log(`catalog: reset ${bucket}, ${keys.length} object${keys.length === 1 ? '' : 's'} deleted`);
     }
 
-    const previous = await readIndex(s3, validateIndex);
+    const previous = await readIndex(s3, validateIndex, log);
     const { kinds } = readJson(path.join(root, 'definitions/kinds.json'));
-    const listed = (list, field, id) => new Set((previous?.[list] ?? []).find((x) => x[field] === id)?.releases.map((r) => r.version) ?? []);
-    const themes = releaseDirs(path.join(root, 'themes'), 'cairn-theme.json').filter(({ manifest }) => !listed('themes', 'id', manifest.id).has(manifest.version));
-    const sets = releaseDirs(path.join(root, 'sets'), 'cairn-set.json').filter(({ manifest }) => !listed('sets', 'kind', manifest.kind).has(manifest.version));
+    const listedSource = (id) => (previous?.themes ?? []).find((t) => t.id === id)?.source;
+    const listedVersions = (kind) => new Set((previous?.sets ?? []).find((s) => s.kind === kind)?.releases.map((r) => r.version) ?? []);
+    const themes = releaseDirs(path.join(root, 'themes'), 'cairn-theme.json')
+      .map((theme) => ({ ...theme, digest: sourceDigest(theme.dir) }))
+      .filter(({ manifest, digest }) => listedSource(manifest.id) !== digest.source);
+    const sets = releaseDirs(path.join(root, 'sets'), 'cairn-set.json').filter(({ manifest }) => !listedVersions(manifest.kind).has(manifest.version));
     if (themes.length === 0 && sets.length === 0) {
       log('catalog: nothing to publish');
       return 0;
@@ -261,15 +310,15 @@ export async function run({
 
     // Every release is checked and built before the first write, so a refusal writes nothing.
     const themeBuilds = [];
-    for (const { dir, manifest } of themes) {
-      const name = `theme ${manifest.id}@${manifest.version}`;
+    for (const { dir, manifest, digest } of themes) {
+      const name = `theme ${manifest.id} (${digest.source})`;
       requireNotes(name, manifest);
       const verdict = await checkTheme(dir);
       if (verdict.verdict !== 'pass') {
         const failures = verdict.failures.map((f) => `\n  ${f.rule}  ${f.file}  ${f.message}`).join('');
         throw new Error(`${name} fails the theme check${failures}`);
       }
-      const prefix = `themes/${manifest.id}/${manifest.version}`;
+      const prefix = `themes/${manifest.id}/${digest.hex}`;
       const screenshots = [];
       for (const shot of manifest.screenshots) {
         const bytes = readFileSync(path.join(dir, shot.path));
@@ -279,7 +328,7 @@ export async function run({
         if (key === `${prefix}/card.webp` || screenshots.some((s) => s.key === key)) throw new Error(`${name} has two images published at ${key}`);
         screenshots.push({ key, bytes, shows: shot.shows, width, height });
       }
-      themeBuilds.push({ dir, manifest, name, prefix, archive: buildThemeArchive(dir), card: await buildCard(dir), screenshots });
+      themeBuilds.push({ dir, manifest, digest, name, prefix, card: await buildCard(dir), screenshots });
     }
     const setBuilds = [];
     for (const { dir, manifest } of sets) {
@@ -294,8 +343,7 @@ export async function run({
     const date = new Date(now()).toISOString().slice(0, 10);
     const records = [];
     for (const build of themeBuilds) {
-      const { manifest, prefix, archive, card } = build;
-      await putRelease(s3, `${prefix}.tgz`, archive.bytes, releaseCache, { log });
+      const { manifest, digest, prefix, card } = build;
       for (const shot of build.screenshots) await putRelease(s3, shot.key, shot.bytes, releaseCache, { log });
       await putRelease(s3, `${prefix}/card.webp`, card.bytes, releaseCache, { keepExisting: true, log });
 
@@ -317,10 +365,7 @@ export async function run({
 
       records.push({
         theme: manifest,
-        date,
-        url: `${origin}/${prefix}.tgz`,
-        integrity: archive.integrity,
-        size: archive.size,
+        source: digest.source,
         demo,
         card: { url: `${origin}/${prefix}/card.webp`, width: card.width, height: card.height },
         screenshots: build.screenshots.map((s) => ({ url: `${origin}/${s.key}`, shows: s.shows, width: s.width, height: s.height })),

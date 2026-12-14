@@ -1,0 +1,928 @@
+{
+  "$schema": "https://cairn.pub/schemas/cairn-catalog/1.json",
+  "format": 1,
+  "generated": "2026-12-11T18:40:55Z",
+  "themes": [
+    {
+      "id": "waymark",
+      "releases": [
+        {
+          "version": "1.2.4",
+          "date": "2026-12-11",
+          "notes": "Draws its home, article, and archive row from views the engine package ships, so engine fixes to them reach it.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.2.4.tgz",
+          "integrity": "sha512-ru0lZliffpxsW8u38ZjUrlRLnZ6jP/nBy47EZkY+H5PlTreVdzlyeeEdVb7fCtIGHiDUvMcB19/RmppQjdWbOA==",
+          "size": 393781,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.4/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.4/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.4/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.2.3",
+          "date": "2026-12-11",
+          "notes": "Formats dates through the engine's stock date module, so it no longer needs a date file in the site.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.2.3.tgz",
+          "integrity": "sha512-Ls90KMKZR6hG+7oDSfoGj19D/Wzu9TPXhPpMqcCyy7IOUabAc75zCtZUUwdWnC64VHzoHGfZJ4KAts8a022I7w==",
+          "size": 406581,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.3/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.3/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.3/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.2.2",
+          "date": "2026-12-11",
+          "notes": "Takes its base styles, directives, and light and dark switch from the engine, so engine fixes reach it.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.2.2.tgz",
+          "integrity": "sha512-rcXpwRK+PVT6IGTmeFU4kmyWXqbIia2eIU7lVE4wTI8/Z0iNIha8JRqYeF3MWlolsZcKEro/HGckw3C7tonXCA==",
+          "size": 406581,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.2/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.2/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.2/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.2.1",
+          "date": "2026-12-04",
+          "notes": "Renders a menu that lists one address twice, which stopped the page from loading before.",
+          "engine": ">=0.99.0-0",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.2.1.tgz",
+          "integrity": "sha512-fPcimYaTvRTopf3mZtm30eBefHTPalhr4mGtgJFxASIOXXlJE8xxvxe2ATq73RS3sRB1QEoS0SiFtrMWT2x5+w==",
+          "size": 406069,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.1/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.1/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.1/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.2.0",
+          "date": "2026-11-16",
+          "notes": "Renders a page whose id is home as the home page, with the newest posts.",
+          "engine": ">=0.99.0-0",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.2.0.tgz",
+          "integrity": "sha512-hZvJ5pl/xwMAIUsKHfPLKizTa5bs/JJqA9UKMMnRSh4nvWbBphuUlOBa3D/mHaFbXNCgpM1lexyGXXJIAig1Dw==",
+          "size": 406069,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.0/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.0/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.2.0/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-11-15",
+          "notes": "Adds the fields the hosted catalog reads.",
+          "engine": ">=0.99.0-0",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/waymark/1.1.0.tgz",
+          "integrity": "sha512-4g7iZiAFy/kZeSFVRcWC/jKKJMcmh2Y0YBb1KnnV88xO5RFkYB6WetKUuly3P/21ACpGSY35uH44Pa2S0QTueQ==",
+          "size": 403509,
+          "colorModes": {
+            "light": "cairn",
+            "dark": "cairn-dark"
+          },
+          "options": [],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.1.0/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.1.0/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/waymark/1.1.0/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Figtree",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/figtree",
+              "files": [
+                "fonts/figtree-latin-ext-wght-normal.woff2",
+                "fonts/figtree-latin-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Sans 3",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-sans-3",
+              "files": [
+                "fonts/source-sans-3-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-sans-3-cyrillic-wght-normal.woff2",
+                "fonts/source-sans-3-greek-ext-wght-normal.woff2",
+                "fonts/source-sans-3-greek-wght-normal.woff2",
+                "fonts/source-sans-3-latin-ext-wght-normal.woff2",
+                "fonts/source-sans-3-latin-wght-normal.woff2",
+                "fonts/source-sans-3-vietnamese-wght-normal.woff2"
+              ]
+            },
+            {
+              "name": "Source Code Pro",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/source-code-pro",
+              "files": [
+                "fonts/source-code-pro-cyrillic-ext-wght-normal.woff2",
+                "fonts/source-code-pro-cyrillic-wght-normal.woff2",
+                "fonts/source-code-pro-greek-ext-wght-normal.woff2",
+                "fonts/source-code-pro-greek-wght-normal.woff2",
+                "fonts/source-code-pro-latin-ext-wght-normal.woff2",
+                "fonts/source-code-pro-latin-wght-normal.woff2",
+                "fonts/source-code-pro-vietnamese-wght-normal.woff2"
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "Waymark",
+      "description": "An intentionally neutral look that's easy to edit.",
+      "author": {
+        "name": "cairn",
+        "url": "https://cairn.pub"
+      },
+      "license": "MIT",
+      "kinds": [
+        "blog"
+      ],
+      "demo": "https://demo-waymark.cairn.pub/",
+      "card": {
+        "url": "https://catalog.cairn.pub/themes/waymark/1.2.4/card.webp",
+        "width": 720,
+        "height": 480
+      },
+      "summary": "A plain, neutral look with generous reading space and a calm type scale. It stays out of the way, so your words come first, and it's easy to change when you want a look of your own.",
+      "repository": "https://github.com/glw907/cairn-cms"
+    },
+    {
+      "id": "pennant",
+      "releases": [
+        {
+          "version": "1.0.3",
+          "date": "2026-12-11",
+          "notes": "Formats dates through the engine's stock date module, so it no longer needs a date file in the site.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/pennant/1.0.3.tgz",
+          "integrity": "sha512-L18RSIT4bCVkQE6JjPFjW5DElINB5ZESnvHBjX1ylG8oHQV/EP1E0C+jF6QWuborQ+UqU5g9cWKnCHOg63ssqw==",
+          "size": 444469,
+          "colorModes": {
+            "light": "pennant",
+            "dark": "pennant-dark"
+          },
+          "options": [
+            {
+              "key": "colors",
+              "label": "Colors",
+              "values": [
+                {
+                  "value": "fireweed",
+                  "label": "Fireweed and spruce"
+                },
+                {
+                  "value": "navy",
+                  "label": "Navy and gold"
+                },
+                {
+                  "value": "scarlet",
+                  "label": "Scarlet and charcoal"
+                },
+                {
+                  "value": "purple",
+                  "label": "Purple and silver"
+                },
+                {
+                  "value": "orange",
+                  "label": "Orange and blue"
+                }
+              ],
+              "default": "fireweed"
+            }
+          ],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.3/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.3/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.3/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Big Shoulders Display",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/big-shoulders-display",
+              "files": [
+                "fonts/big-shoulders-display-latin-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-800-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-800-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow Semi Condensed",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow-semi-condensed",
+              "files": [
+                "fonts/barlow-semi-condensed-latin-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-700-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow",
+              "files": [
+                "fonts/barlow-latin-400-italic.woff2",
+                "fonts/barlow-latin-400-normal.woff2",
+                "fonts/barlow-latin-500-normal.woff2",
+                "fonts/barlow-latin-600-normal.woff2",
+                "fonts/barlow-latin-ext-400-italic.woff2",
+                "fonts/barlow-latin-ext-400-normal.woff2",
+                "fonts/barlow-latin-ext-500-normal.woff2",
+                "fonts/barlow-latin-ext-600-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "date": "2026-12-11",
+          "notes": "Takes its base styles, directives, and light and dark switch from the engine, so engine fixes reach it.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/pennant/1.0.2.tgz",
+          "integrity": "sha512-egdGn0nCgXlOGsaNiXyHU/o98MPfAozYtg3s/dgNw99GCWRu5H+QlhaqTyRmvK5PHbJKanszNWJMDVj17Jz7fw==",
+          "size": 444469,
+          "colorModes": {
+            "light": "pennant",
+            "dark": "pennant-dark"
+          },
+          "options": [
+            {
+              "key": "colors",
+              "label": "Colors",
+              "values": [
+                {
+                  "value": "fireweed",
+                  "label": "Fireweed and spruce"
+                },
+                {
+                  "value": "navy",
+                  "label": "Navy and gold"
+                },
+                {
+                  "value": "scarlet",
+                  "label": "Scarlet and charcoal"
+                },
+                {
+                  "value": "purple",
+                  "label": "Purple and silver"
+                },
+                {
+                  "value": "orange",
+                  "label": "Orange and blue"
+                }
+              ],
+              "default": "fireweed"
+            }
+          ],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.2/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.2/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.2/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Big Shoulders Display",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/big-shoulders-display",
+              "files": [
+                "fonts/big-shoulders-display-latin-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-800-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-800-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow Semi Condensed",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow-semi-condensed",
+              "files": [
+                "fonts/barlow-semi-condensed-latin-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-700-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow",
+              "files": [
+                "fonts/barlow-latin-400-italic.woff2",
+                "fonts/barlow-latin-400-normal.woff2",
+                "fonts/barlow-latin-500-normal.woff2",
+                "fonts/barlow-latin-600-normal.woff2",
+                "fonts/barlow-latin-ext-400-italic.woff2",
+                "fonts/barlow-latin-ext-400-normal.woff2",
+                "fonts/barlow-latin-ext-500-normal.woff2",
+                "fonts/barlow-latin-ext-600-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-04",
+          "notes": "Renders a menu that lists one address twice, which stopped the page from loading before.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/pennant/1.0.1.tgz",
+          "integrity": "sha512-BJh0JEduhPQ19bfwRtPz16sys9y/hXjUrHi3QxpKFRyRVAmET4fjcq/sVFIBsZOREzYfBxH3ZG2rwmDPsZ/NKQ==",
+          "size": 444469,
+          "colorModes": {
+            "light": "pennant",
+            "dark": "pennant-dark"
+          },
+          "options": [
+            {
+              "key": "colors",
+              "label": "Colors",
+              "values": [
+                {
+                  "value": "fireweed",
+                  "label": "Fireweed and spruce"
+                },
+                {
+                  "value": "navy",
+                  "label": "Navy and gold"
+                },
+                {
+                  "value": "scarlet",
+                  "label": "Scarlet and charcoal"
+                },
+                {
+                  "value": "purple",
+                  "label": "Purple and silver"
+                },
+                {
+                  "value": "orange",
+                  "label": "Orange and blue"
+                }
+              ],
+              "default": "fireweed"
+            }
+          ],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.1/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.1/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.1/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Big Shoulders Display",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/big-shoulders-display",
+              "files": [
+                "fonts/big-shoulders-display-latin-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-800-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-800-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow Semi Condensed",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow-semi-condensed",
+              "files": [
+                "fonts/barlow-semi-condensed-latin-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-700-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow",
+              "files": [
+                "fonts/barlow-latin-400-italic.woff2",
+                "fonts/barlow-latin-400-normal.woff2",
+                "fonts/barlow-latin-500-normal.woff2",
+                "fonts/barlow-latin-600-normal.woff2",
+                "fonts/barlow-latin-ext-400-italic.woff2",
+                "fonts/barlow-latin-ext-400-normal.woff2",
+                "fonts/barlow-latin-ext-500-normal.woff2",
+                "fonts/barlow-latin-ext-600-normal.woff2"
+              ]
+            }
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-11-16",
+          "notes": "First release.",
+          "engine": ">=0.99.0-rc.5",
+          "contract": 1,
+          "url": "https://catalog.cairn.pub/themes/pennant/1.0.0.tgz",
+          "integrity": "sha512-2TUIf/p2XYYITbYPfaafa2IIZP+L92BYaNPP4uJMA7xx5cmgGSeH/0p4aEQ7JziTwF9qeFL0lGLaUpCP2d/6Lw==",
+          "size": 443445,
+          "colorModes": {
+            "light": "pennant",
+            "dark": "pennant-dark"
+          },
+          "options": [
+            {
+              "key": "colors",
+              "label": "Colors",
+              "values": [
+                {
+                  "value": "fireweed",
+                  "label": "Fireweed and spruce"
+                },
+                {
+                  "value": "navy",
+                  "label": "Navy and gold"
+                },
+                {
+                  "value": "scarlet",
+                  "label": "Scarlet and charcoal"
+                },
+                {
+                  "value": "purple",
+                  "label": "Purple and silver"
+                },
+                {
+                  "value": "orange",
+                  "label": "Orange and blue"
+                }
+              ],
+              "default": "fireweed"
+            }
+          ],
+          "screenshots": [
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.0/home-light.png",
+              "shows": "The home page in the light color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.0/home-dark.png",
+              "shows": "The home page in the dark color mode at 1440 pixels wide",
+              "width": 1440,
+              "height": 960
+            },
+            {
+              "url": "https://catalog.cairn.pub/themes/pennant/1.0.0/home-mobile.png",
+              "shows": "The home page in the light color mode at 390 pixels wide",
+              "width": 390,
+              "height": 960
+            }
+          ],
+          "fonts": [
+            {
+              "name": "Big Shoulders Display",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/big-shoulders-display",
+              "files": [
+                "fonts/big-shoulders-display-latin-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-800-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-700-normal.woff2",
+                "fonts/big-shoulders-display-latin-ext-800-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow Semi Condensed",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow-semi-condensed",
+              "files": [
+                "fonts/barlow-semi-condensed-latin-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-700-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-600-normal.woff2",
+                "fonts/barlow-semi-condensed-latin-ext-700-normal.woff2"
+              ]
+            },
+            {
+              "name": "Barlow",
+              "license": "OFL-1.1",
+              "source": "https://fontsource.org/fonts/barlow",
+              "files": [
+                "fonts/barlow-latin-400-italic.woff2",
+                "fonts/barlow-latin-400-normal.woff2",
+                "fonts/barlow-latin-500-normal.woff2",
+                "fonts/barlow-latin-600-normal.woff2",
+                "fonts/barlow-latin-ext-400-italic.woff2",
+                "fonts/barlow-latin-ext-400-normal.woff2",
+                "fonts/barlow-latin-ext-500-normal.woff2",
+                "fonts/barlow-latin-ext-600-normal.woff2"
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "Pennant",
+      "description": "A two-color club and team look that's easy to recolor.",
+      "author": {
+        "name": "cairn",
+        "url": "https://cairn.pub"
+      },
+      "license": "MIT",
+      "kinds": [
+        "organization"
+      ],
+      "demo": "https://demo-pennant.cairn.pub/",
+      "card": {
+        "url": "https://catalog.cairn.pub/themes/pennant/1.0.3/card.webp",
+        "width": 720,
+        "height": 480
+      },
+      "summary": "A bold look for a club, a team, or a school group, built on two colors. Pick one of five color pairs, or set your own two colors, and the header, the buttons, the links, and the crest all follow. Bold condensed headings and a news section put your next event up front.",
+      "repository": "https://github.com/glw907/cairn-cms"
+    }
+  ],
+  "sets": [
+    {
+      "kind": "organization",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-16",
+          "notes": "First release.",
+          "engine": ">=0.99.0-rc.5",
+          "url": "https://catalog.cairn.pub/sets/organization/1.0.0.tgz",
+          "integrity": "sha512-2pRHqQZcTeWXzoP1SOOUbrldoYb2OtF7hwcKaakih419i7Yn8pXbWaNz1kRGtS6SSL5IrR9Eb9BIQpj8KVdmIQ==",
+          "size": 1720985
+        }
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "id": "organization",
+      "label": "Organization",
+      "description": "Several pages about a group, with a news section. For a club, a team, a nonprofit, or a small business."
+    }
+  ]
+}

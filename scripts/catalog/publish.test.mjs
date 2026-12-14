@@ -1,24 +1,21 @@
 // The publish run against a fake bucket that answers as R2 did at pre-flight, a fake deploy, and a
 // fake demo address. The real R2 client signs every request and parses every reply, so the client
 // is under test too. The theme check and the demo build are faked, since each builds a whole site;
-// the archive and the card are the real builders over a scratch copy of Waymark, laid out under
-// the scratch root's `themes/` as the publish run reads it.
+// the card and the set archive are the real builders over a scratch copy of Waymark and the fixture
+// set, laid out under the scratch root's `themes/` and `sets/` as the publish run reads them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { AwsClient } from 'aws4fetch';
 import { parse as parseYaml } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
-import { buildThemeArchive } from './archive.mjs';
 import { REPLIES, fakeBucket } from './fixtures/r2/fake-bucket.mjs';
-import { run } from './publish.mjs';
+import { run, sourceDigest } from './publish.mjs';
 import { createR2 } from './r2.mjs';
-import { runReferenceCheck } from './reference-check.mjs';
 import { themeDir } from '../theme/roots.mjs';
 
 const REPO = repoRoot(import.meta.url);
@@ -40,13 +37,13 @@ const ENV = {
   RELEASE_CACHE_CONTROL: RELEASE_CC,
 };
 
-const WAYMARK_KEYS = [
-  `themes/waymark/${WAYMARK_VERSION}.tgz`,
-  `themes/waymark/${WAYMARK_VERSION}/home-light.png`,
-  `themes/waymark/${WAYMARK_VERSION}/home-dark.png`,
-  `themes/waymark/${WAYMARK_VERSION}/home-mobile.png`,
-  `themes/waymark/${WAYMARK_VERSION}/card.webp`,
-];
+// The digest of Waymark's folder, which names its objects; a scratch copy has the same digest.
+const WAYMARK_DIGEST = sourceDigest(themeDir('waymark'));
+const WAYMARK_PREFIX = `themes/waymark/${WAYMARK_DIGEST.hex}`;
+const WAYMARK_KEYS = [`${WAYMARK_PREFIX}/home-light.png`, `${WAYMARK_PREFIX}/home-dark.png`, `${WAYMARK_PREFIX}/home-mobile.png`, `${WAYMARK_PREFIX}/card.webp`];
+// A copy of the catalog's live index.json from before themes moved into the engine package: two
+// themes listed by release, and one organization set.
+const LIVE_INDEX = readFileSync(path.join(REPO, 'scripts/catalog/fixtures/index/live-release-shaped.json'));
 
 const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`;
 
@@ -288,12 +285,12 @@ for (const [name, arrange] of Object.entries(refusedReads)) {
 
 // ---- A first publish.
 
-test('a first publish writes the archive, the screenshots, the card, then the index, in that order', async () => {
+test('a first publish writes the screenshots, the card, then the index, in that order', async () => {
   const w = world();
   assert.equal(await w.publish(), 0, w.output());
   assert.deepEqual(w.putKeys(), [...WAYMARK_KEYS, 'index.json']);
   assert.equal(w.deploys.length, 1);
-  assert.equal(w.deploys[0].writesBefore, WAYMARK_KEYS.length, 'the demo deploys after every release object and before the index');
+  assert.equal(w.deploys[0].writesBefore, WAYMARK_KEYS.length, 'the demo deploys after every image and before the index');
 
   const index = w.index();
   assert.ok(validateIndex(index), JSON.stringify(validateIndex.errors));
@@ -303,25 +300,24 @@ test('a first publish writes the archive, the screenshots, the card, then the in
   const [theme] = index.themes;
   assert.equal(theme.id, 'waymark');
   assert.equal(theme.demo, 'https://demo-waymark.example/');
-  assert.deepEqual(theme.card, { url: `https://catalog-proving.example/themes/waymark/${WAYMARK_VERSION}/card.webp`, width: 720, height: 480 });
-  const [release] = theme.releases;
-  assert.equal(release.version, WAYMARK_VERSION);
-  assert.equal(release.date, '2026-11-20');
-  assert.equal(release.url, `https://catalog-proving.example/themes/waymark/${WAYMARK_VERSION}.tgz`);
-  const archive = w.bucket.store.get(`themes/waymark/${WAYMARK_VERSION}.tgz`).bytes;
-  assert.equal(release.integrity, sha512(archive));
-  assert.equal(release.integrity, buildThemeArchive(path.join(w.root, 'themes/waymark')).integrity);
-  assert.equal(release.size, archive.length);
+  assert.equal(theme.source, WAYMARK_DIGEST.source);
+  assert.equal(theme.source, sourceDigest(path.join(w.root, 'themes/waymark')).source);
+  assert.equal('releases' in theme, false);
+  assert.deepEqual(theme.card, { url: `https://catalog-proving.example/${WAYMARK_PREFIX}/card.webp`, width: 720, height: 480 });
   assert.deepEqual(
-    release.screenshots.map((s) => [s.url, s.width, s.height]),
+    theme.screenshots.map((s) => [s.url, s.width, s.height]),
     [
-      [`https://catalog-proving.example/themes/waymark/${WAYMARK_VERSION}/home-light.png`, 1440, 960],
-      [`https://catalog-proving.example/themes/waymark/${WAYMARK_VERSION}/home-dark.png`, 1440, 960],
-      [`https://catalog-proving.example/themes/waymark/${WAYMARK_VERSION}/home-mobile.png`, 390, 960],
+      [`https://catalog-proving.example/${WAYMARK_PREFIX}/home-light.png`, 1440, 960],
+      [`https://catalog-proving.example/${WAYMARK_PREFIX}/home-dark.png`, 1440, 960],
+      [`https://catalog-proving.example/${WAYMARK_PREFIX}/home-mobile.png`, 390, 960],
     ],
   );
-  assert.equal(release.screenshots[0].shows, 'The home page in the light color mode at 1440 pixels wide');
-  for (const s of release.screenshots) {
+  assert.equal(theme.screenshots[0].shows, 'The home page in the light color mode at 1440 pixels wide');
+  const manifest = JSON.parse(readFileSync(path.join(w.root, 'themes/waymark/cairn-theme.json'), 'utf8'));
+  assert.deepEqual(theme.options, manifest.options);
+  assert.deepEqual(theme.fonts, manifest.fonts);
+  assert.deepEqual(theme.kinds, manifest.kinds);
+  for (const s of theme.screenshots) {
     const key = new URL(s.url).pathname.slice(1);
     const local = readFileSync(path.join(w.root, 'themes/waymark/screenshots', path.basename(key)));
     assert.ok(w.bucket.store.get(key).bytes.equals(local), key);
@@ -344,50 +340,18 @@ test('the run checks the theme, builds its demo for the worker, and polls the de
   assert.ok(w.fetched.every((url) => url === 'https://demo-waymark.example/'), w.fetched.join(' '));
 });
 
-test('two themes sharing one demo address each deploy and are waited on in turn, and the reference check passes', { timeout: 180_000 }, async () => {
-  /** @type {ReturnType<typeof world> | undefined} */
-  let w;
-  let catalogOrigin = '';
-  // The bucket's objects over HTTP with CORS, standing in for the catalog origin. The schema admits
-  // only https addresses in the index, so the run writes the proving origin and the index is served
-  // with that origin swapped for this server's.
-  const server = createServer((req, res) => {
-    const key = decodeURIComponent(new URL(req.url ?? '/', 'http://127.0.0.1').pathname.slice(1));
-    const object = w?.bucket.store.get(key);
-    const headers = { 'access-control-allow-origin': '*' };
-    if (!object) return res.writeHead(404, headers).end('not found');
-    const body = key === 'index.json' ? object.bytes.toString('utf8').replaceAll(ENV.CATALOG_ORIGIN, catalogOrigin) : object.bytes;
-    res.writeHead(200, { ...headers, 'content-type': object.contentType ?? 'application/octet-stream' }).end(body);
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
-  try {
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('the bucket server has no port');
-    catalogOrigin = `http://127.0.0.1:${address.port}`;
-    const demo = 'https://demo-proving.example/';
-    w = world({ root: scratchRoot({ second: { id: 'waymark-two', name: 'Waymark Two' } }), env: { DEMO_ORIGIN: 'https://demo-proving.example' } });
-    assert.equal(await w.publish(), 0, w.output());
+test('two themes sharing one demo address each deploy and are waited on in turn', async () => {
+  const w = world({ root: scratchRoot({ second: { id: 'waymark-two', name: 'Waymark Two' } }), env: { DEMO_ORIGIN: 'https://demo-proving.example' } });
+  assert.equal(await w.publish(), 0, w.output());
 
-    const order = w.index().themes.map((t) => `${t.id}@${t.releases[0].version}`);
-    assert.deepEqual(order, [`waymark@${WAYMARK_VERSION}`, `waymark-two@${WAYMARK_VERSION}`]);
-    assert.ok(w.index().themes.every((t) => t.demo === demo), 'both themes share the demo address');
-    assert.deepEqual(
-      w.events,
-      order.flatMap((release) => [`build ${release}`, `deploy ${release}`, `poll ${release}`]),
-      'each theme is built, deployed, and seen at the address before the next, in catalog order',
-    );
-
-    const { live } = w;
-    const result = await runReferenceCheck({
-      catalog: `${catalogOrigin}/index.json`,
-      fetch: async (url, init) => (String(url) === demo ? demoPage(live) : globalThis.fetch(url, init)),
-    });
-    assert.deepEqual(result.failures, []);
-    assert.equal(result.notes.length, 1, result.notes.join('\n'));
-    assert.match(result.notes[0], /^waymark: /);
-  } finally {
-    await new Promise((resolve) => server.close(() => resolve(undefined)));
-  }
+  const order = w.index().themes.map((t) => t.id);
+  assert.deepEqual(order, ['waymark', 'waymark-two']);
+  assert.ok(w.index().themes.every((t) => t.demo === 'https://demo-proving.example/'), 'both themes share the demo address');
+  assert.deepEqual(
+    w.events,
+    order.flatMap((id) => [`build ${id}@${WAYMARK_VERSION}`, `deploy ${id}@${WAYMARK_VERSION}`, `poll ${id}@${WAYMARK_VERSION}`]),
+    'each theme is built, deployed, and seen at the address before the next, in catalog order',
+  );
 });
 
 test('a theme whose first kind is organization gets the checkout\'s organization set for its demo', async () => {
@@ -564,40 +528,116 @@ test('a second run is a no-op', async () => {
   assert.equal(w.deploys.length, 1);
 });
 
+const FIRST_SHOT = WAYMARK_KEYS[0];
+
 for (const [name, locked, status] of [
   ['a 412', [], 412],
   ['a 409 under a lock rule', ['themes/', 'sets/'], 409],
 ]) {
-  test(`a run after a stop between the archive and the index finishes without rewriting the archive (${name})`, async () => {
+  test(`a run after a stop between the images and the index finishes without rewriting an image (${name})`, async () => {
     const w = world({ deployFails: true, locked });
     assert.equal(await w.publish(), 1);
-    const archive = w.bucket.store.get(`themes/waymark/${WAYMARK_VERSION}.tgz`).bytes;
+    const shot = w.bucket.store.get(FIRST_SHOT).bytes;
     const before = w.bucket.requests.length;
     w.deployFails = false;
     assert.equal(await w.publish(), 0, w.output());
     const second = w.bucket.requests.slice(before);
-    const archivePuts = second.filter((r) => r.method === 'PUT' && r.key === `themes/waymark/${WAYMARK_VERSION}.tgz`);
-    assert.deepEqual(archivePuts.map((r) => r.status), [status], 'the archive put is refused and the resume rule reads it');
-    assert.equal(w.bucket.store.get(`themes/waymark/${WAYMARK_VERSION}.tgz`).bytes, archive);
-    assert.deepEqual(w.bucket.writes.filter((x) => x.key === `themes/waymark/${WAYMARK_VERSION}.tgz`).length, 1);
+    const shotPuts = second.filter((r) => r.method === 'PUT' && r.key === FIRST_SHOT);
+    assert.deepEqual(shotPuts.map((r) => r.status), [status], 'the image put is refused and the resume rule reads it');
+    assert.equal(w.bucket.store.get(FIRST_SHOT).bytes, shot);
+    assert.deepEqual(w.bucket.writes.filter((x) => x.key === FIRST_SHOT).length, 1);
     assert.ok(validateIndex(w.index()));
-    assert.equal(w.index().themes[0].releases[0].integrity, sha512(archive));
+    assert.equal(w.index().themes[0].source, WAYMARK_DIGEST.source);
   });
 }
 
-test('an existing archive with a different digest fails the run naming its path', async () => {
-  const w = world({ objects: { [`themes/waymark/${WAYMARK_VERSION}.tgz`]: 'bytes from another build' } });
+test('an existing image with different bytes fails the run naming its path', async () => {
+  const w = world({ objects: { [FIRST_SHOT]: 'bytes from another build' } });
   assert.equal(await w.publish(), 1);
-  assert.match(w.output(), new RegExp(`themes/waymark/${WAYMARK_VERSION_RE}\\.tgz`));
+  assert.match(w.output(), new RegExp(FIRST_SHOT));
   assert.equal(w.bucket.store.has('index.json'), false);
-  assert.equal(w.bucket.store.get(`themes/waymark/${WAYMARK_VERSION}.tgz`).bytes.toString(), 'bytes from another build');
+  assert.equal(w.bucket.store.get(FIRST_SHOT).bytes.toString(), 'bytes from another build');
 });
 
 test('a card already at its path is kept', async () => {
-  const w = world({ objects: { [`themes/waymark/${WAYMARK_VERSION}/card.webp`]: 'an earlier card' } });
+  const w = world({ objects: { [`${WAYMARK_PREFIX}/card.webp`]: 'an earlier card' } });
   assert.equal(await w.publish(), 0, w.output());
-  assert.equal(w.bucket.store.get(`themes/waymark/${WAYMARK_VERSION}/card.webp`).bytes.toString(), 'an earlier card');
+  assert.equal(w.bucket.store.get(`${WAYMARK_PREFIX}/card.webp`).bytes.toString(), 'an earlier card');
   assert.ok(w.bucket.store.has('index.json'));
+});
+
+test('a changed theme folder publishes again under its new digest, with the version unchanged', async () => {
+  const w = world();
+  assert.equal(await w.publish(), 0, w.output());
+  writeFileSync(path.join(w.root, 'themes/waymark/theme.css'), `${readFileSync(path.join(w.root, 'themes/waymark/theme.css'), 'utf8')}\n/* edited */\n`);
+  const changed = sourceDigest(path.join(w.root, 'themes/waymark'));
+  assert.notEqual(changed.source, WAYMARK_DIGEST.source);
+  const writes = w.bucket.writes.length;
+  assert.equal(await w.publish(), 0, w.output());
+  const keys = w.bucket.writes.slice(writes).map((x) => x.key);
+  assert.deepEqual(keys, [...WAYMARK_KEYS.map((k) => k.replace(WAYMARK_DIGEST.hex, changed.hex)), 'index.json']);
+  const [theme] = w.index().themes;
+  assert.equal(w.index().themes.length, 1);
+  assert.equal(theme.source, changed.source);
+  assert.equal(theme.card.url, `https://catalog-proving.example/themes/waymark/${changed.hex}/card.webp`);
+  assert.ok(w.bucket.store.has(WAYMARK_KEYS[0]), 'the earlier images stay, unlisted');
+});
+
+test('a folder digest follows its files and their paths, not where the folder sits', () => {
+  const root = scratchRoot();
+  const dir = path.join(root, 'themes/waymark');
+  const first = sourceDigest(dir);
+  assert.equal(first.source, WAYMARK_DIGEST.source, 'a copy has the same digest');
+  assert.match(first.source, /^sha256-[A-Za-z0-9+/]{43}=$/);
+  assert.match(first.hex, /^[0-9a-f]{64}$/);
+  cpSync(path.join(dir, 'theme.css'), path.join(dir, 'extra.css'));
+  const added = sourceDigest(dir);
+  assert.notEqual(added.source, first.source, 'an added file');
+  const moved = path.join(dir, 'moved.css');
+  cpSync(path.join(dir, 'extra.css'), moved);
+  rmSync(path.join(dir, 'extra.css'));
+  assert.notEqual(sourceDigest(dir).source, added.source, 'a renamed file');
+  rmSync(moved);
+  assert.equal(sourceDigest(dir).source, first.source, 'back to the same files');
+});
+
+// ---- An index written when themes were listed by release.
+
+/** A world whose bucket holds the live release-shaped index. */
+const liveWorld = (root) => world({ root, objects: { 'index.json': { bytes: Buffer.from(LIVE_INDEX), lastModified: new Date() } } });
+
+test('reads a release-shaped index and keeps its sets', async () => {
+  const live = JSON.parse(LIVE_INDEX.toString('utf8'));
+  const root = scratchRoot();
+  rmSync(path.join(root, 'themes'), { recursive: true });
+  cpSync(path.join(REPO, 'sets/organization'), path.join(root, 'sets/organization'), { recursive: true });
+  const quiet = liveWorld(root);
+  assert.equal(await quiet.publish(), 0, quiet.output());
+  assert.match(quiet.output(), /^catalog: nothing to publish$/m, 'with no theme folder and the set listed, as on main');
+  assert.deepEqual(quiet.bucket.writes, [], 'the live index is left as it is');
+
+  cpSync(path.join(REPO, 'scripts/catalog/fixtures/archive/set-blog'), path.join(root, 'sets/blog'), { recursive: true });
+  const w = liveWorld(root);
+  assert.equal(await w.publish(), 0, w.output());
+  const index = w.index();
+  assert.ok(validateIndex(index), JSON.stringify(validateIndex.errors));
+  assert.deepEqual(index.sets.find((s) => s.kind === 'organization'), live.sets[0]);
+  assert.deepEqual(index.sets.map((s) => s.kind), ['organization', 'blog']);
+  assert.deepEqual(index.kinds.map((k) => k.id), ['blog', 'organization']);
+  assert.deepEqual(w.putKeys(), ['sets/blog/1.0.0.tgz', 'index.json'], 'the listed organization release is not written again');
+});
+
+test('drops a release-shaped theme entry on the next publish', async () => {
+  const w = liveWorld(scratchRoot());
+  assert.equal(await w.publish(), 0, w.output());
+  assert.match(w.output(), /index\.json lists waymark, pennant by release/);
+  assert.deepEqual(w.putKeys(), [...WAYMARK_KEYS, 'index.json'], 'Waymark republishes from its folder though the index named its version');
+  const index = w.index();
+  assert.ok(validateIndex(index), JSON.stringify(validateIndex.errors));
+  assert.deepEqual(index.themes.map((t) => t.id), ['waymark']);
+  assert.equal('releases' in index.themes[0], false);
+  assert.equal(index.themes[0].source, WAYMARK_DIGEST.source);
+  assert.deepEqual(index.sets, JSON.parse(LIVE_INDEX.toString('utf8')).sets);
 });
 
 // ---- Refusals.

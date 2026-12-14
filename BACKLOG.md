@@ -315,7 +315,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: trigger the next Pennant release after 1.0.1.
 - [ ] **#584** The header marks "Writing" active on a home page at `/` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #502, 2026-11-30)*
   Waymark's nav treats `/` as the writing index, which was true until a `home` page took the address. The showcase's `site.config.yaml` lists Writing at `/`, and `SiteHeader.svelte` marks `/` current on an exact path match, so with a home page the active state and `aria-current` point at the wrong page. Found by the `pennant-2` visual grade (PR #253). Fix: match the writing link on `/archive` when a home page exists.
-  Placement: on touch `themes/waymark/components/SiteHeader.svelte`.
+  Placement: on touch `src/lib/themes/waymark/SiteHeader.svelte`.
 - [ ] **#585** After an actions save, the commented `actions` example offers a second `actions:` key `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-12-01)* *(renumbered from #501, 2026-11-30)*
   The `actions` menu ships commented out in the showcase's `examples/showcase/src/site/site.config.yaml:22-27` (pass `pennant-2`, PR #253). `setMenu` (`src/lib/nav/site-config.ts:303`) keeps that comment across a rewrite. After the admin's first actions save, the file holds a real `actions:` key, and the comment still says "uncomment it", so a developer who follows it writes a duplicate key. Fix: drop the comment block when `setMenu` writes the `actions` key, or move the example to the docs.
   Placement: on touch `src/lib/nav/site-config.ts`.
@@ -393,7 +393,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `scripts/gate/`.
 - [ ] **#525** Waymark's header brand link overflows a 320 px viewport when the site name is long `#bug` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
   Waymark's header brand link overflows a 320 px viewport when the site name is long. `whitespace-nowrap` on the brand link's name span (`themes/waymark/components/SiteHeader.svelte:89`, copied at `templates/waymark/src/theme/components/SiteHeader.svelte:89` and `scripts/theme/fixtures/options-theme/components/SiteHeader.svelte:89`) makes "The Turnagain Geographic Society" (32 characters) run 13 px past the viewport at 320 on every page of the organization demo (`scrollWidth` 333). The footer wordmark wraps at the same width. A theme must hold the 320 bar for any site name a developer sets.
-  Placement: on touch `themes/waymark/`.
+  Placement: on touch `src/lib/themes/waymark/`.
 - [ ] **#592** Fix a loose list item's `p` nesting inside `p.cards-text` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-30)* *(renumbered from #494, 2026-11-30)*
   `card()` at `src/lib/stock/directives/vocabulary.ts:440` wraps the item's remaining children in a `p`. A loose list item arrives with its own `p` child, so the output nests `p` in `p`, which the HTML parser splits and an axe run can flag. Found by the `pennant-1` whole-branch review. Fix: unwrap a lone `p` child before building the body.
   Placement: on touch `src/lib/stock/directives/vocabulary.ts`.

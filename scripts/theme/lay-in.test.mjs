@@ -10,7 +10,7 @@ import { themeDir } from './roots.mjs';
 
 const REPO = repoRoot(import.meta.url);
 const LAY_IN = path.join(REPO, 'scripts/theme/lay-in.mjs');
-// Pennant, the house theme a site still gets by lay-in.
+// Pennant's folder, a whole theme for the lay-in to copy.
 const THEME = themeDir('pennant');
 
 /** A scratch site: a package.json and the app shell the generated names rewrite. */

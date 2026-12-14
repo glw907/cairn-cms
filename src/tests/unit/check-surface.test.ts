@@ -282,6 +282,24 @@ describe('findHomeViolations', () => {
       { name: 'NavLayout', subpaths: ['.', '/media', '/sveltekit'] },
     ]);
   });
+  it('passes one export of a contract name per theme', () => {
+    const model = { '/themes/a/icons': { icons: 'I' }, '/themes/b/icons': { icons: 'I' } };
+    expect(findHomeViolations(model)).toEqual([]);
+  });
+
+  it('reports a name twice in one theme, and a theme name an engine subpath also exports', () => {
+    const model = {
+      '/themes/a/icons': { icons: 'I' },
+      '/themes/a/more': { icons: 'I' },
+      '/themes/b/Home.svelte': { HomeData: 'H' },
+      '/stock/home': { HomeData: 'H' },
+    };
+    expect(findHomeViolations(model)).toEqual([
+      { name: 'HomeData', subpaths: ['/stock/home', '/themes/b/Home.svelte'] },
+      { name: 'icons', subpaths: ['/themes/a/icons', '/themes/a/more'] },
+    ]);
+  });
+
   it('leaves out a default export, which each component module carries as its own', () => {
     const model = { '/themes/a/Home.svelte': { default: 'C' }, '/themes/a/Row.svelte': { default: 'C' } };
     expect(findHomeViolations(model)).toEqual([]);

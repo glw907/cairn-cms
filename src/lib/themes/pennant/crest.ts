@@ -9,6 +9,7 @@ const SKIPPED = new Set(['the', 'of', 'and', 'a']);
  * The crest's initials for `siteName`: the first letter of each word that starts with a letter,
  * uppercased, at most three. The words "the", "of", "and", and "a" are skipped unless that leaves
  * none. A name with no word that starts with a letter gives an empty string.
+ * @beta
  */
 export function crestInitials(siteName: string): string {
   const words = siteName.split(/\s+/).filter((word) => /^\p{L}/u.test(word));

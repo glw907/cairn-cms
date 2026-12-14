@@ -403,10 +403,18 @@ export function formatDrift(drift) {
 // The one-path rule: every public name imports from one subpath. A name on two subpaths is reported
 // with the subpaths that export it, and no record can excuse it. A `default` export is left out: a
 // consumer imports it by its module's path, never by a name, so each module's default is its own.
+// Each theme under `/themes/<id>/` is its own namespace, because a site reaches a theme's files
+// through that theme's path, picked by its record's `theme` key, and every theme exports the same
+// contract names (`icons`, `renderers`, `siteIslands`). So one export of a name per theme passes,
+// while a name twice in one theme, or a theme name that an engine subpath also exports, fails.
 // Pure over the model so the unit test drives it directly.
+
+/** The theme id a subpath sits under, or undefined for an engine subpath. */
+const themeOf = (/** @type {string} */ subpath) => /^\/themes\/([^/]+)\//.exec(subpath)?.[1];
+
 /**
  * @param {Record<string, Record<string, string>>} model
- * @returns {{ name: string, subpaths: string[] }[]} each name exported from more than one subpath
+ * @returns {{ name: string, subpaths: string[] }[]} each name the rule refuses, with every subpath that exports it
  */
 export function findHomeViolations(model) {
   /** @type {Record<string, string[]>} */
@@ -416,9 +424,14 @@ export function findHomeViolations(model) {
       if (name !== 'default') (subpathsOf[name] ??= []).push(subpath);
     }
   }
+  const refused = (/** @type {string[]} */ subpaths) => {
+    const themes = subpaths.map(themeOf);
+    if (themes.includes(undefined)) return subpaths.length > 1;
+    return new Set(themes).size < themes.length;
+  };
   return Object.keys(subpathsOf)
     .sort()
-    .filter((name) => subpathsOf[name].length > 1)
+    .filter((name) => refused(subpathsOf[name]))
     .map((name) => ({ name, subpaths: subpathsOf[name].sort() }));
 }
 

@@ -6,10 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
-import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
+
+/** The script that sets a site's `theme` key and writes its shells from the built package. */
+const WRITE_SHELLS = path.resolve(showcase, '../../scripts/build/write-shells.mjs');
 
 /** The directory under a copy where the Cloudflare adapter writes the static files `wrangler dev` would serve. */
 const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
@@ -134,7 +136,7 @@ export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<stri
       devSpec: 'file:../../packages/cairn-cms-dev',
       starterOverlay: STARTER_OVERLAY_DIR,
     });
-    layTheme(root, 'waymark');
+    await promisify(execFile)(process.execPath, [WRITE_SHELLS, root, '--theme', 'waymark']);
     await keepKitDedupe(root);
     const packagePath = path.join(root, 'package.json');
     const pkg = JSON.parse(await readFile(packagePath, 'utf8'));

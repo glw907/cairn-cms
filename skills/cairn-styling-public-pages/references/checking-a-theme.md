@@ -24,8 +24,8 @@ its rule, file, and message. The text output then ends with one `check:theme: OK
 `check:theme: FAIL` line. `--json` prints the verdict as one document that validates against
 `schema/cairn-theme-check.schema.json`: a `failures` list of `file`, `rule`, and `message`, and a
 `notes` list of what a passing rule measured. `--rules` runs only the named rules. `--catalog` checks
-every directory under `themes/` and fails when `themes/` holds no theme or a directory has no
-`cairn-theme.json`. In CI, the `theme-catalog` job runs `--catalog` on every pull request and on each push to
+every directory under `src/lib/themes/` and fails when that folder holds no theme or a directory
+has no `cairn-theme.json`. In CI, the `theme-catalog` job runs `--catalog` on every pull request and on each push to
 `main`. A release waits on that job, and a failing catalog theme blocks it. The `catalog`
 workflow runs the theme check again on each release before it publishes it, as
 [What a theme directory holds](theme-directory.md#a-catalog-release) describes.

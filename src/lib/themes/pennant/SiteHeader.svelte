@@ -34,15 +34,23 @@ on, never a tri-state control.
 
 The bar scrolls with the page rather than sticking: a long name or five links fold it to two rows
 on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
+@beta
 -->
 <script lang="ts">
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { resolveTheme, toggleThemeWithTransition } from '@glw907/cairn-cms/stock/theme-toggle';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import {
+    colorModeToggle,
+    resolveTheme,
+    toggleThemeWithTransition,
+    type ColorMode,
+  } from '../../stock/theme-toggle.js';
+  import type { LayoutData } from '../../stock/layout.js';
   import Crest from './Crest.svelte';
   import { isAdminHref } from './admin-link.js';
-  import { themeConfig, type Theme } from '../theme-names.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   type NavLink = NavNode & { url: string };
 
@@ -69,14 +77,14 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
   // The icon is correct on first paint even before any explicit choice exists (resolveTheme reads
   // `<html>`'s live data-theme, set by the head script, or the scheme the root renders in). Never
   // called during SSR (`browser` guards every call site), so `document`/`window` are always safe.
-  let theme = $state<Theme>(browser ? resolveTheme(themeConfig) : themeConfig.light);
+  let theme = $state<ColorMode>(browser ? resolveTheme(colorModeToggle) : colorModeToggle.light);
 
   /**
    * Flips the explicit theme via the chassis mechanism, which also persists the choice and gates
    * a short cross-fade behind a temporary class (instant under prefers-reduced-motion).
    */
   function toggleTheme() {
-    theme = toggleThemeWithTransition(themeConfig, theme);
+    theme = toggleThemeWithTransition(colorModeToggle, theme);
   }
 
   /** Escape closes the open menu and returns focus to its summary. */
@@ -139,10 +147,10 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
       <button
         type="button"
         onclick={toggleTheme}
-        aria-label={theme === themeConfig.dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={theme === colorModeToggle.dark ? 'Switch to light mode' : 'Switch to dark mode'}
         class="toggle"
       >
-        {#if theme === themeConfig.dark}
+        {#if theme === colorModeToggle.dark}
           <!-- Sun: shown while dark is active, click to switch to light. -->
           <svg
             viewBox="0 0 24 24"

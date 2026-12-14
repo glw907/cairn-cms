@@ -21,17 +21,19 @@ this component emits no `<link rel="canonical">`, no `og:url`, and no raw-markdo
 since the entry's eventual public permalink is not yet live (or, on the ended page, already
 superseded). The public route also passes `titleTemplate` (the site's `<page> · <siteName>`
 convention); the preview route leaves it unset, so a minted preview's `<title>` stays the entry's
-bare title. Everything else renders identically on both. -->
+bare title. Everything else renders identically on both.
+@beta
+-->
 <script lang="ts" module>
-  import type { ContentSummary } from '@glw907/cairn-cms/delivery';
+  import type { ContentSummary } from '../../delivery/index.js';
 
-  /** One entry in the home page's news list: the shape `EntryRow` renders. */
-  export type HomePost = ContentSummary;
-
-  /** The home page's parts: the body split around the news list, and the list itself. */
-  export interface HomeData {
-    /** The newest posts, newest first. Empty renders no news section. */
-    posts: HomePost[];
+  /**
+   * The home page's parts: the body split around the news list, and the list itself.
+   * @beta
+   */
+  export interface HomeParts {
+    /** The newest posts, newest first, each the shape `EntryRow` renders. Empty renders no news section. */
+    posts: ContentSummary[];
     /** Where the "All news" link points. */
     archiveUrl: string;
     /** Trusted rendered HTML shown above the news list. A leading banner island is lifted above the hero. */
@@ -42,15 +44,18 @@ bare title. Everything else renders identically on both. -->
 </script>
 
 <script lang="ts">
-  import type { NavNode } from '@glw907/cairn-cms';
-  import type { EntryData, EntryRef } from '@glw907/cairn-cms/delivery';
-  import { CairnHead } from '@glw907/cairn-cms/public';
+  import type { LayoutData } from '../../stock/layout.js';
+  import type { EntryData, EntryRef } from '../../delivery/index.js';
+  import { CairnHead } from '../../public/index.js';
   import { page } from '$app/state';
-  import { formatDate } from '@glw907/cairn-cms/stock/date';
+  import { formatDate } from '../../stock/date.js';
   import { isAdminHref } from './admin-link.js';
   import Crest from './Crest.svelte';
   import EntryRow from './EntryRow.svelte';
   import { splitHomeBanner } from './home-split.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   interface Props {
     /**
@@ -68,7 +73,7 @@ bare title. Everything else renders identically on both. -->
      */
     titleTemplate?: (title: string) => string;
     /** Present on the home page: renders the front-page layout and drops the `.md` twin link. */
-    home?: HomeData;
+    home?: HomeParts;
   }
 
   let { data, preview = false, titleTemplate, home }: Props = $props();

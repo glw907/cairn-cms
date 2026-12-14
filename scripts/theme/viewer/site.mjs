@@ -65,7 +65,7 @@ export function resolveTheme(spec) {
   }
   const themes = catalogThemes();
   const found = spec ? themes.find((theme) => theme.id === spec) : themes[0];
-  if (!found) throw new Error(`viewer: no theme "${spec}" under themes/ and no directory by that name`);
+  if (!found) throw new Error(`viewer: no theme "${spec}" under src/lib/themes/ and no directory by that name`);
   return found;
 }
 

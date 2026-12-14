@@ -1,6 +1,6 @@
-// Makes the showcase copy that the Pennant visual suite runs against: the showcase's source with
-// Pennant laid into `src/theme/` in place of Waymark. Playwright's third web server runs this, then
-// builds and serves the copy, so the showcase itself never changes theme.
+// Makes the showcase copy that the Pennant visual suite runs against: the showcase's source, which
+// Playwright's third web server then switches to Pennant with `write-shells.mjs --theme pennant`,
+// builds, and serves, so the showcase itself never changes theme.
 //
 //   node e2e/pennant-copy.mjs <dir>
 //
@@ -10,7 +10,6 @@
 import { cpSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -47,4 +46,3 @@ cpSync(showcase, target, {
   },
 });
 symlinkSync(path.join(showcase, 'node_modules'), path.join(target, 'node_modules'), 'dir');
-layTheme(target, 'pennant');

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PENNANT_ORIGIN } from '../playwright.config';
 
-// Pennant's baselines: a copy of the showcase with Pennant laid into `src/theme/`, served by the
+// Pennant's baselines: a copy of the showcase whose record names Pennant, served by the
 // config's third web server, at the five widths of the family bar (320, 390, 768, 1440, 2560) in
 // both color schemes. Four surfaces stand in for the theme: the home page (the chrome), the
 // reading-surface article (the richest content page), archive page two (a paged list), and an

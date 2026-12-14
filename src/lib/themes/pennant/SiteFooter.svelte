@@ -15,11 +15,15 @@ The links come from `page.data.footerNav`, the site's `menus.footer` (`site.conf
 by the root layout server load; only top-level links with a url render. Each menu the adapter's
 `editor.nav` declares is edited at `/admin/nav/<menuName>`, so a site that declares `footer` edits
 these links there, and any other site edits `site.config.yaml` directly.
+@beta
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import type { NavNode } from '@glw907/cairn-cms';
+  import type { LayoutData } from '../../stock/layout.js';
   import { isAdminHref } from './admin-link.js';
+
+  /** One menu node, as the root layout's data carries it. */
+  type NavNode = LayoutData['nav'][number];
 
   /* A link into `/admin` (decided by the shared `isAdminHref` predicate, also used by
      `SiteHeader`) renders `rel="external"`, the one attribute SvelteKit's prerender crawler

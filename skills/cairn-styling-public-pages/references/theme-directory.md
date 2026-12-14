@@ -8,15 +8,16 @@ A site's files and its theme's files sit in separate directories. `src/site/` ho
 reached by `#site`. `vite.config.ts` reads `src/site/cairn.config.ts` by path. `src/theme/` holds
 the theme, reached by `#theme`.
 
-A theme the package holds, such as Waymark, lives in `src/lib/themes/<id>/` and ships at
+Each house theme, Waymark and Pennant, lives in `src/lib/themes/<id>/` and ships at
 `@glw907/cairn-cms/themes/<id>/`. A site that uses it names it in `cairn-site.json`'s `theme` key,
 and its `src/theme/` holds shells: small files that import the theme's packaged files. The
-showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` writes them. To
-change Waymark, edit `src/lib/themes/waymark/` and run `npm run package`.
+showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` writes them, and
+`node scripts/build/write-shells.mjs <siteDir> --theme <id>` switches a site to another house theme.
+To change a house theme, edit `src/lib/themes/<id>/` and run `npm run package`.
 
-A theme outside the package, such as Pennant, is developed in `themes/<id>/`, and a site's
-`src/theme/` is that directory laid in. A scaffolded site has no `themes/` directory, and its
-`src/theme/` is the working copy.
+A theme outside the package, such as a test fixture, is a directory laid into a site's
+`src/theme/`. A scaffolded site has no theme directory of its own, and its `src/theme/` is the
+working copy.
 
 ## The contract's paths
 
@@ -101,7 +102,9 @@ description. `features` takes its ids from `definitions/features.json`, which li
 
 ## A catalog release
 
-The hosted catalog publishes the themes under `themes/` in the cairn-cms repository. A theme's
+The hosted catalog publishes the themes that `scripts/catalog/publish.mjs` finds under `themes/` in
+the cairn-cms repository. The house themes now live in `src/lib/themes/`, so until the catalog
+reads that folder, it publishes no theme release. A theme's
 release is its manifest's `version`. When `main` holds a version the catalog does not list, the
 `catalog` workflow publishes it: the archive, a card image, the screenshots, and the theme's demo
 site. The release's catalog entry takes its `notes` and its other fields from the manifest. A new

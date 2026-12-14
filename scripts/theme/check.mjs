@@ -5,7 +5,7 @@
 //   node scripts/theme/check.mjs --catalog
 //
 // It runs the contract's rules over one theme directory, or over every theme
-// directory under `themes/`, and prints one `check:theme: <id> pass|fail` line per theme. `--json`
+// directory under `src/lib/themes/`, and prints one `check:theme: <id> pass|fail` line per theme. `--json`
 // prints the verdict as one JSON document, valid against `schema/cairn-theme-check.schema.json`.
 // `--rules` limits a run to the named rules. Only the `render` rule builds a site.
 import { existsSync } from 'node:fs';
@@ -71,8 +71,8 @@ export async function checkTheme(dir, options = {}) {
 
 /**
  * The directories of the catalog's themes, or the reasons the catalog cannot be checked. A theme is
- * a directory under `themes/`.
- * @param {string} [themesDir] the directory that holds the themes; the repository's `themes/` when omitted
+ * a directory under the themes directory.
+ * @param {string} [themesDir] the directory that holds the themes; the package's `src/lib/themes` when omitted
  * @returns {{ dirs: { id: string, dir: string }[], problems: string[] }}
  */
 export function catalogThemes(themesDir) {

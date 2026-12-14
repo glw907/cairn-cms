@@ -4,7 +4,11 @@
 // media manifest, hastscript) into the client bundle. cairn.config.ts imports this same map for
 // `rendering.islands`, so the two stay one source of truth; defineAdapter validates it against
 // every component that declares `hydrate: true`.
-import type { IslandRegistry } from '@glw907/cairn-cms/islands';
+import type { IslandRegistry } from '../../../../islands/index.js';
 import Banner from './Banner.svelte';
 
+/**
+ * Pennant's islands, keyed by directive name.
+ * @beta
+ */
 export const siteIslands: IslandRegistry = { banner: Banner };

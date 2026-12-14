@@ -10,17 +10,25 @@ import type { SiteRecord } from '../site/record.js';
 /** A theme's views, each a path under the package's `themes/` export. */
 interface Views {
   readonly home: string;
+  readonly article: string;
+  readonly archive: string;
   readonly layout: string;
   readonly error: string;
 }
 
-/** Each theme's views, keyed by theme id. */
-const VIEWS = new Map<string, Views>([
-  ['waymark', { home: 'waymark/Home.svelte', layout: 'waymark/Layout.svelte', error: 'waymark/Error.svelte' }],
-  // Pennant has no home view of its own yet, so a Pennant site draws Waymark's front page inside
-  // Pennant's chrome, as the showcase did before its home route was a shell.
-  ['pennant', { home: 'waymark/Home.svelte', layout: 'pennant/Layout.svelte', error: 'pennant/Error.svelte' }],
-]);
+/** A theme's views, each named by the file the theme's folder holds. */
+function viewsOf(id: string): Views {
+  return {
+    home: `${id}/Home.svelte`,
+    article: `${id}/ArticleView.svelte`,
+    archive: `${id}/Archive.svelte`,
+    layout: `${id}/Layout.svelte`,
+    error: `${id}/Error.svelte`,
+  };
+}
+
+/** The id of each theme the package holds, each with every view {@link viewsOf} names. */
+const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
 
 /** The four sheets a chrome view links, in cascade order: the theme's two, then the site's two. */
 const SHEET_IMPORTS = `  import themeCss from '#theme/theme.css?url';
@@ -41,6 +49,35 @@ function buildHome(view: string): string {
 </script>
 
 <Home {data} />
+`;
+}
+
+/** The entry page shell: the theme's article view over the stock entry loader's data. */
+function buildEntry(view: string): string {
+  return `<!-- @component An entry page: the site theme's article view over the stock entry loader's data. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import ArticleView from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<ArticleView {data} titleTemplate={(title) => \`\${title} · \${page.data.siteName}\`} />
+`;
+}
+
+/** The archive page shell: the theme's archive view over the stock archive loader's data. */
+function buildArchive(view: string): string {
+  return `<!-- @component A deeper archive page: the site theme's archive view over the stock archive loader's data. -->
+<script lang="ts">
+  import Archive from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<Archive {data} />
 `;
 }
 
@@ -83,6 +120,8 @@ ${SHEET_IMPORTS}
 const PAGE_SHELLS = new Map<string, (views: Views) => string>([
   ['src/routes/(site)/+layout.svelte', (views) => buildLayout(views.layout)],
   ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
+  ['src/routes/(site)/[...path]/+page.svelte', (views) => buildEntry(views.article)],
+  ['src/routes/(site)/archive/[page]/+page.svelte', (views) => buildArchive(views.archive)],
   ['src/routes/+error.svelte', (views) => buildError(views.error)],
 ]);
 
@@ -214,7 +253,7 @@ export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
  * @returns the paths, in a fixed order
  */
 export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
-  const files = VIEWS.has(record.theme) ? THEME_FILES : [];
+  const files = THEMES.has(record.theme) ? THEME_FILES : [];
   return [...STOCK_SHELLS.keys(), ...PAGE_SHELLS.keys(), ...files.map((file) => `${THEME_DIR}${file}`)];
 }
 
@@ -227,16 +266,15 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {
     const file = route.slice(THEME_DIR.length);
-    if (!VIEWS.has(record.theme) || !THEME_FILES.includes(file)) {
+    if (!THEMES.has(record.theme) || !THEME_FILES.includes(file)) {
       throw new Error(`cairn: shellFor has no ${file} for theme ${record.theme}`);
     }
     return buildThemeFile(record.theme, file);
   }
   const build = PAGE_SHELLS.get(route);
   if (build !== undefined) {
-    const views = VIEWS.get(record.theme);
-    if (views === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return build(views);
+    if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+    return build(viewsOf(record.theme));
   }
   const text = STOCK_SHELLS.get(route);
   if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);

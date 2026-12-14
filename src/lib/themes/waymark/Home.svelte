@@ -9,24 +9,32 @@ font-size. When the site has a page whose id is `home`, the data is that page in
 markup below renders then.
 
 A site's home route renders this view as its whole page, over the data `load` (`/stock/home`)
-returns. It renders the package's `ArticleView` and `EntryRow`, never a site's own copies, so a site
-that changes those changes this view too by copying it. Every import below names a path the package publishes, so a site that copies this view to
-change it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
+returns. It renders the package's `ArticleView`, never a site's own copy, so a site that changes
+that view changes this one too by copying it. Each row is the theme's `EntryRow` unless `parts`
+names another, and the parts reach `ArticleView` on a site with a `home` page. Every import below
+names a path the package publishes, so a site that copies this view to change it rewrites each one
+to `@glw907/cairn-cms/...` and nothing else.
 @beta
 -->
 <script lang="ts">
+  import type { Component } from 'svelte';
+  import type { ContentSummary } from '../../delivery/index.js';
   import { CairnHead } from '../../public/index.js';
   import { formatDate } from '../../stock/date.js';
   import type { HomeArchiveData, HomeLoadData } from '../../stock/home.js';
   import ArticleView from './ArticleView.svelte';
-  import EntryRow from './EntryRow.svelte';
+  import ThemeEntryRow from './EntryRow.svelte';
 
   interface Props {
     /** The home route's data, as `load` (`/stock/home`) returns it: the `home` page, or archive page one. */
     data: HomeLoadData;
+    /** Parts that replace the theme's own; a part left out keeps the theme's. */
+    parts?: { EntryRow?: Component<{ post: ContentSummary }> };
   }
 
-  let { data }: Props = $props();
+  let { data, parts = {} }: Props = $props();
+
+  const EntryRow = $derived(parts.EntryRow ?? ThemeEntryRow);
 
   // Archive page one, or undefined when the site has a `home` page and the article view renders.
   const archiveData = $derived<HomeArchiveData | undefined>('home' in data ? undefined : data);
@@ -66,7 +74,7 @@ change it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
      served HTML, so reindenting them would change the no-home page's bytes. -->
 <!-- prettier-ignore -->
 {#if 'home' in data}
-  <ArticleView {data} home={data.home} />
+  <ArticleView {data} home={data.home} {parts} />
 {:else}
 <CairnHead seo={data.seo} />
 

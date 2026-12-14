@@ -12,7 +12,9 @@ const SHOWCASE = resolve(ROOT, 'examples/showcase');
 const HOME = 'src/routes/(site)/+page.svelte';
 const LAYOUT = 'src/routes/(site)/+layout.svelte';
 const ERROR = 'src/routes/+error.svelte';
-const PAGE_SHELLS = [HOME, LAYOUT, ERROR];
+const ENTRY = 'src/routes/(site)/[...path]/+page.svelte';
+const ARCHIVE = 'src/routes/(site)/archive/[page]/+page.svelte';
+const PAGE_SHELLS = [HOME, LAYOUT, ERROR, ENTRY, ARCHIVE];
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
 const ROUTE_PATHS = WAYMARK_PATHS.filter((path) => path.startsWith('src/routes/'));
 
@@ -36,14 +38,12 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
     expect(existsSync(resolve(ROOT, 'src/lib/themes', view))).toBe(true);
   });
 
-  it("names Waymark's home view for Pennant until Pennant has one", () => {
-    expect(existsSync(resolve(ROOT, 'src/lib/themes/pennant/Home.svelte'))).toBe(false);
-    expect(homeView(shellFor(HOME, { theme: 'pennant' }))).toBe('waymark/Home.svelte');
-  });
-
-  it("draws each theme's own layout and error views into the chrome shells", () => {
+  it("draws each theme's own views into the page shells", () => {
     for (const theme of ['waymark', 'pennant']) {
       for (const [path, view] of [
+        [HOME, 'Home'],
+        [ENTRY, 'ArticleView'],
+        [ARCHIVE, 'Archive'],
         [LAYOUT, 'Layout'],
         [ERROR, 'Error'],
       ]) {

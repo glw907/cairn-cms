@@ -1,7 +1,7 @@
 // The `render` rule on the options fixture with a one-page list. A page that fails to render, or
-// logs an error, fails exactly this rule and no other. A laid-in theme's chrome no longer renders,
-// since the site's layout draws a packaged theme's views, so each broken case breaks the entry
-// view the entry route still imports from the laid-in theme, on an entry page.
+// logs an error, fails exactly this rule and no other. A laid-in theme's components no longer render,
+// since every page route draws a packaged theme's views, so each broken case breaks the banner
+// island the laid-in theme still registers, on the conformance page that holds banners.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
@@ -22,12 +22,15 @@ function copy() {
   return fixture.dir;
 }
 
-/** An entry page of the conformance set, which the entry route draws through the theme's `ArticleView`. */
-const ENTRY_PAGE = '/commonmark-blocks';
+/** The conformance page that holds banners, which the root layout mounts through the theme's island registry. */
+const BANNER_PAGE = '/directives';
 
-/** The ids of the rules a full run (every rule, one entry page) failed. */
+/** The banner island, as the laid-in theme registers it. */
+const BANNER = 'directives/islands/Banner.svelte';
+
+/** The ids of the rules a full run (every rule, the banner page) failed. */
 async function failedRules(dir) {
-  const result = await checkTheme(dir, { pages: [ENTRY_PAGE], quick: true });
+  const result = await checkTheme(dir, { pages: [BANNER_PAGE], quick: true });
   return [...new Set(result.failures.map((failure) => failure.rule))];
 }
 
@@ -37,17 +40,17 @@ test('the unbroken fixture passes every rule, render included', { timeout: 600_0
   assert.ok(result.rules.includes('render'));
 });
 
-test('a component that throws during server rendering fails exactly render', { timeout: 600_000 }, async () => {
+test('a component that throws when it mounts fails exactly render', { timeout: 600_000 }, async () => {
   const dir = copy();
-  writeFileSync(path.join(dir, 'components/ArticleView.svelte'), '<script lang="ts">\n  throw new Error("article exploded");\n</script>\n');
+  writeFileSync(path.join(dir, BANNER), '<script lang="ts">\n  throw new Error("banner exploded");\n</script>\n');
   assert.deepEqual(await failedRules(dir), ['render']);
 });
 
 test('a component that logs a console error on mount fails exactly render', { timeout: 600_000 }, async () => {
   const dir = copy();
   writeFileSync(
-    path.join(dir, 'components/ArticleView.svelte'),
-    '<script lang="ts">\n  import { onMount } from "svelte";\n  onMount(() => console.error("article logged"));\n</script>\n<article></article>\n',
+    path.join(dir, BANNER),
+    '<script lang="ts">\n  import { onMount } from "svelte";\n  onMount(() => console.error("banner logged"));\n</script>\n<div></div>\n',
   );
   assert.deepEqual(await failedRules(dir), ['render']);
 });

@@ -18,18 +18,20 @@ minted preview and its eventual public page render identically.
 The optional `home` prop marks the page as the site's home page. With it, the body renders as the
 `before` HTML, then a "Latest news" list of `posts` with a link to `archiveUrl`, then the `after`
 HTML, and no markdown-twin link is advertised, since the home page has no `.md` twin. An empty
-`posts` renders neither the heading nor the link. Without `home`, the body renders whole.
+`posts` renders neither the heading nor the link. Without `home`, the body renders whole. Each news
+row is the theme's `EntryRow` unless `parts` names another.
 
 Every import below names a path the package publishes, so a site that copies this view to change
 it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 @beta
 -->
 <script lang="ts">
-  import type { EntryData, EntryRef } from '../../delivery/index.js';
+  import type { Component } from 'svelte';
+  import type { ContentSummary, EntryData, EntryRef } from '../../delivery/index.js';
   import { CairnHead } from '../../public/index.js';
   import { formatDate } from '../../stock/date.js';
   import type { HomeData } from '../../stock/home.js';
-  import EntryRow from './EntryRow.svelte';
+  import ThemeEntryRow from './EntryRow.svelte';
 
   interface Props {
     /**
@@ -48,9 +50,13 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     titleTemplate?: (title: string) => string;
     /** Present on the home page: renders the news list inside the body and drops the `.md` twin link. */
     home?: HomeData;
+    /** Parts that replace the theme's own; a part left out keeps the theme's. */
+    parts?: { EntryRow?: Component<{ post: ContentSummary }> };
   }
 
-  let { data, preview = false, titleTemplate, home }: Props = $props();
+  let { data, preview = false, titleTemplate, home, parts = {} }: Props = $props();
+
+  const EntryRow = $derived(parts.EntryRow ?? ThemeEntryRow);
 
   // A per-instance id, so the news heading never collides with a rehype-slug id from an editor heading.
   const newsId = $props.id();

@@ -15,10 +15,13 @@ function urlImports(source: string): Map<string, string> {
   return byName;
 }
 
+/** The sheets a chrome shell hands its theme view, in the order the view links them. */
 function linkedSheets(file: string): string[] {
   const source = readFileSync(resolve(SHOWCASE, file), 'utf8');
   const names = urlImports(source);
-  return [...source.matchAll(/<link rel="stylesheet" href=\{(\w+)\}/g)].map((m) => names.get(m[1]!) ?? `unbound:${m[1]}`);
+  const list = /\ssheets=\{\[([^\]]+)\]\}/.exec(source);
+  if (list === null) return [];
+  return list[1]!.split(',').map((s) => names.get(s.trim()) ?? `unbound:${s.trim()}`);
 }
 
 describe('the stylesheet cascade', () => {

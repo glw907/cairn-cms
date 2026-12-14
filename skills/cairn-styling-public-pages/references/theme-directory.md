@@ -37,9 +37,16 @@ Paths are relative to the theme directory. The contract requires these:
 | `icons.ts` | The icon set the adapter and the directives use. |
 | `fonts/fonts.css` | The `@font-face` rules for the theme's faces. |
 
-A packaged theme keeps these four components at its folder's root, not under `components/`, beside
-`Home.svelte`, the view the home route renders. The theme check accepts this layout for a packaged
-theme. A site's `src/theme/components/` holds one shell for each component a route imports.
+A packaged theme keeps these four components at its folder's root, not under `components/`. Beside
+them sit its views: `Home.svelte`, which the home route renders, and `Layout.svelte` and
+`Error.svelte`, which the `(site)` layout and the root error page render. The theme check accepts
+this layout for a packaged theme. A site's `src/theme/components/` holds one shell for each
+component a route imports.
+
+`Layout.svelte` and `Error.svelte` each take `sheets`, the stylesheet hrefs to link in cascade order,
+and an optional `parts` prop that names a `SiteHeader` or `SiteFooter` component to draw in place of
+the theme's. A part left out keeps the theme's. A view imports no sheet: the route passes the hrefs
+its `?url` imports resolve, so the site's Tailwind entry stays the one sheet entry.
 
 `ArticleView` takes one optional prop, `home`, that marks the page as the site's home page. Its type,
 `HomeData`, is exported from `@glw907/cairn-cms/stock/home` and holds `posts` (the entries

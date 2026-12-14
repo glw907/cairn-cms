@@ -13,7 +13,7 @@ import '@glw907/cairn-cms/ambient';
 declare global {
   namespace App {
     // The root layout server load's return shape, declared app-wide so a component mounted in
-    // more than one route tree (SiteHeader, in the (site) layout and the root +error.svelte)
+    // more than one route tree (SiteHeader, in the theme's layout and error views)
     // reads page.data without a cast. Optional members: an error page outside a load's reach
     // still type-checks against the empty default.
     interface PageData {

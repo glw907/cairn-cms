@@ -7,19 +7,116 @@
 // through `#theme/*`, under `src/theme/`; a theme outside the package is still laid in there.
 import type { SiteRecord } from '../site/record.js';
 
-/** The home page shell's path, the one shell whose text depends on the theme. */
-const HOME = 'src/routes/(site)/+page.svelte';
+/** A theme's views, each a path under the package's `themes/` export. */
+interface Views {
+  readonly home: string;
+  readonly layout: string;
+  readonly error: string;
+}
 
-/** Each theme's home view, as a path under the package's `themes/` export, keyed by theme id. */
-const HOME_VIEW = new Map([
-  ['waymark', 'waymark/Home.svelte'],
+/** Each theme's views, keyed by theme id. */
+const VIEWS = new Map<string, Views>([
+  ['waymark', { home: 'waymark/Home.svelte', layout: 'waymark/Layout.svelte', error: 'waymark/Error.svelte' }],
   // Pennant has no home view of its own yet, so a Pennant site draws Waymark's front page inside
   // Pennant's chrome, as the showcase did before its home route was a shell.
-  ['pennant', 'waymark/Home.svelte'],
+  ['pennant', { home: 'waymark/Home.svelte', layout: 'pennant/Layout.svelte', error: 'pennant/Error.svelte' }],
 ]);
+
+/** The four sheets a chrome view links, in cascade order: the theme's two, then the site's two. */
+const SHEET_IMPORTS = `  import themeCss from '#theme/theme.css?url';
+  import siteCss from '#theme/site.css?url';
+  import themeOptionsCss from '#site/theme-options.css?url';
+  import overridesCss from '#site/overrides.css?url';`;
+
+const SHEETS = '[themeCss, siteCss, themeOptionsCss, overridesCss]';
+
+/** The home page shell: the theme's home view over the stock home loader's data. */
+function buildHome(view: string): string {
+  return `<!-- @component The home page: the site theme's home view over the stock home loader's data. -->
+<script lang="ts">
+  import Home from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<Home {data} />
+`;
+}
+
+/**
+ * The (site) group's layout shell: the theme's chrome around every public page. The sheets link by
+ * their `?url` hrefs, so the editor's preview frame can link the same assets.
+ */
+function buildLayout(view: string): string {
+  return `<!-- @component The public pages' layout: the site theme's chrome, linking the theme's sheets, then the site's. -->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import Layout from '@glw907/cairn-cms/themes/${view}';
+${SHEET_IMPORTS}
+
+  let { children }: { children: Snippet } = $props();
+</script>
+
+<Layout sheets={${SHEETS}}>
+  {@render children()}
+</Layout>
+`;
+}
+
+/**
+ * The root error page shell. An unmatched path matches no prerendered route, so the (site) layout
+ * never runs for it, and the theme's error view draws the chrome itself.
+ */
+function buildError(view: string): string {
+  return `<!-- @component The error page, a 404 above all: the site theme's error view, linking the theme's sheets, then the site's. -->
+<script lang="ts">
+  import ErrorPage from '@glw907/cairn-cms/themes/${view}';
+${SHEET_IMPORTS}
+</script>
+
+<ErrorPage sheets={${SHEETS}} />
+`;
+}
+
+/** Each page shell, keyed by its path from the site's root: the text it writes from the theme's views. */
+const PAGE_SHELLS = new Map<string, (views: Views) => string>([
+  ['src/routes/(site)/+layout.svelte', (views) => buildLayout(views.layout)],
+  ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
+  ['src/routes/+error.svelte', (views) => buildError(views.error)],
+]);
+
+/**
+ * The root layout shell, around every route with `/admin` included: it mounts the theme's content
+ * islands after each navigation.
+ */
+const ROOT_LAYOUT = `<!-- @component The root layout, around every route: it mounts the theme's content islands after each navigation. -->
+<script lang="ts">
+  import { afterNavigate } from '$app/navigation';
+  import type { Snippet } from 'svelte';
+  import type { LayoutData } from './$types';
+
+  let { data, children }: { data: LayoutData; children: Snippet } = $props();
+
+  // The root server load sets hasIslands from the theme's island registry, so a site with no islands
+  // never requests the hydration runtime. Both imports name the lean registry, never the site's
+  // adapter, which would ship the renderer and the media manifest to every public page.
+  afterNavigate(async () => {
+    if (!data.hasIslands) return;
+    const [{ hydrateIslands }, { siteIslands }] = await Promise.all([
+      import('@glw907/cairn-cms/islands'),
+      import('#theme/directives/islands/registry.js'),
+    ]);
+    hydrateIslands(siteIslands);
+  });
+</script>
+
+{@render children()}
+`;
 
 /** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
 const STOCK_SHELLS = new Map([
+  ['src/routes/+layout.svelte', ROOT_LAYOUT],
   ['src/routes/+layout.server.ts', "export { layoutLoad as load } from '@glw907/cairn-cms/stock/layout';\n"],
   [
     'src/routes/feed.json/+server.ts',
@@ -60,20 +157,6 @@ const STOCK_SHELLS = new Map([
   ],
 ]);
 
-/** The home page shell: the theme's home view over the stock home loader's data. */
-function buildHome(view: string): string {
-  return `<!-- @component The home page: the site theme's home view over the stock home loader's data. -->
-<script lang="ts">
-  import Home from '@glw907/cairn-cms/themes/${view}';
-  import type { PageData } from './$types';
-
-  let { data }: { data: PageData } = $props();
-</script>
-
-<Home {data} />
-`;
-}
-
 /**
  * The files a site imports through `#theme/*`, from its `src/theme/`, each a shell over the file the
  * package ships for the theme. Every theme the package holds ships each of them.
@@ -84,8 +167,6 @@ const THEME_FILES: readonly string[] = [
   'icons.ts',
   'directives/renderers.ts',
   'directives/islands/registry.ts',
-  'components/SiteHeader.svelte',
-  'components/SiteFooter.svelte',
   'components/ArticleView.svelte',
   'components/EntryRow.svelte',
 ];
@@ -133,8 +214,8 @@ export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
  * @returns the paths, in a fixed order
  */
 export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
-  const files = HOME_VIEW.has(record.theme) ? THEME_FILES : [];
-  return [...STOCK_SHELLS.keys(), HOME, ...files.map((file) => `${THEME_DIR}${file}`)];
+  const files = VIEWS.has(record.theme) ? THEME_FILES : [];
+  return [...STOCK_SHELLS.keys(), ...PAGE_SHELLS.keys(), ...files.map((file) => `${THEME_DIR}${file}`)];
 }
 
 /**
@@ -146,15 +227,16 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {
     const file = route.slice(THEME_DIR.length);
-    if (!HOME_VIEW.has(record.theme) || !THEME_FILES.includes(file)) {
+    if (!VIEWS.has(record.theme) || !THEME_FILES.includes(file)) {
       throw new Error(`cairn: shellFor has no ${file} for theme ${record.theme}`);
     }
     return buildThemeFile(record.theme, file);
   }
-  if (route === HOME) {
-    const view = HOME_VIEW.get(record.theme);
-    if (view === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return buildHome(view);
+  const build = PAGE_SHELLS.get(route);
+  if (build !== undefined) {
+    const views = VIEWS.get(record.theme);
+    if (views === undefined) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
+    return build(views);
   }
   const text = STOCK_SHELLS.get(route);
   if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);

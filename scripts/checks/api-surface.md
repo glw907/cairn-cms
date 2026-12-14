@@ -462,6 +462,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `default`: Component<Props, {}, "">
 
+## `/themes/pennant/Error.svelte`
+
+- `default`: Component<Props, {}, "">
+
 ## `/themes/pennant/home-split`
 
 - `HomeSplit`: { banner: string; rest: string }
@@ -470,6 +474,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/themes/pennant/icons`
 
 - `icons`: { [x: string]: string }
+
+## `/themes/pennant/Layout.svelte`
+
+- `default`: Component<Props, {}, "">
 
 ## `/themes/pennant/SiteFooter.svelte`
 
@@ -503,6 +511,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `default`: Component<Props, {}, "">
 
+## `/themes/waymark/Error.svelte`
+
+- `default`: Component<Props, {}, "">
+
 ## `/themes/waymark/Home.svelte`
 
 - `default`: Component<Props, {}, "">
@@ -510,6 +522,10 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/themes/waymark/icons`
 
 - `icons`: { [x: string]: string }
+
+## `/themes/waymark/Layout.svelte`
+
+- `default`: Component<Props, {}, "">
 
 ## `/themes/waymark/SiteFooter.svelte`
 

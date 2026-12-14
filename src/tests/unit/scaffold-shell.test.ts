@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { readSiteRecord } from '../../lib/site/record.js';
 import { walk } from '../../../scripts/walk-files.mjs';
-import { writeShells } from '../../../scripts/build/write-shells.mjs';
+import { setRecordTheme, writeShells } from '../../../scripts/build/write-shells.mjs';
 
 const ROOT = process.cwd();
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
@@ -98,5 +98,30 @@ describe('writeShells: writes or checks a site against shellFor', () => {
     expect(readFileSync(join(site, HOME), 'utf8')).toBe(`${text(HOME)}\n`);
     expect(writeShells({ site, check: false, paths: WAYMARK_PATHS, text })).toEqual([HOME]);
     expect(writeShells({ site, check: true, paths: WAYMARK_PATHS, text })).toEqual([]);
+  });
+});
+
+describe('setRecordTheme: names a theme in a site record', () => {
+  it('writes the theme key and keeps every other field', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    writeFileSync(join(site, 'cairn-site.json'), '{\n  "format": "1",\n  "theme": "waymark"\n}\n');
+    setRecordTheme(site, 'pennant');
+    expect(JSON.parse(readFileSync(join(site, 'cairn-site.json'), 'utf8'))).toEqual({ format: '1', theme: 'pennant' });
+  });
+
+  it('leaves a record that already names the theme byte for byte alone', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    const text = '{"format":"1","theme":"pennant"}';
+    writeFileSync(join(site, 'cairn-site.json'), text);
+    setRecordTheme(site, 'pennant');
+    expect(readFileSync(join(site, 'cairn-site.json'), 'utf8')).toBe(text);
+  });
+
+  it('throws for a site with no record', () => {
+    const site = mkdtempSync(join(tmpdir(), 'write-shells-'));
+    made.push(site);
+    expect(() => setRecordTheme(site, 'pennant')).toThrow(/no cairn-site.json/);
   });
 });

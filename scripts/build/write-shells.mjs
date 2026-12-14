@@ -65,6 +65,11 @@ async function main() {
     process.exit(2);
   }
   const site = resolve(sites[0]);
+  const dist = join(repoRoot(import.meta.url), 'dist');
+  if (theme !== undefined && !existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
+    console.error(`write-shells: the built package holds no theme "${theme}"`);
+    process.exit(2);
+  }
   if (theme !== undefined) {
     try {
       setRecordTheme(site, theme);
@@ -73,7 +78,6 @@ async function main() {
       process.exit(2);
     }
   }
-  const dist = join(repoRoot(import.meta.url), 'dist');
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
   const { shellPaths, shellFor } = await import(pathToFileURL(join(dist, 'scaffold/shell.js')).href);
   const read = readSiteRecord(site);

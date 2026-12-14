@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { repoRoot } from '../repo-root.mjs';
 
 /**
@@ -51,12 +52,15 @@ export function setRecordTheme(site, id) {
 
 /** Read the arguments, the site's record, and the built package, then write or check the shells. */
 async function main() {
-  const args = process.argv.slice(2);
-  const check = args.includes('--check');
-  const themeAt = args.indexOf('--theme');
-  const theme = themeAt >= 0 ? args[themeAt + 1] : undefined;
-  const sites = args.filter((arg, i) => !arg.startsWith('--') && (themeAt < 0 || i !== themeAt + 1));
-  if (sites.length !== 1 || (themeAt >= 0 && (theme === undefined || theme.startsWith('--'))) || (check && theme !== undefined)) {
+  /** @type {{ values: { check?: boolean, theme?: string }, positionals: string[] }} */
+  let parsed;
+  try {
+    parsed = parseArgs({ allowPositionals: true, options: { check: { type: 'boolean' }, theme: { type: 'string' } } });
+  } catch {
+    parsed = { values: {}, positionals: [] };
+  }
+  const { values: { check = false, theme }, positionals: sites } = parsed;
+  if (sites.length !== 1 || (check && theme !== undefined)) {
     console.error('usage: node scripts/build/write-shells.mjs <site> [--check] [--theme <id>]');
     process.exit(2);
   }

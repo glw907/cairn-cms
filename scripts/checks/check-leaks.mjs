@@ -30,8 +30,8 @@
 //   <!-- leak-ok-begin: C1,C2 -- why --> ... <!-- leak-ok-end -->   (a region)
 //
 // A marker with no class list or no reason is itself an error, and so is an unterminated or stray
-// region marker. Path exceptions are fixed in profileFor: seed content and LICENSE, and C2 alone
-// for Pennant's folder, nothing else.
+// region marker. Path exceptions are fixed in profileFor: seed content and LICENSE, and the class
+// exceptions in `CLASS_EXCEPTIONS`, nothing else.
 // The marker comment itself is not scanned, so its reason may quote the term it excuses; the rest of
 // its line is, and a marker excuses nothing on its own line. The `#` form needs content before it on
 // the line, so a markdown heading is never a marker, and `//` and `/*` must follow whitespace.
@@ -182,31 +182,35 @@ export function isBinaryPath(path) {
 }
 
 /**
- * The house theme built for clubs and teams. Its own copy names that audience, and its JSON files
- * can hold no marker, so its folder is scanned without C2. Every other class still applies there.
+ * The classes a path prefix is scanned without, each with its reason. Pennant is the house theme
+ * built for clubs and teams: its own copy names that audience, and its JSON files can hold no marker.
+ * @type {readonly { prefix: string, drop: readonly string[], reason: string }[]}
  */
-const PENNANT = 'src/lib/themes/pennant/';
+const CLASS_EXCEPTIONS = [
+  { prefix: 'src/lib/themes/pennant/', drop: ['C2'], reason: "the club theme's own copy names its audience" },
+];
 
 /**
  * Classify a repo-relative path. Returns null for a path the gate does not scan: a path outside
- * every tier, a binary file, or one of the two path exceptions (seed content and LICENSE).
- * Pennant's folder keeps its profile without C2.
+ * every tier, a binary file, or one of the two path exceptions (seed content and LICENSE). A path
+ * under a `CLASS_EXCEPTIONS` prefix keeps its profile without that entry's classes.
  * @param {string} relPath Repo-relative, forward slashes.
  * @returns {Profile | null}
  */
 export function profileFor(relPath) {
-  const profile = baseProfile(relPath);
-  if (profile === null || !relPath.split(sep).join('/').startsWith(PENNANT)) return profile;
-  return { ...profile, classes: profile.classes.filter((cls) => cls !== 'C2') };
+  const path = relPath.split(sep).join('/');
+  const profile = baseProfile(path);
+  const exception = CLASS_EXCEPTIONS.find((entry) => path.startsWith(entry.prefix));
+  if (profile === null || exception === undefined) return profile;
+  return { ...profile, classes: profile.classes.filter((cls) => !exception.drop.includes(cls)) };
 }
 
 /**
- * The tier, classes, and mode of a repo-relative path before Pennant's exception.
- * @param {string} relPath Repo-relative, forward slashes.
+ * The tier, classes, and mode of a path before its class exception.
+ * @param {string} path Repo-relative, forward slashes.
  * @returns {Profile | null}
  */
-function baseProfile(relPath) {
-  const path = relPath.split(sep).join('/');
+function baseProfile(path) {
   if (/(^|\/)(node_modules|\.svelte-kit|dist|\.git)\//.test(path)) return null;
   if (/(^|\/)LICENSE$/.test(path)) return null;
   if (isBinaryPath(path)) return null;

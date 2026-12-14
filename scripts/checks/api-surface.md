@@ -472,7 +472,8 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 ## `/themes/pennant/hero`
 
-- `heroOf`: (data: { heroImage?: { url: string; alt: string }; entry: { frontmatter: object } }) => { url: string; alt: string } | undefined
+- `heroOf`: (data: HeroSource) => { url: string; alt: string } | undefined
+- `HeroSource`: { heroImage?: { url: string; alt: string }; entry: { frontmatter: object } }
 
 ## `/themes/pennant/home-split`
 

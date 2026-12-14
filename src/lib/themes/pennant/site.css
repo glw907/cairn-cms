@@ -262,7 +262,8 @@ body {
     var(--color-neutral);
   color: var(--color-neutral-content);
 }
-.pennant-hero__title {
+.pennant-hero__title,
+.pennant-error__title {
   margin: 0 0 var(--spacing-xs);
   font-family: var(--font-display);
   font-weight: var(--font-weight-heading);
@@ -271,13 +272,16 @@ body {
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
 }
-.pennant-hero__lede {
+.pennant-hero__lede,
+.pennant-error p {
   max-width: 46ch;
   margin: 0;
   font-size: var(--text-step-1);
   line-height: var(--leading-body);
-  color: var(--color-muted);
   text-wrap: pretty;
+}
+.pennant-hero__lede {
+  color: var(--color-muted);
 }
 .pennant-hero__actions {
   display: flex;
@@ -367,26 +371,17 @@ body {
   margin-top: 0;
 }
 
-/* The error page: the hero's title face over plain checks, and the filled button home, in the
-   reading column with the text left-aligned, as every other page sets it. */
+/* The error page: the hero's title and lede faces, grouped with the hero's rules above, over plain
+   checks and the filled button home, in the reading column with the text left-aligned, as every
+   other page sets it. */
 .pennant-error {
   padding-block: var(--spacing-m) var(--spacing-2xl);
 }
 .pennant-error__title {
-  margin: 0 0 var(--spacing-m);
-  font-family: var(--font-display);
-  font-weight: var(--font-weight-heading);
-  font-size: var(--text-step-4);
-  line-height: 1.1;
-  letter-spacing: var(--tracking-tight);
-  text-wrap: balance;
+  margin-bottom: var(--spacing-m);
 }
 .pennant-error p {
-  max-width: 46ch;
-  margin: 0 0 var(--spacing-s);
-  font-size: var(--text-step-1);
-  line-height: var(--leading-body);
-  text-wrap: pretty;
+  margin-bottom: var(--spacing-s);
 }
 .pennant-error__actions {
   margin-top: var(--spacing-l);

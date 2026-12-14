@@ -58,7 +58,7 @@ describe('the table', () => {
     ['scripts', 'wrangler.test.jsonc', 'wrangler.test.jsonc'],
     ['harness', '.claude/', '.claude/skills/cairn-writing-docs/evals/run.mjs'],
     ['showcase', 'examples/showcase/', 'examples/showcase/playwright.config.ts'],
-    ['showcase', 'themes/', 'themes/pennant/theme.css'],
+    ['showcase', 'src/lib/themes/', 'src/lib/themes/pennant/theme.css'],
     ['showcase', 'sets/', 'sets/organization/cairn-set.json'],
     ['showcase', 'definitions/', 'definitions/kinds.json'],
     ['theme', 'scripts/theme/', 'scripts/theme/check.mjs'],

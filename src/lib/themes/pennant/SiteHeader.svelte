@@ -127,7 +127,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
         </nav>
 
         {#key page.url.pathname}
-          <details class="menu" onkeydown={closeOnEscape} onfocusout={closeOnLeave}>
+          <details class="nav-menu" onkeydown={closeOnEscape} onfocusout={closeOnLeave}>
             <summary>Menu</summary>
             <nav class="menu-panel" aria-label="Primary">
               {@render links(nav)}
@@ -148,7 +148,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
         type="button"
         onclick={toggleTheme}
         aria-label={theme === colorModeToggle.dark ? 'Switch to light mode' : 'Switch to dark mode'}
-        class="toggle"
+        class="mode-toggle"
       >
         {#if theme === colorModeToggle.dark}
           <!-- Sun: shown while dark is active, click to switch to light. -->
@@ -237,7 +237,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
   }
   .links a,
   .menu-panel a,
-  .menu summary,
+  .nav-menu summary,
   .join {
     font-family: var(--font-display);
     font-weight: 600;
@@ -267,7 +267,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
     border: 2px solid color-mix(in oklab, var(--color-neutral-content) 70%, transparent);
   }
 
-  .toggle {
+  .mode-toggle {
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -279,15 +279,15 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
     color: inherit;
     cursor: pointer;
   }
-  .toggle svg {
+  .mode-toggle svg {
     width: 1.25rem;
     height: 1.25rem;
   }
 
-  .menu {
+  .nav-menu {
     display: none;
   }
-  .menu summary {
+  .nav-menu summary {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -295,10 +295,10 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
     list-style: none;
     border: 1px solid color-mix(in oklab, var(--color-neutral-content) 40%, transparent);
   }
-  .menu summary::-webkit-details-marker {
+  .nav-menu summary::-webkit-details-marker {
     display: none;
   }
-  .menu[open] summary {
+  .nav-menu[open] summary {
     border-color: currentColor;
   }
   /* The open menu drops below the bar, over the page, on the bar's own ground. It is placed against
@@ -344,7 +344,7 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
     .links {
       display: none;
     }
-    .menu {
+    .nav-menu {
       display: block;
       order: 2;
     }
@@ -354,10 +354,10 @@ on a narrow desktop, and a sticky bar that tall would cover a jumped-to heading.
     /* The toggle stays on the first row beside the name; the menu and the Join button take the
        second, so a long name and a long Join label never compete for one line. The full-width
        pseudo-element is the line break between the rows, and its height is their gap. */
-    .toggle {
+    .mode-toggle {
       order: 1;
     }
-    .menu {
+    .nav-menu {
       flex: none;
     }
     .join {

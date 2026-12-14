@@ -82,7 +82,7 @@ these links there, and any other site edits `site.config.yaml` directly.
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
-    border-radius: 2px;
+    border-radius: var(--cairn-focus-ring-radius);
   }
   a:hover {
     text-decoration-thickness: 2px;

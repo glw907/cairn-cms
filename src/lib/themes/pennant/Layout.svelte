@@ -33,7 +33,7 @@ its failure condition; the comments above `onNavigate` and `beforeNavigate` say 
   const SiteHeader = $derived(parts.SiteHeader ?? ThemeHeader);
   const SiteFooter = $derived(parts.SiteFooter ?? ThemeFooter);
 
-  // SvelteKit's documented View Transitions recipe: a plain root cross-fade (theme.css's
+  // SvelteKit's documented View Transitions recipe: a plain root cross-fade (the theme sheet's
   // `::view-transition-old/new(root)` rule) on every internal navigation, a no-op where the browser
   // has no `document.startViewTransition`, and skipped under `prefers-reduced-motion` (the CSS rule's
   // media query is a second, independent guard).
@@ -48,8 +48,8 @@ its failure condition; the comments above `onNavigate` and `beforeNavigate` say 
     });
   });
 
-  // Brackets SvelteKit's post-navigation scroll reset with `cairn-router-scrolling` (site.css's
-  // comment on the class has the reasoning). The router scrolls before `afterNavigate`'s callbacks
+  // Brackets SvelteKit's post-navigation scroll reset with `cairn-router-scrolling` (the site
+  // sheet's comment on the class has the reasoning). The router scrolls before `afterNavigate`'s callbacks
   // run, so the class is present for that scroll and gone for a reader's later in-page jump. A
   // navigation cancelled before it commits never reaches `afterNavigate`, and its rejected
   // `navigation.complete` removes the class instead.

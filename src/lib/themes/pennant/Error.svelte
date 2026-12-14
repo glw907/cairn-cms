@@ -7,7 +7,8 @@ the page in the layout's reading column.
 The 404 names the problem in plain words, with no status code, says how to check a typed or pasted
 address, and offers the home page. A server error asks the visitor to try again later and never shows
 the error's message, which is SvelteKit's own wording there. Any other status shows the message the
-site threw, or the same request to try later when it threw none.
+site threw, or says the page can't be shown when the site threw none and SvelteKit filled in its
+default `Error: <status>`.
 
 The view links the sheets it is handed and imports none; the error route passes the hrefs its `?url`
 imports resolve, in cascade order. The header and footer are the theme's own parts unless `parts`
@@ -34,9 +35,11 @@ names others.
 
   const notFound = $derived(page.status === 404);
   const heading = $derived(notFound ? 'Page not found' : 'Something went wrong');
-  const detail = $derived(
-    page.status >= 500 ? 'Try again later.' : page.error?.message || 'Try again later.',
-  );
+  const detail = $derived.by(() => {
+    if (page.status >= 500) return 'Try again later.';
+    const thrown = page.error?.message;
+    return thrown && thrown !== `Error: ${page.status}` ? thrown : 'This page can’t be shown.';
+  });
   const title = $derived(page.data.siteName ? `${heading} · ${page.data.siteName}` : heading);
 </script>
 
@@ -47,6 +50,8 @@ names others.
 </svelte:head>
 
 <div class="cairn-site-shell site-shell bg-base-100 font-body text-base-content">
+  <!-- The skip link relies on `focus:absolute` sorting after `focus:not-sr-only` in the generated
+       CSS, so the focused link is positioned, not left as `sr-only`'s static box. -->
   <a
     href="#main"
     class="skip-link sr-only z-50 rounded-field bg-primary font-semibold text-primary-content no-underline focus:not-sr-only focus:absolute focus:top-s focus:left-s focus:px-xs focus:py-2xs"
@@ -56,6 +61,8 @@ names others.
 
   <SiteHeader />
 
+  <!-- `tabindex="-1"` makes the skip-link target programmatically focusable, so activating "Skip to
+       content" moves keyboard focus here, not only the scroll position (WCAG 2.4.1). -->
   <main id="main" tabindex="-1" class="cairn-site-main site-main">
     <div class="pennant-error">
       <h1 class="pennant-error__title">{heading}</h1>

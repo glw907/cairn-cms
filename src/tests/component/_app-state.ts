@@ -1,10 +1,18 @@
 // A stand-in for SvelteKit's $app/state, wired in by the component project's vite alias. The
 // real module exists only inside a kit app; components under test import it statically, so the
-// alias points here. A plain mutable object is enough: a test sets page.url (or page.data) before
-// rendering, and no test asserts that a derived re-runs after a swap on a mounted component.
-export const page: { url: URL; data: Record<string, unknown> } = {
+// alias points here. A plain mutable object is enough: a test sets page.url, page.data,
+// page.status, or page.error before rendering and restores what it set, and no test asserts that a
+// derived re-runs after a swap on a mounted component.
+export const page: {
+  url: URL;
+  data: Record<string, unknown>;
+  status: number;
+  error: { message: string } | null;
+} = {
   url: new URL('http://localhost/'),
   data: {},
+  status: 200,
+  error: null,
 };
 
 /**

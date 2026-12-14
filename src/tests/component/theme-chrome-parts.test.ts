@@ -55,27 +55,42 @@ describe('the chrome views', () => {
 });
 
 describe("Pennant's error view", () => {
-  const state = appPage as typeof appPage & { status?: number; error?: { message: string } | null };
-
   afterEach(() => {
-    delete state.status;
-    delete state.error;
+    Object.assign(appPage, { status: 200, error: null, data: {} });
   });
 
-  it('names a missing page in plain words, with no status code', async () => {
-    Object.assign(state, { status: 404, error: { message: 'Not Found' } });
+  /** Renders the view at a status and returns the text of its main landmark. */
+  async function mainText(status: number, message: string): Promise<string> {
+    Object.assign(appPage, { status, error: { message } });
     const screen = await render(PennantError, { sheets: [] });
-    await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page not found');
-    expect(screen.container.querySelector('main')?.textContent).not.toContain('404');
-    screen.unmount();
+    return screen.container.querySelector('main')?.textContent ?? '';
+  }
+
+  it('names a missing page in plain words, with no status code', async () => {
+    Object.assign(appPage, { data: { siteName: 'Ridge Club' } });
+    const main = await mainText(404, 'Not Found');
+    expect(main).toContain('Page not found');
+    expect(main).toContain('check that it’s correct');
+    expect(main).not.toContain('404');
+    expect(document.title).toBe('Page not found · Ridge Club');
   });
 
   it("asks the visitor to try later on a server error and hides SvelteKit's message", async () => {
-    Object.assign(state, { status: 500, error: { message: 'Internal Error' } });
-    const screen = await render(PennantError, { sheets: [] });
-    const main = screen.container.querySelector('main')?.textContent ?? '';
+    const main = await mainText(500, 'Internal Error');
+    expect(main).toContain('Something went wrong');
     expect(main).toContain('Try again later.');
     expect(main).not.toContain('Internal Error');
-    screen.unmount();
+  });
+
+  it('shows the message a site threw with any other status', async () => {
+    const main = await mainText(403, 'Only members can read this page.');
+    expect(main).toContain('Only members can read this page.');
+    expect(main).not.toContain('403');
+  });
+
+  it("treats SvelteKit's default message as none and keeps the status code off the page", async () => {
+    const main = await mainText(403, 'Error: 403');
+    expect(main).toContain('This page can’t be shown.');
+    expect(main).not.toContain('403');
   });
 });

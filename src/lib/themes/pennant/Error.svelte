@@ -5,8 +5,9 @@ runs and this view draws the chrome itself: the sheets it is handed, the site he
 the page in the layout's reading column.
 
 The 404 names the problem in plain words, with no status code, says how to check a typed or pasted
-address, and offers the home page. Any other status says that something went wrong and shows the
-error's message.
+address, and offers the home page. A server error asks the visitor to try again later and never shows
+the error's message, which is SvelteKit's own wording there. Any other status shows the message the
+site threw, or the same request to try later when it threw none.
 
 The view links the sheets it is handed and imports none; the error route passes the hrefs its `?url`
 imports resolve, in cascade order. The header and footer are the theme's own parts unless `parts`
@@ -33,12 +34,16 @@ names others.
 
   const notFound = $derived(page.status === 404);
   const heading = $derived(notFound ? 'Page not found' : 'Something went wrong');
+  const detail = $derived(
+    page.status >= 500 ? 'Try again later.' : page.error?.message || 'Try again later.',
+  );
+  const title = $derived(page.data.siteName ? `${heading} · ${page.data.siteName}` : heading);
 </script>
 
 <svelte:head>
   <!-- A space between links, as a hand-written list of links renders. -->
   {#each sheets as href, i (i)}{i > 0 ? ' ' : ''}<link rel="stylesheet" {href} />{/each}
-  <title>{heading} · {page.data.siteName ?? 'Site'}</title>
+  <title>{title}</title>
 </svelte:head>
 
 <div class="cairn-site-shell site-shell bg-base-100 font-body text-base-content">
@@ -57,9 +62,9 @@ names others.
       {#if notFound}
         <p>If you typed the web address, check that it’s correct.</p>
         <p>If you pasted the web address, check that you copied all of it.</p>
-        <p>If a link brought you here, the page may have moved or been taken down.</p>
+        <p>If you selected a link, the page might have moved or been removed.</p>
       {:else}
-        <p>{page.error?.message ?? 'Try again in a few minutes.'}</p>
+        <p>{detail}</p>
       {/if}
       <div class="pennant-error__actions">
         <a href="/" class="pennant-button pennant-button--filled">Go to the home page</a>

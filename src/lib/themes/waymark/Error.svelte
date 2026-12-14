@@ -29,9 +29,8 @@ names others.
 </script>
 
 <svelte:head>
-  {#each sheets as href, i (i)}
-    <link rel="stylesheet" {href} />
-  {/each}
+  <!-- A space between links keeps the head the bytes a hand-written list of links renders. -->
+  {#each sheets as href, i (i)}{i > 0 ? ' ' : ''}<link rel="stylesheet" {href} />{/each}
   <title>{page.status} · {page.data.siteName ?? 'Site'}</title>
 </svelte:head>
 

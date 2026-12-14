@@ -100,6 +100,7 @@ function releaseDirs(dir, manifest) {
  */
 function packagedThemes(root) {
   const { dirs, problems } = catalogThemes(path.join(root, 'src/lib/themes'));
+  if (dirs.length === 0) throw new Error('src/lib/themes holds no theme to publish');
   if (problems.length) throw new Error(`src/lib/themes: ${problems.join('; ')}`);
   return dirs.map(({ dir }) => ({ dir, manifest: readJson(path.join(dir, 'cairn-theme.json')) }));
 }

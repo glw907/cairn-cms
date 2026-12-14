@@ -367,6 +367,31 @@ body {
   margin-top: 0;
 }
 
+/* The error page: the hero's title face over plain checks, and the filled button home, in the
+   reading column with the text left-aligned, as every other page sets it. */
+.pennant-error {
+  padding-block: var(--spacing-m) var(--spacing-2xl);
+}
+.pennant-error__title {
+  margin: 0 0 var(--spacing-m);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-step-4);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+.pennant-error p {
+  max-width: 46ch;
+  margin: 0 0 var(--spacing-s);
+  font-size: var(--text-step-1);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+.pennant-error__actions {
+  margin-top: var(--spacing-l);
+}
+
 /* The news head: the section heading with the archive link across from it. */
 .pennant-home__body .news {
   --flow-space: var(--spacing-2xl);

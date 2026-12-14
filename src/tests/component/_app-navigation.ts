@@ -26,3 +26,13 @@ export async function goto(url: string, opts?: unknown): Promise<void> {
   gotoCalls.push(url);
   gotoOptsCalls.push(opts);
 }
+
+/** Accepts the callback and never calls it: no test drives a view transition. */
+export function onNavigate(callback: (navigation: unknown) => unknown): void {
+  void callback;
+}
+
+/** Accepts the callback and never calls it: no test drives a completed navigation. */
+export function afterNavigate(callback: (navigation: unknown) => unknown): void {
+  void callback;
+}

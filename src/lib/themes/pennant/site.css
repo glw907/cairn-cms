@@ -78,8 +78,8 @@ html {
    CSSOM View spec animates ANY scroll on an element whose computed scroll-behavior is smooth, that
    call included, not only a reader's anchor jump. Left alone, `scroll-behavior: smooth` above
    turns every route change into a multi-hundred-millisecond glide back to the top, with SvelteKit's
-   post-scroll focus reset landing mid-glide. The (site) group's layout
-   (`routes/(site)/+layout.svelte`) brackets exactly the window the router's scroll happens in with
+   post-scroll focus reset landing mid-glide. The theme's layout view
+   (`Layout.svelte`) brackets exactly the window the router's scroll happens in with
    a beforeNavigate/afterNavigate pair that toggles this class, so only the router's scroll
    goes instant; an in-page anchor jump or a focused heading, which never fires a navigation, still
    glides (the admin never carries this class or this stylesheet at all). Verified

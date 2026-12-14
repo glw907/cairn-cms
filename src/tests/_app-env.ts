@@ -11,3 +11,6 @@ export let building = false;
 export function __setBuilding(value: boolean): void {
   building = value;
 }
+
+/** True where the test runs in a browser, as the real module's `browser` is on the client. */
+export const browser = typeof window !== 'undefined';

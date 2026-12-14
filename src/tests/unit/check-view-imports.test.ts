@@ -65,6 +65,16 @@ describe('check-view-imports', () => {
     ]);
   });
 
+  it('fails when a part imports a file the package does not publish', () => {
+    const lib = library({
+      'themes/plain/Layout.svelte': view("  import SiteHeader from './SiteHeader.svelte';"),
+      'themes/plain/SiteHeader.svelte': view("  import type { Summary } from '../../delivery/content-index.js';"),
+    });
+    expect(checkViewImports({ libDir: lib, pkg: PKG })).toEqual([
+      'themes/plain/SiteHeader.svelte imports ../../delivery/content-index.js, and no export publishes delivery/content-index.ts',
+    ]);
+  });
+
   it('fails on a file behind a barrel, which an exact target never names', () => {
     const lib = library({ 'themes/plain/Home.svelte': view("  import Head from '../../public/Head.svelte';") });
     expect(checkViewImports({ libDir: lib, pkg: PKG })).toEqual([

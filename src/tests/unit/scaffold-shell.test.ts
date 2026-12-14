@@ -10,6 +10,9 @@ import { setRecordTheme, writeShells } from '../../../scripts/build/write-shells
 const ROOT = process.cwd();
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
 const HOME = 'src/routes/(site)/+page.svelte';
+const LAYOUT = 'src/routes/(site)/+layout.svelte';
+const ERROR = 'src/routes/+error.svelte';
+const PAGE_SHELLS = [HOME, LAYOUT, ERROR];
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
 const ROUTE_PATHS = WAYMARK_PATHS.filter((path) => path.startsWith('src/routes/'));
 
@@ -38,8 +41,21 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
     expect(homeView(shellFor(HOME, { theme: 'pennant' }))).toBe('waymark/Home.svelte');
   });
 
+  it("draws each theme's own layout and error views into the chrome shells", () => {
+    for (const theme of ['waymark', 'pennant']) {
+      for (const [path, view] of [
+        [LAYOUT, 'Layout'],
+        [ERROR, 'Error'],
+      ]) {
+        const target = /from '@glw907\/cairn-cms\/themes\/([^']+)';/.exec(shellFor(path, { theme }))?.[1];
+        expect(target, `${theme} ${path}`).toBe(`${theme}/${view}.svelte`);
+        expect(existsSync(resolve(ROOT, 'src/lib/themes', target!))).toBe(true);
+      }
+    }
+  });
+
   it('writes the server shells whatever the theme, even one with no views', () => {
-    for (const path of ROUTE_PATHS.filter((p) => p !== HOME)) {
+    for (const path of ROUTE_PATHS.filter((p) => !PAGE_SHELLS.includes(p))) {
       expect(shellFor(path, { theme: 'nope' })).toBe(shellFor(path, { theme: 'waymark' }));
     }
   });

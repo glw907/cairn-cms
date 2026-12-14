@@ -29,14 +29,15 @@ describe('admin-sources.css (needs dist; run npm run package to unskip)', () => 
     expect(parsePackFilePaths(out)).toContain('dist/admin-sources.css');
   });
 
-  it.skipIf(!BUILT)('every @source path resolves to a directory that exists, relative to the file itself', () => {
+  it.skipIf(!BUILT)('every @source path resolves to a directory or file that exists, relative to the file itself', () => {
     const body = readFileSync(DIST_FILE, 'utf8');
     const sourceLines = [...body.matchAll(/@source\s+"([^"]+)";/g)].map((m) => m[1]);
     expect(sourceLines.length).toBeGreaterThan(0);
     for (const path of sourceLines) {
       const resolved = resolve(dirname(DIST_FILE), path);
-      expect(existsSync(resolved)).toBe(true);
-      expect(statSync(resolved).isDirectory()).toBe(true);
+      expect(existsSync(resolved), path).toBe(true);
+      const stat = statSync(resolved);
+      expect(stat.isDirectory() || stat.isFile(), path).toBe(true);
     }
   });
 });

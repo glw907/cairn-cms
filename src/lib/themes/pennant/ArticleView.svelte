@@ -138,7 +138,7 @@ bare title. Everything else renders identically on both.
   // The site's `menus.actions`, from the root layout. The hero shows the first two linked ones.
   const actions = $derived(
     (page.data.actions ?? [])
-      .filter((node): node is NavNode & { url: string } => typeof node.url === 'string')
+      .filter((node: NavNode): node is NavNode & { url: string } => typeof node.url === 'string')
       .slice(0, 2),
   );
 

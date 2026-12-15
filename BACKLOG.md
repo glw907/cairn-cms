@@ -222,7 +222,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `skills/cairn-extending-a-site/references/components-and-islands.md`.
 
 - [ ] **#746** The local e2e gate skips the wrong Pennant test and checks one port `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The map row for `examples/showcase/e2e/pennant-copy.mjs` in `scripts/checks/gate-table.json` never fires, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so every row that names such a path is dead. Found by `themes-shots` (#376).
+  `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The `examples/showcase/e2e/pennant-copy.mjs` prefix in the Pennant row of `scripts/checks/gate-table.json` never matches, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so any map prefix under that folder is dead. Found by `themes-shots` (#376).
   Placement: on touch `scripts/checks/gate-tier.mjs`.
 
 - [ ] **#747** No test proves a broken package view fails the theme check's `render` rule `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*

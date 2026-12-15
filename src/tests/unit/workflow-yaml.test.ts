@@ -647,7 +647,7 @@ describe('catalog.yml proves a publish on a pull request and publishes for real 
   const job = jobs[0] ?? {};
   const steps = job.steps ?? [];
   const PATHS = [
-    'themes/**',
+    'src/lib/themes/**',
     'sets/**',
     'schema/cairn-catalog-1.schema.json',
     'scripts/catalog/**',

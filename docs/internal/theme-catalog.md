@@ -2,12 +2,14 @@
 
 How the house themes reach the hosted catalog, what holds it, and what to do when a publish run
 stops. This page is for a maintainer of cairn-cms. A theme author reads the
-`cairn-styling-public-pages` skill's `references/theme-directory.md` for what a release needs, and
+`cairn-styling-public-pages` skill's `references/theme-directory.md` for what a theme's entry needs, and
 the code is the contract: `scripts/catalog/publish.mjs`, `.github/workflows/catalog.yml`, and
 `schema/cairn-catalog-1.schema.json`.
 
-The catalog is one file, `index.json`, beside each release's archive and images in an R2 bucket. A
-release is a theme's manifest `version` under `themes/<id>/`, or a content set's under
+The catalog is one file, `index.json`, beside the themes' images and the content sets' archives in
+an R2 bucket. It lists each theme under `src/lib/themes/` once, with its demo, its images, and
+`source`, the digest of its folder; a theme has no versions and no archive, since a site gets it from
+the engine package. A content set keeps its releases: a set's manifest `version` under
 `sets/<kind>/`. Nothing in the engine or the `cairn` CLI reads the catalog yet.
 
 ## The two targets
@@ -39,12 +41,12 @@ Each demo Worker is static assets with no script, so it serves only the theme's 
 pages, and any other path, `/admin` included, answers 404. The Wrangler file is generated into the
 demo's output directory on each run and never committed.
 
-## How a release is published
+## How a theme or set is published
 
 The `catalog` workflow runs `scripts/catalog/publish.mjs`. It starts on a pull request and on a push
-to `main` that touch `themes/**`, `sets/**`, `schema/cairn-catalog-1.schema.json`,
-`scripts/catalog/**`, `scripts/theme/**`, `scripts/build/starter-overlay/**`, or the workflow file,
-and on a manual dispatch from `main`.
+to `main` that touch `src/lib/themes/**`, `sets/**`, `schema/cairn-catalog-1.schema.json`,
+`scripts/catalog/**`, `scripts/theme/**`, `scripts/build/starter-overlay/**`, `definitions/**`, or
+the workflow file, and on a manual dispatch from `main`.
 
 - **A pull request** proves the run on `catalog-proving`. `publish.mjs --reset` empties the proving
   bucket and publishes every theme and set. A second `publish.mjs` must print
@@ -54,18 +56,20 @@ and on a manual dispatch from `main`.
 - **A push to `main`**, or a dispatch from `main`, publishes to `catalog` once, never resets, and
   runs the reference check against `https://catalog.cairn.pub/index.json`.
 
-For each theme and set whose version the bucket's `index.json` doesn't list, a run does these in
-order:
+A run publishes each theme whose folder digest differs from the `source` the bucket's `index.json`
+lists for it, or that the index doesn't list, and each set whose version the index doesn't list. It
+fails when `src/lib/themes/` holds no theme. It does these in order:
 
 1. Reads `index.json` over S3, never through the public address. Only a missing key is an empty
    catalog. A 5xx reply, a body that isn't JSON, or one the schema refuses fails the run before
    any write.
-2. Checks every release and builds it before the first write: the theme check, the archive, the
-   card, and each image. A release with no `notes` is refused here.
-3. Writes the archive, the screenshots, and the card create-only, under `themes/<id>/<version>.tgz`
-   and `themes/<id>/<version>/`, or `sets/<kind>/<version>.tgz` for a set.
+2. Checks every theme and set and builds it before the first write: the theme check, the card, and
+   each image for a theme, the archive for a set. A set release with no `notes` is refused here.
+3. Writes the screenshots and the card create-only under `themes/<id>/<digest>/`, the hex form of
+   the folder digest, or the archive under `sets/<kind>/<version>.tgz` for a set.
 4. For a theme, builds the demo, deploys it with the checkout's own `wrangler deploy`, and polls the
-   demo address for up to two minutes until its `cairn-theme-release` marker names the new release.
+   demo address for up to two minutes until its `cairn-theme-release` marker names the new build,
+   as `<id>@<source>`.
    The job picks the demo's content set by the first entry of the theme's manifest `kinds`, whose ids `definitions/kinds.json` lists and `npm run check:definitions` keeps in step with the schemas: it
    builds over `sets/<kind>/` when that directory holds a `cairn-set.json`, and over
    `scripts/build/starter-overlay/` otherwise. It builds each demo with its own origin, the origin
@@ -85,12 +89,12 @@ is missing.
 Pull requests share the proving target. A run's publish and its reference check sit in one job, so
 another branch can't change the target in between. After the job, the proving catalog and demo hold
 whatever the last pull request's run published, so a read by hand can find another branch's
-release. To put your branch's release back, rerun your job from the pull request's checks page, or
+build. To put your branch's build back, rerun your job from the pull request's checks page, or
 with `gh run rerun <run-id>`.
 
 Every theme's proving demo is the one address `https://demo-proving.cairn.pub`, and the last
 deploy wins. The reference check groups themes by `theme.demo`. It still checks every card,
-screenshot, and demo address for a 200, and it compares the release marker only for the last theme
+screenshot, and demo address for a 200, and it compares the demo marker only for the last theme
 at a shared address, in catalog order. On the real catalog every demo address is unique, so the
 grouping changes nothing there.
 
@@ -136,8 +140,8 @@ A value starts in the workstation's secret store and reaches the environment wit
 
 ## Rerun a stopped publish
 
-A run that stopped partway left some release objects written and `index.json` unchanged, so the
-release is still unlisted, and the next run publishes it again. Fix the cause first: a permission
+A run that stopped partway left some objects written and `index.json` unchanged, so the theme or
+set is still unlisted at that digest or version, and the next run publishes it again. Fix the cause first: a permission
 error on R2 or on the deploy is a token's scope, which the interactive session fixes, never a
 broader token.
 
@@ -151,27 +155,29 @@ resume rule applies:
 - A card already at its path is kept without a comparison, since its bytes needn't repeat across
   machines.
 
-An archive builds to the same bytes every time from the same source, so a rerun from an unchanged
-`main` passes the comparison.
+An image is copied as it is and a set archive builds to the same bytes every time from the same
+source, so a rerun from an unchanged `main` passes the comparison.
 
 A stopped run can leave a demo ahead of `index.json`. The demo deploys inside the per-theme loop and
 the index is written once at the end, so a failure after one theme's deploy leaves that demo on the
-new release while the index lists the old one. The daily check reports it as a demo whose marker is
-not the theme's newest release, and a rerun clears it.
+new build while the index lists the old one. The daily check reports it as a demo whose marker
+doesn't name the theme's `source`, and a rerun clears it.
 
 Pull requests share the one proving group. A third pull request that queues replaces the second's
 pending run, and the second's check shows as cancelled. Rerun that job from the Actions page.
 
-## When a release path is locked with different bytes
+## When a path is locked with different bytes
 
-A run fails with `<path> already holds different bytes (<digest> there, <digest> built); a release
-path is written once` when the source of an unlisted release changed after an earlier run wrote its
-objects. On `cairn-catalog` the lock rule refuses every overwrite and delete under `themes/` and
-`sets/`, and that's the design. Don't remove the lock rule, and don't delete the object.
+A run fails with `<path> already holds different bytes (<digest> there, <digest> built); an object
+path is written once` when the bytes at a path changed after an earlier run wrote them. On
+`cairn-catalog` the lock rule refuses every overwrite and delete under `themes/` and `sets/`, and
+that's the design. Don't remove the lock rule, and don't delete the object.
 
-Raise the theme's or set's `version` in its manifest instead, with `notes` that say what changed,
+A theme's paths are named for its folder digest, so a changed theme writes to fresh paths and
+can't meet this. For a set, raise its `version` in its manifest, with `notes` that say what changed,
 and merge. The new version writes to fresh paths, and the stuck version stays unlisted. Its objects
-stay in the bucket, unread.
+stay in the bucket, unread. So do the theme archives an earlier catalog published under
+`themes/<id>/<version>.tgz`: nothing deletes them, and no index lists them.
 
 `--reset` is no way out on the real bucket. `publish.mjs` refuses it, exiting 1 and deleting
 nothing, unless `CATALOG_BUCKET` ends in `-proving`, and the workflow passes it only on a pull
@@ -187,9 +193,9 @@ these:
 
 - A row of the theme section the page can't show.
 - A request that is neither the page, the catalog, nor an image.
-- A kind or engine filter whose shown themes differ from what the data says.
+- A kind filter whose shown themes differ from what the data says.
 - A card, a screenshot, or a demo address that doesn't answer 200.
-- A demo whose marker isn't its theme's newest release.
+- A demo whose marker doesn't name its theme's `source`.
 
 A red run means the published catalog or a demo broke, not the code under review. Read its log for
 the failing line, then rerun the `catalog` workflow on `main` if a publish was left stopped.

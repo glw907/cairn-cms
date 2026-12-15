@@ -2,7 +2,7 @@
 // this module, so a theme that changes folders changes one function here. Every house theme lives
 // under `src/lib/themes` and reaches a site through the record's `theme` key and its shells; a theme
 // directory outside the package, such as a test fixture, is still laid in.
-// `scripts/catalog/publish.mjs` is the exception and names `themes/` itself.
+// `scripts/catalog/publish.mjs` is the exception: it reads `src/lib/themes` under the root it is given.
 //
 //   node scripts/theme/roots.mjs <siteDir> <id>
 import { execFileSync } from 'node:child_process';

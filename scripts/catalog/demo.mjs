@@ -12,21 +12,22 @@ import { parseArgs } from 'node:util';
 import { isMap, isSeq, parse, parseDocument } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
 import { buildSite, composeSite, readManifest } from '../theme/viewer/site.mjs';
+import { demoMarker, sourceDigest } from './source.mjs';
 
-/** The name of the release marker each demo page's head carries, which the demo check reads. */
+/** The name of the marker each demo page's head carries, which the demo check reads. */
 export const MARKER_NAME = 'cairn-theme-release';
 
 /**
- * Write the release marker into a site's `src/app.html`, ahead of SvelteKit's head placeholder, so
+ * Write the demo marker into a site's `src/app.html`, ahead of SvelteKit's head placeholder, so
  * every rendered page carries it.
  * @param {string} siteDir
- * @param {string} release the `<id>@<version>` the marker names
+ * @param {string} release the `<id>@<source>` the marker names
  */
 export function writeMarker(siteDir, release) {
   const file = path.join(siteDir, 'src/app.html');
   const text = readFileSync(file, 'utf8');
   const placeholder = '%sveltekit.head%';
-  if (!text.includes(placeholder)) throw new Error(`demo: ${file} has no ${placeholder} to put the release marker before`);
+  if (!text.includes(placeholder)) throw new Error(`demo: ${file} has no ${placeholder} to put the demo marker before`);
   writeFileSync(file, text.replace(placeholder, `<meta name="${MARKER_NAME}" content="${release}" />\n    ${placeholder}`));
 }
 
@@ -172,11 +173,13 @@ function compatibilityDate(siteDir) {
  * @param {string} options.worker the Worker's name, with `{id}` standing for the theme id
  * @param {string} options.origin the demo's public origin, which its canonical links, feeds, and sitemap name
  * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the starter overlay when omitted
+ * @param {string} [options.release] the marker the pages carry; the theme's id and its folder's
+ *   `source` digest when omitted, so a caller that already holds the digest passes it
  * @returns {{ release: string, assets: string, wrangler: string }}
  */
-export function buildDemo({ root, themeDir, out, worker, origin, set }) {
+export function buildDemo({ root, themeDir, out, worker, origin, set, release }) {
   const manifest = readManifest(themeDir);
-  const release = `${manifest.id}@${manifest.version}`;
+  release ??= demoMarker(manifest.id, sourceDigest(themeDir).source);
   const title = set === undefined ? undefined : homeTitle(set);
   const site = composeSite({ root, themeDir, contentDirs: [set ?? path.join(root, 'scripts/build/starter-overlay')] });
   try {

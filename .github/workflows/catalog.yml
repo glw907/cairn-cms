@@ -1,8 +1,9 @@
 name: catalog
 
-# Publishes the hosted theme catalog: each theme and set whose version the bucket's index.json
-# does not list gets its release objects, its demo, and a new index (scripts/catalog/publish.mjs).
-# A pull request proves the run on the `catalog-proving` environment, whose bucket
+# Publishes the hosted theme catalog (scripts/catalog/publish.mjs): each theme the engine package
+# ships whose folder digest differs from the `source` the bucket's index.json lists gets its images
+# and its rebuilt demo, each set whose version the index does not list gets its archive, and a new
+# index follows. A pull request proves the run on the `catalog-proving` environment, whose bucket
 # starts empty every run (the demo Worker keeps its last deploy until the new one lands); a push to main, or a dispatch on main, publishes to `catalog`. The script
 # reads its target from the environment's variables and secrets alone.
 #
@@ -11,7 +12,7 @@ name: catalog
 on:
   pull_request:
     paths:
-      - 'themes/**'
+      - 'src/lib/themes/**'
       - 'sets/**'
       - 'schema/cairn-catalog-1.schema.json'
       - 'scripts/catalog/**'
@@ -22,7 +23,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'themes/**'
+      - 'src/lib/themes/**'
       - 'sets/**'
       - 'schema/cairn-catalog-1.schema.json'
       - 'scripts/catalog/**'

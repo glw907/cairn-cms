@@ -1,6 +1,6 @@
 # What a theme directory holds
 
-Contents: the two directories, the contract's paths, the manifest, a catalog release, the directive
+Contents: the two directories, the contract's paths, the manifest, the catalog entry, the directive
 seam, the contract data file, the tokens build, the lay-in, see also.
 
 A site's files and its theme's files sit in separate directories. `src/site/` holds the site:
@@ -121,26 +121,27 @@ removing one breaks a theme that already uses it.
 `package.json`. `kinds` takes its ids from `definitions/kinds.json`, which also holds each kind's label and
 description. `features` takes its ids from `definitions/features.json`, which lists none yet.
 
-## A catalog release
+## The catalog entry
 
-The hosted catalog publishes the themes that `scripts/catalog/publish.mjs` finds under `themes/` in
-the cairn-cms repository. The house themes now live in `src/lib/themes/`, so until the catalog
-reads that folder, it publishes no theme release. A theme's
-release is its manifest's `version`. When `main` holds a version the catalog does not list, the
-`catalog` workflow publishes it: the archive, a card image, the screenshots, and the theme's demo
-site. The release's catalog entry takes its `notes` and its other fields from the manifest. A new
-theme's demo site needs a one-time setup by a cairn-cms maintainer.
+The hosted catalog is a gallery of the themes the engine package ships. A site gets a theme from the
+package, so the catalog lists each theme under `src/lib/themes/` once, with no versions and nothing to
+download. Content sets keep their versioned releases.
 
-A release path is written once and never replaced. A changed file reaches the catalog only under a
-new `version`, and the `catalog` workflow on `main` skips a change that keeps the old one. A release
-needs:
+A theme's entry takes its fields from the manifest. It adds the theme's demo address, its card image,
+its screenshots, and `source`, a SHA-256 digest of the theme folder that changes when any file in it
+is added, removed, renamed, or edited.
 
-- At least one screenshot. The first is the card's source and must be exactly 3:2, such as 1440 by
-  960. The card is a 720 by 480 WebP of at most 100 KB.
-- An archive of at most 8 MiB. Under a `theme/` root it holds the files the lay-in puts in `src/theme/`,
-  `theme-names.ts` included. It also holds `app-html-block.html`, the lines the lay-in writes between
-  the markers in `src/app.html`.
-- A passing theme check.
+The `catalog` workflow publishes a theme from `main` when the catalog has no entry for it, or when
+its folder's digest differs from the entry's `source`. It writes the screenshots and the card under a
+path named for that digest, builds and deploys the theme's demo site, and writes the entry. A run
+that finds every digest listed prints `catalog: nothing to publish`. A new theme's demo site needs a
+one-time setup by a cairn-cms maintainer.
+
+The workflow publishes a theme that meets these conditions:
+
+- It lists at least one screenshot. The workflow builds the card, a 720 by 480 WebP of at most
+  100 KB, from the first screenshot, so that screenshot must be exactly 3:2, such as 1440 by 960.
+- It passes the theme check.
 
 ## The directive seam
 

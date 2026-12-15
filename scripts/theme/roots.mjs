@@ -58,9 +58,8 @@ export function themeIds(themesDir) {
 }
 
 /**
- * Give a site a packaged theme from its directory: the theme becomes the record's `theme` key, and
- * `write-shells.mjs` writes the site's shells from it, so `npm run package` must have run. Throws for
- * a directory outside the package, which reaches a site only through {@link swapThemeSheet}.
+ * Give a site a packaged theme from its directory, as {@link layTheme} does by id. Throws for a
+ * directory outside the package, which reaches a site only through {@link swapThemeSheet}.
  * @param {string} siteDir the site root, holding `package.json` and `cairn-site.json`
  * @param {string} dir the theme's directory
  */
@@ -68,11 +67,7 @@ export function layThemeDir(siteDir, dir) {
   if (!isPackagedTheme(dir)) {
     throw new Error(`roots: ${path.resolve(dir)} is not a theme the package holds; a theme outside the package is a stylesheet only`);
   }
-  if (!existsSync(path.join(siteDir, 'cairn-site.json'))) {
-    throw new Error(`roots: ${path.resolve(siteDir)} has no cairn-site.json to name the theme in`);
-  }
-  const id = path.basename(path.resolve(dir));
-  execFileSync(process.execPath, [WRITE_SHELLS, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
+  layTheme(siteDir, path.basename(path.resolve(dir)));
 }
 
 /**
@@ -92,12 +87,16 @@ export function swapThemeSheet(siteDir, dir) {
 }
 
 /**
- * Give a site a house theme by id, as {@link layThemeDir} does.
+ * Give a site a house theme by id: set the record's `theme` key and write the site's shells from the
+ * built package, so `npm run package` must have run.
  * @param {string} siteDir the site root, holding `package.json` and `cairn-site.json`
  * @param {string} id the theme's id
  */
 export function layTheme(siteDir, id) {
-  layThemeDir(siteDir, themeDir(id));
+  if (!existsSync(path.join(siteDir, 'cairn-site.json'))) {
+    throw new Error(`roots: ${path.resolve(siteDir)} has no cairn-site.json to name the theme in`);
+  }
+  execFileSync(process.execPath, [WRITE_SHELLS, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

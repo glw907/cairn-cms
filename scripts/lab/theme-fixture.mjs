@@ -187,15 +187,6 @@ function build(cwd) {
 }
 
 /**
- * Put a theme's stylesheet in place of a site's entry, `src/theme/theme.css`.
- * @param {string} site
- * @param {string} themeFile
- */
-function swapThemeFile(site, themeFile) {
-  cpSync(resolve(themeFile), join(site, 'src/theme/theme.css'));
-}
-
-/**
  * The showcase arm: build the fixture copy, serve it, and run the spec.
  * @param {{ themeFile: string, buildOnly: boolean }} options
  */
@@ -355,7 +346,7 @@ async function templateArm({ themeFile, probe }) {
     writeFileSync(join(publicDir, SENTINEL_FILE), `<span class="${SENTINEL_CLASS}">sentinel</span>\n`);
 
     for (const label of ['Waymark', 'theme']) {
-      if (label === 'theme') swapThemeFile(site, themeFile);
+      if (label === 'theme') cpSync(resolve(themeFile), join(site, 'src/theme/theme.css'));
       build(site);
       const reached = builtCss(site).some((file) => readFileSync(file, 'utf8').includes(SENTINEL_CLASS));
       if (!reached) {

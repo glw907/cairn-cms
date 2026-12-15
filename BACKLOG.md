@@ -137,20 +137,26 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#481** No blog set exists `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
   Waymark's `kinds` is `["blog"]` and `sets/blog/` doesn't exist, so the publish job builds Waymark's demo over `scripts/build/starter-overlay`. Found in theme-catalog-1 ("Calls settled here").
   Placement: milestone theme rounds.
-- [ ] **#480** Prove a theme's declared engine minimum, not only that it admits the current engine `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
-  The theme check's `engine-range` rule (`scripts/theme/check-rules.mjs`, `'engine-range'`) only proves the range admits the engine version in `package.json`. A theme that declares `>=1.2.0` while needing 1.3 passes, and an installer on engine 1.2 then picks a release that breaks. Proving the minimum needs an engine release that reads the catalog, and none exists. Found in theme-catalog-1 ("Calls settled here").
-  Placement: milestone theme rounds.
 - [ ] **#412** An option sheet that changes an unlayered token's light value loses to `tokens.css` with no color-mode cookie `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
-  `scripts/theme/build-tokens.mjs` writes an option's light rule on `:where(:root)` and the unlayered token on `:root`, so `tokens.css` wins when no cookie pins a mode. Waymark and the options fixture do not hit it, but a theme option that changes a CTA, shadow, or card-border value would. Found by G1's whole-branch review (PR #207, "Known and not done").
+  `scripts/theme/build-tokens.mjs` writes an option's light rule on `:where(:root)` and the unlayered token on `:root`, so `tokens.css` wins when no cookie pins a mode. Waymark (`src/lib/themes/waymark/`) and the options fixture (`scripts/theme/fixtures/options-theme/`) do not hit it, but a theme option that changes a CTA, shadow, or card-border value would. Found by G1's whole-branch review (PR #207, "Known and not done").
   Placement: milestone theme rounds.
 - [ ] **#416** Retire the showcase's `/styleguide` route once the viewer's directives page carries its checks `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The viewer's conformance pages show every directive under any theme, so `/styleguide` is a second home for the same job. It still holds the baselines in `site-visual.spec.ts`, the equivalence spec's focus pages, the only axe run over every directive (`e2e/styleguide.spec.ts`, run by `design.yml`), and a primary-menu entry in `site.config.yaml`. Retire it in this order: port the axe run to the viewer's directives page, move the 10 baselines, then delete the route. Found in theme-garden pass G2 (plan "Calls settled here").
   Placement: milestone theme rounds.
-- [ ] **#410** Ship the tokens build to a scaffolded site, or keep `tokens.json` out of the scaffold `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-14)*
-  The lay-in copies a theme's `tokens/tokens.json` and `resolver.json` into a scaffolded site's `src/theme/tokens/`, but `scripts/theme/build-tokens.mjs` ships only in this repository, so a site developer retunes `src/theme/tokens/tokens.css` by hand and `tokens.json` drifts from it. Found in theme-garden pass G1 (register-check on `retheme-by-tokens.md`). Decide whether the build ships in the template or the scaffold leaves `tokens.json` out.
-  Placement: milestone theme rounds.
 - [ ] **#708** Let a theme take the stock tokens without both `prose.css` and `composition.css` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-11)*
   `stock/tokens.css` imports the two sheets from inside the package, so a theme keeps both or writes its own token sheet. Decide whether `tokens.css` should stop importing them, so a theme imports each one it wants. The public stylesheet contract page's "Floor, not ceiling" paragraph states today's behavior. Found by `stock-move-render` (#367).
+  Placement: milestone theme rounds.
+- [ ] **#741** `write-shells --check` doesn't guard the preview route's server file `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `(site)/preview/[token]/+page.server.ts` is not a shell, so nothing checks that its `prerender = false` stays, and `loadPreview` throws at build if the route prerenders. Both themes' `ArticleView` also leave `seo.jsonLd.url` to `loadPreview` on a preview, which the sign-in review noted without a failure. Found by the sign-in review of `themes-preview` (#389).
+  Placement: milestone theme rounds.
+- [ ] **#745** `components-and-islands.md` puts a site's islands in a folder that is a shell for a packaged theme `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `skills/cairn-extending-a-site/references/components-and-islands.md` says a site's islands live in `src/theme/directives/islands/`. For a site on a packaged theme, `src/theme/` holds shells, so the page needs to say where a site's own islands go. Found by `themes-waymark` (#382).
+  Placement: milestone theme rounds.
+- [ ] **#750** A pull request's catalog proving run resets the bucket another branch's run is using `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Every run in the `catalog-proving` environment empties its one bucket first. When two pull requests that touch theme folders run at once, each run can empty the bucket while the other is still using it. In #387, one reset landed two minutes after another branch's first run. Found by `themes-gallery-publish` (#387).
+  Placement: milestone theme rounds.
+- [ ] **#752** The theme contract still requires `components/` paths a theme outside the package can no longer use `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `schema/cairn-theme-contract-1.json` requires `components/SiteHeader.svelte` and the other `components/` paths, and `contractPaths` (`scripts/theme/theme-contract.mjs:24-31`) maps them to the folder root only for a packaged theme. Since the lay-in's removal (#391) a theme outside the package is a stylesheet only, so those paths render nowhere. Found by `themes-chrome` (#384).
   Placement: milestone theme rounds.
 
 ### release
@@ -181,6 +187,56 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#736** Waymark's `Error.svelte` still shows the status and SvelteKit's message `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Pennant's 404 dropped both after reading published page-not-found practice (GOV.UK's "Page not found pages" and NN/g's error-message guidance, in #388). Waymark's `src/lib/themes/waymark/Error.svelte` still prints the code and the framework's wording. Found by `themes-404` (#388).
+  Placement: on touch `src/lib/themes/waymark/Error.svelte`.
+
+- [ ] **#737** Each theme's `Error.svelte` repeats its layout's skip link and focusable `main` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  A shared frame part would keep the two copies in step. Found by `themes-404` (#388).
+  Placement: on touch `src/lib/themes/pennant/Error.svelte`.
+
+- [ ] **#751** Pennant's `Error.svelte` replaces a site's own server-error message `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  On a 5xx, `src/lib/themes/pennant/Error.svelte` shows "Try again later." in place of the site's own message, such as a maintenance notice. Found by `themes-404` (#388).
+  Placement: on touch `src/lib/themes/pennant/Error.svelte`.
+- [ ] **#738** Pennant's `Archive.svelte` is Waymark's archive markup `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Its rows aren't a list, unlike Pennant's home news list. Its rules use `--color-base-300`, not Pennant's `--color-card-border`, and it keeps Waymark's `aria-label="Writing"`. Restyling it moves the `pennant-archive2-*` baselines. Found by `themes-pages` (#386).
+  Placement: on touch `src/lib/themes/pennant/Archive.svelte`.
+
+- [ ] **#739** The archive views write an unguarded `<title>` and carry no canonical link `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Both `Archive.svelte` views build the `<title>` from `page.data.siteName` with no fallback, and neither renders `CairnHead`, so archive pages have no canonical link. The old route did the same. Found by `themes-pages` (#386).
+  Placement: on touch `src/lib/stock/archive-page.ts`.
+
+- [ ] **#740** Both headers render the wrong toggle label for a dark-OS visitor with no cookie `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `src/lib/themes/waymark/SiteHeader.svelte` and `src/lib/themes/pennant/SiteHeader.svelte` render the light-mode label on the server. A visitor whose system prefers dark and who has no cookie sees that label until hydration corrects it. Found by `themes-waymark` (#382) and `themes-pennant` (#383); it predates both.
+  Placement: on touch `src/lib/themes/waymark/SiteHeader.svelte`.
+
+- [ ] **#742** The theme check's messages name `themes/` and its catalog read accepts an empty folder `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `scripts/theme/check.mjs:84` and `:86` say `themes/${id}` and `themes/ holds no theme`, though themes live under `src/lib/themes/`. `catalogThemes` counts an empty folder there as a theme, where the manifest should decide, and `scripts/catalog/publish.mjs` reports a folder whose directories lack a manifest as "holds no theme to publish" without naming them. Found by `themes-record` (#379) and `themes-gallery-publish` (#387).
+  Placement: on touch `scripts/theme/check.mjs`.
+
+- [ ] **#743** Four comments and names still use the pre-rename scheme names or old wording `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `src/lib/themes/pennant/tokens/tokens.json:40` calls the light block "the `pennant` daisyUI block", and the built sheet names that block `light`. `src/lib/stock/tokens.css:62-66` says no template uses `.join`, and Pennant's header does. `src/tests/unit/check-public-scope.test.ts:17-18` labels made-up schemes `cairn` and `cairn-dark`. `scripts/theme/fixtures/options-theme/components/SiteHeader.svelte:22` says the toggle switches `cairn` and `cairn-dark`. Found by `themes-modes` (#378), `themes-waymark` (#382), and `themes-pennant` (#383).
+  Placement: on touch `src/lib/themes/pennant/tokens/tokens.json`.
+
+- [ ] **#744** `theme-conformance` flags no missing key in a block named `light` or `dark` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  The audit rule exempts a block named after a built-in daisyUI theme from its every-key check (`src/lib/audit/rules/static/theme-conformance.ts:5`), and every theme's blocks now carry those names. Only a test covers the house themes, so a site's own theme with a missing key passes the audit. Found by `themes-modes` (#378).
+  Placement: on touch `src/lib/audit/rules/static/theme-conformance.ts`.
+
+- [ ] **#746** The local e2e gate skips the wrong Pennant test and checks one port `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The `examples/showcase/e2e/pennant-copy.mjs` prefix in the Pennant row of `scripts/checks/gate-table.json` never matches, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so any map prefix under that folder is dead. Found by `themes-shots` (#376).
+  Placement: on touch `scripts/checks/gate-tier.mjs`.
+
+- [ ] **#747** No test proves a broken package view fails the theme check's `render` rule `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Two paths have no test: a real build of a broken package view, and a theme edit in the interactive viewer that reaches the page through `npm run package`. Either test would rewrite `dist` while the other theme suites read it. The two `check-render` tests that planted a broken component in a laid-in fixture became a unit test of `renderFailures`. Found by `themes-tools` (#391).
+  Placement: on touch `scripts/theme/check-rules.mjs`.
+
+- [ ] **#748** The version-rise step in `test.yml` still names themes `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  The step's name and comment in `.github/workflows/test.yml` still say a theme change needs a version rise. `scripts/catalog/version-rise.mjs` reads sets only since `themes-rise` (#374). The file is held, so the edit goes in a pull request with `## Before merge`. Found by `themes-rise` (#374).
+  Placement: on touch `.github/workflows/test.yml`.
+
+- [ ] **#749** The catalog schema's screenshot items lack `"type": "object"` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `schema/cairn-catalog-1.schema.json` describes a screenshot with `allOf`, `required`, and `properties` and no `type`, so Ajv prints strict-mode warnings when it compiles the schema. Found by `themes-gallery-index` (#385).
+  Placement: on touch `schema/cairn-catalog-1.schema.json`.
 - [ ] **#641** Report a committed manifest that isn't JSON as `content.manifest-invalid` `#bug` `#cairn-cms` *(2026-12-05)*
   `parseManifest` calls `JSON.parse` with no handling (`src/lib/content/manifest.ts:212`), so a broken
   file throws a bare `SyntaxError`, though the condition says it covers a manifest that doesn't parse.
@@ -311,20 +367,17 @@ Each item fires when a task changes the path it names, or when the event it name
   The hero `media:hello-hero.00112233445566aa` (`examples/showcase/src/content/posts/2026-01-15-hello.md:5-6`) is a fixture row (`src/content/.cairn/media.json:2-14`, sha256 a repeating placeholder) with no stored bytes. `e2e/media-hero.spec.ts:37,77` asserts only the `src`, so the image 404s unnoticed. In the same post, `:::alert{role=caution}` puts `[Heads up]` on a body line (:28-29) rather than as the label (`:::alert[Heads up]{role=caution}`), so it renders literally. Every site-visual baseline cut from this page carries both. Seed a real image (or point the hero at one the showcase serves), move the label, and let CI regenerate the baselines. Found by the pass-3 visual verifiers.
   Placement: on touch `examples/showcase/src/content/`.
 - [ ] **#539** Harden Pennant's `home-split.ts` banner scanner against markup the engine's sanitizer does not produce today `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-30)*
-  `themes/pennant/components/home-split.ts` reads `<script>`, `<style>`, and `<textarea>` bodies as markup, ends a comment only at `-->` and not `--!>`, and keeps scanning after a tag it cannot parse or a negative depth instead of returning the whole body. `home-split.test.ts` lacks those cases, plus an unquoted attribute, uppercase `</DIV>`, a void tag, `<!-- </div> -->`, and single quotes. `splitAtLastRule` in `src/lib/stock/home.ts` has the same `--!>` gap. Nothing is reachable today, because the input is sanitized serializer output with double-quoted attributes and no scripts, styles, or comments. Pennant 1.0.0 merged with these open on Geoff's say. Pennant 1.0.1 shipped without them, so they land in the release after it.
-  Placement: trigger the next Pennant release after 1.0.1.
+  `src/lib/themes/pennant/home-split.ts` reads `<script>`, `<style>`, and `<textarea>` bodies as markup, ends a comment only at `-->` and not `--!>`, and keeps scanning after a tag it cannot parse or a negative depth instead of returning the whole body. `home-split.test.ts` lacks those cases, plus an unquoted attribute, uppercase `</DIV>`, a void tag, `<!-- </div> -->`, and single quotes. `splitAtLastRule` in `src/lib/stock/home.ts` has the same `--!>` gap. Nothing is reachable today, because the input is sanitized serializer output with double-quoted attributes and no scripts, styles, or comments. Pennant merged with these open on Geoff's say (1.0.0, then 1.0.1, before themes moved into the package). The fix lands in the next package release that touches the file.
+  Placement: on touch `src/lib/themes/pennant/home-split.ts`.
 - [ ] **#584** The header marks "Writing" active on a home page at `/` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #502, 2026-11-30)*
   Waymark's nav treats `/` as the writing index, which was true until a `home` page took the address. The showcase's `site.config.yaml` lists Writing at `/`, and `SiteHeader.svelte` marks `/` current on an exact path match, so with a home page the active state and `aria-current` point at the wrong page. Found by the `pennant-2` visual grade (PR #253). Fix: match the writing link on `/archive` when a home page exists.
   Placement: on touch `src/lib/themes/waymark/SiteHeader.svelte`.
 - [ ] **#585** After an actions save, the commented `actions` example offers a second `actions:` key `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-12-01)* *(renumbered from #501, 2026-11-30)*
   The `actions` menu ships commented out in the showcase's `examples/showcase/src/site/site.config.yaml:22-27` (pass `pennant-2`, PR #253). `setMenu` (`src/lib/nav/site-config.ts:303`) keeps that comment across a rewrite. After the admin's first actions save, the file holds a real `actions:` key, and the comment still says "uncomment it", so a developer who follows it writes a duplicate key. Fix: drop the comment block when `setMenu` writes the `actions` key, or move the example to the docs.
   Placement: on touch `src/lib/nav/site-config.ts`.
-- [ ] **#586** Test the page-2 "Newer" link on `/archive/2`, which points at `/archive/1` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #500, 2026-11-30)*
-  With a `home` page, the showcase's `(site)/archive/[page]/+page.svelte` links page 2's "Newer" to `/archive/1`. No test asserts the link, so a change to the archive's page-1 address would break it silently. Found reviewing `pennant-2` (PR #253).
-  Placement: on touch `examples/showcase/src/routes/(site)/archive/`.
 - [ ] **#588** `/archive/1` renders a pagination nav with no links when the archive has one page `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-30)* *(renumbered from #498, 2026-11-30)*
-  The showcase's `(site)/archive/[page]/+page.svelte` renders `<nav class="pagination">` with no condition. An empty `nav` is announced to a screen reader as a landmark with nothing in it. Found in `pennant-2` (PR #253) accessibility review.
-  Placement: on touch `examples/showcase/src/routes/(site)/archive/`.
+  Each theme's `Archive.svelte` (`src/lib/themes/waymark/` and `src/lib/themes/pennant/`) renders `<nav class="pagination">` with no condition. An empty `nav` is announced to a screen reader as a landmark with nothing in it. Found in `pennant-2` (PR #253) accessibility review.
+  Placement: on touch `src/lib/themes/waymark/Archive.svelte`.
 - [ ] **#589** The sitemap lists a `home` page marked `noindex` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-15)* *(swept 2026-11-17)* *(renumbered from #497, 2026-11-30)*
   `sitemapXml` (`src/lib/stock/sitemap.ts`), which the showcase's `sitemap.xml` route re-exports, always lists `/`. It does not read the `home` page's robots setting, so an owner who sets `noindex` on `home` still advertises `/`. Found in `pennant-2` (PR #253) review.
   Placement: on touch `src/lib/stock/sitemap.ts`.
@@ -334,12 +387,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#597** One unit test fails when the machine has no DNS, so a network outage turns the fast lane red `#bug` `#cairn-cms` `#tooling` *(2026-11-14)* *(swept 2026-11-20)* *(renumbered from #489, 2026-11-30)*
   `src/tests/unit/workflow-yaml.test.ts:471` runs actionlint through `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`, which fetches the module from `proxy.golang.org` when the Go cache lacks it. Fix: have the actionlint test skip with a printed reason when the module can't be fetched, or run a pinned binary. Name lookup removed from the mail tests; the outage's cause is unconfirmed.
   Placement: on touch `src/tests/unit/workflow-yaml.test.ts`.
-- [ ] **#488** A lay-in of the theme a site already holds still rewrites `app.html` and `theme-names.ts`, so `vite dev` reloads once for nothing `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-30)*
-  `generateThemeNames` (`scripts/theme/theme-names.mjs:89-90`) writes both files on every call, with no comparison against what is there. Since #248 the lay-in's copy (`mirrorTheme` in `scripts/theme/lay-in.mjs`) writes only files whose bytes differ, so these two writes are what is left to trigger a reload when nothing changed. Fix: write each file only when its content differs, with a test beside "a lay-in over a laid-in theme rewrites only the files that changed". The viewer's captured dev-server output (`launch` in `scripts/theme/viewer/site.mjs`) also grows without limit for a session; cap it in the same change. Found fixing #471.
-  Placement: on touch `scripts/theme/`.
-- [ ] **#483** A catalog demo's canonical and feed links point at `https://showcase.test/` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-14)*
-  `scripts/catalog/demo.mjs` builds over the showcase copy, whose `publicOrigin` is `'https://showcase.test'` (`examples/showcase/src/site/cairn.config.ts:37`), so every demo page's canonical URL, `og:url`, feed, and sitemap name a placeholder host. Fix: have `buildDemo` write the theme's public origin, from `DEMO_ORIGIN` with `{id}` replaced, into the composed site's `publicOrigin` before the build, with a test on the built `index.html`. Found in theme-catalog-1.
-  Placement: on touch `scripts/catalog/`.
 - [ ] **#482** Serve the theme, catalog, set, and site schemas at their `$id` addresses from the rebuilt cairn.pub `#feature` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
   `schema/cairn-theme-1.schema.json`, `schema/cairn-catalog-1.schema.json`, and `schema/cairn-set-1.schema.json` declare `$id` addresses of the form `https://cairn.pub/schemas/<name>/1.json`, and round `foundation` pass 3 adds `schema/cairn-site-1.schema.json` in the same form. None answers today, so a reader that resolves a `$schema` or `$id` fails until cairn.pub serves them. This item owns the `https://cairn.pub/schemas/` addresses; #168 owns `https://cairn.pub/schema/`, where the `cairn` tool's own schemas sit. Found in theme-catalog-1 (design "The catalog file").
   Placement: trigger the cairn.pub rebuild.
@@ -352,12 +399,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#413** A theme's unlayered `:root` roles do not recompute in a nested `[data-theme]` subtree `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The engine's role defaults in `src/lib/public/cairn-public.css` sit on `:root, [data-theme]` and recompute in a nested theme, but the `:root` block `scripts/theme/build-tokens.mjs` writes into a theme's `tokens.css` (Waymark: `--cairn-scroll-cue`, which reads `--cairn-code-bg`, `--cairn-shadow`, the CTA set, and `--cairn-caption-tracking`) resolves at `:root` only, as do the two `@theme` colors. A nested `[data-theme]` subtree therefore keeps the root's values. Found by G1's whole-branch review (PR #207).
   Placement: trigger a theme or site needs a nested theme scope.
-- [ ] **#415** Test the lay-in's overlap check on a symlinked theme directory `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
-  The check compares real paths since G1's review, but no test covers a symlinked theme. Found by G1's whole-branch review (PR #207).
-  Placement: on touch `scripts/theme/lay-in.mjs`.
 - [ ] **#417** Let a theme designer outside this project run the theme viewer `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The viewer needs a clone of this repository and runs on a showcase copy. A theme designer should be able to run the viewer from the published package, without a clone, by following one docs page that names no path only this repository has (Geoff, 2026-11-09; the design says outsiders may use the viewer later). Decide what ships (the conformance set, the viewer scripts, and Chromium as a peer dependency) and how the viewer finds the engine when the package is the only install. It already needs no Cloudflare account. Found in theme-garden pass G2.
-  Placement: trigger the first outside theme is offered to the catalog.
+  Placement: trigger an outside theme author asks to run the viewer.
 - [ ] **#418** `rehypeSlug` runs after the sanitize step, so a heading id is unprefixed and can collide with a footnote id `#improvement` `#cairn-cms` *(2026-11-09)* *(swept 2026-11-13)*
   A heading titled `user-content-fn-1` slugs to the id of the footnote definition. The author can only hijack their own page, and an unprefixed id also creates a `window[id]` named property. Fix: slug before the sanitize step, or give slug ids the sanitize prefix. Found by the web-auth-security read of theme-garden G2's T2.1 (`src/lib/render/pipeline.ts`).
   Placement: on touch `src/lib/render/`.
@@ -392,7 +436,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `run-gate.sh naive` starts the stand-in as tmux session `cleanroom-<id>-stand-in` (`scripts/gate/run-gate.sh:287-290`) and kills it only when `cleanroom run` fails (`:328`); `grade` ends no session. `cleanroom stop <id>` would end it (`cleanroom` stops every session prefixed `cleanroom-<id>-`), but the preflight's hint (`run-gate.sh:206-208`) and the STATUS runbook say `cleanroom stop geoff` for every live session, so another room's session survives: round eight's `cleanroom-2611110319-stand-in` (its `node stand-in.mjs` alive 82 minutes after the grade) and `cleanroom-retry-probe`, whose ledger row stayed `running` and so counted at its full cap against the $100 (`run-gate.sh:181`). Separately, the stand-in writes a `failed` line to `stand-in.jsonl` (`stand-in.mjs:370`) and nothing reads it, so a run whose stand-in failed goes on with no signal. Fix: have `grade` run `cleanroom stop <id>` for the graded run; have the hint name the room of each session and running row the preflight lists (`cleanroom stop <name>`); and have `run-gate.sh naive` end the run when the `failed` line appears, as the design's stall row says. All three are in `scripts/gate/`; `cleanroom`'s stop code needs no change. Absorbs #458.
   Placement: on touch `scripts/gate/`.
 - [ ] **#525** Waymark's header brand link overflows a 320 px viewport when the site name is long `#bug` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
-  Waymark's header brand link overflows a 320 px viewport when the site name is long. `whitespace-nowrap` on the brand link's name span (`themes/waymark/components/SiteHeader.svelte:89`, copied at `templates/waymark/src/theme/components/SiteHeader.svelte:89` and `scripts/theme/fixtures/options-theme/components/SiteHeader.svelte:89`) makes "The Turnagain Geographic Society" (32 characters) run 13 px past the viewport at 320 on every page of the organization demo (`scrollWidth` 333). The footer wordmark wraps at the same width. A theme must hold the 320 bar for any site name a developer sets.
+  Waymark's header brand link overflows a 320 px viewport when the site name is long. `whitespace-nowrap` on the brand link's name span (`src/lib/themes/waymark/SiteHeader.svelte:99`, and the same class in `scripts/theme/fixtures/options-theme/components/SiteHeader.svelte:95`) makes "The Turnagain Geographic Society" (32 characters) run 13 px past the viewport at 320 on every page of the organization demo (`scrollWidth` 333). The footer wordmark wraps at the same width. A theme must hold the 320 bar for any site name a developer sets.
   Placement: on touch `src/lib/themes/waymark/`.
 - [ ] **#592** Fix a loose list item's `p` nesting inside `p.cards-text` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-30)* *(renumbered from #494, 2026-11-30)*
   `card()` at `src/lib/stock/directives/vocabulary.ts:440` wraps the item's remaining children in a `p`. A loose list item arrives with its own `p` child, so the output nests `p` in `p`, which the HTML parser splits and an axe run can flag. Found by the `pennant-1` whole-branch review. Fix: unwrap a lone `p` child before building the body.
@@ -409,12 +453,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#536** Pennant's mobile header tabs in a different order than it paints, and its open menu can cover focused content `#improvement` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
   Found by the close review (WCAG 2.4.3, 2.4.11). Under 760px, `.tools { display: contents }` and `order` paint the mode toggle on row one beside the name, while the DOM and tab order is Menu, Join, toggle. The open `<details>` menu panel is absolutely positioned over `<main>` and closes only on a path change or a summary click, so focus can move into content it covers. The panel now closes on Escape and when focus leaves it (pass 4 close). Still open: the tab order. Fix options: put the toggle first in the markup and give it `order` at desktop, or keep the markup and paint the toggle after Join on mobile, which moves the mockup's toggle position. Also open from the same review, all optional: a chevron on the Menu summary, a constant toggle name with `aria-pressed`, a focus ring around the whole card, a 3px current-page underline.
   Placement: trigger the next Pennant release.
-- [ ] **#535** The root error page uses stock utility classes a theme cannot restyle, so a 404 looks like the chassis, not the theme `#improvement` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
-  `examples/showcase/src/routes/+error.svelte` builds the 404 from the header and footer components plus fixed utility classes: a `cairn-band` ground (the tinted base-200), a `text-step-5` heading in the body face, and a button set in `bg-primary`. A theme that owns its header, footer, display face, and button (Pennant) therefore shows a 404 body that belongs to no theme: the tinted ground, a body-face "404", and a plum button that is neither of the set's two colors. The fresh-context grader of pennant pass 4 graded it STRUCTURAL against the mockup (the 404 renders under `scripts/theme/viewer`'s harness, `out/types/*-404-*.png`). Pennant's row could not change it, since the file sits outside `themes/pennant/`.
-  Placement: on touch `examples/showcase/src/routes/+error.svelte`.
 - [ ] **#534** Pennant's announcement strip shows only the message: no end-date pill and no link `#improvement` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
-  The mockup's notice reads as a color-1 "Until Dec 1" pill, the message, and an underlined "Register" link. The banner directive passes only `message` and `expires` (`themes/pennant/directives/islands/Banner.svelte`; the static fallback in `src/lib/stock/directives/vocabulary.ts` carries neither the date nor a link), so a pill drawn from `expires` would appear only after hydration and shift the strip, and the link has no attribute to carry it. The fix is a `:::banner` attribute for a link and a fallback that prints the date, which is an engine change outside pass 4's row.
-  Placement: trigger the next Pennant release.
+  The mockup's notice reads as a color-1 "Until Dec 1" pill, the message, and an underlined "Register" link. The banner directive passes only `message` and `expires` (`src/lib/themes/pennant/directives/islands/Banner.svelte`; the static fallback in `src/lib/stock/directives/vocabulary.ts` carries neither the date nor a link), so a pill drawn from `expires` would appear only after hydration and shift the strip, and the link has no attribute to carry it. The fix is a `:::banner` attribute for a link and a fallback that prints the date, which is an engine change outside pass 4's row.
+  Placement: on touch `src/lib/themes/pennant/directives/islands/Banner.svelte`.
 - [ ] **#533** Theme news-row thumbnails show only when the posts concept lists `image` in `summaryFields` `#improvement` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
   A theme's news row draws a thumbnail only when the site's `cairn.config.ts` lists `image` in the posts concept's `summaryFields`. The showcase (`examples/showcase/src/site/cairn.config.ts:97`), whose config a new site copies, lists only `description`, so a theme that draws thumbnails shows none by default and the developer sees no cause. Found in pennant pass 4.
   Placement: on touch `examples/showcase/src/site/cairn.config.ts`.
@@ -423,7 +464,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `scripts/theme/build-tokens.mjs`.
 - [ ] **#531** A site's `theme-contrast` audit never reads `src/site/overrides.css` or `theme-options.css` `#bug` `#cairn-cms` *(2026-11-15)* *(swept 2026-11-30)*
   The rule reads the import chain of `public.stylesheets` (`src/lib/audit/rules/static/theme-contrast.ts:396`). That chain defaults to `src/theme/theme.css` alone (`DEFAULT_PUBLIC_STYLESHEETS`, `src/lib/audit/config.ts:55`), and `examples/showcase/cairn-audit.config.json`, which a new site copies, sets no `public.stylesheets`. As a result, the site sheets that `examples/showcase/src/site/cairn.config.ts:281` ships after the theme are never measured, so an override or a color option that breaks contrast passes the site's own audit. Fix: list the four public sheets in the showcase's `cairn-audit.config.json`, or widen the default, with a test that an override failing contrast is reported.
-  Placement: on touch `examples/showcase/cairn-audit.config.json`.
+  Placement: on touch `src/lib/audit/config.ts`.
 - [ ] **#428** `cleanroom` has no step that removes a home's keyrings as the clean room's user `#improvement` `#workstation` `#harness` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-11-17)*
   `run-gate.sh grade` deletes the home's keyrings last, and under the `cleanroom` Unix user the directory is not the caller's to remove, so `grade` now reports that it left them. A `_child <name> keyrings` step, with a public form `grade` calls, would remove them as the user. The change touches `cleanroom`'s user code, which goes to Geoff.
   Placement: trigger the next `cleanroom` change in glw907/workstation.
@@ -570,7 +611,6 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
-
 - [ ] **#629** Check whether a public preview's links can reveal another draft `#bug` `#cairn-cms` *(2026-12-03)*
   The preview's link targets include draft manifest rows, carried over unchanged through pull request 296. Whether `manifestLinkResolver` can then show another draft's title or permalink to a preview-link holder is untraced. Found by pull request 296's security review.
   Placement: unplaced.
@@ -647,7 +687,7 @@ Swept first. Each sweep places these items or drops them.
   An http-opened confirm link sends its token over the network in cleartext, and the confirm page carries the raw token in its HTML. The same-browser nonce check guards both, and #639 only took the token off the refusal page. It predates `fixes-token` (#340).
   Placement: unplaced.
 - [ ] **#707** Stabilize three flaky e2e checks `#bug` `#cairn-cms` `#tooling` *(2026-12-09)*
-  `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a CI retry on three of `fixes-stale`'s six runs, and the `admin-media-detail` baselines `dark-320` and `light-2560` needed one each. `public-preview-tokens.spec.ts` "the editor preview frame's body paints the frame's --color-base-100 under each OS scheme" passed on a retry on `fixes-origin`. Found by #356 and #355.
+  `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a CI retry on three of `fixes-stale`'s six runs, and the `admin-media-detail` baselines `dark-320` and `light-2560` needed one each. `public-preview-tokens.spec.ts` "the editor preview frame's body paints the frame's --color-base-100 under each OS scheme" passed on a retry on `fixes-origin`. Found by #356 and #355. The themes round (#374 to #391) added more. `admin-shell-sidebar.spec.ts` needed a retry on #376, #381, #382, #383, #384, #386, #387, and #389. One run of #387 failed it on every retry and passed on a rerun. `admin-visual.spec.ts` needed retries on its drawer overlay at 768 (#374), on `admin-edit-page-light-320` (#378), and on `admin-media-detail-light-2560` (#386, #387). `media-insert.spec.ts:22` (#381), `media-pass-b.spec.ts` alt-propagation (#389), and `public-preview-tokens.spec.ts:218` (#390) each passed on a retry. The interactive viewer test timed out once on a loaded workstation (#375). On one attempt in #379, `test.yml`'s `theme-catalog` job went silent after `archive.test.mjs` until the 40-minute limit, then passed in 3 minutes on a rerun.
   Placement: unplaced.
 - [ ] **#734** Keep site content out of the browser bundle when a component imports `stock/site` `#improvement` `#cairn-cms` `#security` *(2026-12-11)*
   `stock/site` globs every markdown body, drafts included, and nothing stops a `.svelte` component from importing it or a loader built on it. `./stock/*` has no server-only condition. Nothing does so today. One fix is for the Vite plugin to refuse `virtual:site-config` outside the server build. Draft media is separately readable by its hashed URL, which is by design. Severity Low. Found by `stock-move-content` (#369) and `stock-move-endpoints` (#371).

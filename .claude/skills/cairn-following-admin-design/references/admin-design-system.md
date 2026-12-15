@@ -1133,7 +1133,7 @@ alongside the component recipes above and below it.
   5.86:1 dark).
 - **Media: the placement default CSS (`.cairn-place-*`).** cairn defines the figure placement class
   contract; a site owns the pixels. The reference values live in the showcase
-  (`themes/waymark/site.css`): the bare `figure` at the text measure, `.cairn-place-center`
+  (`src/lib/themes/waymark/site.css`): the bare `figure` at the text measure, `.cairn-place-center`
   a below-measure centered image, `.cairn-place-wide` a viewport-centered breakout past the measure,
   and `.cairn-place-full` a full-bleed image with its `figcaption` returned to the measure. A site
   copies and restyles those classes. This is content CSS, not admin chrome, so it lives with the site's
@@ -1542,8 +1542,8 @@ site's own, not the admin's, so its tokens live with the site and a developer re
 showcase custom-surface ledger (`https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/design/2026-06-30-showcase-custom-surface-ledger.md`)
 records the tiers.
 
-- **Tier 1 is the template's own DaisyUI theme, not Warm Stone.** `themes/waymark/tokens/tokens.css`
-  (built from `tokens/tokens.json`) holds two `@plugin "daisyui/theme"` blocks, `cairn` (light) and `cairn-dark` (under
+- **Tier 1 is the template's own DaisyUI theme, not Warm Stone.** `src/lib/themes/waymark/tokens/tokens.css`
+  (built from `tokens/tokens.json`) holds two `@plugin "daisyui/theme"` blocks, `light` and `dark` (under
   `prefers-color-scheme: dark`), a warm stone pairing that is the showcase's brand and distinct from the
   admin's Warm Stone. The public output stays design-agnostic by charter, so the template does not impose
   the admin theme.

@@ -7,7 +7,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import type { PageData } from './$types';
-  import EntryRow from '#theme/components/EntryRow.svelte';
+  import EntryRow from '@glw907/cairn-cms/themes/waymark/EntryRow.svelte';
 
   let { data }: { data: PageData } = $props();
 

@@ -1,11 +1,8 @@
-<!-- @component
-The preview mount: the engine's `PreviewBanner` on top of the SAME article template the public
-route renders, with `preview` set so it suppresses canonical, og:url, and the `.md` twin link. The
-`home` page also gets the news list its server load attaches, so it previews as `/` renders it. -->
+<!-- @component A preview page: the engine's preview banner over the site theme's article view, with the public page's canonical and twin links dropped. -->
 <script lang="ts">
-  import type { PageData } from './$types';
   import { PreviewBanner } from '@glw907/cairn-cms/public';
-  import ArticleView from '#theme/components/ArticleView.svelte';
+  import ArticleView from '@glw907/cairn-cms/themes/waymark/ArticleView.svelte';
+  import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 </script>

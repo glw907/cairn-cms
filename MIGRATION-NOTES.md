@@ -196,11 +196,11 @@ Fonts are self-hosted from woff2 files in the theme, so a site can drop the thre
 A theme is a directory with a contract, and the two house themes ship in the package. Waymark is
 `src/lib/themes/waymark/` and Pennant is `src/lib/themes/pennant/`. Each holds a manifest
 (`cairn-theme.json`), its values as DTCG tokens in `tokens/`, the sheets `scripts/theme/build-tokens.mjs`
-builds from them, and its views. A site draws a theme through shells. `shellFor` writes them into the site's
+builds from them, and its views. In this repository, the showcase draws a theme through shells that `shellFor` writes into its
 `src/theme/` and routes, choosing the theme from the `theme` key in `cairn-site.json`, which reads as
-`waymark` when absent. A site that already exists keeps the `src/theme/` it has. Nothing reads its
-`src/theme/cairn-theme.json` or the contract data file (`schema/cairn-theme-contract-1.json`), and the notes
-below say what else to change.
+`waymark` when absent. A site that already exists keeps the `src/theme/` and routes it has, and nothing
+reads its `src/theme/cairn-theme.json` or the contract data file (`schema/cairn-theme-contract-1.json`).
+The notes below say what to change if a site adopts the package's themes.
 
 A theme manifest carries `kinds` and no `version`, `engine`, `notes`, or `colorModes`, since a theme ships
 inside the package. A theme you build or check from a cairn-cms clone fails the tokens build and the
@@ -220,24 +220,25 @@ the kinds from `definitions/kinds.json`. The schemas' kind and feature lists are
 nothing.
 
 Waymark and Pennant both name their daisyUI color modes `light` and `dark`, where they were `cairn` and
-`cairn-dark`, and `pennant` and `pennant-dark`. A site laid in with the old names renames them in
+`cairn-dark`, and `pennant` and `pennant-dark`. A site that adopts the package's toggle or themes renames the old names in
 `tokens.css`, any `options/` sheets, `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the
 cookie check in `src/app.html`. A returning visitor whose cookie holds an old name sees the system
 scheme until they choose a mode again.
 
-Consumers must: in a site laid in with the old names, rename them to `light` and `dark` in `tokens.css`, any `options/` sheets, `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`.
+Consumers must: if a site adopts `colorModeToggle` or one of these themes, name its color modes `light` and `dark` in `tokens.css`, any `options/` sheets, `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`.
 
 The views of both themes ship at `@glw907/cairn-cms/themes/waymark/` and
 `@glw907/cairn-cms/themes/pennant/`: `Layout`, `Error`, `Home`, `ArticleView`, and `Archive`, each taking
-the site's `sheets` and an optional `parts` prop. A site route that imports a view from
-`#theme/components/` imports it from the package instead, and a custom header, footer, or entry row goes
-in through `parts`. A header or footer component in a laid-in `src/theme/components/` no longer renders.
+the site's `sheets` and an optional `parts` prop. A site that moves its routes onto the
+package's views imports them from the package in place of `#theme/components/`, and a custom header,
+footer, or entry row goes in through `parts`. The package's layout draws its own header and footer, not
+the site's `src/theme/components/`.
 `HomeData` comes from `@glw907/cairn-cms/stock/home` and `ContentSummary` from
 `@glw907/cairn-cms/delivery`, where a site took them from `#theme/components/ArticleView.svelte`.
 
-Consumers must: import `HomeData` from `@glw907/cairn-cms/stock/home` and `ContentSummary` from `@glw907/cairn-cms/delivery` where a site took them from `#theme/components/ArticleView.svelte`.
+Consumers must: if a site moves its routes onto the package's views, import `HomeData` from `@glw907/cairn-cms/stock/home` and `ContentSummary` from `@glw907/cairn-cms/delivery` where it took them from its own `#theme/components/ArticleView.svelte`.
 
-Consumers must: import `ArticleView` or `EntryRow` from `@glw907/cairn-cms/themes/<id>/` where a site route imports it from `#theme/components/`, and supply a custom header or footer through a view's `parts` prop.
+Consumers must: if a site moves its routes onto the package's views, import `ArticleView` or `EntryRow` from `@glw907/cairn-cms/themes/<id>/` in place of `#theme/components/`, and supply a custom header or footer through a view's `parts` prop.
 
 The theme lay-in is removed: `npm run theme:lay-in`, `scripts/theme/lay-in.mjs`, `scripts/theme/theme-names.mjs`,
 and the `app.html` markers they rewrote. A theme outside the package is a stylesheet only. Nothing in a

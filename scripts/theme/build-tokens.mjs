@@ -345,7 +345,6 @@ const SELECTORS = {
 };
 
 function optionCss(key, value, { light, dark }) {
-  const at = SELECTORS;
   const rule = (selector, map, indent = '') =>
     `${indent}${selector} {\n${declarations(map, `${indent}  `)}\n${indent}}\n`;
   const published = [
@@ -353,9 +352,9 @@ function optionCss(key, value, { light, dark }) {
     ...Object.entries(dark).map(([name, token]) => `  ${privateName(name, 'dark')}: ${valueCss(token)};`),
   ].join('\n');
   const body = [
-    Object.keys(light).length ? rule(at.light, light) : '',
-    Object.keys(dark).length ? `@media (prefers-color-scheme: dark) {\n${rule(at.systemDark, dark, '  ')}}\n` : '',
-    Object.keys(dark).length ? rule(at.explicitDark, dark) : '',
+    Object.keys(light).length ? rule(SELECTORS.light, light) : '',
+    Object.keys(dark).length ? `@media (prefers-color-scheme: dark) {\n${rule(SELECTORS.systemDark, dark, '  ')}}\n` : '',
+    Object.keys(dark).length ? rule(SELECTORS.explicitDark, dark) : '',
     published ? `:root {\n${published}\n}\n` : '',
   ].filter(Boolean);
   return header(`The "${value}" value of the "${key}" option.`) + body.join('');

@@ -7,7 +7,6 @@ import path from 'node:path';
 import postcss from 'postcss';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, orphanedOptionSheets, validateManifest, validateTokens } from './build-tokens.mjs';
-import { COLOR_MODES } from './color-modes.mjs';
 import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
 import { layThemeDir } from './roots.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
@@ -266,7 +265,6 @@ export const STATIC_RULES = {
       layThemeDir(copy.dir, dir);
       const picks = optionPicks(dir, manifest);
       if (picks.length === 0) return auditChain(audit, copy.dir, [THEME_SHEET]).map(({ failure }) => failure);
-      const modeOf = new Map(Object.entries(COLOR_MODES).map(([mode, block]) => [block, mode]));
       /** @type {Map<string, { failure: Failure, labels: string[] }>} */
       const unscoped = new Map();
       const failures = [];
@@ -282,10 +280,10 @@ export const STATIC_RULES = {
             entry.labels.push(label);
             unscoped.set(key, entry);
           } else {
-            failures.push({ file: failure.file, message: `${label} ${modeOf.get(block) ?? block} ${failure.message}` });
+            failures.push({ file: failure.file, message: `${label} ${block} ${failure.message}` });
           }
         }
-        for (const [mode, count] of pairCounts(audit, copy.dir, chain, modeOf)) {
+        for (const [mode, count] of pairCounts(audit, copy.dir, chain)) {
           notes.push(`${label} ${mode}: ${count.measured} pairs measured, ${count.unmeasured} unmeasured`);
         }
       }
@@ -373,20 +371,19 @@ function auditChain(audit, siteDir, stylesheets) {
 }
 
 /**
- * The contrast pairs measured and unmeasured in every root state, summed per color mode. A block
- * not named for a color mode counts under its own name.
+ * The contrast pairs measured and unmeasured in every root state, summed per daisyUI block, whose
+ * name is its color mode's.
  * @param {any} audit the `dist/audit` functions it calls
  * @param {string} siteDir
  * @param {string[]} stylesheets
- * @param {Map<string, string>} modeOf each daisyUI block name's color mode
  * @returns {Map<string, { measured: number, unmeasured: number }>}
  */
-function pairCounts(audit, siteDir, stylesheets, modeOf) {
+function pairCounts(audit, siteDir, stylesheets) {
   const chain = audit.loadImportChain(siteDir, stylesheets);
   const { themes } = audit.loadDaisyThemeKeys(siteDir, audit.nodePeers, 'read its built-in theme values to count the measured pairs');
   const counts = new Map();
   for (const scheme of audit.measureThemeContrast(chain.files, themes, stylesheets[0]).schemes) {
-    const mode = modeOf.get(scheme.name) ?? scheme.name;
+    const mode = scheme.name;
     const count = counts.get(mode) ?? { measured: 0, unmeasured: 0 };
     count.measured += scheme.measured;
     count.unmeasured += scheme.expected - scheme.measured;

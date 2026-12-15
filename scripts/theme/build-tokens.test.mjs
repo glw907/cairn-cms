@@ -458,7 +458,6 @@ async function computed(browser, page, { scheme, cookie }, props) {
 }
 
 test('option and mode sheets read the right values in every state', async (t) => {
-  const names = COLOR_MODES;
   const browser = await chromium.launch();
   const pages = [];
   t.after(async () => {
@@ -467,7 +466,7 @@ test('option and mode sheets read the right values in every state', async (t) =>
   });
   const open = async (name, sheets) => {
     const css = await compile(name, sheets);
-    const page = await serve(css, names);
+    const page = await serve(css, COLOR_MODES);
     pages.push(page);
     return page;
   };
@@ -478,13 +477,13 @@ test('option and mode sheets read the right values in every state', async (t) =>
     const want = ACCENT[value];
     assert.equal((await read(page, { scheme: 'light' }, '--color-accent'))['--color-accent'], want.light, `${value} light`);
     assert.equal(
-      (await read(page, { scheme: 'light', cookie: names.dark }, '--color-accent'))['--color-accent'],
+      (await read(page, { scheme: 'light', cookie: COLOR_MODES.dark }, '--color-accent'))['--color-accent'],
       want.dark,
       `${value} dark, explicit`,
     );
     assert.equal((await read(page, { scheme: 'dark' }, '--color-accent'))['--color-accent'], want.dark, `${value} dark, system`);
     assert.equal(
-      (await read(page, { scheme: 'dark', cookie: names.light }, '--color-accent'))['--color-accent'],
+      (await read(page, { scheme: 'dark', cookie: COLOR_MODES.light }, '--color-accent'))['--color-accent'],
       want.light,
       `${value} light, explicit under a dark system`,
     );
@@ -493,7 +492,7 @@ test('option and mode sheets read the right values in every state', async (t) =>
   const darkPinned = await open('mode-dark', ['modes/dark.css']);
   assert.equal((await read(darkPinned, { scheme: 'light' }, '--color-base-100'))['--color-base-100'], DARK_BASE);
   assert.equal(
-    (await read(darkPinned, { scheme: 'light', cookie: names.light }, '--color-base-100'))['--color-base-100'],
+    (await read(darkPinned, { scheme: 'light', cookie: COLOR_MODES.light }, '--color-base-100'))['--color-base-100'],
     LIGHT_BASE,
   );
   assert.equal((await read(darkPinned, { scheme: 'dark' }, '--color-base-100'))['--color-base-100'], DARK_BASE);
@@ -501,7 +500,7 @@ test('option and mode sheets read the right values in every state', async (t) =>
   const lightPinned = await open('mode-light', ['modes/light.css']);
   assert.equal((await read(lightPinned, { scheme: 'dark' }, '--color-base-100'))['--color-base-100'], LIGHT_BASE);
   assert.equal(
-    (await read(lightPinned, { scheme: 'dark', cookie: names.dark }, '--color-base-100'))['--color-base-100'],
+    (await read(lightPinned, { scheme: 'dark', cookie: COLOR_MODES.dark }, '--color-base-100'))['--color-base-100'],
     DARK_BASE,
   );
   assert.equal((await read(lightPinned, { scheme: 'light' }, '--color-base-100'))['--color-base-100'], LIGHT_BASE);
@@ -515,14 +514,14 @@ test('option and mode sheets read the right values in every state', async (t) =>
     const dark = await open(`both-dark-${value}`, [`options/accent/${value}.css`, 'modes/dark.css']);
     assert.equal((await read(dark, { scheme: 'light' }, '--color-accent'))['--color-accent'], want.dark, `${value} + dark pin, no cookie`);
     assert.equal(
-      (await read(dark, { scheme: 'light', cookie: names.light }, '--color-accent'))['--color-accent'],
+      (await read(dark, { scheme: 'light', cookie: COLOR_MODES.light }, '--color-accent'))['--color-accent'],
       want.light,
       `${value} + dark pin, light cookie`,
     );
     const light = await open(`both-light-${value}`, [`options/accent/${value}.css`, 'modes/light.css']);
     assert.equal((await read(light, { scheme: 'dark' }, '--color-accent'))['--color-accent'], want.light, `${value} + light pin, no cookie`);
     assert.equal(
-      (await read(light, { scheme: 'dark', cookie: names.dark }, '--color-accent'))['--color-accent'],
+      (await read(light, { scheme: 'dark', cookie: COLOR_MODES.dark }, '--color-accent'))['--color-accent'],
       want.dark,
       `${value} + light pin, dark cookie`,
     );

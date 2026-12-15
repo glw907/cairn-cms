@@ -12,7 +12,7 @@ import { MISSING_ROUTE } from './viewer/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const WIDTH = 1440;
-const FIRST_MODE = 'light';
+const FIRST_MODE = COLOR_MODES.light;
 
 /**
  * The routes that answer 404 by design: the address no page serves, and each draft.
@@ -41,7 +41,7 @@ function renderRuns(manifest, quick = false) {
   if (quick) return [{ options: defaults, modes: [FIRST_MODE] }];
   const every = Object.fromEntries((manifest.options ?? []).map((option) => [option.key, option.values.map((v) => v.value)]));
   const others = Object.keys(COLOR_MODES).filter((mode) => mode !== FIRST_MODE);
-  return [{ options: every, modes: [FIRST_MODE] }, ...(others.length ? [{ options: defaults, modes: others }] : [])];
+  return [{ options: every, modes: [FIRST_MODE] }, { options: defaults, modes: others }];
 }
 
 /**

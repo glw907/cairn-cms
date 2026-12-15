@@ -50,7 +50,7 @@ for (const [label, dir] of Object.entries(THEMES)) {
   test(`${label} declares every required token name in each mode and option value`, () => {
     const manifest = JSON.parse(readFileSync(path.join(dir, 'cairn-theme.json'), 'utf8'));
     for (const pick of picksOf(manifest)) {
-      const modes = declaredByMode(dir, manifest, pick);
+      const modes = declaredByMode(dir, pick);
       for (const [mode, declared] of Object.entries(modes)) {
         const missing = CONTRACT.tokens.required.filter((name) => !declared.has(name));
         assert.deepEqual(missing, [], `${mode} mode, options ${JSON.stringify(pick)}`);

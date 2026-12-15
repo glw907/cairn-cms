@@ -37,7 +37,6 @@ answers to `fonts`, not to `paths-unlisted`.
 |---|---|
 | `manifest-schema` | `cairn-theme.json` is missing, is not JSON, or breaks `schema/cairn-theme-1.schema.json`. |
 | `contract-version` | The manifest's `contract` is not the version the check reads. |
-| `engine-range` | The manifest's `engine` range, a form that `manifest-schema` already accepts, does not admit the engine version in this repository's `package.json`. Versions compare by SemVer precedence with prereleases included, so `>=0.99.0-0` admits `0.99.0-rc.4`. |
 | `tokens-schema` | `tokens/tokens.json` or `tokens/resolver.json` is not JSON, breaks the DTCG 2025.10 schema, or the resolver cannot resolve. |
 | `resolver-options` | A resolver modifier has no manifest option, an option has no modifier, or an option's values and the modifier's contexts differ. |
 | `paths-required` | A path the contract requires, or a file the manifest names, is missing. |

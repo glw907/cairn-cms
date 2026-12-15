@@ -107,22 +107,18 @@ const digest = (ch) => `sha512-${ch.repeat(86)}==`;
 const source = (ch) => `sha256-${ch.repeat(43)}=`;
 const base = 'https://catalog.cairn.pub';
 
-/** A theme manifest, with only the fields the index reads besides its version and notes. */
+/** A theme manifest, with the fields the index reads. */
 function manifest(over = {}) {
   return {
     id: 'survey',
     name: 'Survey',
     description: 'One line an owner sees at setup.',
     summary: 'A few sentences for a catalog page.',
-    version: '1.0.0',
-    notes: 'Notes.',
-    engine: '>=0.99.0-0',
     kinds: ['blog'],
     repository: 'https://github.com/glw907/cairn-cms',
     license: 'MIT',
     author: { name: 'glw907', url: 'https://github.com/glw907' },
     contract: 1,
-    colorModes: { light: 'light', dark: 'dark' },
     options: [],
     ...over,
   };

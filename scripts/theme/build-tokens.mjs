@@ -55,6 +55,13 @@ const MANIFEST_SCHEMA_URL = 'https://cairn.pub/schemas/cairn-theme/1.json';
 
 const DTCG_BASE = 'https://www.designtokens.org/schemas/2025.10/';
 
+/**
+ * The daisyUI block name of each color mode, the same for every theme. A site's `app.html` checks
+ * the saved-mode cookie against these names before first paint, when it can import nothing, so no
+ * theme may choose its own.
+ */
+export const COLOR_MODES = Object.freeze({ light: 'light', dark: 'dark' });
+
 /** A font family name that is one CSS identifier, such as `Roboto` or `-apple-system`, which the output leaves unquoted. */
 const IDENTIFIER_FAMILY = /^-?[A-Za-z_][\w-]*$/;
 
@@ -104,9 +111,6 @@ export function validateManifest(manifest) {
     if (!values.includes(option.default)) {
       problems.push(`cairn-theme.json option "${option.key}" default "${option.default}" is not one of its values`);
     }
-  }
-  if (manifest.colorModes.light === manifest.colorModes.dark) {
-    problems.push('cairn-theme.json colorModes names the same theme for light and dark');
   }
   return problems;
 }
@@ -309,22 +313,22 @@ function splitModes(modes) {
   };
 }
 
-function tokensCss(manifest, { base, modes }) {
+function tokensCss({ base, modes }) {
   const themed = Object.fromEntries(Object.entries(base).filter(([name]) => THEME_NAMESPACES.test(name)));
   const plain = Object.fromEntries(Object.entries(base).filter(([name]) => !THEME_NAMESPACES.test(name)));
   const { blocks, loose } = splitModes(modes);
   const root = { ...plain, ...loose.light };
   const parts = [
     header('The daisyUI theme blocks, the `@theme` scale, and the unlayered root and dark rules.'),
-    daisyBlock({ name: manifest.colorModes.light, mode: 'light', tokens: blocks.light }),
-    daisyBlock({ name: manifest.colorModes.dark, mode: 'dark', tokens: blocks.dark }),
+    daisyBlock({ name: COLOR_MODES.light, mode: 'light', tokens: blocks.light }),
+    daisyBlock({ name: COLOR_MODES.dark, mode: 'dark', tokens: blocks.dark }),
   ];
   if (Object.keys(themed).length) parts.push(`@theme {\n${declarations(themed, '  ')}\n}\n`);
   if (Object.keys(root).length) parts.push(`:root {\n${declarations(root, '  ')}\n}\n`);
   if (Object.keys(loose.dark).length) {
     parts.push(
       `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${declarations(loose.dark, '    ')}\n  }\n}\n`,
-      `:root[data-theme="${manifest.colorModes.dark}"] {\n${declarations(loose.dark, '  ')}\n}\n`,
+      `:root[data-theme="${COLOR_MODES.dark}"] {\n${declarations(loose.dark, '  ')}\n}\n`,
     );
   }
   return parts.join('\n');
@@ -332,24 +336,22 @@ function tokensCss(manifest, { base, modes }) {
 
 const privateName = (name, mode) => `--cairn-opt-${name}-${mode}`;
 
+const block = (name) => `:root:has(input.theme-controller[value="${name}"]:checked),[data-theme="${name}"]`;
+
 /**
  * The selectors daisyUI gives the light block, the dark block by choice, and the dark block by
  * system preference. An option or mode sheet is unlayered, because Tailwind emits daisyUI's blocks
  * into `@layer base` after the imported sheets, so source order cannot decide against them while
  * an unlayered rule always does.
  */
-function selectors(manifest) {
-  const { light, dark } = manifest.colorModes;
-  const block = (name) => `:root:has(input.theme-controller[value="${name}"]:checked),[data-theme="${name}"]`;
-  return {
-    light: `:where(:root),${block(light)}`,
-    explicitDark: block(dark),
-    systemDark: ':root:not([data-theme])',
-  };
-}
+const SELECTORS = {
+  light: `:where(:root),${block(COLOR_MODES.light)}`,
+  explicitDark: block(COLOR_MODES.dark),
+  systemDark: ':root:not([data-theme])',
+};
 
-function optionCss(manifest, key, value, { light, dark }) {
-  const at = selectors(manifest);
+function optionCss(key, value, { light, dark }) {
+  const at = SELECTORS;
   const rule = (selector, map, indent = '') =>
     `${indent}${selector} {\n${declarations(map, `${indent}  `)}\n${indent}}\n`;
   const published = [
@@ -410,10 +412,10 @@ export async function buildTheme(themeDir) {
   if (problems.length) throw new Error(problems.join('\n'));
 
   const model = resolve(tokens, resolver);
-  const outputs = { 'tokens/tokens.css': tokensCss(manifest, model) };
+  const outputs = { 'tokens/tokens.css': tokensCss(model) };
   for (const [key, values] of Object.entries(model.options)) {
     for (const [value, group] of Object.entries(values)) {
-      outputs[`options/${key}/${value}.css`] = optionCss(manifest, key, value, group);
+      outputs[`options/${key}/${value}.css`] = optionCss(key, value, group);
     }
   }
   outputs['modes/light.css'] = modeCss('light', model);

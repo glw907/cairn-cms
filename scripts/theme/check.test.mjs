@@ -8,7 +8,6 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import postcss from 'postcss';
-import semver from 'semver';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme } from './build-tokens.mjs';
 import { RULE_IDS, catalogThemes, checkTheme } from './check.mjs';
@@ -114,9 +113,7 @@ const CASES = [
   ['a required path is dropped', 'paths-required', (dir) => rmSync(path.join(dir, 'icons.ts'))],
   ['an unlisted file is added', 'paths-unlisted', (dir) => write(dir, 'notes.txt', 'stray\n')],
   ['the description runs to 61 characters', 'manifest-schema', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.description = 'x'.repeat(61); })],
-  ['the engine range is a caret range', 'manifest-schema', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.engine = '^0.99.0'; })],
-  ['the engine range excludes the engine in this repository', 'engine-range', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.engine = '>=1.0.0'; })],
-  ['the engine range stops below this engine', 'engine-range', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.engine = '>=0.1.0 <0.2.0'; })],
+  ['the manifest still carries an engine range', 'manifest-schema', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.engine = '>=0.99.0-0'; })],
   ['the contract is 2', 'contract-version', (dir) => editJson(dir, 'cairn-theme.json', (m) => { m.contract = 2; })],
   ['tokens.json holds an invalid token', 'tokens-schema', (dir) => editJson(dir, 'tokens/tokens.json', (t) => { t.base.broken = { $type: 'color', $value: '#fff' }; })],
   [
@@ -260,23 +257,6 @@ test('the audit measures every option value in each mode and notes the pair coun
     assert.ok(Number(measured) > 0, label);
     assert.equal(Number(unmeasured), 0, label);
   }
-});
-
-const ENGINE = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
-
-test('an engine range that starts at the next prerelease of this engine passes engine-range', async () => {
-  const dir = copy();
-  editJson(dir, 'cairn-theme.json', (m) => { m.engine = `>=${semver.inc(ENGINE, 'prerelease')}`; });
-  const result = await checkTheme(dir, { rules: ['engine-range'] });
-  assert.deepEqual(result.failures, []);
-});
-
-test('an engine range that starts two prereleases on fails engine-range', async () => {
-  const dir = copy();
-  const range = `>=${semver.inc(semver.inc(ENGINE, 'prerelease'), 'prerelease')}`;
-  editJson(dir, 'cairn-theme.json', (m) => { m.engine = range; });
-  const result = await checkTheme(dir, { rules: ['engine-range'] });
-  assert.deepEqual(result.failures.map((failure) => failure.message), [`engine "${range}" does not admit this repository's engine ${ENGINE}`]);
 });
 
 test('a full render builds every option value in light and each default in the other modes', () => {

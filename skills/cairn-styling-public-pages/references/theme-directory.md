@@ -98,12 +98,9 @@ is its schema, and the tokens build validates the manifest against it.
 | `id` | Yes | The directory name. |
 | `name` | Yes | The theme's display name. |
 | `description` | Yes | A summary of at most 60 characters. |
-| `version`, `license`, `author` | Yes | The theme's release and attribution. |
-| `engine` | Yes | The engine versions the theme works with, as `>=1.2.0` or `>=1.2.0 <2.0.0` and no other form. State the minimum. While the engine is a prerelease, `>=0.99.0-0` admits every prerelease of 0.99.0. |
+| `license`, `author` | Yes | The theme's attribution. |
 | `kinds` | Yes | One to five kinds of site the theme suits, from `blog`, `portfolio`, `docs`, `landing`, and `organization`. The first is the kind it was designed for. |
-| `notes` | Yes | One line, at most 200 characters, on what this version changed. |
 | `contract` | Yes | The contract version, `1`. |
-| `colorModes` | Yes | The daisyUI names of the two color-mode blocks. Every theme sets `light` and `dark`. |
 | `options` | Yes | Zero to four choices an owner makes. |
 | `menus` | No | The names of the menus the theme shows, as `site.config.yaml` keys them under `menus`. |
 | `features` | No | The features whose views the theme styles. |
@@ -117,9 +114,9 @@ Each option has a `key`, a `label`, two to eight `values`, and a `default`. An o
 contract. The schema notes that a later update or switch matches options by key, so renaming or
 removing one breaks a theme that already uses it.
 
-`engine` is checked twice. The schema accepts only the two forms, and the theme check's
-`engine-range` rule fails when the range doesn't admit the engine version in the repository's
-`package.json`. `kinds` takes its ids from `definitions/kinds.json`, which also holds each kind's label and
+A manifest carries no version: a theme ships inside the engine package, so the package version is
+the theme's. The two color-mode blocks are always named `light` and `dark`, so the manifest doesn't
+name them either. `kinds` takes its ids from `definitions/kinds.json`, which also holds each kind's label and
 description. `features` takes its ids from `definitions/features.json`, which lists none yet.
 
 ## The catalog entry
@@ -188,11 +185,11 @@ shows where each token lands.
 ## The lay-in
 
 `node scripts/theme/lay-in.mjs <themeDir> <siteDir>` replaces `<siteDir>/src/theme/` with the
-theme directory minus `screenshots/`. It then writes `src/theme/theme-names.ts` from the manifest's
-`colorModes`, and the cookie regex in `src/app.html` between its two marker comments. The refusals
+theme directory minus `screenshots/`. It then writes `src/theme/theme-names.ts` with the color-mode names
+`light` and `dark`, and the cookie regex in `src/app.html` between its two marker comments. The refusals
 include a theme directory with no `cairn-theme.json`, a site directory with no `package.json`, and a
 theme directory that overlaps `<siteDir>/src/theme/`. The lay-in can also throw after it replaces
-`src/theme/`, when `src/app.html` has no marker comment or a `colorModes` name is invalid. In the
+`src/theme/`, when `src/app.html` has no marker comment. In the
 cairn-cms repository, `node scripts/theme/roots.mjs <siteDir> <id>` sets a site's theme. For a theme
 the package holds, it writes the `theme` key in `cairn-site.json` and the shells, which it reads
 from the built package, so run `npm run package` first. For any other theme, it lays the theme in.

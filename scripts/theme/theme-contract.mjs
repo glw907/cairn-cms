@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import { repoRoot } from '../repo-root.mjs';
+import { COLOR_MODES } from './build-tokens.mjs';
 import { isPackagedTheme } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -105,12 +106,11 @@ const both = (a = new Set(), b = new Set()) => new Set([...a].filter((x) => b.ha
  * daisyUI block of that mode, the `@theme` scale and the root rule in both, and a dark value
  * declared under both the system-preference and the explicit-choice selectors.
  * @param {string} dir the theme directory
- * @param {{ colorModes: { light: string, dark: string } }} manifest
  * @param {Record<string, string>} picks one value per option key
  * @returns {{ light: Set<string>, dark: Set<string> }}
  */
-export function declaredByMode(dir, manifest, picks) {
-  const { light, dark } = manifest.colorModes;
+export function declaredByMode(dir, picks) {
+  const { light, dark } = COLOR_MODES;
   const explicitDark = `:root[data-theme="${dark}"]`;
   const tokens = contexts(readFileSync(path.join(dir, 'tokens/tokens.css'), 'utf8'));
   const shared = union(tokens.get('@theme'), tokens.get(':root'));

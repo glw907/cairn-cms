@@ -9,7 +9,7 @@ import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
-import { buildTheme, validateManifest, validateTokens } from './build-tokens.mjs';
+import { buildTheme, COLOR_MODES, validateManifest, validateTokens } from './build-tokens.mjs';
 import { themeDir, themeIds } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -124,18 +124,12 @@ test('the manifest schema takes the catalog fields and refuses what the design e
     fn(copy);
     return validateManifest(copy);
   };
-  assert.ok(mutate((m) => delete m.engine).length > 0, 'no engine');
-  assert.ok(mutate((m) => (m.engine = '^1.0.0')).length > 0, 'a caret range');
-  assert.ok(mutate((m) => (m.engine = '>=1.0.0 <2.0.0 <3.0.0')).length > 0, 'three comparators');
-  for (const engine of ['>=1.2.0', '>=1.2.0 <2.0.0', '>=0.99.0-0']) {
-    assert.deepEqual(mutate((m) => (m.engine = engine)), [], `engine ${engine}`);
+  for (const gone of ['version', 'engine', 'notes', 'colorModes']) {
+    assert.ok(mutate((m) => (m[gone] = 'x')).length > 0, `a ${gone} field`);
   }
   assert.ok(mutate((m) => delete m.kinds).length > 0, 'no kinds');
   assert.ok(mutate((m) => (m.kinds = ['wiki'])).length > 0, 'an unknown kind');
   assert.deepEqual(mutate((m) => (m.kinds = ['blog', 'docs', 'landing'])), [], 'three kinds');
-  assert.ok(mutate((m) => delete m.notes).length > 0, 'no notes');
-  assert.ok(mutate((m) => (m.notes = 'x'.repeat(201))).length > 0, '201-character notes');
-  assert.deepEqual(mutate((m) => (m.notes = 'x'.repeat(200))), [], '200 characters is allowed');
   assert.ok(mutate((m) => (m.summary = 'x'.repeat(301))).length > 0, '301-character summary');
   assert.deepEqual(mutate((m) => { m.summary = 'x'.repeat(300); m.repository = 'https://example.com/r'; }), [], 'summary and repository');
 });
@@ -397,18 +391,6 @@ test('the committed Waymark build is current', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('renaming the dark colorModes entry renames the built dark block', async () => {
-  const dir = await copyFixture('rename');
-  const manifestFile = path.join(dir, 'cairn-theme.json');
-  const manifest = await readJson(manifestFile);
-  manifest.colorModes.dark = 'opts-night';
-  await writeFile(manifestFile, JSON.stringify(manifest, null, 2));
-  const out = await buildTheme(dir);
-  assert.match(out['tokens/tokens.css'], /name: "opts-night";/);
-  assert.doesNotMatch(out['tokens/tokens.css'], /opts-dark/);
-  assert.match(out['options/accent/tide.css'], /\[data-theme="opts-night"\]/);
-});
-
 // The computed-value tests compile the fixture with Tailwind and daisyUI, as a theme's sheet is
 // compiled, and read what Chromium computes.
 const LIGHT_BASE = 'oklch(98.4% 0 0)';
@@ -475,8 +457,7 @@ async function computed(browser, page, { scheme, cookie }, props) {
 }
 
 test('option and mode sheets read the right values in every state', async (t) => {
-  const manifest = await readJson(path.join(FIXTURE, 'cairn-theme.json'));
-  const names = manifest.colorModes;
+  const names = COLOR_MODES;
   const browser = await chromium.launch();
   const pages = [];
   t.after(async () => {

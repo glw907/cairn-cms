@@ -3,10 +3,7 @@
   "id": "pennant",
   "name": "Pennant",
   "description": "A two-color club and team look that's easy to recolor.",
-  "version": "1.0.3",
-  "notes": "Formats dates through the engine's stock date module, so it no longer needs a date file in the site.",
   "summary": "A bold look for a club, a team, or a school group, built on two colors. Pick one of five color pairs, or set your own two colors, and the header, the buttons, the links, and the crest all follow. Bold condensed headings and a news section put your next event up front.",
-  "engine": ">=0.99.0-rc.5",
   "kinds": ["organization"],
   "repository": "https://github.com/glw907/cairn-cms",
   "license": "MIT",
@@ -15,10 +12,6 @@
     "url": "https://cairn.pub"
   },
   "contract": 1,
-  "colorModes": {
-    "light": "light",
-    "dark": "dark"
-  },
   "options": [
     {
       "key": "colors",

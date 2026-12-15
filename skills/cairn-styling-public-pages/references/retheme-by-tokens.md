@@ -202,16 +202,16 @@ theme's value. The page still renders, but that key shows daisyUI's color instea
 
 ## Color mode names
 
-`colorModes` in `cairn-theme.json` names a theme's two daisyUI blocks, and every theme sets them to
-`light` and `dark`. The tokens build uses those names for each block's `name:` and for the dark
-selector. The toggle and the cookie check in `src/app.html` expect the same two values, so
-`src/app.html` is one file whatever theme a site runs. A theme you build keeps the names `light`
-and `dark`.
+Every theme names its two daisyUI blocks `light` and `dark`, and the manifest doesn't name them. The
+tokens build writes those names for each block's `name:` and for the dark selector. The toggle and
+the cookie check in `src/app.html` expect the same two values, so `src/app.html` is one file
+whatever theme a site runs. A theme you build gets the names `light` and `dark` from the build.
 
 A site laid in with other names, such as `cairn` and `cairn-dark`, renames them to `light` and
 `dark` everywhere they appear: the block names and the dark selectors in `tokens.css` and any
-`options/` sheets, `colorModes` in `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the
-cookie check in `src/app.html`. Search the site for the old names to find them all.
+`options/` sheets, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`. Search the
+site for the old names to find them all. Then delete `colorModes`, `version`, `engine`, and `notes`
+from `src/theme/cairn-theme.json`, since the manifest schema no longer accepts them.
 
 ## See also
 

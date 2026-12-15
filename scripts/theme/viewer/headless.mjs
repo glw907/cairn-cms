@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { COLOR_MODES } from '../build-tokens.mjs';
 import {
   buildSite,
   chooseOptions,
@@ -67,7 +68,7 @@ export function combinations(manifest, asked) {
 export async function runHeadless({ root, theme, pages, widths, modes, options = {}, viewportOnly = false, outDir, inspect }) {
   const ref = resolveTheme(theme);
   const manifest = readManifest(ref.dir);
-  const wantedModes = modes ?? Object.keys(manifest.colorModes);
+  const wantedModes = modes ?? Object.keys(COLOR_MODES);
   const out = outDir ?? mkdtempSync(path.join(tmpdir(), 'cairn-theme-view-'));
   mkdirSync(out, { recursive: true });
   const site = composeSite({ root, themeDir: ref.dir });

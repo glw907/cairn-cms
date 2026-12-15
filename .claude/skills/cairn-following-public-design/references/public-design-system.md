@@ -20,10 +20,10 @@
 
 Waymark is cairn's public reading template, neutral by default: a humanist sans display face over a
 clean, hue-free paper. Read this before any work on the public theme:
-`themes/waymark/tokens/tokens.json` (the token values, built into `tokens/tokens.css`) and
-`themes/waymark/theme.css` (the re-skin recipe and the hand-written rules),
+`src/lib/themes/waymark/tokens/tokens.json` (the token values, built into `tokens/tokens.css`) and
+`src/lib/themes/waymark/theme.css` (the re-skin recipe and the hand-written rules),
 `src/lib/stock/prose.css` (the reading surface), the `(site)` chrome components in
-`themes/waymark/components/`, and the `/styleguide` route. It is written for an
+`src/lib/themes/waymark/` (its `SiteHeader.svelte` and `SiteFooter.svelte`), and the `/styleguide` route. It is written for an
 implementing agent, so it leads with the rules that are easy to break and not visible in the markup,
 then the tokens, the type, the recipes, the component model, the cairn theme opt-in identity layer, and
 the re-skin recipe.
@@ -52,8 +52,8 @@ the admin's type pairing, is out. Record: `https://github.com/glw907/cairn-cms/b
 - **`themes: false`, then two custom themes.** `theme.css` sets `@plugin "daisyui" { themes: false; }` to
   drop DaisyUI's built-in light/dark themes, which otherwise claim `:root` and override the palette (a
   real bug: a pure-white `base-100` instead of the theme's own paper, until `themes: false`). The
-  `cairn` (default) and `cairn-dark` (`prefersdark`) themes are then defined via
-  `@plugin "daisyui/theme"`. The DaisyUI theme id stays `cairn`/`cairn-dark` (the admin does the same:
+  `light` (default) and `dark` (`prefersdark`) themes are then defined via
+  `@plugin "daisyui/theme"`. Every house theme names its two DaisyUI blocks `light` and `dark` (the admin differs:
   id `cairn-admin`, name "Warm Stone").
 - **The token grammar matches the admin; only the palette differs.** The role names, the `-content`
   pairs, the on-surface `-ink` customs, the radius/size/border tokens, and the inline-doc convention are
@@ -120,10 +120,10 @@ The exhaustive oklch values are in `tokens/tokens.json`; this is the structure.
   about 66ch, and `--container-measure-wide`), the fluid space scale (`--spacing-*`), and
   `--font-weight-heading`.
 - Light values sit on `:root`; the dark siblings sit under the same `prefers-color-scheme` query DaisyUI
-  uses for `cairn-dark`, guarded by `:not([data-theme])`, so an explicit choice wins over the system
-  scheme. The header's theme toggle (`SiteHeader.svelte`) sets `data-theme="cairn-dark"`/`"cairn"` on
+  uses for `dark`, guarded by `:not([data-theme])`, so an explicit choice wins over the system
+  scheme. The header's theme toggle (`SiteHeader.svelte`) sets `data-theme="dark"`/`"light"` on
   `<html>`, persisted to a `cairn-site-theme` cookie a no-flash inline script in `app.html` reads before
-  first paint; the customs' `[data-theme='cairn-dark']` block duplicates the dark values unconditionally,
+  first paint; the customs' `[data-theme='dark']` block duplicates the dark values unconditionally,
   the same shape DaisyUI's own compiled theme blocks use.
 
 ## Type
@@ -271,7 +271,7 @@ A full cairn-theme restyle is therefore both: the token edit for the face and th
 
 ## The re-skin recipe (the committed N)
 
-One directory (`themes/waymark/`) holds the theme, and its token values are in `tokens/tokens.json`: edit a value there, then run `node scripts/theme/build-tokens.mjs themes/waymark`, which writes `tokens/tokens.css`. The committed N is the brand-and-base headline (about fourteen
+One directory (`src/lib/themes/waymark/`) holds the theme, and its token values are in `tokens/tokens.json`: edit a value there, then run `node scripts/theme/build-tokens.mjs src/lib/themes/waymark`, which writes `tokens/tokens.css`. The committed N is the brand-and-base headline (about fourteen
 values, light and dark): rotate `--color-primary`'s hue (hold lightness and chroma for contrast-stable
 recolor), and edit the `base-100/200/300` ladder and `base-content`. Optionally swap the two `--font`
 tokens, retune the one type ratio, or the one space-scale step. A full status rebrand is more, because
@@ -395,8 +395,8 @@ measure it, rather than trusting the read.
 
 ## Pointers
 
-- The theme and the re-skin recipe: `themes/waymark/theme.css`. The reading surface:
-  `src/lib/stock/prose.css`. The chrome: `themes/waymark/components/`.
+- The theme and the re-skin recipe: `src/lib/themes/waymark/theme.css`. The reading surface:
+  `src/lib/stock/prose.css`. The chrome: `src/lib/themes/waymark/` (`SiteHeader.svelte`, `SiteFooter.svelte`).
 - The live demo: `/styleguide`. The criteria and the settled design: the design bar
   ([`2026-06-25-cairn-b2-design-bar.md`](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/specs/2026-06-25-cairn-b2-design-bar.md)).
 - The gates: `scripts/checks/check-public-scope.mjs` (the audit's public-scope rules),

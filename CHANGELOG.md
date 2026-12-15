@@ -164,17 +164,15 @@ The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/
 
   Consumers must: nothing.
 
-- **A theme manifest now requires `engine`, `kinds`, and `notes`.** `schema/cairn-theme-1.schema.json`
-  requires `engine` (a range of the form `>=1.2.0` or `>=1.2.0 <2.0.0`), `kinds` (one to three of
-  `blog`, `portfolio`, `docs`, `landing`, and `organization`, listed with their labels in
-  `sets/kinds.json`), and `notes` (at most 200 characters). It allows `summary` (at most 300) and
-  `repository`. Waymark is `1.1.0` and declares `>=0.99.0-0`. The theme check gains the `engine-range`
-  rule, which fails when the range doesn't admit the engine version in `package.json`. `--catalog` and
-  the theme viewer now list every directory under `themes/` in place of `templates/catalog.json`, which
-  still feeds the pack script and the `cairn` CLI. A site's laid-in `src/theme/` is read by nothing
-  that checks these fields.
+- **A theme manifest requires `kinds` and refuses `version`, `engine`, `notes`, and `colorModes`.**
+  `schema/cairn-theme-1.schema.json` requires `kinds` (one to three of `blog`, `portfolio`, `docs`,
+  `landing`, and `organization`, listed with their labels in `sets/kinds.json`) and allows `summary` (at
+  most 300) and `repository`. A theme ships inside the package, so it has no version or engine range of
+  its own, and its color modes are named `light` and `dark` by the tokens build, not by the manifest. The
+  theme check has no `engine-range` rule. `--catalog` and the theme viewer list every directory under
+  `src/lib/themes/`. A site's laid-in `src/theme/` is read by nothing that checks these fields.
 
-  Consumers must: add `engine`, `kinds`, and `notes` to a theme manifest you build or check from a cairn-cms clone. A site's own `src/theme/cairn-theme.json` needs nothing.
+  Consumers must: delete `version`, `engine`, `notes`, and `colorModes` from a theme manifest you build or check from a cairn-cms clone, and from a laid-in `src/theme/cairn-theme.json`, before running the theme check or the tokens build on it.
 
 - **A theme may declare up to five kinds, `menus`, and `features`.** The kinds are listed in
   `definitions/kinds.json`, moved from `sets/kinds.json`, and the manifest allows the optional
@@ -184,10 +182,16 @@ The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/
 
   Consumers must: nothing.
 
-- **The house themes publish to a hosted catalog.** A `catalog` workflow publishes each new theme
-  release with its archive, images, and demo. `schema/cairn-catalog-1.schema.json` describes the
-  catalog's `index.json`, and `schema/cairn-set-1.schema.json` a content set's manifest. CI fails a
-  change under `themes/<id>/` or `sets/<kind>/` that doesn't raise the manifest's `version`.
+- **The house themes publish to a hosted catalog as a gallery.** A `catalog` workflow publishes each
+  theme the package ships (`src/lib/themes/`) whose folder digest differs from the `source` the bucket's
+  `index.json` lists, with its images and a rebuilt demo, and writes no theme archive. A theme is one
+  gallery entry with its demo, card, screenshots, kinds, options, fonts, and `source` digest, and no
+  releases. `schema/cairn-catalog-1.schema.json` describes the index, and
+  `schema/cairn-set-1.schema.json` a content set's manifest. Content sets keep their archives and
+  releases, and the publish run reads an index in the old shape, dropping its theme entries and keeping
+  its sets. CI fails a change under `sets/<kind>/` that doesn't raise the manifest's `version`; a theme
+  change needs no version. The catalog reference check sends `cache-control: no-cache` and reads no
+  theme versions.
 
   Consumers must: nothing.
 
@@ -198,10 +202,24 @@ The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/
 - **The directive vocabulary lives in the chassis.** The nine standard directives are in `src/chassis/directives/`, and the adapter builds its `blocks` with `composeBlocks(icons, renderers)`. A theme replaces a directive's `build` through `src/theme/directives/renderers.ts` and cannot add, drop, or rename one. `src/theme/markdown-blocks.ts` is gone, and a theme's islands moved to `src/theme/directives/islands/`.
 - **The chassis gained two roles a theme can set.** `--cairn-eyebrow-case` (default `uppercase`) drives the new `eyebrow-case` utility, and `--cairn-scroll-cue` set to `none` turns off the code block's scroll gradient.
 - **Fonts are self-hosted.** The theme carries its woff2 files, and the three `@fontsource-variable` devDependencies leave the showcase and the template.
-- **A theme is a directory with a contract.** Waymark lives in `themes/waymark/`, and the showcase's `src/theme/` is generated from it by `npm run theme:lay-in` (`scripts/theme/lay-in.mjs`) and no longer tracked. `cairn-theme.json` is the manifest, checked against `schema/cairn-theme-1.schema.json`, and `schema/cairn-theme-contract-1.json` lists the contract's required and allowed paths, the generated `theme-names.ts`, the required token names, and the names only the chassis sets. The lay-in also generates `theme-names.ts` and the cookie regex in `src/app.html` from the manifest's `colorModes`. The `cairn-styling-public-pages` skill's theme-directory page describes the contract.
-- **Waymark's values are tokens.** `themes/waymark/tokens/tokens.json` and `resolver.json` hold them as DTCG tokens, and `scripts/theme/build-tokens.mjs` writes `tokens/tokens.css`, `modes/light.css`, `modes/dark.css`, and any `options/` sheets from them. `theme.css` imports the built `tokens/tokens.css` where the two daisyUI blocks and the `@theme` scale used to sit.
+- **A theme is a directory with a contract.** Waymark lives in `src/lib/themes/waymark/`. `cairn-theme.json` is the manifest, checked against `schema/cairn-theme-1.schema.json`, and `schema/cairn-theme-contract-1.json` lists the contract's required and allowed paths, the required token names, and the names only the chassis sets. The `cairn-styling-public-pages` skill's theme-directory page describes the contract.
+- **Waymark's values are tokens.** `src/lib/themes/waymark/tokens/tokens.json` and `resolver.json` hold them as DTCG tokens, and `scripts/theme/build-tokens.mjs` writes `tokens/tokens.css`, `modes/light.css`, `modes/dark.css`, and any `options/` sheets from them. `theme.css` imports the built `tokens/tokens.css` where the two daisyUI blocks and the `@theme` scale used to sit.
 - **`cairn-audit` prints what it measured.** `AuditReport` gains a `measured` list (`Measured`: rule id, file, and the daisyUI theme blocks read there), filled by `theme-contrast` and `theme-conformance` through an optional `StaticRule.measured` method. `formatReport` prints it, and prints `measured nothing` when no theme sheet was read, so a clean run over an empty scope no longer reads as a clean theme. A caller that builds an `AuditReport` by hand adds `measured: []`.
-- **A theme check, a theme viewer, and a conformance set.** `npm run check:theme -- <themeDir>` runs fourteen rules over a theme directory (`manifest-schema`, `engine-range`, `contract-version`, `tokens-schema`, `resolver-options`, `paths-required`, `paths-unlisted`, `tokens-stale`, `tokens-required`, `render`, `directive-styled`, `audit`, `fonts`, `external-host`) and prints one verdict, as text or as `--json` valid against `schema/cairn-theme-check.schema.json`. `--catalog` checks every catalog theme. The `test` job runs it on every pull request and on each push to `main`, after `npm run test:theme`, and a release waits on that job, so a failing catalog theme blocks the release. `npm run theme:view` renders the standard content and the conformance set (`scripts/theme/conformance/`: hostile cases and one page per markdown layer) under any theme, option, color mode, and width. It runs interactively behind a control page, or headless to PNGs and JSON, and needs no Cloudflare account. Waymark ships three catalog screenshots made with it. `build-tokens.mjs --check` also fails on an option sheet no option value builds.
+- **A theme check, a theme viewer, and a conformance set.** `npm run check:theme -- <themeDir>` runs thirteen rules over a theme directory (`manifest-schema`, `contract-version`, `tokens-schema`, `resolver-options`, `paths-required`, `paths-unlisted`, `tokens-stale`, `tokens-required`, `render`, `directive-styled`, `audit`, `fonts`, `external-host`) and prints one verdict, as text or as `--json` valid against `schema/cairn-theme-check.schema.json`. `--catalog` checks every catalog theme. The `test` job runs it on every pull request and on each push to `main`, after `npm run test:theme`, and a release waits on that job, so a failing catalog theme blocks the release. `npm run theme:view` renders the standard content and the conformance set (`scripts/theme/conformance/`: hostile cases and one page per markdown layer) under any theme, option, color mode, and width. It runs interactively behind a control page, or headless to PNGs and JSON, and needs no Cloudflare account. Waymark ships three catalog screenshots made with it. `build-tokens.mjs --check` also fails on an option sheet no option value builds.
+- **Waymark and Pennant ship in the package, and a site draws a theme through shells.** Both house themes are folders under `src/lib/themes/`, published at `@glw907/cairn-cms/themes/waymark/` and `@glw907/cairn-cms/themes/pennant/` with their sheets, fonts, tokens, chrome, icons, and directives. The top-level `themes/` folder is gone. Each theme ships `Layout`, `Error`, `Home`, `ArticleView`, and `Archive` views, and Pennant's `Home` is its front page. A view takes the site's style sheet links as `sheets`, and an optional `parts` prop that swaps the theme's header, footer, or entry row for a component the site supplies. A site names its theme in `cairn-site.json`'s new optional `theme` key, which reads as `waymark` when absent, and a build fails with one line when the id names a theme the package doesn't ship. `virtual:site-config` exports `theme`. The showcase's layout, error page, home, entry, archive, and preview routes, and its stock server routes, are shells that `shellFor` writes from that key, and `write-shells.mjs --theme <id>` switches a site in the repository to another house theme. `stock/theme-toggle` exports `colorModeToggle` and `ColorMode`. `admin-sources.css` no longer scans `themes/` and names the two utilities it took from Waymark's home view, so every admin sheet is unchanged. Pennant's 404 reads "Page not found" with plain checks for a typed or pasted address and a button to the home page, and no error page shows a status code or SvelteKit's own error wording.
+
+  Consumers must: import `HomeData` from `@glw907/cairn-cms/stock/home` and `ContentSummary` from `@glw907/cairn-cms/delivery` where a site took them from `#theme/components/ArticleView.svelte`.
+
+  Consumers must: import `ArticleView` or `EntryRow` from `@glw907/cairn-cms/themes/<id>/` where a site route imports it from `#theme/components/`, and supply a custom header or footer through a view's `parts` prop, since a header or footer component in a laid-in `src/theme/components/` no longer renders.
+
+- **Every theme names its color modes `light` and `dark`.** Waymark and Pennant name their daisyUI color modes `light` and `dark`, where they were `cairn` and `cairn-dark`, and `pennant` and `pennant-dark`. `src/app.html`'s cookie check and the toggle read the same two names in every site. A returning visitor whose cookie holds an old name sees the system scheme until they choose a mode again.
+
+  Consumers must: in a site laid in with the old names, rename them to `light` and `dark` in `tokens.css`, any `options/` sheets, `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`.
+
+- **The theme lay-in is removed.** `scripts/theme/lay-in.mjs`, the color-mode names generator (`scripts/theme/theme-names.mjs`), `scripts/build/strip-lay-in.mjs`, and the `app.html` markers they rewrote are gone, with their tests. A theme outside the package is a stylesheet only. The theme viewer and the theme check's `render` rule run on the package's themes, and the viewer restarts its dev server on a theme pick.
+
+  Consumers must: nothing.
+
 - **A footnote's links match its ids.** A reference's `href` named an id the page lacked, which failed a prerender. `remark-rehype` now takes an empty `clobberPrefix` and a step after the sanitize step prefixes the footnote `href`s, so the reference and its backref find their targets. The sanitize schema's `clobber` list and prefix are unchanged.
 
 Consumers must: move `cairn.config.ts`, `site-config.ts`, and `site.config.yaml` from `src/theme/` to `src/site/`, repoint their `#theme/...` imports to `#site/...`, add `"#site/*": "./src/site/*"` to the `imports` in `package.json`, set `configModule` in `vite.config.ts` to `/src/site/cairn.config.ts`, and keep `cairn.config.ts` importing the theme's pieces through `#theme/*`.

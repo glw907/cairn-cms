@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
 import { COLOR_MODES } from './color-modes.mjs';
+import { isPackagedTheme } from './roots.mjs';
 import { combinations, runHeadless } from './viewer/headless.mjs';
 import { MISSING_ROUTE } from './viewer/site.mjs';
 
@@ -57,14 +58,35 @@ export function renderBuilds(manifest, quick = false) {
 }
 
 /**
- * Render a theme under the builds `renderBuilds` lists.
+ * The failures a render run's shots raise: each page that answered other than its expected status,
+ * and each console error a page logged.
+ * @param {{ page: string, mode: string, options: Record<string, string>, status: number, consoleErrors: string[] }[]} shots
+ * @param {Set<string>} expectedMissing the routes that answer 404 by design
+ * @returns {{ file: string, message: string }[]}
+ */
+export function renderFailures(shots, expectedMissing) {
+  const failures = [];
+  for (const shot of shots) {
+    const where = `${shot.page} (${shot.mode}${Object.keys(shot.options).length ? `, ${JSON.stringify(shot.options)}` : ''})`;
+    if (shot.status !== (expectedMissing.has(shot.page) ? 404 : 200)) {
+      failures.push({ file: shot.page, message: `${where} answered ${shot.status}` });
+    }
+    for (const error of shot.consoleErrors) failures.push({ file: shot.page, message: `${where} logged a console error: ${error}` });
+  }
+  return failures;
+}
+
+/**
+ * Render a theme under the builds `renderBuilds` lists. A theme outside the package is a stylesheet
+ * only and builds no site of its own, so the rule notes that and renders nothing.
  * @param {{ dir: string, manifest: Parameters<typeof renderRuns>[0] | null, pages?: string[] | 'all', quick?: boolean }} ctx
  *   `pages` limits the run to the listed routes, every route the content serves when omitted; `quick`
  *   renders each option's default in the light mode only
- * @returns {Promise<{ file: string, message: string }[]>}
+ * @returns {Promise<{ file: string, message: string }[] | { failures: { file: string, message: string }[], notes: string[] }>}
  */
 export async function renderRule({ dir, manifest, pages = 'all', quick = false }) {
   if (!manifest) return [];
+  if (!isPackagedTheme(dir)) return { failures: [], notes: ['render builds a site, so it runs only on a theme the package holds'] };
   const out = mkdtempSync(path.join(tmpdir(), 'cairn-theme-check-render-'));
   try {
     const shots = [];
@@ -72,16 +94,7 @@ export async function renderRule({ dir, manifest, pages = 'all', quick = false }
       shots.push(...(await runHeadless({ root: ROOT, theme: dir, pages, widths: [WIDTH], modes, options, viewportOnly: true, outDir: out })));
     }
     if (shots.length === 0) return [{ file: 'theme', message: 'the render ran no page' }];
-    const expectedMissing = notFoundRoutes();
-    const failures = [];
-    for (const shot of shots) {
-      const where = `${shot.page} (${shot.mode}${Object.keys(shot.options).length ? `, ${JSON.stringify(shot.options)}` : ''})`;
-      if (shot.status !== (expectedMissing.has(shot.page) ? 404 : 200)) {
-        failures.push({ file: shot.page, message: `${where} answered ${shot.status}` });
-      }
-      for (const error of shot.consoleErrors) failures.push({ file: shot.page, message: `${where} logged a console error: ${error}` });
-    }
-    return failures;
+    return renderFailures(shots, notFoundRoutes());
   } catch (error) {
     return [{ file: 'theme', message: `the build or the render failed: ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 6).join(' / ')}` }];
   } finally {

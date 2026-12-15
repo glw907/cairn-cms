@@ -58,9 +58,3 @@ for (const [label, dir] of Object.entries(THEMES)) {
     }
   });
 }
-
-test('a generated path is never shipped in a theme directory', () => {
-  for (const dir of Object.values(THEMES)) {
-    for (const rel of CONTRACT.paths.generated) assert.ok(!existsSync(path.join(dir, rel)), `${dir}/${rel}`);
-  }
-});

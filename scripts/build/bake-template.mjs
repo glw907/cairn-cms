@@ -7,10 +7,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from './emit-template.mjs';
-import { stripLayIn } from './strip-lay-in.mjs';
 import { repoRoot } from '../repo-root.mjs';
-
-export { stripLayIn };
 
 const ROOT = repoRoot(import.meta.url);
 
@@ -171,7 +168,7 @@ Imports use the aliases in \`package.json\`: \`#site/*\`, \`#theme/*\`, \`#chass
 
 - \`cairn-site.json\`: the site record, the facts the setup tool wrote once. Edit it by hand when they change.
 - \`src/site\`: the site's files (\`site.config.yaml\`, \`cairn.config.ts\`, \`theme-options.css\`, \`overrides.css\`). Edit these.
-- \`src/theme\`: the theme's components and look (\`theme.css\`), laid in from the theme you chose.
+- \`src/theme\`: the shells that draw the theme named in \`cairn-site.json\` from the package.
 - \`src/chassis\`: the public reading layer (tokens, prose styles, content readers, feeds). Change it last.
 - \`src/routes\`: the public pages and the mounted \`/admin\`.
 - \`src/content\`: your markdown, one folder per content type.
@@ -316,7 +313,6 @@ export async function bake({ to, engineSpec, devSpec }) {
   const packageJsonPath = path.join(emitted, 'package.json');
   const pkg = JSON.parse(await readFile(packageJsonPath, 'utf8'));
   rewriteDevScript(pkg);
-  stripLayIn(pkg);
   pruneShowcaseOnlyPackageFields(pkg);
   await writeFile(packageJsonPath, JSON.stringify(pkg, null, 2) + '\n');
   await writeFile(path.join(emitted, 'README.md'), SITE_README);

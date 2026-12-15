@@ -6,7 +6,7 @@
 // installed. It needs the engine built (`npm run package` at the repo root).
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,6 @@ import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
 import { EXPECTED_STARTER_ROUTES } from '../../../scripts/build/starter-content.mjs';
-import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
 import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,13 +40,9 @@ test(
         devSpec: 'file:../../packages/cairn-cms-dev',
         starterOverlay: STARTER_OVERLAY_DIR,
       });
-      // A real template has its theme's shells under src/theme/, which the emit leaves out, and no
-      // lay-in step in its scripts, as the bake gives it.
+      // A real template has its theme's shells under src/theme/, which the emit leaves out, as the
+      // bake gives it.
       layTheme(to, 'waymark');
-      const packagePath = path.join(to, 'package.json');
-      const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
-      stripLayIn(pkg);
-      await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\n');
       await symlink(path.join(showcase, 'node_modules'), path.join(to, 'node_modules'));
       await promisify(execFile)('npm', ['run', 'build'], { cwd: to, maxBuffer: 64 * 1024 * 1024 });
 

@@ -36,8 +36,7 @@
       "fonts/*.woff2",
       "screenshots/**",
       "**/*.test.ts"
-    ],
-    "generated": ["theme-names.ts"]
+    ]
   },
   "tokens": {
     "required": [

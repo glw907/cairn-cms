@@ -1,7 +1,7 @@
 # What a theme directory holds
 
 Contents: the two directories, the contract's paths, the manifest, the catalog entry, the directive
-seam, the contract data file, the tokens build, the lay-in, see also.
+seam, the contract data file, the tokens build, setting a site's theme, see also.
 
 A site's files and its theme's files sit in separate directories. `src/site/` holds the site:
 `cairn.config.ts`, `site-config.ts`, `site.config.yaml`, `theme-options.css`, and `overrides.css`,
@@ -15,9 +15,9 @@ showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` 
 `node scripts/build/write-shells.mjs <siteDir> --theme <id>` switches a site to another house theme.
 To change a house theme, edit `src/lib/themes/<id>/` and run `npm run package`.
 
-A theme outside the package, such as a test fixture, is a directory laid into a site's
-`src/theme/`. A scaffolded site has no theme directory of its own, and its `src/theme/` is the
-working copy.
+A theme outside the package, such as a test fixture, is a stylesheet only. Its `theme.css` stands in
+for a site's `src/theme/theme.css`, over a packaged theme's views. A scaffolded site has no theme
+directory of its own, and its `src/theme/` is the working copy.
 
 ## The contract's paths
 
@@ -77,16 +77,15 @@ The contract also allows these, and a theme needs one only when its files use it
 - `options/*/*.css`, the built sheets for each option value.
 - `components/**` and `directives/**`, which cover the island registry and a component's helpers. The registry is `directives/islands/registry.ts`, a map from directive name to component. The adapter registers it, and the root layout imports it directly so the client never loads the adapter.
 - `fonts/*.woff2`, the font files `fonts.css` names.
-- `screenshots/**`, the catalog images the manifest names. The viewer's headless mode makes them, as [Checking a theme](checking-a-theme.md#the-viewer) shows, and the lay-in leaves them out of a site's copy.
-- `**/*.test.ts`, the theme's tests, which lay in with it.
+- `screenshots/**`, the catalog images the manifest names. The viewer's headless mode makes them, as [Checking a theme](checking-a-theme.md#the-viewer) shows, and the package leaves them out.
+- `**/*.test.ts`, the theme's tests.
 
-`theme-names.ts` is generated, not written by hand. A `.ts` or `.svelte` file in the theme imports a
-stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
-toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
-Each house theme's header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to
-the toggle functions and has no `theme-names.ts`. Any theme whose blocks are named `light` and
-`dark` can do the same. A packaged theme imports the same helpers by relative path. When you copy
-one of its views into a site, change those imports to the published paths.
+A `.ts` or `.svelte` file in the theme imports a stock helper by its published path, such as
+`@glw907/cairn-cms/stock/theme-toggle` for the theme toggle. `theme.css` imports the stock sheet the
+same way, as `@glw907/cairn-cms/stock/tokens.css`. A theme's color modes are `light` and `dark`, so
+its header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to the toggle
+functions. A packaged theme imports the same helpers by relative path. When you copy one of its
+views into a site, change those imports to the published paths.
 
 ## The manifest
 
@@ -114,11 +113,11 @@ Each option has a `key`, a `label`, two to eight `values`, and a `default`. An o
 contract. The schema notes that a later update or switch matches options by key, so renaming or
 removing one breaks a theme that already uses it.
 
-The manifest has no version field. A house theme ships in the engine package and takes the
-package's version. The manifest also has no color-mode names, because the tokens build and the
-lay-in always write `light` and `dark`. `kinds` takes its ids from `definitions/kinds.json`. That
-file also holds each kind's label and description. `features` takes its ids from
-`definitions/features.json`, which lists none yet.
+The manifest has no version field. A house theme ships in the engine package and takes the package's
+version. The manifest also has no color-mode names, because the tokens build always writes `light`
+and `dark`, and a site's `src/app.html` accepts only those two. `kinds` takes its ids from
+`definitions/kinds.json`. That file also holds each kind's label and description. `features` takes
+its ids from `definitions/features.json`, which lists none yet.
 
 ## The catalog entry
 
@@ -156,9 +155,8 @@ Waymark's map is empty, so every directive renders with the chassis markup.
 
 ## The contract data file
 
-`schema/cairn-theme-contract-1.json` is the contract as data. Its `paths` block holds three lists:
-`required`, `allowed`, and `generated`. The generated list holds `theme-names.ts`, which the lay-in
-writes into the site's `src/theme/`.
+`schema/cairn-theme-contract-1.json` is the contract as data. Its `paths` block holds two lists,
+`required` and `allowed`.
 
 Its `tokens` block holds two lists. `required` names the custom properties a theme's built sheets
 declare in each color mode and each option value. They cover the faces, the type steps from
@@ -178,22 +176,19 @@ built file is stale. The built files begin with a comment that says not to edit 
 
 The build ships in the cairn-cms repository, not in a scaffolded site. A scaffolded site edits
 `src/theme/tokens/tokens.css` directly, and a site that does leaves `tokens/tokens.json` as the
-theme's original source. In the repository, edit the theme's `tokens/tokens.json` and run the
-tokens build. For a theme the package holds, then run `npm run package`. For any other theme, lay it
-in with `node scripts/theme/roots.mjs <siteDir> <id>`. [Retheme by tokens](retheme-by-tokens.md)
-shows where each token lands.
+theme's original source. In the repository, edit the theme's `tokens/tokens.json`, run the tokens
+build, and then run `npm run package`, since a site's shells read the built package. [Retheme by
+tokens](retheme-by-tokens.md) shows where each token lands.
 
-## The lay-in
+## Setting a site's theme
 
-`node scripts/theme/lay-in.mjs <themeDir> <siteDir>` replaces `<siteDir>/src/theme/` with the
-theme directory minus `screenshots/`. It then writes `src/theme/theme-names.ts` with the color-mode
-names `light` and `dark`, and the cookie regex in `src/app.html` between its two marker comments.
-The refusals include a theme directory with no `cairn-theme.json`, a site directory with no
-`package.json`, and a theme directory that overlaps `<siteDir>/src/theme/`. The lay-in can also
-throw after it replaces `src/theme/`, when `src/app.html` has no marker comment. In the cairn-cms
-repository, `node scripts/theme/roots.mjs <siteDir> <id>` sets a site's theme. For a theme
-the package holds, it writes the `theme` key in `cairn-site.json` and the shells, which it reads
-from the built package, so run `npm run package` first. For any other theme, it lays the theme in.
+In the cairn-cms repository, `node scripts/theme/roots.mjs <siteDir> <id>` gives a site a theme the
+package holds. It writes the `theme` key in `cairn-site.json` and the site's shells, which it reads
+from the built package, so run `npm run package` first. It refuses a theme outside the package.
+
+The theme check audits an outside theme as a stylesheet: its `theme.css` stands in for the site's
+`src/theme/theme.css`. The check's `render` rule and the viewer build a site, so they run only on a
+theme the package holds.
 
 ## See also
 

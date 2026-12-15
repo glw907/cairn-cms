@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
 import { COLOR_MODES } from '../color-modes.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
-import { layThemeDir, themeDir, themeIds } from '../roots.mjs';
+import { isPackagedTheme, layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
 /** The five widths the family's bar names. */
 export const WIDTHS = [320, 390, 768, 1440, 2560];
@@ -61,6 +61,7 @@ export function catalogThemes() {
 export function resolveTheme(spec) {
   if (spec && existsSync(path.resolve(spec))) {
     const dir = path.resolve(spec);
+    if (!isPackagedTheme(dir)) throw new Error(`viewer: ${dir} is outside the package; the viewer renders a theme the package holds`);
     const manifest = readManifest(dir);
     return { id: manifest.id, name: manifest.name, dir };
   }
@@ -121,10 +122,10 @@ export function writeOptions(siteDir, themeDir, options, mode) {
 /**
  * Compose a scratch site: a showcase copy with the template's exclusions applied, the content
  * directories' content and static files copied in order, the content manifest regenerated, the
- * admin stylesheet built, and a theme laid in.
+ * admin stylesheet built, and the theme's shells written.
  * @param {object} options
  * @param {string} options.root the repository root
- * @param {string} options.themeDir the theme to lay in
+ * @param {string} options.themeDir the directory of the theme the package holds
  * @param {string[]} [options.contentDirs] directories each holding `src/content` and `static`, a
  *   later one's file winning over an earlier one's at the same path; the starter overlay and the
  *   conformance set when omitted
@@ -293,24 +294,27 @@ export async function settles(url, timeoutMs) {
  * @typedef {object} SiteServer
  * @property {string} url the origin, no trailing slash
  * @property {() => string} output everything the server has printed so far
- * @property {() => void} stop
+ * @property {() => Promise<void>} stop stops the server; the promise settles once its process
+ *   has exited, so its port is free again
  */
 
 /**
  * Start `vite dev` or, for a built site, `wrangler dev` (local mode) in the scratch site and wait
  * until it answers. The adapter's output runs under workerd, which `vite preview` cannot load. A
  * port another process takes between the pick and the bind is retried with a new pick, unless the
- * environment variable pins the port.
+ * environment variable or `port` pins the port.
  * @param {string} siteDir
  * @param {'preview' | 'dev'} command
  * @param {string} [portVariable] the environment variable that names the port
+ * @param {number} [port] the port to bind, which wins over the variable, so a restarted server
+ *   keeps the address its first start printed
  * @returns {Promise<SiteServer>}
  */
-export async function startSite(siteDir, command, portVariable) {
-  const pinned = Boolean(portVariable && Number(process.env[portVariable]));
+export async function startSite(siteDir, command, portVariable, port) {
+  const pinned = Boolean(port || (portVariable && Number(process.env[portVariable])));
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await launch(siteDir, command, await freePort(portVariable));
+      return await launch(siteDir, command, port ?? (await freePort(portVariable)));
     } catch (error) {
       if (pinned || attempt === 4 || !(error instanceof PortTaken)) throw error;
     }
@@ -347,6 +351,7 @@ async function launch(siteDir, command, port) {
   const child = spawn(process.execPath, args, { cwd: siteDir, env: childEnv(), detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.on('data', (chunk) => (output += chunk));
   child.stderr.on('data', (chunk) => (output += chunk));
+  const exited = new Promise((done) => child.once('exit', () => done(undefined)));
   const stop = () => {
     if (child.pid === undefined || child.exitCode !== null) return;
     const signal = (/** @type {NodeJS.Signals} */ name) => {
@@ -382,6 +387,7 @@ async function launch(siteDir, command, port) {
         stop: () => {
           process.removeListener('exit', stop);
           stop();
+          return child.exitCode === null ? exited : Promise.resolve();
         },
       };
     }

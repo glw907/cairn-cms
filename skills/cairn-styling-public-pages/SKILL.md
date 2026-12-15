@@ -28,8 +28,8 @@ site edits `src/theme/tokens/tokens.css` directly, a plain file that holds the t
 and the root tokens, and no other file. The tokens build that regenerates that file from
 `tokens/tokens.json` ships in the cairn-cms repository, not in a scaffolded site, so a site that
 edits the CSS leaves `tokens.json` as the theme's original source. In the repository, edit the
-theme's `tokens/tokens.json` and run the tokens build. For a theme the package holds, then run
-`npm run package`. For any other theme, lay it in with `node scripts/theme/roots.mjs <siteDir> <id>`.
+theme's `tokens/tokens.json`, run the tokens build, and then run `npm run package`, since a site's
+shells read the built package.
 Setting `--color-primary` and `--color-base-100` in both blocks, then moving `--color-base-200` and
 `--color-base-300` with the page color, recolors the links, focus ring, code keywords, cards, and
 bands with no override.

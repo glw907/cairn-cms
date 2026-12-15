@@ -10,14 +10,14 @@ import { isPackagedTheme } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 
-/** The contract's data: required, allowed, and generated paths, and the required token names. */
+/** The contract's data: the required and allowed paths, and the required token names. */
 export const CONTRACT = JSON.parse(readFileSync(path.join(ROOT, 'schema/cairn-theme-contract-1.json'), 'utf8'));
 
 /**
- * Contract 1's required and allowed paths as a theme's folder holds them. The contract describes a
- * folder laid into a site's `src/theme/`. A theme the package holds reaches a site through shells
- * instead, so its views and their helpers sit at the folder's root, beside the sheet that names the
- * folder for Tailwind.
+ * Contract 1's required and allowed paths as a theme's folder holds them. The contract keeps a
+ * theme's views under `components/`. A theme the package holds reaches a site through shells, so
+ * its views and their helpers sit at the folder's root, beside the sheet that names the folder for
+ * Tailwind.
  * @param {string} dir
  * @returns {{ required: string[], allowed: string[] }}
  */

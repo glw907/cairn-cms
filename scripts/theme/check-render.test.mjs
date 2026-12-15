@@ -1,56 +1,41 @@
-// The `render` rule on the options fixture with a one-page list. A page that fails to render, or
-// logs an error, fails exactly this rule and no other. A laid-in theme's components no longer render,
-// since every page route draws a packaged theme's views, so each broken case breaks the banner
-// island the laid-in theme still registers, on the conformance page that holds banners.
-import { after, test } from 'node:test';
+// The `render` rule. It builds a site, so it runs on a theme the package holds: Waymark renders its
+// home page with no failure. A page that answers the wrong status, or logs an error, fails it, which
+// `renderFailures` decides from the shots a run takes. A theme outside the package is a stylesheet
+// only, so the rule renders nothing for the options fixture and says so in a note.
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
 import path from 'node:path';
-import { copyOptionsFixture } from './viewer/fixture.mjs';
+import { repoRoot } from '../repo-root.mjs';
 import { checkTheme } from './check.mjs';
-import { writeFileSync } from 'node:fs';
+import { renderFailures } from './check-render.mjs';
+import { themeDir } from './roots.mjs';
 
-const scratch = [];
-after(() => {
-  for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
-});
+const FIXTURE = path.join(repoRoot(import.meta.url), 'scripts/theme/fixtures/options-theme');
 
-/** A fresh copy of the options fixture. */
-function copy() {
-  const fixture = copyOptionsFixture();
-  scratch.push(fixture.root);
-  return fixture.dir;
-}
-
-/** The conformance page that holds banners, which the root layout mounts through the theme's island registry. */
-const BANNER_PAGE = '/directives';
-
-/** The banner island, as the laid-in theme registers it. */
-const BANNER = 'directives/islands/Banner.svelte';
-
-/** The ids of the rules a full run (every rule, the banner page) failed. */
-async function failedRules(dir) {
-  const result = await checkTheme(dir, { pages: [BANNER_PAGE], quick: true });
-  return [...new Set(result.failures.map((failure) => failure.rule))];
-}
-
-test('the unbroken fixture passes every rule, render included', { timeout: 600_000 }, async () => {
-  const result = await checkTheme(copy(), { pages: ['/'], quick: true });
+test('waymark passes every rule, render included', { timeout: 600_000 }, async () => {
+  const result = await checkTheme(themeDir('waymark'), { pages: ['/'], quick: true });
   assert.deepEqual(result.failures, []);
   assert.ok(result.rules.includes('render'));
 });
 
-test('a component that throws when it mounts fails exactly render', { timeout: 600_000 }, async () => {
-  const dir = copy();
-  writeFileSync(path.join(dir, BANNER), '<script lang="ts">\n  throw new Error("banner exploded");\n</script>\n');
-  assert.deepEqual(await failedRules(dir), ['render']);
+test('a page that answers the wrong status or logs an error fails render, and a page that answers 404 by design does not', () => {
+  const shot = (page, status, consoleErrors = []) => ({ page, mode: 'light', options: { accent: 'ember' }, status, consoleErrors });
+  const failures = renderFailures(
+    [shot('/', 200), shot('/directives', 500), shot('/about', 200, ['banner logged']), shot('/missing', 404), shot('/gone', 200)],
+    new Set(['/missing', '/gone']),
+  );
+  assert.deepEqual(failures, [
+    { file: '/directives', message: '/directives (light, {"accent":"ember"}) answered 500' },
+    { file: '/about', message: '/about (light, {"accent":"ember"}) logged a console error: banner logged' },
+    { file: '/gone', message: '/gone (light, {"accent":"ember"}) answered 200' },
+  ]);
 });
 
-test('a component that logs a console error on mount fails exactly render', { timeout: 600_000 }, async () => {
-  const dir = copy();
-  writeFileSync(
-    path.join(dir, BANNER),
-    '<script lang="ts">\n  import { onMount } from "svelte";\n  onMount(() => console.error("banner logged"));\n</script>\n<div></div>\n',
+test('render builds nothing for a theme outside the package, and notes why', async () => {
+  const result = await checkTheme(FIXTURE, { rules: ['render'] });
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(
+    result.notes.map((note) => note.rule),
+    ['render'],
   );
-  assert.deepEqual(await failedRules(dir), ['render']);
 });

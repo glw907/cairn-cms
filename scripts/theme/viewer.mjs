@@ -10,8 +10,8 @@
 //     Headless: builds once per option combination and mode, saves a PNG per page and width, and
 //       prints a JSON list of what it wrote.
 //
-// A theme is found through scripts/theme/roots.mjs, as a theme the package holds, or as a directory
-// given to `--theme`.
+// A theme is found through scripts/theme/roots.mjs, by its id or its directory under src/lib/themes/.
+// A theme outside the package is a stylesheet only, which the viewer does not render.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';

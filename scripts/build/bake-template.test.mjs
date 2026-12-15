@@ -10,7 +10,6 @@ import {
   PRUNED_DEV_DEPENDENCIES,
   pruneShowcaseOnlyPackageFields,
   rewriteDevScript,
-  stripLayIn,
 } from './bake-template.mjs';
 import { layTheme } from '../theme/roots.mjs';
 
@@ -156,29 +155,6 @@ test('rewriteDevScript throws naming an unexpected showcase dev script', () => {
     () => rewriteDevScript(pkg),
     /expected the showcase dev script to be "vite dev", found "vite dev --host"/,
   );
-});
-
-test('stripLayIn leaves each script in its template form, keeps one already there, and throws naming an unexpected one', () => {
-  const lay = 'npm --prefix ../.. run theme:lay-in && ';
-  const pkg = {
-    scripts: {
-      predev: `${lay}npm run build:admin-css`,
-      prebuild: `${lay}npm run build:admin-css`,
-      precheck: `${lay}npm run build:admin-css`,
-      'pretest:unit': `${lay}svelte-kit sync`,
-    },
-  };
-  stripLayIn(pkg);
-  assert.deepEqual(pkg.scripts, {
-    predev: 'npm run build:admin-css',
-    prebuild: 'npm run build:admin-css',
-    precheck: 'npm run build:admin-css',
-    'pretest:unit': 'svelte-kit sync',
-  });
-  const again = { scripts: { ...pkg.scripts } };
-  stripLayIn(again);
-  assert.deepEqual(again.scripts, pkg.scripts);
-  assert.throws(() => stripLayIn({ scripts: { ...pkg.scripts, predev: 'vite dev' } }), /"predev"/);
 });
 
 // bake() keeps the emitted .gitignore under its real dot name.

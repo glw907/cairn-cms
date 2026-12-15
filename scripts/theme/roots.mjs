@@ -1,16 +1,16 @@
 // Where the house themes live, and how one reaches a site. Every theme tool finds a theme through
 // this module, so a theme that changes folders changes one function here. Every house theme lives
-// under `src/lib/themes` and reaches a site through the record's `theme` key and its shells; a theme
-// directory outside the package, such as a test fixture, is still laid in.
+// under `src/lib/themes` and reaches a site through the record's `theme` key and its shells. A theme
+// directory outside the package, such as a test fixture, is a stylesheet only: it stands in for the
+// site's entry sheet over a packaged theme's views.
 // `scripts/catalog/publish.mjs` is the exception: it reads `src/lib/themes` under the root it is given.
 //
 //   node scripts/theme/roots.mjs <siteDir> <id>
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
-import { layIn } from './lay-in.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const PACKAGED = path.join(ROOT, 'src/lib/themes');
@@ -58,34 +58,45 @@ export function themeIds(themesDir) {
 }
 
 /**
- * Give a site a theme from its directory. A packaged theme becomes the record's `theme` key, and
- * `write-shells.mjs` writes the site's shells from it, so `npm run package` must have run. A theme
- * laid in before is removed first, so no file of it outlives the switch. Any other theme is laid
- * into the site's `src/theme/`.
+ * Give a site a packaged theme from its directory, as {@link layTheme} does by id. Throws for a
+ * directory outside the package, which reaches a site only through {@link swapThemeSheet}.
  * @param {string} siteDir the site root, holding `package.json` and `cairn-site.json`
  * @param {string} dir the theme's directory
  */
 export function layThemeDir(siteDir, dir) {
   if (!isPackagedTheme(dir)) {
-    layIn(dir, siteDir);
-    return;
+    throw new Error(`roots: ${path.resolve(dir)} is not a theme the package holds; a theme outside the package is a stylesheet only`);
   }
-  if (!existsSync(path.join(siteDir, 'cairn-site.json'))) {
-    throw new Error(`roots: ${path.resolve(siteDir)} has no cairn-site.json to name the theme in`);
-  }
-  const siteTheme = path.join(siteDir, 'src/theme');
-  if (existsSync(path.join(siteTheme, 'cairn-theme.json'))) rmSync(siteTheme, { recursive: true, force: true });
-  const id = path.basename(path.resolve(dir));
-  execFileSync(process.execPath, [WRITE_SHELLS, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
+  layTheme(siteDir, path.basename(path.resolve(dir)));
 }
 
 /**
- * Give a site a house theme by id, as {@link layThemeDir} does.
+ * Make an outside theme's `theme.css` the site's entry sheet, `src/theme/theme.css`. The theme's
+ * folder, less its screenshots, is copied to `src/theme/outside/` and the entry imports its sheet
+ * from there, so the sheet's relative imports and its package imports both resolve inside the site.
+ * The site keeps the packaged views its shells draw.
+ * @param {string} siteDir the site root
+ * @param {string} dir the outside theme's directory, holding `theme.css`
+ */
+export function swapThemeSheet(siteDir, dir) {
+  const theme = path.resolve(dir);
+  const outside = path.join(siteDir, 'src/theme/outside');
+  rmSync(outside, { recursive: true, force: true });
+  cpSync(theme, outside, { recursive: true, filter: (source) => path.relative(theme, source) !== 'screenshots' });
+  writeFileSync(path.join(siteDir, 'src/theme/theme.css'), '@import "./outside/theme.css";\n');
+}
+
+/**
+ * Give a site a house theme by id: set the record's `theme` key and write the site's shells from the
+ * built package, so `npm run package` must have run.
  * @param {string} siteDir the site root, holding `package.json` and `cairn-site.json`
  * @param {string} id the theme's id
  */
 export function layTheme(siteDir, id) {
-  layThemeDir(siteDir, themeDir(id));
+  if (!existsSync(path.join(siteDir, 'cairn-site.json'))) {
+    throw new Error(`roots: ${path.resolve(siteDir)} has no cairn-site.json to name the theme in`);
+  }
+  execFileSync(process.execPath, [WRITE_SHELLS, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

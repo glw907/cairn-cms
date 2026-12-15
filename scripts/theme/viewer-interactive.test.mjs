@@ -1,13 +1,12 @@
-// The viewer's interactive mode on a copied options fixture: the control page lists the routes, the
-// accent values, and the widths, a token edit reaches the served page, and a theme pick lays the
-// theme in.
+// The viewer's interactive mode on Pennant: the control page lists the routes, the color pairs, and
+// the widths, a color pick reaches the served page, and a theme pick writes the other theme's
+// shells.
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startInteractive } from './viewer/interactive.mjs';
-import { copyOptionsFixture } from './viewer/fixture.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
 const REPO = repoRoot(import.meta.url);
@@ -19,50 +18,51 @@ function conformanceRoutes() {
   return index.entries.filter((e) => e.concept !== 'fragments').map((e) => e.permalink);
 }
 
-test('the control page lists the routes, values, and widths, and a token edit reaches the page', { timeout: 800_000 }, async () => {
-  const fixture = copyOptionsFixture();
-  const viewer = await startInteractive({ root: REPO, theme: fixture.dir });
+test('the control page lists the routes, values, and widths, and a color pick reaches the page', { timeout: 800_000 }, async () => {
+  const viewer = await startInteractive({ root: REPO, theme: 'pennant' });
   const browser = await chromium.launch();
   try {
     const html = await (await fetch(viewer.controlUrl)).text();
     for (const route of conformanceRoutes()) assert.ok(html.includes(`>${route}</a>`), `the page list names ${route}`);
-    for (const label of ['Ember', 'Tide']) assert.ok(html.includes(`>${label}</button>`), `the accent value ${label} is offered`);
+    for (const label of ['Fireweed and spruce', 'Navy and gold']) assert.ok(html.includes(`>${label}</button>`), `the color pair ${label} is offered`);
     for (const width of [320, 390, 768, 1440, 2560]) assert.ok(html.includes(`>${width}</a>`), `the width ${width} is offered`);
 
     const page = await browser.newPage({ colorScheme: 'light' });
     // Vite's dev server can refuse or stall a request while it settles, so a failed load reads as no value.
-    const accent = async () => {
+    const neutral = async () => {
       try {
         await page.goto(`${viewer.siteUrl}/`, { waitUntil: 'load', timeout: 60_000 });
-        return await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim());
+        return await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-neutral').trim());
       } catch {
         return '';
       }
     };
-    /** Read the accent until it equals the wanted value, or the wait runs out; returns the last read. */
-    const accentBecomes = async (/** @type {string} */ wanted) => {
+    /** Read the neutral color until it equals the wanted value, or the wait runs out; returns the last read. */
+    const neutralBecomes = async (/** @type {string} */ wanted) => {
       const deadline = Date.now() + WAIT_MS;
-      let value = await accent();
+      let value = await neutral();
       while (value !== wanted && Date.now() < deadline) {
         await new Promise((done) => setTimeout(done, 500));
-        value = await accent();
+        value = await neutral();
       }
       return value;
     };
-    assert.equal(await accentBecomes('oklch(55% 0.16 40)'), 'oklch(55% 0.16 40)', 'the default option value is served');
+    assert.equal(await neutralBecomes('oklch(52% 0.21 357)'), 'oklch(52% 0.21 357)', 'the default color pair is served');
 
-    // Edit the ember accent's light value in the copy's token source; the watcher rebuilds the sheets.
-    const tokensFile = path.join(fixture.dir, 'tokens/tokens.json');
-    const edited = readFileSync(tokensFile, 'utf8').replace('"components": [0.55, 0.16, 40]', '"components": [0.6, 0.2, 100]');
-    assert.notEqual(edited, readFileSync(tokensFile, 'utf8'), 'the edit finds the accent');
-    writeFileSync(tokensFile, edited);
+    // A color pick rewrites the options sheet, and the served page follows it.
+    const option = await fetch(`${viewer.controlUrl}/api/option`, {
+      method: 'POST',
+      body: new URLSearchParams({ key: 'colors', value: 'navy', page: '/', width: '1440' }),
+      redirect: 'manual',
+    });
+    assert.equal(option.status, 303, `the color pick answered ${option.status}: ${await option.text()}`);
     assert.equal(
-      await accentBecomes('oklch(60% 0.2 100)'),
-      'oklch(60% 0.2 100)',
-      `the served --color-accent follows the token edit within ${WAIT_MS / 1000}s`,
+      await neutralBecomes('oklch(30% 0.09 260)'),
+      'oklch(30% 0.09 260)',
+      `the served --color-neutral follows the color pick within ${WAIT_MS / 1000}s`,
     );
 
-    // A pick lays the chosen theme in: the state names it and its site still answers.
+    // A theme pick writes the chosen theme's shells: the state names it and its site still answers.
     const pick = await fetch(`${viewer.controlUrl}/api/theme`, {
       method: 'POST',
       body: new URLSearchParams({ theme: 'waymark', page: '/', width: '1440' }),
@@ -77,6 +77,5 @@ test('the control page lists the routes, values, and widths, and a token edit re
   } finally {
     await browser.close();
     viewer.stop();
-    rmSync(fixture.root, { recursive: true, force: true });
   }
 });

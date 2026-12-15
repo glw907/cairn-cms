@@ -368,9 +368,13 @@ and 17, a detached throwaway worktree:
   checks; `0`; 2; 5; `src` 103 (98 plus the five shells), the rest unchanged; 2 and 1.
 - Row 10 prints 8, and seven hits sit inside `made-site-writer`'s `Files:`. `src/lib/scaffold/shell.ts` names
   `write-shells` in its header comment and did not. The launch amendment adds it.
-- Row 11: every search of section 3 prints its count but two. `bake-template|stripLayIn` falls from 12 to 6,
-  since `themes` deleted the lay-in. `write-shells|shellFor` prints 9: the eight of row 10 plus
-  `scripts/checks/errors.json`, inside `made-site-writer`'s `Files:`.
+- Row 11: nine searches of section 3 print the same hit list at `f21ce1780` and at `889575e64`, file for file,
+  and so does `createAuthGuard(` in `skills docs/admin`. `bake-template|stripLayIn` falls from 12 to 6, since
+  `themes` deleted the lay-in. `write-shells|shellFor` prints 9: the eight of row 10 plus
+  `scripts/checks/errors.json`, inside `made-site-writer`'s `Files:`. The workerd launchers that pass
+  `--var CAIRN_DEV_BACKEND:1` are still `playwright.config.ts:64,71,89`, `capture-surfaces.mjs:313`, and
+  `theme-fixture.mjs:162`, each inside `made-site-hook`'s `Files:`. The other launchers, `home-fixture.ts`,
+  `design-probe.mjs`, the viewer's `headless.mjs` and `site.mjs`, and eval setup `s15`, pass no dev flag.
 - Row 17 prints no name. `shell.ts` exports two functions, `shellFor` and `shellPaths(record)`, and no table.
   `shellPaths` lists every path `shellFor` writes, so the launch amendment has `made-site-files` iterate it.
 

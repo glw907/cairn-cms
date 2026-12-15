@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import { repoRoot } from '../repo-root.mjs';
-import { COLOR_MODES } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { isPackagedTheme } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);

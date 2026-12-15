@@ -10,7 +10,7 @@
 // of stale files would otherwise delete.
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { COLOR_MODES } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { generateThemeNames, THEME_NAMES_FILE } from './theme-names.mjs';
 
 /**

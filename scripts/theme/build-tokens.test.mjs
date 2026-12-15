@@ -9,7 +9,8 @@ import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
-import { buildTheme, COLOR_MODES, validateManifest, validateTokens } from './build-tokens.mjs';
+import { buildTheme, validateManifest, validateTokens } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { themeDir, themeIds } from './roots.mjs';
 
 const ROOT = repoRoot(import.meta.url);

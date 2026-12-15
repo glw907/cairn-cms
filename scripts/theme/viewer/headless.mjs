@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { COLOR_MODES } from '../build-tokens.mjs';
+import { COLOR_MODES } from '../color-modes.mjs';
 import {
   buildSite,
   chooseOptions,

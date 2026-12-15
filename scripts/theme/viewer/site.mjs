@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import net from 'node:net';
 import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
-import { COLOR_MODES } from '../build-tokens.mjs';
+import { COLOR_MODES } from '../color-modes.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
 import { layThemeDir, themeDir, themeIds } from '../roots.mjs';
 

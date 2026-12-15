@@ -5,7 +5,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { COLOR_MODES } from '../build-tokens.mjs';
+import { COLOR_MODES } from '../color-modes.mjs';
 import { mirrorTheme } from '../lay-in.mjs';
 import { isPackagedTheme, layThemeDir } from '../roots.mjs';
 import { renderControl } from './control.mjs';

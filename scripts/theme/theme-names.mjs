@@ -9,7 +9,7 @@
 // that visitor to the default block for up to a year.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { COLOR_MODES } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 
 /** The file under a site's `src/theme/` that the names are written to; a theme directory never ships it. */
 export const THEME_NAMES_FILE = 'theme-names.ts';

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { COLOR_MODES } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { generateThemeNames, COOKIE_NAME } from './theme-names.mjs';
 import { repoRoot } from '../repo-root.mjs';
 import { themeDir } from './roots.mjs';

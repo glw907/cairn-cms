@@ -46,6 +46,7 @@ import { pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { repoRoot } from '../repo-root.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 
 const SCHEMA_DIR = path.join(repoRoot(import.meta.url), 'schema');
 
@@ -54,13 +55,6 @@ const SCHEMA_DIR = path.join(repoRoot(import.meta.url), 'schema');
 const MANIFEST_SCHEMA_URL = 'https://cairn.pub/schemas/cairn-theme/1.json';
 
 const DTCG_BASE = 'https://www.designtokens.org/schemas/2025.10/';
-
-/**
- * The daisyUI block name of each color mode, the same for every theme. A site's `app.html` checks
- * the saved-mode cookie against these names before first paint, when it can import nothing, so no
- * theme may choose its own.
- */
-export const COLOR_MODES = Object.freeze({ light: 'light', dark: 'dark' });
 
 /** A font family name that is one CSS identifier, such as `Roboto` or `-apple-system`, which the output leaves unquoted. */
 const IDENTIFIER_FAMILY = /^-?[A-Za-z_][\w-]*$/;

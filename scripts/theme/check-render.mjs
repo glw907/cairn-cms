@@ -6,7 +6,7 @@ import { readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
-import { COLOR_MODES } from './build-tokens.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { combinations, runHeadless } from './viewer/headless.mjs';
 import { MISSING_ROUTE } from './viewer/site.mjs';
 

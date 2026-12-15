@@ -7,7 +7,6 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { copyOptionsFixture } from './viewer/fixture.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
 const REPO = repoRoot(import.meta.url);
@@ -38,12 +37,11 @@ function accountlessEnv(scratch) {
 
 test('headless and interactive modes both run with no Cloudflare variable and an empty home', { timeout: 1_000_000 }, async () => {
   const scratch = mkdtempSync(path.join(tmpdir(), 'cairn-viewer-accountless-'));
-  const fixture = copyOptionsFixture();
   const env = accountlessEnv(scratch);
   try {
     const headless = spawnSync(
       process.execPath,
-      [VIEWER, '--headless', '--theme', fixture.dir, '--pages', '/directives', '--widths', '390', '--modes', 'light'],
+      [VIEWER, '--headless', '--theme', 'pennant', '--pages', '/directives', '--widths', '390', '--modes', 'light'],
       { cwd: REPO, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );
     assert.equal(headless.status, 0, `headless exited ${headless.status}:\n${headless.stderr}`);
@@ -51,7 +49,7 @@ test('headless and interactive modes both run with no Cloudflare variable and an
     assert.equal(shots.length, 1);
     assert.equal(shots[0].status, 200);
 
-    const child = spawn(process.execPath, [VIEWER, '--theme', fixture.dir], { cwd: REPO, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [VIEWER, '--theme', 'pennant'], { cwd: REPO, env, stdio: ['ignore', 'pipe', 'pipe'] });
     try {
       let stderr = '';
       child.stderr.on('data', (chunk) => (stderr += chunk));
@@ -66,7 +64,7 @@ test('headless and interactive modes both run with no Cloudflare variable and an
       const { control, site } = JSON.parse(line);
       const page = await fetch(control);
       assert.equal(page.status, 200);
-      assert.ok((await page.text()).includes('>Ember</button>'));
+      assert.ok((await page.text()).includes('>Fireweed and spruce</button>'));
       // Vite's dev server can answer 500 or reset a request while it settles after its first load.
       const deadline = Date.now() + 60_000;
       let status = 0;
@@ -81,6 +79,5 @@ test('headless and interactive modes both run with no Cloudflare variable and an
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
-    rmSync(fixture.root, { recursive: true, force: true });
   }
 });

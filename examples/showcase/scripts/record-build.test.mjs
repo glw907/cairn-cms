@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
-import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
 import { layTheme } from '../../../scripts/theme/roots.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,10 +38,6 @@ async function emitSite() {
     starterOverlay: STARTER_OVERLAY_DIR,
   });
   layTheme(dir, 'waymark');
-  const packagePath = path.join(dir, 'package.json');
-  const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
-  stripLayIn(pkg);
-  await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\n');
   // Link each installed package rather than the folder: a linked folder would share Vite's
   // `.vite` pre-bundle cache with `starter-build.test.mjs`, and two builds racing on it fail with
   // "a new version of the pre-bundle".

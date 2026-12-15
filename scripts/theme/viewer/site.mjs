@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
 import { COLOR_MODES } from '../color-modes.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
-import { layThemeDir, themeDir, themeIds } from '../roots.mjs';
+import { isPackagedTheme, layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
 /** The five widths the family's bar names. */
 export const WIDTHS = [320, 390, 768, 1440, 2560];
@@ -61,6 +61,7 @@ export function catalogThemes() {
 export function resolveTheme(spec) {
   if (spec && existsSync(path.resolve(spec))) {
     const dir = path.resolve(spec);
+    if (!isPackagedTheme(dir)) throw new Error(`viewer: ${dir} is outside the package; the viewer renders a theme the package holds`);
     const manifest = readManifest(dir);
     return { id: manifest.id, name: manifest.name, dir };
   }
@@ -121,10 +122,10 @@ export function writeOptions(siteDir, themeDir, options, mode) {
 /**
  * Compose a scratch site: a showcase copy with the template's exclusions applied, the content
  * directories' content and static files copied in order, the content manifest regenerated, the
- * admin stylesheet built, and a theme laid in.
+ * admin stylesheet built, and the theme's shells written.
  * @param {object} options
  * @param {string} options.root the repository root
- * @param {string} options.themeDir the theme to lay in
+ * @param {string} options.themeDir the directory of the theme the package holds
  * @param {string[]} [options.contentDirs] directories each holding `src/content` and `static`, a
  *   later one's file winning over an earlier one's at the same path; the starter overlay and the
  *   conformance set when omitted

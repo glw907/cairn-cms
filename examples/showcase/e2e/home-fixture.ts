@@ -5,7 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
-import { stripLayIn } from '../../../scripts/build/bake-template.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
@@ -117,8 +116,8 @@ async function keepKitDedupe(root: string): Promise<void> {
  * Builds a template copy the way a new site gets it, with content the helper owns, and returns
  * the build's output directory (the one `wrangler dev` serves). Starts no server.
  * @remarks
- * The copy is the showcase's emit plus the starter overlay, with Waymark's shells written, the lay-in
- * stripped from its scripts, the showcase's Kit dedupe kept, and the showcase's `node_modules`
+ * The copy is the showcase's emit plus the starter overlay, with Waymark's shells written, the
+ * showcase's Kit dedupe kept, and the showcase's `node_modules`
  * symlinked in. The starter posts and the `about` and `author` pages are removed: they link to one
  * another, and the crawl fails on a dangling link. The `contact` page stays. Copies share that one `node_modules`, so build them one
  * after another. The build runs under `TZ=UTC` and without `VITE_CAIRN_E2E` so that a capture and
@@ -138,10 +137,6 @@ export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<stri
     });
     await promisify(execFile)(process.execPath, [WRITE_SHELLS, root, '--theme', 'waymark']);
     await keepKitDedupe(root);
-    const packagePath = path.join(root, 'package.json');
-    const pkg = JSON.parse(await readFile(packagePath, 'utf8'));
-    stripLayIn(pkg);
-    await writeFile(packagePath, JSON.stringify(pkg, null, 2) + '\n');
     await symlink(path.join(showcase, 'node_modules'), path.join(root, 'node_modules'));
 
     const content = path.join(root, 'src', 'content');

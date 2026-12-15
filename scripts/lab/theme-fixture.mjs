@@ -21,8 +21,6 @@
 // Usage (`npm run test:theme-fixture -- <options>`; the npm script packages the engine first):
 //   --arm showcase|template|both   which arm runs (default both; template alone when --probe is set)
 //   --theme <file>                 the stylesheet standing in for theme.css (default the fixture)
-//   --theme-dir <dir>              a directory overlaid onto src/theme, for a theme with its own
-//                                  chrome; it takes precedence over --theme
 //   --build-only                   build and smoke-load the pages without the fixture-value assertions
 //   --probe <route> <selector>     template arm: report the element's computed color and
 //                                  border-radius under Waymark and under the theme
@@ -51,7 +49,6 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { walk } from '../walk-files.mjs';
-import { stripLayIn } from '../build/strip-lay-in.mjs';
 import { layTheme } from '../theme/roots.mjs';
 import { makeShowcaseCopy } from './theme-fixture-copy.mjs';
 
@@ -190,22 +187,21 @@ function build(cwd) {
 }
 
 /**
- * Put a theme in place over a site's `src/theme`.
+ * Put a theme's stylesheet in place of a site's entry, `src/theme/theme.css`.
  * @param {string} site
- * @param {{ themeFile: string, themeDir?: string }} theme
+ * @param {string} themeFile
  */
-function overlayTheme(site, theme) {
-  if (theme.themeDir) cpSync(resolve(theme.themeDir), join(site, 'src/theme'), { recursive: true });
-  else cpSync(resolve(theme.themeFile), join(site, 'src/theme/theme.css'));
+function swapThemeFile(site, themeFile) {
+  cpSync(resolve(themeFile), join(site, 'src/theme/theme.css'));
 }
 
 /**
  * The showcase arm: build the fixture copy, serve it, and run the spec.
- * @param {{ themeFile: string, themeDir?: string, buildOnly: boolean }} options
+ * @param {{ themeFile: string, buildOnly: boolean }} options
  */
-async function showcaseArm({ themeFile, themeDir, buildOnly }) {
+async function showcaseArm({ themeFile, buildOnly }) {
   console.log('\n== theme-fixture: showcase arm ==');
-  const copy = makeShowcaseCopy({ root: ROOT, themeFile, themeDir });
+  const copy = makeShowcaseCopy({ root: ROOT, themeFile });
   let server;
   try {
     console.log(`copy: ${relative(ROOT, copy.dir)}`);
@@ -322,9 +318,9 @@ async function exercise(label, probe) {
 /**
  * The template arm: install the emitted template, build it under Waymark and under the theme, and
  * assert the sentinel on each build.
- * @param {{ themeFile: string, themeDir?: string, probe?: { route: string, selector: string } }} options
+ * @param {{ themeFile: string, probe?: { route: string, selector: string } }} options
  */
-async function templateArm({ themeFile, themeDir, probe }) {
+async function templateArm({ themeFile, probe }) {
   console.log('\n== theme-fixture: template arm ==');
   const tmp = mkdtempSync(join(tmpdir(), 'cairn-theme-fixture-template-'));
   scratch.push(tmp);
@@ -335,13 +331,9 @@ async function templateArm({ themeFile, themeDir, probe }) {
     const dev = pack(join(ROOT, 'packages/cairn-cms-dev'), packs);
     const site = join(tmp, 'site');
     run('node', ['scripts/build/emit-template.mjs', site, `file:${engine}`, `file:${dev}`, 'fixture-template'], { cwd: ROOT });
-    // The raw emit leaves out src/theme and keeps the showcase's lay-in scripts. Give the site what the
-    // bake gives a real template: Waymark laid in, and the lay-in step stripped from its scripts.
+    // The raw emit leaves out src/theme. Give the site what the bake gives a real template: Waymark's
+    // shells.
     layTheme(site, 'waymark');
-    const sitePackagePath = join(site, 'package.json');
-    const sitePackage = JSON.parse(readFileSync(sitePackagePath, 'utf8'));
-    stripLayIn(sitePackage);
-    writeFileSync(sitePackagePath, JSON.stringify(sitePackage, null, 2) + '\n');
     // The preview serves the built site under `wrangler dev`, whose workerd cannot read a working
     // tree, and the dev backend's default content mode refuses there. The copy opts into the seeded
     // fixtures, the way the example site's hooks do.
@@ -363,7 +355,7 @@ async function templateArm({ themeFile, themeDir, probe }) {
     writeFileSync(join(publicDir, SENTINEL_FILE), `<span class="${SENTINEL_CLASS}">sentinel</span>\n`);
 
     for (const label of ['Waymark', 'theme']) {
-      if (label === 'theme') overlayTheme(site, { themeFile, themeDir });
+      if (label === 'theme') swapThemeFile(site, themeFile);
       build(site);
       const reached = builtCss(site).some((file) => readFileSync(file, 'utf8').includes(SENTINEL_CLASS));
       if (!reached) {
@@ -402,7 +394,6 @@ async function main() {
     options: {
       arm: { type: 'string' },
       theme: { type: 'string' },
-      'theme-dir': { type: 'string' },
       'build-only': { type: 'boolean', default: false },
     },
   });
@@ -411,9 +402,8 @@ async function main() {
   if (probe && arm === 'showcase') throw new HarnessFailure('--probe is a template arm option');
   if (RESERVED_PORTS.includes(PORT)) throw new HarnessFailure(`THEME_FIXTURE_PORT ${PORT} belongs to other tooling`);
   const themeFile = resolve(values.theme ?? FIXTURE_CSS);
-  const themeDir = values['theme-dir'];
-  if (arm !== 'template') await showcaseArm({ themeFile, themeDir, buildOnly: values['build-only'] });
-  if (arm !== 'showcase') await templateArm({ themeFile, themeDir, probe });
+  if (arm !== 'template') await showcaseArm({ themeFile, buildOnly: values['build-only'] });
+  if (arm !== 'showcase') await templateArm({ themeFile, probe });
   console.log('\ntheme-fixture: PASS');
 }
 

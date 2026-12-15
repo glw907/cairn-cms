@@ -6,9 +6,8 @@
 //
 // A copy is removed when its process exits, failure and signals included, and any copy left by a
 // process that no longer runs is deleted before a new one is made.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { stripLayIn } from '../build/strip-lay-in.mjs';
 
 /** The directory-name prefix every copy carries, matched by `.gitignore`. */
 export const COPY_PREFIX = '.cairn-theme-fixture-';
@@ -67,15 +66,14 @@ function hook() {
 }
 
 /**
- * Make a copy of the showcase with a theme in place of its own.
+ * Make a copy of the showcase, its shells drawing Waymark from the package, with a stylesheet in
+ * place of its entry sheet when one is given.
  * @param {object} options
  * @param {string} options.root the repository root
  * @param {string} [options.themeFile] a stylesheet copied over `src/theme/theme.css`
- * @param {string} [options.themeDir] a directory overlaid onto `src/theme`, taking precedence over
- *   `themeFile`, for a theme that brings its chrome
  * @returns {{ dir: string, remove: () => void }} the copy's directory, and a function that removes it
  */
-export function makeShowcaseCopy({ root, themeFile, themeDir }) {
+export function makeShowcaseCopy({ root, themeFile }) {
   hook();
   removeStaleCopies(root);
   const showcase = resolve(root, 'examples/showcase');
@@ -90,16 +88,7 @@ export function makeShowcaseCopy({ root, themeFile, themeDir }) {
     },
   });
   symlinkSync(join(showcase, 'node_modules'), join(dir, 'node_modules'), 'dir');
-  // The copy carries the showcase's src/theme/ shells, which draw Waymark from the package. Strip
-  // any lay-in step from its scripts, since the copy sits where `npm --prefix ../..` misses the root.
-  const packagePath = join(dir, 'package.json');
-  const pkg = JSON.parse(readFileSync(packagePath, 'utf8'));
-  stripLayIn(pkg);
-  writeFileSync(packagePath, JSON.stringify(pkg, null, 2) + '\n');
-  if (themeDir) {
-    if (!existsSync(themeDir)) throw new Error(`theme directory not found: ${themeDir}`);
-    cpSync(resolve(themeDir), join(dir, 'src/theme'), { recursive: true });
-  } else if (themeFile) {
+  if (themeFile) {
     if (!existsSync(themeFile)) throw new Error(`theme stylesheet not found: ${themeFile}`);
     cpSync(resolve(themeFile), join(dir, 'src/theme/theme.css'));
   }

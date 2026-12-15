@@ -8,7 +8,7 @@ import postcss from 'postcss';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, orphanedOptionSheets, validateManifest, validateTokens } from './build-tokens.mjs';
 import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
-import { layThemeDir } from './roots.mjs';
+import { isPackagedTheme, layThemeDir, swapThemeSheet } from './roots.mjs';
 import { makeShowcaseCopy } from '../lab/theme-fixture-copy.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -138,8 +138,7 @@ export const STATIC_RULES = {
     const allowed = contractPaths(dir).allowed.map(globRegExp);
     // fonts/ belongs to the `fonts` rule, which says why a file there is refused. A README.md at the
     // theme root is admitted beside contract 1's paths, which do not list it: it is where a theme
-    // tells a developer how to set it up, and lay-in copies it into the site's src/theme/, where
-    // nothing imports it.
+    // tells a developer how to set it up, and nothing imports it.
     return filesUnder(dir)
       .filter((file) => !file.startsWith('fonts/') && file !== THEME_README && !allowed.some((re) => re.test(file)))
       .map((file) => ({ file, message: 'the file is not a path contract 1 lists' }));
@@ -251,7 +250,8 @@ export const STATIC_RULES = {
   // block is prefixed with the value and the block's mode. A finding that names no block is
   // prefixed with the value, or reported once, unprefixed, when every value raises it. The notes
   // give each value's measured and unmeasured pair counts per mode, since a passing run must show
-  // it measured something under every value.
+  // it measured something under every value. A theme outside the package is audited as a
+  // stylesheet only, its theme.css standing in for the showcase copy's entry sheet.
   async audit({ dir, manifest }) {
     const { resolveConfig } = await import('../../dist/audit/config.js');
     const { loadImportChain } = await import('../../dist/audit/import-chain.js');
@@ -262,7 +262,8 @@ export const STATIC_RULES = {
     const audit = { resolveConfig, loadImportChain, loadDaisyThemeKeys, nodePeers, staticRules, measureThemeContrast, runStatic, selectRules };
     const copy = makeShowcaseCopy({ root: ROOT });
     try {
-      layThemeDir(copy.dir, dir);
+      if (isPackagedTheme(dir)) layThemeDir(copy.dir, dir);
+      else swapThemeSheet(copy.dir, dir);
       const picks = optionPicks(dir, manifest);
       if (picks.length === 0) return auditChain(audit, copy.dir, [THEME_SHEET]).map(({ failure }) => failure);
       /** @type {Map<string, { failure: Failure, labels: string[] }>} */

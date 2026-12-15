@@ -207,10 +207,11 @@ into each block's `name:` and into the dark selector, and the manifest has no fi
 toggle and the cookie check in `src/app.html` expect the same two values, so `src/app.html` is the
 same file whatever theme a site runs.
 
-A site laid in with other names, such as `cairn` and `cairn-dark`, renames them to `light` and
+A site whose theme uses other names, such as `cairn` and `cairn-dark`, renames them to `light` and
 `dark` everywhere they appear: the block names and the dark selectors in `tokens.css` and any
-`options/` sheets, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`. Search the
-site for the old names to find them all.
+`options/` sheets, and the cookie check in `src/app.html`. A header that reads its toggle names from
+a generated file in `src/theme/` imports `colorModeToggle` from
+`@glw907/cairn-cms/stock/theme-toggle` instead, and the generated file is deleted. Search the site for the old names to find them all.
 
 The manifest schema allows no fields beyond the ones it lists. A `src/theme/cairn-theme.json` that
 still has `colorModes`, `version`, `engine`, or `notes` fails the tokens build and the theme check's
@@ -218,6 +219,6 @@ still has `colorModes`, `version`, `engine`, or `notes` fails the tokens build a
 
 ## See also
 
-- [What a theme directory holds](theme-directory.md) covers the contract's paths, the build, and the lay-in.
+- [What a theme directory holds](theme-directory.md) covers the contract's paths, the build, and how a site gets its theme.
 - [Theme starter](theme-starter.md) holds a complete daisyUI block.
 - [Checking a theme](checking-a-theme.md) covers the audit rules and how to resolve each finding.

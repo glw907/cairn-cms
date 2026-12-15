@@ -7,7 +7,7 @@
 //
 //   node scripts/theme/roots.mjs <siteDir> <id>
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
@@ -76,15 +76,19 @@ export function layThemeDir(siteDir, dir) {
 }
 
 /**
- * Make an outside theme's `theme.css` the site's entry sheet, `src/theme/theme.css`, by writing that
- * entry as an import of it. The sheet stays where it is, so its relative imports still resolve, and
- * the site keeps the packaged views its shells draw.
+ * Make an outside theme's `theme.css` the site's entry sheet, `src/theme/theme.css`. The theme's
+ * folder, less its screenshots, is copied to `src/theme/outside/` and the entry imports its sheet
+ * from there, so the sheet's relative imports and its package imports both resolve inside the site.
+ * The site keeps the packaged views its shells draw.
  * @param {string} siteDir the site root
  * @param {string} dir the outside theme's directory, holding `theme.css`
  */
 export function swapThemeSheet(siteDir, dir) {
-  const sheet = path.join(path.resolve(dir), 'theme.css');
-  writeFileSync(path.join(siteDir, 'src/theme/theme.css'), `@import ${JSON.stringify(sheet)};\n`);
+  const theme = path.resolve(dir);
+  const outside = path.join(siteDir, 'src/theme/outside');
+  rmSync(outside, { recursive: true, force: true });
+  cpSync(theme, outside, { recursive: true, filter: (source) => path.relative(theme, source) !== 'screenshots' });
+  writeFileSync(path.join(siteDir, 'src/theme/theme.css'), '@import "./outside/theme.css";\n');
 }
 
 /**

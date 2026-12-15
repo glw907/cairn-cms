@@ -43,8 +43,8 @@ them sit its views, one for each page a route renders: `Home.svelte` for the hom
 `Layout.svelte` and `Error.svelte` for the `(site)` layout and the root error page. The preview page
 at `/preview/[token]` draws `ArticleView` with `preview` set, under the engine's preview banner. Each
 of those routes is a shell that imports its view from the package. The theme check accepts this
-layout for a packaged theme. A site's `src/theme/` holds no component, since every route imports its
-view from the package.
+layout for a packaged theme. A site on a house theme holds no component in `src/theme/`, since every
+route imports its view from the package.
 
 `Layout.svelte` and `Error.svelte` each take `sheets`, the stylesheet hrefs to link in cascade order,
 and an optional `parts` prop that names a `SiteHeader` or `SiteFooter` component to draw in place of

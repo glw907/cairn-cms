@@ -27,11 +27,8 @@ option, so the spec stands as written.
 3. **The Ask-only list.** The closeout adds `src/lib/stock/{hooks,admin}.ts` and
    `src/lib/sveltekit/dev-gate.ts` to `claude-show-merge`'s `ASK_ONLY` for `glw907/cairn-cms`, as a direct
    change in `~/.dotfiles` (research section 7).
-4. **The launch amendment (2026-12-15).** The launch re-measure at `889575e64` held on 16 of its 18 rows.
-   Row 17 found no exported route table: `shell.ts` exports `shellPaths(record)`, which lists every path
-   `shellFor` writes, so `made-site-files` iterates it. Row 10 found `write-shells` named in `shell.ts`'s
-   header comment, so `made-site-writer`'s `Files:` gains `src/lib/scaffold/shell.ts`. Every task stays
-   Ask, and the `Stops:` line stands. Research section 14 records the readings.
+4. **The launch amendment (2026-12-15).** Launch rows 10 and 17 differed. `made-site-files`
+   iterates `shellPaths(record)`, and `made-site-writer`'s `Files:` gains `src/lib/scaffold/shell.ts`.
 
 ## Intent
 
@@ -183,10 +180,10 @@ Parent: made-site-wrangler
 Launch: Opus at medium
 
 Minutes: 75, time clause 150. Risk class `ordinary`; Ask for its size, since its texts pass 400 lines.
-Record 0011. `siteFiles(record, options)` returns each path once with its kind: every shell in
-path `shellPaths(record)` lists, with `shellFor`'s text, and research section 5's generated texts, among
-them the setup overlay's two workflows with `check.yml` running `npm run test:unit`. Texts are string
-constants, so the function stays pure. `shell.ts` is read, not changed.
+Record 0011. `siteFiles(record, options)` returns each path once with its kind: every shell
+`shellPaths` lists, and research section 5's generated texts, among them the setup overlay's two
+workflows with `check.yml` running `npm run test:unit`. Texts are string constants, so the function
+stays pure. `shell.ts` is read, not changed.
 
 ```text
 Load `cairn-pass`. Build task made-site-files of docs/internal/plans/2026-12-13-made-site-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -375,8 +372,8 @@ Minutes: 80, time clause 160. Risk class `runner`. `scripts/build/write-site.mjs
 `siteFiles`' shell and generated entries, `--new` adds the owner's entries for an empty folder, and
 `--check` exits 1 on any difference. For the showcase it skips every entry of `scaffold-exceptions.json`
 in both modes and never overwrites one. `write-shells.mjs` goes, and its readers move: `layTheme`,
-`pennant-copy.mjs`, and the gate's e2e map in `gate-tier.mjs` (PR #376's miss). `shell.ts`'s header
-comment and `shellFor`'s reason in `errors.json` stop naming the shell script.
+`pennant-copy.mjs`, and the gate's e2e map in `gate-tier.mjs` (PR #376's miss). `shell.ts` and
+`errors.json` stop naming the script.
 
 ```text
 Load `cairn-pass`. Build task made-site-writer of docs/internal/plans/2026-12-13-made-site-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -509,5 +506,5 @@ No full sweep is due.
 - The starter overlay becomes demo content until `basics` writes `sets/blog`.
 - The fold is also proved on a site installed from packed tarballs.
 - The delete task's reader search skips `.claude/**`.
-- The launch reads `shellPaths` and `themes-shell`'s `knip.jsonc` form (the launch amendment).
+- The launch reads `shellPaths` and `themes-shell`'s `knip.jsonc` form.
 - `made-site-admin` repoints the frozen preview fixture's `#chassis` import.

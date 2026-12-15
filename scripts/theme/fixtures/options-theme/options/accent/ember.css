@@ -1,5 +1,5 @@
 /* The "ember" value of the "accent" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
-:where(:root),:root:has(input.theme-controller[value="opts"]:checked),[data-theme="opts"] {
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
   --color-accent: oklch(55% 0.16 40);
   --color-accent-content: oklch(99% 0.01 40);
 }
@@ -9,7 +9,7 @@
     --color-accent-content: oklch(22% 0.03 50);
   }
 }
-:root:has(input.theme-controller[value="opts-dark"]:checked),[data-theme="opts-dark"] {
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
   --color-accent: oklch(78% 0.13 50);
   --color-accent-content: oklch(22% 0.03 50);
 }

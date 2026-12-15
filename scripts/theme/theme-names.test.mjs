@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { COLOR_MODES } from './color-modes.mjs';
 import { generateThemeNames, COOKIE_NAME } from './theme-names.mjs';
 import { repoRoot } from '../repo-root.mjs';
 import { themeDir } from './roots.mjs';
@@ -78,9 +79,8 @@ test("Waymark's names leave the committed app.html byte-identical", async () => 
   }
 });
 
-test("Waymark's manifest names the two themes the generator is fed", async () => {
-  const manifest = JSON.parse(await readFile(path.join(themeDir('waymark'), 'cairn-theme.json'), 'utf8'));
-  assert.deepEqual(manifest.colorModes, WAYMARK);
+test('the generator is fed the fixed color-mode names', () => {
+  assert.deepEqual({ ...COLOR_MODES }, WAYMARK);
 });
 
 test("Waymark's names match the two daisyUI theme blocks in its built tokens sheet", async () => {

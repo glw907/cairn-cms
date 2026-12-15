@@ -1,5 +1,5 @@
 /* The "tide" value of the "accent" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
-:where(:root),:root:has(input.theme-controller[value="opts"]:checked),[data-theme="opts"] {
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
   --color-accent: oklch(50% 0.12 200);
   --color-accent-content: oklch(99% 0.01 200);
 }
@@ -9,7 +9,7 @@
     --color-accent-content: oklch(22% 0.03 195);
   }
 }
-:root:has(input.theme-controller[value="opts-dark"]:checked),[data-theme="opts-dark"] {
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
   --color-accent: oklch(75% 0.1 195);
   --color-accent-content: oklch(22% 0.03 195);
 }

@@ -9,14 +9,10 @@
     "id",
     "name",
     "description",
-    "version",
-    "engine",
     "kinds",
-    "notes",
     "license",
     "author",
     "contract",
-    "colorModes",
     "options"
   ],
   "properties": {
@@ -39,16 +35,6 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 60
-    },
-    "version": {
-      "description": "Semver for the theme itself.",
-      "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
-    },
-    "engine": {
-      "description": "The engine versions the theme works with, as an npm range in one of two forms: a minimum (>=1.2.0) or a minimum with an upper bound (>=1.2.0 <2.0.0). Readers compare by SemVer precedence, so >=0.99.0-0 admits every prerelease of 0.99.0.",
-      "type": "string",
-      "pattern": "^>=(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?( <(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?)?$"
     },
     "kinds": {
       "description": "One to five kinds of site the theme suits, from the closed list in definitions/kinds.json. The first is the kind the theme was designed for.",
@@ -75,12 +61,6 @@
       "items": {
         "$ref": "#/$defs/featureId"
       }
-    },
-    "notes": {
-      "description": "One line on what this version changed.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 200
     },
     "summary": {
       "description": "A few sentences for the theme's catalog page.",
@@ -117,23 +97,6 @@
     "contract": {
       "description": "The theme-contract major version the theme targets.",
       "const": 1
-    },
-    "colorModes": {
-      "description": "The daisyUI theme names for the light and dark blocks.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "light",
-        "dark"
-      ],
-      "properties": {
-        "light": {
-          "$ref": "#/$defs/name"
-        },
-        "dark": {
-          "$ref": "#/$defs/name"
-        }
-      }
     },
     "options": {
       "description": "Zero to four options an owner chooses at setup. Each key matches a resolver modifier and each value one of its contexts. An option key is a contract.",

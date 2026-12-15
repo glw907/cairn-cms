@@ -5,7 +5,6 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
-import semver from 'semver';
 import { repoRoot } from '../repo-root.mjs';
 import { buildTheme, orphanedOptionSheets, validateManifest, validateTokens } from './build-tokens.mjs';
 import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
@@ -16,10 +15,6 @@ const ROOT = repoRoot(import.meta.url);
 const STOCK = path.join(ROOT, 'src/lib/stock');
 const ENGINE_PUBLIC_CSS = path.join(ROOT, 'src/lib/public/cairn-public.css');
 const FONT_PAIRING_LIMIT = 400 * 1024;
-/** The two forms an `engine` range may take, read from the manifest schema so the two never differ. */
-const ENGINE_FORM = new RegExp(
-  JSON.parse(readFileSync(path.join(ROOT, 'schema/cairn-theme-1.schema.json'), 'utf8')).properties.engine.pattern,
-);
 
 /**
  * What a rule reads.
@@ -79,20 +74,6 @@ export const STATIC_RULES = {
   'contract-version'({ manifest }) {
     if (!manifest || manifest.contract === CONTRACT.contract) return [];
     return [{ file: MANIFEST, message: `contract ${manifest.contract} is not the version this check reads (${CONTRACT.contract})` }];
-  },
-
-  'engine-range'({ manifest }) {
-    // A range outside the two forms is `manifest-schema`'s to report, so this rule judges only the
-    // engine version the range must admit. Plain precedence applies, so `>=0.99.0-0` admits a prerelease.
-    // The range may instead admit only the next prerelease of this engine: a theme that needs this
-    // repository's unreleased engine work publishes before that prerelease exists, and its manifest,
-    // which is permanent, must not tell a site on the current release that it can run the theme.
-    // Nothing later is admitted, so a range can never get ahead of the engine it ships beside.
-    if (typeof manifest?.engine !== 'string' || !ENGINE_FORM.test(manifest.engine)) return [];
-    const engine = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
-    const admitted = [engine, semver.inc(engine, 'prerelease')];
-    if (admitted.some((version) => semver.satisfies(version, manifest.engine, { includePrerelease: true }))) return [];
-    return [{ file: MANIFEST, message: `engine "${manifest.engine}" does not admit this repository's engine ${engine}` }];
   },
 
   'tokens-schema'({ dir }) {
@@ -179,13 +160,13 @@ export const STATIC_RULES = {
   },
 
   'tokens-required'({ dir, manifest }) {
-    if (!manifest?.colorModes || !Array.isArray(manifest.options)) return [];
+    if (!Array.isArray(manifest?.options)) return [];
     const failures = [];
     const seen = new Set();
     for (const pick of picksOf(manifest)) {
       let modes;
       try {
-        modes = declaredByMode(dir, manifest, pick);
+        modes = declaredByMode(dir, pick);
       } catch {
         return [];
       }
@@ -284,7 +265,6 @@ export const STATIC_RULES = {
       layThemeDir(copy.dir, dir);
       const picks = optionPicks(dir, manifest);
       if (picks.length === 0) return auditChain(audit, copy.dir, [THEME_SHEET]).map(({ failure }) => failure);
-      const modeOf = new Map(Object.entries(manifest.colorModes ?? {}).map(([mode, block]) => [block, mode]));
       /** @type {Map<string, { failure: Failure, labels: string[] }>} */
       const unscoped = new Map();
       const failures = [];
@@ -300,10 +280,10 @@ export const STATIC_RULES = {
             entry.labels.push(label);
             unscoped.set(key, entry);
           } else {
-            failures.push({ file: failure.file, message: `${label} ${modeOf.get(block) ?? block} ${failure.message}` });
+            failures.push({ file: failure.file, message: `${label} ${block} ${failure.message}` });
           }
         }
-        for (const [mode, count] of pairCounts(audit, copy.dir, chain, modeOf)) {
+        for (const [mode, count] of pairCounts(audit, copy.dir, chain)) {
           notes.push(`${label} ${mode}: ${count.measured} pairs measured, ${count.unmeasured} unmeasured`);
         }
       }
@@ -391,20 +371,19 @@ function auditChain(audit, siteDir, stylesheets) {
 }
 
 /**
- * The contrast pairs measured and unmeasured in every root state, summed per color mode. A block
- * the manifest's `colorModes` does not name counts under its own name.
+ * The contrast pairs measured and unmeasured in every root state, summed per daisyUI block, whose
+ * name is its color mode's.
  * @param {any} audit the `dist/audit` functions it calls
  * @param {string} siteDir
  * @param {string[]} stylesheets
- * @param {Map<string, string>} modeOf each daisyUI block name's color mode
  * @returns {Map<string, { measured: number, unmeasured: number }>}
  */
-function pairCounts(audit, siteDir, stylesheets, modeOf) {
+function pairCounts(audit, siteDir, stylesheets) {
   const chain = audit.loadImportChain(siteDir, stylesheets);
   const { themes } = audit.loadDaisyThemeKeys(siteDir, audit.nodePeers, 'read its built-in theme values to count the measured pairs');
   const counts = new Map();
   for (const scheme of audit.measureThemeContrast(chain.files, themes, stylesheets[0]).schemes) {
-    const mode = modeOf.get(scheme.name) ?? scheme.name;
+    const mode = scheme.name;
     const count = counts.get(mode) ?? { measured: 0, unmeasured: 0 };
     count.measured += scheme.measured;
     count.unmeasured += scheme.expected - scheme.measured;

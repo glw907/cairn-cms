@@ -1,5 +1,5 @@
 // Lays a theme into a site: makes `<siteDir>/src/theme/` an exact copy of the theme directory minus
-// `screenshots/`, then writes the names generated from the manifest (`theme-names.ts` and the cookie
+// `screenshots/`, then writes the generated color-mode names (`theme-names.ts` and the cookie
 // regex in `src/app.html`). Every channel that lays a theme in calls this one step, through
 // `scripts/theme/roots.mjs` for a theme outside the package.
 //
@@ -10,7 +10,8 @@
 // of stale files would otherwise delete.
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { assertColorModes, generateThemeNames, THEME_NAMES_FILE } from './theme-names.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
+import { generateThemeNames, THEME_NAMES_FILE } from './theme-names.mjs';
 
 /**
  * True when `inner` is `outer` or sits below it.
@@ -102,11 +103,8 @@ export function layIn(themeDir, siteDir) {
   if (within(theme, target) || within(target, theme)) {
     throw new Error(`lay-in: the theme directory ${theme} and the site copy ${target} overlap`);
   }
-  const manifest = JSON.parse(readFileSync(path.join(theme, 'cairn-theme.json'), 'utf8'));
-  // Validate the names before the copy touches anything, so a bad manifest leaves the site as it was.
-  assertColorModes(manifest.colorModes);
   mirrorTheme(theme, target);
-  generateThemeNames(site, manifest.colorModes);
+  generateThemeNames(site, COLOR_MODES);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -5,6 +5,7 @@ import { execFile, spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { COLOR_MODES } from '../color-modes.mjs';
 import { mirrorTheme } from '../lay-in.mjs';
 import { isPackagedTheme, layThemeDir } from '../roots.mjs';
 import { renderControl } from './control.mjs';
@@ -66,7 +67,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
     const manifest = readManifest(ref.dir);
     context.theme = ref;
     context.options = chooseOptions(manifest);
-    context.mode = Object.keys(manifest.colorModes).includes(context.mode) ? context.mode : Object.keys(manifest.colorModes)[0];
+    context.mode = context.mode in COLOR_MODES ? context.mode : COLOR_MODES.light;
     writeSheet();
     // A sync still pending from the last theme would run against this one: it would copy the theme
     // again while Vite reloads, and a pending token edit would rebuild this theme's tokens in place.
@@ -123,7 +124,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
     if (!themes.some((t) => t.id === context.theme.id)) themes.push(context.theme);
     return {
       themes: themes.map((t) => ({ id: t.id, name: t.name })),
-      theme: { id: manifest.id, name: manifest.name, options: manifest.options ?? [], modes: Object.keys(manifest.colorModes) },
+      theme: { id: manifest.id, name: manifest.name, options: manifest.options ?? [], modes: Object.keys(COLOR_MODES) },
       options: context.options,
       mode: context.mode,
       routes: listRoutes(site.dir),
@@ -178,7 +179,7 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
       writeSheet();
     },
     '/api/mode': (/** @type {Record<string, string>} */ body) => {
-      if (!Object.keys(readManifest(context.theme.dir).colorModes).includes(body.mode)) throw new Error(`no color mode "${body.mode}"`);
+      if (!(body.mode in COLOR_MODES)) throw new Error(`no color mode "${body.mode}"`);
       context.mode = body.mode;
       writeSheet();
     },

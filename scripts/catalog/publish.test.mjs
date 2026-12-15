@@ -641,8 +641,8 @@ test('drops a release-shaped theme entry on the next publish', async () => {
 
 // ---- Refusals.
 
-test('a theme with no notes publishes, since the catalog lists no theme release', async () => {
-  const w = world({ root: scratchRoot({ theme: (m) => delete m.notes }) });
+test('a theme publishes with no notes, since the catalog lists no theme release', async () => {
+  const w = world({ root: scratchRoot() });
   assert.equal(await w.publish(), 0, w.output());
   assert.equal('notes' in w.index().themes[0], false);
 });

@@ -6,12 +6,13 @@ import { readFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
+import { COLOR_MODES } from './color-modes.mjs';
 import { combinations, runHeadless } from './viewer/headless.mjs';
 import { MISSING_ROUTE } from './viewer/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const WIDTH = 1440;
-const FIRST_MODE = 'light';
+const FIRST_MODE = COLOR_MODES.light;
 
 /**
  * The routes that answer 404 by design: the address no page serves, and each draft.
@@ -31,7 +32,7 @@ function notFoundRoutes() {
  * judges status codes and console errors, which color cannot move; the contrast of each value in
  * each mode is the `audit` rule's to measure. A quick run, which the tests use to prove a failure
  * reaches this rule, builds each default in the light mode only.
- * @param {{ colorModes?: Record<string, string>, options?: { key: string, default: string, values: { value: string }[] }[] }} manifest
+ * @param {{ options?: { key: string, default: string, values: { value: string }[] }[] }} manifest
  * @param {boolean} [quick]
  * @returns {{ options: Record<string, string[]>, modes: string[] }[]}
  */
@@ -39,8 +40,8 @@ function renderRuns(manifest, quick = false) {
   const defaults = Object.fromEntries((manifest.options ?? []).map((option) => [option.key, [option.default]]));
   if (quick) return [{ options: defaults, modes: [FIRST_MODE] }];
   const every = Object.fromEntries((manifest.options ?? []).map((option) => [option.key, option.values.map((v) => v.value)]));
-  const others = Object.keys(manifest.colorModes ?? {}).filter((mode) => mode !== FIRST_MODE);
-  return [{ options: every, modes: [FIRST_MODE] }, ...(others.length ? [{ options: defaults, modes: others }] : [])];
+  const others = Object.keys(COLOR_MODES).filter((mode) => mode !== FIRST_MODE);
+  return [{ options: every, modes: [FIRST_MODE] }, { options: defaults, modes: others }];
 }
 
 /**

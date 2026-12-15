@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import net from 'node:net';
 import path from 'node:path';
 import { stripMarkedBlocks } from '../../build/emit-template.mjs';
+import { COLOR_MODES } from '../color-modes.mjs';
 import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
 import { layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
@@ -98,12 +99,12 @@ export function chooseOptions(manifest, chosen = {}) {
  * @param {string} siteDir the scratch site
  * @param {string} themeDir the theme the site holds
  * @param {Record<string, string>} options the chosen value for each option key
- * @param {string} mode a key of the manifest's `colorModes`
+ * @param {string} mode a color mode, `light` or `dark`
  * @returns {string} the text written
  */
 export function writeOptions(siteDir, themeDir, options, mode) {
   const manifest = readManifest(themeDir);
-  if (!(mode in manifest.colorModes)) throw new Error(`viewer: "${mode}" is not a color mode of ${manifest.id}`);
+  if (!(mode in COLOR_MODES)) throw new Error(`viewer: "${mode}" is not a color mode of ${manifest.id}`);
   const sheets = [
     ...(manifest.options ?? []).map((/** @type {{ key: string }} */ option) => `options/${option.key}/${options[option.key]}.css`),
     `modes/${mode}.css`,

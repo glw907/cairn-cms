@@ -19,7 +19,6 @@ import { themeDir, themeIds } from './roots.mjs';
 export const RULE_IDS = [
   'manifest-schema',
   'contract-version',
-  'engine-range',
   'tokens-schema',
   'resolver-options',
   'paths-required',

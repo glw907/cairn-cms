@@ -146,6 +146,18 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#708** Let a theme take the stock tokens without both `prose.css` and `composition.css` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-11)*
   `stock/tokens.css` imports the two sheets from inside the package, so a theme keeps both or writes its own token sheet. Decide whether `tokens.css` should stop importing them, so a theme imports each one it wants. The public stylesheet contract page's "Floor, not ceiling" paragraph states today's behavior. Found by `stock-move-render` (#367).
   Placement: milestone theme rounds.
+- [ ] **#741** `write-shells --check` doesn't guard the preview route's server file `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `(site)/preview/[token]/+page.server.ts` is not a shell, so nothing checks that its `prerender = false` stays, and `loadPreview` throws at build if the route prerenders. Both themes' `ArticleView` also leave `seo.jsonLd.url` to `loadPreview` on a preview, which the sign-in review noted without a failure. Found by the sign-in review of `themes-preview` (#389).
+  Placement: milestone theme rounds.
+- [ ] **#745** `components-and-islands.md` puts a site's islands in a folder that is a shell for a packaged theme `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `skills/cairn-extending-a-site/references/components-and-islands.md` says a site's islands live in `src/theme/directives/islands/`. For a site on a packaged theme, `src/theme/` holds shells, so the page needs to say where a site's own islands go. Found by `themes-waymark` (#382).
+  Placement: milestone theme rounds.
+- [ ] **#750** A pull request's catalog proving run resets the bucket another branch's run is using `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  Every run in the `catalog-proving` environment empties its one bucket first. When two pull requests that touch theme folders run at once, each run can empty the bucket while the other is still using it. In #387, one reset landed two minutes after another branch's first run. Found by `themes-gallery-publish` (#387).
+  Placement: milestone theme rounds.
+- [ ] **#752** The theme contract still requires `components/` paths a theme outside the package can no longer use `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
+  `schema/cairn-theme-contract-1.json` requires `components/SiteHeader.svelte` and the other `components/` paths, and `contractPaths` (`scripts/theme/theme-contract.mjs:24-31`) maps them to the folder root only for a packaged theme. Since the lay-in's removal (#391) a theme outside the package is a stylesheet only, so those paths render nowhere. Found by `themes-chrome` (#384).
+  Placement: milestone theme rounds.
 
 ### release
 
@@ -183,9 +195,6 @@ Each item fires when a task changes the path it names, or when the event it name
   A shared frame part would keep the two copies in step. Found by `themes-404` (#388).
   Placement: on touch `src/lib/themes/pennant/Error.svelte`.
 
-- [ ] **#752** The theme contract still requires `components/` paths a theme outside the package can no longer use `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `schema/cairn-theme-contract-1.json` requires `components/SiteHeader.svelte` and the other `components/` paths, and `contractPaths` (`scripts/theme/theme-contract.mjs:24-31`) maps them to the folder root only for a packaged theme. Since the lay-in's removal (#391) a theme outside the package is a stylesheet only, so those paths render nowhere. Found by `themes-chrome` (#384).
-  Placement: on touch `schema/cairn-theme-contract-1.json`.
 - [ ] **#751** Pennant's `Error.svelte` replaces a site's own server-error message `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   On a 5xx, `src/lib/themes/pennant/Error.svelte` shows "Try again later." in place of the site's own message, such as a maintenance notice. Found by `themes-404` (#388).
   Placement: on touch `src/lib/themes/pennant/Error.svelte`.
@@ -201,10 +210,6 @@ Each item fires when a task changes the path it names, or when the event it name
   `src/lib/themes/waymark/SiteHeader.svelte` and `src/lib/themes/pennant/SiteHeader.svelte` render the light-mode label on the server. A visitor whose system prefers dark and who has no cookie sees that label until hydration corrects it. Found by `themes-waymark` (#382) and `themes-pennant` (#383); it predates both.
   Placement: on touch `src/lib/themes/waymark/SiteHeader.svelte`.
 
-- [ ] **#741** `write-shells --check` doesn't guard the preview route's server file `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `(site)/preview/[token]/+page.server.ts` is not a shell, so nothing checks that its `prerender = false` stays, and `loadPreview` throws at build if the route prerenders. Both themes' `ArticleView` also leave `seo.jsonLd.url` to `loadPreview` on a preview, which the sign-in review noted without a failure. Found by the sign-in review of `themes-preview` (#389).
-  Placement: on touch `scripts/build/write-shells.mjs`.
-
 - [ ] **#742** The theme check's messages name `themes/` and its catalog read accepts an empty folder `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   `scripts/theme/check.mjs:84` and `:86` say `themes/${id}` and `themes/ holds no theme`, though themes live under `src/lib/themes/`. `catalogThemes` counts an empty folder there as a theme, where the manifest should decide, and `scripts/catalog/publish.mjs` reports a folder whose directories lack a manifest as "holds no theme to publish" without naming them. Found by `themes-record` (#379) and `themes-gallery-publish` (#387).
   Placement: on touch `scripts/theme/check.mjs`.
@@ -216,10 +221,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#744** `theme-conformance` flags no missing key in a block named `light` or `dark` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   The audit rule exempts a block named after a built-in daisyUI theme from its every-key check (`src/lib/audit/rules/static/theme-conformance.ts:5`), and every theme's blocks now carry those names. Only a test covers the house themes, so a site's own theme with a missing key passes the audit. Found by `themes-modes` (#378).
   Placement: on touch `src/lib/audit/rules/static/theme-conformance.ts`.
-
-- [ ] **#745** `components-and-islands.md` puts a site's islands in a folder that is a shell for a packaged theme `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `skills/cairn-extending-a-site/references/components-and-islands.md` says a site's islands live in `src/theme/directives/islands/`. For a site on a packaged theme, `src/theme/` holds shells, so the page needs to say where a site's own islands go. Found by `themes-waymark` (#382).
-  Placement: on touch `skills/cairn-extending-a-site/references/components-and-islands.md`.
 
 - [ ] **#746** The local e2e gate skips the wrong Pennant test and checks one port `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The `examples/showcase/e2e/pennant-copy.mjs` prefix in the Pennant row of `scripts/checks/gate-table.json` never matches, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so any map prefix under that folder is dead. Found by `themes-shots` (#376).
@@ -609,10 +610,6 @@ Each item fires when a task changes the path it names, or when the event it name
 ## Unplaced
 
 Swept first. Each sweep places these items or drops them.
-
-- [ ] **#750** A pull request's catalog proving run resets the bucket another branch's run is using `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  Every run in the `catalog-proving` environment empties its one bucket first. When two pull requests that touch theme folders run at once, each run can empty the bucket while the other is still using it. In #387, one reset landed two minutes after another branch's first run. Found by `themes-gallery-publish` (#387).
-  Placement: unplaced.
 
 - [ ] **#629** Check whether a public preview's links can reveal another draft `#bug` `#cairn-cms` *(2026-12-03)*
   The preview's link targets include draft manifest rows, carried over unchanged through pull request 296. Whether `manifestLinkResolver` can then show another draft's title or permalink to a preview-link holder is untraced. Found by pull request 296's security review.

@@ -236,7 +236,6 @@ const THEME_DIR = 'src/theme/';
  * `.claude` out of the scan, a path only the site can name.
  */
 function buildThemeFile(id: string, file: string): string {
-  const name = file.slice(file.lastIndexOf('/') + 1);
   if (file === 'theme.css') {
     return `/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance left out of the scan. */
 @import "@glw907/cairn-cms/themes/${id}/theme.css";
@@ -244,8 +243,8 @@ function buildThemeFile(id: string, file: string): string {
 `;
   }
   if (file.endsWith('.css')) {
-    return `/* The theme's packaged ${name}. */
-@import "@glw907/cairn-cms/themes/${id}/${name}";
+    return `/* The theme's packaged ${file}. */
+@import "@glw907/cairn-cms/themes/${id}/${file}";
 `;
   }
   return `// The theme's packaged ${file}.

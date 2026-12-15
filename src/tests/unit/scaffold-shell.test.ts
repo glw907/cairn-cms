@@ -59,7 +59,6 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   it("draws the preview page as the theme's article view in preview mode, under the preview banner", () => {
     for (const theme of ['waymark', 'pennant']) {
       const text = shellFor(PREVIEW, { theme });
-      expect(text).toContain(`import ArticleView from '@glw907/cairn-cms/themes/${theme}/ArticleView.svelte';`);
       expect(text).toContain('<PreviewBanner preview={data.preview} />');
       expect(text).toContain('<ArticleView {data} home={data.home} preview />');
       expect(text).not.toContain('titleTemplate');

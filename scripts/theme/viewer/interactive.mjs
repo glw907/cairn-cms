@@ -14,9 +14,8 @@ import { catalogThemes, chooseOptions, composeSite, freePort, listRoutes, readMa
 const DEBOUNCE_MS = 150;
 
 /**
- * How long a pick waits for the site to settle. A pick rewrites the shells, which reloads every
- * module that draws the theme, and a whole theme's reload took over 100 seconds on one loaded core,
- * so the wait matches the dev server's start limit rather than a fast machine's reload.
+ * How long a pick waits for the restarted site to settle. The wait matches the dev server's start
+ * limit rather than a fast machine's start.
  */
 const PICK_SETTLE_MS = 180_000;
 
@@ -110,7 +109,8 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
   // The shells composeSite wrote already draw the theme, and Vite starts after the options sheet is
   // written, so the server never sees the initial files change under it.
   load(extra, false);
-  const dev = await startSite(site.dir, 'dev', 'THEME_VIEWER_SITE_PORT');
+  let dev = await startSite(site.dir, 'dev', 'THEME_VIEWER_SITE_PORT');
+  const sitePort = Number(new URL(dev.url).port);
 
   /** @returns {import('./control.mjs').ViewState} */
   const state = () => {
@@ -157,10 +157,14 @@ export async function startInteractive({ root, theme, endpoints = {} }) {
       if (!themes.some((t) => t.id === extra.id)) themes.push(extra);
       const found = themes.find((t) => t.id === body.theme);
       if (!found) throw new Error(`no theme "${body.theme}"`);
+      // A pick swaps every view the site draws. Reloaded in place, that graph can outlast Vite's
+      // 60-second module fetch on a loaded machine, after which the site answers 500 for good, so
+      // the pick writes the shells with the server stopped and starts a fresh one on the same port.
+      await dev.stop();
       load(found);
-      // The site answers 500 or stalls while Vite reloads the theme's modules, so the page reloads
-      // only once the site has settled. A failure carries the dev server's output, which names the
-      // error the site's own 500 page hides.
+      dev = await startSite(site.dir, 'dev', 'THEME_VIEWER_SITE_PORT', sitePort);
+      // The page reloads only once the site has settled. A failure carries the dev server's output,
+      // which names the error the site's own 500 page hides.
       const result = await settles(dev.url, PICK_SETTLE_MS);
       if (!result.settled) {
         throw new Error(

@@ -35,8 +35,11 @@ subsystem. They never interact.
    its own config, or that has no home page convention, writes its own `load` over `loadPreview`
    from `@glw907/cairn-cms/sveltekit` with that config.
 4. In `+page.svelte`, render `<PreviewBanner preview={data.preview} />` from
-   `@glw907/cairn-cms/public`, then the entry pages' article view with canonical, `og:url`, and the
-   twin link left out. The scaffold passes `home={data.home}` too, so the `home` page previews with its news list. The banner reads `--cairn-preview-bg`, `-border`, `-fg`, `-link`, `-radius`.
+   `@glw907/cairn-cms/public`, then the entry pages' article view. In a scaffolded site this file is
+   a shell that imports the theme's `ArticleView` from the package and renders
+   `<ArticleView {data} home={data.home} preview />`. `preview` leaves out the canonical, `og:url`,
+   and the twin link, and `home` gives the `home` page its news list. The banner reads `--cairn-preview-bg`, `-border`,
+   `-fg`, `-link`, `-radius`.
 
 A link lives seven days, a fixed lifetime with no option.
 

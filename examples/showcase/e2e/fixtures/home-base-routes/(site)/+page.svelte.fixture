@@ -8,7 +8,7 @@
   import type { PageData } from './$types';
   import { CairnHead } from '@glw907/cairn-cms/public';
   import { formatDate } from '@glw907/cairn-cms/stock/date';
-  import EntryRow from '#theme/components/EntryRow.svelte';
+  import EntryRow from '@glw907/cairn-cms/themes/waymark/EntryRow.svelte';
 
   let { data }: { data: PageData } = $props();
 

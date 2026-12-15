@@ -14,7 +14,8 @@ const LAYOUT = 'src/routes/(site)/+layout.svelte';
 const ERROR = 'src/routes/+error.svelte';
 const ENTRY = 'src/routes/(site)/[...path]/+page.svelte';
 const ARCHIVE = 'src/routes/(site)/archive/[page]/+page.svelte';
-const PAGE_SHELLS = [HOME, LAYOUT, ERROR, ENTRY, ARCHIVE];
+const PREVIEW = 'src/routes/(site)/preview/[token]/+page.svelte';
+const PAGE_SHELLS = [HOME, LAYOUT, ERROR, ENTRY, ARCHIVE, PREVIEW];
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
 const ROUTE_PATHS = WAYMARK_PATHS.filter((path) => path.startsWith('src/routes/'));
 
@@ -46,11 +47,21 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
         [ARCHIVE, 'Archive'],
         [LAYOUT, 'Layout'],
         [ERROR, 'Error'],
+        [PREVIEW, 'ArticleView'],
       ]) {
         const target = /from '@glw907\/cairn-cms\/themes\/([^']+)';/.exec(shellFor(path, { theme }))?.[1];
         expect(target, `${theme} ${path}`).toBe(`${theme}/${view}.svelte`);
         expect(existsSync(resolve(ROOT, 'src/lib/themes', target!))).toBe(true);
       }
+    }
+  });
+
+  it("draws the preview page as the theme's article view in preview mode, under the preview banner", () => {
+    for (const theme of ['waymark', 'pennant']) {
+      const text = shellFor(PREVIEW, { theme });
+      expect(text).toContain('<PreviewBanner preview={data.preview} />');
+      expect(text).toContain('<ArticleView {data} home={data.home} preview />');
+      expect(text).not.toContain('titleTemplate');
     }
   });
 
@@ -72,6 +83,7 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
     for (const theme of ['waymark', 'pennant']) {
       const files = shellPaths({ theme }).filter((path) => path.startsWith('src/theme/'));
       expect(files).toContain('src/theme/theme.css');
+      expect(files.filter((path) => path.startsWith('src/theme/components/'))).toEqual([]);
       for (const path of files) {
         const text = shellFor(path, { theme });
         const target = new RegExp(`@glw907/cairn-cms/themes/(${theme}/[^'"]+)`).exec(text)?.[1];
@@ -88,6 +100,9 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
     expect(() => shellFor('toString', { theme: 'waymark' })).toThrow(/no shell for/);
     expect(() => shellFor(HOME, { theme: 'nope' })).toThrow(/no views for theme nope/);
     expect(() => shellFor('src/theme/theme.css', { theme: 'nope' })).toThrow(/no theme.css for theme nope/);
+    expect(() => shellFor('src/theme/components/ArticleView.svelte', { theme: 'waymark' })).toThrow(
+      /no components\/ArticleView.svelte for theme waymark/,
+    );
   });
 });
 

@@ -2,9 +2,9 @@
 // server route re-exports a stock loader, and a page route draws a view from the theme its record
 // names. `shellFor` writes every shell from one table, so a site switches theme by changing its
 // record's `theme` key and rewriting its shells, and no file an owner edits names a theme. The repo's
-// `write-shells` script writes the table into the showcase, and the table grows one row each time a
-// route becomes a shell. A theme the package holds also gets one shell per file a site imports
-// through `#theme/*`, under `src/theme/`; a theme outside the package is still laid in there.
+// `write-shells` script writes the table into the showcase. A theme the package holds also gets one
+// shell per file a site imports through `#theme/*`, under `src/theme/`; a theme outside the package
+// is still laid in there.
 import type { SiteRecord } from '../site/record.js';
 
 /** A theme's views, each a path under the package's `themes/` export. */
@@ -82,6 +82,26 @@ function buildArchive(view: string): string {
 }
 
 /**
+ * The preview page shell: the theme's article view over the stock preview loader's data, under the
+ * engine's preview banner. `preview` drops the public page's canonical and twin links, and a preview
+ * of the home page gets the news list its load attaches, so it reads as `/` does.
+ */
+function buildPreview(view: string): string {
+  return `<!-- @component A preview page: the engine's preview banner over the site theme's article view, with the public page's canonical and twin links dropped. -->
+<script lang="ts">
+  import { PreviewBanner } from '@glw907/cairn-cms/public';
+  import ArticleView from '@glw907/cairn-cms/themes/${view}';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+</script>
+
+<PreviewBanner preview={data.preview} />
+<ArticleView {data} home={data.home} preview />
+`;
+}
+
+/**
  * The (site) group's layout shell: the theme's chrome around every public page. The sheets link by
  * their `?url` hrefs, so the editor's preview frame can link the same assets.
  */
@@ -122,6 +142,7 @@ const PAGE_SHELLS = new Map<string, (views: Views) => string>([
   ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
   ['src/routes/(site)/[...path]/+page.svelte', (views) => buildEntry(views.article)],
   ['src/routes/(site)/archive/[page]/+page.svelte', (views) => buildArchive(views.archive)],
+  ['src/routes/(site)/preview/[token]/+page.svelte', (views) => buildPreview(views.article)],
   ['src/routes/+error.svelte', (views) => buildError(views.error)],
 ]);
 
@@ -206,8 +227,6 @@ const THEME_FILES: readonly string[] = [
   'icons.ts',
   'directives/renderers.ts',
   'directives/islands/registry.ts',
-  'components/ArticleView.svelte',
-  'components/EntryRow.svelte',
 ];
 
 const THEME_DIR = 'src/theme/';
@@ -217,7 +236,6 @@ const THEME_DIR = 'src/theme/';
  * `.claude` out of the scan, a path only the site can name.
  */
 function buildThemeFile(id: string, file: string): string {
-  const name = file.slice(file.lastIndexOf('/') + 1);
   if (file === 'theme.css') {
     return `/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance left out of the scan. */
 @import "@glw907/cairn-cms/themes/${id}/theme.css";
@@ -225,24 +243,12 @@ function buildThemeFile(id: string, file: string): string {
 `;
   }
   if (file.endsWith('.css')) {
-    return `/* The theme's packaged ${name}. */
-@import "@glw907/cairn-cms/themes/${id}/${name}";
+    return `/* The theme's packaged ${file}. */
+@import "@glw907/cairn-cms/themes/${id}/${file}";
 `;
   }
-  if (file.endsWith('.ts')) {
-    return `// The theme's packaged ${file}.
+  return `// The theme's packaged ${file}.
 export * from '@glw907/cairn-cms/themes/${id}/${file.replace(/\.ts$/, '.js')}';
-`;
-  }
-  return `<!-- @component The theme's packaged ${name}, under the name the site's routes import. -->
-<script lang="ts">
-  import type { ComponentProps } from 'svelte';
-  import View from '@glw907/cairn-cms/themes/${id}/${name}';
-
-  let props: ComponentProps<typeof View> = $props();
-</script>
-
-<View {...props} />
 `;
 }
 

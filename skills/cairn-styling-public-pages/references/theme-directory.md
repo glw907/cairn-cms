@@ -15,9 +15,9 @@ showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` 
 `node scripts/build/write-shells.mjs <siteDir> --theme <id>` switches a site to another house theme.
 To change a house theme, edit `src/lib/themes/<id>/` and run `npm run package`.
 
-A theme outside the package, such as a test fixture, is a stylesheet only. Its `theme.css` stands
-in for a site's `src/theme/theme.css`, over a packaged theme's views. A scaffolded site has no theme directory of its own, and its `src/theme/` is the
-working copy.
+A theme outside the package, such as a test fixture, is a stylesheet only. Its `theme.css` stands in
+for a site's `src/theme/theme.css`, over a packaged theme's views. A scaffolded site has no theme
+directory of its own, and its `src/theme/` is the working copy.
 
 ## The contract's paths
 
@@ -80,11 +80,12 @@ The contract also allows these, and a theme needs one only when its files use it
 - `screenshots/**`, the catalog images the manifest names. The viewer's headless mode makes them, as [Checking a theme](checking-a-theme.md#the-viewer) shows, and the package leaves them out.
 - `**/*.test.ts`, the theme's tests.
 
-A `.ts` or `.svelte` file in the theme imports a stock helper by its published path, such as `@glw907/cairn-cms/stock/theme-toggle` for the theme
-toggle. `theme.css` imports the stock sheet the same way, as `@glw907/cairn-cms/stock/tokens.css`.
-Every theme names its color modes `light` and `dark`, so a theme's header passes `colorModeToggle`
-from `@glw907/cairn-cms/stock/theme-toggle` to the toggle functions. A packaged theme imports the same helpers by relative path. When you copy
-one of its views into a site, change those imports to the published paths.
+A `.ts` or `.svelte` file in the theme imports a stock helper by its published path, such as
+`@glw907/cairn-cms/stock/theme-toggle` for the theme toggle. `theme.css` imports the stock sheet the
+same way, as `@glw907/cairn-cms/stock/tokens.css`. A theme's color modes are `light` and `dark`, so
+its header passes `colorModeToggle` from `@glw907/cairn-cms/stock/theme-toggle` to the toggle
+functions. A packaged theme imports the same helpers by relative path. When you copy one of its
+views into a site, change those imports to the published paths.
 
 ## The manifest
 
@@ -112,11 +113,11 @@ Each option has a `key`, a `label`, two to eight `values`, and a `default`. An o
 contract. The schema notes that a later update or switch matches options by key, so renaming or
 removing one breaks a theme that already uses it.
 
-The manifest has no version field. A house theme ships in the engine package and takes the
-package's version. The manifest also has no color-mode names, because the tokens build always
-writes `light` and `dark`, and a site's `src/app.html` accepts only those two. `kinds` takes its ids from `definitions/kinds.json`. That
-file also holds each kind's label and description. `features` takes its ids from
-`definitions/features.json`, which lists none yet.
+The manifest has no version field. A house theme ships in the engine package and takes the package's
+version. The manifest also has no color-mode names, because the tokens build always writes `light`
+and `dark`, and a site's `src/app.html` accepts only those two. `kinds` takes its ids from
+`definitions/kinds.json`. That file also holds each kind's label and description. `features` takes
+its ids from `definitions/features.json`, which lists none yet.
 
 ## The catalog entry
 
@@ -176,8 +177,8 @@ built file is stale. The built files begin with a comment that says not to edit 
 The build ships in the cairn-cms repository, not in a scaffolded site. A scaffolded site edits
 `src/theme/tokens/tokens.css` directly, and a site that does leaves `tokens/tokens.json` as the
 theme's original source. In the repository, edit the theme's `tokens/tokens.json`, run the tokens
-build, and then run `npm run package`, since a site's shells read the built package. [Retheme by tokens](retheme-by-tokens.md)
-shows where each token lands.
+build, and then run `npm run package`, since a site's shells read the built package. [Retheme by
+tokens](retheme-by-tokens.md) shows where each token lands.
 
 ## Setting a site's theme
 

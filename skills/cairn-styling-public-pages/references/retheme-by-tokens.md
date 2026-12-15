@@ -207,11 +207,12 @@ into each block's `name:` and into the dark selector, and the manifest has no fi
 toggle and the cookie check in `src/app.html` expect the same two values, so `src/app.html` is the
 same file whatever theme a site runs.
 
-A site whose theme uses other names, such as `cairn` and `cairn-dark`, renames them to `light` and
-`dark` everywhere they appear: the block names and the dark selectors in `tokens.css` and any
-`options/` sheets, and the cookie check in `src/app.html`. A header that reads its toggle names from
-a generated file in `src/theme/` imports `colorModeToggle` from
-`@glw907/cairn-cms/stock/theme-toggle` instead, and the generated file is deleted. Search the site for the old names to find them all.
+A site whose theme names its blocks otherwise, such as `cairn` and `cairn-dark`, renames those
+blocks to `light` and `dark` everywhere they appear: the block names and the dark selectors in
+`tokens.css` and any `options/` sheets, and the cookie check in `src/app.html`. A header that reads
+its toggle names from a generated file in `src/theme/` imports `colorModeToggle` from
+`@glw907/cairn-cms/stock/theme-toggle` instead, and the generated file is deleted. Search the site
+for the old names to find them all.
 
 The manifest schema allows no fields beyond the ones it lists. A `src/theme/cairn-theme.json` that
 still has `colorModes`, `version`, `engine`, or `notes` fails the tokens build and the theme check's

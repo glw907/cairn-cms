@@ -196,10 +196,11 @@ Fonts are self-hosted from woff2 files in the theme, so a site can drop the thre
 A theme is a directory with a contract, and the two house themes ship in the package. Waymark is
 `src/lib/themes/waymark/` and Pennant is `src/lib/themes/pennant/`. Each holds a manifest
 (`cairn-theme.json`), its values as DTCG tokens in `tokens/`, the sheets `scripts/theme/build-tokens.mjs`
-builds from them, and its views. A site draws a theme through shells that `shellFor` writes into its
-`src/theme/` and its routes from the `theme` key in `cairn-site.json`, which reads as `waymark` when
-absent. A site that already exists keeps the `src/theme/` it has and keeps working: nothing reads its
-`src/theme/cairn-theme.json` or the contract data file (`schema/cairn-theme-contract-1.json`).
+builds from them, and its views. A site draws a theme through shells. `shellFor` writes them into the site's
+`src/theme/` and routes, choosing the theme from the `theme` key in `cairn-site.json`, which reads as
+`waymark` when absent. A site that already exists keeps the `src/theme/` it has. Nothing reads its
+`src/theme/cairn-theme.json` or the contract data file (`schema/cairn-theme-contract-1.json`), and the notes
+below say what else to change.
 
 A theme manifest carries `kinds` and no `version`, `engine`, `notes`, or `colorModes`, since a theme ships
 inside the package. A theme you build or check from a cairn-cms clone fails the tokens build and the
@@ -208,10 +209,10 @@ theme check's `manifest-schema` rule while one of those four fields is present:
 1. Delete `version`, `engine`, `notes`, and `colorModes` from `cairn-theme.json`.
 2. Set `kinds` to one to five ids from `definitions/kinds.json`, the kind the theme was designed for
    first.
-3. Name the theme's two daisyUI blocks `light` and `dark`. The tokens build writes those names itself.
-4. Run `npm run check:theme -- <themeDir>`. It has no `engine-range` rule.
+3. Run `npm run check:theme -- <themeDir>`. It has no `engine-range` rule, and the tokens build names the
+   theme's two daisyUI blocks `light` and `dark` itself.
 
-Consumers must: delete `version`, `engine`, `notes`, and `colorModes` from a theme manifest you build or check from a cairn-cms clone, and from a laid-in `src/theme/cairn-theme.json`.
+Consumers must: delete `version`, `engine`, `notes`, and `colorModes` from a theme manifest you build or check from a cairn-cms clone, and from a laid-in `src/theme/cairn-theme.json`, before running the theme check or the tokens build on it.
 
 A theme may declare up to five kinds and the optional `menus` and `features`. A cairn-cms clone reads
 the kinds from `definitions/kinds.json`. The schemas' kind and feature lists are generated from
@@ -226,7 +227,7 @@ scheme until they choose a mode again.
 
 Consumers must: in a site laid in with the old names, rename them to `light` and `dark` in `tokens.css`, any `options/` sheets, `src/theme/cairn-theme.json`, `src/theme/theme-names.ts`, and the cookie check in `src/app.html`.
 
-Waymark's views and Pennant's ship at `@glw907/cairn-cms/themes/waymark/` and
+The views of both themes ship at `@glw907/cairn-cms/themes/waymark/` and
 `@glw907/cairn-cms/themes/pennant/`: `Layout`, `Error`, `Home`, `ArticleView`, and `Archive`, each taking
 the site's `sheets` and an optional `parts` prop. A site route that imports a view from
 `#theme/components/` imports it from the package instead, and a custom header, footer, or entry row goes

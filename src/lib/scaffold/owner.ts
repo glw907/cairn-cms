@@ -82,7 +82,7 @@ const media: MediaConfig = { bucketBinding: 'MEDIA_BUCKET' };
 export const resolveMedia = createMediaResolver(media, mediaManifest);
 
 // The registered directive blocks: the stock vocabulary over this theme's icon set, with the
-// theme's renderer overrides (none for Waymark).
+// theme's renderer overrides, if it has any.
 const blocks = composeBlocks(icons, renderers);
 
 const renderer = createRenderer({

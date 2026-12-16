@@ -127,8 +127,11 @@ describe("siteFiles: the owner's files, written once", () => {
 
   it('writes no showcase fixture token', () => {
     const forbidden = ['cairn-template:', 'probe-craft', 'error-fixture', 'styleguide', 'showcase'];
+    const files = siteFiles(recordFor('waymark'), { resources });
+    const owner = files.filter((file) => file.kind === 'owner').map((file) => file.path);
+    expect(owner).toEqual(expect.arrayContaining(['src/site/cairn.config.ts', 'src/site/site.config.yaml', 'wrangler.jsonc']));
     const hits: string[] = [];
-    for (const file of siteFiles(recordFor('waymark'), { resources })) {
+    for (const file of files) {
       for (const token of forbidden) {
         if (file.text?.includes(token)) hits.push(`${file.path}: ${token}`);
       }

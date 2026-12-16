@@ -4,7 +4,7 @@ Status: approved 2026-12-13 (Geoff: "1. Yes. 2. yes. 3. Yes.")
 
 This spec builds route round 8, `made-site`, re-cut into eleven tasks under the 90-minute cap: 850
 planned minutes, all Ask. It launches only once round `themes` has closed, and it builds on five things
-that don't exist on `main` today: `shellFor` and its route table, `write-shells.mjs`, the record's
+that don't exist on `main` today: `shellFor` and `shellPaths`, `write-shells.mjs`, the record's
 `theme` key, the showcase's `src/theme/` shells, and `src/lib/themes/`. With the advance "Merge" below,
 you merge at four sittings. Approval covers the tasks, their tiers, two records, the departures, the
 closeout, and the backlog edits. `2026-12-13-made-site-research.md` holds the evidence, measured at
@@ -27,6 +27,8 @@ option, so the spec stands as written.
 3. **The Ask-only list.** The closeout adds `src/lib/stock/{hooks,admin}.ts` and
    `src/lib/sveltekit/dev-gate.ts` to `claude-show-merge`'s `ASK_ONLY` for `glw907/cairn-cms`, as a direct
    change in `~/.dotfiles` (research section 7).
+4. **The launch amendment (2026-12-15).** Launch rows 10 and 17 differed. `made-site-files`
+   iterates `shellPaths(record)`, and `made-site-writer`'s `Files:` gains `src/lib/scaffold/shell.ts`.
 
 ## Intent
 
@@ -178,8 +180,8 @@ Parent: made-site-wrangler
 Launch: Opus at medium
 
 Minutes: 75, time clause 150. Risk class `ordinary`; Ask for its size, since its texts pass 400 lines.
-Record 0011. `siteFiles(record, options)` returns each path once with its kind: every shell in
-`shellFor`'s route table, and research section 5's generated texts, among them the setup overlay's two
+Record 0011. `siteFiles(record, options)` returns each path once with its kind: every shell
+`shellPaths` lists, and research section 5's generated texts, among them the setup overlay's two
 workflows with `check.yml` running `npm run test:unit`. Texts are string constants, so the function
 stays pure. `shell.ts` is read, not changed.
 
@@ -187,7 +189,7 @@ stays pure. `shell.ts` is read, not changed.
 Load `cairn-pass`. Build task made-site-files of docs/internal/plans/2026-12-13-made-site-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
-| 1 | Kinds | titles 'gives every generated path of research section 5 the kind generated', 'returns every row of shellFor's route table as a shell', 'returns each path once' (revert proof) | 0 | 1 each |
+| 1 | Kinds | titles 'gives every generated path of research section 5 the kind generated', 'returns every path of shellPaths as a shell', 'returns each path once' (revert proof) | 0 | 1 each |
 | 2 | Texts | titles 'generates check.yml running npm run test:unit', 'generates the same app.html for every theme', 'generates vite.config.ts with Kit dedupe and no fs.allow' (revert proof) | 0 | 1 each |
 | 3 | Pure | `git grep -lE "from ['\"](node:)?(fs\|path\|child_process)\|import\\(\|process\\." -- src/lib/scaffold \| wc -l`; `npm run check:dead-code` | 0, after `themes-shell`; exit 0 | 0; exit 0 |
 | 4 | Record | `ls docs/decisions/0011-*.md \| wc -l` | 0 | 1 |
@@ -362,7 +364,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: made-site-writer
 Tier: ask
-Files: `scripts/build/**`, `scripts/theme/**`, `scripts/lab/**`, `scripts/catalog/**`, `scripts/checks/**`, `examples/showcase/e2e/**`, `examples/showcase/playwright.config.ts`, `package.json`, `skills/**`, `src/tests/**`
+Files: `scripts/build/**`, `scripts/theme/**`, `scripts/lab/**`, `scripts/catalog/**`, `scripts/checks/**`, `examples/showcase/e2e/**`, `examples/showcase/playwright.config.ts`, `src/lib/scaffold/shell.ts`, `package.json`, `skills/**`, `src/tests/**`
 Parent: made-site-publish
 Launch: Opus at medium
 
@@ -370,7 +372,8 @@ Minutes: 80, time clause 160. Risk class `runner`. `scripts/build/write-site.mjs
 `siteFiles`' shell and generated entries, `--new` adds the owner's entries for an empty folder, and
 `--check` exits 1 on any difference. For the showcase it skips every entry of `scaffold-exceptions.json`
 in both modes and never overwrites one. `write-shells.mjs` goes, and its readers move: `layTheme`,
-`pennant-copy.mjs`, and the gate's e2e map in `gate-tier.mjs` (PR #376's miss).
+`pennant-copy.mjs`, and the gate's e2e map in `gate-tier.mjs` (PR #376's miss). `shell.ts` and
+`errors.json` stop naming the script.
 
 ```text
 Load `cairn-pass`. Build task made-site-writer of docs/internal/plans/2026-12-13-made-site-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -503,5 +506,5 @@ No full sweep is due.
 - The starter overlay becomes demo content until `basics` writes `sets/blog`.
 - The fold is also proved on a site installed from packed tarballs.
 - The delete task's reader search skips `.claude/**`.
-- The launch reads `shellFor`'s route table and `themes-shell`'s `knip.jsonc` form.
+- The launch reads `shellPaths` and `themes-shell`'s `knip.jsonc` form.
 - `made-site-admin` repoints the frozen preview fixture's `#chassis` import.

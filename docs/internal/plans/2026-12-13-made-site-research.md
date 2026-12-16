@@ -361,6 +361,23 @@ for an amendment. Today's outputs were run on 2026-12-13 at `f21ce1780`.
 | 17 | in the checkout of row 13: `node --input-type=module -e "const m=await import('./dist/scaffold/shell.js');console.log(Object.entries(m).filter(([k,v])=>k!=='shellFor'&&v&&typeof v==='object').map(([k])=>k).join(' '))"` | no module | one or more names: an exported route table `siteFiles` can iterate. None holds the launch for an amendment |
 | 18 | `git show origin/main:knip.jsonc \| grep -c "scaffold"`; `git show origin/main:scripts/checks/layers.json \| grep -c '"scaffold"'` | 0; 0 | 1 or more; 1. `made-site-wrangler` and `made-site-files` copy `themes-shell`'s knip entry form |
 
+The launch read on 2026-12-15 at `889575e64`, from the main checkout level with `origin/main` and, for rows 13
+and 17, a detached throwaway worktree:
+
+- Rows 1 to 9, 12 to 16, and 18 hold: 1; 0 and 0; 3; `waymark`; 0; 0; 2 and 49; 12; 8; 49, naming all three
+  checks; `0`; 2; 5; `src` 103 (98 plus the five shells), the rest unchanged; 2 and 1.
+- Row 10 prints 8, and seven hits sit inside `made-site-writer`'s `Files:`. `src/lib/scaffold/shell.ts` names
+  `write-shells` in its header comment and did not. The launch amendment adds it.
+- Row 11: nine searches of section 3 print the same hit list at `f21ce1780` and at `889575e64`, file for file,
+  and so does `createAuthGuard(` in `skills docs/admin`. `bake-template|stripLayIn` falls from 12 to 6, since
+  `themes` deleted the lay-in. `write-shells|shellFor` prints 9: the eight of row 10 plus
+  `scripts/checks/errors.json`, inside `made-site-writer`'s `Files:`. The workerd launchers that pass
+  `--var CAIRN_DEV_BACKEND:1` are still `playwright.config.ts:64,71,89`, `capture-surfaces.mjs:313`, and
+  `theme-fixture.mjs:162`, each inside `made-site-hook`'s `Files:`. The other launchers, `home-fixture.ts`,
+  `design-probe.mjs`, the viewer's `headless.mjs` and `site.mjs`, and eval setup `s15`, pass no dev flag.
+- Row 17 prints no name. `shell.ts` exports two functions, `shellFor` and `shellPaths(record)`, and no table.
+  `shellPaths` lists every path `shellFor` writes, so the launch amendment has `made-site-files` iterate it.
+
 ## 15. Tests the round deletes, read test by test
 
 Of `emit-template.test.ts`'s six claims about a made site, `made-site-firsts` ports four. The other two need shells

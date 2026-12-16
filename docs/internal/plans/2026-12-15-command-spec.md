@@ -1,6 +1,6 @@
 # Approve round `command`: one `cairn` bin, and a doctor that reads the site's real config
 
-Status: proposed
+Status: approved 2026-12-15 (Geoff: "1 yes, 2 yes, 3 yes.")
 
 This spec builds route round 9, `command`, re-cut into eleven tasks under the 90-minute cap: 825 planned
 minutes, seven Ask and four Show. It closes nothing of milestone `setup design`, which stays open for rounds
@@ -10,14 +10,16 @@ leaves: the published `./scaffold` entry, `wranglerConfig`, the shell hook, and 
 tasks, their tiers, two records, four rulings, the departures, the closeout, and the backlog edits.
 `2026-12-15-command-research.md` holds the evidence, measured at `889575e64`.
 
-## Questions for Geoff
+## Rulings
+
+Geoff answered "1 yes, 2 yes, 3 yes." Each takes the drafted option.
 
 1. **Advance "Merge."** Your yes lets the chain merge `command-frame`, `command-facts`, `command-manifest`,
    `command-audit`, `command-guidance`, `command-doctor`, and `command-ids` once each is ready, with no
    `## For Geoff`, in chain order. None touches a held file or a sign-in path. You said "Yes on the advanced
    merge" (2026-12-12) and "Yes, extend the advange merge." (2026-12-13) for round `themes`, and "1. Yes." for
    `made-site`. It also covers a Show task whose diff passes 400 lines, which `claude-show-merge` turns into an
-   ask. Passed over: each Ask task waits for a sitting, seven stops or more.
+   ask. Passed over: seven sittings or more.
 2. **The doctor stops fetching `robots.txt`.** The Go doctor's `ai.posture-effective` made one network request,
    and the route asks for local checks. The spec drops that check from `doctor`; a later `cairn health` probe can
    take it. Passed over: keep the request, which adds a task of about 60 minutes.

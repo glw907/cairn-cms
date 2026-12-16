@@ -161,10 +161,11 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     // and PUBLIC_ORIGIN cannot witness here, since a scaffolded site's wrangler.jsonc names its
     // deployed origin while `npm run dev` runs on localhost. Off Cloudflare the client writes the
     // Host header, so the rule stops a browser on another machine and not a client that forges
-    // `Host: localhost`. The flag only picks the record. In the Worker env it means a build that
-    // folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the flag set. Absent there,
-    // the flag came from the shell under `vite dev`, so another machine reached a dev server
-    // started with `--host`.
+    // `Host: localhost`. The flag only picks the record. In the Worker env it most likely means a
+    // build that folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the flag set,
+    // though a local `wrangler dev --var` or `.dev.vars` run reached from another machine reads the
+    // same. Absent there, the flag came from the shell under `vite dev`, so another machine reached
+    // a dev server started with `--host`.
     if (!isLocalHost(event.url.hostname)) {
       const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
       // A preview path carries its token, which no log record holds.

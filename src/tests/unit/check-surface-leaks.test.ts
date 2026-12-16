@@ -217,6 +217,25 @@ describe('collectDeclaredTypeNames (the known type universe)', () => {
     const texts = new Map([[fileA, 'const type = 1;\nfunction typeOf() {}\n']]);
     expect(collectDeclaredTypeNames([fileA], texts)).toEqual(new Set());
   });
+
+  it('ignores a declaration inside a string, and finds one nested in a namespace', () => {
+    const fileA = '/a.ts';
+    const texts = new Map([
+      [fileA, 'const text = `\n    interface Env {}\n`;\ndeclare global {\n  namespace App {\n    interface Locals {}\n  }\n}\n'],
+    ]);
+    expect(collectDeclaredTypeNames([fileA], texts)).toEqual(new Set(['Locals']));
+  });
+
+  it("finds a component's type through the barrel's type-only re-export, never through an import", () => {
+    const fileA = '/a.ts';
+    const texts = new Map([
+      [
+        fileA,
+        "import { type Extension } from '@codemirror/state';\nexport { default as Chip, type ChipSize } from './Chip.svelte';\nexport type { Row } from './Table.svelte';\n",
+      ],
+    ]);
+    expect(collectDeclaredTypeNames([fileA], texts)).toEqual(new Set(['ChipSize', 'Row']));
+  });
 });
 
 // The cross-subpath half of the leak gate: a reachable name exported from any subpath is nameable,

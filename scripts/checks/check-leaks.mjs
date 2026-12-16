@@ -12,7 +12,7 @@
 //
 //   T1  published docs: README.md, docs/{extend,reference,admin,editors,claude-code}, docs/why-cairn.md,
 //       examples/showcase/README.md. C1 to C4.
-//   T2  shipped files: skills, claude, the showcase chassis, the stock sheets, the reproductions, the CLI's messages,
+//   T2  shipped files: skills, claude, the starter sets, the showcase chassis, the stock sheets, the reproductions, the CLI's messages,
 //       the scaffold and waymark templates (minus seed content, LICENSE, and the synced `.claude/`
 //       copies), and CHANGELOG.md. Whole files get C1 to C4. In src/lib only the doc comments
 //       (`/** */` and `<!-- @component -->`) are scanned, for C1 and C2. The `## Unreleased`
@@ -183,11 +183,13 @@ export function isBinaryPath(path) {
 
 /**
  * The classes a path prefix is scanned without, each with its reason. Pennant is the house theme
- * built for clubs and teams: its own copy names that audience, and its JSON files can hold no marker.
+ * built for clubs and teams, and the organization set is starter copy for a club. Each names that
+ * audience throughout, and Pennant's JSON files can hold no marker.
  * @type {readonly { prefix: string, drop: readonly string[], reason: string }[]}
  */
 const CLASS_EXCEPTIONS = [
   { prefix: 'src/lib/themes/pennant/', drop: ['C2'], reason: "the club theme's own copy names its audience" },
+  { prefix: 'sets/organization/', drop: ['C2'], reason: "the organization set's starter copy names its audience" },
 ];
 
 /**
@@ -234,7 +236,7 @@ function baseProfile(path) {
   }
   if (path === 'CHANGELOG.md') return { tier: 'T2', classes: all, mode: 'changelog' };
   if (
-    /^(?:skills|claude|migrations)\//.test(path) ||
+    /^(?:skills|claude|migrations|sets)\//.test(path) ||
     path.startsWith('examples/showcase/src/chassis/') ||
     /^src\/lib\/(?:stock|themes)\/.+\.(?:css|json|md)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
@@ -509,6 +511,7 @@ export const SCAN_ROOTS = [
   'skills',
   'claude',
   'migrations',
+  'sets',
   'examples/showcase/README.md',
   'examples/showcase/src/chassis',
   'src/lib',

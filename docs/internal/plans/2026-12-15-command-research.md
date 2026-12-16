@@ -33,10 +33,10 @@ It prints 25 at `889575e64`. Every hit, and the task that changes it:
 
 | Hit | Change |
 | --- | --- |
-| `src/lib/vite/{internal,assemble,bin,index}.ts` | `command-facts` deletes the writer, the build check, and the summary clause |
+| `src/lib/vite/{internal,assemble,bin,index}.ts` | `command-facts` deletes the writer, the build check, the summary clause, and the adapter-facts machinery: `ADAPTER_FACTS_VIRTUAL_ID` and its resolved id, the plugin's `resolveId` and `load` arms for it, `adapterFactsSource`, `parseAdapterFacts`, `AdapterFacts`, and `buildSiteFactsFromVite`. Nothing else calls them, and `command-doctor`'s loader evaluates the one value it needs with a virtual module of the loader, through `evalVirtual` |
 | `src/tests/unit/vite-site-facts.test.ts` (14 tests) | `command-facts` deletes it: it covers deleted code only |
 | `src/tests/unit/{vite-site-record,vite-verify-references,vite-manifest-dev-server}.test.ts` | `command-facts` rewrites the calls (section 16) |
-| `scripts/checks/check-symbols-allowlist.mjs:43`, `scripts/checks/dead-code-baseline.json:71-81` (5 rows) | `command-facts` |
+| `scripts/checks/check-symbols-allowlist.mjs:43`, and six `dead-code-baseline.json` rows: `buildSiteFactsFromVite`, `checkSiteFacts`, `formatSiteFacts`, `siteFactsAbsentWarning`, `AdapterFacts`, `SiteFactsCheck` (`:71-81`) | `command-facts` deletes each with its code |
 | `scripts/theme/conformance/{manifest.mjs,README.md}`, `scripts/theme/conformance.test.mjs`, `scripts/theme/conformance/src/content/.cairn/site-facts.json` | `command-facts` |
 | `examples/showcase/src/content/.cairn/site-facts.json` | `command-facts`, with its `scaffold-exceptions.json` entry after `made-site-equal` |
 | `scripts/build/starter-overlay/src/content/.cairn/site-facts.json` | moves to `scripts/catalog/demo-content/` in `made-site-delete`; `command-facts` deletes it |
@@ -100,8 +100,9 @@ The spec's Retired rows run these patterns over the whole tree less `.claude`, `
 included, and drop two kinds of line: `virtual:cairn-manifest`, and the literal `'cairn-manifest'`, which is the
 Vite plugin's name (`internal.ts:186,324`, `vite-manifest-dev-server.test.ts:71`) and keeps it. The plugin's
 messages prefixed `cairn-manifest: ` change to `cairn: `, the prefix `check:errors` accepts. At `889575e64` the
-rows, with the second pattern `dist/<dir>/bin\.js` that finds a spawn by path, print 73 (`cairn-manifest`,
-`vite`), 113 (`cairn-audit`, `audit`), and 47 (`cairn-guidance`, `guidance`); each lockfile names all three bins. Workflow steps run checks by script, so no workflow edit is needed: `test.yml:87` runs
+rows, which also catch a name before a period and a spawn by path (`dist/<dir>/bin\.js`), and count the docs
+eval setups and cases that run a bin, print 76 (`cairn-manifest`, `vite`), 119 (`cairn-audit`, `audit`), and 51
+(`cairn-guidance`, `guidance`); each lockfile names all three bins. Workflow steps run checks by script, so no workflow edit is needed: `test.yml:87` runs
 `scripts/checks/check-audit-pack.mjs`, which keeps its name and spawns the new bin.
 
 ## 4. The three bins today
@@ -147,14 +148,14 @@ fail, or no check ran). A skip and a note are OK. The doctor never writes `held`
 
 | Check | Go lines | Premise once `made-site` closes | This round | Expected on the showcase |
 | --- | --- | --- | --- | --- |
-| `config.site-record` | 52 | The record is checked by the build; the route target gives the check a second job, comparing `wrangler.jsonc` with what the record fixes | kept, widened: the record validates (`readSiteRecord`, `src/lib/site/record.ts:77`), and `wrangler.jsonc` holds every binding `wranglerConfig` writes, by name and kind, `AUTH_DB`'s `migrations_dir`, and an address that is local or equals `deploy.publicOrigin` | pass: `APP_DB` is an owner's addition, and `http://localhost:4173` is local |
+| `config.site-record` | 52 | The record is checked by the build; the route target gives the check a second job, comparing `wrangler.jsonc` with what the record fixes | kept, widened: the record validates (`readSiteRecord`, `src/lib/site/record.ts:77`), and `wrangler.jsonc` holds each binding a site must carry, by name and kind, `AUTH_DB`'s `migrations_dir` in the package, and an address that is local or equals `deploy.publicOrigin`. Fixed names, which engine code reads: `AUTH_DB` (D1; `src/lib/auth/store.ts`), `EMAIL` (`send_email`; `CairnPlatformBindings['EMAIL']`, `src/lib/mail/send.ts:24`), `ASSETS` (the assets binding). Named by the adapter: the R2 media binding, `cairn.media.bucketBinding` (`src/lib/site/types.ts:92`), read through the loader and required only when the adapter declares media. Kinds and `migrations_dir` come from `wranglerConfig`'s output for the record | pass: `MEDIA_BUCKET` is the adapter's name and is in `r2_buckets` (`wrangler.jsonc:54`); `APP_DB` is an owner's addition; `http://localhost:4173` is local |
 | `config.bindings` | 47 | `EMAIL` and `AUTH_DB` are bindings `wranglerConfig` writes | folds into `config.site-record` | - |
 | `config.public-origin` | 115 | The Go rule fails when the wrangler value differs from the record, and the showcase's do (`http://localhost:4173`, `https://showcase.test`) | folds into `config.site-record`, where a local address passes | - |
 | `config.migrations` | 88 | It compared the site's copied files with the package's; after `made-site-migrations` the site applies the package's folder, so `migrations_dir` is the whole fact | folds into `config.site-record`; no file listing, so no `file:` symlink to refuse | - |
-| `config.media-bucket` | 45 | read `site-facts.json`; now the evaluated adapter | kept, through section 5 | pass: `MEDIA_BUCKET` is in `r2_buckets` (`wrangler.jsonc:54`) |
+| `config.media-bucket` | 45 | read `site-facts.json`; the adapter's binding is now part of what `config.site-record` compares | folds into `config.site-record` | - |
 | `config.observability` | 27 | holds | kept | pass (`wrangler.jsonc:6`) |
 | `config.site-config` | 42 | The site config has one path, `src/site/site.config.yaml` (`DEFAULT_SITE_CONFIG_PATH`, `src/lib/site/compose.ts:20`) | kept, through the engine's `parseSiteConfig` (`src/lib/nav/site-config.ts:269`) | pass: the showcase builds with it |
-| `config.dependency-floors` | 376 | The Go check parsed three lockfile formats | kept, reading each installed peer's `package.json` under `node_modules` against the engine's caret ranges, optional peers skipped; `unknown` with no `node_modules` | pass: `@sveltejs/kit` ^3.4.1, `svelte` ^5.59.2, `@cloudflare/workers-types` 5.20261202.1 installed (`examples/showcase/package.json:38,42,53`) |
+| `config.dependency-floors` | 376 | The Go check parsed three lockfile formats | kept, reading the ranges from the `@glw907/cairn-cms/package.json` the site resolves and each installed peer's `package.json` under `node_modules`, optional peers skipped; `unknown` with no `node_modules` | pass: `@sveltejs/kit` ^3.4.1, `svelte` ^5.59.2, `@cloudflare/workers-types` 5.20261202.1 installed (`examples/showcase/package.json:38,42,53`) |
 | `config.csrf-trusted-origins` | 255 | The Go check scanned `vite.config.*` text for a literal | kept, through Kit's resolved options (section 5) | pass: `trustedOrigins` is empty |
 | `config.no-referrer-blanket` | 200 | Ruling note "doctor-retirement, retire-2b" keeps it (`engine-rulings.md:289`). It reads code, where no evaluated value exists | kept: `src/hooks.server.ts` with comments and strings masked, and `static/_headers` | pass: the hook is a one-line shell, and there is no `static/` |
 | `admin.mount-shape` | 91 | After `made-site-admin` the admin route files are shells, which `siteFiles` and the equality test define; the check never failed | dropped | - |
@@ -162,14 +163,24 @@ fail, or no check ran). A skip and a note are OK. The doctor never writes `held`
 | `ai.posture-effective` | 288 | It fetched `<origin>/robots.txt`, a network request, in a round whose doctor runs local checks only | dropped from `doctor`; Question 2 | - |
 
 The verdict is the first that applies: CRITICAL, then UNKNOWN, then WARNING, then OK (`exit.go:38-43`). So the
-doctor runs seven checks, and `cairn doctor --json` on the showcase prints verdict `OK`, exit 0. With
+doctor runs six checks, and `cairn doctor --json` on the showcase prints verdict `OK`, exit 0. With
 `EMAIL` removed from a copy's `wrangler.jsonc`, `config.site-record` fails as a blocker: exit 2, CRITICAL, with
 `condition` `config.site-record-invalid` and a `fix`.
 
 `config.site-record` raises one new condition, `config.site-record-invalid`, anchored at the existing heading
 `docs/admin/is-it-working.md#validate-the-site-record`, so `check:readiness` passes. Its detail names each
-difference. The other kept checks raise the conditions they raise today. Six ids leave the live list for
+difference. The other kept checks raise the conditions they raise today. Seven ids leave the live list for
 `RETIRED_TOOL_CHECK_IDS`, so a page citing one still resolves until `release-1` rewrites it.
+
+The loader's two failures today are plain `Error`s on `until` rows (`errors.json:39-40`). An owner fixes both, by
+running the command in the site's folder or adding `cairnManifest()` to the Vite config, and record 0003 says "A
+failure an owner or a site developer can fix is a `CairnError` with a registered condition and a remedy." So the
+smaller form `wranglerConfig` took, a kept plain-`Error` row, isn't open here: that form is for an engine mistake.
+`command-doctor` adds `config.vite-config-missing` and `config.manifest-plugin-missing` to
+`src/lib/diagnostics/conditions.ts`, each anchored at the existing heading
+`is-it-working.md#fix-what-the-error-message-names`, as `content.manifest-invalid` is, so `check:readiness` passes
+with no page edit. `cairn manifest` prints the condition's text and exits 1; the doctor reports each check that
+needs the config as `unknown` with that text as its reason.
 
 ## 7. Help texts
 
@@ -357,14 +368,14 @@ a session sat through, median 32.5 minutes; top failing step `Run the e2e suite`
 | --- | --- | --- |
 | A new module and a new entry, tests first | `stock-frame` (90, 80), `themes-shell` (75, 45) | `command-frame` 75, `command-doctor` 90 |
 | A small config change with tests | `themes-rise` (35, 63, CI 21) | `command-boundary` 60 |
-| A pure module with tests, no importers | `stock-probe` (75, 44), `stock-plugin` (75, 62), `themes-gallery-index` (75, 66) | `command-site-record` 60, `command-csrf` 60, `command-config-checks` 80 |
+| A pure module with tests, no importers | `stock-probe` (75, 44), `stock-plugin` (75, 62), `themes-gallery-index` (75, 66) | `command-site-record` 60, `command-csrf` 60, `command-config-checks` 70 |
 | A deletion with readers | `stock-delete` (90, 98), `themes-tools` (90, 138) | `command-facts` 90 |
 | A repoint across importers | `themes-root` (50, 99), `themes-readers` (60, 58), `stock-entry` (75, 125), `themes-preview` (60, 104) | `command-manifest` 80, `command-audit` 90, `command-guidance` 90 |
 | Checks and a script, Ask | `themes-gallery-schema` (60, 125) | `command-ids` 60 |
 
 The repoints ran 58 to 125 against a cap of 90, so each removal task sits at or near the cap and carries a
 search row that names every importer. The doctor's checks split three ways to stay under 400 lines each, the
-Show limit. Total: 835 minutes.
+Show limit. Total: 825 minutes.
 
 ## 10. Planning misses traced
 
@@ -420,7 +431,8 @@ reader at `889575e64`.
 | #710 | reword to `cairn guidance check --strict`, placed on touch the guidance command's test, which `command-guidance` writes; a whole-site fixture is new lines | `guidance/bin.test.ts:95-133` |
 | #720 | reword its title to `cairn audit` and add `config.ts:37`; keep on touch | the round deletes only `config.ts:317-392` |
 | #531, #356, #405, #408, #423, #599 | reword the stale cites (`theme-contrast.ts:375`; `stand-in.mjs:373`, `scripted.mjs:378`; `credentials.md:29`; drop the `MIGRATION-NOTES.md:144-146` clause; the deploy workflow's text now in `src/lib/scaffold`; the dead-code count after `command-facts`), keep | the sweep's reads |
-| #389, #393, #437, #461, #462, #463, #464, #402, #468, #469, #470, #473 | keep, placement moved to milestone `theme rounds`, the milestone that holds round `access` (`BACKLOG.md:21-24`, `route-rounds.md:1013`) | each names credential, provider, or terminal work |
+| #389, #393, #437, #402 | keep, placement moved to milestone `theme rounds`, which holds round `access` (`BACKLOG.md:21-24`): #389 names the credential files' risk class, #393 the keyring probe, and #437 the provider clients' base address, all `access-1`'s; #402 is a screen's height, `access-3`'s | `route-rounds.md:1013` |
+| #461, #462, #463, #464, #468, #469, #470, #473 | keep under `setup design` for round `setup`: each is how `cairn new` runs its flow (the done screen's revoke list, the domain chooser, the App's name, a full-screen installer, the countdown's runner event, the plan stream's end, the HTTPS wait, the App install's scope) | their texts |
 | #630 | keep, placed on touch `eslint.config.js`: the boundary rule is its mechanism, and its pattern would be new lines | unplaced today |
 | #624, #730, #564, #749, #649, #555, #575, #411, #565, #552, #168, #706, #453, #355, #349, #400, #397, #422, #424, #619, #301, #329, #732 | keep: the round's edits in their files miss their lines | the sweep's reads |
 
@@ -466,7 +478,9 @@ lockfiles (one check).
 - Decision: options were (1) keep a committed facts file the build writes; (2) parse `cairn.config.ts` and
   `vite.config.ts` as text; (3) load the site's Vite config with the Vite the site installs and evaluate what the doctor
   needs. We pick 3. One function in `src/lib/vite` loads the config once and returns the root, the
-  `cairnManifest()` options, the Kit options, and an evaluator for the adapter's values, reusing `evalVirtual`. Kit's
+  `cairnManifest()` options, the Kit options, and the adapter's media binding, evaluated by a virtual module of the loader
+  through `evalVirtual`. Its two failures, no Vite config and no `cairnManifest()`, are `CairnError`s under
+  `config.vite-config-missing` and `config.manifest-plugin-missing` (record 0003). Kit's
   options come from the `vite-plugin-sveltekit-setup` plugin's `api.options`, which Kit does not document; a check
   that needs them reports `unknown` with a reason when the field is absent. `wrangler.jsonc` is read with a small
   JSONC reader in `src/lib/cli/doctor/`. A folder with neither `cairn-site.json` nor a `package.json` naming the
@@ -480,7 +494,8 @@ lockfiles (one check).
 Rulings `command-ids` adds to `docs/internal/engine-rulings.md`, in the `doctor-drop-*` form (`retire, 2026-12-15,
 command spec`): `doctor-drop-admin-mount-shape`, `doctor-drop-auth-role-wiring`, and
 `doctor-drop-ai-posture-effective`, each reopening on a recorded incident the missing check would have caught; and
-`doctor-fold-site-record` (`reshape`), for `config.bindings`, `config.public-origin`, and `config.migrations`.
+`doctor-fold-site-record` (`reshape`), for `config.bindings`, `config.public-origin`, `config.migrations`, and
+`config.media-bucket`.
 
 ## 14. Today checks run in this worktree
 
@@ -496,7 +511,10 @@ command spec`): `doctor-drop-admin-mount-shape`, `doctor-drop-auth-role-wiring`,
 | `command-doctor` 2 (the adapter title) | `buildSiteFactsFromVite` on the scratch showcase | `MEDIA_BUCKET`, 2,156 ms |
 | `command-frame` 3 | `npm pack --dry-run --ignore-scripts \| grep set-up-with-an-agent` | `16.6kB docs/admin/set-up-with-an-agent.md` |
 | #302 | from the scratch showcase, `npx wrangler types --check --include-runtime=false` | exit 1, "Types at worker-configuration.d.ts are out of date" |
-| every removal task | section 3's searches | section 3's counts |
+| every removal task | section 3's searches; the spec's three Retired rows | section 3's counts; 76, 119, 51 |
+| `command-guidance` 3, `command-ids` 2 | the step command of section 17 on the showcase's `check.yml` and `claude/snippets/check.yml` | `{"run":"npx cairn-guidance check","continue-on-error":true}` for both |
+| `command-doctor` 3 | the schema probe of section 17 | `true` |
+| `command-ids` 1 | the literal-id count in `tool-check-ids.mjs` | 13 |
 
 ## 15. The launch re-measure
 
@@ -513,7 +531,7 @@ builds on; a different output holds the launch for an amendment. Today's outputs
 | 6 | `git ls-tree --name-only origin/main scripts/build/write-site.mjs examples/showcase/scaffold-exceptions.json \| wc -l`; `git ls-tree origin/main scripts/build/bake-template.mjs scripts/build/setup-overlay \| wc -l` | 0; 2 | 2; 0 |
 | 7 | `git show origin/main:examples/showcase/src/hooks.server.ts \| wc -l`; `git show origin/main:examples/showcase/wrangler.jsonc \| grep -c 'node_modules/@glw907/cairn-cms/migrations'` | 49; 0 | 1; 1 |
 | 8 | section 1's item 3 search at `origin/main` | 25 | each hit in `command-facts`' `Files:`; `scripts/catalog/demo-content/src/content/.cairn/site-facts.json` among them |
-| 9 | each search of section 3 at `origin/main`, and the spec's three Retired rows | section 3's counts; 73, 113, 47 | each hit inside the named task's `Files:` or dismissed |
+| 9 | each search of section 3 at `origin/main`, and the spec's three Retired rows | section 3's counts; 76, 119, 51 | each hit inside the named task's `Files:` or dismissed |
 | 10 | `node scripts/checks/run.mjs --list \| wc -l` | 49 | the figure the check guards read |
 | 11 | `git show origin/main:scripts/checks/errors.json \| grep -c '"until": "command"'` | 12 | 12 |
 | 12 | `git show origin/main:package.json \| node -p "Object.keys(JSON.parse(require('fs').readFileSync(0)).bin).join(' ')"` | `cairn-manifest cairn-audit cairn-guidance` | the same |
@@ -522,40 +540,77 @@ builds on; a different output holds the launch for an amendment. Today's outputs
 
 ## 16. Tests the round changes, test by test
 
-| File | Tests | What happens |
-| --- | --- | --- |
-| `vite-bin.test.ts` | 4 | `command-manifest` deletes it. Its claims move to `cli` tests: `--help` prints the help and writes nothing; an unknown option exits 2 with the help on stderr; no Vite config exits 1 with the error on stderr |
-| `audit/config.test.ts` `parseArgs` block | 9 | `command-audit` ports each claim to `cairn audit`'s options: a repeated `--rule` keeps order; `--fail-on` refuses a third value; a missing value exits 2; an unknown option exits 2 |
-| `audit/config.test.ts` spawns | 2 | move to the spawn file |
-| `audit/fail-on.test.ts` | 9 | its parser imports change to the command's options; the exit-code claims stay |
-| `guidance/bin.test.ts` | 9 | `command-guidance` ports them: `--strict` only with `check`, `--dry-run` only with `install`, an unknown action exits 2; the five spawns move to the spawn file |
-| `vite-site-facts.test.ts` | 14 | `command-facts` deletes it: every claim is about the deleted file |
-| `vite-site-record.test.ts`, `vite-verify-references.test.ts`, `vite-manifest-dev-server.test.ts` | 3 calls | `command-facts` drops the `writeSiteFacts` and `buildSiteFactsFromVite` calls; `command-doctor` re-tests adapter evaluation through its loader |
-| `skill-references-compile.test.ts:91` | 1 constant | `CLI_INVOCATION_PREFIXES` follows each rename |
-| `workers-env-reach.test.ts:101` | per bin | follows the `bin` map; `cairn` must reach no `workers-env` |
+Each ported test keeps its claim under the title named here, and each file's count of `it(` and `test(` moves with
+it. In-process titles test the command's `run`; spawn titles live in `src/tests/unit/cli-dist-spawn.test.ts`.
 
-The spawn tests live in one new file, `src/tests/unit/cli-dist-spawn.test.ts`, which joins the `unit-dist-spawn`
-project (`vitest.config.ts`) and fails, not skips, when `dist/cli/bin.js` is missing, as
-`workers-env-reach.test.ts:91-95` does. So no task adds an `it.skipIf` line.
+| From | Tests | Ported titles |
+| --- | --- | --- |
+| `vite-bin.test.ts` `parseArgs` | 4 | 'cairn manifest: reads no arguments', 'cairn manifest: prints its help on --help', 'cairn manifest: exits 2 with the help on an unknown option', 'cairn manifest: exits 2 on a positional argument' |
+| `vite-bin.test.ts` spawns | 3 | 'cairn manifest --help exits 0 from the packed bin and writes no manifest', 'cairn manifest exits 2 from the packed bin on an unknown option', 'cairn manifest exits 1 with the error on stderr, never a stack, when no Vite config is found' |
+| `audit/config.test.ts` `parseArgs` | 9 | 'cairn audit: reads a bare invocation as the static audit', 'cairn audit: reads --config with its path', 'cairn audit: exits 2 with the help on an unknown option', 'cairn audit: exits 2 when --config has no value', 'cairn audit: exits 2 on the removed --rendered flag and norms subcommand', 'cairn audit: prints its help and runs no audit on --help', 'cairn audit: reads a single --rule', 'cairn audit: reads --rule repeated, in the order given', 'cairn audit: exits 2 when --rule has no value' |
+| `audit/fail-on.test.ts` `parseArgs --fail-on` | 4 | 'cairn audit: reads --fail-on advisory and error', 'cairn audit: leaves the failing tier at error on a bare call', 'cairn audit: exits 2 on an unknown --fail-on value', 'cairn audit: exits 2 when --fail-on has no value' |
+| `audit/config.test.ts` spawns | 2 | 'cairn audit --help exits 0 from the packed bin and runs no audit', 'cairn audit exits 2 from the packed bin on an unknown option' |
+| `guidance/bin.test.ts` `parseArgs` and `USAGE` | 9 | 'cairn guidance: reads install with no options', 'cairn guidance: reads check with no options', 'cairn guidance: reads check --strict', 'cairn guidance: exits 2 on install --strict, naming that it applies only to check', 'cairn guidance: exits 2 with the help on an unknown action', 'cairn guidance: exits 2 with no action', 'cairn guidance: exits 2 with the help on an unknown option', 'cairn guidance: treats --help anywhere as help, before it reads the action', 'cairn guidance: its help names both actions and --strict' |
+| `guidance/bin.test.ts` spawns | 5 | 'cairn guidance --help exits 0 from the packed bin and runs no action', 'cairn guidance exits 2 from the packed bin on an unknown action', 'cairn guidance check reports a missing tree and exits 0 without --strict', 'cairn guidance check --strict exits 1 on a missing tree', 'cairn guidance install writes the tree, and a second install reports it unchanged' |
+
+So `command-manifest` names seven titles, `command-audit` fifteen, and `command-guidance` fourteen. Unchanged:
+`fail-on.test.ts`'s five `exitCodeFor` tests and `config.test.ts`'s `loadConfig` tests, whose imports follow the
+code.
+
+| Other file | What happens |
+| --- | --- |
+| `vite-site-facts.test.ts` (14) | `command-facts` deletes it: every claim is about the deleted file |
+| `vite-site-record.test.ts`, `vite-verify-references.test.ts`, `vite-manifest-dev-server.test.ts` | `command-facts` drops the `writeSiteFacts` and `buildSiteFactsFromVite` calls and the facts assertions; `command-doctor` tests adapter evaluation through its loader |
+| `skill-references-compile.test.ts:91` | `CLI_INVOCATION_PREFIXES` follows each rename |
+| `workers-env-reach.test.ts:101` | follows the `bin` map; `cairn` must reach no `workers-env` |
+
+The spawn file joins the `unit-dist-spawn` project (`vitest.config.ts`) and fails, not skips, when
+`dist/cli/bin.js` is missing, as `workers-env-reach.test.ts:91-95` does. So no task adds an `it.skipIf` line.
 
 ## 17. Task notes the spec points at
 
 - `command-frame`: the pack proof packs the engine with `npm pack`, installs the tarball in an empty folder with
-  `npm install --ignore-scripts --legacy-peer-deps`, and runs `npx cairn help agents` there. A `file:` link
-  resolves to the repo root, so only a packed install shows that `files` ships the page.
-- `command-boundary`: the fixtures run through ESLint's `lintText(code, { filePath })` with a `filePath` under
-  `src/lib/stock/`, so no fixture file sits in a linted folder. The keyring package is `@napi-rs/keyring`.
+  `npm install --ignore-scripts --legacy-peer-deps`, and runs `npx --no-install cairn help agents` there. A
+  `file:` link resolves to the repo root, so only a packed install shows that `files` ships the page.
+- `command-boundary`: the fixtures run through ESLint's `lintText(code, { filePath })` with paths under
+  `src/lib/stock/`, `src/lib/auth/`, `src/lib/vite/`, and `src/lib/cli/`, so no fixture file sits in a linted
+  folder. The keyring package is `@napi-rs/keyring`.
 - `command-facts`: the plugin's `buildStart` keeps the manifest verify and the record check; only the facts check
   goes. `formatManifestSummary` loses its facts clause.
-- `command-doctor`: the text report prints one line per check, `PASS`, `FAIL`, `SKIP`, or `UNKNOWN`, then its title
-  and detail, a fix block under each failure, and a count line, the plain form `docs/admin/is-it-working.md:23-33`
-  quotes. The terminal view is round `access`'s.
+- `command-doctor`, the text report, in the form `docs/admin/is-it-working.md:23-61` quotes. Each line opens with
+  `PASS`, `FAIL`, `SKIP`, `INFO`, or `UNCHECKED`, two spaces, then a title and its detail after a colon. The
+  registry's titles name a failure, so each check module declares a pass title and a skip title, as the Go checks
+  did (`PassTitle`, `SkipTitle`, `check.go:15-20`), and a failing line uses its condition's title. A failure adds
+  the block `<title> failed.` with `Why:`, `Fix:`, and `Docs:` lines, the link
+  `https://cairn.pub/docs/admin/<docsAnchor>`. The last line counts: `<n> passed, <n> failed, <n> skipped, <n> info,
+  <n> unchecked`. JSON writes `INFO` as `pass` with a `note` and `UNCHECKED` as `unknown`. A folder that isn't a
+  cairn site prints `<dir> is not a cairn site: it holds no cairn-site.json and no package.json that names
+  @glw907/cairn-cms` on stderr. The terminal view is round `access`'s.
+- `command-doctor`, the schema probe for #550, which prints `true` today:
+
+  ```sh
+  node --input-type=module -e "import Ajv from 'ajv/dist/2020.js';import {readFileSync} from 'node:fs';const v=new Ajv.default({strict:false}).compile(JSON.parse(readFileSync('schema/cairn-doctor.schema.json','utf8')));console.log(v({schemaVersion:1,kind:'doctor',verdict:'CRITICAL',exitCode:2,dir:'/x',checkedAt:'t',checks:[{checkId:'config.site-record',state:'fail'}]}))"
+  ```
+
 - `command-site-record`: `deploy` is required by `schema/cairn-site-1.schema.json`, so the check calls
-  `wranglerConfig` only on a record that validates. The call is `wranglerConfig(record, { workerName: 'doctor', authDatabase: { name: 'doctor', id:
-  'doctor' }, mediaBucket: 'doctor' })`, compared by binding name and kind, `AUTH_DB`'s `migrations_dir`, and the
-  address, so placeholder values never meet a comparison.
-- `command-config-checks`: a peer range is checked when it is a caret range; any other range skips with a reason,
-  as the Go check did.
-- `command-ids`: `scripts/checks/tool-check-ids.mjs` imports the doctor's ordered check list from
-  `dist/cli/doctor/checks.js`, so `check:symbols` gains `build: true` in `registry.mjs`. `RETIRED_TOOL_CHECK_IDS`
-  gains the six ids of section 6.
+  `wranglerConfig` only on a record that validates. The call is `wranglerConfig(record, { workerName: 'doctor',
+  authDatabase: { name: 'doctor', id: 'doctor' }, mediaBucket: 'doctor' })`. It takes each binding's kind, the
+  fixed names, and `AUTH_DB`'s `migrations_dir` from the output, puts the adapter's media binding name in place of
+  `MEDIA_BUCKET` (or drops that binding when the adapter declares no media), and compares names, kinds, the
+  `migrations_dir`, and the address, so placeholder values never meet a comparison.
+- `command-config-checks`: the ranges come from `node_modules/@glw907/cairn-cms/package.json`, the copy the site
+  resolves. In the showcase it is a `file:` link to the repo root, whose `package.json` is the engine's, so the
+  link gives the right ranges. A caret range `^X.Y.Z` passes an installed `A.B.C` when `A` equals `X` (or, for `X`
+  of 0, `B` equals `Y`) and `A.B.C` is at least `X.Y.Z`, compared part by part as integers. Any other range skips,
+  and so does a prerelease version, as the Go check did. `semver` stays a dev dependency.
+- `command-guidance` and `command-ids`, the step command, run with the two file paths:
+
+  ```sh
+  node --input-type=module -e "import {parse} from 'yaml';import {readFileSync} from 'node:fs';for(const f of process.argv.slice(1)){const s=parse(readFileSync(f,'utf8')).jobs.check.steps;const i=s.findIndex(x=>x.run==='npm run check:cairn');console.log(JSON.stringify(s[i+1]))}" examples/showcase/.github/workflows/check.yml claude/snippets/check.yml
+  ```
+
+  It prints the step after `npm run check:cairn` in each file, so a comment can't satisfy it. The generated
+  `check.yml` is held equal to the showcase's by `made-site-equal`'s test.
+- `command-ids`: `scripts/checks/tool-check-ids.mjs` imports `CHECK_IDS` from `dist/cli/doctor/checks.js`, which
+  `command-doctor` writes, so `check:symbols` gains `build: true` in `registry.mjs`. `RETIRED_TOOL_CHECK_IDS` gains
+  the seven ids of section 6.

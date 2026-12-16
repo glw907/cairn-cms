@@ -15,29 +15,31 @@ import { wranglerConfig, type WranglerResources } from './wrangler.js';
  */
 export type SiteFileKind = 'owner' | 'shell' | 'generated';
 
+/** What every file of a made site carries. */
+interface SiteFileBase {
+  /** The file's path from the site's root, with forward slashes. */
+  readonly path: string;
+}
+
 /**
  * One file of a made site. cairn writes most files from a text; a starter set's file is copied
  * from the installed package instead, since a set holds images as well as text.
  */
 export type SiteFile =
-  | {
-      /** The file's path from the site's root, with forward slashes. */
-      readonly path: string;
+  | (SiteFileBase & {
       /** How cairn treats the file once the site exists. */
       readonly kind: SiteFileKind;
       /** The file's whole text. */
       readonly text: string;
       readonly source?: never;
-    }
-  | {
-      /** The file's path from the site's root, with forward slashes. */
-      readonly path: string;
+    })
+  | (SiteFileBase & {
       /** A copied file is the owner's from the start. */
       readonly kind: 'owner';
       /** The file's path inside the installed package, under `sets/<kind>/`, which the caller copies. */
       readonly source: string;
       readonly text?: never;
-    };
+    });
 
 /** What a site is made with beyond its record. */
 export interface SiteFilesOptions {

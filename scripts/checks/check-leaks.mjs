@@ -183,13 +183,13 @@ export function isBinaryPath(path) {
 
 /**
  * The classes a path prefix is scanned without, each with its reason. Pennant is the house theme
- * built for clubs and teams, and the organization set is starter copy for a club. Each names that
+ * built for clubs and teams, and a starter set is copy for one kind of site. Each names its
  * audience throughout, and Pennant's JSON files can hold no marker.
  * @type {readonly { prefix: string, drop: readonly string[], reason: string }[]}
  */
 const CLASS_EXCEPTIONS = [
   { prefix: 'src/lib/themes/pennant/', drop: ['C2'], reason: "the club theme's own copy names its audience" },
-  { prefix: 'sets/organization/', drop: ['C2'], reason: "the organization set's starter copy names its audience" },
+  { prefix: 'sets/', drop: ['C2'], reason: "a kind's starter copy names the audience the kind serves" },
 ];
 
 /**

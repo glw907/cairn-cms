@@ -110,6 +110,11 @@ function textOf(file: SiteFile): string {
   return file.text;
 }
 
+/** The parsed `wrangler.jsonc` of a site made with the test's resources. */
+function wranglerJson(): Record<string, unknown> {
+  return JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc'))) as Record<string, unknown>;
+}
+
 describe("siteFiles: the owner's files, written once", () => {
   it('writes a first site.config.yaml with no tag vocabulary', () => {
     const file = fileAt(siteFiles(recordFor('waymark')), 'src/site/site.config.yaml');
@@ -142,13 +147,13 @@ describe("siteFiles: the owner's files, written once", () => {
   it('writes neither the sign-up screen nor its migrations', () => {
     const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
     expect(paths.filter((path) => /signups|migrations/.test(path))).toEqual([]);
-    const wrangler = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc')));
+    const wrangler = wranglerJson();
     expect(JSON.stringify(wrangler)).not.toContain('APP_DB');
     expect(JSON.stringify(wrangler)).not.toContain('migrations-app');
   });
 
   it('writes no secrets declaration in wrangler.jsonc', () => {
-    const wrangler = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc')));
+    const wrangler = wranglerJson();
     expect(wrangler).not.toHaveProperty('secrets');
   });
 

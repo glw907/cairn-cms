@@ -27,28 +27,28 @@
   // Email Sending binding for magic links (arbitrary recipients). A real site sets remote = true
   // so `wrangler dev` sends real mail; the dev backend fakes it locally.
   "send_email": [{ "name": "EMAIL" }],
-  // cairn-cms self-owned magic-link auth store (editor allowlist, sessions, tokens). Each
-  // database gets a separate migrations_dir: a second database sharing the default migrations/
-  // directory with AUTH_DB would cross-apply schemas neither side expects.
+  // cairn-cms self-owned magic-link auth store (editor allowlist, sessions, tokens). AUTH_DB
+  // applies the installed package's migrations in place, so an engine upgrade brings its new
+  // migrations with it and the site keeps no copies. Never create a migration against AUTH_DB:
+  // the file would land in node_modules, which here links to the engine's own migrations/.
+  // Each database gets a separate migrations_dir: two databases sharing one directory would
+  // cross-apply schemas neither side expects.
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "cairn-showcase-auth",
       "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-    // cairn-template:exclude-start
-    ,
+      "migrations_dir": "node_modules/@glw907/cairn-cms/migrations"
+    },
     {
-      // The developer's database, holding the signups table /admin/signups reads. Its
-      // migrations_dir, never "migrations": `wrangler d1 migrations apply` walks one directory
-      // per database, so a shared directory applies every schema to both.
+      // The developer's database, holding the signups table /admin/signups reads. Its own
+      // migrations_dir, never AUTH_DB's: `wrangler d1 migrations apply` walks one directory per
+      // database, so a shared directory applies every schema to both.
       "binding": "APP_DB",
       "database_name": "cairn-showcase-app",
       "database_id": "00000000-0000-0000-0000-000000000001",
       "migrations_dir": "migrations-app"
     }
-    // cairn-template:exclude-end
   ],
   // R2 bucket backing the media library; the /media route streams content-addressed bytes from here.
   "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "cairn-showcase-media" }],

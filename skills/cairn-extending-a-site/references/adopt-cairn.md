@@ -107,11 +107,15 @@ missing** (`config.bindings-missing`).
    site's repo only. Put App ID and installation ID in `createGithubApp`. The key goes in a secret:
    `base64 < key.pem | tr -d '\n' | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64`. Keep the
    `.pem` outside every repository.
-2. Auth database: `npx wrangler d1 create <site>-auth`; copy `0000_auth.sql` and
-   `0004_login_nonce.sql` from `node_modules/@glw907/cairn-cms/migrations/` into `migrations/`; bind
-   as `AUTH_DB` with `migrations_dir: "migrations"`; `npx wrangler d1 migrations apply <db> --remote`
-   (and `--local` for `wrangler dev`). Other migrations are opt-in: `0001_roles`, `0002_audit` (own
-   database), `0003_preview`. Then seed the first owner row, since no sign-in creates one:
+2. Auth database: `npx wrangler d1 create <site>-auth`; bind it as `AUTH_DB` with
+   `migrations_dir: "node_modules/@glw907/cairn-cms/migrations"`, so the site keeps no copies and an
+   engine upgrade brings its new migrations; `npx wrangler d1 migrations apply <db> --remote` (and
+   `--local` for `wrangler dev`). That applies every migration the package ships, `0001_roles`,
+   `0002_audit`, and `0003_preview` among them. cairn writes the `audit_log` table that
+   `0002_audit` creates only through an audit sink the site wires, and that sink still goes on a
+   database of its own ([Audit database](admin-access.md#audit-database)). Never run `wrangler d1 migrations create`
+   against `AUTH_DB`: the file would land in `node_modules` and vanish at the next install. Then
+   seed the first owner row, since no sign-in creates one:
 
    ```sh
    npx wrangler d1 execute <auth-db> --remote --command "INSERT INTO editor (email, display_name, role, created_at) VALUES (lower(trim('you@example.com')), 'Your Name', 'owner', unixepoch() * 1000)"
@@ -131,7 +135,7 @@ missing** (`config.bindings-missing`).
 | `config.public-origin-invalid` | Set `PUBLIC_ORIGIN` to the https origin |
 | No sign-in email, with an `auth.link.send_failed` record | Onboard the domain for Email Sending |
 | No sign-in email, with no `auth.link.send_failed` record | Run `SELECT email FROM editor`: if the address is missing, seed the owner; if it is there, delivery can lag on a new sending domain, so wait and retry |
-| Store error naming `0004_login_nonce.sql` | Copy and apply it `--remote` |
+| Store error naming `0004_login_nonce.sql` | `npx wrangler d1 migrations apply <db> --remote`; a site that keeps its own migration files copies it from `node_modules/@glw907/cairn-cms/migrations` first |
 | Publish fails, `github.app-unreachable` | Check App permission, installation, and the key secret |
 
 Sign-in email: the site name and sender come from the runtime, and the message goes out

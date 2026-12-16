@@ -89,7 +89,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Package migrations are not copied into the site',
     why: "The site's migrations directory lacks a migration the installed package ships and the auth store needs, so wrangler never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. This check reads file names only: a file that is present was copied, which does not prove wrangler applied it.",
     remediation:
-      "Copy each listed file from the package's migrations folder into the site's migrations directory and run `wrangler d1 migrations apply <auth-db> --remote`.",
+      "Point AUTH_DB's migrations_dir at node_modules/@glw907/cairn-cms/migrations when the site's folder holds only the package's files under their shipped names, and run `wrangler d1 migrations list <auth-db> --remote` first: the switch applies every package migration the database lacks, and 0001_roles.sql rebuilds the editor table with the engine's four columns, so carry any added column across by hand. Then run `wrangler d1 migrations apply <auth-db> --remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'config.observability-off': {
@@ -145,7 +145,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Auth store is unreachable',
     why: 'The AUTH_DB D1 database is missing, lacks the auth schema, or holds no owner row, so no magic-link token can be minted and nobody can sign in.',
-    remediation: 'Create the database, apply the auth schema with `wrangler d1 execute <db> --remote --file ./migrations/0000_auth.sql`, seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.',
+    remediation: "Create the database, apply the auth schema with `wrangler d1 migrations apply <db> --remote` from AUTH_DB's migrations_dir (the package's folder, node_modules/@glw907/cairn-cms/migrations, by default), seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-unmigrated': {
@@ -154,7 +154,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store is missing a login migration',
     why: 'Every sign-in writes and reads magic_token.nonce_hash, the column that binds a magic link to the browser that asked for it, so an AUTH_DB without migrations/0004_login_nonce.sql answers each login with a bare D1 "no such column" fault and nobody can sign in.',
     remediation:
-      'Copy migrations/0004_login_nonce.sql from the package into the site\'s migrations directory and run `wrangler d1 migrations apply <auth-db> --remote`.',
+      "Run `wrangler d1 migrations apply <auth-db> --remote`. When AUTH_DB's migrations_dir names node_modules/@glw907/cairn-cms/migrations, 0004_login_nonce.sql is already there; a site that keeps its own copies copies the file into its migrations_dir first.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-roles-unmigrated': {
@@ -163,7 +163,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store still restricts roles to owner and editor',
     why: "An AUTH_DB without migrations/0001_roles.sql keeps the original CHECK on editor.role, so adding an editor or changing a role to any name beyond owner and editor fails with a bare D1 constraint fault. Sign-in and publishing still work; only a write that names a custom role is refused.",
     remediation:
-      "Copy migrations/0001_roles.sql from the package into the site's migrations directory and run `wrangler d1 migrations apply <auth-db> --remote`. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
+      "Run `wrangler d1 migrations apply <auth-db> --remote`. When AUTH_DB's migrations_dir names node_modules/@glw907/cairn-cms/migrations, 0001_roles.sql is already there; a site that keeps its own copies copies the file into its migrations_dir first. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.unknown-role': {

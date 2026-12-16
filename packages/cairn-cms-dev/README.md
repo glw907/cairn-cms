@@ -87,7 +87,16 @@ Three independent layers keep the bypass out of production. The bypass ships onl
    the request with a 503 and logs `guard.refused` with `reason: "dev_backend_in_prod"`. A polluted
    environment fails closed. A build that folded the dev backend in mounts `devBackendHandle` in
    place of the guard, so the handle carries the same refusal: with the flag set, a request to a
-   non-local host gets the same 503 and the same log record.
+   non-local host gets the same 503 and the same log reason.
+
+The handle also refuses a request addressed to a host that isn't local. It answers only
+`localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`, or a name ending in `.localhost`. Under `npm run dev` the
+flag usually reaches the hook from the shell, not the Worker env, so the tripwire can't see it. When a
+browser on another machine opens a dev server started with `--host`, it gets a 503 whose message
+says to open the site at `localhost`, and the handle logs `guard.refused` with
+`reason: "dev_backend_non_local"`. The rule reads the host the request names, which a client can
+forge, so it stops an accident and not an attacker. Don't run the dev backend with `--host` on a
+network you don't trust, or behind a tunnel or proxy that rewrites the host to `localhost`.
 
 ## Two risk tiers
 

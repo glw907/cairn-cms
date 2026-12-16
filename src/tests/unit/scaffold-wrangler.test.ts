@@ -1,12 +1,6 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { wranglerConfig, type WranglerResources } from '../../lib/scaffold/wrangler.js';
 import type { SiteRecord } from '../../lib/site/record.js';
-
-const SHOWCASE = resolve(process.cwd(), 'examples/showcase');
 
 const resources: WranglerResources = {
   workerName: 'made-site',
@@ -39,10 +33,11 @@ describe('wranglerConfig: a made site first wrangler.jsonc', () => {
     const parsed = JSON.parse(wranglerConfig(recordWith('https://made.test'), resources));
     expect(parsed.vars.PUBLIC_ORIGIN).toBe('https://made.test');
     expect(parsed.name).toBe('made-site');
-    expect(parsed.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(parsed.compatibility_date).toBe('2026-08-21');
+    expect(parsed.observability).toEqual({ enabled: true });
     expect(parsed.upload_source_maps).toBe(true);
     expect(parsed.send_email).toEqual([{ name: 'EMAIL' }]);
-    expect(parsed.assets.binding).toBe('ASSETS');
+    expect(parsed.assets).toEqual({ binding: 'ASSETS', not_found_handling: 'none' });
     expect(parsed.d1_databases).toEqual([
       {
         binding: 'AUTH_DB',
@@ -53,19 +48,4 @@ describe('wranglerConfig: a made site first wrangler.jsonc', () => {
     ]);
     expect(parsed.r2_buckets).toEqual([{ binding: 'MEDIA_BUCKET', bucket_name: 'made-site-media' }]);
   });
-
-  it('is a config wrangler types accepts', () => {
-    const record = JSON.parse(readFileSync(join(SHOWCASE, 'cairn-site.json'), 'utf8')) as SiteRecord;
-    const dir = mkdtempSync(join(tmpdir(), 'wrangler-config-'));
-    try {
-      writeFileSync(join(dir, 'wrangler.jsonc'), wranglerConfig(record, resources));
-      execFileSync('npx', ['--prefix', SHOWCASE, 'wrangler', 'types', '--config', join(dir, 'wrangler.jsonc'), join(dir, 'env.d.ts')], {
-        stdio: 'pipe',
-      });
-      const types = readFileSync(join(dir, 'env.d.ts'), 'utf8');
-      for (const name of ['AUTH_DB', 'MEDIA_BUCKET', 'EMAIL', 'ASSETS']) expect(types).toContain(name);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  }, 120_000);
 });

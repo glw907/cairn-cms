@@ -108,6 +108,7 @@ export default defineConfig({
             'src/tests/unit/media-seed-dist-spawn.test.ts',
             'src/tests/unit/packaging-boundary.test.ts',
             'src/tests/unit/reproductions-manifest-dist-spawn.test.ts',
+            'src/tests/unit/scaffold-wrangler-spawn.test.ts',
           ],
           environment: 'node',
           // A few unit tests are CPU-bound (the admin CSS Tailwind+DaisyUI compile, the export
@@ -133,6 +134,7 @@ export default defineConfig({
             'src/tests/unit/media-seed-dist-spawn.test.ts',
             'src/tests/unit/packaging-boundary.test.ts',
             'src/tests/unit/reproductions-manifest-dist-spawn.test.ts',
+            'src/tests/unit/scaffold-wrangler-spawn.test.ts',
           ],
           environment: 'node',
           // Vitest 4 retired `poolOptions.forks.singleFork`; a single fork is now `maxWorkers: 1` on a

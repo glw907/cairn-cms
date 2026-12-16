@@ -89,7 +89,7 @@ Contents:
 
 | Event | Level | Fields | Meaning |
 |---|---|---|---|
-| `guard.refused` | warn or error | `reason`, `path`; `conditionId` on `bindings`, `identity`; `detail`, `witness`, `hasSession` on `csrf`; `detail`, `error` on `identity` | `reason`: `bindings` (error: no `AUTH_DB`, any admin path), `dev_backend_in_prod` (error, 503: `CAIRN_DEV_BACKEND` set in a deployed runtime), `https`, `csrf`, `identity`. On `csrf`, `witness` is `header` if an `X-Cairn-CSRF` header arrived at all (empty counts), else `field`; `detail` is `no-cookie`, `no-witness`, `mismatch`, or `unparseable-body`. On `identity`, `detail` is the resolver's reason (`missing`, `invalid`, `expired`, `no_email` at warn; `audience`, `issuer`, `keys` at error) or `error` when the resolver threw, with the message in `error` (300 cap). |
+| `guard.refused` | warn or error | `reason`, `path`; `conditionId` on `bindings`, `identity`; `detail`, `witness`, `hasSession` on `csrf`; `detail`, `error` on `identity` | `reason`: `bindings` (error: no `AUTH_DB`, any admin path), `dev_backend_in_prod` (error, 503: `CAIRN_DEV_BACKEND` set in a deployed runtime), `dev_backend_non_local` (error, 503: the dev backend's handle reached on a host other than `localhost`, with the flag absent from the Worker env, as under `vite dev --host`), `https`, `csrf`, `identity`. On `csrf`, `witness` is `header` if an `X-Cairn-CSRF` header arrived at all (empty counts), else `field`; `detail` is `no-cookie`, `no-witness`, `mismatch`, or `unparseable-body`. On `identity`, `detail` is the resolver's reason (`missing`, `invalid`, `expired`, `no_email` at warn; `audience`, `issuer`, `keys` at error) or `error` when the resolver threw, with the message in `error` (300 cap). |
 
 ## Media and includes
 

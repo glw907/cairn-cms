@@ -25,8 +25,12 @@ writes the changelog, the migration notes, and the backlog edits; #548 stays ope
 `themes`, route round 7 (`docs/internal/plans/2026-12-12-themes-spec.md`), is merged: all 17 tasks (#374 to #391).
 Waymark and Pennant are folders under `src/lib/themes`, the top-level `themes/` folder and the lay-in are gone, and the catalog is a
 gallery of demos; its first `main` run, https://github.com/glw907/cairn-cms/actions/runs/49452742005, concluded success. Its closeout
-pull request writes the changelog, the migration notes, and the backlog edits. The next round is `made-site`, in the route's order,
-though `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+pull request writes the changelog, the migration notes, and the backlog edits. Round `made-site`, amended at launch by #393, is building as a chain from
+the tab `made-site-chain`. Round `command` (`docs/internal/plans/2026-12-15-command-spec.md`, #394) is approved and
+launches once `made-site`'s closeout merges, after its launch rows hold, with this start prompt: `Start the chain for
+docs/internal/plans/2026-12-15-command-spec.md by building-from-specs "Chains": run the launch checks and the usage
+read, then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-15-command-spec.md, by building-from-specs
+"Chains".` `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

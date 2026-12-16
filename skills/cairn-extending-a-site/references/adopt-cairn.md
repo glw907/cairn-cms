@@ -107,11 +107,12 @@ missing** (`config.bindings-missing`).
    site's repo only. Put App ID and installation ID in `createGithubApp`. The key goes in a secret:
    `base64 < key.pem | tr -d '\n' | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64`. Keep the
    `.pem` outside every repository.
-2. Auth database: `npx wrangler d1 create <site>-auth`; copy `0000_auth.sql` and
-   `0004_login_nonce.sql` from `node_modules/@glw907/cairn-cms/migrations/` into `migrations/`; bind
-   as `AUTH_DB` with `migrations_dir: "migrations"`; `npx wrangler d1 migrations apply <db> --remote`
-   (and `--local` for `wrangler dev`). Other migrations are opt-in: `0001_roles`, `0002_audit` (own
-   database), `0003_preview`. Then seed the first owner row, since no sign-in creates one:
+2. Auth database: `npx wrangler d1 create <site>-auth`; bind it as `AUTH_DB` with
+   `migrations_dir: "node_modules/@glw907/cairn-cms/migrations"`, so the site keeps no copies and an
+   engine upgrade brings its new migrations; `npx wrangler d1 migrations apply <db> --remote` (and
+   `--local` for `wrangler dev`). That applies every migration the package ships, `0001_roles`,
+   `0002_audit`, and `0003_preview` among them; the `audit_log` table stays empty unless the site
+   gives an audit sink this database. Then seed the first owner row, since no sign-in creates one:
 
    ```sh
    npx wrangler d1 execute <auth-db> --remote --command "INSERT INTO editor (email, display_name, role, created_at) VALUES (lower(trim('you@example.com')), 'Your Name', 'owner', unixepoch() * 1000)"

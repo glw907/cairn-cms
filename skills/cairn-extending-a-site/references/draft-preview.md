@@ -15,8 +15,10 @@ subsystem. They never interact.
 
 1. Needs an `AUTH_DB` binding with a `migrations_dir` and `PUBLIC_ORIGIN` on the Worker (links are
    built from it, never the request host; a mint without it throws).
-2. Copy `node_modules/@glw907/cairn-cms/migrations/0003_preview.sql` into the `migrations_dir` and apply
-   it `--remote` and `--local`. Until then every mint answers `The preview_tokens table is missing.`
+2. Apply `0003_preview.sql` `--remote` and `--local`. A `migrations_dir` that names
+   `node_modules/@glw907/cairn-cms/migrations` already holds it; a site that keeps its own copies
+   copies the file into its `migrations_dir` first. Until then every mint answers
+   `The preview_tokens table is missing.`
 3. Mount the route inside the entry pages' layout group (`src/routes/(site)/preview/[token]/`), so
    the site's stylesheets and chrome apply. The directory must be `preview/[token]`.
 

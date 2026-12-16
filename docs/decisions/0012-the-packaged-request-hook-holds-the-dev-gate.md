@@ -24,8 +24,8 @@ We pick option 2. Option 1 fails the shell test. Option 3 puts the production gu
 deployed site never installs.
 
 `createSiteHandle` returns the dev handle when `__CAIRN_DEV_BUILD__ && devBackendOptIn(env)` holds.
-Otherwise it returns `sequence(...config.before, createAuthGuard({ runtime, ...config.guard }))`. In
-a dev build the `before` handles run ahead of the dev handle, so a site's own handles run under both
+Otherwise it returns `sequence(...config.before, createAuthGuard({ runtime, ...config.guard }))`. When
+the dev handle serves, the `before` handles run ahead of it, so a site's handles run under both
 branches. `SiteHandleConfig` takes `guard`, the guard's options less `runtime`, and `before`. A site
 that customizes its guard replaces the shell with a file that calls `createSiteHandle`, keeps the dev
 gate, and never calls `createAuthGuard` itself. `handle` is `createSiteHandle()`.
@@ -33,9 +33,9 @@ gate, and never calls `createAuthGuard` itself. `handle` is `createSiteHandle()`
 The runtime half of the gate, `devBackendOptIn` and the content-mode reader `devBackendContent`,
 lives in `src/lib/sveltekit/dev-gate.ts`. The `./sveltekit` barrel doesn't re-export it, and the
 `./stock/*` wildcard (record 0008) doesn't reach it. Stock imports it by relative path, and the
-showcase's test routes take it from `./internal`, which carries no tier and no surface snapshot. Each
-reader takes the Worker env as an argument rather than importing `cloudflare:workers`, because Node
-loads `./internal` through `/vite` and the dev package's media seed, where that module doesn't exist.
+showcase's test routes take it from `./internal`. That entry carries no tier and no surface snapshot.
+Node loads `./internal` through `/vite` and through the dev package's media seed, and neither has
+`cloudflare:workers`. Each reader therefore takes the Worker env as an argument.
 
 The content mode comes from `CAIRN_DEV_CONTENT`: `fixtures`, `empty`, or unset for `repository`.
 The opt-in uses `isDevBackendFlagSet`'s strict rule. Both read the Worker env, then the shell.
@@ -48,6 +48,6 @@ mount moves into stock.
 ## Consequences
 
 The hook shell is one line, and no site code names the dev package. The e2e workflow's dry-run grep
-and a site installed from packed tarballs hold the fold. Each `wrangler dev` launcher that wants the
-seeded fixtures passes `--var CAIRN_DEV_CONTENT:fixtures`, since an unset mode now means the working
-tree, which workerd cannot read. Undoing this means a hook file in every site again.
+and a site installed from packed tarballs hold the fold. An unset mode now means the working tree,
+which workerd cannot read. Each `wrangler dev` launcher that wants the seeded fixtures passes
+`--var CAIRN_DEV_CONTENT:fixtures`. Undoing this means a hook file in every site again.

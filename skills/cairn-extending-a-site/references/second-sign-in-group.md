@@ -31,8 +31,8 @@ capability and an access map (`references/admin-access.md`).
 1. On the adapter: `roles: defineRoles({ owner: 'owner', editor: 'editor', staff: { capability: 'none', home: '/admin/staff' } })`.
    Keep `owner` (required) and `editor` (dropping it closes content screens to every editor). `home`
    must sit under `/admin`.
-2. Keep the stock request hook, or `createSiteHandle` in a hook of the site's: either passes the
-   site's runtime, and so its roles, to the guard and the dev backend.
+2. Keep the stock request hook, or call `createSiteHandle` from a hook file of the site's. Either
+   one passes the site's runtime, and with it the roles, to the guard and the dev backend.
 3. Build the screen at `home`. Its `load` calls `requireSession(event)` and answers `error(403)` when
    `editor.role !== 'staff'`; each form action checks the role again, since an action runs without
    its page's `load`.

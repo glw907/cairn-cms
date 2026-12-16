@@ -74,22 +74,29 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
    export { handle } from '@glw907/cairn-cms/stock/hooks';
    ```
 
-   The stock hook runs the engine guard, and in a dev build with the dev backend on it serves the
-   dev backend instead. It reads the site through `@glw907/cairn-cms/stock/site`, so the site needs
-   a `cairn-site.json` at its root, valid against
-   `node_modules/@glw907/cairn-cms/schema/cairn-site-1.schema.json`. A site that runs handles of its
-   own exports `createSiteHandle({ before: [mine] })` from the same module instead. The hook names
-   `__CAIRN_DEV_BUILD__`, which the `cairnManifest` plugin defines, so a default build drops the dev
-   package; set no define of your own. The hook reads `CAIRN_DEV_BACKEND` from the Worker env and
-   then the shell, so `wrangler dev --var CAIRN_DEV_BACKEND:1` turns it on as well as the shell form.
-5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `CAIRN_DEV_CONTENT` picks
-   the content, read the same way: unset, the dev backend overlays each branch in memory on the
-   working tree and writes nothing to disk, and refuses under workerd; `fixtures` serves the
-   package's seeded sample repo and runs anywhere; `empty` holds only `site.config.yaml` with a
-   `siteName`, so every concept lists nothing, and runs under workerd. Under `wrangler dev`, pass
-   `--var CAIRN_DEV_CONTENT:fixtures` or `empty`. While the dev backend holds content in memory
-   (all three modes do) the admin shows **Edits are held in memory.**; they are discarded when the dev
-   server stops.
+   The stock hook runs the engine guard. In a dev build with the dev backend on, it serves the dev
+   backend instead. The hook reads the site through `@glw907/cairn-cms/stock/site`. The site needs a
+   `cairn-site.json` at its root, valid against
+   `node_modules/@glw907/cairn-cms/schema/cairn-site-1.schema.json`. The `cairnManifest` plugin
+   defines `__CAIRN_DEV_BUILD__`, and a default build drops the dev package. Set no define of your
+   own. A site that runs handles of its own replaces the shell with
+   `export const handle = createSiteHandle({ before: [...] })`, importing `createSiteHandle` from
+   `@glw907/cairn-cms/stock/hooks`. The admin-mount reference in `cairn-building-admin-screens`
+   has the full example.
+5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `CAIRN_DEV_CONTENT` picks the
+   content, and the hook reads it from the Worker env and then the shell:
+
+   - Unset, or any other value: each branch is an in-memory overlay on the working tree, and nothing
+     is written to disk. This mode throws under workerd.
+   - `fixtures`: the package's seeded sample repo. It runs anywhere.
+   - `empty`: only `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs
+     under workerd.
+
+   Under `wrangler dev`, the build must set `VITE_CAIRN_E2E=1`, and the opt-in is a Worker var:
+   `--var CAIRN_DEV_BACKEND:1`, with `--var CAIRN_DEV_CONTENT:fixtures` or
+   `--var CAIRN_DEV_CONTENT:empty`. While the dev backend holds content in memory (all three modes
+   do), the admin shows **Edits are held in memory.** The edits are discarded when the dev server
+   stops.
 
 ## Production
 

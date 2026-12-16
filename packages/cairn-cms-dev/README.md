@@ -23,7 +23,8 @@ The `cairnManifest()` plugin in your `vite.config.ts` defines the build-time fla
 `__CAIRN_DEV_BUILD__`, as a literal: `true` under `vite dev` and in a build that sets
 `VITE_CAIRN_E2E=1`, and `false` in a default build. The stock hook names the flag in its dev branch
 and imports this package dynamically, on the first request. A site that runs handles of its own
-exports `createSiteHandle({ before: [mine] })` from the same module, and keeps the same gate.
+replaces the shell with `export const handle = createSiteHandle({ before: [...] })`, importing
+`createSiteHandle` from `@glw907/cairn-cms/stock/hooks`. The dev gate holds in that form too.
 
 Then start the dev server with the opt-in set:
 
@@ -31,9 +32,9 @@ Then start the dev server with the opt-in set:
 CAIRN_DEV_BACKEND=1 npm run dev
 ```
 
-Open `/admin`. The handle resolves an owner session and layers the binding doubles over
+Open `/admin`. The dev backend resolves an owner session and layers the binding doubles over
 the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1. Under `wrangler dev`,
-pass the opt-in as a Worker var: `--var CAIRN_DEV_BACKEND:1`.
+build with `VITE_CAIRN_E2E=1` and pass the opt-in as a Worker var: `--var CAIRN_DEV_BACKEND:1`.
 
 ## Choose the content
 
@@ -42,7 +43,7 @@ opt-in, from the Worker env and then the shell, and passes it to `devBackendHand
 
 | `CAIRN_DEV_CONTENT` | What the admin serves |
 | --- | --- |
-| unset (`'repository'`) | Your site's files. Each branch is an in-memory overlay over the working tree. |
+| unset, or any other value (`'repository'`) | Your site's files. Each branch is an in-memory overlay over the working tree. |
 | `fixtures` | The package's seeded in-memory repo: sample posts, media, fragments, and a tag vocabulary. |
 | `empty` | The same in-memory repo holding only a `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs under `wrangler dev`, and it shows the first-run state. |
 

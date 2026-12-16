@@ -113,7 +113,7 @@ The guard gates the whole `/admin` subtree before any `load` runs. A new site's
 export { handle } from '@glw907/cairn-cms/stock/hooks';
 ```
 
-A site with its own handle replaces that shell with a file of its own and passes the handle to
+A site with a handle of its own replaces that shell with a file that passes the handle to
 `createSiteHandle` as `before`. The handles in `before` run in order, then the guard. In a dev
 build with the dev backend on, they run ahead of the dev backend instead. The packaged hook keeps
 the dev gate either way:

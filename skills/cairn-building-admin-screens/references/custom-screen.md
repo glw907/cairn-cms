@@ -164,9 +164,9 @@ none, and the dev backend never does.
 
 1. Copy `node_modules/@glw907/cairn-cms/migrations/0002_audit.sql` into the migrations directory
    of the D1 database the sink writes to, and apply it with `npx wrangler d1 migrations apply`.
-2. Replace the `src/hooks.server.ts` shell with a file that runs a handle setting the sink ahead
-   of the guard: `export const handle = createSiteHandle({ before: [wireAuditSink] })`, with
-   `createSiteHandle` from `@glw907/cairn-cms/stock/hooks`. The guard runs last and never reads
+2. Replace the `src/hooks.server.ts` shell with a file that imports `createSiteHandle` from
+   `@glw907/cairn-cms/stock/hooks` and runs the sink handle ahead of the guard:
+   `export const handle = createSiteHandle({ before: [wireAuditSink] })`. The guard runs last and never reads
    the sink; `createSectionAction` does, when the action runs.
    A handle ahead of the guard must call `resolve` on every path: one that returns early skips the
    guard for that request, the dev-backend refusal included. It also runs before the guard's CSRF and

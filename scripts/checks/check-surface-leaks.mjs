@@ -34,11 +34,13 @@ const REGISTRY_PATH = resolve(ROOT, 'scripts/checks/check-surface-leaks.json');
 // type the walker's recursion also touches (Array, Promise, RequestEvent, ...); a name only
 // counts as a candidate leak if it is declared SOMEWHERE in our own source, whether or not it
 // still carries the `export` keyword (a case-2 retire, per the move record, drops only that
-// keyword and keeps the declaration).
-const DECLARED_TYPE_RE = /^\s*(?:export\s+)?(?:type|interface|enum)\s+([A-Za-z_$][\w$]*)/;
+// keyword and keeps the declaration). A type a component's module script declares reaches the
+// universe through the barrel's type-only re-export of it. The names come from each file's syntax
+// tree, so a string that holds a declaration, such as a generated file's text, adds nothing.
 
 /**
- * Every top-level `type`/`interface`/`enum` name declared in `files` (exported or not).
+ * Every `type`/`interface`/`enum` name declared in `files` (exported or not), at any depth, and
+ * every name a type-only re-export names.
  * @param {string[]} files absolute paths
  * @param {Map<string, string>} texts absolute path to file text
  * @returns {Set<string>}
@@ -46,11 +48,16 @@ const DECLARED_TYPE_RE = /^\s*(?:export\s+)?(?:type|interface|enum)\s+([A-Za-z_$
 export function collectDeclaredTypeNames(files, texts) {
   /** @type {Set<string>} */
   const names = new Set();
-  for (const file of files) {
-    for (const line of (texts.get(file) ?? '').split('\n')) {
-      const m = DECLARED_TYPE_RE.exec(line);
-      if (m) names.add(m[1]);
+  /** @param {import('typescript').Node} node */
+  const visit = (node) => {
+    if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node)) {
+      names.add(node.name.text);
     }
+    if (ts.isExportSpecifier(node) && (node.isTypeOnly || node.parent.parent.isTypeOnly)) names.add(node.name.text);
+    ts.forEachChild(node, visit);
+  };
+  for (const file of files) {
+    visit(ts.createSourceFile(file, texts.get(file) ?? '', ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
   }
   return names;
 }

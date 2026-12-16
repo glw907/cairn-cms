@@ -57,10 +57,9 @@ function createDevHandle(): Handle {
  * @beta
  */
 export function createSiteHandle(config: SiteHandleConfig = {}): Handle {
-  const before = config.before ?? [];
   const last =
     __CAIRN_DEV_BUILD__ && devBackendOptIn(env) ? createDevHandle() : createAuthGuard({ runtime, ...config.guard });
-  return before.length === 0 ? last : sequence(...before, last);
+  return config.before?.length ? sequence(...config.before, last) : last;
 }
 
 /**

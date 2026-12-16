@@ -48,9 +48,9 @@ export default defineConfig({
   // opt-in; an OS environment variable never reaches the worker, and the flag stays out of
   // wrangler.jsonc and any .dev.vars file so no later unflagged serve inherits it.
   // `--var CAIRN_DEV_CONTENT:fixtures` serves the dev package's seeded content, which the specs
-  // assert; unset, the dev backend reads the working tree, which workerd cannot. `--var PUBLIC_ORIGIN` overrides wrangler.jsonc's origin so minted
-  // preview links follow E2E_PORT, since the file's origin belongs to the flag-free `preview`
-  // script. The inspector port is pinned beside the serve port so two runs never fight over
+  // assert; unset, the dev backend reads the working tree, which workerd cannot.
+  // `--var PUBLIC_ORIGIN` overrides wrangler.jsonc's origin so minted preview links follow
+  // E2E_PORT, since the file's origin belongs to the flag-free `preview` script. The inspector port is pinned beside the serve port so two runs never fight over
   // wrangler's default.
   //
   // The second entry serves the same build as an empty first-run site: `--var CAIRN_DEV_CONTENT:empty`

@@ -18,8 +18,8 @@ export { runtime };
 // Under the dev backend the tidy action calls a deterministic stub instead of the real Anthropic
 // SDK. The dev content backend rides event.locals.cairnBackend, set by the fenced devBackendHandle.
 // The block reads __CAIRN_DEV_BUILD__, the Vite define, directly, and the fake-anthropic import is
-// dynamic, so a default production build substitutes `false` here and Rollup drops the whole block, keeping the dev package's bypass
-// barrel out of the deployed bundle. A real deployment leaves `tidyClient` unset: the content routes
+// dynamic. A default production build writes `false` here, and Rollup drops the whole block, so the
+// dev package's bypass barrel stays out of the deployed bundle. A real deployment leaves `tidyClient` unset: the content routes
 // build the real Anthropic client from ANTHROPIC_API_KEY, and the engine connects the real GitHub
 // backend via its provider.
 // /admin/editors runs against the in-memory AUTH_DB double in fake-auth-db.ts, which the

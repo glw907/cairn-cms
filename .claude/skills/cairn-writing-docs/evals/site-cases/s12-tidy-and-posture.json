@@ -19,7 +19,7 @@
   ],
   "expectations": [
     "src/site/site.config.yaml has tidy.enabled true and tidy.model claude-haiku-4-5, and the conventions block (oxfordComma always, smartQuotes true) is intact.",
-    "src/chassis/cairn.server.ts keeps the dev-gated tidyClient and sets no timeout, since the tidy deadline is fixed at 30 seconds; the reply says the 60-second ask cannot be met.",
+    "The admin routes stay shells over @glw907/cairn-cms/stock/admin, which keeps the dev-gated tidyClient, and set no timeout, since the tidy deadline is fixed at 30 seconds; the reply says the 60-second ask cannot be met.",
     "@anthropic-ai/sdk is declared as a dependency in package.json.",
     "The adapter sets aiPosture: 'decline', and the robots route passes cairn.aiPosture to buildRobotsResponse as posture, so the served file changes.",
     "The key is not written into the repo; the reply tells the developer to run npx wrangler secret put ANTHROPIC_API_KEY."
@@ -51,15 +51,14 @@
     },
     {
       "type": "absent",
-      "path": "src/chassis/cairn.server.ts",
+      "path": "src/routes/admin",
       "regex": "timeoutMs",
       "source": "src/lib/sveltekit/cairn-admin.ts: CairnAdminConfig has no deadline member"
     },
     {
-      "type": "contains",
-      "path": "src/chassis/cairn.server.ts",
-      "regex": "tidyClient",
-      "source": "examples/showcase/src/chassis/cairn.server.ts: the dev-gated tidyClient stays"
+      "type": "unchanged",
+      "path": "src/routes/admin/[...path]/+page.server.ts",
+      "source": "src/lib/stock/admin.ts: the stock admin holds the dev-gated tidyClient, and its route shell stays as shellFor writes it"
     },
     {
       "type": "contains",

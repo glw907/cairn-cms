@@ -15,7 +15,7 @@ Tidy's settings live in two places. Put each setting in its own place:
 | Setting | Where |
 |---|---|
 | On/off, model, house conventions | `tidy` block of the committed site config (`src/site/site.config.yaml` on a scaffold) |
-| Custom client | `tidyClient` on the `createCairnAdmin` call in the server module (`src/chassis/cairn.server.ts` on a scaffold) |
+| Custom client | `tidyClient` on a `createCairnAdmin` call in a server module of the site's own, which the admin server route files re-export in place of the stock admin |
 | API key | Worker secret `ANTHROPIC_API_KEY` |
 
 The call deadline is fixed at 30 seconds. Neither the site config nor `createCairnAdmin` sets it.
@@ -36,11 +36,13 @@ The call deadline is fixed at 30 seconds. Neither the site config nor `createCai
    rejects surfaces on the first call as `tidy.failed` `reason: invalid_request`.
 3. To route the call through a gateway, pass `tidyClient`, a factory `({ apiKey }) => TidyClient`
    whose `tidy(request, options)` resolves `{ corrected, refused, tokens: { input, output } }`.
-   On a scaffold, the server module already passes a dev-gated `tidyClient`; replace it.
+   A scaffold's stock admin takes no options, so build the site's own admin in a server module
+   and point the two admin server route files at it, as `cairn-building-admin-screens`'s
+   `admin-mount.md` shows under "An admin of the site's own".
 
-   <!-- snippet-check-skip: continues the scaffold's server module, which declares runtime and the client -->
+   <!-- snippet-check-skip: continues the site's own server module, which declares runtime and the client -->
    ```ts
-   export const admin = createCairnAdmin({ runtime, tidyClient });
+   const admin = createCairnAdmin({ runtime, tidyClient });
    ```
 4. Tell the developer to bind the key themselves; never write a key into the repo, `vars`, or a
    committed `.dev.vars`:

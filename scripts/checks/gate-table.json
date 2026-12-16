@@ -233,7 +233,6 @@
       {
         "prefixes": [
           "examples/showcase/src/routes/(site)/",
-          "examples/showcase/src/chassis/",
           "examples/showcase/src/theme/",
           "src/lib/themes/waymark/"
         ],

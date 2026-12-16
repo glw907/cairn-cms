@@ -16,7 +16,7 @@
 //     on every `/admin` request, so no session cookie or login flow is needed, only the
 //     `cairn-admin-theme` cookie for the color scheme.
 //   - archive2 (`/archive/2`): renders normally (200) now that `ARCHIVE_PAGE_SIZE`
-//     (`src/chassis/archive.ts`) crosses the showcase's corpus, producing a real page two.
+//     (the engine's `stock/archive.ts`) crosses the showcase's corpus, producing a real page two.
 //     It carries a page-level `h1` (the "Archive" eyebrow), so it waits on
 //     `waitForHeading` like every other public surface.
 //   - error404 (an unmatched path): the root `+error.svelte` DOES render under `wrangler dev`

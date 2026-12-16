@@ -1,8 +1,8 @@
 // cairn-cms: the thin-route gate. Every server route file under the showcase's `src/routes` (a file
 // that ends `.server.ts` or `+server.ts`) holds only re-exports and literal page options, so a
-// site's routes stay one-line shells over stock loaders or the site's own modules. The request hook
-// and the admin layout are exempt: both read `#chassis/cairn.server.ts` until the request hook
-// moves into the package.
+// site's routes stay one-line shells over stock loaders or the site's own modules. A route file that
+// re-exports a live loader, one that answers each request, also sets `prerender = false`, since a
+// prerendered copy would bake one build's answer into a static file.
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +12,11 @@ import { ROOT, runCheck } from './shared.mjs';
 
 const ROUTES = 'examples/showcase/src/routes';
 
-/** The route files the gate leaves alone, relative to the repo root. */
-const EXEMPT = new Set([`${ROUTES}/admin/+layout.server.ts`]);
+/**
+ * The stock loaders that answer each request: the admin's two loads, the health check, and the
+ * draft preview, whose link is a bearer credential.
+ */
+const LIVE_LOADERS = new Set(['shellLoad', 'adminLoad', 'healthCheck', 'previewPageLoad']);
 
 /** The page options SvelteKit reads from a route file. Each one is set to a literal in the file. */
 const PAGE_OPTIONS = new Set(['prerender', 'ssr', 'csr', 'trailingSlash']);
@@ -84,8 +87,38 @@ function isAllowed(statement) {
 }
 
 /**
+ * Whether a statement is `export const prerender = false`.
+ * @param {ts.Statement} statement
+ * @returns {boolean}
+ */
+function isPrerenderOff(statement) {
+  return (
+    ts.isVariableStatement(statement) &&
+    statement.declarationList.declarations.some(
+      (d) =>
+        ts.isIdentifier(d.name) && d.name.text === 'prerender' && d.initializer?.kind === ts.SyntaxKind.FalseKeyword,
+    )
+  );
+}
+
+/**
+ * The live loaders a statement re-exports, by the name the source module gives each.
+ * @param {ts.Statement} statement
+ * @returns {string[]}
+ */
+function liveLoaders(statement) {
+  if (!ts.isExportDeclaration(statement)) return [];
+  const clause = statement.exportClause;
+  if (clause === undefined || !ts.isNamedExports(clause)) return [];
+  return clause.elements
+    .map((element) => (element.propertyName ?? element.name).text)
+    .filter((name) => LIVE_LOADERS.has(name));
+}
+
+/**
  * One problem line per statement in a route file's source that is neither a re-export nor a
- * literal page option. Comments are not statements, so they pass.
+ * literal page option, and one per live loader re-exported without `prerender = false`. Comments
+ * are not statements, so they pass.
  * @param {string} label The path to report a problem under.
  * @param {string} source
  * @returns {string[]}
@@ -99,13 +132,17 @@ export function routeFileProblems(label, source) {
     const text = statement.getText(file).split('\n')[0];
     problems.push(`${label}:${line + 1}: holds more than re-exports and literal page options: ${text}`);
   }
+  if (!file.statements.some(isPrerenderOff)) {
+    for (const name of file.statements.flatMap(liveLoaders)) {
+      problems.push(`${label}: re-exports ${name}, a live loader, without \`export const prerender = false\``);
+    }
+  }
   return problems;
 }
 
 function main() {
   const files = walk(resolve(ROOT, ROUTES), (name) => name.endsWith('.server.ts') || name === '+server.ts')
-    .map((full) => relative(ROOT, full))
-    .filter((path) => !EXEMPT.has(path));
+    .map((full) => relative(ROOT, full));
   const problems = files.flatMap((path) => routeFileProblems(path, readFileSync(resolve(ROOT, path), 'utf8')));
   if (problems.length === 0) {
     console.log(`check-route-reexports: ${files.length} server route files, each re-exports only`);

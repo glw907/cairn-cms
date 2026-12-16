@@ -13,7 +13,7 @@ import { themeDir } from '../../../scripts/theme/roots.mjs';
 // default scope.
 describe('SCAN_SCOPE', () => {
   it('keeps walking the showcase roots the pre-graduation gate walked', () => {
-    expect(SCAN_SCOPE).toContain('examples/showcase/src/chassis');
+    expect(SCAN_SCOPE).toContain('src/lib/stock');
     expect(SCAN_SCOPE).toContain('examples/showcase/src/routes');
     expect(SCAN_SCOPE).toContain('examples/showcase/src/theme');
   });

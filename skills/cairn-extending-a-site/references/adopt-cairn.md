@@ -135,7 +135,7 @@ missing** (`config.bindings-missing`).
 | `config.public-origin-invalid` | Set `PUBLIC_ORIGIN` to the https origin |
 | No sign-in email, with an `auth.link.send_failed` record | Onboard the domain for Email Sending |
 | No sign-in email, with no `auth.link.send_failed` record | Run `SELECT email FROM editor`: if the address is missing, seed the owner; if it is there, delivery can lag on a new sending domain, so wait and retry |
-| Store error naming `0004_login_nonce.sql` | Copy and apply it `--remote` |
+| Store error naming `0004_login_nonce.sql` | `npx wrangler d1 migrations apply <db> --remote`; a site that keeps its own migration files copies it from `node_modules/@glw907/cairn-cms/migrations` first |
 | Publish fails, `github.app-unreachable` | Check App permission, installation, and the key secret |
 
 Sign-in email: the site name and sender come from the runtime, and the message goes out

@@ -35,11 +35,10 @@ import { createFakeAuthDb } from './fake-auth-db.js';
 import { createFakeAppDb } from './fake-app-db.js';
 import { createFakeR2 } from './fake-r2.js';
 
-// The deployed-host refusal below picks its message and reason by this name. An engine that named no flag would make it
-// read `env[undefined]` and log a deployed leak as a network request, so the handle refuses to
-// load instead. The name is read
-// as `unknown` because the type comes from the engine this package was built against, not the one
-// installed beside it.
+// The non-local refusal below picks its message and reason by this name. An engine that named no
+// flag would make it read `env[undefined]` and log a deployed leak as a network request, so the
+// handle refuses to load instead. The name is read as `unknown` because the type comes from the
+// engine this package was built against, not the one installed beside it.
 const flagName: unknown = CAIRN_DEV_BACKEND_FLAG;
 if (typeof flagName !== 'string' || flagName === '') {
   throw new Error(
@@ -86,8 +85,8 @@ export interface DevBackendConfig {
  * requests in the dev session). The returned handle runs /admin, /media, and /preview requests
  * inside `withEnv` with the binding doubles layered over the Worker env, and mints an owner editor
  * on /admin, leaving every other path untouched. It does nothing while the build prerenders, when
- * no Worker env exists to layer over. A request to a non-local host gets a 503 on every path and a
- * `guard.refused` record. With `CAIRN_DEV_BACKEND` set on the Worker env, the message and the
+ * no Worker env exists to layer over. A request whose URL names a non-local host gets a 503 on every
+ * path and a `guard.refused` record. With `CAIRN_DEV_BACKEND` set on the Worker env, the message and the
  * `dev_backend_in_prod` reason are the engine guard's for the same condition. Without it, as under
  * `vite dev --host`, the message names the fix and the reason is `dev_backend_non_local`.
  * @param config - {@link DevBackendConfig}; `runtime` carries the site's access map, attached to
@@ -157,20 +156,24 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     if (await isBuilding()) return resolve(event);
     const path = event.url.pathname;
     // This handle replaces the engine guard, so the guard's dev-backend tripwire never runs
-    // while it is mounted, and the owner-session bypass must never answer a host off this machine.
-    // The hostname is read on its own: on Cloudflare the URL's host is the routed one, and
-    // PUBLIC_ORIGIN cannot witness here, since a scaffolded site's wrangler.jsonc names its deployed
-    // origin while `npm run dev` runs on localhost. The flag only picks the record. In the Worker
-    // env it means a build that folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the
-    // flag set. Absent there, the flag came from the shell, so this is a dev server another machine
-    // reached, as `vite dev --host` allows.
+    // while it is mounted, and the owner-session bypass answers only a request addressed to a
+    // local host. The hostname is read on its own: on Cloudflare the URL's host is the routed one,
+    // and PUBLIC_ORIGIN cannot witness here, since a scaffolded site's wrangler.jsonc names its
+    // deployed origin while `npm run dev` runs on localhost. Off Cloudflare the client writes the
+    // Host header, so the rule stops a browser on another machine and not a client that forges
+    // `Host: localhost`. The flag only picks the record. In the Worker env it means a build that
+    // folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the flag set. Absent there,
+    // the flag came from the shell under `vite dev`, so another machine reached a dev server
+    // started with `--host`.
     if (!isLocalHost(event.url.hostname)) {
       const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
+      // A preview path carries its token, which no log record holds.
+      const logged = path.startsWith('/preview/') ? '/preview/*' : path;
       if (isDevBackendFlagSet(flag)) {
-        log.error('guard.refused', { reason: 'dev_backend_in_prod', path });
+        log.error('guard.refused', { reason: 'dev_backend_in_prod', path: logged });
         return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
       }
-      log.error('guard.refused', { reason: 'dev_backend_non_local', path });
+      log.error('guard.refused', { reason: 'dev_backend_non_local', path: logged });
       return new Response(CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE, { status: 503 });
     }
     const isAdmin = path === '/admin' || path.startsWith('/admin/');

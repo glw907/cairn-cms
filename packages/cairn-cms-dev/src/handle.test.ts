@@ -251,6 +251,8 @@ test('refuses a non-local host when the Worker env lacks the flag', async () => 
     expect(records.filter((r) => r.event === 'guard.refused').map((r) => r.reason)).toEqual(
       Array(4).fill('dev_backend_non_local'),
     );
+    // The preview token never reaches a record.
+    expect(records.map((r) => (r as { path?: string }).path)).toEqual(['/admin', '/media/x.jpg', '/preview/*', '/about']);
   } finally {
     errorSpy.mockRestore();
   }

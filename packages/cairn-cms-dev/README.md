@@ -34,7 +34,9 @@ CAIRN_DEV_BACKEND=1 npm run dev
 
 Open `/admin`. The dev backend resolves an owner session and layers the binding doubles over
 the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1. Under `wrangler dev`,
-build with `VITE_CAIRN_E2E=1` and pass the opt-in as a Worker var: `--var CAIRN_DEV_BACKEND:1`.
+build with `VITE_CAIRN_E2E=1` and pass the opt-in and the content as Worker vars:
+`--var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`. The default content reads the working
+tree, which `wrangler dev` can't.
 
 ## Choose the content
 

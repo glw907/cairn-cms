@@ -4,8 +4,9 @@
 //
 // The dev branch names `__CAIRN_DEV_BUILD__` in this module. A default build writes `false` there,
 // folds the branch, and drops its dynamic import of the dev package, so no deployable Worker carries
-// that package. The dev package is an optional peer that a deployed site never installs. Its
-// declarations are built from this package, and a local interface types the import instead. The
+// that package. The dev package is an optional peer, which a site installs only as a dev
+// dependency. Its declarations are built from this package, and a local interface types the import
+// instead. The
 // import runs on the first request and never at the top level. Workerd never settles a top-level
 // `await import()` in the Worker the Cloudflare adapter deploys.
 import { sequence } from '@sveltejs/kit/hooks';
@@ -23,7 +24,12 @@ import { runtime } from './site.js';
 export interface SiteHandleConfig {
   /** The guard's options apart from the runtime, which the hook reads from the site. */
   guard?: Omit<AuthGuardConfig, 'runtime'>;
-  /** The site handles to run in order ahead of the guard. A dev build runs them ahead of the dev backend. */
+  /**
+   * The site handles to run in order ahead of the guard. A dev build runs them ahead of the dev
+   * backend. Each one calls `resolve` on every path, since one that answers a request itself skips
+   * the guard for it. None answers an `/admin` path or writes `locals.cairnEditor` or
+   * `locals.cairnAccess`, which the guard owns.
+   */
   before?: readonly Handle[];
 }
 
@@ -57,8 +63,11 @@ function createDevHandle(): Handle {
  * @beta
  */
 export function createSiteHandle(config: SiteHandleConfig = {}): Handle {
+  // WATCH: the e2e workflow's dry-run marker grep proves this branch folds out of a default build,
+  // over the showcase, which links the engine by `file:`. Only a hand run proves a site installed
+  // from the packed tarball, so a change to how the plugin defines the flag reruns both.
   const last =
-    __CAIRN_DEV_BUILD__ && devBackendOptIn(env) ? createDevHandle() : createAuthGuard({ runtime, ...config.guard });
+    __CAIRN_DEV_BUILD__ && devBackendOptIn(env) ? createDevHandle() : createAuthGuard({ ...config.guard, runtime });
   return config.before?.length ? sequence(...config.before, last) : last;
 }
 

@@ -26,8 +26,9 @@ export type DevBackendContent = 'repository' | 'fixtures' | 'empty';
  * Read one variable from the Worker env, then from the shell. Under `wrangler dev` a variable is a
  * Worker var (`--var NAME:value`). Under `vite dev` the server runs in Node, where the adapter builds
  * the Worker env from the Wrangler config and its local vars file, so a variable set on the command
- * line reaches only `process.env`. While a build prerenders, every Worker env read throws, and the
- * shell is the only source.
+ * line reaches only `process.env`. A value the Worker env defines wins, so a `.dev.vars` entry
+ * overrides the shell. While a build prerenders, every Worker env read throws, and the shell is the
+ * only source.
  */
 function readVariable(env: object, name: string): unknown {
   let value: unknown;

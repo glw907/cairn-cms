@@ -24,7 +24,7 @@ We pick option 2. Option 1 fails the shell test. Option 3 puts the production gu
 deployed site never installs.
 
 `createSiteHandle` returns the dev handle when `__CAIRN_DEV_BUILD__ && devBackendOptIn(env)` holds.
-Otherwise it returns `sequence(...config.before, createAuthGuard({ runtime, ...config.guard }))`. When
+Otherwise it returns `sequence(...config.before, createAuthGuard({ ...config.guard, runtime }))`. When
 the dev handle serves, the `before` handles run ahead of it, so a site's handles run under both
 branches. `SiteHandleConfig` takes `guard`, the guard's options less `runtime`, and `before`. A site
 that customizes its guard replaces the shell with a file that calls `createSiteHandle`, keeps the dev

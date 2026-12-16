@@ -89,7 +89,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Package migrations are not copied into the site',
     why: "The site's migrations directory lacks a migration the installed package ships and the auth store needs, so wrangler never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. This check reads file names only: a file that is present was copied, which does not prove wrangler applied it.",
     remediation:
-      "Point AUTH_DB's migrations_dir at node_modules/@glw907/cairn-cms/migrations, so every migration the package ships applies in place, and run `wrangler d1 migrations apply <auth-db> --remote`. A site that keeps its own copies copies each listed file into its migrations_dir instead.",
+      "Point AUTH_DB's migrations_dir at node_modules/@glw907/cairn-cms/migrations when the site's folder holds only the package's files under their shipped names, and run `wrangler d1 migrations list <auth-db> --remote` first: the switch applies every package migration the database lacks, and 0001_roles.sql rebuilds the editor table with the engine's four columns, so carry any added column across by hand. Then run `wrangler d1 migrations apply <auth-db> --remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'config.observability-off': {
@@ -145,7 +145,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Auth store is unreachable',
     why: 'The AUTH_DB D1 database is missing, lacks the auth schema, or holds no owner row, so no magic-link token can be minted and nobody can sign in.',
-    remediation: 'Create the database, apply the auth schema with `wrangler d1 execute <db> --remote --file ./migrations/0000_auth.sql`, seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.',
+    remediation: "Create the database, apply the auth schema with `wrangler d1 migrations apply <db> --remote` from AUTH_DB's migrations_dir (node_modules/@glw907/cairn-cms/migrations), seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-unmigrated': {

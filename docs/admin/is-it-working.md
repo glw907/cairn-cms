@@ -215,9 +215,9 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **Ask a developer:** apply `0001_roles.sql` the same way.
 
-**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `wrangler` never applies it. The report names each missing file. The check reads file names only. A PASS means the files were copied, not that `wrangler` applied them. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
+**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `wrangler` never applies it. The report names each missing file. The check reads file names only. A PASS means the files are present, not that `wrangler` applied them. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
 
-**Ask a developer:** point `AUTH_DB`'s `migrations_dir` at the package's folder, `node_modules/@glw907/cairn-cms/migrations`, so every file the package ships applies in place, and run `npx wrangler d1 migrations apply <db> --remote`. A site that keeps its own copies copies each listed file into its `migrations_dir` instead.
+**Ask a developer:** when the site's migrations folder holds only the package's files under their shipped names, point `AUTH_DB`'s `migrations_dir` at the package's folder, `node_modules/@glw907/cairn-cms/migrations`. Run `npx wrangler d1 migrations list <db> --remote` first. The switch applies every package migration the database lacks, and `0001_roles.sql` rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand. Then run `npx wrangler d1 migrations apply <db> --remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.
 
 **`auth.unknown-role`, a warning.** An editor's row carries a role the site doesn't declare, usually after a pruned configuration or a hand-edited row. That person can sign in, but the guard refuses everything else.
 

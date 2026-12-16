@@ -29,7 +29,8 @@
   "send_email": [{ "name": "EMAIL" }],
   // cairn-cms self-owned magic-link auth store (editor allowlist, sessions, tokens). AUTH_DB
   // applies the installed package's migrations in place, so an engine upgrade brings its new
-  // migrations with it and the site keeps no copies. Each database gets a separate
+  // migrations with it and the site keeps no copies. Never create a migration against AUTH_DB:
+  // the file would land in node_modules. Each database gets a separate
   // migrations_dir: two databases sharing one directory would cross-apply schemas neither side
   // expects.
   "d1_databases": [

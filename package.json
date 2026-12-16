@@ -210,6 +210,7 @@
     "!src/lib/themes/*/screenshots",
     "migrations",
     "schema",
+    "sets",
     "skills",
     "claude",
     "guidance-hashes.json",

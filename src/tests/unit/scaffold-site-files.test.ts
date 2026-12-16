@@ -1,8 +1,34 @@
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { siteFiles, type SiteFile } from '../../lib/scaffold/site-files.js';
+import type { WranglerResources } from '../../lib/scaffold/wrangler.js';
+import type { SiteRecord } from '../../lib/site/record.js';
 
 const THEMES = ['waymark', 'pennant'] as const;
+
+/** A whole site record for a theme and a kind, the shape the setup command writes. */
+function recordFor(theme: string, kind = 'blog'): SiteRecord {
+  return {
+    kind,
+    features: [],
+    theme,
+    themeOptions: {},
+    scaffold: { engine: '0.99.0-rc.4' },
+    deploy: {
+      publicOrigin: 'https://made.test',
+      emailFrom: 'cms@made.test',
+      github: { owner: 'o', repo: 'made-site', branch: 'main', appId: '1', installationId: '2' },
+    },
+  };
+}
+
+const resources: WranglerResources = {
+  workerName: 'made-site',
+  authDatabase: { name: 'made-site-auth', id: '11111111-2222-3333-4444-555555555555' },
+  mediaBucket: 'made-site-media',
+};
 
 /** The generated files a made site holds, by path. */
 const GENERATED_PATHS = [
@@ -30,7 +56,7 @@ function fileAt(files: SiteFile[], path: string): SiteFile {
 describe('siteFiles: every file cairn writes for a site, with its kind', () => {
   it('gives every generated path of research section 5 the kind generated', () => {
     for (const theme of THEMES) {
-      const generated = siteFiles({ theme })
+      const generated = siteFiles(recordFor(theme))
         .filter((file) => file.kind === 'generated')
         .map((file) => file.path);
       expect([...generated].sort()).toEqual([...GENERATED_PATHS].sort());
@@ -39,7 +65,7 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
 
   it('returns every path of shellPaths as a shell', () => {
     for (const theme of THEMES) {
-      const files = siteFiles({ theme });
+      const files = siteFiles(recordFor(theme));
       const shells = files.filter((file) => file.kind === 'shell');
       expect(shells.map((file) => file.path)).toEqual(shellPaths({ theme }));
       for (const shell of shells) expect(shell.text).toBe(shellFor(shell.path, { theme }));
@@ -48,7 +74,7 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
 
   it('returns each path once', () => {
     for (const theme of THEMES) {
-      const paths = siteFiles({ theme }).map((file) => file.path);
+      const paths = siteFiles(recordFor(theme)).map((file) => file.path);
       expect(new Set(paths).size).toBe(paths.length);
     }
   });
@@ -56,24 +82,153 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
 
 describe("siteFiles: the generated files' texts", () => {
   it('generates check.yml running npm run test:unit', () => {
-    const check = fileAt(siteFiles({ theme: 'waymark' }), '.github/workflows/check.yml').text;
+    const check = fileAt(siteFiles(recordFor('waymark')), '.github/workflows/check.yml').text;
     expect(check).toMatch(/^ {6}- run: npm run test:unit$/m);
     expect(check).toMatch(/^on:\n {2}pull_request:\n/m);
     expect(check).not.toMatch(/^ {2}push:/m);
   });
 
   it('generates the same app.html for every theme', () => {
-    const [first, ...rest] = THEMES.map((theme) => fileAt(siteFiles({ theme }), 'src/app.html').text);
+    const [first, ...rest] = THEMES.map((theme) => fileAt(siteFiles(recordFor(theme)), 'src/app.html').text);
     expect(first).toContain('%sveltekit.head%');
     expect(first).toContain('%sveltekit.body%');
     for (const text of rest) expect(text).toBe(first);
   });
 
   it('generates vite.config.ts with Kit dedupe and no fs.allow', () => {
-    const vite = fileAt(siteFiles({ theme: 'waymark' }), 'vite.config.ts').text;
+    const vite = fileAt(siteFiles(recordFor('waymark')), 'vite.config.ts').text;
     expect(vite).toContain("resolve: { dedupe: ['@sveltejs/kit'] },");
     expect(vite).not.toMatch(/\bfs\s*:/);
     expect(vite).not.toContain('allow');
     expect(vite).not.toContain('cairn-template:');
+  });
+});
+
+/** The text of an owner's file written from a string, failing the test when it is a copied one. */
+function textOf(file: SiteFile): string {
+  if (file.text === undefined) throw new Error(`${file.path} is copied from ${file.source}, not written`);
+  return file.text;
+}
+
+describe("siteFiles: the owner's files, written once", () => {
+  it('writes a first site.config.yaml with no tag vocabulary', () => {
+    const file = fileAt(siteFiles(recordFor('waymark')), 'src/site/site.config.yaml');
+    expect(file.kind).toBe('owner');
+    const config = parseYaml(textOf(file)) as Record<string, unknown>;
+    expect(config.siteName).toBe('made-site');
+    expect(config).not.toHaveProperty('vocabulary');
+    expect(textOf(file)).not.toMatch(/^vocabulary:/m);
+  });
+
+  it('writes no showcase fixture token', () => {
+    const forbidden = ['cairn-template:', 'probe-craft', 'error-fixture', 'styleguide', 'showcase'];
+    const hits: string[] = [];
+    for (const file of siteFiles(recordFor('waymark'), { resources })) {
+      for (const token of forbidden) {
+        if (file.text?.includes(token)) hits.push(`${file.path}: ${token}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it('writes AUTH_DB as the only D1 binding', () => {
+    const wrangler = fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc');
+    expect(wrangler.kind).toBe('owner');
+    const config = JSON.parse(textOf(wrangler)) as { d1_databases: Array<{ binding: string }> };
+    expect(config.d1_databases.map((entry) => entry.binding)).toEqual(['AUTH_DB']);
+    expect(siteFiles(recordFor('waymark')).some((file) => file.path === 'wrangler.jsonc')).toBe(false);
+  });
+
+  it('writes neither the sign-up screen nor its migrations', () => {
+    const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
+    expect(paths.filter((path) => /signups|migrations/.test(path))).toEqual([]);
+    const wrangler = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc')));
+    expect(JSON.stringify(wrangler)).not.toContain('APP_DB');
+    expect(JSON.stringify(wrangler)).not.toContain('migrations-app');
+  });
+
+  it('writes no secrets declaration in wrangler.jsonc', () => {
+    const wrangler = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc')));
+    expect(wrangler).not.toHaveProperty('secrets');
+  });
+
+  it('declares the vendor marketplaces, their plugins, and the Svelte server', () => {
+    const files = siteFiles(recordFor('waymark'));
+    const settings = JSON.parse(textOf(fileAt(files, '.claude/settings.json'))) as {
+      extraKnownMarketplaces: Record<string, { source: { repo: string } }>;
+      enabledPlugins: Record<string, boolean>;
+    };
+    const sources = Object.fromEntries(
+      Object.entries(settings.extraKnownMarketplaces).map(([name, entry]) => [name, entry.source.repo]),
+    );
+    expect(sources).toEqual({ svelte: 'sveltejs/ai-tools', cloudflare: 'cloudflare/skills', daisyui: 'saadeghi/daisyui' });
+    expect(Object.keys(settings.enabledPlugins).sort()).toEqual(['cloudflare@cloudflare', 'daisyui@daisyui', 'svelte@svelte']);
+    const mcp = JSON.parse(textOf(fileAt(files, '.mcp.json'))) as { mcpServers: Record<string, unknown> };
+    expect(Object.keys(mcp.mcpServers)).toEqual(['svelte']);
+  });
+
+  it("writes the record as cairn-site.json and pins the engine to the record's version", () => {
+    const record = recordFor('pennant');
+    const files = siteFiles(record);
+    expect(JSON.parse(textOf(fileAt(files, 'cairn-site.json')))).toEqual(record);
+    const pkg = JSON.parse(textOf(fileAt(files, 'package.json'))) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+      imports: Record<string, string>;
+    };
+    expect(pkg.dependencies['@glw907/cairn-cms']).toBe('0.99.0-rc.4');
+    expect(pkg.devDependencies['@glw907/cairn-cms-dev']).toBe('0.99.0-rc.4');
+    expect(Object.keys(pkg.imports).sort()).toEqual(['#lib/*', '#site/*', '#theme/*']);
+  });
+
+  it('gives every file outside the shells and generated texts the kind owner', () => {
+    const files = siteFiles(recordFor('waymark'), { resources });
+    const owner = files.filter((file) => file.kind === 'owner').map((file) => file.path);
+    expect([...owner].sort()).toEqual(
+      [
+        '.claude/settings.json',
+        '.mcp.json',
+        'README.md',
+        'cairn-site.json',
+        'package.json',
+        'src/site/cairn.config.ts',
+        'src/site/overrides.css',
+        'src/site/record.test.ts',
+        'src/site/site-config.ts',
+        'src/site/site.config.yaml',
+        'src/site/theme-options.css',
+        'vitest.config.ts',
+        'wrangler.jsonc',
+      ].sort(),
+    );
+  });
+});
+
+describe("siteFiles: a kind's starter set", () => {
+  /** Every file of the organization set, as the package paths the setup command hands in. */
+  const ORGANIZATION = execFileSync('git', ['ls-files', 'sets/organization'], { encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean);
+
+  it('lays sets/organization as owner files at the site root', () => {
+    expect(ORGANIZATION.length).toBeGreaterThan(1);
+    const files = siteFiles(recordFor('pennant', 'organization'), { set: ORGANIZATION });
+    for (const source of ORGANIZATION) {
+      if (source === 'sets/organization/cairn-set.json') continue;
+      const file = fileAt(files, source.slice('sets/organization/'.length));
+      expect(file).toEqual({ path: source.slice('sets/organization/'.length), kind: 'owner', source });
+    }
+    expect(files.some((file) => file.path === 'cairn-set.json')).toBe(false);
+    const paths = files.map((file) => file.path);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("refuses a set file outside the record's kind", () => {
+    expect(() => siteFiles(recordFor('pennant', 'blog'), { set: ORGANIZATION })).toThrow(/^cairn: /);
+  });
+
+  it('refuses a set file over a shell or a generated file', () => {
+    const set = ['sets/organization/src/app.html'];
+    expect(() => siteFiles(recordFor('pennant', 'organization'), { set })).toThrow(/^cairn: /);
   });
 });

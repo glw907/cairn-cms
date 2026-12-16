@@ -5,7 +5,9 @@
 // is. The module is pure: it reads no file and runs no command.
 import type { SiteRecord } from '../site/record.js';
 import { GENERATED_FILES } from './generated.js';
+import { ownerTexts } from './owner.js';
 import { shellFor, shellPaths } from './shell.js';
+import { wranglerConfig, type WranglerResources } from './wrangler.js';
 
 /**
  * How cairn treats a file of a made site: `shell` and `generated` files are rewritten whenever the
@@ -13,26 +15,75 @@ import { shellFor, shellPaths } from './shell.js';
  */
 export type SiteFileKind = 'owner' | 'shell' | 'generated';
 
-/** One file of a made site. */
-export interface SiteFile {
+/** What every file of a made site carries. */
+interface SiteFileBase {
   /** The file's path from the site's root, with forward slashes. */
   readonly path: string;
-  /** How cairn treats the file once the site exists. */
-  readonly kind: SiteFileKind;
-  /** The file's whole text. */
-  readonly text: string;
 }
 
 /**
- * Every file cairn writes for a site, each path once: the shells `shellPaths` lists for the record's
- * theme, then the generated files every site shares.
- * @param record - the site's record, whose `theme` key picks the shells' views and theme files
+ * One file of a made site. cairn writes most files from a text; a starter set's file is copied
+ * from the installed package instead, since a set holds images as well as text.
+ */
+export type SiteFile =
+  | (SiteFileBase & {
+      /** How cairn treats the file once the site exists. */
+      readonly kind: SiteFileKind;
+      /** The file's whole text. */
+      readonly text: string;
+      readonly source?: never;
+    })
+  | (SiteFileBase & {
+      /** A copied file is the owner's from the start. */
+      readonly kind: 'owner';
+      /** The file's path inside the installed package, under `sets/<kind>/`, which the caller copies. */
+      readonly source: string;
+      readonly text?: never;
+    });
+
+/** What a site is made with beyond its record. */
+export interface SiteFilesOptions {
+  /** The Cloudflare resources the setup tool created; with them, the files include `wrangler.jsonc`. */
+  readonly resources?: WranglerResources;
+  /**
+   * The package paths of the record's kind's starter set, each under `sets/<kind>/`. Each lands at
+   * the same path under the site's root, over the owner's file there, and the set's own
+   * `cairn-set.json` stays in the package.
+   */
+  readonly set?: readonly string[];
+}
+
+/** The file that describes a starter set, which the set keeps and a site never holds. */
+const SET_MANIFEST = 'cairn-set.json';
+
+/**
+ * Every file cairn writes for a site, each path once: the shells `shellPaths` lists for the
+ * record's theme, the generated files every site shares, then the owner's files and the starter
+ * set's files.
+ * @param record - the site's record, whose `theme` key picks the shells and whose `kind` names the set
+ * @param options - the Cloudflare resources and the starter set, when the site has them
  * @returns the files, shells first, in a fixed order
  */
-export function siteFiles(record: Pick<SiteRecord, 'theme'>): SiteFile[] {
+export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): SiteFile[] {
   const shells = shellPaths(record).map(
     (path): SiteFile => ({ path, kind: 'shell', text: shellFor(path, record) }),
   );
   const generated = [...GENERATED_FILES].map(([path, text]): SiteFile => ({ path, kind: 'generated', text }));
-  return [...shells, ...generated];
+  const owner = new Map<string, SiteFile>(
+    ownerTexts(record).map(([path, text]) => [path, { path, kind: 'owner', text }]),
+  );
+  if (options.resources !== undefined) {
+    const text = wranglerConfig(record, options.resources);
+    owner.set('wrangler.jsonc', { path: 'wrangler.jsonc', kind: 'owner', text });
+  }
+  const rewritten = new Set([...shells, ...generated].map((file) => file.path));
+  const prefix = `sets/${record.kind}/`;
+  for (const source of options.set ?? []) {
+    if (!source.startsWith(prefix)) throw new Error(`cairn: siteFiles takes set files only under ${prefix}, not ${source}`);
+    const path = source.slice(prefix.length);
+    if (path === SET_MANIFEST) continue;
+    if (rewritten.has(path)) throw new Error(`cairn: siteFiles would lay a set file over the rewritten ${path}`);
+    owner.set(path, { path, kind: 'owner', source });
+  }
+  return [...shells, ...generated, ...owner.values()];
 }

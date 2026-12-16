@@ -9,8 +9,8 @@
 // a wildcard one matching at least one packed file; no test file under `src/` is packed; and a
 // declaration map ships only where its source ships.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve, posix as posixPath } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolve, sep, posix as posixPath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
 import { keepsMap } from '../build/prune-declaration-maps.mjs';
@@ -89,6 +89,49 @@ export function requiredDocsPaths(root) {
   }
   if (FRONT_DOOR_PAGES.some((page) => existsSync(resolve(root, page)))) required.push(...FRONT_DOOR_PAGES);
   return required;
+}
+
+// The starter sets a made site's files come from. `siteFiles` names a set's files by their package
+// paths and the setup command copies them out of node_modules, so every file under `sets/` must
+// reach the tarball.
+const SETS_DIR = 'sets';
+
+/**
+ * Every file under `sets/` in the tree under `root`, as repo-relative paths. Throws when the
+ * directory holds no set, since an empty one cannot be told apart from a moved one.
+ * @param {string} root the repo root
+ * @returns {string[]}
+ */
+export function requiredSetPaths(root) {
+  const abs = resolve(root, SETS_DIR);
+  const paths = existsSync(abs)
+    ? readdirSync(abs, { recursive: true, encoding: 'utf8' })
+        .filter((name) => statSync(resolve(abs, name)).isFile())
+        .map((name) => `${SETS_DIR}/${name.split(sep).join('/')}`)
+        .sort()
+    : [];
+  if (!paths.some((path) => path.endsWith('/cairn-set.json'))) {
+    throw new Error(`${SETS_DIR}/ holds no cairn-set.json; the starter sets live there`);
+  }
+  return paths;
+}
+
+/**
+ * Check a packed file list for every starter set file.
+ * @param {string[]} filePaths the paths npm would include in the tarball
+ * @param {string[]} required the set files that must be packed ({@link requiredSetPaths})
+ * @returns {{ ok: true, count: number } | { ok: false, error: string }}
+ */
+export function checkSetsPacked(filePaths, required) {
+  const packed = new Set(filePaths);
+  const missing = required.filter((path) => !packed.has(path));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      error: `the packed tarball is missing ${missing.join(', ')}; add "sets" to package.json "files" so the setup command can copy a kind's starter set`,
+    };
+  }
+  return { ok: true, count: required.length };
 }
 
 // The published docs allowlist. A registry consumer's site build reads the published docs only,
@@ -485,6 +528,11 @@ function main() {
     return [docsResult.error];
   }
 
+  const setsResult = checkSetsPacked(files, requiredSetPaths(ROOT));
+  if (!setsResult.ok) {
+    return [setsResult.error];
+  }
+
   const skillResult = checkSkillPacked(files);
   if (!skillResult.ok) {
     return [skillResult.error];
@@ -528,7 +576,7 @@ function main() {
     return [mapsResult.error];
   }
 
-  console.log(`check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated, ${targetsResult.count} exports target(s) packed, no test file packed, ${mapsResult.count} declaration map(s) beside shipped source`);
+  console.log(`check-package-files: ${migrationsResult.count} migration file(s), ${docsResult.count} docs file(s), ${setsResult.count} starter set file(s), the migration notes and schemas packed, the packaged skill packed, the API surface snapshot packed, ${reachabilityResult.count} rule module(s) registry-reachable, ${workerResult.count} browser-conditioned export(s) worker-gated, ${targetsResult.count} exports target(s) packed, no test file packed, ${mapsResult.count} declaration map(s) beside shipped source`);
   return [];
 }
 

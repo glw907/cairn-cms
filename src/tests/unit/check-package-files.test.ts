@@ -6,6 +6,8 @@ import {
   checkPackageFiles,
   checkDocsPacked,
   requiredDocsPaths,
+  requiredSetPaths,
+  checkSetsPacked,
   checkSkillPacked,
   checkWorkerCondition,
   checkRuleReachability,
@@ -156,6 +158,48 @@ describe('requiredDocsPaths', () => {
     const root = mkdtempSync(join(tmpdir(), 'cairn-package-files-'));
     roots.push(root);
     expect(() => requiredDocsPaths(root)).toThrow(/schema\/ holds no \*\.schema\.json/);
+  });
+});
+
+// A made site's starter set is copied out of the installed package, so every file under sets/ must
+// reach the tarball, images included.
+describe('requiredSetPaths and checkSetsPacked', () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
+  /** A temp repo root holding `paths`. */
+  function tree(...paths: string[]): string {
+    const root = mkdtempSync(join(tmpdir(), 'cairn-package-sets-'));
+    roots.push(root);
+    for (const path of paths) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), '{}\n');
+    }
+    return root;
+  }
+
+  const SET = ['sets/org/cairn-set.json', 'sets/org/src/content/pages/home.md', 'sets/org/static/images/a.webp'];
+
+  it('asks for every file under sets/, sorted', () => {
+    expect(requiredSetPaths(tree(...[...SET].reverse()))).toEqual(SET);
+  });
+
+  it('fails naming each set file the tarball lacks', () => {
+    const result = checkSetsPacked(SET.slice(0, 2), SET);
+    expect(result).toMatchObject({ ok: false });
+    if (result.ok) throw new Error('expected failure');
+    expect(result.error).toContain('sets/org/static/images/a.webp');
+    expect(result.error).toContain('"sets"');
+  });
+
+  it('passes with a count when every set file is packed', () => {
+    expect(checkSetsPacked(['dist/index.js', ...SET], SET)).toEqual({ ok: true, count: 3 });
+  });
+
+  it('fails closed when sets/ holds no set', () => {
+    expect(() => requiredSetPaths(tree('sets/README.md'))).toThrow(/sets\/ holds no cairn-set\.json/);
   });
 });
 

@@ -27,6 +27,8 @@
     {"file": "src/lib/reproductions/stories/publish.ts", "message": "fixtureEntries carries no entry", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
     {"file": "src/lib/reproductions/stories/support.ts", "message": "cairn", "count": 2, "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
     {"file": "src/lib/scaffold/wrangler.ts", "message": "wranglerConfig needs a record with a deploy block", "reason": "Only the setup command calls wranglerConfig, with a record it just wrote, so a record with no deploy block is an engine mistake."},
+    {"file": "src/lib/scaffold/site-files.ts", "message": "siteFiles takes set files only under", "reason": "Only the setup command and the repo's writer call siteFiles, each with the set folder the record's kind names."},
+    {"file": "src/lib/scaffold/site-files.ts", "message": "siteFiles would lay a set file over the rewritten", "reason": "A set the package ships holds no shell or generated path, so only a set added with one reaches it."},
     {"file": "src/lib/scaffold/shell.ts", "message": "shellFor has no shell for", "reason": "Only the repo's shell script and tests call shellFor, each with a path from its own table."},
     {"file": "src/lib/scaffold/shell.ts", "message": "shellFor has no ${} for theme", "reason": "Only the repo's shell script and tests call shellFor, each with a path from shellPaths, which lists only the theme's own files."},
     {"file": "src/lib/scaffold/shell.ts", "message": "shellFor has no views for theme", "reason": "The site record check refuses a theme the package lacks before shellFor runs, so only a theme added without a views row reaches it."},

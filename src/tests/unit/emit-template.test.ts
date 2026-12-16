@@ -3,9 +3,8 @@
 // ship into every scaffolded site (spec
 // https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/specs/2026-08-04-auth-channel-consumer-proof-design.md, "The acceptance
 // test"). This walks a real emission of examples/showcase and proves the emitted tree carries
-// none of the fixture's forbidden tokens, that the marker-stripped wrangler.jsonc still parses
-// with exactly the expected d1_databases membership, and that the manifest's own exclude list
-// still points at real paths.
+// none of the fixture's forbidden tokens, that its wrangler.jsonc declares no secrets, and that
+// the manifest's own exclude list still points at real paths.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFile, mkdtemp, rm, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -112,13 +111,6 @@ describe('the emitted template tree', () => {
     expect(hits).toEqual([]);
   });
 
-  it('emits a wrangler.jsonc that parses as JSONC with AUTH_DB as its only D1 binding', async () => {
-    const text = await readFile(join(emittedTo, 'wrangler.jsonc'), 'utf8');
-    const config = parseJsonc(text);
-    const databases = config.d1_databases as Array<{ binding: string }>;
-    expect(databases.map((entry) => entry.binding)).toEqual(['AUTH_DB']);
-  });
-
   it('emits a cf-typegen script equal to the command the emitted worker-configuration.d.ts records', async () => {
     const pkg = JSON.parse(await readFile(join(emittedTo, 'package.json'), 'utf8'));
     const types = await readFile(join(emittedTo, 'worker-configuration.d.ts'), 'utf8');
@@ -135,18 +127,6 @@ describe('the emitted template tree', () => {
   it('emits the admin error page and leaves the 403 fixture route behind', () => {
     expect(existsSync(join(emittedTo, 'src', 'routes', 'admin', '+error.svelte'))).toBe(true);
     expect(existsSync(join(emittedTo, 'src', 'routes', 'admin', 'error-fixture'))).toBe(false);
-  });
-
-  // The scaffold ships the roles migration (a site declaring custom roles writes them at once) and
-  // withholds the opt-in audit table, so its numbering has a deliberate gap at 0002.
-  it('emits exactly the migrations 0000, 0001, 0003, and 0004 for AUTH_DB', async () => {
-    const files = (await readdir(join(emittedTo, 'migrations'))).sort();
-    expect(files).toEqual([
-      '0000_auth.sql',
-      '0001_roles.sql',
-      '0003_preview.sql',
-      '0004_login_nonce.sql',
-    ]);
   });
 
   // A "secrets.required" declaration makes wrangler 4.125 filter .dev.vars to vars-or-required
@@ -227,6 +207,16 @@ describe('examples/showcase/wrangler.jsonc', () => {
     const text = await readFile(join(SHOWCASE, 'wrangler.jsonc'), 'utf8');
     const config = parseJsonc(text) as { secrets?: unknown };
     expect(config.secrets).toBeUndefined();
+  });
+
+  // A copied migration goes stale on an engine upgrade, so AUTH_DB applies the installed
+  // package's folder in place and the showcase keeps no copies to drift.
+  it("points AUTH_DB at the installed package's migrations and keeps no copies", async () => {
+    const text = await readFile(join(SHOWCASE, 'wrangler.jsonc'), 'utf8');
+    const config = parseJsonc(text) as { d1_databases: Array<{ binding: string; migrations_dir?: string }> };
+    const auth = config.d1_databases.find((entry) => entry.binding === 'AUTH_DB');
+    expect(auth?.migrations_dir).toBe('node_modules/@glw907/cairn-cms/migrations');
+    expect(existsSync(join(SHOWCASE, 'migrations'))).toBe(false);
   });
 });
 

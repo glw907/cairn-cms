@@ -13,7 +13,7 @@ const FILES = {
       "binding": "AUTH_DB",
       "database_name": "cairn-showcase-auth",
       "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
+      "migrations_dir": "node_modules/@glw907/cairn-cms/migrations"
     },
     {
       "binding": "NOTES_DB",

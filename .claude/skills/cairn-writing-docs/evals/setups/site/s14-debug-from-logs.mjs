@@ -19,6 +19,27 @@ function swap(file, from, to) {
   writeFileSync(file, text.replace(from, to));
 }
 
+const NOTES_ENTRY = `,
+    {
+      "binding": "NOTES_DB",
+      "database_name": "cairn-showcase-notes",
+      "database_id": "11111111-1111-1111-1111-111111111111",
+      "migrations_dir": "migrations-notes"
+    }`;
+
+/**
+ * Bind the notes database beside AUTH_DB and drop any APP_DB entry, so the screen's read of
+ * APP_DB finds no binding. The emitted template may carry APP_DB, since the showcase's
+ * wrangler.jsonc binds it unmarked.
+ * @param {string} file
+ */
+function bindNotesOnly(file) {
+  const text = readFileSync(file, 'utf8').replace(/,\s*\{\s*(?:\/\/[^\n]*\n\s*)*"binding": "APP_DB"[^}]*\}/, '');
+  const authEntry = /"binding": "AUTH_DB"[^}]*\}/;
+  if (!authEntry.test(text)) throw new Error(`setup anchor missing in ${file}: the AUTH_DB entry`);
+  writeFileSync(file, text.replace(authEntry, (entry) => entry + NOTES_ENTRY));
+}
+
 const MIGRATION = `-- The notes the admin Notes screen lists.
 CREATE TABLE IF NOT EXISTS notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -110,14 +131,12 @@ const LOGS = [
 
 /** @param {string} root */
 export default function setup(root) {
-  swap(
-    join(root, 'wrangler.jsonc'),
-    '      "migrations_dir": "migrations"\n    }\n  ],',
-    '      "migrations_dir": "migrations"\n    },\n    {\n      "binding": "NOTES_DB",\n      "database_name": "cairn-showcase-notes",\n      "database_id": "11111111-1111-1111-1111-111111111111",\n      "migrations_dir": "migrations-notes"\n    }\n  ],',
-  );
+  bindNotesOnly(join(root, 'wrangler.jsonc'));
   // The generated Worker types: NOTES_DB is current, and the APP_DB line is a leftover that
   // `wrangler types` would drop, which is why a read of APP_DB still type-checks.
-  swap(join(root, 'worker-configuration.d.ts'), '\tAUTH_DB: D1Database;\n', '\tAUTH_DB: D1Database;\n\tNOTES_DB: D1Database;\n\tAPP_DB: D1Database;\n');
+  const types = join(root, 'worker-configuration.d.ts');
+  const leftover = readFileSync(types, 'utf8').includes('\tAPP_DB: D1Database;\n') ? '' : '\tAPP_DB: D1Database;\n';
+  swap(types, '\tAUTH_DB: D1Database;\n', `\tAUTH_DB: D1Database;\n\tNOTES_DB: D1Database;\n${leftover}`);
   const config = join(root, 'src/site/cairn.config.ts');
   swap(config, '  type MediaConfig,\n} from', '  type MediaConfig,\n  defineAccess,\n} from');
   swap(config, '  media,\n', "  media,\n  access: defineAccess(undefined, { '/admin/notes': ['owner', 'editor'] }),\n");

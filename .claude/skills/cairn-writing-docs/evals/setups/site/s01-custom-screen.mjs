@@ -14,31 +14,35 @@ CREATE TABLE items (
 );
 `;
 
-const BINDING = `"migrations_dir": "migrations"
-    },
+const BINDING = `,
     {
       // The site's own database, holding the items table. Its own migrations_dir, never
-      // "migrations", so neither database receives the other's schema.
+      // AUTH_DB's, so neither database receives the other's schema.
       "binding": "APP_DB",
       "database_name": "cairn-showcase-app",
       "database_id": "00000000-0000-0000-0000-000000000001",
       "migrations_dir": "migrations-app"
-    }
-  ],`;
+    }`;
 
 /** @param {string} root */
 export default function setup(root) {
   mkdirSync(join(root, 'migrations-app'), { recursive: true });
   writeFileSync(join(root, 'migrations-app/0000_items.sql'), MIGRATION);
 
+  // The emitted template may already bind APP_DB, since the showcase's wrangler.jsonc carries it
+  // unmarked; each piece is added only where it is missing.
   const wranglerPath = join(root, 'wrangler.jsonc');
   const wrangler = readFileSync(wranglerPath, 'utf8');
-  const authEnd = /"migrations_dir": "migrations"\s*\}\s*\],/;
-  if (!authEnd.test(wrangler)) throw new Error('wrangler.jsonc: the AUTH_DB entry did not match');
-  writeFileSync(wranglerPath, wrangler.replace(authEnd, BINDING));
+  if (!wrangler.includes('"binding": "APP_DB"')) {
+    const authEntry = /"binding": "AUTH_DB"[^}]*\}/;
+    if (!authEntry.test(wrangler)) throw new Error('wrangler.jsonc: the AUTH_DB entry did not match');
+    writeFileSync(wranglerPath, wrangler.replace(authEntry, (entry) => entry + BINDING));
+  }
 
   const typesPath = join(root, 'worker-configuration.d.ts');
   const types = readFileSync(typesPath, 'utf8');
   if (!types.includes('\tAUTH_DB: D1Database;\n')) throw new Error('worker-configuration.d.ts: no AUTH_DB member');
-  writeFileSync(typesPath, types.replace('\tAUTH_DB: D1Database;\n', '\tAUTH_DB: D1Database;\n\tAPP_DB: D1Database;\n'));
+  if (!types.includes('\tAPP_DB: D1Database;\n')) {
+    writeFileSync(typesPath, types.replace('\tAUTH_DB: D1Database;\n', '\tAUTH_DB: D1Database;\n\tAPP_DB: D1Database;\n'));
+  }
 }

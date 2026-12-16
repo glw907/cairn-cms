@@ -30,7 +30,7 @@ the tab `made-site-chain`. Round `command` (`docs/internal/plans/2026-12-15-comm
 launches once `made-site`'s closeout merges, after its launch rows hold, with this start prompt: `Start the chain for
 docs/internal/plans/2026-12-15-command-spec.md by building-from-specs "Chains": run the launch checks and the usage
 read, then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-15-command-spec.md, by building-from-specs
-"Chains".` The e2e flakes spec (`docs/internal/plans/2026-12-15-e2e-flakes-spec.md`) is proposed. Once approved, its
+"Chains".` The e2e flakes spec (`docs/internal/plans/2026-12-15-e2e-flakes-spec.md`) is approved (#399). Its
 chain runs between `made-site`'s closeout and `command`, so `command` then waits for the flakes closeout. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 

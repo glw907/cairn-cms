@@ -1,13 +1,15 @@
 # Approve the e2e flakes round: four tasks that make CI pass on its first attempt
 
-Status: proposed
+Status: approved 2026-12-16 (Geoff: "recommendations accepted")
 
 This spec fixes the e2e and CI flakes that stall a task's merge, in four tasks under the 90-minute cap: 310
 planned minutes, two Show and two Ask. It runs after round `made-site`'s closeout and before round `command`.
 Most flakes share one cause, a test acting on an admin page before hydration. Two causes are unproven, and
 their tasks pin them first. `2026-12-15-e2e-flakes-research.md` holds the evidence, measured at `3e97e536f`.
 
-## Questions for Geoff
+## Rulings
+
+Both questions take the drafted option.
 
 1. **When it runs.** Drafted: after `made-site`'s closeout and before `command`, so `command`'s eleven tasks
    build on fixed CI. This spec's Launch rows and STATUS's order hold that when a chain starts (research

@@ -106,17 +106,25 @@ because the sheet loads on `/admin` alone.
 
 ## Hooks, types, and CSRF
 
-The guard gates the whole `/admin` subtree before any `load` runs. A site with its own handle
-keeps it first and sequences the guard after it:
+The guard gates the whole `/admin` subtree before any `load` runs. A new site's
+`src/hooks.server.ts` is a one-line shell that re-exports the stock hook:
 
 ```ts
+export { handle } from '@glw907/cairn-cms/stock/hooks';
+```
+
+A site with its own handle replaces that shell with a file of its own and passes the handle to
+`createSiteHandle` as `before`. The handles in `before` run in order, then the guard. In a dev
+build with the dev backend on, they run ahead of the dev backend instead. The packaged hook keeps
+the dev gate either way:
+
+<!-- snippet-check-skip: imports the site's own theme-handle module -->
+```ts
 // src/hooks.server.ts
-import { sequence } from '@sveltejs/kit/hooks';
-import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '#chassis/cairn.server.js';
+import { createSiteHandle } from '@glw907/cairn-cms/stock/hooks';
 import { theme } from './theme-handle.js';
 
-export const handle = sequence(theme, createAuthGuard({ runtime }));
+export const handle = createSiteHandle({ before: [theme] });
 ```
 
 `src/app.d.ts` types `event.locals.cairnEditor` and the bindings:

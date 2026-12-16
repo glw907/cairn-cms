@@ -21,8 +21,8 @@
         "src/lib/{auth-crypto,cloudflare}/browser.ts!",
         "src/lib/log/public.ts!",
         "src/lib/{vite,audit,guidance}/bin.ts!",
-        // Internal until a published `scaffold` entry exists: the repo's shell script runs it from `dist`.
-        "src/lib/scaffold/{shell,wrangler}.ts!",
+        // Internal until a published `scaffold` entry exists: the repo's shell script runs `shell.ts` from `dist`, and tests run the rest.
+        "src/lib/scaffold/{shell,wrangler,site-files}.ts!",
         "scripts/**/*.mjs",
         "src/tests/unit/**/*.test.ts",
         "src/tests/integration/**/*.test.ts",

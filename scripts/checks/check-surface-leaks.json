@@ -350,6 +350,12 @@
     },
     {
       "name": "ResolvedMediaConfig",
+      "subpath": "/stock/hooks",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through `SiteHandleConfig.guard`, the guard's options less the runtime, whose closure still holds `AuthGuardConfig.runtime`. The engine builds it from the site's media options; no site code reads or names its shape."
+    },
+    {
+      "name": "ResolvedMediaConfig",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through the route configs that take a runtime (`AuthGuardConfig`, `MediaRouteConfig`, `CairnAdminConfig`). The engine builds it from the site's media options; no site code reads or names its shape."

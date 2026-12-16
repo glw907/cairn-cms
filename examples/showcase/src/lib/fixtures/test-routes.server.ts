@@ -2,7 +2,7 @@
 // recorded and what a media reference renders to. A made site has no such routes.
 //
 // Every endpoint 404s unless the dev backend is on. The dev-package import sits behind
-// `__CAIRN_DEV_BUILD__`, the Vite define each branch reads directly (#chassis/dev-gate.ts), and is
+// `__CAIRN_DEV_BUILD__`, the Vite define each branch reads directly, and is
 // dynamic, so a default production build drops the body and the route answers 404 in a real deploy.
 //
 // WATCH: the unit test stubs the define as a runtime global, so only CI's `wrangler deploy
@@ -11,7 +11,8 @@
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { createMediaResolver, type MediaEntry } from '@glw907/cairn-cms/media';
 import { cairn } from '#site/cairn.config.js';
-import { devBackendOptIn } from '#chassis/dev-gate.js';
+import { devBackendOptIn } from '@glw907/cairn-cms/internal';
+import { env } from 'cloudflare:workers';
 
 /**
  * Return one file's content off a branch in the fake-github double's in-memory repo, or 404 when
@@ -19,7 +20,7 @@ import { devBackendOptIn } from '#chassis/dev-gate.js';
  * since the last-commit recorder captures only the `.md` file.
  */
 export const branchFile: RequestHandler = async ({ url }) => {
-  if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
+  if (__CAIRN_DEV_BUILD__ && devBackendOptIn(env)) {
     const { committedFile } = await import('@glw907/cairn-cms-dev');
     const branch = url.searchParams.get('branch') ?? '';
     const path = url.searchParams.get('path') ?? '';
@@ -35,7 +36,7 @@ export const branchFile: RequestHandler = async ({ url }) => {
  * editor is the commit's author and that the commit names no committer.
  */
 export const lastCommit: RequestHandler = async () => {
-  if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
+  if (__CAIRN_DEV_BUILD__ && devBackendOptIn(env)) {
     const { lastRecordedCommit } = await import('@glw907/cairn-cms-dev');
     return Response.json(lastRecordedCommit());
   }
@@ -51,7 +52,7 @@ export const lastCommit: RequestHandler = async () => {
  * goes on top of it instead of waiting for the save to land.
  */
 export const renderMedia: RequestHandler = async ({ request }) => {
-  if (__CAIRN_DEV_BUILD__ && devBackendOptIn()) {
+  if (__CAIRN_DEV_BUILD__ && devBackendOptIn(env)) {
     const { body, record } = (await request.json()) as { body: string; record: MediaEntry };
     const manifest = { [record.hash]: record };
     const resolveMedia = createMediaResolver({ bucketBinding: 'MEDIA_BUCKET' }, manifest);

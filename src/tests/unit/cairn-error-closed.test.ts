@@ -41,6 +41,8 @@ beforeAll(async () => {
         'virtual:site-config': resolve(ROOT, 'src/tests/helpers/site-config.ts'),
       },
     },
+    // A site's cairnManifest() plugin defines this for every module, and `stock/hooks` reads it.
+    define: { __CAIRN_DEV_BUILD__: 'false' },
     server: { middlewareMode: true, hmr: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
   });

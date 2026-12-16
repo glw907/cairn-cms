@@ -44,11 +44,13 @@ export default defineConfig({
   // build (no flag) folds the backend out; this flagged build keeps it in for the specs, which
   // exercise the real production output path.
   //
-  // Two things reach workerd only by this command. `--var CAIRN_DEV_BACKEND:1` is the dev-backend opt-in; an OS environment variable never reaches
-  // the worker, and the flag stays out of wrangler.jsonc and any .dev.vars file so no later
-  // unflagged serve inherits it. `--var PUBLIC_ORIGIN` overrides wrangler.jsonc's origin so minted
-  // preview links follow E2E_PORT, since the file's origin belongs to the flag-free `preview`
-  // script. The inspector port is pinned beside the serve port so two runs never fight over
+  // Three things reach workerd only by this command. `--var CAIRN_DEV_BACKEND:1` is the dev-backend
+  // opt-in; an OS environment variable never reaches the worker, and the flag stays out of
+  // wrangler.jsonc and any .dev.vars file so no later unflagged serve inherits it.
+  // `--var CAIRN_DEV_CONTENT:fixtures` serves the dev package's seeded content, which the specs
+  // assert; unset, the dev backend reads the working tree, which workerd cannot.
+  // `--var PUBLIC_ORIGIN` overrides wrangler.jsonc's origin so minted preview links follow
+  // E2E_PORT, since the file's origin belongs to the flag-free `preview` script. The inspector port is pinned beside the serve port so two runs never fight over
   // wrangler's default.
   //
   // The second entry serves the same build as an empty first-run site: `--var CAIRN_DEV_CONTENT:empty`
@@ -61,7 +63,7 @@ export default defineConfig({
     {
       command: [
         'VITE_CAIRN_E2E=1 npm run build',
-        `npx wrangler dev --port ${E2E_PORT} --inspector-port ${Number(E2E_PORT) + 1} --var CAIRN_DEV_BACKEND:1 --var PUBLIC_ORIGIN:http://localhost:${E2E_PORT}`,
+        `npx wrangler dev --port ${E2E_PORT} --inspector-port ${Number(E2E_PORT) + 1} --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures --var PUBLIC_ORIGIN:http://localhost:${E2E_PORT}`,
       ].join(' && '),
       port: Number(E2E_PORT),
       reuseExistingServer: !process.env.CI,
@@ -86,7 +88,7 @@ export default defineConfig({
         `cd ${PENNANT_COPY}`,
         'npm run build:admin-css',
         'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
-        `npx wrangler dev --port ${PENNANT_PORT} --inspector-port ${PENNANT_PORT + 1} --var CAIRN_DEV_BACKEND:1 --var PUBLIC_ORIGIN:${PENNANT_ORIGIN}`,
+        `npx wrangler dev --port ${PENNANT_PORT} --inspector-port ${PENNANT_PORT + 1} --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures --var PUBLIC_ORIGIN:${PENNANT_ORIGIN}`,
       ].join(' && '),
       port: PENNANT_PORT,
       reuseExistingServer: !process.env.CI,

@@ -1,6 +1,6 @@
 // The blessed dev-backend SvelteKit Handle factory. It installs the in-memory GitHub/D1/R2 doubles
 // and mints an owner session, the local-dev substitute for the GitHub App commit pipeline and the
-// magic-link auth loop. A consumer activates it from hooks.server.ts behind the three-layer fence
+// magic-link auth loop. The engine's stock request hook activates it behind the three-layer fence
 // (a build-time flag named at each call site, the devDependency boundary, and the engine prod
 // tripwire; see this package's README for why a shared exported constant does not hold layer one);
 // the fence, not this factory, owns the dev+flag gate, so calling devBackendHandle always installs.
@@ -91,7 +91,7 @@ export interface DevBackendConfig {
  * `locals.cairnAccess` beside the minted editor, and `content` picks the working tree, the seeded
  * fixtures, or an empty site.
  * @returns a SvelteKit `Handle` that installs the dev backend per request path.
- * @throws when `content` is `'repository'` (the default) under workerd, naming `content: 'fixtures'`.
+ * @throws when `content` is `'repository'` (the default) under workerd, naming `CAIRN_DEV_CONTENT` and `content: 'fixtures'`.
  */
 export function devBackendHandle(config: DevBackendConfig): Handle {
   const content = config.content ?? 'repository';
@@ -103,7 +103,8 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
   if (content === 'repository' && underWorkerd()) {
     throw new Error(
       "cairn: the dev backend's default content mode reads the working tree, which workerd cannot. " +
-        "Pass content: 'fixtures' to devBackendHandle when the site runs under wrangler dev.",
+        'Under wrangler dev, pass --var CAIRN_DEV_CONTENT:fixtures (or empty) to the stock request hook, ' +
+        "or content: 'fixtures' to devBackendHandle in a hook of your own.",
     );
   }
 

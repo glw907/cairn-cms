@@ -297,6 +297,12 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `splitAtLastRule`: (html: string) => SplitBody
 - `SplitBody`: { before: string; after: string }
 
+## `/stock/hooks`
+
+- `createSiteHandle`: (config?: SiteHandleConfig) => Handle
+- `handle`: Handle
+- `SiteHandleConfig`: { guard?: Omit<AuthGuardConfig, "runtime">; before?: readonly Handle[] }
+
 ## `/stock/layout`
 
 - `LayoutData`: { hasIslands: boolean; nav: NavNode[]; footerNav: NavNode[]; siteName: string; actions?: NavNode[] }

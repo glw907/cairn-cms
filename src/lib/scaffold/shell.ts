@@ -176,6 +176,7 @@ const ROOT_LAYOUT = `<!-- @component The root layout, around every route: it mou
 
 /** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
 const STOCK_SHELLS = new Map([
+  ['src/hooks.server.ts', "export { handle } from '@glw907/cairn-cms/stock/hooks';\n"],
   ['src/routes/+layout.svelte', ROOT_LAYOUT],
   ['src/routes/+layout.server.ts', "export { layoutLoad as load } from '@glw907/cairn-cms/stock/layout';\n"],
   [

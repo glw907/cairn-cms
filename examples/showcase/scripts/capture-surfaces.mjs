@@ -9,7 +9,8 @@
 // capture always proves the current build.
 //
 // AVAILABILITY UNDER `wrangler dev` (checked 2026-10-05 against a `VITE_CAIRN_E2E=1 npm run
-// build` + `npm run preview -- --port 4173 --var CAIRN_DEV_BACKEND:1` server):
+// build` + `npm run preview -- --port 4173 --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`
+// server):
 //   - home, article, styleguide: render normally (200).
 //   - signups (`/admin/signups`): renders normally (200); the dev backend mints an owner editor
 //     on every `/admin` request, so no session cookie or login flow is needed, only the
@@ -292,7 +293,7 @@ async function isServerUp(url) {
 }
 
 /** Starts the showcase preview server with the `playwright.config.ts` webServer recipe
- *  (`VITE_CAIRN_E2E=1 npm run build && npm run preview -- --port 4173 --var CAIRN_DEV_BACKEND:1`),
+ *  (`VITE_CAIRN_E2E=1 npm run build && npm run preview -- --port 4173 --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`),
  *  detached into a separate process group so the whole group can be killed on teardown, and waits
  *  for /admin/posts to answer 200 within the config's 120s budget. Refuses to run if port 4173 already has a
  *  listener, since capturing against a server this tool did not start is a silent-wrong-build
@@ -310,7 +311,7 @@ async function startServer() {
       '-c',
       // The flag rides the serve command as a `--var`: an OS environment variable reaches
       // wrangler's Node process but never the worker.
-      `VITE_CAIRN_E2E=1 npm run build && npm run preview -- --port ${PORT} --var CAIRN_DEV_BACKEND:1`,
+      `VITE_CAIRN_E2E=1 npm run build && npm run preview -- --port ${PORT} --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`,
     ],
     {
       cwd: SHOWCASE_DIR,

@@ -68,48 +68,35 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
 2. Mount the catch-all and layout (`references/admin-access.md`).
 3. `npm install -D @glw907/cairn-cms-dev @types/node`. The `cairnManifest` plugin
    already adds both packages to `ssr.noExternal`, so `vite.config.ts` needs no line for them.
-4. `src/hooks.server.ts`:
+4. `src/hooks.server.ts` is one line:
 
    ```ts
-   /// <reference types="node" />
-   import type { Handle } from '@sveltejs/kit/hooks';
-   import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-   import { runtime } from '#lib/cairn.server.js';
-
-   let handle: Handle;
-   if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-     let devHandle: Promise<Handle> | undefined;
-     handle = async (input) => {
-       devHandle ??= import('@glw907/cairn-cms-dev').then(({ devBackendHandle }) =>
-         devBackendHandle({ runtime }),
-       );
-       return (await devHandle)(input);
-     };
-   } else {
-     handle = createAuthGuard({ runtime });
-   }
-
-   export { handle };
+   export { handle } from '@glw907/cairn-cms/stock/hooks';
    ```
 
-   Import the dev package inside the handle, never with a top-level `await import()`, and cache
-   the promise so concurrent first requests share one dev backend. Under
-   `@sveltejs/adapter-cloudflare` 9 the Worker deploys unbundled, and workerd never settles a
-   top-level dynamic import, so every request fails with `Top-level await in module is unsettled`.
-   Name `__CAIRN_DEV_BUILD__` directly at each call site; an imported constant survives Vite's fold
-   and ships the dev backend. The `cairnManifest` plugin defines the flag; set no define of your own.
-   The snippet's `process.env` read sees the flag under `vite dev` only. The scaffold's
-   `devBackendOptIn()` in `src/chassis/dev-gate.ts` also reads the Worker env through
-   `cloudflare:workers` (set by `wrangler dev --var CAIRN_DEV_BACKEND:1`), inside a `try` because that
-   env throws while a build prerenders. `src/app.d.ts` declares `CAIRN_DEV_BACKEND?: string` on
-   `Cloudflare.Env` by hand, because `wrangler types` never generates it.
-5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `devBackendHandle` takes
-   `content`: `'repository'` (the default) overlays each branch in memory on the working tree and
-   writes nothing to disk, and throws under workerd; `'fixtures'` serves the package's seeded
-   sample repo and runs anywhere; `'empty'` holds only `site.config.yaml` with a `siteName`, so
-   every concept lists nothing, and runs under workerd. While the dev backend holds content in memory
-   (all three modes do) the admin shows **Edits are held in memory.**; they are discarded when the dev
-   server stops.
+   The stock hook runs the engine guard. In a dev build with the dev backend on, it serves the dev
+   backend instead. The hook reads the site through `@glw907/cairn-cms/stock/site`. The site needs a
+   `cairn-site.json` at its root, valid against
+   `node_modules/@glw907/cairn-cms/schema/cairn-site-1.schema.json`. The `cairnManifest` plugin
+   defines `__CAIRN_DEV_BUILD__`, and a default build drops the dev package. Set no define of your
+   own. A site that runs handles of its own replaces the shell with
+   `export const handle = createSiteHandle({ before: [...] })`, importing `createSiteHandle` from
+   `@glw907/cairn-cms/stock/hooks`. The admin-mount reference in `cairn-building-admin-screens`
+   has the full example.
+5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `CAIRN_DEV_CONTENT` picks the
+   content, and the hook reads it from the Worker env and then the shell:
+
+   - Unset, or any other value: each branch is an in-memory overlay on the working tree, and nothing
+     is written to disk. This mode throws under workerd.
+   - `fixtures`: the package's seeded sample repo. It runs anywhere.
+   - `empty`: only `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs
+     under workerd.
+
+   Under `wrangler dev`, the build must set `VITE_CAIRN_E2E=1`, and the opt-in is a Worker var:
+   `--var CAIRN_DEV_BACKEND:1`, with `--var CAIRN_DEV_CONTENT:fixtures` or
+   `--var CAIRN_DEV_CONTENT:empty`. While the dev backend holds content in memory (all three modes
+   do), the admin shows **Edits are held in memory.** The edits are discarded when the dev server
+   stops.
 
 ## Production
 

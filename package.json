@@ -225,6 +225,7 @@
   "peerDependencies": {
     "@anthropic-ai/sdk": ">=0.105.0 <2",
     "@cloudflare/workers-types": "^5",
+    "@glw907/cairn-cms-dev": "^0.99.0-0 || ^1.0.0-0",
     "@sveltejs/kit": "^3",
     "daisyui": "^5",
     "svelte": "^5.57.1",
@@ -232,6 +233,9 @@
   },
   "peerDependenciesMeta": {
     "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "@glw907/cairn-cms-dev": {
       "optional": true
     },
     "daisyui": {

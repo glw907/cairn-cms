@@ -16,8 +16,8 @@ const ROOT = repoRoot(import.meta.url);
 const EXAMPLES_DIR = resolve(ROOT, 'examples');
 const CANONICAL_SRC = resolve(EXAMPLES_DIR, 'showcase/src');
 
-/** The chassis files a showcase file may import: the admin composition and the dev-backend gate. */
-export const SEAMS = new Set(['cairn.server', 'dev-gate']);
+/** The chassis file a showcase file may import: the admin composition. */
+export const SEAMS = new Set(['cairn.server']);
 
 // Matches a static import's source, a dynamic import(), or a CSS @import, whichever a given file uses.
 const IMPORT_SPEC =

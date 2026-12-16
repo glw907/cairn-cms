@@ -7,4 +7,5 @@ export { formatManifest, verifyEntries, verifyManifest, verifyReferences } from 
 export { parseMediaManifest } from './media/manifest.js';
 export { R2_EXT_RE, r2Key } from './media/naming.js';
 export { CAIRN_DEV_BACKEND_FLAG, CAIRN_DEV_BACKEND_MESSAGE, isDevBackendFlagSet, isLocalHost } from './dev-flag.js';
+export { devBackendContent, devBackendOptIn } from './sveltekit/dev-gate.js';
 export { HASH_RE } from './content/media-reference.js';

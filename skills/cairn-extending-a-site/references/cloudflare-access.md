@@ -104,13 +104,17 @@ authority for the verification itself.
 
 ## Wire it
 
-Pass the resolver only on the production branch of `src/hooks.server.ts`. Leave the dev-backend
-branch as it is, so local development keeps working. The guard still reads `roles` and `access`
-from `runtime`.
+Replace the one-line `src/hooks.server.ts` shell with a file that passes the resolver to the guard
+through `createSiteHandle`. The packaged hook keeps the dev backend for local development, and the
+guard still reads `roles` and `access` from the site's runtime.
 
-<!-- snippet-check-skip: the production branch of the hooks file, whose handle and dev branch sit above it -->
+<!-- snippet-check-skip: imports the site's access-identity module -->
 ```ts
-handle = createAuthGuard({ runtime, identity: accessIdentity });
+// src/hooks.server.ts
+import { createSiteHandle } from '@glw907/cairn-cms/stock/hooks';
+import { accessIdentity } from '#lib/access-identity.js';
+
+export const handle = createSiteHandle({ guard: { identity: accessIdentity } });
 ```
 
 Build and deploy; the hooks change and the `workers_dev`/`preview_urls` settings go live together.

@@ -476,8 +476,8 @@ menus:
       url: /
     - label: Admin
       url: /admin
-  # The admin edits menus.primary and menus.actions, one screen each under /admin/nav. The footer
-  # is not listed in editor.nav, so a site owner changes it by editing this file directly.
+  # Editors change the primary menu in the admin, at /admin/nav. The footer isn't in editor.nav
+  # (src/site/cairn.config.ts), so the admin has no screen for it: edit it here.
   footer:
     - label: Home
       url: /
@@ -496,22 +496,29 @@ function readme(record: SiteRecord): string {
   return `# ${record.deploy.github.repo}
 
 This site runs on [cairn](https://cairn.pub), a content manager for SvelteKit sites on Cloudflare.
-Editors write at \`/admin\`, and each save is a commit to this repository.
+On the deployed site, editors write at \`/admin\`, and each save is a commit to this repository.
 
-## Run it on your computer
+## Run the site locally
+
+Install the dependencies and start the development server:
 
 \`\`\`sh
 npm install
 npm run dev
 \`\`\`
 
-## Where things live
+The server prints the local address to open.
+
+## Project layout
 
 - \`src/content/\` holds the pages and posts.
 - \`src/site/site.config.yaml\` holds the site's name and menus.
 - \`src/site/cairn.config.ts\` declares the kinds of content and what the admin shows.
-- \`src/site/overrides.css\` holds your changes to the theme's look.
-- \`cairn-site.json\` records the theme and the values the site was deployed with.
+- \`src/site/overrides.css\` holds your overrides to the theme's styles.
+- \`cairn-site.json\` records the site's kind, features, and theme, and the deploy values the setup
+  command wrote.
+- \`wrangler.jsonc\` configures the Worker the site runs on. Its \`PUBLIC_ORIGIN\` must match
+  \`deploy.publicOrigin\` in \`cairn-site.json\`.
 `;
 }
 

@@ -496,7 +496,8 @@ function readme(record: SiteRecord): string {
   return `# ${record.deploy.github.repo}
 
 This site runs on [cairn](https://cairn.pub), a content manager for SvelteKit sites on Cloudflare.
-On the deployed site, editors write at \`/admin\`, and each save is a commit to this repository.
+On the deployed site, editors write at \`/admin\`. A save keeps an edit on a draft branch, and
+publishing moves it to the default branch. Each commit there deploys the site.
 
 ## Run the site locally
 

@@ -25,6 +25,9 @@ describe('engine isolation', () => {
       './cairn-admin.css',
       '../admin/cairn-admin.css',
       '@rodrigodagostino/svelte-sortable-list/styles.css',
+      // The admin layout shell's text, which shellFor writes into a site. The import runs in the
+      // site, against the admin sheet the site compiles, never in the engine.
+      '../../../.cairn/admin.css',
     ];
     const cssImports = files
       .filter((f) => f.endsWith('.svelte') || f.endsWith('.ts'))

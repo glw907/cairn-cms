@@ -111,9 +111,9 @@ missing** (`config.bindings-missing`).
    `migrations_dir: "node_modules/@glw907/cairn-cms/migrations"`, so the site keeps no copies and an
    engine upgrade brings its new migrations; `npx wrangler d1 migrations apply <db> --remote` (and
    `--local` for `wrangler dev`). That applies every migration the package ships, `0001_roles`,
-   `0002_audit`, and `0003_preview` among them. cairn never writes the `audit_log` table that
-   `0002_audit` creates here, and an audit sink still goes on a database of its own
-   ([Audit database](admin-access.md#audit-database)). Never run `wrangler d1 migrations create`
+   `0002_audit`, and `0003_preview` among them. cairn writes the `audit_log` table that
+   `0002_audit` creates only through an audit sink the site wires, and that sink still goes on a
+   database of its own ([Audit database](admin-access.md#audit-database)). Never run `wrangler d1 migrations create`
    against `AUTH_DB`: the file would land in `node_modules` and vanish at the next install. Then
    seed the first owner row, since no sign-in creates one:
 

@@ -137,8 +137,8 @@ An action with more than two outcomes returns a discriminated `outcome`, never a
 `createD1AuditSink(db, waitUntil)` persists `ctx.audit` records (and direct domain-event calls) to
 `audit_log`. Put it on its own database with its own `migrations_dir`; an entry that shares
 `AUTH_DB`'s `migrations_dir` cross-applies the auth migrations. An `AUTH_DB` that applies the
-package's folder holds an `audit_log` table too; leave it empty, so audit writes stay off the
-database every sign-in reads.
+package's folder holds an `audit_log` table too. The engine never points a sink at it; leave it
+empty, so audit writes stay off the database every sign-in reads.
 
 ```jsonc
 { "binding": "AUDIT_DB", "database_name": "your-site-audit", "database_id": "<id>", "migrations_dir": "migrations/audit" }

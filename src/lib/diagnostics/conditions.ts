@@ -145,7 +145,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Auth store is unreachable',
     why: 'The AUTH_DB D1 database is missing, lacks the auth schema, or holds no owner row, so no magic-link token can be minted and nobody can sign in.',
-    remediation: "Create the database, apply the auth schema with `wrangler d1 migrations apply <db> --remote` from AUTH_DB's migrations_dir (node_modules/@glw907/cairn-cms/migrations), seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.",
+    remediation: "Create the database, apply the auth schema with `wrangler d1 migrations apply <db> --remote` from AUTH_DB's migrations_dir (the package's folder, node_modules/@glw907/cairn-cms/migrations, by default), seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-unmigrated': {

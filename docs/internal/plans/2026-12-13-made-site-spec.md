@@ -346,8 +346,9 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 ### Hold the showcase equal to `siteFiles`
 
 Name: made-site-equal
-Tier: ask
+Tier: show
 Files: `examples/showcase/scaffold-exceptions.json`, `examples/showcase/package.json`, `examples/showcase/package-lock.json`, `examples/showcase/tsconfig.json`, `examples/showcase/vite.config.ts`, `examples/showcase/worker-configuration.d.ts`, `examples/showcase/.github/**`, `examples/showcase/.gitignore`, `examples/showcase/.prettier*`, `examples/showcase/.gitattributes`, `examples/showcase/cairn-audit.config.json`, `examples/showcase/src/app.html`, `examples/showcase/src/admin.css`, `src/lib/scaffold/**`, `src/tests/**`
+Exempt: `src/tests/**`, `examples/showcase/package-lock.json`
 Parent: made-site-admin
 Launch: Opus at medium
 

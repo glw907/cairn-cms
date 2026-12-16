@@ -15,8 +15,8 @@ describe('seamBaseName', () => {
 });
 
 describe('SEAMS', () => {
-  it('names the two chassis files the showcase keeps', () => {
-    expect(SEAMS).toEqual(new Set(['cairn.server', 'dev-gate']));
+  it('names the one chassis file the showcase keeps', () => {
+    expect(SEAMS).toEqual(new Set(['cairn.server']));
   });
 });
 

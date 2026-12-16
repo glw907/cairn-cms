@@ -72,6 +72,14 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
     }
   });
 
+  it('gives siteFiles a hook shell that names only stock/hooks', () => {
+    for (const theme of THEMES) {
+      const hook = fileAt(siteFiles(recordFor(theme)), 'src/hooks.server.ts');
+      expect(hook.kind).toBe('shell');
+      expect(textOf(hook)).toBe("export { handle } from '@glw907/cairn-cms/stock/hooks';\n");
+    }
+  });
+
   it('returns each path once', () => {
     for (const theme of THEMES) {
       const paths = siteFiles(recordFor(theme)).map((file) => file.path);

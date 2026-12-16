@@ -147,7 +147,8 @@ function listening(port) {
 
 /**
  * Serve a built site through its `preview` script (`wrangler dev`) on the harness port, with the
- * dev backend on, and wait until the admin answers. `wrangler dev` rejects `--strictPort`, so the
+ * dev backend on over its seeded fixtures, and wait until the admin answers. Workerd can't read a
+ * working tree, so the dev backend's default content would refuse there. `wrangler dev` rejects `--strictPort`, so the
  * listener pre-check below is what keeps a taken port from silently hosting another server. The
  * readiness probe wants a 200 from `/admin/posts` without following a redirect: a serve that lost
  * the flag answers that path with a redirect to login, which a followed fetch would count as up.
@@ -159,7 +160,7 @@ async function serve(cwd) {
     if (await listening(port)) throw new HarnessFailure(`port ${port} already has a listener; stop it or set THEME_FIXTURE_PORT`);
   }
   const log = openSync(join(cwd, 'preview.log'), 'w');
-  const args = ['run', 'preview', '--', '--port', String(PORT), '--inspector-port', String(PORT + 1), '--var', 'CAIRN_DEV_BACKEND:1'];
+  const args = ['run', 'preview', '--', '--port', String(PORT), '--inspector-port', String(PORT + 1), '--var', 'CAIRN_DEV_BACKEND:1', '--var', 'CAIRN_DEV_CONTENT:fixtures'];
   const server = spawn('npm', args, { cwd, detached: true, stdio: ['ignore', log, log] });
   servers.add(server);
   const deadline = Date.now() + 90_000;
@@ -325,14 +326,6 @@ async function templateArm({ themeFile, probe }) {
     // The raw emit leaves out src/theme. Give the site what the bake gives a real template: Waymark's
     // shells.
     layTheme(site, 'waymark');
-    // The preview serves the built site under `wrangler dev`, whose workerd cannot read a working
-    // tree, and the dev backend's default content mode refuses there. The copy opts into the seeded
-    // fixtures, the way the example site's hooks do.
-    const hooks = join(site, 'src/hooks.server.ts');
-    const hooksSource = readFileSync(hooks, 'utf8');
-    const withFixtures = hooksSource.replace(/devBackendHandle\(\{\s*runtime,?\s*\}\)/, "devBackendHandle({ runtime, content: 'fixtures' })");
-    if (withFixtures === hooksSource) throw new HarnessFailure('the emitted hooks hold no devBackendHandle({ runtime }) call to opt into fixtures');
-    writeFileSync(hooks, withFixtures);
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: site });
     const nodeModules = join(site, 'node_modules');
     const engineFiles = verifyInstalled(engine, join(nodeModules, ...PACKAGE.split('/')), join(tmp, 'verify-engine'));

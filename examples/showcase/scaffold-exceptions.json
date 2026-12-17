@@ -1352,10 +1352,6 @@
     "reason": "The showcase's demo content, which its tests read."
   },
   {
-    "path": "src/content/.cairn/site-facts.json",
-    "reason": "The showcase's demo content, which its tests read."
-  },
-  {
     "path": "src/content/fragments/trail-safety-notice.md",
     "reason": "The showcase's demo content, which its tests read."
   },

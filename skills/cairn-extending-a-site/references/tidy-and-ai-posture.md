@@ -99,9 +99,7 @@ off. The save rewrites only `tidy.conventions`, so a comment inside that block i
    A site with its own robots route passes `posture: cairn.aiPosture` to `buildRobotsResponse`.
    Older scaffolds omit that line.
 
-3. Run `npx cairn-manifest` and commit `site-facts.json`: the posture is one of the adapter facts the
-   build checks.
-4. Deploy. `'decline'` adds a `Content-Signal: ai-train=no` line and one `Disallow: /` group per
+3. Deploy. `'decline'` adds a `Content-Signal: ai-train=no` line and one `Disallow: /` group per
    known training crawler.
 
 Say plainly that a robots.txt is a request only crawlers that honor it follow; it enforces nothing.

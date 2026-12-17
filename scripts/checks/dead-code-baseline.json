@@ -68,15 +68,9 @@
   "src/lib/sveltekit/health.ts::types::CheckClock",
   "src/lib/sveltekit/tidy-key-health.ts::exports::resetKeyHealthForTest",
   "src/lib/vite/internal.ts::exports::buildManifestFromVite",
-  "src/lib/vite/internal.ts::exports::buildSiteFactsFromVite",
   "src/lib/vite/internal.ts::exports::carryPublishStamps",
-  "src/lib/vite/internal.ts::exports::checkSiteFacts",
-  "src/lib/vite/internal.ts::exports::formatSiteFacts",
   "src/lib/vite/internal.ts::exports::resolveConsumerVite",
-  "src/lib/vite/internal.ts::exports::siteFactsAbsentWarning",
   "src/lib/vite/internal.ts::exports::stripNestedServerPlugins",
   "src/lib/vite/internal.ts::exports::verifyManifestFromVite",
-  "src/lib/vite/internal.ts::types::AdapterFacts",
-  "src/lib/vite/internal.ts::types::BuiltManifest",
-  "src/lib/vite/internal.ts::types::SiteFactsCheck"
+  "src/lib/vite/internal.ts::types::BuiltManifest"
 ]

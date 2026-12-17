@@ -48,7 +48,7 @@ commits `worker-configuration.d.ts`; rerun it after adding or renaming a binding
    glob's `../content/...` keys are refused.
 4. `vite.config.ts`: `cairnManifest({ configModule: '/src/lib/cairn.config.ts' })`
    after `sveltekit()`.
-5. `npx cairn-manifest`, then commit `src/content/.cairn/index.json` and `site-facts.json`. Every
+5. `npx cairn-manifest`, then commit `src/content/.cairn/index.json`. Every
    build fails on a stale manifest.
 
 ## Render entries

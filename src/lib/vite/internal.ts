@@ -21,8 +21,6 @@ import { resolveViteRoot } from './resolve-root.js';
 import { parseManifest, formatManifest, diffManifests } from '../content/manifest.js';
 import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
-import type { RolesDeclaration } from '../auth/roles.js';
-import type { AiPosture } from '../content/types.js';
 import { SITE_RECORD_FILE, readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../site/record.js';
 
 /**
@@ -50,22 +48,12 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID;
 const WRITE_VIRTUAL_ID = 'virtual:cairn-manifest/write';
 const WRITE_RESOLVED_ID = '\0' + WRITE_VIRTUAL_ID;
 
-/** The virtual module the dev server loads to read the adapter facts the site-facts check compares. */
-const ADAPTER_FACTS_VIRTUAL_ID = 'virtual:cairn-manifest/adapter-facts';
-const ADAPTER_FACTS_RESOLVED_ID = '\0' + ADAPTER_FACTS_VIRTUAL_ID;
-
 /** The virtual module that hands `stock/site.ts` the site's adapter, site config, and record. */
 const SITE_CONFIG_ID = 'virtual:site-config';
 const SITE_CONFIG_RESOLVED_ID = '\0' + SITE_CONFIG_ID;
 
 /** The committed manifest path, app-root-absolute. */
 const DEFAULT_MANIFEST_PATH = '/src/content/.cairn/index.json';
-
-/** The committed site-facts path, app-root-absolute. */
-const DEFAULT_SITE_FACTS_PATH = '/src/content/.cairn/site-facts.json';
-
-/** The committed site-facts path, app-root-relative, the form a join and a message read. */
-const SITE_FACTS_REL_PATH = DEFAULT_SITE_FACTS_PATH.replace(/^\//, '');
 
 /**
  * Build the virtual module source. In verify mode it throws on drift; in write mode it exports the
@@ -283,12 +271,11 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
 
 /**
  * The cairnManifest plugin. It serves its virtual modules to the app graph and evaluates them in
- *  buildStart, so a manifest or site-facts drift fails the build. Under `vite dev` it regenerates a
- *  stale manifest once and the server starts; a stale `site-facts.json` still fails the dev start.
+ *  buildStart, so a manifest drift fails the build. Under `vite dev` it regenerates a stale
+ *  manifest once and the server starts.
  * @remarks
  * The build's verify also runs `verifyReferences`, so a published `reference` field naming a missing
- * entry fails the build too. A missing `site-facts.json` only warns; a stale one fails the build the
- * way a drifted manifest does. Regenerate the manifest with the `cairn-manifest` bin.
+ * entry fails the build too. Regenerate the manifest with the `cairn-manifest` bin.
  *
  * A dev start that rewrites the manifest, or finds an invalid entry, warns one line beginning
  * `cairn-manifest: regenerated`. It runs no verify and never rewrites on a hot update.
@@ -301,19 +288,7 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `vite dev` it also adds the engine's root to `server.fs.allow`, so the dev server can read an
  * engine linked from a checkout, which resolves outside the site's `node_modules`.
  *
- * Beside the content manifest it verifies `site-facts.json` in `buildStart`, on every build. The
- * file carries `version` (always `1`) and, omitted when the adapter declares none, `mediaBucketBinding`
- * (`cairn.media.bucketBinding`), `roles` (`cairn.roles`) and `aiPosture` (`cairn.aiPosture`): the
- * values a non-Node reader cannot read, since only Node can evaluate the adapter through Vite. The
- * backend owner and repo and the email `from` never appear in it. Three outcomes follow. A missing
- * file is not drift: the build proceeds with one warning naming `npx cairn-manifest`, since no
- * site's `build` script runs that command. A present file that no longer matches the adapter fails
- * the build with the same fix. If the adapter throws while the facts are derived, the check is
- * skipped with one warning naming the file and the message; the manifest verify just before it
- * loads the same adapter, so an adapter that cannot load at all still fails the build there. Run
- * `npx cairn-manifest` after editing the adapter's media, roles, or AI posture, and commit the result.
- *
- * Before either check, `buildStart` validates the site's `cairn-site.json` against
+ * Before the manifest check, `buildStart` validates the site's `cairn-site.json` against
  * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A record
  * whose `theme` names a folder the installed package's `src/lib/themes` lacks fails the same way. A
  * site with no record skips the check.
@@ -359,7 +334,6 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     },
     resolveId(id, importer) {
       if (id === WRITE_VIRTUAL_ID) return WRITE_RESOLVED_ID;
-      if (id === ADAPTER_FACTS_VIRTUAL_ID) return ADAPTER_FACTS_RESOLVED_ID;
       if (id === SITE_CONFIG_ID) {
         // One module reads the site's config, so every stock loader shares one reading of it.
         if (importer !== undefined && isStockSiteImporter(importer)) return SITE_CONFIG_RESOLVED_ID;
@@ -368,7 +342,6 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     },
     load(id) {
       if (id === WRITE_RESOLVED_ID) return virtualSource(opts, 'write');
-      if (id === ADAPTER_FACTS_RESOLVED_ID) return adapterFactsSource(opts);
       if (id === SITE_CONFIG_RESOLVED_ID) {
         // Watched before any refusal, so a record added or fixed later reloads the module in dev.
         this.addWatchFile(join(root, SITE_RECORD_FILE));
@@ -392,13 +365,6 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       if ('manifestError' in checks) this.error(checks.manifestError);
       if (checks.stampWarning) this.warn(checks.stampWarning);
       if (checks.regenerated) this.warn(checks.regenerated);
-      if (checks.siteFacts.status === 'absent') {
-        this.warn(siteFactsAbsentWarning(SITE_FACTS_REL_PATH));
-      } else if (checks.siteFacts.status === 'skipped') {
-        this.warn(checks.siteFacts.message);
-      } else if (checks.siteFacts.status === 'stale') {
-        this.error(checks.siteFacts.message);
-      }
     },
     // A watch-mode rebuild follows a change, so it verifies afresh rather than reusing the first.
     watchChange() {
@@ -432,15 +398,15 @@ function siteConfigSource(opts: CairnManifestOptions, record: SiteRecord): strin
 }
 
 /**
- * What the plugin's start checks found: the manifest's error message, or the site-facts outcome and,
- *  under dev, the line to warn when the regeneration has something to say.
+ * What the plugin's start checks found: the manifest's error message, or, under dev, the lines to
+ *  warn when the regeneration has something to say.
  */
 type StartChecks =
   | { manifestError: string }
-  | { siteFacts: SiteFactsCheck; regenerated?: string; stampWarning?: string };
+  | { regenerated?: string; stampWarning?: string };
 
 /**
- * Run the manifest verify and, when it passes, the site-facts check, through a nested server. A
+ * Run the manifest verify through a nested server. A
  *  drift is returned rather than thrown, so a memoized run reports to every buildStart that awaits it.
  */
 async function runStartChecks(opts: CairnManifestOptions, root: string): Promise<StartChecks> {
@@ -449,13 +415,12 @@ async function runStartChecks(opts: CairnManifestOptions, root: string): Promise
   } catch (err) {
     return { manifestError: err instanceof Error ? err.message : String(err) };
   }
-  return { siteFacts: await checkSiteFacts(opts, root) };
+  return {};
 }
 
 /**
- * Regenerate the manifest through the running dev server and, when that succeeds, check the site
- *  facts. No verify runs: a dev start repairs a stale manifest rather than refusing it. The site-facts
- *  check stays strict, since the regeneration covers only the manifest.
+ * Regenerate the manifest through the running dev server. No verify runs: a dev start repairs a
+ *  stale manifest rather than refusing it.
  */
 async function runDevStartChecks(opts: CairnManifestOptions, root: string, server: ViteDevServer): Promise<StartChecks> {
   let report: AppliedManifest;
@@ -464,12 +429,11 @@ async function runDevStartChecks(opts: CairnManifestOptions, root: string, serve
   } catch (err) {
     return { manifestError: err instanceof Error ? err.message : String(err) };
   }
-  const siteFacts = await checkSiteFacts(opts, root, server);
   const regenerated =
     report.written || report.problems.length > 0
       ? `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`
       : undefined;
-  return { siteFacts, regenerated, stampWarning: report.warning };
+  return { regenerated, stampWarning: report.warning };
 }
 
 /**
@@ -573,23 +537,6 @@ function countChanged(next: Manifest, committedRaw: string | null): number {
 }
 
 /**
- * Regenerate the committed `site-facts.json` from the consumer's adapter and write it to the
- *  default site-facts path when its bytes differ, sharing the manifest bin's config discovery and
- *  root derivation so the file always tracks the exact adapter the build verifies against.
- * @returns Whether the file's bytes changed.
- */
-export async function writeSiteFacts(cwd: string = process.cwd()): Promise<boolean> {
-  const { opts, root } = await loadCairnBuild(cwd);
-  const serialized = await buildSiteFactsFromVite(opts, root);
-  const outPath = join(root, SITE_FACTS_REL_PATH);
-  const committed = await readFile(outPath, 'utf8').catch(() => null);
-  if (serialized === committed) return false;
-  await mkdir(dirname(outPath), { recursive: true });
-  await writeFile(outPath, serialized);
-  return true;
-}
-
-/**
  * Merge the committed manifest's first-publish stamps into a freshly built one, matched on concept
  *  and id, and return the canonical serialized result. `committedRaw` is the file's current contents,
  *  or null when none exists yet.
@@ -663,149 +610,5 @@ function cairnVirtualOnly(source: string): Plugin {
     load(id) {
       if (id === RESOLVED_ID) return source;
     },
-  };
-}
-
-/** The facts the site-facts writer derives off the consumer's adapter. */
-export interface AdapterFacts {
-  /**
-   * `cairn.media.bucketBinding`, the media R2 binding name; undefined when the adapter declares no
-   *  media.
-   */
-  mediaBucketBinding?: string;
-  /** `cairn.roles`, the site's declared role vocabulary; undefined for a zero-config site. */
-  roles?: RolesDeclaration;
-  /**
-   * `cairn.aiPosture`, the site's stated stance toward AI training crawlers; undefined when the
-   *  site states no posture.
-   */
-  aiPosture?: AiPosture;
-}
-
-/**
- * Build the virtual module that reads only the adapter facts {@link AdapterFacts} carries. It
- *  imports the configured config module and exports the media `bucketBinding`, `roles`, and
- *  `aiPosture` as JSON, so nothing else of the adapter (least of all a secret) crosses the
- *  boundary.
- */
-function adapterFactsSource(opts: CairnManifestOptions): string {
-  return `
-import { cairn } from ${JSON.stringify(opts.configModule)};
-const media = cairn?.media ?? {};
-const roles = cairn?.roles;
-const aiPosture = cairn?.aiPosture;
-const facts = {};
-if (typeof media.bucketBinding === 'string') facts.mediaBucketBinding = media.bucketBinding;
-if (roles && typeof roles === 'object') facts.roles = roles;
-if (typeof aiPosture === 'string') facts.aiPosture = aiPosture;
-export const result = JSON.stringify(facts);
-`;
-}
-
-/**
- * Validate the JSON an evaluated `adapterFactsSource` module exports into the typed
- *  {@link AdapterFacts} shape, dropping any field of the wrong runtime type.
- */
-function parseAdapterFacts(raw: string): AdapterFacts {
-  const parsed = JSON.parse(raw) as Record<string, unknown>;
-  const facts: AdapterFacts = {};
-  if (typeof parsed.mediaBucketBinding === 'string') facts.mediaBucketBinding = parsed.mediaBucketBinding;
-  if (parsed.roles !== undefined && typeof parsed.roles === 'object' && parsed.roles !== null) {
-    facts.roles = parsed.roles as RolesDeclaration;
-  }
-  if (parsed.aiPosture === 'invite' || parsed.aiPosture === 'decline') {
-    facts.aiPosture = parsed.aiPosture;
-  }
-  return facts;
-}
-
-/**
- * Serialize the `site-facts.json` contract deterministically: `version` first, each of the three
- *  adapter-derived fields omitted when the adapter declares none rather than written as null, one
- *  stable key order, one trailing newline, so the build-time verify compares byte-for-byte with no
- *  normalization. `owner`, `repo`, and `from` are never accepted here: the file carries only what a
- *  non-Node reader (which cannot evaluate a site's adapter) needs.
- */
-export function formatSiteFacts(facts: AdapterFacts): string {
-  const out: { version: 1; mediaBucketBinding?: string; roles?: RolesDeclaration; aiPosture?: AiPosture } = {
-    version: 1,
-  };
-  if (facts.mediaBucketBinding !== undefined) out.mediaBucketBinding = facts.mediaBucketBinding;
-  if (facts.roles !== undefined) out.roles = facts.roles;
-  if (facts.aiPosture !== undefined) out.aiPosture = facts.aiPosture;
-  return `${JSON.stringify(out, null, 2)}\n`;
-}
-
-/**
- * Derive the current `site-facts.json` contents from the consumer's adapter, evaluated through the
- *  build's Vite resolution: the running dev server when one is given, a nested server otherwise.
- */
-export async function buildSiteFactsFromVite(
-  opts: CairnManifestOptions,
-  root: string,
-  server?: ViteDevServer,
-): Promise<string> {
-  const source = adapterFactsSource(opts);
-  const raw = server
-    ? await loadFromDevServer(server, ADAPTER_FACTS_VIRTUAL_ID, source, root)
-    : await evalVirtual(source, root);
-  return formatSiteFacts(parseAdapterFacts(raw));
-}
-
-/**
- * Build the build-log warning `checkSiteFacts` reports once when the committed file at `path` (the
- *  default site-facts path, app-root-relative for display) does not exist yet.
- */
-export function siteFactsAbsentWarning(path: string): string {
-  return `cairn-cms: ${path} is missing. Run \`npx cairn-manifest\` to create it.`;
-}
-
-/**
- * The four outcomes {@link checkSiteFacts} distinguishes: current, not yet created, drifted, or not
- *  checked because the derivation threw (`message` is the warning to report).
- */
-export type SiteFactsCheck =
-  | { status: 'ok' }
-  | { status: 'absent' }
-  | { status: 'stale'; message: string }
-  | { status: 'skipped'; message: string };
-
-/**
- * Check the committed `site-facts.json` against the adapter, without importing the committed file
- *  into the app graph (unlike the manifest's `?raw` import, which would throw at buildStart on
- *  every site that has not yet run the bin). An absent file is not drift: no site commits one until
- *  it runs `cairn-manifest`, and no site's `build` script runs that bin, so a fresh install or an
- *  upgrading consumer must still build. A present file that no longer matches the adapter is drift
- *  and fails the build in the manifest's shape. A derivation failure (the adapter throwing for a
- *  reason unrelated to these three fields) reports `skipped` rather than stale, and the build warns
- *  once and continues: the manifest verify immediately before this check already evaluates the same
- *  config module and is the build's real gate on an adapter that cannot load at all, so failing this
- *  specific comparison for an unrelated reason would be a false positive, not a real site-facts
- *  drift. The warning keeps the unchecked file visible.
- */
-export async function checkSiteFacts(
-  opts: CairnManifestOptions,
-  root: string,
-  server?: ViteDevServer,
-): Promise<SiteFactsCheck> {
-  const relPath = SITE_FACTS_REL_PATH;
-  const committed = await readFile(join(root, relPath), 'utf8').catch(() => null);
-  if (committed === null) return { status: 'absent' };
-  let expected: string;
-  try {
-    expected = await buildSiteFactsFromVite(opts, root, server);
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    return {
-      status: 'skipped',
-      message: `cairn-cms: the ${relPath} check was skipped: the site facts could not be derived from the adapter (${reason}).`,
-    };
-  }
-  if (expected === committed) return { status: 'ok' };
-  return {
-    status: 'stale',
-    message:
-      `cairn-cms: ${relPath} is stale: the committed file does not match the adapter.\n` +
-      'Run `npx cairn-manifest` and commit the result.',
   };
 }

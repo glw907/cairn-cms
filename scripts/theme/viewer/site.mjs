@@ -144,7 +144,7 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
   if (!configText.includes(opening)) throw new Error('viewer: vite.config.ts has no defineConfig({ call to set the cache directory on');
   writeFileSync(viteConfig, configText.replace(opening, `${opening}\n  cacheDir: '.vite-cache',`));
 
-  // A content folder's manifest and site facts describe that folder alone, so the copy's are
+  // A content folder's manifest describes that folder alone, so the copy's is
   // regenerated below from everything copied in.
   const facts = path.join(dir, 'src/content/.cairn');
   rmSync(facts, { recursive: true, force: true });

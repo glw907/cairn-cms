@@ -1,8 +1,8 @@
-// Shared fixtures for the tests that call the cairnManifest plugin's hooks directly: an adapter with
-// no site facts, and a fake Rollup plugin context.
+// Shared fixtures for the tests that call the cairnManifest plugin's hooks directly: a plain adapter, and a
+// fake Rollup plugin context.
 
 /** A config module whose adapter declares no media, roles, or AI posture. */
-export const ADAPTER_NO_FACTS = `import { defineAdapter, fields, parseSiteConfig } from '@glw907/cairn-cms';
+export const ADAPTER_PLAIN = `import { defineAdapter, fields, parseSiteConfig } from '@glw907/cairn-cms';
 export const cairn = defineAdapter({
   rendering: { render: ({ body }) => Promise.resolve(body) },
   email: { from: 'cms@test.example' },

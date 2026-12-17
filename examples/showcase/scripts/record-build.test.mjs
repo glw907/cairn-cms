@@ -46,7 +46,7 @@ async function madeSite() {
 }
 
 /**
- * Regenerate the site facts for the record as it stands, then build.
+ * Regenerate the manifest, then build.
  * @param {string} dir the site's directory
  * @returns {Promise<void>}
  */

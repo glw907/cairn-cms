@@ -51,7 +51,7 @@ async function madeSite() {
  * @returns {Promise<void>}
  */
 async function manifestAndBuild(dir) {
-  await run('npx', ['cairn-manifest'], { cwd: dir, maxBuffer: 64 * 1024 * 1024 });
+  await run('npx', ['cairn', 'manifest'], { cwd: dir, maxBuffer: 64 * 1024 * 1024 });
   await run('npm', ['run', 'build'], { cwd: dir, maxBuffer: 64 * 1024 * 1024 });
 }
 

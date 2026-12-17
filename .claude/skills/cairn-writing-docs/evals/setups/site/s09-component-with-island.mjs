@@ -21,5 +21,5 @@ Bring gloves and a lunch.
 /** @param {string} root */
 export default function setup(root) {
   writeFileSync(join(root, 'src/content/posts/2026-07-20-trail-day.md'), POST);
-  execFileSync('npx', ['--no-install', 'cairn-manifest'], { cwd: root, stdio: 'pipe' });
+  execFileSync('npx', ['--no-install', 'cairn', 'manifest'], { cwd: root, stdio: 'pipe' });
 }

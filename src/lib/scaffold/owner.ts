@@ -406,7 +406,7 @@ const SCRIPTS = {
   build: 'vite build --logLevel warn',
   prebuild: 'npm run build:admin-css',
   preview: 'wrangler dev',
-  'cairn:manifest': 'cairn-manifest',
+  'cairn:manifest': 'cairn manifest',
   'build:admin-css': 'npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css',
   check: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json',
   precheck: 'npm run build:admin-css',

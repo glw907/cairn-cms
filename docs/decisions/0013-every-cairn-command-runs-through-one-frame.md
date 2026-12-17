@@ -16,10 +16,10 @@ exit codes.
 The options were:
 
 1. One file per command that parses and prints for itself, as the three bins do.
-2. One bin, `src/lib/cli/bin.ts`, that reads the command name, loads the command's module through a
-   literal table of `() => import('./commands/<name>.js')` entries, and hands it the rest of the
-   arguments.
-3. A CLI framework.
+2. One bin, `src/lib/cli/bin.ts`, that runs a frame. The frame reads the command name, loads the
+   command's module through a literal table of `() => import('./commands/<name>.js')` entries, and
+   hands it the rest of the arguments.
+3. A command-line framework.
 
 We pick option 2. `node:util` `parseArgs` covers the options, and a framework is a dependency every
 site installs. A literal specifier keeps `check:layers`, knip, and `workers-env-reach.test.ts` able

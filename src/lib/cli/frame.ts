@@ -4,9 +4,10 @@
 // command's import cost lands only when it runs, so `cairn help agents` loads no Vite.
 //
 // Every command gets the same edges for free. `-h` and `--help` print its help and exit 0. An
-// unknown command or option prints the parse message and the help on stderr and exits with the
-// command's usage code. A throw `run` didn't handle prints its message, never a stack, and exits
-// with the command's failure code. No usage error throws.
+// unknown command or option at the root prints the root help on stderr and exits 2. An unknown
+// option or an extra argument inside a command prints that command's help on stderr and exits with
+// its usage code. A throw `run` didn't handle prints its message, never a stack, and exits with the
+// command's failure code. No usage error throws.
 import { parseArgs } from 'node:util';
 import type { Command, CommandTable, Outcome } from './command.js';
 import { ROOT_HELP } from './root-help.js';

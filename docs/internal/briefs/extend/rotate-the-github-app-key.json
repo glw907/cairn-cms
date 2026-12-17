@@ -1,0 +1,572 @@
+{
+  "page": "docs/extend/rotate-the-github-app-key.md",
+  "sentences": [
+    {
+      "text": "A GitHub App's private keys never expire, so the key a cairn site signs with stays in service until its developer replaces it.",
+      "id": [
+        "f:zoekqt",
+        "f:ixr3ny",
+        "f:s90j7l"
+      ]
+    },
+    {
+      "text": "The Worker holds that key as the secret `GITHUB_APP_PRIVATE_KEY_B64` and signs with it whenever it needs an installation token.",
+      "id": [
+        "f:i4fg3o",
+        "f:kkp5bi"
+      ]
+    },
+    {
+      "text": "That token is a short-lived credential, and every save and publish commits with it.",
+      "id": [
+        "f:kkp5bi",
+        "f:cjonmm"
+      ]
+    },
+    {
+      "text": "GitHub names a compromised private key as the reason to rotate an App's key.",
+      "id": "f:s90j7l"
+    },
+    {
+      "text": "A scheduled rotation is the organization's choice, because nothing rotates a key unless its owner does.",
+      "id": "f:s90j7l"
+    },
+    {
+      "text": "The rotation touches two services.",
+      "id": "no-claim"
+    },
+    {
+      "text": "GitHub holds the App's keys, and in Cloudflare `wrangler secret put` deploys the new key to the Worker at once.",
+      "id": [
+        "f:zoekqt",
+        "f:86h9o6"
+      ]
+    },
+    {
+      "text": "The App id and installation id in the adapter stay as they are, so no source file changes and no build runs.",
+      "id": [
+        "f:9xqudi",
+        "f:86h9o6"
+      ]
+    },
+    {
+      "text": "A GitHub App can hold several private keys at once, and a new key does not invalidate the old one.",
+      "id": "f:ixr3ny"
+    },
+    {
+      "text": "That overlap removes the outage: the new key goes onto the App beside the old one and then into the Worker, and the old key is deleted only after the new one is confirmed.",
+      "id": [
+        "f:ixr3ny",
+        "f:ejuoh6"
+      ]
+    },
+    {
+      "text": "The steps that follow let a developer who can edit the site's GitHub App and deploy its Worker replace the App's private key without a publishing outage, prove the new key before the old one goes, and recover if the new key fails.",
+      "id": [
+        "f:ejuoh6",
+        "f:ixr3ny"
+      ]
+    },
+    {
+      "text": "Until the deletion, the old key still works and a failed new key can be rolled back.",
+      "id": [
+        "f:ixr3ny",
+        "f:sszb7b"
+      ]
+    },
+    {
+      "text": "After the deletion, GitHub cannot restore the old key, and the recovery is a third key.",
+      "id": "f:lg2ae8"
+    },
+    {
+      "text": "Proving the new key takes at least 55 minutes, because the Worker caches each installation token that long and a publish inside that window can run on a token the old key minted.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "The old key stays valid through that window, and for a compromised key the exposure is the price of avoiding an outage.",
+      "id": [
+        "f:ixr3ny",
+        "f:ejuoh6"
+      ]
+    },
+    {
+      "text": "GitHub's plan for a compromised key runs in the same order, with the old key deleted last.",
+      "id": "f:s90j7l"
+    },
+    {
+      "text": "The rollback needs a copy of the old key.",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "A site that `create-cairn-site` created kept no copy outside the Worker, so on such a site a failed new key is recovered with a third key.",
+      "id": [
+        "f:kldwss",
+        "f:72yc97",
+        "f:lg2ae8"
+      ]
+    },
+    {
+      "text": "A reader whose key already fails can start at [Recover from a failed key](#recover-from-a-failed-key).",
+      "id": "no-claim"
+    },
+    {
+      "text": "The page assumes you can work in a terminal on your platform, run Wrangler's secret commands, and query Workers Logs.",
+      "id": "no-claim"
+    },
+    {
+      "text": "Registering the App for the first time is covered in [Register the GitHub App](add-cairn-to-a-sveltekit-app.md#register-the-github-app), and a scaffolded site gets its App from the setup command.",
+      "id": "f:kldwss"
+    },
+    {
+      "text": "The key's custody and what the App's token can write are covered in [The GitHub App's reach](security-model.md#the-github-apps-reach).",
+      "id": "no-claim"
+    },
+    {
+      "text": "The rotation needs a deployed site, access to that site's GitHub App, Worker, and admin, and the two signals that the checks read:",
+      "id": "no-claim"
+    },
+    {
+      "text": "A deployed site whose Worker holds the App's key as `GITHUB_APP_PRIVATE_KEY_B64`.",
+      "id": "f:i4fg3o"
+    },
+    {
+      "text": "The setup command creates the App and deploys the site in one run, and a hand-built site reaches the same state through [Store the App's credentials](add-cairn-to-a-sveltekit-app.md#store-the-apps-credentials).",
+      "id": "f:kldwss"
+    },
+    {
+      "text": "A GitHub account that can edit the App's settings.",
+      "id": "no-claim"
+    },
+    {
+      "text": "The App's private keys are managed there, as GitHub's [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps) describes.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "Wrangler signed in through `npx wrangler login` to the Cloudflare account that holds the site's Worker, and a terminal in the site's directory.",
+      "id": "f:9ug9mo"
+    },
+    {
+      "text": "A sign-in to the deployed admin as an editor who can publish.",
+      "id": "f:jjava3"
+    },
+    {
+      "text": "The confirming publish runs there, and the log query looks for a record that an editor's admin visit writes.",
+      "id": [
+        "f:ejuoh6",
+        "f:jjava3"
+      ]
+    },
+    {
+      "text": "The setup command writes its runner's owner row and opens a sign-in link, and a hand-built site's first owner signs in as [Verify the production site](add-cairn-to-a-sveltekit-app.md#verify-the-production-site) shows.",
+      "id": "f:ln5ug0"
+    },
+    {
+      "text": "Workers Logs recording the Worker's logs, which requires `observability.enabled` set to `true` in `wrangler.jsonc`.",
+      "id": "f:prb2os"
+    },
+    {
+      "text": "The scaffold sets it, and a hand-built site adds it in [Add the Email Sending binding and name the origin](add-cairn-to-a-sveltekit-app.md#add-the-email-sending-binding-and-name-the-origin).",
+      "id": "f:prb2os"
+    },
+    {
+      "text": "A `/healthz` route at the site root.",
+      "id": "f:paotzb"
+    },
+    {
+      "text": "The scaffold ships one, and a hand-built site adds the route that the [`loadHealth`](../reference/sveltekit.md#loadhealth) entry shows.",
+      "id": "f:paotzb"
+    },
+    {
+      "text": "For the rollback, the current key's PEM file.",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "A site the setup command created holds the key only in the Worker's secret store, so without a copy kept elsewhere the rollback is unavailable and a failed key is recovered with a third key.",
+      "id": [
+        "f:72yc97",
+        "f:lg2ae8"
+      ]
+    },
+    {
+      "text": "A new key joins the App beside the old one, so generating it changes nothing until the Worker starts using it.",
+      "id": [
+        "f:ixr3ny",
+        "f:zoekqt"
+      ]
+    },
+    {
+      "text": "On the App's settings page on GitHub, generate a private key and download its PEM file, as [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps) describes.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "The old key stays in place.",
+      "id": "f:ejuoh6"
+    },
+    {
+      "text": "An App with only one key needs the new key before the old one can be deleted, and the old key keeps the site publishing until [Delete the old key](#delete-the-old-key).",
+      "id": [
+        "f:zoekqt",
+        "f:ixr3ny"
+      ]
+    },
+    {
+      "text": "**Warning:** GitHub keeps only the public portion of a key, so the downloaded file is the only copy of the new private key.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "The Worker reads the key as one line of base64, so each command encodes the PEM file and pipes it to `wrangler secret put`.",
+      "id": [
+        "f:i4fg3o",
+        "f:olofdb"
+      ]
+    },
+    {
+      "text": "The secret is `GITHUB_APP_PRIVATE_KEY_B64`, the PEM encoded as base64 with no line breaks.",
+      "id": "f:i4fg3o"
+    },
+    {
+      "text": "In the site's directory, run the command for your platform, replacing the path with the new key file's location.",
+      "id": "no-claim"
+    },
+    {
+      "text": "Each platform takes one of the following forms.",
+      "id": "no-claim"
+    },
+    {
+      "text": "**Linux or macOS, with Node.**",
+      "id": "no-claim"
+    },
+    {
+      "text": "This form produces the same encoding that the setup command writes.",
+      "id": "f:olofdb"
+    },
+    {
+      "text": "**Linux, with GNU `base64`.**",
+      "id": "f:z97ilc"
+    },
+    {
+      "text": "The `-w 0` option turns off the default line wrapping, so the output is one line.",
+      "id": "f:z97ilc"
+    },
+    {
+      "text": "**Windows, in PowerShell.**",
+      "id": "no-claim"
+    },
+    {
+      "text": "`[Convert]::ToBase64String` returns base64 with no line breaks.",
+      "id": "f:dbue4k"
+    },
+    {
+      "text": "Writing the value to a file with `Out-File` first gives a different file in each PowerShell version.",
+      "id": "f:dbue4k"
+    },
+    {
+      "text": "Windows PowerShell 5.1 writes UTF-16LE, two bytes per character where the Node form writes one, and PowerShell 7 writes `utf8NoBOM`.",
+      "id": "f:dbue4k"
+    },
+    {
+      "text": "The PowerShell command therefore pipes the value straight to Wrangler and writes no file.",
+      "id": "no-claim"
+    },
+    {
+      "text": "`wrangler secret put` creates a new version of the Worker and deploys it immediately, so no build or deploy follows.",
+      "id": "f:86h9o6"
+    },
+    {
+      "text": "A site on gradual deployments uses `wrangler versions secret put` instead.",
+      "id": "f:86h9o6"
+    },
+    {
+      "text": "Cloudflare's [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) page covers that path, and the rest of this page assumes `wrangler secret put`.",
+      "id": "f:86h9o6"
+    },
+    {
+      "text": "Both the App id and the installation id are non-secret values in the adapter's `createGithubApp` call, and neither changes.",
+      "id": "f:9xqudi"
+    },
+    {
+      "text": "Local development is separate: `wrangler dev` reads `.dev.vars`, never the deployed secret, so a key kept there needs the same replacement.",
+      "id": "f:86h9o6"
+    },
+    {
+      "text": "The `/healthz` check proves at once that the new key signs, and a publish after the token cache expires proves that GitHub accepts it.",
+      "id": [
+        "f:5dwnh1",
+        "f:vg42j3",
+        "f:ejuoh6"
+      ]
+    },
+    {
+      "text": "The publish waits on the Worker's token cache.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "Each isolate caches the installation token it mints for 55 minutes and mints again only on a miss.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "A warm isolate keeps a token minted with the old key until its entry expires, and a cold isolate mints from the current secret.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "A publish within 55 minutes of the push can therefore succeed without the new key ever reaching GitHub.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "The old key keeps working throughout, so the site publishes normally during the wait.",
+      "id": "f:ixr3ny"
+    },
+    {
+      "text": "To confirm the new key, follow these steps:",
+      "id": "no-claim"
+    },
+    {
+      "text": "In a terminal, request `/healthz` from the deployed site:",
+      "id": "f:paotzb"
+    },
+    {
+      "text": "The expected response:",
+      "id": "no-claim"
+    },
+    {
+      "text": "The route answers with status 200 even when the check fails, so read the `ok` field.",
+      "id": "f:paotzb"
+    },
+    {
+      "text": "The check makes no network call.",
+      "id": "f:5dwnh1"
+    },
+    {
+      "text": "A `true` value proves that the secret decodes, imports, and signs, never that GitHub accepts the key.",
+      "id": "f:5dwnh1"
+    },
+    {
+      "text": "If `ok` is `false`, go to [Recover from a failed key](#recover-from-a-failed-key).",
+      "id": "f:paotzb"
+    },
+    {
+      "text": "Wait 55 minutes from the push, so that no isolate still holds a token minted with the old key.",
+      "id": "f:vg42j3"
+    },
+    {
+      "text": "In the deployed admin, open an entry.",
+      "id": "no-claim"
+    },
+    {
+      "text": "Opening the admin also runs the shell read that the Workers Logs query checks.",
+      "id": "f:jjava3"
+    },
+    {
+      "text": "In the editor, change a line you are ready to publish.",
+      "id": "no-claim"
+    },
+    {
+      "text": "Publish saves first, so no separate save step follows.",
+      "id": "f:9sk0at"
+    },
+    {
+      "text": "In the editor, publish the edit.",
+      "id": "no-claim"
+    },
+    {
+      "text": "The note reads \"Published. The live site is rebuilding.\"",
+      "id": "f:9sk0at"
+    },
+    {
+      "text": "That completed publish from the deployed Worker is the confirmation.",
+      "id": "f:ejuoh6"
+    },
+    {
+      "text": "If the publish does not complete, go to [Recover from a failed key](#recover-from-a-failed-key).",
+      "id": "no-claim"
+    },
+    {
+      "text": "In [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), query `github.unreachable` over the time since the push.",
+      "id": "f:jjava3"
+    },
+    {
+      "text": "No record with `scope: 'shell'` means the Worker minted a token that GitHub accepted.",
+      "id": "f:jjava3"
+    },
+    {
+      "text": "An empty result counts only with observability on, since without it the log proves nothing.",
+      "id": "f:prb2os"
+    },
+    {
+      "text": "`commit.failed` and `publish.failed` come only from the commit step, so neither is the query for a key GitHub refuses.",
+      "id": "f:7u49xs"
+    },
+    {
+      "text": "The `github.unreachable` row in [Log events](../reference/log-events.md) lists the event's other two scopes.",
+      "id": "f:7u49xs"
+    },
+    {
+      "text": "Once every check passes, the old key can go, and the deletion is final because GitHub cannot restore a deleted key.",
+      "id": [
+        "f:ejuoh6",
+        "f:lg2ae8"
+      ]
+    },
+    {
+      "text": "On the App's settings page on GitHub, delete the old private key, as [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps) describes.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "From here on, a failure of the new key is recovered with a third key, as [Generate a third key](#generate-a-third-key) describes.",
+      "id": "f:lg2ae8"
+    },
+    {
+      "text": "A failed key is rolled back while the old key still exists on GitHub, and replaced with a third key once the old key is deleted.",
+      "id": [
+        "f:sszb7b",
+        "f:lg2ae8"
+      ]
+    },
+    {
+      "text": "To find which case applies, read the signals from [Verify the new key](#verify-the-new-key) in order:",
+      "id": "no-claim"
+    },
+    {
+      "text": "If `/healthz` reports the detail `GITHUB_APP_PRIVATE_KEY_B64 is not configured`, the Worker holds no key.",
+      "id": "f:5dwnh1"
+    },
+    {
+      "text": "The same missing secret fails publishing with a `github.app-unreachable` error on first token use.",
+      "id": "f:9xqudi"
+    },
+    {
+      "text": "From the site's directory, run the command in [Push the new key to the Worker](#push-the-new-key-to-the-worker) again.",
+      "id": "no-claim"
+    },
+    {
+      "text": "If `/healthz` reports `key import or sign failed` or `malformed JWT`, the secret is not a usable private key.",
+      "id": "f:5dwnh1"
+    },
+    {
+      "text": "Check that the path names the new key's file and that no `Out-File` step ran under Windows PowerShell 5.1, then push again.",
+      "id": "f:dbue4k"
+    },
+    {
+      "text": "If `/healthz` reports `ok: true` but Workers Logs holds a `github.unreachable` record with `scope: 'shell'`, read the record's `error` field.",
+      "id": [
+        "f:5dwnh1",
+        "f:jjava3"
+      ]
+    },
+    {
+      "text": "An `error` of `Error: GitHub installation token failed: <status>` means GitHub refused the signed JWT.",
+      "id": "f:jjava3"
+    },
+    {
+      "text": "Before the deletion, follow [Roll back to the old key](#roll-back-to-the-old-key).",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "After it, follow [Generate a third key](#generate-a-third-key).",
+      "id": "f:lg2ae8"
+    },
+    {
+      "text": "For reading the Worker's logs in general, see [Debug your site](debug-your-site.md).",
+      "id": "no-claim"
+    },
+    {
+      "text": "Until the old key is deleted, pushing its base64 with the same command restores signing with it immediately.",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "In the site's directory, run the command for your platform from [Push the new key to the Worker](#push-the-new-key-to-the-worker), with the old key's file in place of the new one.",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "The push deploys at once, and the site publishes on the old key while you diagnose the new one.",
+      "id": [
+        "f:86h9o6",
+        "f:ejuoh6"
+      ]
+    },
+    {
+      "text": "The rollback needs the old key's file.",
+      "id": "f:sszb7b"
+    },
+    {
+      "text": "A site the setup command created never kept one, and on such a site [Generate a third key](#generate-a-third-key) applies.",
+      "id": [
+        "f:72yc97",
+        "f:lg2ae8"
+      ]
+    },
+    {
+      "text": "GitHub cannot restore a deleted key, so a failure after the deletion is recovered by generating a third key.",
+      "id": "f:lg2ae8"
+    },
+    {
+      "text": "To replace a failed key after the deletion, follow these steps:",
+      "id": "no-claim"
+    },
+    {
+      "text": "On the App's settings page on GitHub, generate another key, as in [Generate a new key](#generate-a-new-key).",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "In the site's directory, push that key, as in [Push the new key to the Worker](#push-the-new-key-to-the-worker).",
+      "id": "no-claim"
+    },
+    {
+      "text": "From the deployed site and its admin, run the checks in [Verify the new key](#verify-the-new-key).",
+      "id": "no-claim"
+    },
+    {
+      "text": "On the App's settings page on GitHub, delete the key that failed.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "The following pages cover the subjects this page leaves out, followed by the vendor pages its steps link:",
+      "id": "no-claim"
+    },
+    {
+      "text": "[Register the GitHub App](add-cairn-to-a-sveltekit-app.md#register-the-github-app) registers the App the first time on a hand-built site.",
+      "id": "no-claim"
+    },
+    {
+      "text": "[The GitHub App's reach](security-model.md#the-github-apps-reach) sets out what the key and its installation token can write.",
+      "id": "no-claim"
+    },
+    {
+      "text": "[`loadHealth`](../reference/sveltekit.md#loadhealth) documents the signing self-test behind `/healthz`.",
+      "id": [
+        "f:paotzb",
+        "f:5dwnh1"
+      ]
+    },
+    {
+      "text": "[Log events](../reference/log-events.md) lists `github.unreachable` with its three scopes.",
+      "id": "f:7u49xs"
+    },
+    {
+      "text": "GitHub's [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps) covers the App's key list and its limits.",
+      "id": "f:zoekqt"
+    },
+    {
+      "text": "Cloudflare's [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) covers `wrangler secret put` and gradual deployments.",
+      "id": "f:86h9o6"
+    }
+  ],
+  "cuts": [
+    {
+      "id": "f:bffsa9",
+      "reason": "f:bffsa9 is rejected. The token mints lazily outside the commit catch, so a refused key ends the save as an unhandled error. The page uses f:jjava3 instead."
+    },
+    {
+      "id": "f:97fxdx",
+      "reason": "f:97fxdx is rejected because BSD base64 on macOS refuses -w. The page uses f:z97ilc for Linux and the f:olofdb Node form for macOS."
+    },
+    {
+      "id": "f:w78j1b",
+      "reason": "f:w78j1b is rejected because atob ignores whitespace. One unwrapped line remains the documented form under f:i4fg3o."
+    },
+    {
+      "id": "f:4sb2nh",
+      "reason": "f:4sb2nh is rejected because Windows PowerShell 5.1 writes UTF-16LE. The page states the version caveat from f:dbue4k."
+    }
+  ]
+}

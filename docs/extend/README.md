@@ -27,3 +27,4 @@ The extend track is being rebuilt, so this index lists only the pages that are i
 
 - [Upgrade cairn](upgrade-cairn.md): move a site onto a newer engine version.
 - [Migration notes](migration-notes.md): the per-version record of what a consumer must do.
+- [Rotate the GitHub App key](./rotate-the-github-app-key.md)

@@ -692,6 +692,36 @@ resolution redraft (draft docs stage 2a, task 7b).
   `examples/showcase`: reword the comment to say the engine repo's gate checks the shipped theme, or
   drop the claim from the scaffold.
 
+- **`extender`.** Found by the rotate-the-github-app-key draft on 2026-10-07 (`f:5dwnh1`,
+  `f:paotzb`, `f:vg42j3`, `f:jjava3`, `f:ejuoh6`). No single signal confirms that GitHub accepts a
+  rotated key before the old key is deleted. The `/healthz` signing check makes no network call, so
+  `ok: true` proves only that the secret decodes and signs, and the route answers with status 200
+  even when the check fails, so an uptime monitor keyed on status never sees a bad key. The real
+  confirmation is a publish after the 55-minute per-isolate token cache expires, plus the absence
+  of a `github.unreachable` `scope: 'shell'` record, an absence that proves something only with
+  observability on. The page documents that wait and those signals as they are. A fix adds a
+  check that mints, or attempts to mint, an installation token with the current secret, and
+  considers a non-200 status when a check fails.
+- **`extender`.** Found by the rotate-the-github-app-key draft on 2026-10-07 (`f:72yc97`,
+  `f:olofdb`, `f:sszb7b`, `f:lg2ae8`). The rotation's rollback re-pushes the old key's base64, but a
+  site the setup command created holds the key only in the Worker's secret store and keeps no file,
+  so its developer has no rollback and recovers a failed new key with a third key. The page states
+  that consequence in its introduction, its preconditions, and its rollback section. A fix has the
+  setup command tell its runner where the downloaded key went, or keep the custody reasoning and
+  name the third-key path in its closing message.
+- **`extender`.** Found by the rotate-the-github-app-key draft on 2026-10-07 (`f:i4fg3o`,
+  `f:olofdb`, `f:z97ilc`, `f:dbue4k`; `docs/extend/add-cairn-to-a-sveltekit-app.md:934`). Producing
+  `GITHUB_APP_PRIVATE_KEY_B64` takes a per-platform encode command: a Node one-liner for Linux and
+  macOS, GNU `base64 -w 0` for Linux only, and `[Convert]::ToBase64String` for PowerShell, with the
+  caveat that `Out-File` writes UTF-16LE under Windows PowerShell 5.1. The add-cairn tutorial uses a
+  fourth form (`base64 < file | tr -d '\n'`), and no fact verifies the Windows leg end to end. A fix
+  ships one cross-platform command (a `cairn` or `create-cairn-site` subcommand that reads the PEM
+  and pipes it to Wrangler), so the docs name one form.
+- **`extender`.** Found by the rotate-the-github-app-key draft on 2026-10-07 (`f:9sk0at`,
+  `f:ejuoh6`). The rotation's confirming publish has to ship a real content edit, because the page
+  has no other way to make the deployed Worker mint a token and commit; the steps open an entry,
+  change a line, and publish it. A fix offers a token-exercising check that changes no content.
+
 ## Clearings
 
 The detail of a cleared finding lives in the pass post-mortem that cleared it and in

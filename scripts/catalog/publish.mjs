@@ -7,7 +7,7 @@
 // `index.json`, last. A theme's objects sit under a path named for its folder digest, so a changed
 // folder writes new paths and an unchanged one writes nothing. A theme's demo is built over the set
 // `sets/<kind>/` of the first kind its manifest lists when that set exists in the checkout, and
-// over the starter overlay otherwise, at the origin its demo address names. A theme publishes no
+// over the demo content otherwise, at the origin its demo address names. A theme publishes no
 // archive, since a site gets it from the engine package.
 //
 // An index written before themes moved into the engine package lists each theme's releases. The
@@ -333,7 +333,7 @@ export async function run({
       try {
         const setDir = path.join(root, 'sets', String(manifest.kinds[0]));
         const set = existsSync(path.join(setDir, 'cairn-set.json')) ? setDir : undefined;
-        log(`catalog: demo for ${manifest.id} uses ${set ? `the ${manifest.kinds[0]} set` : 'the starter overlay'}`);
+        log(`catalog: demo for ${manifest.id} uses ${set ? `the ${manifest.kinds[0]} set` : 'the demo content'}`);
         const { release } = buildDemo({
           root,
           themeDir: build.dir,

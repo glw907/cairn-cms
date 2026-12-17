@@ -60,9 +60,9 @@ jobs:
           command: npx --prefix examples/showcase playwright install --with-deps chromium
       # The second-theme fixture, both arms: the showcase built with the fixture stylesheet in place
       # of its theme entry, src/theme/theme.css, over Waymark's packaged views and read in Chromium,
-      # and the emitted template built under Waymark and under the fixture with the planted sentinel
-      # proving the engine stylesheet's @source line. It launches Chromium and installs the
-      # template's registry dependencies, so it runs after the browser install and stays out of
+      # and a site written from siteFiles built under Waymark and under the fixture with the planted
+      # sentinel proving the engine stylesheet's @source line. It launches Chromium and installs the
+      # site's registry dependencies, so it runs after the browser install and stays out of
       # check:close, the way test:reskin does.
       - run: npm run test:theme-fixture
       - name: Run the styleguide e2e

@@ -140,13 +140,12 @@ describe('the table', () => {
 describe('the rerun paths', () => {
   it('match each listed pattern and miss neighbours', () => {
     const hits = [
-      'scripts/build/setup-overlay/.github/workflows/deploy.yml',
       'plugins/cairn/skills/x/SKILL.md',
       'README.md',
       'docs/admin/setup.md',
     ];
     const misses = ['docs/editors/a.md', 'plugins/cairnx/a.json', 'docs/adminx.md', 'src/lib/x.ts', 'examples/showcase/README.md', 'CHANGELOG.md'];
-    expect(RERUN_PATHS).toHaveLength(4);
+    expect(RERUN_PATHS).toHaveLength(3);
     expect(rerunPathsTouched(hits)).toEqual(hits);
     expect(rerunPathsTouched(misses)).toEqual([]);
   });

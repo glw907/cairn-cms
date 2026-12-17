@@ -217,7 +217,7 @@ describe('the ignore set against what ships', () => {
   const under = (dir: string) => tracked.filter((p) => p === dir || p.startsWith(`${dir}/`));
   const manifest = (rel: string) => JSON.parse(readFileSync(resolve(REPO, rel), 'utf8')) as { files: string[] };
 
-  /** Every tracked path some package, or the template bake, puts into a published tarball. */
+  /** Every tracked path some package puts into a published tarball, and every showcase file a made site carries. */
   function shippedInputs(): string[] {
     const inputs = new Set<string>();
     for (const [dir, rel] of [
@@ -232,14 +232,15 @@ describe('the ignore set against what ships', () => {
       }
     }
     for (const p of [...under('src/lib'), ...under('packages/cairn-cms-dev/src')]) inputs.add(p);
-    const exclude = (
-      JSON.parse(readFileSync(resolve(REPO, 'examples/showcase/.cairn-template.json'), 'utf8')) as {
-        exclude: string[];
-      }
-    ).exclude;
+    const exceptions = new Set(
+      (
+        JSON.parse(readFileSync(resolve(REPO, 'examples/showcase/scaffold-exceptions.json'), 'utf8')) as {
+          path: string;
+        }[]
+      ).map((e) => e.path)
+    );
     for (const p of under('examples/showcase')) {
-      const rel = p.slice('examples/showcase/'.length);
-      if (!exclude.some((e) => rel === e || rel.startsWith(`${e}/`))) inputs.add(p);
+      if (!exceptions.has(p.slice('examples/showcase/'.length))) inputs.add(p);
     }
     for (const p of [...under('skills'), ...under('claude')]) inputs.add(p);
     return [...inputs];

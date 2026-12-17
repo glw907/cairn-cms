@@ -330,7 +330,7 @@ export const CHECKS = deepFreeze(
     {
       name: 'test:emit',
       command:
-        'node --test scripts/build/emit-definitions.test.mjs scripts/build/emit-template.test.mjs scripts/build/bake-template.test.mjs scripts/build/starter-overlay.test.mjs scripts/build/plugin-manifests.test.mjs scripts/theme/build-tokens.test.mjs scripts/theme/contract.test.mjs .claude/skills/cairn-writing-docs/evals/run.test.mjs .claude/skills/cairn-writing-docs/evals/run-site.test.mjs',
+        'node --test scripts/build/emit-definitions.test.mjs scripts/build/plugin-manifests.test.mjs scripts/theme/build-tokens.test.mjs scripts/theme/contract.test.mjs .claude/skills/cairn-writing-docs/evals/run.test.mjs .claude/skills/cairn-writing-docs/evals/run-site.test.mjs',
       build: false,
       buckets: ['showcase', 'engine', 'harness', 'plugins'],
       groups: { full: 3 },

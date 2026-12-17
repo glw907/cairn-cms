@@ -330,7 +330,7 @@ test('the run checks the theme, builds its demo for the worker, and polls the de
   assert.equal(w.demos[0].worker, 'cairn-demo-proving');
   assert.equal(w.demos[0].root, w.root);
   assert.equal(w.demos[0].origin, 'https://demo-waymark.example');
-  assert.equal('set' in w.demos[0], false, 'no sets/blog/ in the scratch root, so the starter overlay');
+  assert.equal('set' in w.demos[0], false, 'no sets/blog/ in the scratch root, so the demo content');
   assert.equal(w.deploys[0].dir, w.demos[0].out);
   assert.equal(w.deploys[0].worker, 'cairn-demo-proving');
   assert.ok(w.fetched.length >= 3, 'the poll waits for the marker past two stale pages');

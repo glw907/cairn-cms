@@ -187,6 +187,39 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16)*
+  `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.
+  Placement: on touch `src/lib/sveltekit/guard.ts`.
+- [ ] **#754** Run the guard's `dev_backend_in_prod` tripwire before a site's `before` handles `#bug` `#cairn-cms` *(2026-12-16)*
+  In `createSiteHandle`, `before` handles run ahead of the guard's tripwire, so a deployed runtime polluted with the dev flag runs site code before the refusal. Found by pull request 398.
+  Placement: on touch `src/lib/stock/hooks.ts`.
+- [ ] **#755** Log and drop a rejected dev-backend load instead of caching it `#bug` `#cairn-cms` *(2026-12-16)*
+  A rejected dev-backend load stays cached and logs nothing, so a later request fails the same silent way with no record of the cause. Found by pull request 398.
+  Placement: on touch `src/lib/sveltekit/dev-gate.ts`.
+- [ ] **#756** Teach the step that writes `cairn-site.json` in the adopt-cairn skill page `#improvement` `#cairn-cms` *(2026-12-16)*
+  `skills/cairn-extending-a-site/references/adopt-cairn.md` has no step that writes `cairn-site.json`, though the stock hook and `siteFiles` read it. An adopting developer follows the page and has no record file. Found by pull request 398.
+  Placement: on touch `skills/cairn-extending-a-site/references/adopt-cairn.md`.
+- [ ] **#757** Pin the package's shipped migrations as append-only `#improvement` `#cairn-cms` *(2026-12-16)*
+  Nothing checks the names and hashes of the files in `migrations/`, and Wrangler records applied migrations by file name, so a renamed or edited file would re-run or diverge on every site. All three reviewers of pull request 401 suggested a names-and-hashes check in the gate.
+  Placement: on touch `migrations/`.
+- [ ] **#758** Reword the copy-model text left in the migrations comments and a diagnostic `#improvement` `#cairn-cms` *(2026-12-16)*
+  `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", the `config.migrations-missing` title describes the copy model, and `src/lib/diagnostics/conditions.ts:148` says "by default" where it holds for a scaffolded site only. Sites now read the package's folder. Found by pull request 401.
+  Placement: on touch `src/lib/diagnostics/conditions.ts`.
+- [ ] **#759** Make the dev handle's local check survive a routed `wrangler dev` `#bug` `#cairn-cms` *(2026-12-16)*
+  Under `wrangler dev`, a site whose `wrangler.jsonc` declares `routes` or a `custom_domain` sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402.
+  Placement: trigger a scaffold or site emits `routes` or `custom_domain` in `wrangler.jsonc`.
+- [ ] **#760** Keep `CairnAdminError` from showing a raw 5xx message `#bug` `#cairn-cms` *(2026-12-16)*
+  `CairnAdminError` shows `page.error.message` for a 5xx. That is safe with no `handleError`, and leaks detail under a site `handleError` that returns raw messages. Found by pull request 403.
+  Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
+- [ ] **#761** Read `paths.base` in the admin error page, shell, and login page `#bug` `#cairn-cms` *(2026-12-16)*
+  `CairnAdminError`, `CairnAdminShell`, and `LoginPage` hard-code `/admin`, so a site under `paths.base` links to the wrong place. Related to #717, which covers the public loaders. Found by pull request 403.
+  Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
+- [ ] **#762** Fix the stale calls in `admin-access.md` and the gaps in `admin-smoke-test.md` `#improvement` `#cairn-cms` *(2026-12-16)*
+  `skills/cairn-extending-a-site/references/admin-access.md:15` names `createCairnAdmin({ runtime, auth, tidy })` and `#lib/cairn.server.js`, which the stock admin retired. `.claude/skills/cairn-build/references/admin-smoke-test.md` doesn't say the mailed link carries `PUBLIC_ORIGIN`'s port, or that a second request rebinds the pending token and sends no mail. Found by pull request 403.
+  Placement: on touch `skills/cairn-extending-a-site/references/admin-access.md`.
+- [ ] **#763** Drop the removed `src/theme/components` check from the S10 docs eval `#bug` `#cairn-cms` *(2026-12-16)*
+  `.claude/skills/cairn-writing-docs/evals/site-cases/S10-public-theme.json` checks `src/theme/components`, which round `themes` removed, so the case can pass or fail on a path that no longer exists. Found by pull request 403.
+  Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-cases/S10-public-theme.json`.
 - [ ] **#736** Waymark's `Error.svelte` still shows the status and SvelteKit's message `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   Pennant's 404 dropped both after reading published page-not-found practice (GOV.UK's "Page not found pages" and NN/g's error-message guidance, in #388). Waymark's `src/lib/themes/waymark/Error.svelte` still prints the code and the framework's wording. Found by `themes-404` (#388).
   Placement: on touch `src/lib/themes/waymark/Error.svelte`.
@@ -611,6 +644,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#764** Refuse a production build that carries `VITE_CAIRN_E2E=1` `#bug` `#cairn-cms` *(2026-12-16)*
+  A committed `.env` holding `VITE_CAIRN_E2E=1` turns the dev define on in a production build, which folds the dev backend into the deployed bundle. The fold check proves the default build only. Found by pull request 403.
+  Placement: unplaced.
 - [ ] **#629** Check whether a public preview's links can reveal another draft `#bug` `#cairn-cms` *(2026-12-03)*
   The preview's link targets include draft manifest rows, carried over unchanged through pull request 296. Whether `manifestLinkResolver` can then show another draft's title or permalink to a preview-link holder is untraced. Found by pull request 296's security review.
   Placement: unplaced.

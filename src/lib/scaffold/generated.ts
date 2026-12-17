@@ -33,9 +33,7 @@ export const GENERATED_FILES: ReadonlyMap<string, string> = new Map([
   ],
   [
     'src/app.d.ts',
-    `// See https://svelte.dev/docs/kit/types#app.d.ts
-//
-// The Worker's bindings are typed by worker-configuration.d.ts, which \`wrangler types\` generates from
+    `// The Worker's bindings are typed by worker-configuration.d.ts, which \`wrangler types\` generates from
 // wrangler.jsonc and the secret names in .dev.vars.example; \`cloudflare:workers\` types its \`env\`
 // export with that \`Env\`, and the workers-types reference supplies the runtime types it names.
 // Regenerate it after any wrangler.jsonc change, with the command its first lines record.
@@ -168,6 +166,7 @@ build
 /.cairn/
 .dev.vars
 .dev.vars.*
+!.dev.vars.example
 *.pem
 *.b64
 test-results

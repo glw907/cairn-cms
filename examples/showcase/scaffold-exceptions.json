@@ -4,6 +4,10 @@
     "reason": "The template build's exclude list, read until that build is deleted."
   },
   {
+    "path": ".dev.vars.example",
+    "reason": "The Worker's secret names, which `wrangler types` reads to type the showcase's Env."
+  },
+  {
     "path": "e2e/access-map.spec.ts",
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },

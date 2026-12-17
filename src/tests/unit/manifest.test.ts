@@ -388,8 +388,8 @@ describe('verifyManifest', () => {
   it('throws an actionable error on drift', () => {
     expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/stale|regenerate/i);
   });
-  it('names the shipped bin, npx cairn-manifest, as the regeneration command', () => {
-    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/Run `npx cairn-manifest`/);
+  it('names the shipped bin, npx cairn manifest, as the regeneration command', () => {
+    expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(/Run `npx cairn manifest`/);
   });
   it('names content.manifest-invalid on a stale manifest', () => {
     expect(() => verifyManifest(twoEntries, oneEntryRaw)).toThrow(expect.objectContaining({ conditionId: 'content.manifest-invalid' }));
@@ -401,7 +401,7 @@ describe('verifyManifest', () => {
     } catch (err) {
       message = (err as Error).message;
     }
-    expect(message.match(/npx cairn-manifest/g)).toHaveLength(1);
+    expect(message.match(/npx cairn manifest/g)).toHaveLength(1);
     expect(message).not.toMatch(/regenerate it/i);
   });
   it('names content.entries-invalid on a dangling reference', () => {

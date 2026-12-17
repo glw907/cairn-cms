@@ -265,7 +265,7 @@ A build, a command, or the admin raises each of these seven conditions while it 
 
 **`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read. The build stops. A manifest that doesn't parse or carries an unknown version also stops the admin from listing or opening entries.
 
-**Ask a developer:** run `npx cairn-manifest` and commit the files it writes. Don't edit the manifest by hand, because the command regenerates it.
+**Ask a developer:** run `npx cairn manifest` and commit the files it writes. Don't edit the manifest by hand, because the command regenerates it.
 
 **`content.entries-invalid`, a blocker.** Part of an entry is invalid: its fields, a link, a reference, an include, a media reference, or its permalink. The build stops before it publishes a broken page.
 

@@ -1,36 +1,6 @@
-// cairn-manifest's assembly: the argv parser, the bin's only knob beyond the write itself, and the
-// pure report helpers. A thin split so the bin stays a shell, mirroring cairn-media-seed's assemble.ts.
+// cairn-cms: the pure report helpers of `cairn manifest`: the summary line and the exit code. The
+// command and the dev-server plugin both format a write through them.
 import type { ManifestProblem } from '../content/manifest.js';
-
-/** Printed for `--help` and on a rejected argument, at exit 0 and exit 2 respectively. */
-export const USAGE = [
-  'Usage: cairn-manifest [--help]',
-  '',
-  'Run from the project root. Reads the cairnManifest() plugin options from the Vite config, writes the',
-  'content manifest to /src/content/.cairn/index.json, keeps each entry\'s publishedAt stamp, and',
-  'prints a one-line summary. Exit codes: 0 written (or',
-  '--help); 1 written with an invalid non-draft entry, or the write failed (message on stderr; no Vite',
-  'config, or no cairnManifest() plugin in it); 2 an unrecognized argument.',
-].join('\n');
-
-/** The bin's parsed argv. `help` is the only recognized flag; the write path takes no others. */
-export interface ManifestArgs {
-  /** `--help` printed `USAGE` and exited, never reaching `writeManifest`. */
-  help?: boolean;
-}
-
-/** Parse the bin's argv. Accepts only `--help`; throws with a usage line on anything else. */
-export function parseArgs(argv: string[]): ManifestArgs {
-  const args: ManifestArgs = {};
-  for (const flag of argv) {
-    if (flag === '--help') {
-      args.help = true;
-      continue;
-    }
-    throw new Error(`unknown argument ${flag}\n${USAGE}`);
-  }
-  return args;
-}
 
 /** What applying a regenerated manifest found, the input to {@link formatManifestSummary}. */
 export interface ManifestReport {
@@ -45,7 +15,7 @@ export interface ManifestReport {
   /**
    * Set when a dev start withheld the write because a published entry went invalid and its row would
    *  have been dropped, which loses its publish stamp. Then `entries` and `changed` count the
-   *  committed file as it stays. Only a dev start holds; `cairn-manifest` always writes.
+   *  committed file as it stays. Only a dev start holds; `cairn manifest` always writes.
    */
   held?: true;
 }
@@ -73,13 +43,13 @@ export function formatManifestSummary(report: ManifestReport): string {
   const clauses = [`index.json: ${entries} ${entries === 1 ? 'entry' : 'entries'}, ${changed} changed`];
   const live = problems.filter((p) => !p.draft);
   const drafts = problems.filter((p) => p.draft);
-  if (report.held) clauses.push('held, not written: a published entry is invalid (fix it; cairn-manifest still writes)');
+  if (report.held) clauses.push('held, not written: a published entry is invalid (fix it; cairn manifest still writes)');
   if (live.length > 0) clauses.push(problemClause(live, 'invalid', 'invalid'));
   if (drafts.length > 0) clauses.push(problemClause(drafts, 'invalid draft', 'invalid drafts'));
   return clauses.join('; ');
 }
 
-/** The bin's exit code for a finished write: 1 when a non-draft entry has a problem, else 0. */
+/** The command's exit code for a finished write: 1 when a non-draft entry has a problem, else 0. */
 export function manifestExitCode(report: ManifestReport): 0 | 1 {
   return report.problems.some((p) => !p.draft) ? 1 : 0;
 }

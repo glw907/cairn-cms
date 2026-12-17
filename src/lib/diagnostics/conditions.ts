@@ -249,7 +249,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'The content manifest is stale or malformed',
     why: "The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read. The build stops. A manifest that doesn't parse or carries an unknown version also stops the admin from listing or opening entries.",
-    remediation: "Run `npx cairn-manifest` and commit the files it writes. Don't edit the manifest by hand.",
+    remediation: "Run `npx cairn manifest` and commit the files it writes. Don't edit the manifest by hand.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'content.entries-invalid': {

@@ -1,7 +1,7 @@
 // cairn-cms: the cairnManifest Vite plugin and its shared write/verify/derive machinery. This
 // module is NOT the public `/vite` entry (that is `./index.ts`, which re-exports only `cairnManifest`
 // and `CairnManifestOptions`); it is the plugin's implementation plus the lower-level functions
-// the cairn-manifest bin and its unit tests import by relative path, unreachable
+// the `cairn manifest` command and its unit tests import by relative path, unreachable
 // from the package's `@glw907/cairn-cms/vite` subpath. It owns a virtual module that runs
 // import.meta.glob over src/content inside the app's Vite graph, builds the manifest with
 // the engine builder, and either verifies it against the committed file or regenerates that file.
@@ -11,7 +11,7 @@
 // regenerates a stale manifest instead and the server starts. That load goes through the running dev
 // server's SSR runner, because closing a nested server runs the site's plugins' closeServer hooks,
 // and adapter-cloudflare's disposes the platform proxy the running server shares. Write mode produces
-// the serialized manifest and its problems, which dev start and the cairn-manifest bin both apply.
+// the serialized manifest and its problems, which dev start and the `cairn manifest` command both apply.
 import type { DevEnvironment, Plugin, PluginOption, UserConfig, ViteDevServer } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -87,7 +87,7 @@ export const result = ${resultExpr};
  *  module's `result`. It reuses the consumer's loaded config (so the site's aliases, the config module,
  *  `import.meta.glob`, and `?raw` resolve exactly as the build does) and strips the cairnManifest
  *  plugin from the nested server's plugin list, so its buildStart never recurses. This runs at
- *  build time and in the bins, never in the request lifecycle.
+ *  build time and in the command, never in the request lifecycle.
  */
 async function evalVirtual(source: string, root: string): Promise<string> {
   const vite = await importConsumerVite(root);
@@ -275,10 +275,10 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  *  manifest once and the server starts.
  * @remarks
  * The build's verify also runs `verifyReferences`, so a published `reference` field naming a missing
- * entry fails the build too. Regenerate the manifest with the `cairn-manifest` bin.
+ * entry fails the build too. Regenerate the manifest with `cairn manifest`.
  *
  * A dev start that rewrites the manifest, or finds an invalid entry, warns one line beginning
- * `cairn-manifest: regenerated`. It runs no verify and never rewrites on a hot update.
+ * `cairn: regenerated`. It runs no verify and never rewrites on a hot update.
  *
  * Its `config` hook defines `__CAIRN_DEV_BUILD__`: `true` under `vite dev` and in a build with
  * `VITE_CAIRN_E2E=1` (read from the process env and the working directory's `.env` files), `false`
@@ -371,7 +371,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       buildChecks = undefined;
     },
   };
-  // Stash the options on the instance so the cairn-manifest bin's writeManifest can read the config
+  // Stash the options on the instance so the `cairn manifest` command's writeManifest can read the config
   // module off the plugin in the consumer's loaded config, sharing exactly the options the build
   // verifies with.
   plugin[CAIRN_OPTIONS] = opts;
@@ -431,7 +431,7 @@ async function runDevStartChecks(opts: CairnManifestOptions, root: string, serve
   }
   const regenerated =
     report.written || report.problems.length > 0
-      ? `cairn-manifest: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`
+      ? `cairn: ${report.held ? 'held' : 'regenerated'} ${formatManifestSummary(report)}`
       : undefined;
   return { regenerated, stampWarning: report.warning };
 }
@@ -446,12 +446,12 @@ async function loadCairnBuild(cwd: string): Promise<{ opts: CairnManifestOptions
   const { loadConfigFromFile } = await import('vite');
   const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, undefined, cwd);
   if (!loaded) {
-    throw new Error(`cairn-manifest: no Vite config found in ${cwd}. Run it from the project root.`);
+    throw new Error(`cairn: no Vite config found in ${cwd}. Run it from the project root.`);
   }
   const opts = findCairnOptions(loaded.config.plugins);
   if (!opts) {
     throw new Error(
-      'cairn-manifest: the Vite config has no cairnManifest() plugin. Add it so the bin shares the build options.',
+      'cairn: the Vite config has no cairnManifest() plugin. Add it so the command shares the build options.',
     );
   }
   return { opts, root: resolveViteRoot(loaded, cwd) };
@@ -460,7 +460,7 @@ async function loadCairnBuild(cwd: string): Promise<{ opts: CairnManifestOptions
 /**
  * Regenerate the committed manifest from the consumer's corpus and apply it under the Vite root
  *  {@link loadCairnBuild} derives, evaluating the write-mode virtual module through the build's
- *  resolution. The cairn-manifest bin calls this; it is exported so the write logic is testable
+ *  resolution. The `cairn manifest` command calls this; it is exported so the write logic is testable
  *  apart from the CLI shell.
  */
 export async function writeManifest(cwd: string = process.cwd()): Promise<AppliedManifest> {
@@ -560,7 +560,7 @@ export function carryPublishStamps(
   } catch {
     return {
       manifest: builtSerialized,
-      warning: 'cairn-manifest: the committed manifest could not be read, so publish stamps were not carried forward.',
+      warning: 'cairn: the committed manifest could not be read, so publish stamps were not carried forward.',
     };
   }
   if (stamps.size === 0) return { manifest: builtSerialized };

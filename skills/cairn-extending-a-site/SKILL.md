@@ -49,7 +49,7 @@ Read only the reference for the job at hand.
 ## Habits that hold everywhere
 
 - Read the structured logs before editing code to fix a fault (`references/debug.md`).
-- Regenerate the manifest (`npx cairn-manifest`) after any content edit outside the admin, then
+- Regenerate the manifest (`npx cairn manifest`) after any content edit outside the admin, then
   build. A build is the content check.
 - An action with more than two outcomes returns a discriminated `outcome`, never a boolean.
 - Site logging goes through `createLogger` from `@glw907/cairn-cms/log`, never a bare `console` call.

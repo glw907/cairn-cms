@@ -104,7 +104,7 @@ lost.
 ## Check
 
 1. `node scripts/migrate-content.mjs`.
-2. `npx cairn-manifest`. Read its summary line and exit code. It exits 1 and the line reads
+2. `npx cairn manifest`. Read its summary line and exit code. It exits 1 and the line reads
    `<n> invalid: <concept>/<id>: <field>: <message>` when a non-draft entry is invalid (an invalid
    entry gets no row). `<n> invalid draft` exits 0: the build tolerates an invalid draft, but the
    admin list omits it. Its output must also show no `content.field_undeclared` naming a key you

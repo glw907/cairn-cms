@@ -33,7 +33,7 @@
     "markdown"
   ],
   "scripts": {
-    "package": "svelte-package && node scripts/build/build-admin-css.mjs && node scripts/build/transpile-dist-svelte.mjs && node scripts/build/prune-declaration-maps.mjs && chmod +x dist/vite/bin.js dist/audit/bin.js dist/guidance/bin.js dist/cli/bin.js && tsc -p packages/cairn-cms-dev/tsconfig.build.json && chmod +x packages/cairn-cms-dev/dist/media-seed/bin.js",
+    "package": "svelte-package && node scripts/build/build-admin-css.mjs && node scripts/build/transpile-dist-svelte.mjs && node scripts/build/prune-declaration-maps.mjs && chmod +x dist/audit/bin.js dist/guidance/bin.js dist/cli/bin.js && tsc -p packages/cairn-cms-dev/tsconfig.build.json && chmod +x packages/cairn-cms-dev/dist/media-seed/bin.js",
     "check:package": "node scripts/checks/run.mjs check:package",
     "check:audit-pack": "node scripts/checks/run.mjs check:audit-pack",
     "check:options": "node scripts/checks/run.mjs check:options",
@@ -200,7 +200,6 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "cairn-manifest": "dist/vite/bin.js",
     "cairn-audit": "dist/audit/bin.js",
     "cairn-guidance": "dist/guidance/bin.js",
     "cairn": "dist/cli/bin.js"

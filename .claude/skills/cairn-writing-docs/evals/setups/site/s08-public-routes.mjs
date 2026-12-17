@@ -69,5 +69,5 @@ export default function setup(root) {
     }),
     // The Fragments concept`,
   );
-  execFileSync('npx', ['--no-install', 'cairn-manifest'], { cwd: root, stdio: 'pipe' });
+  execFileSync('npx', ['--no-install', 'cairn', 'manifest'], { cwd: root, stdio: 'pipe' });
 }

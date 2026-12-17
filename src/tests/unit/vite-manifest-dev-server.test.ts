@@ -223,7 +223,7 @@ describe('cairnManifest under vite dev', () => {
     await serve(dir, server, ctx);
 
     expect(readFileSync(manifestPath(dir), 'utf8')).toBe(BUILT);
-    expect(ctx.warnings).toEqual(['cairn-manifest: regenerated index.json: 1 entry, 1 changed']);
+    expect(ctx.warnings).toEqual(['cairn: regenerated index.json: 1 entry, 1 changed']);
     expect(loaded).not.toContain('virtual:cairn-manifest');
     expect(nestedServers()).toBe(0);
   });
@@ -260,7 +260,7 @@ describe('cairnManifest under vite dev', () => {
     await serve(dir, regenerating(BUILT, [problem()]).server, ctx);
 
     expect(ctx.warnings).toEqual([
-      'cairn-manifest: regenerated index.json: 1 entry, 0 changed; 1 invalid: posts/hello: title: Title is required',
+      'cairn: regenerated index.json: 1 entry, 0 changed; 1 invalid: posts/hello: title: Title is required',
     ]);
   });
 
@@ -284,7 +284,7 @@ describe('cairnManifest under vite dev', () => {
       expect(readFileSync(manifestPath(dir), 'utf8')).toBe(stamped());
       expect(statSync(manifestPath(dir)).mtimeMs).toBe(mtime);
       expect(ctx.warnings).toHaveLength(1);
-      expect(ctx.warnings[0]).toMatch(/^cairn-manifest: held index\.json: 2 entries, 0 changed; held, not written: a published entry is invalid/);
+      expect(ctx.warnings[0]).toMatch(/^cairn: held index\.json: 2 entries, 0 changed; held, not written: a published entry is invalid/);
       expect(ctx.warnings[0]).toContain('posts/hello');
     });
 
@@ -314,7 +314,7 @@ describe('cairnManifest under vite dev', () => {
       expect(readFileSync(manifestPath(dir), 'utf8')).toBe(
         formatManifest({ version: 1, entries: [entry({ id: 'other', permalink: '/posts/other', publishedAt: STAMP })] }),
       );
-      expect(ctx.warnings[0]).toMatch(/^cairn-manifest: regenerated /);
+      expect(ctx.warnings[0]).toMatch(/^cairn: regenerated /);
     });
   });
 
@@ -339,7 +339,7 @@ describe('cairnManifest under vite dev', () => {
     await serve(dir, regenerating().server, ctx);
 
     expect(readFileSync(manifestPath(dir), 'utf8')).toBe(BUILT);
-    expect(ctx.warnings).toEqual(['cairn-manifest: regenerated index.json: 1 entry, 0 changed']);
+    expect(ctx.warnings).toEqual(['cairn: regenerated index.json: 1 entry, 0 changed']);
   });
 
   it.each([
@@ -347,7 +347,7 @@ describe('cairnManifest under vite dev', () => {
     [
       'unparseable',
       'not json',
-      ['cairn-manifest: the committed manifest could not be read, so publish stamps were not carried forward.'],
+      ['cairn: the committed manifest could not be read, so publish stamps were not carried forward.'],
     ],
   ])('counts every entry as changed when the committed file is %s', async (_label, committed, stampWarnings) => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -358,7 +358,7 @@ describe('cairnManifest under vite dev', () => {
 
     await serve(dir, regenerating(built).server, ctx);
 
-    expect(ctx.warnings).toEqual([...stampWarnings, 'cairn-manifest: regenerated index.json: 2 entries, 2 changed']);
+    expect(ctx.warnings).toEqual([...stampWarnings, 'cairn: regenerated index.json: 2 entries, 2 changed']);
     expect(consoleWarn).not.toHaveBeenCalled();
   });
 

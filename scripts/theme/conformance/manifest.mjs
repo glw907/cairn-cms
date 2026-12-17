@@ -1,8 +1,8 @@
 // Regenerate the conformance set's content manifest: `node
 // scripts/theme/conformance/manifest.mjs`. The set's `src/content/.cairn/` is committed, generated
-// output, and `cairn-manifest` reads a site's concepts from its adapter, so this builds a scratch
+// output, and `cairn manifest` reads a site's concepts from its adapter, so this builds a scratch
 // copy of the showcase (its adapter and theme, installed dependencies linked in, its own content
-// left out), puts the set's content in it, runs `dist/vite/bin.js` there, and returns the written
+// left out), puts the set's content in it, runs `dist/cli/bin.js manifest` there, and returns the written
 // manifest. Run `npm run package` first. The conformance test imports `buildManifest` to
 // compare the result with the committed files; run as a script, this writes them.
 import { execFile } from 'node:child_process';
@@ -35,7 +35,7 @@ export async function buildManifest(contentDir) {
       filter: (src) => path.relative(contentDir, src) !== '.cairn',
     });
     await mkdir(path.join(scratch, 'src', 'content', '.cairn'), { recursive: true });
-    await promisify(execFile)(process.execPath, [path.join(ROOT, 'dist', 'vite', 'bin.js')], { cwd: scratch });
+    await promisify(execFile)(process.execPath, [path.join(ROOT, 'dist', 'cli', 'bin.js'), 'manifest'], { cwd: scratch });
     const written = path.join(scratch, 'src', 'content', '.cairn');
     return {
       'index.json': await readFile(path.join(written, 'index.json'), 'utf8'),

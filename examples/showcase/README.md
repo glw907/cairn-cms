@@ -22,12 +22,16 @@ Read it as the worked example. Once you have your site, restyle or replace it ho
 
 ## Fixture convention
 
-This directory also stands for a made site. A test holds every shell and generated file here equal
-to what the engine's `siteFiles` writes for the showcase's own record, and every other file here is
-either an owner's file or a listed exception. The exceptions exist only to drive the engine's tests,
-and no made site holds them. `src/routes/probe-craft` is the admin design lab, and
+This directory doubles as a scaffolded site, so a test keeps it in step with the engine.
+`src/tests/unit/scaffold-showcase-equal.test.ts` compares it with what `siteFiles` writes for the
+showcase's record. Shells and generated files must match byte for byte. Every other file must be
+one the site's owner writes, or an entry in
+[`scaffold-exceptions.json`](scaffold-exceptions.json).
+
+An exception is a fixture for the engine's tests, and a scaffolded site doesn't include it. For
+example, `src/routes/probe-craft` is the admin design lab, and
 `src/routes/(site)/+layout.server.ts` is a fixture load returning `siteLayoutSentinel`, which
 `e2e/preview.spec.ts` uses to prove what a group layout leaks into a preview page's payload.
 
-To add a fixture, add its path and the reason it exists to `scaffold-exceptions.json`. An entry
-names one file. It never names a folder, a shell, or a file `siteFiles` generates.
+To add a fixture, add an entry to `scaffold-exceptions.json` with the file's path and the reason it
+exists. An entry names one file. It never names a folder, a shell, or a generated path.

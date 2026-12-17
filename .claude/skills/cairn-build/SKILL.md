@@ -55,7 +55,7 @@ Continuous integration on the draft pull request runs the whole suites. The firs
 
 **A harness-only fix after the final candidate** writes no `CHANGELOG.md` line, because `check-stable-source` refuses any changelog line that is not a version field or heading. It records itself in its pull request or commit body instead.
 
-A chassis task (`examples/showcase/src/chassis/`) takes the class an engine change of its kind would take, and the engine's quality bar, since a developer copies that code.
+A showcase task takes the class an engine change of its kind would take, and the engine's quality bar, since a developer copies that code.
 
 ## Review checklists by path
 

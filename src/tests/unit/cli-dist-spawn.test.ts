@@ -61,38 +61,36 @@ describe('the built cairn bin', () => {
     expect(run.stdout).toBe(readFileSync(join(ROOT, 'docs/admin/set-up-with-an-agent.md'), 'utf8'));
   });
 
-  it('cairn manifest --help exits 0 from the packed bin and writes no manifest', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-help-'));
+  /** Runs `cairn <args>` in a fresh empty folder, which it removes after `check` reads the folder and the run. */
+  function inEmptyFolder(args: string[], check: (run: ReturnType<typeof cairn>, dir: string) => void): void {
+    const dir = mkdtempSync(join(tmpdir(), 'cairn-spawn-'));
     try {
-      const run = cairn(['manifest', '--help'], dir);
+      check(cairn(args, dir), dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('cairn manifest --help exits 0 from the packed bin and writes no manifest', () => {
+    inEmptyFolder(['manifest', '--help'], (run, dir) => {
       expect(run.status).toBe(0);
       expect(run.stdout).toContain('Usage: cairn manifest');
       expect(existsSync(join(dir, 'src'))).toBe(false);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('cairn manifest exits 2 from the packed bin on an unknown option', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-bogus-'));
-    try {
-      const run = cairn(['manifest', '--bogus'], dir);
+    inEmptyFolder(['manifest', '--bogus'], (run) => {
       expect(run.status).toBe(2);
       expect(run.stderr).toContain('Usage: cairn manifest');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   it('cairn manifest exits 1 with the error on stderr, never a stack, when no Vite config is found', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-no-config-'));
-    try {
-      const run = cairn(['manifest'], dir);
+    inEmptyFolder(['manifest'], (run) => {
       expect(run.status).toBe(1);
       expect(run.stderr).toContain('cairn: no Vite config found');
       expect(run.stderr).not.toMatch(/\n\s+at /);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 });

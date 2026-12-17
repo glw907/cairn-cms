@@ -53,7 +53,6 @@ describe('profileFor', () => {
     for (const path of [
       'skills/cairn-building-admin-screens/references/exemplar-list.md',
       'claude/CLAUDE.md',
-      'examples/showcase/src/chassis/README.md',
       'src/lib/reproductions/fixtures.ts',
     ]) {
       expect(profileFor(path)?.tier, path).toBe('T2');
@@ -74,7 +73,7 @@ describe('profileFor', () => {
     expect(profileFor('docs/plans/x.md')).toBeNull();
     expect(profileFor('docs/internal/record/x.md')).toBeNull();
     expect(profileFor('skills/node_modules/x/README.md')).toBeNull();
-    expect(profileFor('examples/showcase/src/chassis/logo.png')).toBeNull();
+    expect(profileFor('skills/cairn-building-admin-screens/logo.png')).toBeNull();
     expect(profileFor('LICENSE')).toBeNull();
   });
 });

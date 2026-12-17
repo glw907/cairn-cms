@@ -141,7 +141,8 @@ The access map is the only way to narrow the sidebar by role. Layout nodes carry
 
 ## Attention badges
 
-Pass `attention` to `createCairnAdmin` in `src/chassis/cairn.server.ts`.
+Pass `attention` to `createCairnAdmin` in a server module of the site's own, and point the two
+admin server route files at it (`admin-mount.md`, "An admin of the site's own").
 
 - `attention({ editor, event })` returns `AttentionItem[]` (`href`, `count`, optional `label`,
   default "pending items"). It runs on every shell load, client-side navigations included, so

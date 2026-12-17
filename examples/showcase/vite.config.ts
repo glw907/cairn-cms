@@ -8,13 +8,10 @@ import { cairnManifest } from '@glw907/cairn-cms/vite';
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    // The whole SvelteKit config lives here, so the site carries no svelte.config.js. The
-    // #chassis, #site, #theme, and #lib specifiers are subpath imports declared in package.json:
-    // #chassis is the admin composition and the dev-backend gate (src/chassis/), which the request
-    // hook and the admin routes read; #site is the site's files (src/site/), the adapter config, the
-    // site config, and the two option sheets; #theme is the theme's shells (src/theme/), each a
-    // file the theme the site record names ships in the package; #lib is the site's helpers and
-    // the showcase's fixtures (src/lib/).
+    // The whole SvelteKit config lives here, so the site carries no svelte.config.js. The `#`
+    // specifiers the site's files import are subpath imports declared in package.json: #site is the
+    // site's files (src/site/), #theme the theme's shells (src/theme/), and #lib the site's helpers
+    // (src/lib/).
     sveltekit({
       preprocess: vitePreprocess(),
       // remoteBindings: false keeps `vite dev`'s platform proxy local, so a binding marked

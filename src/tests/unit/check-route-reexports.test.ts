@@ -31,4 +31,38 @@ describe('check-route-reexports', () => {
     ].join('\n');
     expect(routeFileProblems('preview/+page.server.ts', source)).toEqual([]);
   });
+
+  // A live loader reads the request: a prerendered copy would bake one build's answer into a static
+  // file, so its route file sets `prerender = false` beside the re-export.
+  /** Assert a route file that re-exports a live loader fails unless it sets `prerender = false`. */
+  function expectLiveLoader(name: string, label: string, reexport: string) {
+    const problem = `${label}: re-exports ${name}, a live loader, without \`export const prerender = false\``;
+    expect(routeFileProblems(label, reexport)).toEqual([problem]);
+    expect(routeFileProblems(label, `${reexport}\n\nexport const prerender = true;`)).toEqual([problem]);
+    expect(routeFileProblems(label, `${reexport}\n\nexport const prerender = false;`)).toEqual([]);
+  }
+
+  it('fails on adminLoad without prerender = false', () => {
+    expectLiveLoader(
+      'adminLoad',
+      'admin/[...path]/+page.server.ts',
+      "export { adminLoad as load, adminActions as actions } from '@glw907/cairn-cms/stock/admin';",
+    );
+  });
+
+  it('fails on healthCheck without prerender = false', () => {
+    expectLiveLoader('healthCheck', 'healthz/+server.ts', "export { healthCheck as GET } from '@glw907/cairn-cms/stock/health';");
+  });
+
+  it('fails on previewPageLoad without prerender = false', () => {
+    expectLiveLoader(
+      'previewPageLoad',
+      'preview/[token]/+page.server.ts',
+      "export { previewPageLoad as load } from '@glw907/cairn-cms/stock/preview';",
+    );
+  });
+
+  it('fails on shellLoad without prerender = false', () => {
+    expectLiveLoader('shellLoad', 'admin/+layout.server.ts', "export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';");
+  });
 });

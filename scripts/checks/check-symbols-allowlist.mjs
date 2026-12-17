@@ -28,6 +28,7 @@ export const ALLOWLIST = new Set([
   'file-path:src/theme/theme-names.ts', // a laid-in theme's generated color-mode names, which a migration note tells a site to rename
   'file-path:scripts/theme/lay-in.mjs', // removed by themes-tools; the migration note names it so a reader who knew it finds what happened
   'file-path:scripts/theme/theme-names.mjs', // removed by themes-tools, as above
+  'file-path:src/chassis/cairn.server.ts', // the showcase's admin composition, gone since stock/admin.ts holds the mount; a migration note names it, as above
   'file-path:src/app.css', // a hand-built site's global style sheet, Tailwind's SvelteKit guide's location
   'file-path:src/hooks.server.ts', // a site's SvelteKit server hooks file
   'file-path:src/lib/cairn.config.ts', // a site's adapter file, by convention, not a fixed path

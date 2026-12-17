@@ -17,12 +17,10 @@ export const accessIdentity: IdentityResolver = {
   },
 };
 `,
-  'src/hooks.server.ts': `import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-import type { Handle } from '@sveltejs/kit/hooks';
-import { runtime } from '#chassis/cairn.server.js';
+  'src/hooks.server.ts': `import { createSiteHandle } from '@glw907/cairn-cms/stock/hooks';
 import { accessIdentity } from '#lib/access-identity.js';
 
-export const handle: Handle = createAuthGuard({ runtime, identity: accessIdentity });
+export const handle = createSiteHandle({ guard: { identity: accessIdentity } });
 `,
 };
 

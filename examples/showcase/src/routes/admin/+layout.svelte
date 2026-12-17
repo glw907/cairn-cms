@@ -1,23 +1,11 @@
-<!--
-@component
-The shared admin shell mount: every /admin/** route renders inside CairnAdminShell, fed the shell
-payload from the sibling +layout.server.ts. The catch-all view page and any custom /admin route the
-site adds render as the shell's children.
--->
+<!-- @component The admin layout: every /admin route renders inside the admin shell. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { CairnAdminShell } from '@glw907/cairn-cms/admin';
   import type { AdminShellData } from '@glw907/cairn-cms/sveltekit';
-  import type { Snippet } from 'svelte';
   import '../../../.cairn/admin.css';
 
-  interface Props {
-    /** The shell payload from the sibling +layout.server.ts load. */
-    data: { shell: AdminShellData };
-    /** The catch-all view page, or a custom /admin route the site adds. */
-    children: Snippet;
-  }
-
-  let { data, children }: Props = $props();
+  let { data, children }: { data: { shell: AdminShellData }; children: Snippet } = $props();
 </script>
 
 <CairnAdminShell data={data.shell}>{@render children()}</CairnAdminShell>

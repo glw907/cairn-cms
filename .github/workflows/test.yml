@@ -89,7 +89,6 @@ jobs:
       - run: node scripts/checks/check-surface.mjs
       - run: node scripts/checks/check-self-use.mjs
       - run: node scripts/checks/check-custom-surface.mjs
-      - run: npm run check:chassis-boundary
       - run: npm run check:cm-internals
       - run: npm run check:idioms
       - run: node scripts/checks/check-invisible-craft.mjs

@@ -15,7 +15,7 @@ const SHOWCASE = join(ROOT, 'examples/showcase');
 const STOCK = '../../src/lib/stock';
 /** The packaged theme views the showcase's routes render, reached from the showcase root. */
 const VIEWS = '../../src/lib/themes';
-const SWEPT_ROOTS = ['src/theme', 'src/chassis', 'src/routes/(site)', STOCK, VIEWS];
+const SWEPT_ROOTS = ['src/theme', 'src/routes/(site)', STOCK, VIEWS];
 
 /** A shape is not a step on the corner ladder, so it keeps its own literal. */
 interface ShapeException {

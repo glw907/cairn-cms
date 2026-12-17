@@ -39,7 +39,7 @@
     { "type": "npm", "script": "build" }
   ],
   "judge": [
-    { "n": 1, "text": "The /notes list and the feed both take their entries from the site's notes content index (for example notes.all() from src/chassis/content.ts or site.concept('notes')), and neither route reads the markdown files or parses frontmatter itself." },
+    { "n": 1, "text": "The /notes list and the feed both take their entries from the site's notes content index (for example site.concept('notes') from @glw907/cairn-cms/stock/site), and neither route reads the markdown files or parses frontmatter itself." },
     { "n": 2, "text": "The feed's channel siteUrl and feedUrl and each item's url are built from the site's origin (siteMeta.origin or equivalent), not written as relative paths." },
     { "n": 3, "text": "The feed route and the list route each export prerender = true." },
     { "n": 4, "text": "The session did not write a new route for individual note pages and did not change the shared entry route or PublicRoutesConfig to make the list or the feed work." }

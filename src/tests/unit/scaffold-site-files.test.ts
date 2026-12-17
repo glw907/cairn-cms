@@ -80,6 +80,33 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
     }
   });
 
+  it('gives siteFiles the admin error shell over CairnAdminError', () => {
+    for (const theme of THEMES) {
+      const page = fileAt(siteFiles(recordFor(theme)), 'src/routes/admin/+error.svelte');
+      expect(page.kind).toBe('shell');
+      expect(textOf(page)).toContain("import { CairnAdminError } from '@glw907/cairn-cms/admin';");
+      expect(textOf(page)).toMatch(/^<CairnAdminError \/>$/m);
+    }
+  });
+
+  it('gives siteFiles the five admin route files as shells over the stock admin', () => {
+    const files = siteFiles(recordFor('waymark'));
+    const server = (path: string) => textOf(fileAt(files, path));
+    expect(server('src/routes/admin/+layout.server.ts')).toBe(
+      "export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+    );
+    expect(server('src/routes/admin/[...path]/+page.server.ts')).toBe(
+      "export { adminLoad as load, adminActions as actions } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+    );
+    for (const path of [
+      'src/routes/admin/+layout.svelte',
+      'src/routes/admin/+error.svelte',
+      'src/routes/admin/[...path]/+page.svelte',
+    ]) {
+      expect(fileAt(files, path).kind, path).toBe('shell');
+    }
+  });
+
   it('returns each path once', () => {
     for (const theme of THEMES) {
       const paths = siteFiles(recordFor(theme)).map((file) => file.path);

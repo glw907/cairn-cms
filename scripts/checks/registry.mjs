@@ -101,13 +101,6 @@ export const CHECKS = deepFreeze(
       groups: { close: 8, full: 7 },
     },
     {
-      name: 'check:chassis-boundary',
-      command: 'node scripts/checks/check-chassis-boundary.mjs',
-      build: false,
-      buckets: ['showcase', 'scripts'],
-      groups: { close: 9, full: 8 },
-    },
-    {
       name: 'check:route-reexports',
       command: 'node scripts/checks/check-route-reexports.mjs',
       build: false,

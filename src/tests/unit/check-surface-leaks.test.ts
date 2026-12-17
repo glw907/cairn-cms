@@ -184,7 +184,7 @@ describe('isPlainTypeExport (the /admin mechanical split)', () => {
     }
   });
 
-  it('classifies the real dist/admin/index.d.ts barrel (0 plain-type, 3 component)', () => {
+  it('classifies the real dist/admin/index.d.ts barrel (0 plain-type, 4 component)', () => {
     // `npm ci`'s `prepare` hook and CI's own `npm run package` step both build `dist/` ahead of
     // `npm test`, so a real built barrel is available here without this suite building one itself.
     const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -199,7 +199,7 @@ describe('isPlainTypeExport (the /admin mechanical split)', () => {
     const plainTypeNames = resolved.filter((sym) => isPlainTypeExport(sym)).map((sym) => sym.name);
     const componentNames = resolved.filter((sym) => !isPlainTypeExport(sym)).map((sym) => sym.name);
     expect(plainTypeNames).toEqual([]);
-    expect(componentNames).toHaveLength(3);
+    expect(componentNames).toHaveLength(4);
   });
 });
 

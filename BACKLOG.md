@@ -187,6 +187,12 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#772** Pin that `vite build` leaves `server.fs.allow` out `#improvement` `#cairn-cms` *(2026-12-17)*
+  `cairnManifest` adds the engine's root to `server.fs.allow` only when `command === 'serve'` (`src/lib/vite/internal.ts:346`), and every case in `src/tests/unit/vite-manifest-dev-server.test.ts` runs `serve`. A change that drops the guard would widen what a build's config allows, and no test would fail. Found by pull request 404.
+  Placement: on touch `src/lib/vite/internal.ts`.
+- [ ] **#773** Make the made-site case in `check-symbols.test.ts` resolve against its own root `#improvement` `#cairn-cms` `#tooling` *(2026-12-17)*
+  `src/tests/unit/check-symbols.test.ts:119-127` makes a temporary root, and `pathExists` resolves the made-site paths against the real `siteFiles`, so the case passes whatever the root holds and can't catch a regression in root-relative resolution. Found by pull request 407.
+  Placement: on touch `src/tests/unit/check-symbols.test.ts`.
 - [ ] **#765** Make `check:route-reexports` cover a site's own admin loads `#improvement` `#cairn-cms` `#tooling` *(2026-12-17)*
   `check:route-reexports` matches four stock names (`LIVE_LOADERS`, `scripts/checks/check-route-reexports.mjs:19`). A route under `routes/admin/**` that re-exports the site's own session loader, or sets `prerender = true`, passes, and a prerendered admin route bakes one build's answer into a static file. Found by pull request 403.
   Placement: on touch `scripts/checks/check-route-reexports.mjs`.

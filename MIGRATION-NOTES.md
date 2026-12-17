@@ -298,7 +298,7 @@ The edit screen shows an entry's full address, and `EditData` gains `address`, t
 
 Consumers must: add `address` to each `EditData` value the site builds by hand.
 
-A site's request hook now comes from the package, and so does the dev gate it held. Replace the body of `src/hooks.server.ts` with the one line `export { handle } from '@glw907/cairn-cms/stock/hooks';`. A site that runs its own handles ahead of the guard, or passes the guard options such as an identity gate, exports `const handle = createSiteHandle({ before, guard })`, importing `createSiteHandle` from `@glw907/cairn-cms/stock/hooks`,, with its handles in `before` in the order they ran. Then delete `src/chassis/dev-gate.ts`, since nothing imports it. `@glw907/cairn-cms-dev` is now an optional peer, so keep it in `devDependencies` only.
+A site's request hook now comes from the package, and so does the dev gate it held. Replace the body of `src/hooks.server.ts` with the one line `export { handle } from '@glw907/cairn-cms/stock/hooks';`. A site that runs its own handles ahead of the guard, or passes the guard options such as an identity gate, exports `const handle = createSiteHandle({ before, guard })`, importing `createSiteHandle` from `@glw907/cairn-cms/stock/hooks`, with its handles in `before` in the order they ran. Then delete `src/chassis/dev-gate.ts`, since nothing imports it. `@glw907/cairn-cms-dev` is now an optional peer, so keep it in `devDependencies` only.
 
 The packaged gate reads an unset `CAIRN_DEV_CONTENT` as `repository`, where the site's own gate read it as `fixtures`, and the dev backend refuses `repository` under workerd. A `wrangler dev` run, or a script that starts one, that relied on the fixtures names them: pass `--var CAIRN_DEV_CONTENT:fixtures`.
 

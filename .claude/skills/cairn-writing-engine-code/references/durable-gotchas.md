@@ -264,8 +264,8 @@ lingering one turns every later default-build serve into the guard's 503).
 Adapter-cloudflare 9 deploys the Worker unbundled, so a module's top-level `await import()` reaches
 workerd as written, and workerd fails the module with `Top-level await in module is unsettled`. When
 the module is on the hooks path, every request answers 500. Under adapter 8, wrangler's bundler had
-inlined the import. Import inside the function that needs it, as the template's `hooks.server.ts`
-and `cairn.server.ts` do for the dev package; `vite dev` runs in Node and never shows the failure.
+inlined the import. Import inside the function that needs it, as `src/lib/stock/hooks.ts`
+does for the dev package in `createDevHandle`; `vite dev` runs in Node and never shows the failure.
 
 ## Kit 3 emits server sourcemaps by default
 

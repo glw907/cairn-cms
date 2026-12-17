@@ -179,6 +179,10 @@
       "types": "./dist/log/public.d.ts",
       "default": "./dist/log/public.js"
     },
+    "./scaffold": {
+      "types": "./dist/scaffold/index.d.ts",
+      "default": "./dist/scaffold/index.js"
+    },
     "./stock/*": {
       "types": "./dist/stock/*.d.ts",
       "svelte": "./dist/stock/*.js",

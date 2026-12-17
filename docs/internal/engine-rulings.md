@@ -585,3 +585,9 @@ when the remediation pass lands.
 - **Shape:** `stock/site.ts` is the one module that imports `virtual:site-config`. The package ships `src/lib/{stock,features,themes}` beside `dist`, with declaration maps for those folders only. Every relative import in a view resolves to a published path, and that list is the theme contract.
 - **Reopens on:** a site that took over a stock page and can't take an update without rework, shown in code it has built.
 - **Record:** Reverses `cleanup-starter-template` (keep), the `src/lib` clauses of `scope-verdict-page-home` and `scope-verdict-home-site-convention` (accept), and the npm-export clauses of `scope-verdict-361` (accept). Geoff approved the route on 2026-11-17.
+
+## scaffold-published-entry: the package publishes `./scaffold`, with `siteFiles`, `shellFor`, and `wranglerConfig` at the Unstable tier  (accept, 2026-12-16, route 20261117-210356-a03b21)
+
+- **Verdict:** accept. The setup command, the showcase's equality test, and the repo's writer have to agree on what a made site contains, so the table lives in the package and an installed engine serves it. Geoff approved the route and the `made-site` spec, whose `made-site-publish` task builds this entry.
+- **Shape:** `src/lib/scaffold/index.ts` exports `siteFiles`, `shellFor`, and `wranglerConfig` with the types their signatures name, each tagged `@beta`. `shellPaths` and the shell, generated, and owner tables stay internal, since `siteFiles` is the one reader a caller needs. `SiteRecord` and `SiteFileBase` stay unnamed under `surface-leak-rule`.
+- **Reopens on:** a caller that needs a path list or a record type the entry doesn't publish, shown in code it has built.

@@ -631,6 +631,18 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
+      "name": "SiteFileBase",
+      "subpath": "/scaffold",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `SiteFileBase` holds the `path` both arms of `SiteFile` share. The setup command reads a file's `path`, `kind`, and `text` through `SiteFile` and never names the base."
+    },
+    {
+      "name": "SiteRecord",
+      "subpath": "/scaffold",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `siteFiles` and `wranglerConfig` take the site's record, which the setup command parses from `cairn-site.json` and passes on. The record's shape is the file's schema, so no caller imports the type."
+    },
+    {
       "name": "SlotKind",
       "subpath": ".",
       "model": "type-checker",

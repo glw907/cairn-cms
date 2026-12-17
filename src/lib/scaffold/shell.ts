@@ -328,6 +328,7 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
  * @param route - the shell's path from the site's root, one of {@link shellPaths}
  * @param record - the site's record, whose `theme` key picks the view a page shell draws
  * @returns the file's whole text
+ * @beta
  */
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {

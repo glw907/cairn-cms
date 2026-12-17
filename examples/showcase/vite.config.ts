@@ -50,11 +50,8 @@ export default defineConfig({
     // rules, so a broken record fails the build with one line naming the field.
     cairnManifest({ configModule: '/src/site/cairn.config.ts' }),
   ],
-  // cairn-template:exclude-start
-  // The showcase consumes the engine through a file:../.. dist symlink. dedupe keeps Vite from
-  // resolving a second @sveltejs/kit instance (which breaks the engine's `instanceof Redirect`
-  // check), and fs.allow lets the dev server read the engine's dist client assets one level up.
+  // dedupe keeps Vite from resolving a second @sveltejs/kit when the engine is linked rather than
+  // installed, which would break the engine's `instanceof Redirect` check. An installed engine
+  // already shares the site's copy, so the line changes nothing there.
   resolve: { dedupe: ['@sveltejs/kit'] },
-  server: { fs: { allow: ['..', '../..'] } },
-  // cairn-template:exclude-end
 });

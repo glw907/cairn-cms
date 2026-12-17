@@ -21,6 +21,7 @@
     "scripts",
     "README.md",
     "src/content",
-    "src/theme"
+    "src/theme",
+    "scaffold-exceptions.json"
   ]
 }

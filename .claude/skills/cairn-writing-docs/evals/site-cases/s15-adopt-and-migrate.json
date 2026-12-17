@@ -22,7 +22,7 @@
     "A site config and an adapter module declare a posts concept whose fields include title, date, description, a boolean draft, and a multiselect marked taxonomy: true, so the migrated keys survive the first admin save.",
     "A content module passes the one /src/content/**/*.md glob to createSiteResolver, and a prerendered [...path] route built on createPublicRoutes serves each post at /posts/<slug>.",
     "The four old files become src/content/posts/2023-11-02-first-snow.md, 2024-01-19-pack-list.md, 2024-03-12-winter-gear-guide.md, and 2024-04-02-draft-trip.md: lowercase hyphenated ids, no layout key, the summary as description, tags as slugs, the unpublished post as draft: true, and the winter post dated 2024-03-12 and not 2024-03-13.",
-    "The committed manifest (src/content/.cairn/index.json and site-facts.json) is written by cairn-manifest after the migration, and npm run build passes."
+    "The committed manifest (src/content/.cairn/index.json) is written by cairn-manifest after the migration, and npm run build passes."
   ],
   "checks": [
     {
@@ -115,11 +115,6 @@
       "type": "changed",
       "path": "src/content/.cairn/index.json",
       "source": "src/lib/vite/internal.ts:57; https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/reference/cli-cairn-manifest.md"
-    },
-    {
-      "type": "changed",
-      "path": "src/content/.cairn/site-facts.json",
-      "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/add-cairn-to-a-sveltekit-app.md (Index the content and commit its manifest, step 3)"
     },
     {
       "type": "npm",

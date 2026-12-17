@@ -57,7 +57,7 @@ const ADAPTER_WORKERS = 'vite-plugin-sveltekit-adapter-cloudflare-virtual-worker
 
 // The fake's loaded config mirrors a real site's: sveltekit() is async, so the adapter's plugins
 // arrive inside a pending array, beside the cairnManifest plugin itself. Its one nested result stands
-// in for each virtual module: the write path parses it, and parseAdapterFacts drops its unknown keys.
+// in for each virtual module: the write path parses it.
 const FAKE_VITE = `
 async function flat(p) {
   const v = await p;
@@ -91,7 +91,7 @@ export async function createServer(config) {
 
 const made: string[] = [];
 
-/** A throwaway site whose installed `vite` is the counting fake, with a committed site-facts file. */
+/** A throwaway site whose installed `vite` is the counting fake. */
 function tempSite(): string {
   const dir = mkdtempSync(join(WORKTREE, '.cairn-vite-test-'));
   made.push(dir);
@@ -104,7 +104,6 @@ function tempSite(): string {
     JSON.stringify({ name: 'vite', type: 'module', exports: { '.': './dist/node/index.js' } }),
   );
   writeFileSync(join(viteDir, 'dist', 'node', 'index.js'), FAKE_VITE);
-  writeFileSync(join(dir, 'src', 'content', '.cairn', 'site-facts.json'), '{\n  "version": 1\n}\n');
   return dir;
 }
 
@@ -197,11 +196,11 @@ async function serve(dir: string, server: ViteDevServer, ctx: ReturnType<typeof 
 }
 
 describe('cairnManifest under vite dev', () => {
-  /** A dev server regenerating `manifest` with `problems`, its adapter declaring no facts. */
+  /** A dev server regenerating `manifest` with `problems`. */
   const regenerating = (manifest = BUILT, problems: ManifestProblem[] = []): ReturnType<typeof liveServer> =>
     liveServer(async (id) => ({ result: id === 'virtual:cairn-manifest/write' ? writeResult(manifest, problems) : '{}' }));
 
-  it("regenerates the manifest and checks the site facts through the running server's SSR module runner, creating no nested server", async () => {
+  it("regenerates the manifest through the running server's SSR module runner, creating no nested server", async () => {
     const dir = tempSite();
     writeFileSync(manifestPath(dir), BUILT);
     const { server, loaded, ssrLoadModuleCalls } = regenerating();
@@ -210,7 +209,7 @@ describe('cairnManifest under vite dev', () => {
     await serve(dir, server, ctx);
 
     expect(nestedServers()).toBe(0);
-    expect(loaded).toEqual(['virtual:cairn-manifest/write', 'virtual:cairn-manifest/adapter-facts']);
+    expect(loaded).toEqual(['virtual:cairn-manifest/write']);
     expect(ssrLoadModuleCalls).toEqual([]);
     expect(ctx.warnings).toEqual([]);
   });
@@ -363,15 +362,6 @@ describe('cairnManifest under vite dev', () => {
     expect(consoleWarn).not.toHaveBeenCalled();
   });
 
-  it('a stale site-facts file still fails dev start through this.error', async () => {
-    const dir = tempSite();
-    const { server } = liveServer(async (id) => ({
-      result: id === 'virtual:cairn-manifest/write' ? writeResult() : '{"aiPosture":"decline"}',
-    }));
-
-    await expect(serve(dir, server, fakeContext())).rejects.toThrow(/site-facts\.json is stale/);
-  });
-
   it('an error from the load still fails dev start through this.error', async () => {
     const dir = tempSite();
     const { server } = liveServer(async (id) => {
@@ -389,8 +379,7 @@ describe('cairnManifest under vite dev', () => {
 
     await serve(dir, server, fakeContext());
 
-    // One nested server for the manifest regeneration, one for the site-facts check.
-    expect(nestedServers()).toBe(2);
+    expect(nestedServers()).toBe(1);
     expect(ssrLoadModuleCalls).toEqual([]);
     expect(readFileSync(manifestPath(dir), 'utf8')).toBe(BUILT);
   });
@@ -404,19 +393,19 @@ describe('formatManifestSummary', () => {
     problems,
   });
 
-  it('reads the counts alone when no problem exists, omitting an undefined facts clause', () => {
+  it('reads the counts alone when no problem exists', () => {
     expect(formatManifestSummary(report())).toBe('index.json: 15 entries, 2 changed');
   });
 
-  it('names one problem after the facts clause', () => {
-    expect(formatManifestSummary(report([problem()]), false)).toBe(
-      'index.json: 15 entries, 2 changed; site-facts.json unchanged; 1 invalid: posts/hello: title: Title is required',
+  it('names one problem after the counts', () => {
+    expect(formatManifestSummary(report([problem()]))).toBe(
+      'index.json: 15 entries, 2 changed; 1 invalid: posts/hello: title: Title is required',
     );
   });
 
   it('reads a draft problem as an invalid draft', () => {
-    expect(formatManifestSummary(report([problem({ draft: true })]), true)).toBe(
-      'index.json: 15 entries, 2 changed; site-facts.json changed; 1 invalid draft: posts/hello: title: Title is required',
+    expect(formatManifestSummary(report([problem({ draft: true })]))).toBe(
+      'index.json: 15 entries, 2 changed; 1 invalid draft: posts/hello: title: Title is required',
     );
   });
 
@@ -453,8 +442,8 @@ describe('cairnManifest under vite build', () => {
     await buildStart(plugin, fakeContext());
     await buildStart(plugin, fakeContext());
 
-    // One nested server for the manifest verify, one for the site-facts check, for the whole build.
-    expect(nestedServers()).toBe(2);
+    // One nested server for the manifest verify, for the whole build.
+    expect(nestedServers()).toBe(1);
   });
 
   it('verifies again after a watch-mode change', async () => {
@@ -465,7 +454,7 @@ describe('cairnManifest under vite build', () => {
     (plugin.watchChange as () => void)();
     await buildStart(plugin, fakeContext());
 
-    expect(nestedServers()).toBe(4);
+    expect(nestedServers()).toBe(2);
   });
 
   it("drops adapter-cloudflare's platform-proxy plugin and the cairnManifest plugin from each nested server", async () => {
@@ -473,7 +462,7 @@ describe('cairnManifest under vite build', () => {
 
     await buildStart(resolvedPlugin(dir, 'build'), fakeContext());
 
-    expect(nestedPluginNames()).toHaveLength(2);
+    expect(nestedPluginNames()).toHaveLength(1);
     for (const names of nestedPluginNames()) {
       expect(names).not.toContain(ADAPTER_WORKERS);
       expect(names).not.toContain('cairn-manifest');
@@ -514,6 +503,6 @@ describe('cairnManifest ssr.noExternal', () => {
   it('hands the packages to each nested verify server through the virtual-only plugin', async () => {
     await buildStart(resolvedPlugin(tempSite(), 'build'), fakeContext());
 
-    expect(nestedConfigs()).toEqual([{ ssr: { noExternal: NO_EXTERNAL } }, { ssr: { noExternal: NO_EXTERNAL } }]);
+    expect(nestedConfigs()).toEqual([{ ssr: { noExternal: NO_EXTERNAL } }]);
   });
 });

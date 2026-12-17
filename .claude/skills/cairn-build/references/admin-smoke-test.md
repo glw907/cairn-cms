@@ -77,8 +77,6 @@ header is `Cookie: cairn_session=<id>`. Use the form that matches the Worker you
   npx wrangler d1 execute cairn-showcase-auth --local --command "INSERT OR REPLACE INTO session (id, email, expires_at, created_at) VALUES ('2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf', 'smoke-owner@example.com', 4070908800000, 0);"
   npx wrangler dev --port 8787
   ```
-- After changing the adapter's `roles`, rerun the content manifest with `npx cairn-manifest`.
-  `site-facts.json` goes stale when the roles change, and the build then fails.
 
 ## The procedure
 

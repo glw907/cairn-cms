@@ -42,7 +42,6 @@ export const ALLOWLIST = new Set([
   'file-path:src/site/site.config.yaml', // the scaffolded site's site-config file, the engine's fixed site-config path
   'file-path:src/content/.cairn/index.json', // a site's generated manifest, by convention
   'file-path:src/content/.cairn/media.json', // a site's generated media manifest, by convention
-  'file-path:src/content/.cairn/site-facts.json', // a site's generated site-facts contract, by convention
   'file-path:src/content/.cairn/dictionary.txt', // a site's spellcheck dictionary, by convention
   'file-path:.cairn/admin.css', // a scaffolded site's gitignored compiled admin sheet
   'file-path:src/admin.css', // a site's admin-stylesheet entry file, by convention

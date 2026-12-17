@@ -256,6 +256,15 @@ const CAIRN_NO_EXTERNAL = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
 /** The config both the plugin and the nested verify server contribute. */
 const CAIRN_SSR_CONFIG = { ssr: { noExternal: CAIRN_NO_EXTERNAL } };
 
+/**
+ * The installed engine's root, which the dev server must be allowed to read. SvelteKit allows the
+ *  workspace's `node_modules`, which holds a registry install, but an engine linked from a checkout
+ *  (a `file:` dependency) resolves outside it, and the dev server refuses its client files.
+ */
+function engineRoot(): string {
+  return dirname(createRequire(import.meta.url).resolve('@glw907/cairn-cms/package.json'));
+}
+
 /** The global the dev-backend gate reads at every call site, defined by the plugin's `config` hook. */
 const DEV_BUILD_DEFINE = '__CAIRN_DEV_BUILD__';
 
@@ -286,7 +295,9 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `VITE_CAIRN_E2E=1` (read from the process env and the working directory's `.env` files), `false`
  * otherwise, so a guarded dev-backend branch folds out of a deployed Worker. A `define` the site
  * already sets for the name wins. The hook also adds `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`
- * to `ssr.noExternal`, merged with any list the site sets, so a site's config names neither.
+ * to `ssr.noExternal`, merged with any list the site sets, so a site's config names neither. It adds
+ * the engine's own root to `server.fs.allow` as well, so a dev server can read an engine linked from
+ * a checkout, which resolves outside the site's `node_modules`.
  *
  * Beside the content manifest it verifies `site-facts.json` in `buildStart`, on every build. The
  * file carries `version` (always `1`) and, omitted when the adapter declares none, `mediaBucketBinding`
@@ -329,9 +340,10 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     // the config so far, so the hook leaves the define out once the name is present. The hook starts no
     // nested server, only reads the flag through the site's `loadEnv`.
     async config(config, { command, mode }) {
-      if (config.define && DEV_BUILD_DEFINE in config.define) return CAIRN_SSR_CONFIG;
+      const shared = { ...CAIRN_SSR_CONFIG, server: { fs: { allow: [engineRoot()] } } };
+      if (config.define && DEV_BUILD_DEFINE in config.define) return shared;
       const flagged = command === 'serve' || (await e2eFlagSet(mode));
-      return { define: { [DEV_BUILD_DEFINE]: JSON.stringify(flagged) }, ...CAIRN_SSR_CONFIG };
+      return { define: { [DEV_BUILD_DEFINE]: JSON.stringify(flagged) }, ...shared };
     },
     configResolved(config) {
       // Capture the resolved app root so the nested server loads the same config the build did.

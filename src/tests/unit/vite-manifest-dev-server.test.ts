@@ -9,7 +9,7 @@
 // shows up as a count rather than a real server start.
 import { describe, it, expect, afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { ViteDevServer } from 'vite';
 import { cairnManifest } from '../../lib/vite/internal.js';
 import { formatManifestSummary, manifestExitCode, type ManifestReport } from '../../lib/vite/assemble.js';
@@ -484,6 +484,8 @@ describe('cairnManifest under vite build', () => {
 
 describe('cairnManifest ssr.noExternal', () => {
   const NO_EXTERNAL = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
+  // The repo is the engine package, so the engine's root is the repo root.
+  const ENGINE_ROOT = resolve(import.meta.dirname, '../../..');
   type ConfigHook = (
     c: object,
     env: { command: string; mode: string },
@@ -500,7 +502,13 @@ describe('cairnManifest ssr.noExternal', () => {
   it('keeps a site-set define as the winner and still returns the packages', async () => {
     const result = await configOf({ define: { __CAIRN_DEV_BUILD__: 'false' } });
 
-    expect(result).toEqual({ ssr: { noExternal: NO_EXTERNAL } });
+    expect(result).toEqual({ ssr: { noExternal: NO_EXTERNAL }, server: { fs: { allow: [ENGINE_ROOT] } } });
+  });
+
+  it("allows the dev server to read the engine's own root, which a linked engine resolves outside node_modules", async () => {
+    const result = await configOf({});
+
+    expect(result).toMatchObject({ server: { fs: { allow: [ENGINE_ROOT] } } });
   });
 
   it('hands the packages to each nested verify server through the virtual-only plugin', async () => {

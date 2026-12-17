@@ -25,7 +25,8 @@
     "vite",
     "guidance",
     "reproductions",
-    "audit"
+    "audit",
+    "cli"
   ],
   "entries": [
     "index.ts",

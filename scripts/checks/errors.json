@@ -50,6 +50,7 @@
   ],
   "console": [
     {"file": "src/lib/audit/bin.ts", "reason": "A command prints its report and its failures."},
+    {"file": "src/lib/cli/report/print.ts", "reason": "The `cairn` frame's one writer: every command's report and failure leaves through it."},
     {"file": "src/lib/guidance/bin.ts", "reason": "A command prints its report and its failures."},
     {"file": "src/lib/vite/bin.ts", "reason": "A command prints its report and its failures."},
     {"file": "src/lib/log/create.ts", "reason": "The log sink: every record leaves through these three calls."},

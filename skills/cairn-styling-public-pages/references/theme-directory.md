@@ -11,8 +11,9 @@ the theme, reached by `#theme`.
 Each house theme, Waymark and Pennant, lives in `src/lib/themes/<id>/` and ships at
 `@glw907/cairn-cms/themes/<id>/`. A site that uses it names it in `cairn-site.json`'s `theme` key,
 and its `src/theme/` holds shells: small files that import the theme's packaged files. The
-showcase's `src/theme/` is that set of shells. `scripts/build/write-shells.mjs` writes them, and
-`node scripts/build/write-shells.mjs <siteDir> --theme <id>` switches a site to another house theme.
+showcase's `src/theme/` is that set of shells. `scripts/build/write-site.mjs` writes them with the
+site's other files, and `node scripts/build/write-site.mjs <siteDir> --theme <id>` switches a site to
+another house theme.
 To change a house theme, edit `src/lib/themes/<id>/` and run `npm run package`.
 
 A theme outside the package, such as a test fixture, is a stylesheet only. Its `theme.css` stands in

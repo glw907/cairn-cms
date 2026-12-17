@@ -2,7 +2,7 @@
 // server route re-exports a stock loader, and a page route draws a view from the theme its record
 // names. `shellFor` writes every shell from one table, so a site switches theme by changing its
 // record's `theme` key and rewriting its shells, and no file an owner edits names a theme. The repo's
-// `write-shells` script writes the table into the showcase. A theme the package holds also gets one
+// site writer writes the table into the showcase. A theme the package holds also gets one
 // shell per file a site imports through `#theme/*`, under `src/theme/`; a theme outside the package
 // is still laid in there.
 import type { SiteRecord } from '../site/record.js';

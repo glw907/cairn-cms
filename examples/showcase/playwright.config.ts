@@ -77,14 +77,14 @@ export default defineConfig({
     },
     // The third entry builds and serves a copy of the showcase whose record names Pennant, for
     // `pennant-visual.spec.ts`. The copy sits outside the repository and reaches the engine through
-    // a link to the showcase's node_modules. `write-shells.mjs --theme pennant` sets the copy's
+    // a link to the showcase's node_modules. `write-site.mjs --theme pennant` sets the copy's
     // `theme` key and writes its shells from the package, the way any site changes theme. It builds
     // under the same flag and serves with the same variables as the first entry, so the two suites
     // differ only in the theme.
     {
       command: [
         `node e2e/pennant-copy.mjs ${PENNANT_COPY}`,
-        `node ../../scripts/build/write-shells.mjs ${PENNANT_COPY} --theme pennant`,
+        `node ../../scripts/build/write-site.mjs ${PENNANT_COPY} --theme pennant`,
         `cd ${PENNANT_COPY}`,
         'npm run build:admin-css',
         'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',

@@ -3,7 +3,10 @@
 // back as the value it was. The module is pure: it reads no file and runs no command.
 import type { SiteRecord } from '../site/record.js';
 
-/** The names and ids the setup tool creates on Cloudflare before it writes the config. */
+/**
+ * The names and ids the setup tool creates on Cloudflare before it writes the config.
+ * @beta
+ */
 export interface WranglerResources {
   /** The Worker's name. */
   workerName: string;
@@ -24,6 +27,7 @@ const MIGRATIONS_DIR = 'node_modules/@glw907/cairn-cms/migrations';
  * @param record - the site's record, whose `deploy.publicOrigin` becomes the Worker's `PUBLIC_ORIGIN`
  * @param resources - the Worker, database, and bucket the setup tool created
  * @returns the file's whole text, ending in a newline
+ * @beta
  */
 export function wranglerConfig(record: Pick<SiteRecord, 'deploy'>, resources: WranglerResources): string {
   // `deploy` is typed required, but a record read before setup has none.

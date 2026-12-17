@@ -12,6 +12,7 @@ import { wranglerConfig, type WranglerResources } from './wrangler.js';
 /**
  * How cairn treats a file of a made site: `shell` and `generated` files are rewritten whenever the
  * package changes them, and an `owner` file is written once and never again.
+ * @beta
  */
 export type SiteFileKind = 'owner' | 'shell' | 'generated';
 
@@ -24,6 +25,7 @@ interface SiteFileBase {
 /**
  * One file of a made site. cairn writes most files from a text; a starter set's file is copied
  * from the installed package instead, since a set holds images as well as text.
+ * @beta
  */
 export type SiteFile =
   | (SiteFileBase & {
@@ -41,7 +43,10 @@ export type SiteFile =
       readonly text?: never;
     });
 
-/** What a site is made with beyond its record. */
+/**
+ * What a site is made with beyond its record.
+ * @beta
+ */
 export interface SiteFilesOptions {
   /** The Cloudflare resources the setup tool created; with them, the files include `wrangler.jsonc`. */
   readonly resources?: WranglerResources;
@@ -63,6 +68,7 @@ const SET_MANIFEST = 'cairn-set.json';
  * @param record - the site's record, whose `theme` key picks the shells and whose `kind` names the set
  * @param options - the Cloudflare resources and the starter set, when the site has them
  * @returns the files, shells first, in a fixed order
+ * @beta
  */
 export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): SiteFile[] {
   const shells = shellPaths(record).map(

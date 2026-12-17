@@ -22,14 +22,14 @@ Read it as the worked example. Once you have your site, restyle or replace it ho
 
 ## Fixture convention
 
-This directory doubles as a scaffolded site, so a test keeps it in step with the engine.
+This directory also serves as a sample of the site the engine writes, and a test holds it to that.
 `src/tests/unit/scaffold-showcase-equal.test.ts` compares it with what `siteFiles` writes for the
 showcase's record. Shells and generated files must match byte for byte. Every other file must be
 one the site's owner writes, or an entry in
 [`scaffold-exceptions.json`](scaffold-exceptions.json).
 
-An exception is a fixture for the engine's tests, and a scaffolded site doesn't include it. For
-example, `src/routes/probe-craft` is the admin design lab, and
+An exception is a fixture for the engine's tests, and a new site doesn't include it. For
+example, the three files under `src/routes/probe-craft` are the admin design lab, and
 `src/routes/(site)/+layout.server.ts` is a fixture load returning `siteLayoutSentinel`, which
 `e2e/preview.spec.ts` uses to prove what a group layout leaks into a preview page's payload.
 

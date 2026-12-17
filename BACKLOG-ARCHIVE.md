@@ -2,6 +2,33 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#551** Write a site's address into `wrangler.jsonc` by serializing the value, never by a pattern match `#improvement` `#cairn-cms` *(2026-11-16 → 2026-12-17)* *(swept 2026-11-17)*
+  Setup puts the site's address into JSONC by serializing the value, so its safety does not depend on a pattern elsewhere that rejects quotes and backslashes. Found by the `web-auth-security-reviewer` in round `foundation` pass 3.
+  Done: pull request 395 added `wranglerConfig` (`src/lib/scaffold/wrangler.ts:54`), which builds the config as an object and writes it with `JSON.stringify`, and its test carries a quote and a backslash in the address.
+- [x] **#728** Require `prerender = false` beside the live stock loads `#improvement` `#cairn-cms` `#tooling` *(2026-12-11 → 2026-12-17)*
+  `check:route-reexports` doesn't require `prerender = false` beside `adminLoad`, `healthCheck`, or `previewPageLoad`. Found by `stock-move-endpoints` (#371).
+  Done: pull request 403 made `check:route-reexports` require `prerender = false` beside every live loader (`scripts/checks/check-route-reexports.mjs:19`, `shellLoad`, `adminLoad`, `healthCheck`, and `previewPageLoad`).
+- [x] **#711** Regenerate the showcase's Worker types without the deleted env file `#improvement` `#cairn-cms` *(2026-12-11 → 2026-12-17)*
+  `examples/showcase/worker-configuration.d.ts:2` records `wrangler types --env-file=../../scripts/build/template-repo/.dev.vars.example`, a file `stock-delete` removed. Found by `stock-delete` (#361).
+  Done: pull request 404 regenerated `examples/showcase/worker-configuration.d.ts` from the showcase's own `.dev.vars.example` (line 2).
+- [x] **#721** Drop the showcase's `ajv` devDependency `#improvement` `#cairn-cms` *(2026-12-11 → 2026-12-17)*
+  `cairnManifest()` now runs the record check, and `ajv` is an engine dependency. `examples/showcase/package.json` still lists it. Found by `stock-loader` (#368).
+  Done: pull request 404 dropped `ajv` from `examples/showcase/package.json`.
+- [x] **#725** Repoint the comments and docs evals that name deleted chassis files `#bug` `#cairn-cms` *(2026-12-11 → 2026-12-17)*
+  `examples/showcase/scripts/capture-surfaces.mjs:18` and the frozen `e2e/fixtures/home-base-routes` fixtures name chassis files that are gone. The docs evals `s08-public-routes.mjs` and `s12-tidy-and-posture-bad.mjs`, under `.claude/skills/cairn-writing-docs/evals/setups/site/`, patch or import them, so those cases can't set up. Found by `stock-move-content` (#369) and `stock-theme` (#370).
+  Done: pull request 403 repointed `capture-surfaces.mjs` and the `s08` and `s12` eval setups, which name no chassis file now. The frozen `home-base-routes` fixtures stay as frozen.
+- [x] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02 → 2026-12-17)*
+  `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
+  Done: `1aa822b1e` rewrote the signups route, whose `+page.server.ts` names no `ownerOnly` flag now.
+- [x] **#741** `write-shells --check` doesn't guard the preview route's server file `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15 → 2026-12-17)*
+  `(site)/preview/[token]/+page.server.ts` is not a shell, so nothing checks that its `prerender = false` stays, and `loadPreview` throws at build if the route prerenders. Both themes' `ArticleView` also leave `seo.jsonLd.url` to `loadPreview` on a preview, which the sign-in review noted without a failure. Found by the sign-in review of `themes-preview` (#389).
+  Done: the preview route's `+page.server.ts` is a stock shell (`src/lib/scaffold/shell.ts:275`), so `write-site.mjs --check` and the showcase's equality test hold its `prerender = false` (pull requests 404 and 406). The `jsonLd.url` half was a note with no failure.
+- [x] **#709** Skip `.env` files in the site emit `#bug` `#cairn-cms` `#security` *(2026-12-11 → 2026-12-17)*
+  `isAlwaysSkippedPath` (`scripts/build/emit-template.mjs`) skips `.dev.vars*` and logs but not `.env` or `.env.*`, so a stray env file in the showcase would ride into a baked site. Found by `stock-delete` (#361).
+  Dropped: pull request 408 deleted `scripts/build/emit-template.mjs` and the site emit with it.
+- [x] **#712** Move the `bake()` `// WATCH:` above its doc comment `#improvement` `#cairn-cms` *(2026-12-11 → 2026-12-17)*
+  The note in `scripts/build/bake-template.mjs` sits between `bake()`'s TSDoc and its `export`, which separates the doc comment from the function. Found by `stock-delete` (#361).
+  Dropped: pull request 408 deleted `scripts/build/bake-template.mjs`.
 - [x] **#483** A catalog demo's canonical and feed links point at `https://showcase.test/` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14 → 2026-12-15)* *(swept 2026-11-14)*
   `scripts/catalog/demo.mjs` builds over the showcase copy, whose `publicOrigin` is `'https://showcase.test'` (`examples/showcase/src/site/cairn.config.ts:37`), so every demo page's canonical URL, `og:url`, feed, and sitemap name a placeholder host. Fix: have `buildDemo` write the theme's public origin, from `DEMO_ORIGIN` with `{id}` replaced, into the composed site's `publicOrigin` before the build, with a test on the built `index.html`. Found in theme-catalog-1.
   Done: `demo.mjs` already writes the demo origin into the composed site's `cairn-site.json` (`writeOrigin`) and a test pins it in the canonical link, `og:url`, feed, sitemap, and robots.txt. Checked 2026-12-15: both live demos name their own origin.

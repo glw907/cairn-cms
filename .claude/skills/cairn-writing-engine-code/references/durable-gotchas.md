@@ -17,7 +17,6 @@ and `npm run lane:fast` replaces the lane they name.
 - [Vite 8 ships TypeScript in dist `.svelte`](#vite-8-ships-typescript-in-dist-svelte)
 - [A components-layer rule cannot cancel a utility](#a-components-layer-rule-cannot-cancel-a-utility)
 - [The component project stalls under file parallelism](#the-component-project-stalls-under-file-parallelism)
-- [A probe site from `emit-template` sees no shipped guidance](#a-probe-site-from-emit-template-sees-no-shipped-guidance)
 - [`cloudflare:workers` in the engine](#cloudflareworkers-in-the-engine)
 - [Any `env` read while prerendering fails the build](#any-env-read-while-prerendering-fails-the-build)
 - [Serve a built site through `wrangler dev`](#serve-a-built-site-through-wrangler-dev)
@@ -221,16 +220,6 @@ then fails a different unrelated file on each run: a polled DOM wait in the comp
 Check `ps aux | grep -E 'vitest|npm test'` for a process rooted in another worktree path, wait for
 it to exit, and rerun. Only a failure that survives a contention-free rerun is yours.
 
-## A probe site from `emit-template` sees no shipped guidance
-
-`npm run emit-template` (`scripts/build/emit-template.mjs`) writes the template's source tree only. It omits
-`.claude/`, `CLAUDE.md`, and `cairn-audit.config.json`, which the pack-time bake adds. A probe
-that reads a site emitted this way sees none of the agent guidance a consumer receives, and its
-audit falls back to the packaged sheet, which reports two false `no-uncompiled-class` errors
-that the clean template does not. Pass B's first probe was invalid for this reason (2026-09-28).
-Build a probe site with the built `cairn` binary: `cairn new --plan` with the answers as flags, then
-`--apply`.
-
 ## `cloudflare:workers` in the engine
 
 The engine reads its bindings and `waitUntil` from `cloudflare:workers` through one module,
@@ -275,8 +264,8 @@ lingering one turns every later default-build serve into the guard's 503).
 Adapter-cloudflare 9 deploys the Worker unbundled, so a module's top-level `await import()` reaches
 workerd as written, and workerd fails the module with `Top-level await in module is unsettled`. When
 the module is on the hooks path, every request answers 500. Under adapter 8, wrangler's bundler had
-inlined the import. Import inside the function that needs it, as the template's `hooks.server.ts`
-and `cairn.server.ts` do for the dev package; `vite dev` runs in Node and never shows the failure.
+inlined the import. Import inside the function that needs it, as `src/lib/stock/hooks.ts`
+does for the dev package in `createDevHandle`; `vite dev` runs in Node and never shows the failure.
 
 ## Kit 3 emits server sourcemaps by default
 

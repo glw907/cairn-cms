@@ -1,5 +1,5 @@
 // Makes the showcase copy that the Pennant visual suite runs against: the showcase's source, which
-// Playwright's third web server then switches to Pennant with `write-shells.mjs --theme pennant`,
+// Playwright's third web server then switches to Pennant with `write-site.mjs --theme pennant`,
 // builds, and serves, so the showcase itself never changes theme.
 //
 //   node e2e/pennant-copy.mjs <dir>

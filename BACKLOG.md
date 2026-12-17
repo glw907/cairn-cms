@@ -28,6 +28,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### setup design
 
+- [ ] **#770** Write `.dev.vars.example` into a new site `#bug` `#cairn-cms` *(2026-12-17)*
+  The generated `.prettierignore` and `app.d.ts` name `.dev.vars.example` (`src/lib/scaffold/generated.ts:37,169,216`), and `siteFiles` writes none, so a new site's `wrangler types --env-file=.dev.vars.example` has no file to read and the site has no list of its secret names. `cairn new` should write it as an owner's file. Found by pull request 404.
+  Placement: milestone setup design.
 - [ ] **#560** The gate harness still drives the deleted `create-cairn-site` launcher for `naive` and `scripted` `#improvement` `#cairn-cms` *(2026-11-17)* *(swept 2026-11-30)*
   `scripts/gate/run-gate.sh:270` requires `create-cairn-site@gate`, and `grade.mjs:427,581` read and run the published launcher, which nothing in this repo builds now. `scripts/gate/README.md:40-41` says both runs wait for the rebuilt command, and :16 lists `--cairn-bin`, but nothing enforces the wait. A `naive` or `scripted` row recorded now would pass for a tool that no longer matches the repo. Make `run-gate.sh` refuse those two legs with one line until the rebuilt command exists, and say in the README what `--cairn-bin` hands the driver (`run-gate.sh:339-346`, `scripted.mjs:33`). Found by the closing reads of PR #260.
   Placement: milestone setup design.
@@ -36,9 +39,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone setup design.
 - [ ] **#550** Require a `fix` on every failing check in `cairn doctor --json` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-30)*
   The Go doctor's `wireFix` returned no `fix` for a check with its own remediation, so an agent reading the JSON got no remedy. That code is deleted, but `schema/cairn-doctor.schema.json:33` still makes `fix` optional on every check. The rebuilt `cairn doctor --json` validates against this file (`route-rounds.md:814`). Add an `if`/`then` that requires `fix` when `state` is `fail`, beside the existing `reason` rule at :23-24, so the rebuild cannot ship a bare failure. Found by the diff reviewer in round `foundation` pass 3.
-  Placement: milestone setup design.
-- [ ] **#551** Write a site's address into `wrangler.jsonc` by serializing the value, never by a pattern match `#improvement` `#cairn-cms` *(2026-11-16)* *(swept 2026-11-17)*
-  Setup puts the site's address into JSONC by serializing the value, so its safety does not depend on a pattern elsewhere that rejects quotes and backslashes. Found by the `web-auth-security-reviewer` in round `foundation` pass 3.
   Placement: milestone setup design.
 - [ ] **#553** The Cloudflare sign-in's redirect address is fixed at port 49152, so tests need a way to avoid sharing it `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-17)*
   The sign-in's redirect address is fixed at port 49152, so two worktrees whose gates run its loopback tests at once fail with `port-in-use`. The rebuilt command's tests need a way to avoid sharing the port, such as binding port 0 where the provider allows it, or a gate that serializes them. Met repeatedly in round `foundation` pass 3.
@@ -125,6 +125,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### theme rounds
 
+- [ ] **#388** Give the blog set's starter posts a tag vocabulary, or rule that it ships none `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-30)*
+  A new site's first `site.config.yaml` now starts with no tag vocabulary (pull request 397), and the showcase keeps its trail tags in its own owner's file. What's left for round `basics`: when it writes `sets/blog`, give the starter posts tags and the set's `site.config.yaml` the vocabulary they use, or rule that the set ships none.
+  Placement: milestone theme rounds.
 - [ ] **#574** Write the round `survey` spec (theme-garden G3) `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-22)* *(swept 2026-11-30)*
   The approved route makes G3 its round 15, `survey` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:1084-1116`). That round puts Survey at `src/lib/themes/survey` and makes it a `cairn new` choice. The G3 design (`specs/2026-11-09-theme-garden-3-survey-design.md`) and its never-launched plan (`plans/2026-11-09-theme-garden-3-plan.md`) are sources, not the spec. Write the spec under `building-from-specs` against `main` and the route, and repoint `docs/STATUS.md:21,40`.
   Placement: milestone theme rounds.
@@ -132,10 +135,10 @@ In the order they run. A milestone's spec sweeps its items at design.
   Round `site-events` and the round-two design are replaced (`specs/2026-11-15-round-two-design.md:3`). Events now lives in the route's round 11, `features` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:876-921`), which covers `features-1` (the feature form and `cairn add`) and `features-2` (Waymark and Pennant views). The merged `feed` step (#250, `buildICalendarResponse`) stays. Write the spec under `building-from-specs` from that round, and repoint `docs/STATUS.md:21,44-46`.
   Placement: milestone theme rounds.
 - [ ] **#484** Two starter posts write `/admin` as inline code, which reads as a path an owner can't click `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
-  `scripts/build/starter-overlay/src/content/posts/2026-11-07-write-your-first-post.md:9` and `2026-11-03-invite-an-editor.md:14` say "your site's `/admin`". A new site and every catalog demo show these as code, and a demo has no admin at that address. Reword as plain prose (for example "your site's admin, at /admin") in the editor voice. Found in theme-catalog-1.
+  `scripts/catalog/demo-content/src/content/posts/2026-11-07-write-your-first-post.md:9` and `2026-11-03-invite-an-editor.md:14` say "your site's `/admin`". Every catalog demo shows these as code, and a demo has no admin at that address. Reword as plain prose (for example "your site's admin, at /admin") in the editor voice when round `basics` rewrites the posts. Found in theme-catalog-1.
   Placement: milestone theme rounds.
 - [ ] **#481** No blog set exists `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
-  Waymark's `kinds` is `["blog"]` and `sets/blog/` doesn't exist, so the publish job builds Waymark's demo over `scripts/build/starter-overlay`. Found in theme-catalog-1 ("Calls settled here").
+  Waymark's `kinds` is `["blog"]` and `sets/blog/` doesn't exist, so a blog site gets no starter set from `siteFiles`, and the publish job builds Waymark's demo over `scripts/catalog/demo-content/`. Round `made-site` shipped `sets/` and lays a set's files as owner's files (pull request 397, proven on `sets/organization`). What's left for round `basics` is writing `sets/blog` and its starter posts. Found in theme-catalog-1 ("Calls settled here").
   Placement: milestone theme rounds.
 - [ ] **#412** An option sheet that changes an unlayered token's light value loses to `tokens.css` with no color-mode cookie `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   `scripts/theme/build-tokens.mjs` writes an option's light rule on `:where(:root)` and the unlayered token on `:root`, so `tokens.css` wins when no cookie pins a mode. Waymark (`src/lib/themes/waymark/`) and the options fixture (`scripts/theme/fixtures/options-theme/`) do not hit it, but a theme option that changes a CTA, shadow, or card-border value would. Found by G1's whole-branch review (PR #207, "Known and not done").
@@ -145,9 +148,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone theme rounds.
 - [ ] **#708** Let a theme take the stock tokens without both `prose.css` and `composition.css` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-11)*
   `stock/tokens.css` imports the two sheets from inside the package, so a theme keeps both or writes its own token sheet. Decide whether `tokens.css` should stop importing them, so a theme imports each one it wants. The public stylesheet contract page's "Floor, not ceiling" paragraph states today's behavior. Found by `stock-move-render` (#367).
-  Placement: milestone theme rounds.
-- [ ] **#741** `write-shells --check` doesn't guard the preview route's server file `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `(site)/preview/[token]/+page.server.ts` is not a shell, so nothing checks that its `prerender = false` stays, and `loadPreview` throws at build if the route prerenders. Both themes' `ArticleView` also leave `seo.jsonLd.url` to `loadPreview` on a preview, which the sign-in review noted without a failure. Found by the sign-in review of `themes-preview` (#389).
   Placement: milestone theme rounds.
 - [ ] **#745** `components-and-islands.md` puts a site's islands in a folder that is a shell for a packaged theme `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
   `skills/cairn-extending-a-site/references/components-and-islands.md` says a site's islands live in `src/theme/directives/islands/`. For a site on a packaged theme, `src/theme/` holds shells, so the page needs to say where a site's own islands go. Found by `themes-waymark` (#382).
@@ -187,6 +187,21 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#765** Make `check:route-reexports` cover a site's own admin loads `#improvement` `#cairn-cms` `#tooling` *(2026-12-17)*
+  `check:route-reexports` matches four stock names (`LIVE_LOADERS`, `scripts/checks/check-route-reexports.mjs:19`). A route under `routes/admin/**` that re-exports the site's own session loader, or sets `prerender = true`, passes, and a prerendered admin route bakes one build's answer into a static file. Found by pull request 403.
+  Placement: on touch `scripts/checks/check-route-reexports.mjs`.
+- [ ] **#766** Parse `.svelte` module scripts in `check-surface-leaks` `#improvement` `#cairn-cms` `#tooling` *(2026-12-17)*
+  `scripts/checks/check-surface-leaks.mjs` sees a type declared in a `.svelte` module script only through a barrel's type-only re-export, so a public component's prop type that no barrel re-exports stays outside the universe and can leak unnamed. Found by pull request 396.
+  Placement: on touch `scripts/checks/check-surface-leaks.mjs`.
+- [ ] **#767** Stop the packaged `check.yml` from assuming a site has `deploy.yml` `#bug` `#cairn-cms` *(2026-12-17)*
+  `claude/snippets/check.yml:3` now runs on pull requests only and says a push to the default branch runs `deploy.yml`. A site that adopted cairn by hand may have no `deploy.yml`, so its default branch goes unchecked after it takes the snippet. Found by pull request 404.
+  Placement: on touch `claude/snippets/check.yml`.
+- [ ] **#768** Make an eval arm older than `write-site.mjs` build, or refuse it with a line `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
+  `.claude/skills/cairn-writing-docs/evals/site-fixture.mjs` builds each arm's site with `write-site.mjs --new` at that arm's ref, so an arm whose ref predates pull request 406 fails to build with no message naming the cause. Found by pull request 407.
+  Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-fixture.mjs`.
+- [ ] **#769** Give the demo content's manifest a regenerator `#improvement` `#cairn-cms` *(2026-12-17)*
+  Pull request 408 deleted `starter-manifest.mjs`, and nothing regenerates `scripts/catalog/demo-content/src/content/.cairn/`. An edit to a demo page leaves `index.json` and `site-facts.json` stale until someone rebuilds them by hand. Found by pull request 408.
+  Placement: on touch `scripts/catalog/demo-content/`.
 - [ ] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16)*
   `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.
   Placement: on touch `src/lib/sveltekit/guard.ts`.
@@ -295,8 +310,8 @@ Each item fires when a task changes the path it names, or when the event it name
   `/^E_[A-Z_]{1,40}$/` would close it. Security review L2 (Low) on #302.
   Placement: on touch `src/lib/mail/send.ts`.
 - [ ] **#647** Give the SvelteKit control-flow rethrow one helper `#improvement` `#cairn-cms` *(2026-12-05)*
-  Five catch blocks hand-write `if (isRedirect(err) || isHttpError(err)) throw err;`, in
-  `auth-routes.ts`, `cairn-admin.ts`, `admin-action.ts`, and twice in `section-action.ts`. A sixth
+  Three catch blocks hand-write `if (isRedirect(err) || isHttpError(err)) throw err;`, in
+  `auth-routes.ts:212`, `cairn-admin.ts:231`, and `section-action.ts:316`. A fourth
   site can drop it, as #637 shows. Found on #302.
   Placement: on touch `src/lib/sveltekit/section-action.ts`.
 - [ ] **#648** Read the media manifest in the dev seed tool through `readMediaManifest` `#improvement` `#cairn-cms` *(2026-12-05)*
@@ -356,9 +371,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#623** Fix four surface-leak notes that say "that action" of two actions `#bug` `#cairn-cms` `#tooling` *(2026-12-02)*
   In `scripts/checks/check-surface-leaks.json`, the notes for `BranchRef`, `MediaAltPropagateFailure`, `MediaBulkFailure`, and `MediaReplaceFailure` name two actions and then say "that action". A reader checking the verdict cannot tell which one it rests on. Found by PR 287's diff review.
   Placement: on touch `scripts/checks/check-surface-leaks.json`.
-- [ ] **#614** Fix the showcase signups comment that calls the `ownerOnly` nav flag cosmetic `#bug` `#cairn-cms` *(2026-12-02)*
-  `examples/showcase/src/routes/admin/signups/+page.server.ts:10` ends "the ownerOnly nav flag is cosmetic only". Task `surface-options` of `docs/internal/plans/2026-12-01-surface-spec.md` removes that flag, and the sidebar then reads the access map alone. The task leaves the comment because the route is a sign-in path, and an edit there would make it a sign-in task. A developer who copies the route reads about a flag that no longer exists. Fix: end the sentence at "would already have refused". Found while planning the round `surface` spec.
-  Placement: on touch `examples/showcase/src/routes/admin/signups/+page.server.ts`.
 - [ ] **#608** Count nested rules in `check-custom-surface` `#bug` `#cairn-cms` *(2026-12-01)*
   `scripts/checks/check-custom-surface.mjs` undercounts rules nested inside another rule: the count moved from 32 to 30 when pull request 274 removed no rule. The check passes while its number drifts. Found by pull request 274's reviewer.
   Placement: on touch `scripts/checks/check-custom-surface.mjs`.
@@ -441,9 +453,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#419** Measure a font pairing an option selects, once a theme has one `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The theme check's `fonts` rule sums every manifest font as the theme's one pairing, because no manifest option selects fonts yet. A theme that offers a font option needs the 400 KB limit measured per pairing. Found by G2's whole-branch review.
   Placement: trigger the first theme ships a font option.
-- [ ] **#388** Give a new site a neutral starter tag vocabulary `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-30)*
-  `examples/showcase/src/site/site.config.yaml:28-38` lists the trail demo's tags (`trail-reports`, `gear`, `weather`, `routes`, `season-notes`). A baked site takes that file, and its posts come from `scripts/build/starter-overlay/`, where none of the seven has `tags`. Every new site therefore inherits five unused tags in its `/admin` tag list. The Go scaffold that rewrote the trail description is deleted (a96deb40b). Rule on a neutral starter set or an empty vocabulary, and land it in what a new site gets.
-  Placement: on touch `examples/showcase/src/site/`.
 - [ ] **#369** Give `preflight.mjs` a recut mode `#improvement` `#cairn-cms` `#tooling` *(2026-11-07)* *(swept 2026-11-13)*
   `scripts/release/preflight.mjs:60-61` refuses a non-stable cut with "## Unreleased is missing or empty; there is nothing to release" once the window was folded into a version section, and there is no mode that accepts a recut of the same candidate (lines 53-55 also refuse a version already published). Left alone, a recut after a failed publish or a late fix has no supported path and the maintainer edits the changelog to satisfy the check. Proposed: a `--recut` flag that checks the folded section for the version instead of `## Unreleased`. Source: rc.4 release retro.
   Placement: trigger a recut of a version already cut.
@@ -564,18 +573,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#548** Import named keys from `cairn-site.json` so unused record fields stay out of client chunks `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16)* *(swept 2026-11-30)*
   `examples/showcase/src/site/cairn.config.ts:31` default-imports the whole record, so a client chunk that imports the config inlines `scaffold.engine` and `themeOptions` along with the public `deploy` values. A showcase build at `55c8ea0a6` shows it. Nothing secret is in the record, but a field added later reaches the browser unasked. The other halves landed: `virtual:site-config` exports each record key by name (#360), and the schema description says the record is public. Fix: use Vite's named JSON imports in `cairn.config.ts`, and check the client output for the two fields. Found by the `web-auth-security-reviewer` in round `foundation` pass 3.
   Placement: on touch `examples/showcase/src/site/cairn.config.ts`.
-- [ ] **#709** Skip `.env` files in the site emit `#bug` `#cairn-cms` `#security` *(2026-12-11)*
-  `isAlwaysSkippedPath` (`scripts/build/emit-template.mjs`) skips `.dev.vars*` and logs but not `.env` or `.env.*`, so a stray env file in the showcase would ride into a baked site. Found by `stock-delete` (#361).
-  Placement: on touch `scripts/build/emit-template.mjs`.
 - [ ] **#710** Run `cairn-guidance check --strict` against a whole site in a test `#improvement` `#cairn-cms` *(2026-12-11)*
   The one test that did ran against the deleted template. No test now runs `check --strict` against a whole site. Found by `stock-delete` (#361).
   Placement: on touch `src/tests/unit/guidance/bin.test.ts`.
-- [ ] **#711** Regenerate the showcase's Worker types without the deleted env file `#improvement` `#cairn-cms` *(2026-12-11)*
-  `examples/showcase/worker-configuration.d.ts:2` records `wrangler types --env-file=../../scripts/build/template-repo/.dev.vars.example`, a file `stock-delete` removed. Found by `stock-delete` (#361).
-  Placement: on touch `examples/showcase/worker-configuration.d.ts`.
-- [ ] **#712** Move the `bake()` `// WATCH:` above its doc comment `#improvement` `#cairn-cms` *(2026-12-11)*
-  The note in `scripts/build/bake-template.mjs` sits between `bake()`'s TSDoc and its `export`, which separates the doc comment from the function. Found by `stock-delete` (#361).
-  Placement: on touch `scripts/build/bake-template.mjs`.
 - [ ] **#713** Let `transpile-dist-svelte.mjs` take the `dist` directory `#improvement` `#cairn-cms` *(2026-12-11)*
   The script finds `dist` under the repo root, so a build into another directory has to copy it and `scripts/repo-root.mjs`, as `shipped-source.mjs` does. An optional directory argument would let it run in place. Found by `stock-probe` (#363).
   Placement: on touch `scripts/build/transpile-dist-svelte.mjs`.
@@ -586,7 +586,7 @@ Each item fires when a task changes the path it names, or when the event it name
   The rename input has no `aria-describedby`, so a screen reader doesn't hear the resulting address on focus. Found by `stock-address` (#364).
   Placement: on touch `src/lib/admin/RenameDialog.svelte`.
 - [ ] **#716** Stop a linked engine install from answering 500 for a stock loader's redirect or 404 `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-11)*
-  A `file:`- or `link:`-installed engine can resolve a second copy of `@sveltejs/kit`, whose `redirect` and `HttpError` the site's Kit doesn't recognize. The showcase sets `resolve.dedupe: ['@sveltejs/kit']`, which the site emit strips. The public loaders build their 404 from a dynamic Kit import (`src/lib/delivery/public-routes.ts` `notFound`). Found by `stock-entry` (#365) and `stock-move-content` (#369).
+  A `file:`- or `link:`-installed engine can resolve a second copy of `@sveltejs/kit`, whose `redirect` and `HttpError` the site's Kit doesn't recognize. The showcase and the `vite.config.ts` that `siteFiles` generates set `resolve.dedupe: ['@sveltejs/kit']`, and a site that writes its own config may not. The public loaders build their 404 from a dynamic Kit import (`src/lib/delivery/public-routes.ts` `notFound`). Found by `stock-entry` (#365) and `stock-move-content` (#369).
   Placement: on touch `src/lib/delivery/public-routes.ts`.
 - [ ] **#717** Strip `paths.base` before a public loader looks up an entry `#bug` `#cairn-cms` *(2026-12-11)*
   The public loaders look up `event.url.pathname`, which includes `paths.base`, so a site under a base path would answer 404 for every entry. Predates round `stock`. Found by `stock-entry` (#365).
@@ -600,9 +600,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#720** Point `cairn-audit`'s default theme roots at what a new site has `#improvement` `#cairn-cms` *(2026-12-11)*
   `DEFAULT_THEME_ROOTS` (`src/lib/audit/config.ts:51`) names `src/chassis/tokens.css`. That is right for a site with its own chassis copy, and a site built on the stock sheet has no such file. Found by `stock-move-render` (#367).
   Placement: on touch `src/lib/audit/config.ts`.
-- [ ] **#721** Drop the showcase's `ajv` devDependency `#improvement` `#cairn-cms` *(2026-12-11)*
-  `cairnManifest()` now runs the record check, and `ajv` is an engine dependency. `examples/showcase/package.json` still lists it. Found by `stock-loader` (#368).
-  Placement: on touch `examples/showcase/package.json`.
 - [ ] **#722** Compose the stock home head through the engine's page head `#improvement` `#cairn-cms` *(2026-12-11)*
   `src/lib/stock/home.ts` builds the home page's head by hand, apart from the engine's page-head composition, so the two can drift. Found by `stock-loader` (#368).
   Placement: on touch `src/lib/stock/home.ts`.
@@ -612,18 +609,12 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#724** Count a renamed stock re-export as a use in `check:self-use` `#improvement` `#cairn-cms` `#tooling` *(2026-12-11)*
   `check-self-use.mjs` reads `export { x as load } from '@glw907/cairn-cms/stock/...'` as no use, so each stock loader needs an allowlist row with the same reason. Found by `stock-move-content` (#369) and `stock-move-endpoints` (#371).
   Placement: on touch `scripts/checks/check-self-use.mjs`.
-- [ ] **#725** Repoint the comments and docs evals that name deleted chassis files `#bug` `#cairn-cms` *(2026-12-11)*
-  `examples/showcase/scripts/capture-surfaces.mjs:18` and the frozen `e2e/fixtures/home-base-routes` fixtures name chassis files that are gone. The docs evals `s08-public-routes.mjs` and `s12-tidy-and-posture-bad.mjs`, under `.claude/skills/cairn-writing-docs/evals/setups/site/`, patch or import them, so those cases can't set up. Found by `stock-move-content` (#369) and `stock-theme` (#370).
-  Placement: on touch `.claude/skills/cairn-writing-docs/evals/setups/site/s08-public-routes.mjs`.
 - [ ] **#726** Send `cache-control: no-cache` when the catalog reference check reads a demo `#bug` `#cairn-cms` `#tooling` *(2026-12-11)*
   `read` in `scripts/catalog/reference-check.mjs` sends no `cache-control`, though `publish.mjs:104` does, so it can read an edge-cached demo page and fail the CI `publish` job seconds after a good deploy. A rerun passes. Found by `stock-theme` (#370).
   Placement: on touch `scripts/catalog/reference-check.mjs`.
 - [ ] **#727** Simplify the surface check's handling of theme views `#improvement` `#cairn-cms` `#tooling` *(2026-12-11)*
   `check:surface` keeps one leak record per published view, and its one-path rule skips `default` by name. Both work and could be one rule. Found by `stock-theme` (#370).
   Placement: on touch `scripts/checks/check-surface.mjs`.
-- [ ] **#728** Require `prerender = false` beside the live stock loads `#improvement` `#cairn-cms` `#tooling` *(2026-12-11)*
-  `check:route-reexports` doesn't require `prerender = false` beside `adminLoad`, `healthCheck`, or `previewPageLoad`. Found by `stock-move-endpoints` (#371).
-  Placement: on touch `scripts/checks/check-route-reexports.mjs`.
 - [ ] **#729** Validate the sign-up demo's `remove` id and `create` email `#bug` `#cairn-cms` `#security` *(2026-12-11)*
   `examples/showcase/src/lib/signups.server.ts` checks only that `create`'s email is non-empty, and passes `remove`'s `Number(form.get('id'))` to the query unchecked. Found by `stock-move-endpoints` (#371).
   Placement: on touch `examples/showcase/src/lib/signups.server.ts`.
@@ -644,6 +635,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#771** Make the workstation's Vale run agree with CI's on spelling `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
+  On pull request 408, `npm run check:vale` on the workstation passed "scaffolded" in `examples/showcase/README.md` at `b533098`, and CI's Vale rejected it. A prose change that passes locally can fail CI. Find whether the Vale version, the synced styles, or the vocabulary differ. Found by pull request 408.
+  Placement: unplaced.
 - [ ] **#764** Refuse a production build that carries `VITE_CAIRN_E2E=1` `#bug` `#cairn-cms` *(2026-12-16)*
   A committed `.env` holding `VITE_CAIRN_E2E=1` turns the dev define on in a production build, which folds the dev backend into the deployed bundle. The fold check proves the default build only. Found by pull request 403.
   Placement: unplaced.
@@ -723,7 +717,7 @@ Swept first. Each sweep places these items or drops them.
   An http-opened confirm link sends its token over the network in cleartext, and the confirm page carries the raw token in its HTML. The same-browser nonce check guards both, and #639 only took the token off the refusal page. It predates `fixes-token` (#340).
   Placement: unplaced.
 - [ ] **#707** Stabilize three flaky e2e checks `#bug` `#cairn-cms` `#tooling` *(2026-12-09)*
-  `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a CI retry on three of `fixes-stale`'s six runs, and the `admin-media-detail` baselines `dark-320` and `light-2560` needed one each. `public-preview-tokens.spec.ts` "the editor preview frame's body paints the frame's --color-base-100 under each OS scheme" passed on a retry on `fixes-origin`. Found by #356 and #355. The themes round (#374 to #391) added more. `admin-shell-sidebar.spec.ts` needed a retry on #376, #381, #382, #383, #384, #386, #387, and #389. One run of #387 failed it on every retry and passed on a rerun. `admin-visual.spec.ts` needed retries on its drawer overlay at 768 (#374), on `admin-edit-page-light-320` (#378), and on `admin-media-detail-light-2560` (#386, #387). `media-insert.spec.ts:22` (#381), `media-pass-b.spec.ts` alt-propagation (#389), and `public-preview-tokens.spec.ts:218` (#390) each passed on a retry. The interactive viewer test timed out once on a loaded workstation (#375). On one attempt in #379, `test.yml`'s `theme-catalog` job went silent after `archive.test.mjs` until the 40-minute limit, then passed in 3 minutes on a rerun.
+  `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a CI retry on three of `fixes-stale`'s six runs, and the `admin-media-detail` baselines `dark-320` and `light-2560` needed one each. `public-preview-tokens.spec.ts` "the editor preview frame's body paints the frame's --color-base-100 under each OS scheme" passed on a retry on `fixes-origin`. Found by #356 and #355. The themes round (#374 to #391) added more. `admin-shell-sidebar.spec.ts` needed a retry on #376, #381, #382, #383, #384, #386, #387, and #389. One run of #387 failed it on every retry and passed on a rerun. `admin-visual.spec.ts` needed retries on its drawer overlay at 768 (#374), on `admin-edit-page-light-320` (#378), and on `admin-media-detail-light-2560` (#386, #387). `media-insert.spec.ts:22` (#381), `media-pass-b.spec.ts` alt-propagation (#389), and `public-preview-tokens.spec.ts:218` (#390) each passed on a retry. The interactive viewer test timed out once on a loaded workstation (#375). On one attempt in #379, `test.yml`'s `theme-catalog` job went silent after `archive.test.mjs` until the 40-minute limit, then passed in 3 minutes on a rerun. Round `made-site` (#395 to #408) added more. `admin-shell-sidebar.spec.ts` needed a retry on #396, #397, #398, #404, #405, #406, and #408, and on #404 one run failed it on every retry and passed on a rerun. `admin-visual.spec.ts`'s `admin edit page — 768` passed on a retry on #396 and #404, `media-library.spec.ts`'s triage filters on #396, and `public-preview-tokens.spec.ts`'s frame-paint test on #395.
   Placement: unplaced.
 - [ ] **#734** Keep site content out of the browser bundle when a component imports `stock/site` `#improvement` `#cairn-cms` `#security` *(2026-12-11)*
   `stock/site` globs every markdown body, drafts included, and nothing stops a `.svelte` component from importing it or a loader built on it. `./stock/*` has no server-only condition. Nothing does so today. One fix is for the Vite plugin to refuse `virtual:site-config` outside the server build. Draft media is separately readable by its hashed URL, which is by design. Severity Low. Found by `stock-move-content` (#369) and `stock-move-endpoints` (#371).

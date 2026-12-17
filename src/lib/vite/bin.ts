@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // cairn-manifest: the regenerate command. It evaluates the cairnManifest virtual module in write mode
-// through the consumer's Vite resolution and writes the canonical content manifest, then does the
+// through the consumer's Vite resolution and writes the canonical content manifest.
 // A thin shell over writeManifest so the write
 // logic stays testable apart from the CLI. It prints a one-line summary to stdout. Bad flags go to
 // stderr with exit 2; a write failure exits 1; a finished write with an invalid non-draft entry exits

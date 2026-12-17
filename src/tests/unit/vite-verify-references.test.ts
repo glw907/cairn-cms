@@ -9,7 +9,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { verifyManifestFromVite, buildManifestFromVite } from '../../lib/vite/internal.js';
+import { verifyManifestFromVite, buildManifestFromVite, writeManifest } from '../../lib/vite/internal.js';
 
 // The temp project's nested Vite must resolve `@glw907/cairn-cms` (and its subpaths), which the
 // generated virtual module imports. That package lives only in the repo's own node_modules (a
@@ -137,5 +137,22 @@ describe('a content fault reads as itself over a stale manifest', () => {
     const message = await verifyFailure(staleProject({ 'src/content/posts/hello.md': '---\ntitle: Hello\n---\n[a](cairn:pages/ghost)\n' }));
     expect(message).toMatch(/content link is dangling: posts\/hello links to pages\/ghost/);
     expect(message).not.toMatch(/content manifest is stale/);
+  }, 30000);
+});
+
+describe('the write path reports what it did', () => {
+  it('writeManifest carries the problems of a real write-mode load and counts only changed rows', async () => {
+    const dir = tempProject({
+      'vite.config.ts': PLUGIN_CONFIG,
+      'src/lib/cairn.config.ts': ADAPTER,
+      'src/content/posts/good.md': '---\ntitle: Good\n---\nBody.\n',
+      'src/content/posts/bad.md': '---\n---\nBody.\n',
+    });
+
+    const first = await writeManifest(dir);
+    expect(first).toMatchObject({ entries: 1, changed: 1, written: true });
+    expect(first.problems).toMatchObject([{ concept: 'posts', id: 'bad', draft: false }]);
+
+    await expect(writeManifest(dir)).resolves.toMatchObject({ entries: 1, changed: 0, written: false });
   }, 30000);
 });

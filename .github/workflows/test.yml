@@ -77,9 +77,8 @@ jobs:
       - name: Report retried tests
         if: always()
         run: node scripts/ci/retries-notice.mjs "$RUNNER_TEMP/vitest-node-retries.json" "$RUNNER_TEMP/vitest-component-retries.json"
-      # The emitter's own node:test suite, which vitest does not reach. It gates the scaffolded
-      # output, so a break here ships a broken first-run experience while every vitest project
-      # stays green.
+      # The node:test suites vitest does not reach: the definitions emitter, the plugin manifests,
+      # the theme token build and contract, and the docs evals' runner.
       - run: npm run test:emit
       - run: npm run check:package
       # The cairn-audit pack smoke test: a real install of the packed engine in an empty directory,
@@ -89,7 +88,6 @@ jobs:
       - run: node scripts/checks/check-surface.mjs
       - run: node scripts/checks/check-self-use.mjs
       - run: node scripts/checks/check-custom-surface.mjs
-      - run: npm run check:chassis-boundary
       - run: npm run check:cm-internals
       - run: npm run check:idioms
       - run: node scripts/checks/check-invisible-craft.mjs

@@ -7,10 +7,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-advisoryaction; the two-hop case the type checker's model exists to catch (invisible to the renderer, which expands one member level)."
     },
     {
+      "name": "AdvisoryAction",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "AdvisoryNotice",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-advisorynotice."
+    },
+    {
+      "name": "AdvisoryNotice",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "AltBucket",
@@ -19,10 +31,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `AltBucket` (src/lib/media/rewrite.ts:354) belongs to `AltPlacement.bucket` in the `mediaAltPreview` action's plan. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "AltBucket",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "AltPlacement",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `AltPlacement` (src/lib/media/rewrite.ts:361) belongs to `MediaAltPreviewEntry.placements` in the `mediaAltPreview` action's plan. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "AltPlacement",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "BranchRef",
@@ -31,16 +55,34 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BranchRef` (src/lib/media/rewrite-plan.ts:48) belongs to the `branchDelta` of the `mediaReplacePreview` and `mediaAltPreview` actions' plans. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "BranchRef",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "BrokenRefRow",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BrokenRefRow` (src/lib/media/orphan-scan.ts:35) belongs to `MediaOrphanScanResult.brokenRefs`, the `mediaOrphanScan` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "BrokenRefRow",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "BulkDeleteSkippedAsset",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `BulkDeleteSkippedAsset` (src/lib/media/bulk-delete-plan.ts:15) belongs to `MediaBulkDeleteResult.skipped`, the `mediaBulkDelete` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "BulkDeleteSkippedAsset",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "ConceptEntryData",
@@ -121,10 +163,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-confirmdata."
     },
     {
+      "name": "ConfirmData",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "DictionaryAddFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `DictionaryAddFailure` (src/lib/sveltekit/content-routes-dictionary.ts:30) is reached only through the `dictionaryAdd` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "DictionaryAddFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "DictionaryAddResult",
@@ -133,10 +187,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-dictionaryaddresult (retire, 4b conformance Task 1); the interface keeps its module-level export in content-routes-dictionary.ts per the three-case rule, still named inside CairnAdminRoutes'/createCairnAdmin's rendered action union."
     },
     {
+      "name": "DictionaryAddResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "EditorActionFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `EditorActionFailure` (src/lib/sveltekit/editors-routes.ts:27) is reached only through the editors screen's action failures in `CairnAdminRoutes`. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "EditorActionFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "EditorsData",
@@ -145,10 +211,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-editorsdata."
     },
     {
+      "name": "EditorsData",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "EntrySummary",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-entrysummary."
+    },
+    {
+      "name": "EntrySummary",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "FragmentTarget",
@@ -157,10 +235,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-fragmenttarget, whose close text states the accepted NavIcon-class leak directly."
     },
     {
+      "name": "FragmentTarget",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "GettingStarted",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-gettingstarted."
+    },
+    {
+      "name": "GettingStarted",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "HistoryEntry",
@@ -169,10 +259,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-historyentry."
     },
     {
+      "name": "HistoryEntry",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "IdentityLoginData",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `IdentityLoginData` (src/lib/sveltekit/auth-routes.ts:87) is reached only as the login view's `page` inside `AdminData`, which a site's catch-all passes to `CairnAdmin` whole; no site code names the login page's data."
+    },
+    {
+      "name": "IdentityLoginData",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "KeyedNavLayout",
@@ -187,10 +289,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-linktarget."
     },
     {
+      "name": "LinkTarget",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "LoginData",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-logindata."
+    },
+    {
+      "name": "LoginData",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MagicLinkLoginData",
@@ -199,10 +313,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MagicLinkLoginData` (src/lib/sveltekit/auth-routes.ts:76) is reached only as the login view's `page` inside `AdminData`, which a site's catch-all passes to `CairnAdmin` whole; no site code names the login page's data."
     },
     {
+      "name": "MagicLinkLoginData",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MarkdownReferenceRow",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-markdownreferencerow."
+    },
+    {
+      "name": "MarkdownReferenceRow",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaAltPreviewEntry",
@@ -211,10 +337,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPreviewEntry` (src/lib/sveltekit/content-routes-media-metadata.ts:121) belongs to `MediaAltPreviewPlan.entries` in the `mediaAltPreview` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaAltPreviewEntry",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaAltPreviewPlan",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPreviewPlan` (src/lib/sveltekit/content-routes-media-metadata.ts:143) belongs to the `mediaAltPreview` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaAltPreviewPlan",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaAltPropagateFailure",
@@ -223,10 +361,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaAltPropagateFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:72) belongs to the `mediaAltPreview` and `mediaAltPropagate` actions' failure. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaAltPropagateFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaBulkDeleteResult",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaBulkDeleteResult` (src/lib/sveltekit/content-routes-media-delete.ts:56) belongs to the `mediaBulkDelete` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaBulkDeleteResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaBulkFailure",
@@ -235,10 +385,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaBulkFailure` (src/lib/sveltekit/content-routes-media-delete.ts:46) belongs to the `mediaBulkDelete` and `mediaOrphanPurge` actions' failure. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaBulkFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaDeleteFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaDeleteFailure` (src/lib/sveltekit/content-routes-media-delete.ts:29) belongs to the `mediaDelete` action's failure. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaDeleteFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaLibrary",
@@ -247,10 +409,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaLibrary` (src/lib/media/library-entry.ts:48) is reached only through `EditData.mediaLibrary`, admin view data a site passes to `CairnAdmin` whole; no site code reads it."
     },
     {
+      "name": "MediaLibrary",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaOrphanPurgeResult",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaOrphanPurgeResult` (src/lib/sveltekit/content-routes-media-delete.ts:68) belongs to the `mediaOrphanPurge` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaOrphanPurgeResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaOrphanScanResult",
@@ -259,10 +433,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaOrphanScanResult` (src/lib/media/orphan-scan.ts:45) belongs to the `mediaOrphanScan` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaOrphanScanResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaReplaceFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplaceFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:57) belongs to the `mediaReplacePreview` and `mediaReplace` actions' failure. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaReplaceFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaReplacePreviewEntry",
@@ -271,10 +457,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplacePreviewEntry` (src/lib/sveltekit/content-routes-media-metadata.ts:88) belongs to `MediaReplacePreviewPlan.entries` in the `mediaReplacePreview` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaReplacePreviewEntry",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaReplacePreviewPlan",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaReplacePreviewPlan` (src/lib/sveltekit/content-routes-media-metadata.ts:108) belongs to the `mediaReplacePreview` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "MediaReplacePreviewPlan",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "MediaUpdateFailure",
@@ -283,16 +481,34 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `MediaUpdateFailure` (src/lib/sveltekit/content-routes-media-metadata.ts:43) belongs to the `mediaUpdate` action's failure. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "MediaUpdateFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaUploadFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-mediauploadfailure (retire, 4b conformance Task 1); the interface keeps its module-level export in content-routes-media-ingest.ts per the three-case rule, still named inside the rendered action union."
     },
     {
+      "name": "MediaUploadFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "MediaUsageInfo",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-mediausageinfo, whose close text states the accepted NavIcon-class leak directly."
+    },
+    {
+      "name": "MediaUsageInfo",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "NavConcept",
@@ -307,10 +523,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-navconcept."
     },
     {
+      "name": "NavConcept",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "NavPageOption",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-navpageoption."
+    },
+    {
+      "name": "NavPageOption",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "OrphanByteRow",
@@ -319,16 +547,34 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `OrphanByteRow` (src/lib/media/orphan-scan.ts:22) belongs to `MediaOrphanScanResult.orphanedBytes`, the `mediaOrphanScan` action's result. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "OrphanByteRow",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "PublishActionLink",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-publishactionlink."
     },
     {
+      "name": "PublishActionLink",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "RepointPlacement",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `RepointPlacement` (src/lib/media/rewrite.ts:38) belongs to `MediaReplacePreviewEntry.placements` in the `mediaReplacePreview` action's plan. The engine's internal route table declares that action, and `CairnAdminRoutes.actions` publishes a `Pick` of that table (src/lib/sveltekit/cairn-admin.ts:406). That `Pick` leaves the nine media actions out, so no published type a site sees carries this shape, and the walk reaches it only through the `Pick`'s type argument. The packaged skill reference `admin-mount.md` tells a site that wants those actions typed to spread or cast `admin.actions`, and that cast names none of these shapes. The showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
+    },
+    {
+      "name": "RepointPlacement",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "ReproInstance",
@@ -350,6 +596,12 @@
     },
     {
       "name": "ResolvedMediaConfig",
+      "subpath": "/stock/hooks",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through `SiteHandleConfig.guard`, the guard's options less the runtime, whose closure still holds `AuthGuardConfig.runtime`. The engine builds it from the site's media options; no site code reads or names its shape."
+    },
+    {
+      "name": "ResolvedMediaConfig",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `ResolvedMediaConfig` (src/lib/media/config.ts:13) is reached through the route configs that take a runtime (`AuthGuardConfig`, `MediaRouteConfig`, `CairnAdminConfig`). The engine builds it from the site's media options; no site code reads or names its shape."
@@ -361,10 +613,34 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-resolvedpreview."
     },
     {
+      "name": "ResolvedPreview",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "SettingsSaveFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-settingssavefailure (retire, 4b conformance Task 1); the interface keeps its module-level export in content-routes-settings.ts per the three-case rule, still named inside the rendered action union."
+    },
+    {
+      "name": "SettingsSaveFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
+      "name": "SiteFileBase",
+      "subpath": "/scaffold",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `SiteFileBase` holds the `path` both arms of `SiteFile` share. The setup command reads a file's `path`, `kind`, and `text` through `SiteFile` and never names the base."
+    },
+    {
+      "name": "SiteRecord",
+      "subpath": "/scaffold",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `siteFiles` and `wranglerConfig` take the site's record, which the setup command parses from `cairn-site.json` and passes on. The record's shape is the file's schema, so no caller imports the type."
     },
     {
       "name": "SlotKind",
@@ -385,10 +661,22 @@
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `TidyFailure` (src/lib/sveltekit/content-routes-tidy.ts:40) is reached only through the `tidy` action's failure. A site exports `admin.actions` whole and its admin catch-all forwards SvelteKit's generated `ActionData` to `CairnAdmin` uncast, so no site code names the result: the showcase, the packaged skills, and docs/admin hold no indexed access, `ReturnType`, cast, or copied shape of it."
     },
     {
+      "name": "TidyFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "TidyKeyProbeResult",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-30-retires-move-record.md (the 18-row sanction table) and https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-tidykeyproberesult, whose close text states the accepted NavIcon-class leak directly."
+    },
+    {
+      "name": "TidyKeyProbeResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "TidyResult",
@@ -397,10 +685,22 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-tidyresult (retire, 4b conformance Task 1); the interface keeps its module-level export in content-routes-tidy.ts because tidyAction's return type composes into createContentRoutesInternal, still named inside the rendered action union."
     },
     {
+      "name": "TidyResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "UploadResult",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-uploadresult (retire, 4b conformance Task 1, verify-wins resolution); the interface keeps its module-level export in content-routes-media-ingest.ts per the three-case rule, still named inside the rendered action union."
+    },
+    {
+      "name": "UploadResult",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     },
     {
       "name": "UsageEntry",
@@ -409,16 +709,34 @@
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-usageentry, whose close text names the public recovery directly (`NonNullable<ContentFormFailure['usage']>[number]`)."
     },
     {
+      "name": "UsageEntry",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "UsageOrigin",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed. `UsageOrigin` (src/lib/content/cross-branch-index.ts:55) is reached only through `UsageEntry.origin`, one hop past the already-sanctioned `UsageEntry`, in admin view data a site passes to `CairnAdmin` whole; no site code names it."
     },
     {
+      "name": "UsageOrigin",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
+    },
+    {
       "name": "VocabularySaveFailure",
       "subpath": "/sveltekit",
       "model": "type-checker",
       "sanctioned-by": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/engine-rulings.md#audit-sveltekit-vocabularysavefailure (retire, 4b conformance Task 1); the interface keeps its module-level export in content-routes-settings.ts per the three-case rule, still named inside the rendered action union."
+    },
+    {
+      "name": "VocabularySaveFailure",
+      "subpath": "/stock/admin",
+      "model": "type-checker",
+      "sanctioned-by": "docs/internal/engine-rulings.md#surface-leak-rule: stays unnamed, as its `/sveltekit` entry says. `stock/admin` builds one admin with `createCairnAdmin` and exports its `shellLoad`, `load`, and `actions` as `shellLoad`, `adminLoad`, and `adminActions`, so its closure is the one `CairnAdminRoutes` carries on `/sveltekit`. A site's admin route shells re-export the three and name none of these shapes."
     }
   ]
 }

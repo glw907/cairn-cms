@@ -5,6 +5,7 @@ build
 /.cairn/
 .dev.vars
 .dev.vars.*
+!.dev.vars.example
 *.pem
 *.b64
 test-results

@@ -68,13 +68,10 @@ export const access = defineAccess(roles, {
   key as `requireAccess`'s second argument and as `target` on each section action.
 - An unmapped engine screen stays open to every editor-capability role.
 - A deployed site needs `0001_roles.sql` in the auth database before a role beyond owner and
-  editor can be assigned. A scaffold ships it; a hand-built site copies it from
-  `node_modules/@glw907/cairn-cms/migrations/` and applies it with `npx wrangler d1 migrations apply`.
+  editor can be assigned. An `AUTH_DB` whose `migrations_dir` names
+  `node_modules/@glw907/cairn-cms/migrations`, as a scaffold's does, applies it with
+  `npx wrangler d1 migrations apply`; a site that keeps its own migration files copies it in first.
   An owner then assigns the role on `/admin/editors`.
-
-**Declaring roles makes `src/content/.cairn/site-facts.json` stale, and a stale file fails the
-build and the dev server's start.** Regenerate it with the scaffold's `cairn:manifest` script
-(the `cairn-manifest` bin), and commit the file with the role change.
 
 ## Declare the sidebar
 
@@ -140,7 +137,8 @@ The access map is the only way to narrow the sidebar by role. Layout nodes carry
 
 ## Attention badges
 
-Pass `attention` to `createCairnAdmin` in `src/chassis/cairn.server.ts`.
+Pass `attention` to `createCairnAdmin` in a server module of the site's own, and point the two
+admin server route files at it (`admin-mount.md`, "An admin of the site's own").
 
 - `attention({ editor, event })` returns `AttentionItem[]` (`href`, `count`, optional `label`,
   default "pending items"). It runs on every shell load, client-side navigations included, so

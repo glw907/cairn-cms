@@ -14,6 +14,8 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFile
 import { tmpdir } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
 import { parse } from 'yaml';
+import { siteFiles } from '../../lib/scaffold/index.js';
+import type { SiteRecord } from '../../lib/site/record.js';
 
 const REPO_ROOT = resolve(__dirname, '../../..');
 const WORKFLOW_DIR = resolve(REPO_ROOT, '.github/workflows');
@@ -495,16 +497,28 @@ describe('publish.yml gates a candidate before it reaches next', () => {
     expect(result.status).toBe(0);
   }, 120_000);
 
-  it('passes actionlint over the two workflows the starter overlay ships', () => {
+  it('passes actionlint over the two workflows siteFiles writes into a made site', () => {
     // These are not under .github/workflows, so the run above never sees them, and
     // deploy.yml carries the Cloudflare token to every new site.
+    const record = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'examples/showcase/cairn-site.json'), 'utf8')
+    ) as SiteRecord;
+    const site = mkdtempSync(resolve(tmpdir(), 'made-site-workflows-'));
+    const workflows = siteFiles(record).filter((file) => file.path.startsWith('.github/workflows/'));
+    expect(workflows.map((file) => file.path).sort()).toEqual([
+      '.github/workflows/check.yml',
+      '.github/workflows/deploy.yml'
+    ]);
+    for (const file of workflows) {
+      mkdirSync(dirname(resolve(site, file.path)), { recursive: true });
+      writeFileSync(resolve(site, file.path), file.text ?? '');
+    }
     const result = spawnSync(
       'go',
       [
         'run',
         'github.com/rhysd/actionlint/cmd/actionlint@v1.7.12',
-        'scripts/build/setup-overlay/.github/workflows/deploy.yml',
-        'scripts/build/setup-overlay/.github/workflows/check.yml'
+        ...workflows.map((file) => resolve(site, file.path))
       ],
       { encoding: 'utf8', cwd: REPO_ROOT }
     );
@@ -652,7 +666,6 @@ describe('catalog.yml proves a publish on a pull request and publishes for real 
     'schema/cairn-catalog-1.schema.json',
     'scripts/catalog/**',
     'scripts/theme/**',
-    'scripts/build/starter-overlay/**',
     'definitions/**',
     '.github/workflows/catalog.yml'
   ];

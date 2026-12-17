@@ -3,7 +3,7 @@
 // `sveltekit/guard.ts` reads the flag, and refuses on it alone, because the guard mounts only in a
 // production build. `sveltekit/csrf.ts` reads the local-host predicate. `sveltekit/section-action.ts`
 // shares the refusal text with the guard. The dev package's handle reads the flag name, the
-// truthiness rule, the local-host predicate, and the refusal message through the internal entry.
+// truthiness rule, the local-host predicate, and both refusal messages through the internal entry.
 //
 // It sits at the lib root and imports nothing, so any module can read it without risking an
 // import cycle.
@@ -12,6 +12,14 @@ export const CAIRN_DEV_BACKEND_FLAG = 'CAIRN_DEV_BACKEND';
 /** The refusal message the guard returns; the dev package's handle imports it from the internal entry. */
 export const CAIRN_DEV_BACKEND_MESSAGE =
   'cairn: the dev backend flag is set in a deployed environment. Unset CAIRN_DEV_BACKEND.';
+
+/**
+ * The refusal message the dev package's handle returns for a request to a non-local host when the
+ * Worker env lacks the flag. Under `vite dev` the flag reaches the stock hook through the shell, so
+ * the handle may be mounted on a server another machine can reach.
+ */
+export const CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE =
+  'cairn: the dev backend answers only a local host. Open the site at localhost.';
 
 /**
  * Decide whether one raw env read has the dev-backend flag live, the single truthiness rule every

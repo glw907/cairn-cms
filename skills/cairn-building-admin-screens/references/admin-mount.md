@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [The four route files and the composer](#the-four-route-files-and-the-composer)
+- [The five route files](#the-five-route-files)
 - [The root layout must be chrome-free](#the-root-layout-must-be-chrome-free)
 - [Hooks, types, and CSRF](#hooks-types-and-csrf)
 - [/healthz](#healthz)
@@ -13,23 +13,16 @@ it when the admin misbehaves. The engine serves every built-in view through one 
 `actions` record, so a site restates no route table and wires no action names; an action-adding
 release reaches the site through the version bump alone.
 
-## The four route files and the composer
+## The five route files
 
-```ts
-// src/chassis/cairn.server.ts: build the admin once, on the site's one stock runtime.
-import { createCairnAdmin } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '@glw907/cairn-cms/stock/site';
+A scaffolded site's five `/admin` route files are shells: `shellFor` writes each one, and the
+site never edits them. The two server shells re-export from `@glw907/cairn-cms/stock/admin`, which
+builds the admin once on the site's stock runtime, so the request hook, the admin, and every stock
+loader share one composed value.
 
-export { runtime };
-export const admin = createCairnAdmin({ runtime });
-export const adminLoad = admin.load;
-export const adminActions = admin.actions;
-```
-
-<!-- snippet-check-skip: re-exports from the site's server module above, which only a site has -->
 ```ts
 // src/routes/admin/[...path]/+page.server.ts
-export { adminLoad as load, adminActions as actions } from '#chassis/cairn.server.js';
+export { adminLoad as load, adminActions as actions } from '@glw907/cairn-cms/stock/admin';
 
 export const prerender = false;
 ```
@@ -50,17 +43,17 @@ export const prerender = false;
 
 ```ts
 // src/routes/admin/+layout.server.ts
-import { admin } from '#chassis/cairn.server.js';
+export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';
 
-export const load = admin.shellLoad;
+export const prerender = false;
 ```
 
 ```svelte
 <!-- src/routes/admin/+layout.svelte -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { CairnAdminShell } from '@glw907/cairn-cms/admin';
   import type { AdminShellData } from '@glw907/cairn-cms/sveltekit';
-  import type { Snippet } from 'svelte';
   import '../../../.cairn/admin.css';
 
   let { data, children }: { data: { shell: AdminShellData }; children: Snippet } = $props();
@@ -69,19 +62,56 @@ export const load = admin.shellLoad;
 <CairnAdminShell data={data.shell}>{@render children()}</CairnAdminShell>
 ```
 
-- The scaffold adds a fifth file, `src/routes/admin/+error.svelte`, so a failure under `/admin`
-  renders inside the admin shell. A 403 reads **You don't have access to this page.** with the
-  role copy, except that a 403 whose message starts `No access rule` (the guard throws it on a
-  dev-backend request) shows that message as written. A 404 reads **This page doesn't exist.**, and
-  any other status shows the thrown message. A failure in the admin layout's own load falls through
-  to the root error page. A hand-built site adds an `+error.svelte` to get the same result.
-- Keep `prerender = false` on the catch-all. A site that prerenders by default would otherwise
-  bake a build-time snapshot of a session-gated page.
+```svelte
+<!-- src/routes/admin/+error.svelte -->
+<script lang="ts">
+  import { CairnAdminError } from '@glw907/cairn-cms/admin';
+</script>
+
+<CairnAdminError />
+```
+
+- `CairnAdminError` renders a failure under `/admin` inside the admin shell. A 403 reads **You
+  don't have access to this page.** with the role copy, except that a 403 whose message starts
+  `No access rule` (the guard throws it on a dev-backend request) shows that message as written. A
+  404 reads **This page doesn't exist.**, and any other status shows the thrown message. A failure
+  in the admin layout's own load falls through to the root error page.
+- Keep `prerender = false` on both server shells. A site that prerenders by default would
+  otherwise bake a build-time snapshot of a session-gated page. `check:route-reexports` fails a
+  route file that re-exports `shellLoad`, `adminLoad`, `healthCheck`, or `previewPageLoad` without
+  it.
 - The layout pair is what puts a custom screen inside the shell: every `/admin/**` route renders
   as its children.
-- `createCairnAdmin` takes one config with a required `runtime`. The magic-link email takes
-  its site name and sender from the runtime, so most sites add only `tidyClient` or
-  `attention`.
+- In a dev build with `CAIRN_DEV_BACKEND=1`, the stock admin's tidy action calls the dev package's
+  stub in place of the Anthropic SDK. A default build drops that branch.
+
+### An admin of the site's own
+
+The stock admin takes no options. A site that passes `attention`, or a `tidyClient` of its own,
+builds its admin with `createCairnAdmin` in a server module and points the two server route files
+at that module in place of the shells. `createCairnAdmin` takes one config with a required
+`runtime`. The magic-link email takes its site name and sender from the runtime.
+
+<!-- snippet-check-skip: a site's own server module and the routes that re-export it -->
+```ts
+// src/lib/admin.server.ts
+import { createCairnAdmin } from '@glw907/cairn-cms/sveltekit';
+import { runtime } from '@glw907/cairn-cms/stock/site';
+import { attention } from './attention.js';
+
+const admin = createCairnAdmin({ runtime, attention });
+export const shellLoad = admin.shellLoad;
+export const adminLoad = admin.load;
+export const adminActions = admin.actions;
+
+// src/routes/admin/+layout.server.ts
+export { shellLoad as load } from '#lib/admin.server.js';
+export const prerender = false;
+
+// src/routes/admin/[...path]/+page.server.ts
+export { adminLoad as load, adminActions as actions } from '#lib/admin.server.js';
+export const prerender = false;
+```
 
 ## The root layout must be chrome-free
 
@@ -106,17 +136,25 @@ because the sheet loads on `/admin` alone.
 
 ## Hooks, types, and CSRF
 
-The guard gates the whole `/admin` subtree before any `load` runs. A site with its own handle
-keeps it first and sequences the guard after it:
+The guard gates the whole `/admin` subtree before any `load` runs. A new site's
+`src/hooks.server.ts` is a one-line shell that re-exports the stock hook:
 
 ```ts
+export { handle } from '@glw907/cairn-cms/stock/hooks';
+```
+
+A site with a handle of its own replaces that shell with a file that passes the handle to
+`createSiteHandle` as `before`. The handles in `before` run in order, then the guard. In a dev
+build with the dev backend on, they run ahead of the dev backend instead. The packaged hook keeps
+the dev gate either way:
+
+<!-- snippet-check-skip: imports the site's own theme-handle module -->
+```ts
 // src/hooks.server.ts
-import { sequence } from '@sveltejs/kit/hooks';
-import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '#chassis/cairn.server.js';
+import { createSiteHandle } from '@glw907/cairn-cms/stock/hooks';
 import { theme } from './theme-handle.js';
 
-export const handle = sequence(theme, createAuthGuard({ runtime }));
+export const handle = createSiteHandle({ before: [theme] });
 ```
 
 `src/app.d.ts` types `event.locals.cairnEditor` and the bindings:

@@ -1,6 +1,3 @@
-// The shared admin shell's load: the chrome (nav, user, theme, streamed pending count) for every
-// /admin/** route, including a developer's custom screens. Every per-view load rides this one
-// layout load for chrome and carries only its view data.
-import { admin } from '#chassis/cairn.server.js';
+export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';
 
-export const load = admin.shellLoad;
+export const prerender = false;

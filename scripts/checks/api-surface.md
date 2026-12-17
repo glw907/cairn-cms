@@ -95,6 +95,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 ## `/admin`
 
 - `CairnAdmin`: Component<Props, {}, "">
+- `CairnAdminError`: Component<Record<string, never>, {}, "">
 - `CairnAdminShell`: Component<Props, {}, "">
 - `CsrfField`: Component<Props, {}, "">
 
@@ -223,6 +224,22 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `validateReproFence`: (body: string, manifest: ReproManifestEntry[], options?: ValidateReproFenceOptions) => { issues: string[] }
 - `ValidateReproFenceOptions`: { altPrefix?: RegExp; maxAltLength?: number; extraKeys?: string[] }
 
+## `/scaffold`
+
+- `shellFor`: (route: string, record: Pick<SiteRecord, "theme">) => string
+- `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined })
+- `SiteFileKind`: "owner" | "shell" | "generated"
+- `siteFiles`: (record: SiteRecord, options?: SiteFilesOptions) => SiteFile[]
+- `SiteFilesOptions`: { resources?: WranglerResources; set?: readonly string[] }
+- `wranglerConfig`: (record: Pick<SiteRecord, "deploy">, resources: WranglerResources) => string
+- `WranglerResources`: { workerName: string; authDatabase: { name: string; id: string }; mediaBucket: string }
+
+## `/stock/admin`
+
+- `adminActions`: { confirm: (event: CairnEvent) => Promise<ActionFailure<{ error: string }>>; request: (event: CairnEvent) => Promise<LoginRequestOutcome | ActionFailure<{ error: string }>>; logout: (event: CairnEvent) => Promise<ActionFailure<{ error: string }>>; create: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | ActionFailure<{ error: string }>>; save: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | ActionFailure<{ error: string }>>; settingsSave: (event: CairnEvent) => Promise<ActionFailure<SettingsSaveFailure> | ActionFailure<{ error: string }>>; vocabularySave: (event: CairnEvent) => Promise<ActionFailure<VocabularySaveFailure> | ActionFailure<{ error: string }>>; upload: (event: CairnEvent) => Promise<ActionFailure<MediaUploadFailure> | UploadResult | ActionFailure<{ error: string }>>; publish: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | ActionFailure<{ error: string }>>; discard: (event: CairnEvent) => Promise<ActionFailure<{ error: string }>>; rename: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | ActionFailure<{ error: string }>>; previewMint: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | { url: string; expiresAt: number } | ActionFailure<{ error: string }>>; previewRevoke: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | { count: number } | ActionFailure<{ error: string }>>; revert: (event: CairnEvent) => Promise<ActionFailure<RevertOutcome> | ActionFailure<{ error: string }>>; dictionaryAdd: (event: CairnEvent) => Promise<ActionFailure<DictionaryAddFailure> | DictionaryAddResult | ActionFailure<{ error: string }>>; tidy: (event: CairnEvent) => Promise<ActionFailure<TidyFailure> | TidyResult | ActionFailure<{ error: string }>>; delete: (event: CairnEvent) => Promise<ActionFailure<ContentFormFailure> | ActionFailure<{ error: string }>>; mediaUpload: (event: CairnEvent) => Promise<ActionFailure<MediaUploadFailure> | UploadResult | ActionFailure<{ error: string }>>; mediaLibraryUpload: (event: CairnEvent) => Promise<ActionFailure<MediaUploadFailure> | UploadResult | ActionFailure<{ error: string }>>; publishAll: (event: CairnEvent) => Promise<ActionFailure<{ error: string }>>; editorAdd: (event: CairnEvent) => Promise<{ ok: true } | ActionFailure<EditorActionFailure> | ActionFailure<{ error: string }>>; editorRemove: (event: CairnEvent) => Promise<ActionFailure<EditorActionFailure> | { ok: true } | ActionFailure<{ error: string }>>; editorSetRole: (event: CairnEvent) => Promise<ActionFailure<EditorActionFailure> | { ok: true } | ActionFailure<{ error: string }>> }
+- `adminLoad`: (event: CairnEvent) => Promise<AdminData>
+- `shellLoad`: (event: CairnEvent) => Promise<{ shell: AdminShellData }>
+
 ## `/stock/archive`
 
 - `ARCHIVE_PAGE_SIZE`: 13
@@ -296,6 +313,12 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `load`: () => Promise<HomeLoadData>
 - `splitAtLastRule`: (html: string) => SplitBody
 - `SplitBody`: { before: string; after: string }
+
+## `/stock/hooks`
+
+- `createSiteHandle`: (config?: SiteHandleConfig) => Handle
+- `handle`: Handle
+- `SiteHandleConfig`: { guard?: Omit<AuthGuardConfig, "runtime">; before?: readonly Handle[] }
 
 ## `/stock/layout`
 

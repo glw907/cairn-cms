@@ -94,8 +94,8 @@ test('the set has a README that names the routes with no content file', async ()
   for (const route of ['404', 'error', 'feed']) assert.match(readme, new RegExp(route, 'i'), route);
 });
 
-test('the set holds a manifest, site facts, and content under the mirrored layout', () => {
-  for (const file of ['.cairn/index.json', '.cairn/site-facts.json']) {
+test('the set holds a manifest and content under the mirrored layout', () => {
+  for (const file of ['.cairn/index.json']) {
     assert.ok(existsSync(path.join(CONTENT, file)), file);
   }
   assert.ok(posts.length > 0 && pages.length > 0 && fragments.length > 0);
@@ -226,21 +226,21 @@ test('every local asset the content names is shipped under static', async () => 
   assert.deepEqual(missing, []);
 });
 
-test('no content or asset file of the set appears under the starter overlay', async () => {
+test('no content or asset file of the set appears under the demo content', async () => {
   // The generated `.cairn/` manifest files are the one mirrored path: every content set has its own.
   const files = [
     ...(await walk(path.join(SET, 'src'))).filter((f) => !f.startsWith('content/.cairn/')).map((f) => `src/${f}`),
     ...(await walk(STATIC)).map((f) => `static/${f}`),
   ];
   assert.ok(files.length > 0);
-  const home = path.join(REPO, 'scripts/build/starter-overlay');
+  const home = path.join(REPO, 'scripts/catalog/demo-content');
   const collisions = files.filter((f) => existsSync(path.join(home, f)));
   assert.deepEqual(collisions, []);
 });
 
-test('the committed manifest and site facts agree with the content', async () => {
+test('the committed manifest agrees with the content', async () => {
   const built = await buildManifest(CONTENT);
-  for (const file of ['index.json', 'site-facts.json']) {
+  for (const file of ['index.json']) {
     const committed = await readFile(path.join(CONTENT, '.cairn', file), 'utf8');
     assert.equal(committed, built[file], `${file} is stale: run node scripts/theme/conformance/manifest.mjs`);
   }

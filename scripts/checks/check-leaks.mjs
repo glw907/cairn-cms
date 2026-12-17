@@ -237,7 +237,6 @@ function baseProfile(path) {
   if (path === 'CHANGELOG.md') return { tier: 'T2', classes: all, mode: 'changelog' };
   if (
     /^(?:skills|claude|migrations|sets)\//.test(path) ||
-    path.startsWith('examples/showcase/src/chassis/') ||
     /^src\/lib\/(?:stock|themes)\/.+\.(?:css|json|md)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
   ) {
@@ -513,7 +512,6 @@ export const SCAN_ROOTS = [
   'migrations',
   'sets',
   'examples/showcase/README.md',
-  'examples/showcase/src/chassis',
   'src/lib',
 ];
 

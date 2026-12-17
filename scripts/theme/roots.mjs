@@ -14,7 +14,7 @@ import { repoRoot } from '../repo-root.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const PACKAGED = path.join(ROOT, 'src/lib/themes');
-const WRITE_SHELLS = path.join(ROOT, 'scripts/build/write-shells.mjs');
+const WRITE_SITE = path.join(ROOT, 'scripts/build/write-site.mjs');
 
 /**
  * Whether a theme directory is one the package holds, whose site files are shells.
@@ -96,7 +96,7 @@ export function layTheme(siteDir, id) {
   if (!existsSync(path.join(siteDir, 'cairn-site.json'))) {
     throw new Error(`roots: ${path.resolve(siteDir)} has no cairn-site.json to name the theme in`);
   }
-  execFileSync(process.execPath, [WRITE_SHELLS, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, [WRITE_SITE, siteDir, '--theme', id], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

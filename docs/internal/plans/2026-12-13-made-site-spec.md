@@ -29,6 +29,11 @@ option, so the spec stands as written.
    change in `~/.dotfiles` (research section 7).
 4. **The launch amendment (2026-12-15).** Launch rows 10 and 17 differed. `made-site-files`
    iterates `shellPaths(record)`, and `made-site-writer`'s `Files:` gains `src/lib/scaffold/shell.ts`.
+5. **The dev-host amendment (2026-12-16).** `made-site-hook` found that under `vite dev` the opt-in reads the
+   shell while the dev handle's non-local refusal reads only the Worker env, so
+   `CAIRN_DEV_BACKEND=1 npm run dev --host` serves an owner session to any client that reaches the port. It
+   merged without the fix. Geoff: "Please do" to `made-site-devhost`, which builds beside
+   `made-site-migrations`.
 
 ## Intent
 
@@ -141,8 +146,9 @@ Rows every table names by these words:
 ## Tasks
 
 Stops: your advance "Merge" takes `made-site-wrangler`, `made-site-files`, and `made-site-firsts`.
-`made-site-hook` waits for your first sitting, `made-site-migrations` for your second, and
-`made-site-admin` for your third; each later task waits on the one before. Your advance "Merge" then
+`made-site-hook` waits for your first sitting. `made-site-migrations` and `made-site-devhost` build side by
+side and wait for your second, and `made-site-admin`, which waits on `made-site-migrations`, for your third;
+nothing waits on `made-site-devhost`, and each later task waits on the one before. Your advance "Merge" then
 takes `made-site-equal`, `made-site-publish`, `made-site-writer`, and `made-site-tools` in turn.
 `made-site-delete` waits for your fourth sitting, and only the closeout waits on it.
 
@@ -253,6 +259,34 @@ Load `cairn-pass`. Build task made-site-hook of docs/internal/plans/2026-12-13-m
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
+### Refuse every non-local host while the dev handle is mounted
+
+Name: made-site-devhost
+Tier: ask
+Files: `packages/cairn-cms-dev/**`, `src/lib/dev-flag.ts`, `skills/cairn-extending-a-site/references/log-events.md`, `scripts/checks/errors.json`, `src/tests/**`
+Parent: made-site-hook
+Launch: Opus at medium
+
+Minutes: 45, time clause 90. Risk class `auth-data` by its subject, so the sign-in rule applies. Rulings item 5.
+`createDevHandle`'s refusal (`handle.ts:163`) pairs the flag in the Worker env with a non-local host, but the
+stock hook mounts the handle when the flag reaches it through the shell alone. The handle now refuses every
+non-local host whenever it is mounted. A Worker env that carries the flag keeps today's 503, message, and
+`dev_backend_in_prod` reason. Without it, the 503 names the fix in a new `dev-flag.ts` message (open the site
+at `localhost`), and `guard.refused` logs `dev_backend_non_local`, a new row value in the log table. The
+package README's list of safeguards says so. It shares no file with `made-site-migrations`, and its smoke
+takes a free port when 8787 is held.
+
+```text
+Load `cairn-pass`. Build task made-site-devhost of docs/internal/plans/2026-12-13-made-site-spec.md under its "Every task" rules. Each row holds on the final commit.
+| # | Claim | Command | Today | Holds |
+| --- | --- | --- | --- | --- |
+| 1 | The hole | title 'refuses a non-local host when the Worker env lacks the flag' in `packages/cairn-cms-dev/src/handle.test.ts` (revert proof: 503, never resolves, no `cairnEditor`); title 'with the dev flag set on a non-local host, the handle refuses with a 503 and never resolves' | 0; passes | 1; passes unchanged |
+| 2 | Log | `grep -c dev_backend_non_local skills/cairn-extending-a-site/references/log-events.md`; row 1's new title asserts `guard.refused` with that reason | 0; - | 1; holds |
+| 3 | Local | title 'with the dev flag set on localhost, the handle still mounts the dev backend'; the live admin smoke | passes; - | passes; pass |
+| 4 | Guards (with the check guard), Files, Review, CI | the named rows | - | hold |
+The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 90 minutes.
+```
+
 ### Apply the package's migrations in the showcase
 
 Name: made-site-migrations
@@ -312,8 +346,9 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 ### Hold the showcase equal to `siteFiles`
 
 Name: made-site-equal
-Tier: ask
+Tier: show
 Files: `examples/showcase/scaffold-exceptions.json`, `examples/showcase/package.json`, `examples/showcase/package-lock.json`, `examples/showcase/tsconfig.json`, `examples/showcase/vite.config.ts`, `examples/showcase/worker-configuration.d.ts`, `examples/showcase/.github/**`, `examples/showcase/.gitignore`, `examples/showcase/.prettier*`, `examples/showcase/.gitattributes`, `examples/showcase/cairn-audit.config.json`, `examples/showcase/src/app.html`, `examples/showcase/src/admin.css`, `src/lib/scaffold/**`, `src/tests/**`
+Exempt: `src/tests/**`, `examples/showcase/package-lock.json`
 Parent: made-site-admin
 Launch: Opus at medium
 

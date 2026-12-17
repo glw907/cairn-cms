@@ -231,9 +231,12 @@
         "specs": ["pennant-visual.spec.ts"]
       },
       {
+        "prefixes": ["scripts/build/write-site.mjs", "src/lib/scaffold/"],
+        "specs": ["pennant-visual.spec.ts", "site-visual.spec.ts"]
+      },
+      {
         "prefixes": [
           "examples/showcase/src/routes/(site)/",
-          "examples/showcase/src/chassis/",
           "examples/showcase/src/theme/",
           "src/lib/themes/waymark/"
         ],

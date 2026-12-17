@@ -23,7 +23,7 @@ export const cairn = defineAdapter({
 `,
   'src/routes/robots.txt/+server.ts': `import type { RequestHandler } from './$types';
 import { buildRobotsResponse } from '@glw907/cairn-cms/delivery';
-import { siteMeta } from '#chassis/content.js';
+import { siteMeta } from '@glw907/cairn-cms/stock/site';
 
 export const prerender = true;
 

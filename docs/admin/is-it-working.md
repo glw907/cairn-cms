@@ -209,15 +209,21 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **`auth.store-unmigrated`, a blocker.** The database lacks the `0004_login_nonce.sql` migration, which adds the column that binds each sign-in link to the browser that asked for it. Every sign-in attempt fails until the migration runs.
 
-**Ask a developer:** copy `migrations/0004_login_nonce.sql` from the package into the site's migrations folder and run `npx wrangler d1 migrations apply <db> --remote`.
+**Ask a developer:** run `npx wrangler d1 migrations apply <db> --remote`. When `AUTH_DB`'s `migrations_dir` names the package's folder, `node_modules/@glw907/cairn-cms/migrations`, the file is already there. A site that keeps its own migration files copies `0004_login_nonce.sql` from that folder into its `migrations_dir` first.
 
 **`auth.store-roles-unmigrated`, a warning.** The database lacks the `0001_roles.sql` migration, so adding an editor with a role beyond `owner` and `editor` fails. Sign-in and publishing still work.
 
-**Ask a developer:** copy `migrations/0001_roles.sql` into the site's migrations folder and apply it the same way.
+**Ask a developer:** run `npx wrangler d1 migrations apply <db> --remote`. A site that keeps its own migration files copies `0001_roles.sql` in first. The migration rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand.
 
-**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `wrangler` never applies it. The report names each missing file. The check reads file names only. A PASS means the files were copied, not that `wrangler` applied them. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
+**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `wrangler` never applies it. The report names each missing file. The check reads file names only. A PASS means the files are present, not that `wrangler` applied them. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
 
-**Ask a developer:** copy each listed file from the package's `migrations` folder into the folder that `AUTH_DB`'s `migrations_dir` names, `migrations` by default, and run `npx wrangler d1 migrations apply <db> --remote`.
+**Ask a developer:** when the site's migrations folder holds only the package's files under their shipped names, apply the package's folder in place:
+
+1. Run `npx wrangler d1 migrations list <db> --remote` to see what the database lacks.
+2. Point `AUTH_DB`'s `migrations_dir` at `node_modules/@glw907/cairn-cms/migrations`.
+3. Run `npx wrangler d1 migrations apply <db> --remote`.
+
+The switch applies every package migration the database lacks. `0001_roles.sql` rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand first. A site that keeps its own migrations in that folder copies each listed file into it instead.
 
 **`auth.unknown-role`, a warning.** An editor's row carries a role the site doesn't declare, usually after a pruned configuration or a hand-edited row. That person can sign in, but the guard refuses everything else.
 

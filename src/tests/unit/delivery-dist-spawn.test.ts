@@ -77,8 +77,8 @@ describe('packaged /delivery and /internal under plain Node (run npm run package
     expect(out.stdout).toContain('DELIVERY_OK');
   });
 
-  it('imports /internal with all thirteen names', () => {
-    const script = `const i = await import(${JSON.stringify(pathToFileURL(INTERNAL).href)}); console.log(JSON.stringify({ keys: Object.keys(i).sort(), regexes: [i.HASH_RE, i.R2_EXT_RE].every((r) => r instanceof RegExp), functions: [i.buildSiteManifest, i.formatManifest, i.verifyEntries, i.verifyManifest, i.verifyReferences, i.parseMediaManifest, i.r2Key, i.isDevBackendFlagSet, i.isLocalHost].every((f) => typeof f === 'function') }));`;
+  it('imports /internal with all sixteen names', () => {
+    const script = `const i = await import(${JSON.stringify(pathToFileURL(INTERNAL).href)}); console.log(JSON.stringify({ keys: Object.keys(i).sort(), regexes: [i.HASH_RE, i.R2_EXT_RE].every((r) => r instanceof RegExp), functions: [i.buildSiteManifest, i.formatManifest, i.verifyEntries, i.verifyManifest, i.verifyReferences, i.parseMediaManifest, i.r2Key, i.isDevBackendFlagSet, i.isLocalHost, i.devBackendOptIn, i.devBackendContent].every((f) => typeof f === 'function') }));`;
     const out = spawnNode(script);
     expect(out.stderr).toBe('');
     expect(out.status).toBe(0);
@@ -86,9 +86,12 @@ describe('packaged /delivery and /internal under plain Node (run npm run package
       keys: [
         'CAIRN_DEV_BACKEND_FLAG',
         'CAIRN_DEV_BACKEND_MESSAGE',
+        'CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE',
         'HASH_RE',
         'R2_EXT_RE',
         'buildSiteManifest',
+        'devBackendContent',
+        'devBackendOptIn',
         'formatManifest',
         'isDevBackendFlagSet',
         'isLocalHost',

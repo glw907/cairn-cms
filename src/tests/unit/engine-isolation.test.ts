@@ -26,8 +26,11 @@ describe('engine isolation', () => {
       '../admin/cairn-admin.css',
       '@rodrigodagostino/svelte-sortable-list/styles.css',
     ];
+    // The scaffold's modules hold the texts of a site's files as strings, so an import there runs in
+    // the site, never in the engine.
+    const scaffold = join(libDir, 'scaffold');
     const cssImports = files
-      .filter((f) => f.endsWith('.svelte') || f.endsWith('.ts'))
+      .filter((f) => (f.endsWith('.svelte') || f.endsWith('.ts')) && !f.startsWith(scaffold))
       .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/(?<!@)import\s+['"]([^'"]+\.css)['"]/g)].map((m) => m[1]));
     for (const imp of cssImports) expect(allow, `unexpected CSS import ${imp}`).toContain(imp);
   });

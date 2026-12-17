@@ -9,7 +9,8 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { isMap, isSeq, parse, parseDocument } from 'yaml';
+import { parse, parseDocument } from 'yaml';
+import { pruneMenus, DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
 import { repoRoot } from '../repo-root.mjs';
 import { buildSite, composeSite, readManifest } from '../theme/viewer/site.mjs';
 import { demoMarker, sourceDigest } from './source.mjs';
@@ -81,28 +82,13 @@ function isAdmin(url) {
 }
 
 /**
- * Drop every admin entry from a menu list and from each entry's children.
- * @param {import('yaml').YAMLSeq} seq
- */
-function pruneMenu(seq) {
-  seq.items = seq.items.filter((item) => !(isMap(item) && isAdmin(item.get('url'))));
-  for (const item of seq.items) {
-    const children = isMap(item) ? item.get('children') : undefined;
-    if (isSeq(children)) pruneMenu(children);
-  }
-}
-
-/**
  * Remove every menu entry whose address is the admin from a site's `src/site/site.config.yaml`.
  * @param {string} siteDir
  */
 export function removeAdminMenus(siteDir) {
   const file = path.join(siteDir, 'src/site/site.config.yaml');
   const doc = parseDocument(readFileSync(file, 'utf8'));
-  const menus = doc.get('menus');
-  if (isMap(menus)) {
-    for (const pair of menus.items) if (isSeq(pair.value)) pruneMenu(pair.value);
-  }
+  pruneMenus(doc, isAdmin);
   writeFileSync(file, doc.toString());
 }
 
@@ -172,7 +158,7 @@ function compatibilityDate(siteDir) {
  * @param {string} options.out the output directory; its `assets/` and `wrangler.json` are replaced
  * @param {string} options.worker the Worker's name, with `{id}` standing for the theme id
  * @param {string} options.origin the demo's public origin, which its canonical links, feeds, and sitemap name
- * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the starter overlay when omitted
+ * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the demo content when omitted
  * @param {string} [options.release] the marker the pages carry; the theme's id and its folder's
  *   `source` digest when omitted, so a caller that already holds the digest passes it
  * @returns {{ release: string, assets: string, wrangler: string }}
@@ -181,7 +167,7 @@ export function buildDemo({ root, themeDir, out, worker, origin, set, release })
   const manifest = readManifest(themeDir);
   release ??= demoMarker(manifest.id, sourceDigest(themeDir).source);
   const title = set === undefined ? undefined : homeTitle(set);
-  const site = composeSite({ root, themeDir, contentDirs: [set ?? path.join(root, 'scripts/build/starter-overlay')] });
+  const site = composeSite({ root, themeDir, contentDirs: [set ?? DEMO_CONTENT_DIR] });
   try {
     writeMarker(site.dir, release);
     writeOrigin(site.dir, origin);

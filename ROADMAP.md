@@ -225,8 +225,8 @@ The original decision framing, for the record:
   - A caught red's record names no failing step; add a `failing step` field to the PR score.
     Trigger: the next replay of the gate.
   - The classifier selects no unit test for a deletion under `examples/showcase/`
-    (`gate-tier.mjs:173-177,680`); add a bucket for the exclude paths in
-    `examples/showcase/.cairn-template.json`. Trigger: the next gate-tier pass.
+    (`gate-tier.mjs:173-177,680`); add a bucket for the exception paths in
+    `examples/showcase/scaffold-exceptions.json`. Trigger: the next gate-tier pass.
 
 - **Docs tooling before stage 2b: the residue (pre-2b tooling pass, 2026-10-12).** The pass fixed
   the register, `check:snippets`, `check:symbols`, and `link:consumer`, and fixed the showcase tell in the dotfiles repo. What stays, each with its trigger:
@@ -654,7 +654,7 @@ The original decision framing, for the record:
 - **`cli-cairn-media-seed.md` says `vite dev` serves seeded media, but the scaffold's dev script
   hides it (draft docs harvest, task 6b, 2026-09-30).** The reference page (lines 4, 8, and 23)
   says `vite dev` or `wrangler dev` sees the seeded objects. The scaffold's `npm run dev` sets
-  `CAIRN_DEV_BACKEND=1` (the `DEV_SHIM` in `scripts/build/bake-template.mjs:74`), which swaps `MEDIA_BUCKET` for an
+  `CAIRN_DEV_BACKEND=1` (the dev shim the template bake wrote, since deleted), which swaps `MEDIA_BUCKET` for an
   in-memory fake (`packages/cairn-cms-dev/src/handle.ts`), so seeded objects show only under bare
   `vite dev` or `wrangler dev`, not the command a scaffolded site runs. Doc bug or engine bug is
   undecided, and the reading is from code only. Fix: say so on the page, or let the dev backend
@@ -1136,7 +1136,7 @@ The original decision framing, for the record:
   which is exactly the order `create-cairn-site`'s automated chapter deploys in, before the App's
   key has anywhere to go. (3) A scaffolded site would never get the guard at all unless the
   scaffolder itself appended the `secrets` block after `wrangler secret put`, since the baked
-  template strips anything wrapped in `cairn-template:exclude`. The next `create-cairn-site` pass
+  template stripped every block marked for exclusion. The next `create-cairn-site` pass
   should design: declare every runtime secret a site actually uses (or add the optional ones,
   like `ANTHROPIC_API_KEY`, to `vars` instead so they survive the `.dev.vars` filter), append the
   `secrets` block in `packages/create-cairn-site/src/cloudflare/chapter.mjs` only after the key is

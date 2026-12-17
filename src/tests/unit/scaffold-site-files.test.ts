@@ -72,6 +72,41 @@ describe('siteFiles: every file cairn writes for a site, with its kind', () => {
     }
   });
 
+  it('gives siteFiles a hook shell that names only stock/hooks', () => {
+    for (const theme of THEMES) {
+      const hook = fileAt(siteFiles(recordFor(theme)), 'src/hooks.server.ts');
+      expect(hook.kind).toBe('shell');
+      expect(textOf(hook)).toBe("export { handle } from '@glw907/cairn-cms/stock/hooks';\n");
+    }
+  });
+
+  it('gives siteFiles the admin error shell over CairnAdminError', () => {
+    for (const theme of THEMES) {
+      const page = fileAt(siteFiles(recordFor(theme)), 'src/routes/admin/+error.svelte');
+      expect(page.kind).toBe('shell');
+      expect(textOf(page)).toContain("import { CairnAdminError } from '@glw907/cairn-cms/admin';");
+      expect(textOf(page)).toMatch(/^<CairnAdminError \/>$/m);
+    }
+  });
+
+  it('gives siteFiles the five admin route files as shells over the stock admin', () => {
+    const files = siteFiles(recordFor('waymark'));
+    const server = (path: string) => textOf(fileAt(files, path));
+    expect(server('src/routes/admin/+layout.server.ts')).toBe(
+      "export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+    );
+    expect(server('src/routes/admin/[...path]/+page.server.ts')).toBe(
+      "export { adminLoad as load, adminActions as actions } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+    );
+    for (const path of [
+      'src/routes/admin/+layout.svelte',
+      'src/routes/admin/+error.svelte',
+      'src/routes/admin/[...path]/+page.svelte',
+    ]) {
+      expect(fileAt(files, path).kind, path).toBe('shell');
+    }
+  });
+
   it('returns each path once', () => {
     for (const theme of THEMES) {
       const paths = siteFiles(recordFor(theme)).map((file) => file.path);
@@ -100,7 +135,6 @@ describe("siteFiles: the generated files' texts", () => {
     expect(vite).toContain("resolve: { dedupe: ['@sveltejs/kit'] },");
     expect(vite).not.toMatch(/\bfs\s*:/);
     expect(vite).not.toContain('allow');
-    expect(vite).not.toContain('cairn-template:');
   });
 });
 
@@ -126,7 +160,7 @@ describe("siteFiles: the owner's files, written once", () => {
   });
 
   it('writes no showcase fixture token', () => {
-    const forbidden = ['cairn-template:', 'probe-craft', 'error-fixture', 'styleguide', 'showcase'];
+    const forbidden = ['probe-craft', 'error-fixture', 'styleguide', 'showcase'];
     const files = siteFiles(recordFor('waymark'), { resources });
     const owner = files.filter((file) => file.kind === 'owner').map((file) => file.path);
     expect(owner).toEqual(expect.arrayContaining(['src/site/cairn.config.ts', 'src/site/site.config.yaml', 'wrangler.jsonc']));

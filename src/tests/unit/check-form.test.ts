@@ -7,9 +7,7 @@ const ROOT = process.cwd();
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 
 // A skipped script keeps its old form until the named round deletes it; a skip whose file is gone fails below.
-const SKIP: Readonly<Record<string, string>> = Object.freeze({
-  'scripts/checks/check-chassis-boundary.mjs': 'made-site-3 (round 8)',
-});
+const SKIP: Readonly<Record<string, string>> = Object.freeze({});
 
 const STABLE_SOURCE = 'scripts/checks/check-stable-source.mjs';
 
@@ -29,10 +27,10 @@ const CALLS: Readonly<Record<string, number>> = { 'scripts/theme/check.mjs': 3 }
 const count = (text: string, needle: string) => text.split(needle).length - 1;
 
 describe('the check scripts share one form', () => {
-  it('extracts the 40 scripts the rows run through node', () => {
-    // The 37 under scripts/checks except stable-source, plus the theme check, version-rise, and shipped-source.
-    expect(extracted).toHaveLength(40);
-    expect(scripts).toHaveLength(41);
+  it('extracts the 39 scripts the rows run through node', () => {
+    // The 36 under scripts/checks except stable-source, plus the theme check, version-rise, and shipped-source.
+    expect(extracted).toHaveLength(39);
+    expect(scripts).toHaveLength(40);
   });
 
   it.each(Object.entries(SKIP))('keeps the skipped %s on disk until %s', (path) => {

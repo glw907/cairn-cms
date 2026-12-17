@@ -4,10 +4,8 @@ menus:
   primary:
     - label: Writing
       url: /
-    # cairn-template:exclude-start
     - label: Styleguide
       url: /styleguide
-    # cairn-template:exclude-end
     - label: Admin
       url: /admin
   # The admin edits menus.primary and menus.actions, one screen each under /admin/nav. The footer

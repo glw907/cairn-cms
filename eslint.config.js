@@ -61,6 +61,15 @@ const SCRIPT_FILES = [
  */
 export const LINT_TARGETS = ['src/lib', 'examples/showcase/src', 'examples/showcase/e2e', ...SCRIPT_FILES];
 
+// Only src/lib/cli/ may import the command's own modules, the network, a child process, or the
+// keyring. Every other engine file ships to a Worker or a site's server, where those imports either
+// fail to bundle or widen what the package can do. The selector covers a dynamic import(), which
+// no-restricted-imports does not read.
+const CLI_ONLY = ['node:http', 'http', 'node:child_process', 'child_process', '@napi-rs/keyring'];
+const CLI_ONLY_MESSAGE = 'Only src/lib/cli/ may import this.';
+// \x2f is a slash, which an esquery regex cannot hold literally.
+const CLI_PATH = '(^|\\x2f)cli\\x2f';
+
 export default [
   { files: COMMENT_GLOBS, ...jsdoc.configs['flat/recommended-typescript-error'] },
   {
@@ -133,6 +142,31 @@ export default [
       'jsdoc/no-types': 'error',
       'tsdoc/syntax': 'error',
       'jsdoc/informative-docs': 'warn',
+    },
+  },
+  // The command boundary: every engine file outside cli/ that the config parses.
+  {
+    files: ['src/lib/**/*.ts', 'src/lib/admin/**/*.svelte', 'src/lib/public/**/*.svelte'],
+    ignores: ['src/lib/cli/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: CLI_ONLY.map((name) => ({ name, message: CLI_ONLY_MESSAGE })),
+          patterns: [{ regex: CLI_PATH.replaceAll('\\x2f', '/'), message: CLI_ONLY_MESSAGE }],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `ImportExpression > Literal[value=/${CLI_PATH}/]`,
+          message: CLI_ONLY_MESSAGE,
+        },
+        {
+          selector: `ImportExpression > Literal[value=/^(${CLI_ONLY.join('|').replace(/[/@:]/g, (c) => `\\x${c.charCodeAt(0).toString(16)}`)})$/]`,
+          message: CLI_ONLY_MESSAGE,
+        },
+      ],
     },
   },
 ];

@@ -69,25 +69,5 @@ export default function setup(root) {
     }),
     // The Fragments concept`,
   );
-  patch(
-    root,
-    'src/chassis/content.ts',
-    'const indexes =',
-    `const notesRaw = import.meta.glob('/src/content/notes/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
-const indexes =`,
-  );
-  patch(root, 'src/chassis/content.ts', '  fragments: fragmentsRaw,\n', '  fragments: fragmentsRaw,\n  notes: notesRaw,\n');
-  patch(root, 'src/chassis/content.ts', 'export const posts = indexes.posts;', 'export const posts = indexes.posts;\nexport const notes = indexes.notes;');
-  patch(
-    root,
-    'vite.config.ts',
-    "        fragments: '/src/content/fragments/*.md',\n",
-    "        fragments: '/src/content/fragments/*.md',\n        notes: '/src/content/notes/*.md',\n",
-  );
   execFileSync('npx', ['--no-install', 'cairn-manifest'], { cwd: root, stdio: 'pipe' });
 }

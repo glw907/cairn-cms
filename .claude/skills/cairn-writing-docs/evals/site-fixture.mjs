@@ -1,6 +1,6 @@
-// cairn-cms: the site fixture for the site suite. It builds, once per arm, an emitted site the way
-// the scaffold gate once did: pack the engine and the dev backend at the arm's ref, emit
-// the template with `file:` specs, install, and run `cairn-guidance install`. A strip list removes
+// cairn-cms: the site fixture for the site suite. It builds, once per arm, a made site: pack the
+// engine and the dev backend at the arm's ref, write the site with that ref's
+// `write-site.mjs --new` and `file:` specs, install, and run `cairn-guidance install`. A strip list removes
 // paths from the engine tarball first, which is how the ablation arm loses the technical docs.
 // The built site is cached by ref and strip list; a trial copies it, hard-linking `node_modules`.
 import { execFile } from 'node:child_process';
@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, r
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { writeMadeSite } from '../../../../scripts/lab/made-site.mjs';
 
 const run = promisify(execFile);
 
@@ -59,7 +60,7 @@ async function stripTarball(tgz, paths, strip, out) {
 }
 
 /**
- * Build, or find cached, the emitted site for one arm.
+ * Build, or find cached, the made site for one arm.
  * @param {{ treeDir: string, sha: string, cacheRoot: string, strip: string[], stripPathsFn: (dir: string, paths: string[]) => string[] }} a
  *   `treeDir` is a prepared checkout of the arm's ref (with `node_modules`).
  * @returns {Promise<{ dir: string, removed: string[] }>} the built site folder
@@ -84,7 +85,7 @@ export async function buildSiteBase({ treeDir, sha, cacheRoot, strip, stripPaths
     engine = stripped;
   }
   const site = join(work, 'site');
-  await sh('node', [join(treeDir, 'scripts/build/emit-template.mjs'), site, `file:${engine}`, `file:${dev}`, 'emitted-site'], treeDir);
+  writeMadeSite({ site, root: treeDir, engineSpec: `file:${engine}`, devSpec: `file:${dev}`, name: 'made-site' });
   await sh('npm', ['install'], site, 20 * 60 * 1000);
   await sh('npx', ['cairn-guidance', 'install'], site);
   writeFileSync(join(work, '.ready'), JSON.stringify({ removed }));

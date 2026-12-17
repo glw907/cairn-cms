@@ -31,16 +31,18 @@ capability and an access map (`references/admin-access.md`).
 1. On the adapter: `roles: defineRoles({ owner: 'owner', editor: 'editor', staff: { capability: 'none', home: '/admin/staff' } })`.
    Keep `owner` (required) and `editor` (dropping it closes content screens to every editor). `home`
    must sit under `/admin`.
-2. Confirm `createAuthGuard` and `devBackendHandle` receive `{ runtime }`.
+2. Keep the stock request hook, or call `createSiteHandle` from a hook file of the site's. Either
+   one passes the site's runtime, and with it the roles, to the guard and the dev backend.
 3. Build the screen at `home`. Its `load` calls `requireSession(event)` and answers `error(403)` when
    `editor.role !== 'staff'`; each form action checks the role again, since an action runs without
    its page's `load`.
 4. Optional sidebar link: a `navLayout` site entry for `home` on the adapter's `editor` group, plus
    an access-map rule for that `href` naming `staff`, so the link shows only to staff and owners.
-5. Deploy: copy `node_modules/@glw907/cairn-cms/migrations/0001_roles.sql` into `migrations/` if absent
-   (it rebuilds `editor` with four columns; add any custom columns to your copy), apply with
-   `npx wrangler d1 migrations apply <auth-db> --remote`, run `npx cairn-manifest`, run `cairn doctor`
-   (no `auth.role-wiring-missing`), deploy.
+5. Deploy: apply `0001_roles.sql` with `npx wrangler d1 migrations apply <auth-db> --remote`. A
+   `migrations_dir` that names `node_modules/@glw907/cairn-cms/migrations` already holds it; a site
+   that keeps its own migration files copies it in if absent. It rebuilds `editor` with four columns, so a
+   site that added a column keeps its own copy and adds the column there. Then run
+   `npx cairn-manifest`, run `cairn doctor` (no `auth.role-wiring-missing`), and deploy.
 6. An owner adds each person on `/admin/editors` with role `staff`; adding sends no email.
 
 The dev backend runs every request as an owner, so verify on the deployed site. An add that fails

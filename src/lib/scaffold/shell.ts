@@ -2,7 +2,7 @@
 // server route re-exports a stock loader, and a page route draws a view from the theme its record
 // names. `shellFor` writes every shell from one table, so a site switches theme by changing its
 // record's `theme` key and rewriting its shells, and no file an owner edits names a theme. The repo's
-// `write-shells` script writes the table into the showcase. A theme the package holds also gets one
+// site writer writes the table into the showcase. A theme the package holds also gets one
 // shell per file a site imports through `#theme/*`, under `src/theme/`; a theme outside the package
 // is still laid in there.
 import type { SiteRecord } from '../site/record.js';
@@ -174,8 +174,53 @@ const ROOT_LAYOUT = `<!-- @component The root layout, around every route: it mou
 {@render children()}
 `;
 
+/**
+ * The admin layout shell: every `/admin/**` route renders inside the admin shell, which the admin
+ * stylesheet the site compiles into `.cairn/` dresses.
+ */
+const ADMIN_LAYOUT = `<!-- @component The admin layout: every /admin route renders inside the admin shell. -->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { CairnAdminShell } from '@glw907/cairn-cms/admin';
+  import type { AdminShellData } from '@glw907/cairn-cms/sveltekit';
+  import '../../../.cairn/admin.css';
+
+  let { data, children }: { data: { shell: AdminShellData }; children: Snippet } = $props();
+</script>
+
+<CairnAdminShell data={data.shell}>{@render children()}</CairnAdminShell>
+`;
+
+/**
+ * The admin catch-all page shell: one component renders every built-in view, with the site's
+ * rendering threaded through for the editor's preview pane, insert palette, and guided fields.
+ */
+const ADMIN_PAGE = `<!-- @component Every built-in admin view, picked by the catch-all load's data. -->
+<script lang="ts">
+  import { CairnAdmin } from '@glw907/cairn-cms/admin';
+  import type { AdminData } from '@glw907/cairn-cms/sveltekit';
+  import { cairn } from '#site/cairn.config.js';
+  import type { ActionData } from './$types';
+
+  let { data, form }: { data: AdminData; form: ActionData } = $props();
+</script>
+
+<CairnAdmin {data} {form} rendering={cairn.rendering} />
+`;
+
+/** The admin error page shell: a failure under `/admin` renders inside the admin shell. */
+const ADMIN_ERROR = `<!-- @component The admin's error page, inside the admin shell. -->
+<script lang="ts">
+  import { CairnAdminError } from '@glw907/cairn-cms/admin';
+</script>
+
+<CairnAdminError />
+`;
+
 /** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
 const STOCK_SHELLS = new Map([
+  ['src/hooks.server.ts', "export { handle } from '@glw907/cairn-cms/stock/hooks';\n"],
+  ['src/params.ts', "export { paramMatchers as params } from '@glw907/cairn-cms/stock/params';\n"],
   ['src/routes/+layout.svelte', ROOT_LAYOUT],
   ['src/routes/+layout.server.ts', "export { layoutLoad as load } from '@glw907/cairn-cms/stock/layout';\n"],
   [
@@ -212,8 +257,23 @@ const STOCK_SHELLS = new Map([
     "export {\n  markdownTwin as GET,\n  markdownTwinEntries as entries,\n} from '@glw907/cairn-cms/stock/markdown';\n\nexport const prerender = true;\n",
   ],
   [
+    'src/routes/admin/+layout.server.ts',
+    "export { shellLoad as load } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+  ],
+  ['src/routes/admin/+layout.svelte', ADMIN_LAYOUT],
+  ['src/routes/admin/+error.svelte', ADMIN_ERROR],
+  [
+    'src/routes/admin/[...path]/+page.server.ts',
+    "export { adminLoad as load, adminActions as actions } from '@glw907/cairn-cms/stock/admin';\n\nexport const prerender = false;\n",
+  ],
+  ['src/routes/admin/[...path]/+page.svelte', ADMIN_PAGE],
+  [
     'src/routes/(site)/archive/[page]/+page.server.ts',
     "export {\n  archivePageLoad as load,\n  archivePageEntries as entries,\n} from '@glw907/cairn-cms/stock/archive-page';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/preview/[token]/+page.server.ts',
+    "// A preview link is a bearer credential, so this route never prerenders: a prerendered copy would\n// ship the token in a static file.\nexport { previewPageLoad as load } from '@glw907/cairn-cms/stock/preview';\n\nexport const prerender = false;\n",
   ],
 ]);
 
@@ -268,6 +328,7 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
  * @param route - the shell's path from the site's root, one of {@link shellPaths}
  * @param record - the site's record, whose `theme` key picks the view a page shell draws
  * @returns the file's whole text
+ * @beta
  */
 export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
   if (route.startsWith(THEME_DIR)) {

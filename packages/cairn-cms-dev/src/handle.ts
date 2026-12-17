@@ -1,11 +1,11 @@
 // The blessed dev-backend SvelteKit Handle factory. It installs the in-memory GitHub/D1/R2 doubles
 // and mints an owner session, the local-dev substitute for the GitHub App commit pipeline and the
-// magic-link auth loop. A consumer activates it from hooks.server.ts behind the three-layer fence
+// magic-link auth loop. The engine's stock request hook activates it behind the three-layer fence
 // (a build-time flag named at each call site, the devDependency boundary, and the engine prod
 // tripwire; see this package's README for why a shared exported constant does not hold layer one);
 // the fence, not this factory, owns the dev+flag gate, so calling devBackendHandle always installs.
-// The one refusal it carries is the engine guard's tripwire, which it would otherwise displace: a
-// set flag on a non-local host answers 503.
+// It refuses every non-local host with a 503. With the flag in the Worker env that refusal is the
+// engine guard's tripwire, which the handle would otherwise displace.
 //
 // Two risk tiers ride here. The owner-session bypass is an authentication breach if it reaches a
 // deployed runtime; the GitHub/R2/D1 doubles only degrade to "saves do not persist." The bypass is
@@ -17,6 +17,7 @@ import { createLogger, type CairnLogEvent } from '@glw907/cairn-cms/log';
 import {
   CAIRN_DEV_BACKEND_FLAG,
   CAIRN_DEV_BACKEND_MESSAGE,
+  CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE,
   isDevBackendFlagSet,
   isLocalHost,
 } from '@glw907/cairn-cms/internal';
@@ -34,10 +35,10 @@ import { createFakeAuthDb } from './fake-auth-db.js';
 import { createFakeAppDb } from './fake-app-db.js';
 import { createFakeR2 } from './fake-r2.js';
 
-// The deployed-host refusal below keys on this name. An engine that named no flag would make it
-// read `env[undefined]` and never refuse, so the handle refuses to load instead. The name is read
-// as `unknown` because the type comes from the engine this package was built against, not the one
-// installed beside it.
+// The non-local refusal below picks its message and reason by this name. An engine that named no
+// flag would make it read `env[undefined]` and log a deployed leak as a network request, so the
+// handle refuses to load instead. The name is read as `unknown` because the type comes from the
+// engine this package was built against, not the one installed beside it.
 const flagName: unknown = CAIRN_DEV_BACKEND_FLAG;
 if (typeof flagName !== 'string' || flagName === '') {
   throw new Error(
@@ -84,14 +85,15 @@ export interface DevBackendConfig {
  * requests in the dev session). The returned handle runs /admin, /media, and /preview requests
  * inside `withEnv` with the binding doubles layered over the Worker env, and mints an owner editor
  * on /admin, leaving every other path untouched. It does nothing while the build prerenders, when
- * no Worker env exists to layer over. With `CAIRN_DEV_BACKEND` set on the Worker env and a request
- * to a non-local host, it refuses every path with a 503 and logs `guard.refused`, the same record
- * the engine guard writes for the same condition.
+ * no Worker env exists to layer over. A request whose URL names a non-local host gets a 503 on every
+ * path and a `guard.refused` record. With `CAIRN_DEV_BACKEND` set on the Worker env, the message and the
+ * `dev_backend_in_prod` reason are the engine guard's for the same condition. Without it, as under
+ * `vite dev --host`, the message names the fix and the reason is `dev_backend_non_local`.
  * @param config - {@link DevBackendConfig}; `runtime` carries the site's access map, attached to
  * `locals.cairnAccess` beside the minted editor, and `content` picks the working tree, the seeded
  * fixtures, or an empty site.
  * @returns a SvelteKit `Handle` that installs the dev backend per request path.
- * @throws when `content` is `'repository'` (the default) under workerd, naming `content: 'fixtures'`.
+ * @throws when `content` is `'repository'` (the default) under workerd, naming `CAIRN_DEV_CONTENT` and `content: 'fixtures'`.
  */
 export function devBackendHandle(config: DevBackendConfig): Handle {
   const content = config.content ?? 'repository';
@@ -103,7 +105,8 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
   if (content === 'repository' && underWorkerd()) {
     throw new Error(
       "cairn: the dev backend's default content mode reads the working tree, which workerd cannot. " +
-        "Pass content: 'fixtures' to devBackendHandle when the site runs under wrangler dev.",
+        'Under wrangler dev, pass --var CAIRN_DEV_CONTENT:fixtures (or empty) to the stock request hook, ' +
+        "or content: 'fixtures' to devBackendHandle in a hook of your own.",
     );
   }
 
@@ -153,15 +156,26 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     if (await isBuilding()) return resolve(event);
     const path = event.url.pathname;
     // This handle replaces the engine guard, so the guard's dev-backend tripwire never runs
-    // while it is mounted. A build that folded the dev backend in (VITE_CAIRN_E2E=1, say) and then
-    // deployed with the flag set would otherwise serve the owner-session bypass on a public host.
-    // The refusal pairs the flag with the request's hostname, read on its own: on Cloudflare the
-    // URL's host is the routed one, and PUBLIC_ORIGIN cannot witness here, since a scaffolded
-    // site's wrangler.jsonc names its deployed origin while `npm run dev` runs on localhost.
-    const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
-    if (isDevBackendFlagSet(flag) && !isLocalHost(event.url.hostname)) {
-      log.error('guard.refused', { reason: 'dev_backend_in_prod', path });
-      return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
+    // while it is mounted, and the owner-session bypass answers only a request addressed to a
+    // local host. The hostname is read on its own: on Cloudflare the URL's host is the routed one,
+    // and PUBLIC_ORIGIN cannot witness here, since a scaffolded site's wrangler.jsonc names its
+    // deployed origin while `npm run dev` runs on localhost. Off Cloudflare the client writes the
+    // Host header, so the rule stops a browser on another machine and not a client that forges
+    // `Host: localhost`. The flag only picks the record. In the Worker env it most likely means a
+    // build that folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the flag set,
+    // though a local `wrangler dev --var` or `.dev.vars` run reached from another machine reads the
+    // same. Absent there, the flag came from the shell under `vite dev`, so another machine reached
+    // a dev server started with `--host`.
+    if (!isLocalHost(event.url.hostname)) {
+      const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
+      // A preview path carries its token, which no log record holds.
+      const logged = path.startsWith('/preview/') ? '/preview/*' : path;
+      if (isDevBackendFlagSet(flag)) {
+        log.error('guard.refused', { reason: 'dev_backend_in_prod', path: logged });
+        return new Response(CAIRN_DEV_BACKEND_MESSAGE, { status: 503 });
+      }
+      log.error('guard.refused', { reason: 'dev_backend_non_local', path: logged });
+      return new Response(CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE, { status: 503 });
     }
     const isAdmin = path === '/admin' || path.startsWith('/admin/');
     const isMedia = path === '/media' || path.startsWith('/media/');

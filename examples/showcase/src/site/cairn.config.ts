@@ -9,9 +9,7 @@ import {
   fields,
   defineAdapter,
   defineConcept,
-  // cairn-template:exclude-start
   defineAccess,
-  // cairn-template:exclude-end
   createGithubApp,
   type MediaConfig,
 } from '@glw907/cairn-cms';
@@ -172,7 +170,6 @@ export const cairn = defineAdapter({
     }),
   },
   backend: createGithubApp(siteRecord.deploy.github),
-  // cairn-template:exclude-start
   /**
    * This site's whole access declaration: which roles reach which admin screen or route. It is
    * declared once, here, on the adapter. `composeRuntime` carries it onto the runtime, and the
@@ -202,7 +199,6 @@ export const cairn = defineAdapter({
     // The section-refusals fixture is owner-only and has no nav entry, like theme-kit.
     '/admin/section-refusals': ['owner'],
   }),
-  // cairn-template:exclude-end
   // A verified sender, not derived from publicOrigin or any other URL host: Cloudflare Email
   // Routing verifies a sender address, not a domain owned by inference, so deriving one from a
   // URL host is exactly what E_SENDER_NOT_VERIFIED punishes on send.
@@ -239,10 +235,8 @@ export const cairn = defineAdapter({
     // Content, since uploaded, described media is
     // the editor's material the same way posts and pages are (the WordPress-era convention of
     // Media beside Posts/Pages also matches a volunteer editor's muscle memory).
-    // cairn-template:exclude-start
     // The custom Signups screen lands in Site, not Content, since signups are inbound visitor
     // data, operations rather than manuscript.
-    // cairn-template:exclude-end
     // Tags stays in Site: vocabulary management is
     // configuration, not authoring. Settings and Editors stay trailing as admin config. Help
     // stays unreferenced, so it falls back to the shell's foot slot exactly where the default
@@ -262,9 +256,7 @@ export const cairn = defineAdapter({
         children: [
           { screen: 'vocabulary' },
           { screen: 'nav' },
-          // cairn-template:exclude-start
           { label: 'Signups', icon: 'inbox', href: '/admin/signups' },
-          // cairn-template:exclude-end
           { screen: 'settings', label: 'Site settings' },
           { screen: 'editors' },
         ],

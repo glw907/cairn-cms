@@ -54,7 +54,6 @@ export const SCAN_SCOPE = [
   'src/lib/public',
   'src/lib/admin-toolkit',
   'src/lib/stock',
-  'examples/showcase/src/chassis',
   'examples/showcase/src/routes',
   'examples/showcase/src/theme',
 ];
@@ -67,9 +66,9 @@ export const SCAN_SCOPE = [
  * `DEFAULT_ADMIN_SCOPE`. `src/lib/public` stays out of this list even though `SCAN_SCOPE` carries
  * it: it renders public markup, so an admin-only motion rule reading it would gate a site's
  * public design rather than its admin frame.
- * `examples/showcase/src/chassis`, `examples/showcase/src/theme`, and the showcase's public
- * routes stay out on purpose: they carry no admin markup, and an admin-only rule reading them
- * would gate a site's public design rather than its admin frame.
+ * `examples/showcase/src/theme` and the showcase's public routes stay out on purpose: they carry
+ * no admin markup, and an admin-only rule reading them would gate a site's public design rather
+ * than its admin frame.
  */
 export const ADMIN_SCOPE = [
   'src/lib/admin',

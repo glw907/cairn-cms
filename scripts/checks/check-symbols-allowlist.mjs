@@ -28,6 +28,8 @@ export const ALLOWLIST = new Set([
   'file-path:src/theme/theme-names.ts', // a laid-in theme's generated color-mode names, which a migration note tells a site to rename
   'file-path:scripts/theme/lay-in.mjs', // removed by themes-tools; the migration note names it so a reader who knew it finds what happened
   'file-path:scripts/theme/theme-names.mjs', // removed by themes-tools, as above
+  'file-path:src/chassis/cairn.server.ts', // the showcase's admin composition, gone since stock/admin.ts holds the mount; a migration note names it, as above
+  'file-path:src/chassis/dev-gate.ts', // a site's own dev gate, gone since stock/hooks.ts holds it; a migration note tells a site to delete it
   'file-path:src/app.css', // a hand-built site's global style sheet, Tailwind's SvelteKit guide's location
   'file-path:src/hooks.server.ts', // a site's SvelteKit server hooks file
   'file-path:src/lib/cairn.config.ts', // a site's adapter file, by convention, not a fixed path
@@ -40,7 +42,6 @@ export const ALLOWLIST = new Set([
   'file-path:src/site/site.config.yaml', // the scaffolded site's site-config file, the engine's fixed site-config path
   'file-path:src/content/.cairn/index.json', // a site's generated manifest, by convention
   'file-path:src/content/.cairn/media.json', // a site's generated media manifest, by convention
-  'file-path:src/content/.cairn/site-facts.json', // a site's generated site-facts contract, by convention
   'file-path:src/content/.cairn/dictionary.txt', // a site's spellcheck dictionary, by convention
   'file-path:.cairn/admin.css', // a scaffolded site's gitignored compiled admin sheet
   'file-path:src/admin.css', // a site's admin-stylesheet entry file, by convention

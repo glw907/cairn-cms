@@ -222,6 +222,42 @@ test('with the dev flag set on a non-local host, the handle refuses with a 503 a
   }
 });
 
+test('refuses a non-local host when the Worker env lacks the flag', async () => {
+  // Under `vite dev` the stock hook mounts this handle when the flag reaches it through the shell
+  // alone, so the Worker env never carries it; a dev server bound with `--host` must still refuse.
+  setFakeEnv({});
+  const handle = devBackendHandle({ runtime: {} });
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    for (const path of ['/admin', '/media/x.jpg', '/preview/x', '/about']) {
+      const event = { url: new URL(`http://192.168.1.20:5173${path}`), locals: {} } as any;
+      let resolved = false;
+      const res = await handle({
+        event,
+        resolve: async () => {
+          resolved = true;
+          return new Response('ok');
+        },
+      });
+      expect(resolved).toBe(false);
+      expect(res.status).toBe(503);
+      expect(await res.text()).toBe(
+        'cairn: the dev backend answers only a local host. Open the site at localhost.',
+      );
+      expect(event.locals.cairnEditor).toBeUndefined();
+      expect(event.locals.cairnBackend).toBeUndefined();
+    }
+    const records = errorSpy.mock.calls.map((c) => JSON.parse(c[0] as string) as { event?: string; reason?: string });
+    expect(records.filter((r) => r.event === 'guard.refused').map((r) => r.reason)).toEqual(
+      Array(4).fill('dev_backend_non_local'),
+    );
+    // The preview token never reaches a record.
+    expect(records.map((r) => (r as { path?: string }).path)).toEqual(['/admin', '/media/x.jpg', '/preview/*', '/about']);
+  } finally {
+    errorSpy.mockRestore();
+  }
+});
+
 test('the boolean true form of the flag trips the same refusal', async () => {
   setFakeEnv({ CAIRN_DEV_BACKEND: true });
   const handle = devBackendHandle({ runtime: {} });

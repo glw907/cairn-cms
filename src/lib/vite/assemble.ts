@@ -7,8 +7,8 @@ export const USAGE = [
   'Usage: cairn-manifest [--help]',
   '',
   'Run from the project root. Reads the cairnManifest() plugin options from the Vite config, writes the',
-  'content manifest to /src/content/.cairn/index.json and site-facts.json to its sibling,',
-  'keeps each entry\'s publishedAt stamp, and prints a one-line summary. Exit codes: 0 written (or',
+  'content manifest to /src/content/.cairn/index.json, keeps each entry\'s publishedAt stamp, and',
+  'prints a one-line summary. Exit codes: 0 written (or',
   '--help); 1 written with an invalid non-draft entry, or the write failed (message on stderr; no Vite',
   'config, or no cairnManifest() plugin in it); 2 an unrecognized argument.',
 ].join('\n');
@@ -65,14 +65,12 @@ function problemClause(problems: ManifestProblem[], one: string, many: string): 
 
 /**
  * Format a report as one line, such as
- *  `index.json: 15 entries, 2 changed; site-facts.json unchanged; 1 invalid: posts/hello: title: Title is required`.
- *  The site-facts clause is omitted when `factsChanged` is undefined, and a problem clause when no
- *  problem belongs in it.
+ *  `index.json: 15 entries, 2 changed; 1 invalid: posts/hello: title: Title is required`.
+ *  A problem clause is omitted when no problem belongs in it.
  */
-export function formatManifestSummary(report: ManifestReport, factsChanged?: boolean): string {
+export function formatManifestSummary(report: ManifestReport): string {
   const { entries, changed, problems } = report;
   const clauses = [`index.json: ${entries} ${entries === 1 ? 'entry' : 'entries'}, ${changed} changed`];
-  if (factsChanged !== undefined) clauses.push(`site-facts.json ${factsChanged ? 'changed' : 'unchanged'}`);
   const live = problems.filter((p) => !p.draft);
   const drafts = problems.filter((p) => p.draft);
   if (report.held) clauses.push('held, not written: a published entry is invalid (fix it; cairn-manifest still writes)');

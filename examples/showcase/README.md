@@ -22,18 +22,16 @@ Read it as the worked example. Once you have your site, restyle or replace it ho
 
 ## Fixture convention
 
-This directory doubles as the source `create-cairn-site` scaffolds from. A few
-files exist only to drive the engine's tests and never belong in the tree the CLI produces.
-`.cairn-template.json`'s `exclude` list keeps them out of that tree. `src/routes/probe-craft` is
-the admin design lab, and `src/routes/(site)/+layout.server.ts` is a fixture load returning
-`siteLayoutSentinel`, which `e2e/preview.spec.ts` uses to prove what a group layout leaks into a
-preview page's payload. The exclude list also drops the
-thirteen `src/content/posts/2025-*.md` posts, kept out not as fixtures but so a site
-`create-cairn-site` produces ships fourteen sample posts instead of the engine's larger
-development set.
+This directory also serves as a sample of the site the engine writes, and a test holds it to that.
+`src/tests/unit/scaffold-showcase-equal.test.ts` compares it with what `siteFiles` writes for the
+showcase's record. Shells and generated files must match byte for byte. Every other file must be
+one the site's owner writes, or an entry in
+[`scaffold-exceptions.json`](scaffold-exceptions.json).
 
-To add a fixture, put it behind a path the exclude list already covers, or add its path, a
-directory or a single file, to `.cairn-template.json`'s `exclude` array. Reach for the
-`cairn-template:exclude-start` / `cairn-template:exclude-end` markers, in
-[`scripts/build/emit-template.mjs`](../../scripts/build/emit-template.mjs), only when the fixture
-is a few lines inside a file the produced site otherwise needs whole.
+An exception is a fixture for the engine's tests, and a new site doesn't include it. For
+example, the three files under `src/routes/probe-craft` are the admin design lab, and
+`src/routes/(site)/+layout.server.ts` is a fixture load returning `siteLayoutSentinel`, which
+`e2e/preview.spec.ts` uses to prove what a group layout leaks into a preview page's payload.
+
+To add a fixture, add an entry to `scaffold-exceptions.json` with the file's path and the reason it
+exists. An entry names one file. It never names a folder, a shell, or a generated path.

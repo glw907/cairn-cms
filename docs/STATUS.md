@@ -25,13 +25,18 @@ writes the changelog, the migration notes, and the backlog edits; #548 stays ope
 `themes`, route round 7 (`docs/internal/plans/2026-12-12-themes-spec.md`), is merged: all 17 tasks (#374 to #391).
 Waymark and Pennant are folders under `src/lib/themes`, the top-level `themes/` folder and the lay-in are gone, and the catalog is a
 gallery of demos; its first `main` run, https://github.com/glw907/cairn-cms/actions/runs/49452742005, concluded success. Its closeout
-pull request writes the changelog, the migration notes, and the backlog edits. Round `made-site`, amended at launch by #393, is building as a chain from
-the tab `made-site-chain`. Round `command` (`docs/internal/plans/2026-12-15-command-spec.md`, #394) is approved and
-launches once `made-site`'s closeout merges, after its launch rows hold, with this start prompt: `Start the chain for
-docs/internal/plans/2026-12-15-command-spec.md by building-from-specs "Chains": run the launch checks and the usage
-read, then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-15-command-spec.md, by building-from-specs
-"Chains".` The e2e flakes spec (`docs/internal/plans/2026-12-15-e2e-flakes-spec.md`) is approved (#399). Its
-chain runs between `made-site`'s closeout and `command`, so `command` then waits for the flakes closeout. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+pull request writes the changelog, the migration notes, and the backlog edits. Round `made-site` is closed (#409).
+Round `command` is building as a chain from the tab `command-chain`, amended by the cf spec. The e2e flakes spec
+(`docs/internal/plans/2026-12-15-e2e-flakes-spec.md`, #399) is approved and amended to launch beside `command`, with
+this start prompt: `Start the chain for docs/internal/plans/2026-12-15-e2e-flakes-spec.md by building-from-specs
+"Chains": run the launch checks and the usage read, then arm /loop 15m Run one chain tick for
+docs/internal/plans/2026-12-15-e2e-flakes-spec.md, by building-from-specs "Chains".` Round `cf`
+(`docs/internal/plans/2026-12-17-cf-spec.md`, #413), which moves cairn from Wrangler to `cf`, is approved. It
+launches after `flakes-sidebar` merges and its launch rows hold, with this start prompt: `Start the chain for
+docs/internal/plans/2026-12-17-cf-spec.md by building-from-specs "Chains": run the launch checks and the usage read,
+then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-17-cf-spec.md, by building-from-specs
+"Chains".` Before it launches, Geoff's session lands the spec's research section 14 rewords and the theme ports'
+direct change. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

@@ -1,6 +1,6 @@
 # Conformance set
 
-A hand-written content set of hostile cases for judging a theme. It mirrors a site's `src/content/**` and `static/**`, the same layout as `scripts/build/starter-overlay/`, so a viewer can compose it onto the starter overlay. It adds no dependency, and none of its files exist under `scripts/build/starter-overlay/`.
+A hand-written content set of hostile cases for judging a theme. It mirrors a site's `src/content/**` and `static/**`, the same layout as `scripts/catalog/demo-content/`, so a viewer can compose it onto the demo content. It adds no dependency, and none of its files exist under `scripts/catalog/demo-content/`.
 
 ## What it holds
 
@@ -17,4 +17,4 @@ The 404 page, the error page, and the feeds are routes, not content, so the set 
 
 ## Keeping it current
 
-`src/content/.cairn/index.json` and `site-facts.json` are generated. After a change to the content, run `npm run package` if `dist/` is stale, then `node scripts/theme/conformance/manifest.mjs`. `node --test scripts/theme/conformance.test.mjs` fails when the committed manifest disagrees with the content.
+`src/content/.cairn/index.json` is generated. After a change to the content, run `npm run package` if `dist/` is stale, then `node scripts/theme/conformance/manifest.mjs`. `node --test scripts/theme/conformance.test.mjs` fails when the committed manifest disagrees with the content.

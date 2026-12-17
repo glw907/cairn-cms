@@ -17,9 +17,9 @@ function manifestEntries(file) {
 }
 
 test('every page renders under Waymark at 1440 in both modes, and the draft stays hidden', { timeout: 1_000_000 }, async () => {
-  const starter = manifestEntries('scripts/build/starter-overlay/src/content/.cairn/index.json');
+  const demo = manifestEntries('scripts/catalog/demo-content/src/content/.cairn/index.json');
   const conformance = manifestEntries('scripts/theme/conformance/src/content/.cairn/index.json');
-  const entries = [...starter, ...conformance];
+  const entries = [...demo, ...conformance];
   const live = entries.filter((e) => e.concept === 'posts' && !e.draft).length;
   const archivePages = Math.ceil(live / 13) - 1;
   assert.ok(archivePages >= 2, 'the conformance set paginates the archive');
@@ -44,7 +44,7 @@ test('every page renders under Waymark at 1440 in both modes, and the draft stay
   });
 
   assert.equal(shots.length, routeCount * 2, 'one entry per route and mode');
-  assert.deepEqual(composed, [entries.length, entries.length], 'the composed manifest lists the starter and conformance entries');
+  assert.deepEqual(composed, [entries.length, entries.length], 'the composed manifest lists the demo and conformance entries');
   const draft = conformance.find((e) => e.draft && e.title === DRAFT_TITLE);
   assert.ok(draft, 'the conformance set holds the titled draft');
   for (const shot of shots) {

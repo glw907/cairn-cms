@@ -6,7 +6,7 @@
 // public pages by editing one copy and forgetting the other.
 import type { PageServerLoad } from './$types';
 import { loadPreview } from '@glw907/cairn-cms/sveltekit';
-import { runtime } from '#chassis/cairn.server.js';
+import { runtime } from '@glw907/cairn-cms/stock/site';
 import { publicRoutesConfig } from '@glw907/cairn-cms/stock/public-routes';
 import { withReferences } from '@glw907/cairn-cms/stock/entry-data';
 

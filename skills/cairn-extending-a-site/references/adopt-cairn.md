@@ -48,7 +48,7 @@ commits `worker-configuration.d.ts`; rerun it after adding or renaming a binding
    glob's `../content/...` keys are refused.
 4. `vite.config.ts`: `cairnManifest({ configModule: '/src/lib/cairn.config.ts' })`
    after `sveltekit()`.
-5. `npx cairn-manifest`, then commit `src/content/.cairn/index.json` and `site-facts.json`. Every
+5. `npx cairn-manifest`, then commit `src/content/.cairn/index.json`. Every
    build fails on a stale manifest.
 
 ## Render entries
@@ -68,48 +68,35 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
 2. Mount the catch-all and layout (`references/admin-access.md`).
 3. `npm install -D @glw907/cairn-cms-dev @types/node`. The `cairnManifest` plugin
    already adds both packages to `ssr.noExternal`, so `vite.config.ts` needs no line for them.
-4. `src/hooks.server.ts`:
+4. `src/hooks.server.ts` is one line:
 
    ```ts
-   /// <reference types="node" />
-   import type { Handle } from '@sveltejs/kit/hooks';
-   import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-   import { runtime } from '#lib/cairn.server.js';
-
-   let handle: Handle;
-   if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-     let devHandle: Promise<Handle> | undefined;
-     handle = async (input) => {
-       devHandle ??= import('@glw907/cairn-cms-dev').then(({ devBackendHandle }) =>
-         devBackendHandle({ runtime }),
-       );
-       return (await devHandle)(input);
-     };
-   } else {
-     handle = createAuthGuard({ runtime });
-   }
-
-   export { handle };
+   export { handle } from '@glw907/cairn-cms/stock/hooks';
    ```
 
-   Import the dev package inside the handle, never with a top-level `await import()`, and cache
-   the promise so concurrent first requests share one dev backend. Under
-   `@sveltejs/adapter-cloudflare` 9 the Worker deploys unbundled, and workerd never settles a
-   top-level dynamic import, so every request fails with `Top-level await in module is unsettled`.
-   Name `__CAIRN_DEV_BUILD__` directly at each call site; an imported constant survives Vite's fold
-   and ships the dev backend. The `cairnManifest` plugin defines the flag; set no define of your own.
-   The snippet's `process.env` read sees the flag under `vite dev` only. The scaffold's
-   `devBackendOptIn()` in `src/chassis/dev-gate.ts` also reads the Worker env through
-   `cloudflare:workers` (set by `wrangler dev --var CAIRN_DEV_BACKEND:1`), inside a `try` because that
-   env throws while a build prerenders. `src/app.d.ts` declares `CAIRN_DEV_BACKEND?: string` on
-   `Cloudflare.Env` by hand, because `wrangler types` never generates it.
-5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `devBackendHandle` takes
-   `content`: `'repository'` (the default) overlays each branch in memory on the working tree and
-   writes nothing to disk, and throws under workerd; `'fixtures'` serves the package's seeded
-   sample repo and runs anywhere; `'empty'` holds only `site.config.yaml` with a `siteName`, so
-   every concept lists nothing, and runs under workerd. While the dev backend holds content in memory
-   (all three modes do) the admin shows **Edits are held in memory.**; they are discarded when the dev
-   server stops.
+   The stock hook runs the engine guard. In a dev build with the dev backend on, it serves the dev
+   backend instead. The hook reads the site through `@glw907/cairn-cms/stock/site`. The site needs a
+   `cairn-site.json` at its root, valid against
+   `node_modules/@glw907/cairn-cms/schema/cairn-site-1.schema.json`. The `cairnManifest` plugin
+   defines `__CAIRN_DEV_BUILD__`, and a default build drops the dev package. Set no define of your
+   own. A site that runs handles of its own replaces the shell with
+   `export const handle = createSiteHandle({ before: [...] })`, importing `createSiteHandle` from
+   `@glw907/cairn-cms/stock/hooks`. The admin-mount reference in `cairn-building-admin-screens`
+   has the full example.
+5. `CAIRN_DEV_BACKEND=1 npm run dev` opens `/admin` signed in as owner. `CAIRN_DEV_CONTENT` picks the
+   content, and the hook reads it from the Worker env and then the shell:
+
+   - Unset, or any other value: each branch is an in-memory overlay on the working tree, and nothing
+     is written to disk. This mode throws under workerd.
+   - `fixtures`: the package's seeded sample repo. It runs anywhere.
+   - `empty`: only `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs
+     under workerd.
+
+   Under `wrangler dev`, the build must set `VITE_CAIRN_E2E=1`, and the opt-in is a Worker var:
+   `--var CAIRN_DEV_BACKEND:1`, with `--var CAIRN_DEV_CONTENT:fixtures` or
+   `--var CAIRN_DEV_CONTENT:empty`. While the dev backend holds content in memory (all three modes
+   do), the admin shows **Edits are held in memory.** The edits are discarded when the dev server
+   stops.
 
 ## Production
 
@@ -120,11 +107,15 @@ missing** (`config.bindings-missing`).
    site's repo only. Put App ID and installation ID in `createGithubApp`. The key goes in a secret:
    `base64 < key.pem | tr -d '\n' | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64`. Keep the
    `.pem` outside every repository.
-2. Auth database: `npx wrangler d1 create <site>-auth`; copy `0000_auth.sql` and
-   `0004_login_nonce.sql` from `node_modules/@glw907/cairn-cms/migrations/` into `migrations/`; bind
-   as `AUTH_DB` with `migrations_dir: "migrations"`; `npx wrangler d1 migrations apply <db> --remote`
-   (and `--local` for `wrangler dev`). Other migrations are opt-in: `0001_roles`, `0002_audit` (own
-   database), `0003_preview`. Then seed the first owner row, since no sign-in creates one:
+2. Auth database: `npx wrangler d1 create <site>-auth`; bind it as `AUTH_DB` with
+   `migrations_dir: "node_modules/@glw907/cairn-cms/migrations"`, so the site keeps no copies and an
+   engine upgrade brings its new migrations; `npx wrangler d1 migrations apply <db> --remote` (and
+   `--local` for `wrangler dev`). That applies every migration the package ships, `0001_roles`,
+   `0002_audit`, and `0003_preview` among them. cairn writes the `audit_log` table that
+   `0002_audit` creates only through an audit sink the site wires, and that sink still goes on a
+   database of its own ([Audit database](admin-access.md#audit-database)). Never run `wrangler d1 migrations create`
+   against `AUTH_DB`: the file would land in `node_modules` and vanish at the next install. Then
+   seed the first owner row, since no sign-in creates one:
 
    ```sh
    npx wrangler d1 execute <auth-db> --remote --command "INSERT INTO editor (email, display_name, role, created_at) VALUES (lower(trim('you@example.com')), 'Your Name', 'owner', unixepoch() * 1000)"
@@ -144,7 +135,7 @@ missing** (`config.bindings-missing`).
 | `config.public-origin-invalid` | Set `PUBLIC_ORIGIN` to the https origin |
 | No sign-in email, with an `auth.link.send_failed` record | Onboard the domain for Email Sending |
 | No sign-in email, with no `auth.link.send_failed` record | Run `SELECT email FROM editor`: if the address is missing, seed the owner; if it is there, delivery can lag on a new sending domain, so wait and retry |
-| Store error naming `0004_login_nonce.sql` | Copy and apply it `--remote` |
+| Store error naming `0004_login_nonce.sql` | `npx wrangler d1 migrations apply <db> --remote`; a site that keeps its own migration files copies it from `node_modules/@glw907/cairn-cms/migrations` first |
 | Publish fails, `github.app-unreachable` | Check App permission, installation, and the key secret |
 
 Sign-in email: the site name and sender come from the runtime, and the message goes out

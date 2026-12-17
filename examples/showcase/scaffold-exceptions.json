@@ -1,0 +1,1594 @@
+[
+  {
+    "path": ".dev.vars.example",
+    "reason": "The Worker's secret names, which `wrangler types` reads to type the showcase's Env."
+  },
+  {
+    "path": "e2e/access-map.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-error-page.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-nav-layout.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-referrer.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-sheet.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-shell-sidebar.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-command-palette-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-confirm-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-confirm-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-confirm-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-confirm-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-delete-dialog-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-alt-fill-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-bulk-delete-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-component-insert-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-create-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-discard-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-figure-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-hero-picker-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-link-picker-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-markdown-help-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-media-delete-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-orphan-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-publish-all-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-rename-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-replace-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-shortcuts-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-tidy-message-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-tidy-noop-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-tidy-review-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-tidy-working-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-upload-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-dialog-web-link-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-drawer-overlay-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-actionbar-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-advisory-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-broken-links-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-delete-refused-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-draft-warning-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-failure-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-flash-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-form-error-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-banner-reference-warning-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-details-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-details-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-overflow-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-overflow-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-page-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-edit-zen-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-editors-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-detail-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-media-selected-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-office-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sidebar-persistent-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sign-in-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sign-in-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sign-in-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-sign-in-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-signups-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-tags-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-tags-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-tags-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-tags-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-theme-kit-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-theme-kit-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-theme-kit-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-theme-kit-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-help-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-help-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-media-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-media-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-nav-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-nav-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-posts-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-posts-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-tags-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/admin-zero-tags-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/auth-confirm-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/auth-confirm-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/auth-login-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/auth-login-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/vocabulary-dark-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/admin-visual.spec.ts-snapshots/vocabulary-light-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/cards-admin.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/cards.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/chassis-roles.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/container-fields.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/csrf-helpers.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/csrf-origin.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/custom-screen.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/edit-save-failure.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/editor-helpers.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/fixtures/admin-sheet-baseline.json",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/+page.server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/+page.svelte.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/[...path=md]/+server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/[...path]/+page.server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/archive/[page]/+page.server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/archive/[page]/+page.svelte.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/preview/[token]/+page.server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/(site)/preview/[token]/+page.svelte.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/+layout.server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-base-routes/sitemap.xml/+server.ts.fixture",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/home-golden/index.html",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fixtures/public-theme-computed.json",
+    "reason": "A fixture of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/fragments.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/gate-publish.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/golden-path.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/healthz.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/home-fixture.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/islands.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/keyboard-walk.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/markdown-twin.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/masthead-responsive.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-figure.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-hero.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-insert.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-library.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-pass-b.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-pass-c.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/media-slice.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/nav-from-config.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/nav-menus.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/pennant-copy.mjs",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-archive2-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-article-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-error404-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/pennant-visual.spec.ts-snapshots/pennant-home-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/preview.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/prose-flow-rhythm.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/prose-table.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/public-preview-tokens.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/public-theme-equivalence.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/publish-pending-word.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/reading-surface-edge-cases.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/refused-forms.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/section-refusals.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/archive2-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/error404-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-1920-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-article-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/site-home-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/site-visual.spec.ts-snapshots/styleguide-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/spellcheck.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/starter-outline-pin.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/styleguide.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/tag-filter.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/theme-kit-contrast.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/theme-kit.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/theme-toggle.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/tidy.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/vocabulary-admin.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "migrations-app/0000_signups.sql",
+    "reason": "The demo sign-up screen's migration; a made site has no sign-up screen."
+  },
+  {
+    "path": "package-lock.json",
+    "reason": "The showcase's lockfile; a made site starts with none."
+  },
+  {
+    "path": "playwright.config.ts",
+    "reason": "The showcase's end-to-end configuration."
+  },
+  {
+    "path": "scaffold-exceptions.json",
+    "reason": "This list: the showcase files a made site does not hold."
+  },
+  {
+    "path": "scripts/adapter-strip.test.mjs",
+    "reason": "A repo script that builds, captures, or tests the showcase."
+  },
+  {
+    "path": "scripts/capture-surfaces.mjs",
+    "reason": "A repo script that builds, captures, or tests the showcase."
+  },
+  {
+    "path": "scripts/design-probe.mjs",
+    "reason": "A repo script that builds, captures, or tests the showcase."
+  },
+  {
+    "path": "scripts/record-build.test.mjs",
+    "reason": "A repo script that builds, captures, or tests the showcase."
+  },
+  {
+    "path": "src/content/.cairn/index.json",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/.cairn/media.json",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/fragments/trail-safety-notice.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/pages/about.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/pages/the-trail-crew.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-01-11-cold-start.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-02-08-icefall-watch.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-03-08-mud-season-begins.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-04-05-creek-crossing.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-05-03-wildflower-window.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-05-31-new-boots-review.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-06-28-solstice-loop.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-07-26-afternoon-thunder.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-08-23-low-water-route.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-09-20-first-color.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-10-18-hunting-season-notes.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-11-15-early-snow-gear.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2025-12-13-solstice-dark.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-01-15-hello.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-02-20-second.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-03-10-callout.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-04-05-the-reading-surface.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-05-01-spring-thaw.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-05-08-boot-fit.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-05-15-ridge-route.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-05-22-layering.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-05-29-first-frost.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-06-05-valley-loop.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-06-12-pack-list.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-06-19-storm-window.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-06-26-late-season.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/content/posts/2026-07-03-trail-mix.md",
+    "reason": "The showcase's demo content, which its tests read."
+  },
+  {
+    "path": "src/lib/env-check.ts",
+    "reason": "The showcase's compile-time check that its Worker types carry every binding cairn requires."
+  },
+  {
+    "path": "src/lib/fixtures/error-fixture.server.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/section-refusals.server.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/styleguide.server.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/styleguide.test.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/test-routes.server.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/test-routes.test.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/fixtures/theme-kit.server.ts",
+    "reason": "A fixture route's code, for the showcase's tests."
+  },
+  {
+    "path": "src/lib/log.ts",
+    "reason": "The showcase's logger over its event names, a demo of the public logger."
+  },
+  {
+    "path": "src/lib/signups.server.ts",
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
+  },
+  {
+    "path": "src/lib/signups.test.ts",
+    "reason": "The demo sign-up screen's unit test."
+  },
+  {
+    "path": "src/lib/site-layout-sentinel.ts",
+    "reason": "The (site) layout loader the preview end-to-end test reads for its leak sentinel."
+  },
+  {
+    "path": "src/routes/(site)/+layout.server.ts",
+    "reason": "The (site) layout loader the preview end-to-end test reads for its leak sentinel."
+  },
+  {
+    "path": "src/routes/(site)/styleguide/+page.server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/(site)/styleguide/+page.svelte",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/error-fixture/+page.server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/error-fixture/+page.svelte",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/section-refusals/+page.server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/section-refusals/+page.svelte",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/signups/+page.server.ts",
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
+  },
+  {
+    "path": "src/routes/admin/signups/+page.svelte",
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
+  },
+  {
+    "path": "src/routes/admin/theme-kit/+page.server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/admin/theme-kit/+page.svelte",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/probe-craft/+page.svelte",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/probe-craft/+page.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/probe-craft/probe-craft.css",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/test/branch-file/+server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/test/last-commit/+server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "src/routes/test/render-media/+server.ts",
+    "reason": "A test or demo route the showcase's suites visit."
+  },
+  {
+    "path": "worker-configuration.d.ts",
+    "reason": "The Worker types `wrangler types` writes from the showcase's wrangler.jsonc, which declares the demo sign-up screen's database."
+  }
+]

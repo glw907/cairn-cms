@@ -1,0 +1,7 @@
+Usage: cairn sample [--level <n>]
+
+A fixture command for the help rule's own test.
+
+Options:
+  --level <n>   How loud to be.
+  -h, --help    Print this help.

@@ -12,56 +12,42 @@ so the package ships behind a three-layer fence and must stay out of every produ
 
 ## Use it
 
-Activate the backend from your `hooks.server.ts`, behind a build-time flag and an explicit runtime
-opt-in. The `cairnManifest()` plugin in your `vite.config.ts` defines the build-time flag,
-`__CAIRN_DEV_BUILD__`, as a literal: `true` under `vite dev` and in a build that sets
-`VITE_CAIRN_E2E=1`, and `false` in a default build. Importing `@glw907/cairn-cms/ambient` in your
-`src/app.d.ts` declares its type. Name the flag directly in the branch, and import the package
-dynamically:
+A site's `src/hooks.server.ts` re-exports the engine's stock request hook, which activates this
+backend behind a build-time flag and an explicit runtime opt-in:
 
 ```ts
-import { createAuthGuard } from '@glw907/cairn-cms/sveltekit';
-import type { Handle } from '@sveltejs/kit/hooks';
-import { runtime } from '#chassis/cairn.server.js';
-
-let handle: Handle;
-if (__CAIRN_DEV_BUILD__ && process.env.CAIRN_DEV_BACKEND === '1') {
-  let devHandle: Promise<Handle> | undefined;
-  handle = async (input) => {
-    devHandle ??= import('@glw907/cairn-cms-dev').then(({ devBackendHandle }) =>
-      devBackendHandle({ runtime }),
-    );
-    return (await devHandle)(input);
-  };
-} else {
-  handle = createAuthGuard({ runtime });
-}
-export { handle };
+export { handle } from '@glw907/cairn-cms/stock/hooks';
 ```
 
-The import runs on the first request. The promise is cached, never the handle, so concurrent
-first requests share one dev backend and its in-memory stores. A top-level `await import()` fails
-every request under `wrangler dev` once `@sveltejs/adapter-cloudflare` 9 deploys the Worker
-unbundled, because workerd never settles a top-level dynamic import.
+The `cairnManifest()` plugin in your `vite.config.ts` defines the build-time flag,
+`__CAIRN_DEV_BUILD__`, as a literal: `true` under `vite dev` and in a build that sets
+`VITE_CAIRN_E2E=1`, and `false` in a default build. The stock hook names the flag in its dev branch
+and imports this package dynamically, on the first request. A site that runs handles of its own
+replaces the shell with `export const handle = createSiteHandle({ before: [...] })`, importing
+`createSiteHandle` from `@glw907/cairn-cms/stock/hooks`. The dev gate holds in that form too.
 
-Then start the dev server with the flag set:
+Then start the dev server with the opt-in set:
 
 ```
 CAIRN_DEV_BACKEND=1 npm run dev
 ```
 
-Open `/admin`. The handle resolves an owner session and layers the binding doubles over
-the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1.
+Open `/admin`. The dev backend resolves an owner session and layers the binding doubles over
+the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1. Under `wrangler dev`,
+build with `VITE_CAIRN_E2E=1` and pass the opt-in and the content as Worker vars:
+`--var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`. The default content reads the working
+tree, which `wrangler dev` can't.
 
 ## Choose the content
 
-`devBackendHandle` takes a `content` option that picks what the dev admin serves.
+`CAIRN_DEV_CONTENT` picks what the dev admin serves. The stock hook reads it the way it reads the
+opt-in, from the Worker env and then the shell, and passes it to `devBackendHandle` as `content`.
 
-| `content` | What the admin serves |
+| `CAIRN_DEV_CONTENT` | What the admin serves |
 | --- | --- |
-| `'repository'` (the default) | Your site's files. Each branch is an in-memory overlay over the working tree. |
-| `'fixtures'` | The package's seeded in-memory repo: sample posts, media, fragments, and a tag vocabulary. |
-| `'empty'` | The same in-memory repo holding only a `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs under `wrangler dev`, and it shows the first-run state. |
+| unset, or any other value (`'repository'`) | Your site's files. Each branch is an in-memory overlay over the working tree. |
+| `fixtures` | The package's seeded in-memory repo: sample posts, media, fragments, and a tag vocabulary. |
+| `empty` | The same in-memory repo holding only a `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs under `wrangler dev`, and it shows the first-run state. |
 
 In `'repository'` mode a read answers the overlay first and the disk second, so the admin lists the
 entries in your `src/content`, your manifest, your site config, and your media record. A save,
@@ -74,8 +60,8 @@ the admin's copy wins until the dev server restarts.
 The limits:
 
 - The mode reads the filesystem, so it throws under `wrangler dev`, whose workerd has none. Pass
-  `content: 'fixtures'` for a `wrangler dev` session, which is also what a site's end-to-end suite
-  that asserts seeded content wants.
+  `--var CAIRN_DEV_CONTENT:fixtures` for a `wrangler dev` session, which is also what a site's
+  end-to-end suite that asserts seeded content wants.
 - Uploaded media bytes land in the in-memory R2 double, not your local R2, so a thumbnail for a file
   you uploaded before the restart is gone after it.
 - Paths resolve against `process.cwd()`, so start the dev server from the site's root.
@@ -94,13 +80,23 @@ Three independent layers keep the bypass out of production. The bypass ships onl
    so a single static `import` pulls the bypass into the build. Verify a release by grepping the
    artifact Cloudflare actually receives, which `wrangler deploy --dry-run --outdir=<dir>` writes,
    for a bypass string such as `createDevBackend` or `devBackendHandle`.
-2. The `devDependency` boundary. A production install with `npm ci --omit=dev` skips the package, so a
-   forced import throws at runtime instead of bypassing.
+2. The `devDependency` boundary. The engine names this package as an optional peer, so installing
+   the engine never installs it. A production install with `npm ci --omit=dev` skips it, so a forced
+   import throws at runtime instead of bypassing.
 3. The engine tripwire. If `CAIRN_DEV_BACKEND` reaches a deployed runtime, cairn's auth guard refuses
    the request with a 503 and logs `guard.refused` with `reason: "dev_backend_in_prod"`. A polluted
    environment fails closed. A build that folded the dev backend in mounts `devBackendHandle` in
    place of the guard, so the handle carries the same refusal: with the flag set, a request to a
-   non-local host gets the same 503 and the same log record.
+   non-local host gets the same 503 and the same log reason.
+
+The handle also refuses a request addressed to a host that isn't local. It answers only
+`localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`, or a name ending in `.localhost`. Under `npm run dev` the
+flag usually reaches the hook from the shell, not the Worker env, so the tripwire can't see it. When a
+browser on another machine opens a dev server started with `--host`, it gets a 503 whose message
+says to open the site at `localhost`, and the handle logs `guard.refused` with
+`reason: "dev_backend_non_local"`. The rule reads the host the request names, which a client can
+forge, so it stops an accident and not an attacker. Don't run the dev backend with `--host` on a
+network you don't trust, or behind a tunnel or proxy that rewrites the host to `localhost`.
 
 ## Two risk tiers
 

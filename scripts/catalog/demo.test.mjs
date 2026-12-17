@@ -1,4 +1,4 @@
-// The demo build: Waymark over the starter overlay, built once, then read as the deployed assets
+// The demo build: Waymark over the demo content, built once, then read as the deployed assets
 // would be. The pages carry the demo marker, hold no admin link and no conformance page, every
 // internal address in them lands on a file, and the Wrangler file deploys assets with no script.
 // A second build runs over a fixture set, and `writeOrigin` is read on a scratch directory.

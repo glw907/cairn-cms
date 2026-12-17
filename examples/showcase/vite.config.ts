@@ -8,13 +8,10 @@ import { cairnManifest } from '@glw907/cairn-cms/vite';
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    // The whole SvelteKit config lives here, so the site carries no svelte.config.js. The
-    // #chassis, #site, #theme, and #lib specifiers are subpath imports declared in package.json:
-    // #chassis is the admin composition and the dev-backend gate (src/chassis/), which the request
-    // hook and the admin routes read; #site is the site's files (src/site/), the adapter config, the
-    // site config, and the two option sheets; #theme is the theme's shells (src/theme/), each a
-    // file the theme the site record names ships in the package; #lib is the site's helpers and
-    // the showcase's fixtures (src/lib/).
+    // The whole SvelteKit config lives here, so the site carries no svelte.config.js. The `#`
+    // specifiers the site's files import are subpath imports declared in package.json: #site is the
+    // site's files (src/site/), #theme the theme's shells (src/theme/), and #lib the site's helpers
+    // (src/lib/).
     sveltekit({
       preprocess: vitePreprocess(),
       // remoteBindings: false keeps `vite dev`'s platform proxy local, so a binding marked
@@ -53,11 +50,8 @@ export default defineConfig({
     // rules, so a broken record fails the build with one line naming the field.
     cairnManifest({ configModule: '/src/site/cairn.config.ts' }),
   ],
-  // cairn-template:exclude-start
-  // The showcase consumes the engine through a file:../.. dist symlink. dedupe keeps Vite from
-  // resolving a second @sveltejs/kit instance (which breaks the engine's `instanceof Redirect`
-  // check), and fs.allow lets the dev server read the engine's dist client assets one level up.
+  // dedupe keeps Vite from resolving a second @sveltejs/kit when the engine is linked rather than
+  // installed, which would break the engine's `instanceof Redirect` check. An installed engine
+  // already shares the site's copy, so the line changes nothing there.
   resolve: { dedupe: ['@sveltejs/kit'] },
-  server: { fs: { allow: ['..', '../..'] } },
-  // cairn-template:exclude-end
 });

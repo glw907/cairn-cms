@@ -298,6 +298,20 @@ The edit screen shows an entry's full address, and `EditData` gains `address`, t
 
 Consumers must: add `address` to each `EditData` value the site builds by hand.
 
+A site's request hook now comes from the package, and so does the dev gate it held. Replace the body of `src/hooks.server.ts` with the one line `export { handle } from '@glw907/cairn-cms/stock/hooks';`. A site that runs its own handles ahead of the guard, or passes the guard options such as an identity gate, exports `const handle = createSiteHandle({ before, guard })`, importing `createSiteHandle` from `@glw907/cairn-cms/stock/hooks`,, with its handles in `before` in the order they ran. Then delete `src/chassis/dev-gate.ts`, since nothing imports it. `@glw907/cairn-cms-dev` is now an optional peer, so keep it in `devDependencies` only.
+
+The packaged gate reads an unset `CAIRN_DEV_CONTENT` as `repository`, where the site's own gate read it as `fixtures`, and the dev backend refuses `repository` under workerd. A `wrangler dev` run, or a script that starts one, that relied on the fixtures names them: pass `--var CAIRN_DEV_CONTENT:fixtures`.
+
+Consumers must: replace the hook with either form, delete `src/chassis/dev-gate.ts`, and pass `--var CAIRN_DEV_CONTENT:fixtures` to a `wrangler dev` that relied on fixtures.
+
+The admin mount now comes from the package. A site that mounts the built-in admin replaces five files under `src/routes/admin/` with the shells that `shellFor` from `@glw907/cairn-cms/scaffold` writes: `+layout.server.ts`, `+layout.svelte`, `+error.svelte`, `[...path]/+page.server.ts`, and `[...path]/+page.svelte`. The server files re-export `shellLoad`, `adminLoad`, and `adminActions` from `@glw907/cairn-cms/stock/admin`, and the error page renders `CairnAdminError`. A site's own routes beside them under `src/routes/admin/` stay as they are. A site that builds its own admin keeps its files.
+
+Consumers must: replace the five files under `src/routes/admin/` (the two layout files, `+error.svelte`, and the catch-all's two files) with the shells `shellFor` writes, unless the site builds its own admin.
+
+A site can apply the package's migrations in place of its own copies. Set `AUTH_DB`'s `migrations_dir` in `wrangler.jsonc` to `node_modules/@glw907/cairn-cms/migrations`, then delete the copies. Wrangler records an applied migration by its file name, so a database that applied copies under the package's names applies only the files it lacks. A copy the site renamed runs again under the package's name, so compare the names first. Keep the application database's migrations in their own directory. This asks nothing of a site that keeps its copies.
+
+Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

@@ -1,0 +1,19 @@
+// cairn-cms: the `cairn` root help, printed by `cairn --help`, `cairn help`, and a usage error at
+// the root. It lists only the commands the frame's table holds, so a new command adds its line
+// here with its module.
+
+/** The root help text, ending with one newline. */
+export const ROOT_HELP = `Usage: cairn <command> [options]
+
+Check and maintain a cairn site.
+
+Commands:
+  help [<topic>]      Print help for a command, or for agents.
+
+Options:
+  -h, --help          Print this help.
+
+An unknown command exits 2.
+Run cairn <command> --help for a command's options.
+Run cairn help agents for the guide an agent follows to set up a site.
+`;

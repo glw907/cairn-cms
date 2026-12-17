@@ -21,6 +21,7 @@
         "src/lib/{auth-crypto,cloudflare}/browser.ts!",
         "src/lib/log/public.ts!",
         "src/lib/{vite,audit,guidance}/bin.ts!",
+        "src/lib/cli/bin.ts!",
         "src/lib/scaffold/index.ts!",
         "scripts/**/*.mjs",
         "src/tests/unit/**/*.test.ts",

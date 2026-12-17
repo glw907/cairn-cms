@@ -1517,11 +1517,11 @@
   },
   {
     "path": "src/lib/log.ts",
-    "reason": "The showcase's logger over its own event names, a demo of the public logger."
+    "reason": "The showcase's logger over its event names, a demo of the public logger."
   },
   {
     "path": "src/lib/signups.server.ts",
-    "reason": "The demo sign-up screen, a custom admin screen over its own database."
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
   },
   {
     "path": "src/lib/signups.test.ts",
@@ -1561,11 +1561,11 @@
   },
   {
     "path": "src/routes/admin/signups/+page.server.ts",
-    "reason": "The demo sign-up screen, a custom admin screen over its own database."
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
   },
   {
     "path": "src/routes/admin/signups/+page.svelte",
-    "reason": "The demo sign-up screen, a custom admin screen over its own database."
+    "reason": "The demo sign-up screen, a custom admin screen over a database."
   },
   {
     "path": "src/routes/admin/theme-kit/+page.server.ts",

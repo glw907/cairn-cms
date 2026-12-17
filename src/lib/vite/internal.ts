@@ -298,7 +298,7 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * otherwise, so a guarded dev-backend branch folds out of a deployed Worker. A `define` the site
  * already sets for the name wins. The hook also adds `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`
  * to `ssr.noExternal`, merged with any list the site sets, so a site's config names neither. Under
- * `vite dev` it also adds the engine's own root to `server.fs.allow`, so the dev server can read an
+ * `vite dev` it also adds the engine's root to `server.fs.allow`, so the dev server can read an
  * engine linked from a checkout, which resolves outside the site's `node_modules`.
  *
  * Beside the content manifest it verifies `site-facts.json` in `buildStart`, on every build. The

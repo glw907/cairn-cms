@@ -2,6 +2,10 @@
 
 Status: approved 2026-12-15 (Geoff: "1 yes, 2 yes, 3 yes.")
 
+Amended 2026-12-17 by `2026-12-17-cf-spec.md`, research section 9, which Geoff approved ("approve"):
+`command-site-record` and the `config.observability` check move to that spec's `cf-doctor`, which reads
+`cloudflare.config.ts`.
+
 This spec builds route round 9, `command`, re-cut into eleven tasks under the 90-minute cap: 825 planned
 minutes, seven Ask and four Show. It closes nothing of milestone `setup design`, which stays open for rounds
 `site-cmds` and `setup`; it takes #550 and #304 from it. It launches only once round `made-site` has closed, and it builds on what that round
@@ -144,7 +148,7 @@ Rows every table names by these words:
 
 Stops: none, with your advance "Merge". `command-frame` goes first. `command-boundary` (Show) and `command-facts`
 wait on it and run side by side. `command-manifest`, `command-audit`, `command-guidance`, and `command-doctor`
-follow `command-facts` in turn, then `command-site-record`, `command-csrf`, and `command-config-checks` (Show),
+follow `command-facts` in turn, then `command-csrf` and `command-config-checks` (Show),
 then `command-ids`. Without the advance "Merge", each of the seven Ask tasks waits for a sitting, and every later
 task waits on it.
 
@@ -327,53 +331,26 @@ Load `cairn-pass`. Build task command-doctor of docs/internal/plans/2026-12-15-c
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
-### Check the site record and its bindings against `wrangler.jsonc`
-
-Name: command-site-record
-Tier: show
-Files: `src/lib/cli/doctor/**`, `src/lib/diagnostics/conditions.ts`, `src/tests/**`
-Exempt: `src/tests/fixtures/**`
-Parent: command-doctor
-Launch: Opus at medium
-
-Minutes: 60, time clause 120. Risk class `ordinary`. Item 4. `config.site-record` validates the record, then
-compares `wrangler.jsonc` by name and kind with what the record and the adapter fix: `AUTH_DB` (D1) with its
-`migrations_dir` in the package, `EMAIL` (`send_email`), `ASSETS`, the R2 binding the adapter names in
-`media.bucketBinding` through the loader when it declares media, and an address that is local or equals
-`deploy.publicOrigin`. It raises `config.site-record-invalid`, and it carries the JSONC reader (research section 6).
-
-```text
-Load `cairn-pass`. Build task command-site-record of docs/internal/plans/2026-12-15-command-spec.md under its "Every task" rules. Each row holds on the final commit.
-| # | Claim | Command | Today | Holds |
-| --- | --- | --- | --- | --- |
-| 1 | Item 4, pass | command-doctor row 1's first command | `3`, after `command-doctor` | `0`; valid, `OK`, `config.site-record` `pass` |
-| 2 | Item 4, fail | the same in a copy of `examples/showcase` (its `node_modules` linked) with `EMAIL` removed from `wrangler.jsonc` | `3` | `2`; valid, `config.site-record` `fail`, `condition` `config.site-record-invalid`, a `fix.summary` |
-| 3 | Edges | titles 'passes a local PUBLIC_ORIGIN', 'fails an address that differs from deploy.publicOrigin', 'passes a binding the record does not fix', 'fails a missing AUTH_DB', 'fails a missing ASSETS binding', 'fails EMAIL declared as a D1 binding', 'passes a media binding renamed to IMAGES in both the adapter and wrangler.jsonc', 'fails when the adapter names IMAGES and wrangler.jsonc declares only MEDIA_BUCKET', 'fails a migrations_dir outside the package', 'fails a record that breaks its schema without calling wranglerConfig' (revert proof) | 0 | 1 each |
-| 4 | Condition | `grep -c "'config.site-record-invalid'" src/lib/diagnostics/conditions.ts`; `npm run check:readiness` | 0; exit 0 | 1; exit 0 |
-| 5 | Guards, Files, Review, Body, CI | the named rows | - | hold |
-The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
-```
-
 ### Read SvelteKit's origin check and the referrer policy
 
 Name: command-csrf
 Tier: show
 Files: `src/lib/cli/doctor/**`, `src/tests/**`
 Exempt: `src/tests/fixtures/**`
-Parent: command-site-record
+Parent: command-doctor
 Launch: Opus at medium
 
 Minutes: 60, time clause 120. Risk class `ordinary`. `config.csrf-trusted-origins` reads Kit's resolved
 `csrf.trustedOrigins` from the loader; `config.no-referrer-blanket` reads `src/hooks.server.ts` with comments and
-strings masked, and `static/_headers`.
+strings masked, and the root `_headers`, where adapter 10 requires the file.
 
 ```text
 Load `cairn-pass`. Build task command-csrf of docs/internal/plans/2026-12-15-command-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
 | 1 | Kit | titles 'reports unknown with a reason when the loader returns no Kit options', 'fails on a * entry', 'fails on a null entry' (revert proof) | 0 | 1 each |
-| 2 | Referrer | titles 'fails on an unscoped no-referrer header in the hook', 'fails on a /* block in static/_headers', 'passes the one-line hook shell', 'passes no-referrer inside a comment or a string', 'passes a policy scoped by pathname' (revert proof) | 0 | 1 each |
-| 3 | Showcase | command-doctor row 1's first command, its checks read with `node -p` | `config.site-record` alone, after `command-site-record` | both new ids `pass`, exit `0` |
+| 2 | Referrer | titles 'fails on an unscoped no-referrer header in the hook', 'fails on a /* block in _headers', 'passes the one-line hook shell', 'passes no-referrer inside a comment or a string', 'passes a policy scoped by pathname' (revert proof) | 0 | 1 each |
+| 3 | Showcase | command-doctor row 1's first command, its checks read with `node -p` | no checks, after `command-doctor` | both new ids `pass`, exit `0` |
 | 4 | Guards, Files, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
@@ -387,7 +364,7 @@ Exempt: `src/tests/fixtures/**`
 Parent: command-csrf
 Launch: Sonnet at medium
 
-Minutes: 70, time clause 140. Risk class `ordinary`. `config.observability` reads `wrangler.jsonc`;
+Minutes: 70, time clause 140. Risk class `ordinary`.
 `config.site-config` runs `parseSiteConfig` on `src/site/site.config.yaml`; `config.dependency-floors` reads the
 peer ranges from the `@glw907/cairn-cms/package.json` the site resolves and each peer's installed version, compared
 by a caret test in the module, with no new dependency (research section 17).
@@ -396,8 +373,8 @@ by a caret test in the module, with no new dependency (research section 17).
 Load `cairn-pass`. Build task command-config-checks of docs/internal/plans/2026-12-15-command-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
-| 1 | Checks | titles 'fails when observability is off', 'fails on an invalid site.config.yaml', 'fails a peer below its floor', 'fails a peer outside its major', 'skips a range that is not a caret', 'skips a prerelease', 'skips an optional peer', 'reports unknown with no node_modules' (revert proof) | 0 | 1 each |
-| 2 | Showcase | command-doctor row 1's first command, its checks read with `node -p` | three ids | six ids, each `pass`; exit `0` |
+| 1 | Checks | titles 'fails on an invalid site.config.yaml', 'fails a peer below its floor', 'fails a peer outside its major', 'skips a range that is not a caret', 'skips a prerelease', 'skips an optional peer', 'reports unknown with no node_modules' (revert proof) | 0 | 1 each |
+| 2 | Showcase | command-doctor row 1's first command, its checks read with `node -p` | two ids | four ids, each `pass`; exit `0` |
 | 3 | Guards, Files, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 140 minutes.
 ```
@@ -411,15 +388,17 @@ Parent: command-config-checks
 Launch: Sonnet at medium
 
 Minutes: 60, time clause 120. Risk class `runner`. `tool-check-ids.mjs` imports `CHECK_IDS` from
-`dist/cli/doctor/checks.js`, `check:symbols` gains `build: true`, and the seven ids research section 6 retires
-join `RETIRED_TOOL_CHECK_IDS`. #304: right after `- run: npm run check:cairn`, the three `check.yml` copies gain
+`dist/cli/doctor/checks.js`, `check:symbols` gains `build: true`, and nine ids join
+`RETIRED_TOOL_CHECK_IDS`: the seven research section 6 retires, and `config.site-record` and
+`config.observability` as deferred checks, which that file's comment allows ("a deferred check (ported later)").
+#304: right after `- run: npm run check:cairn`, the three `check.yml` copies gain
 the step `- run: npx --no-install cairn doctor`, with no name and no `continue-on-error`. The four rulings land.
 
 ```text
 Load `cairn-pass`. Build task command-ids of docs/internal/plans/2026-12-15-command-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
-| 1 | Derived | `awk '/^export const TOOL_CHECK_IDS/,/^\];/' scripts/checks/tool-check-ids.mjs \| grep -cE "^ *'[a-z]+\.[a-z.-]+',"`; `npm run package && node --input-type=module -e "const t=await import('./scripts/checks/tool-check-ids.mjs');const c=await import('./dist/cli/doctor/checks.js');console.log(JSON.stringify(t.TOOL_CHECK_IDS)===JSON.stringify(c.CHECK_IDS),t.TOOL_CHECK_IDS.length,t.RETIRED_TOOL_CHECK_IDS.length)"`; title 'check:symbols fails on a page citing an id no check raises' (revert proof); `npm run check:docs-gate` | 13; no module; 0; exit 0 | 0; `true 6 17`; 1; exit 0 |
+| 1 | Derived | `awk '/^export const TOOL_CHECK_IDS/,/^\];/' scripts/checks/tool-check-ids.mjs \| grep -cE "^ *'[a-z]+\.[a-z.-]+',"`; `npm run package && node --input-type=module -e "const t=await import('./scripts/checks/tool-check-ids.mjs');const c=await import('./dist/cli/doctor/checks.js');console.log(JSON.stringify(t.TOOL_CHECK_IDS)===JSON.stringify(c.CHECK_IDS),t.TOOL_CHECK_IDS.length,t.RETIRED_TOOL_CHECK_IDS.length)"`; title 'check:symbols fails on a page citing an id no check raises' (revert proof); `npm run check:docs-gate` | 13; no module; 0; exit 0 | 0; `true 4 19`; 1; exit 0 |
 | 2 | #304 | the step command of research section 17 on the showcase's `check.yml` and `claude/snippets/check.yml`; the showcase equality test; `packaging-guidance.test.ts` | the step after `npm run check:cairn` runs `cairn guidance check`, after `command-guidance`; pass; pass | `{"run":"npx --no-install cairn doctor"}` in both; pass; pass |
 | 3 | Rulings | `grep -cE '^## doctor-(drop\|fold)-' docs/internal/engine-rulings.md`; `npm run check:rulings-format` | 3; exit 0 | 7; exit 0 |
 | 4 | Guards, Files, Review, Body, CI | the named rows | - | hold |
@@ -467,10 +446,6 @@ A full backlog sweep is due (`check-backlog --due` prints 11 items); it runs in 
   follow; a computed specifier would read as dead code.
 - `command-facts` deletes the adapter-facts machinery, and the doctor's loader evaluates the media binding with
   a virtual module of the loader, so nothing sits unused for three tasks.
-- `config.bindings`, `config.public-origin`, `config.migrations`, and `config.media-bucket` fold into
-  `config.site-record`, which raises one new condition; a local `PUBLIC_ORIGIN` passes.
-- `config.site-record` holds `AUTH_DB`, `EMAIL`, and `ASSETS` to their fixed names and takes the media binding's
-  name from the adapter, through the loader.
 - The loader's two failures are `CairnError`s under `config.vite-config-missing` and
   `config.manifest-plugin-missing`, since record 0003 gives an owner-fixable failure a registered condition.
 - The text report keeps the five words and the count line `is-it-working.md` quotes, and each check declares its
@@ -482,7 +457,6 @@ A full backlog sweep is due (`check-backlog --due` prints 11 items); it runs in 
 - The floors check reads the engine's peer ranges from the `package.json` the site resolves and compares installed
   versions with a caret test in the module, adding no dependency.
 - `command-doctor` writes `src/lib/cli/doctor/checks.ts`, whose `CHECK_IDS` `tool-check-ids.mjs` imports.
-- `wrangler.jsonc` is read by a small JSONC reader, adding no dependency.
 - A usage error exits 2, or 3 under `doctor`, whose schema gives 2 to CRITICAL.
 - `check.yml` calls `npx --no-install cairn`, and the doctor step is unnamed, like the file's other steps.
 - The boundary rule adds a `no-restricted-syntax` selector when `no-restricted-imports` misses a dynamic import.

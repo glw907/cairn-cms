@@ -2,135 +2,362 @@
   "page": "docs/extend/choose-an-ai-posture.md",
   "sentences": [
     {
-      "text": "Decide whether your site declines AI training crawlers, invites them, or states no preference, and carry that choice through to the file its robots route serves.",
+      "text": "A cairn site can declare a stance toward AI training crawlers in the file its robots route serves: it declines them, invites them, or states no preference.",
       "id": "f:m2v7qd"
     },
     {
-      "text": "This page assumes the prerendered robots route at `src/routes/robots.txt/+server.ts` that the scaffold writes.",
-      "id": "f:gnlib7"
+      "text": "The engine supplies the list of training crawlers, each token backed by its operator's first-party documentation, and writes the `Content-Signal` line in the syntax of Cloudflare's published [Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/).",
+      "id": [
+        "f:s62pyb",
+        "f:ibespi",
+        "f:vmphgq"
+      ]
     },
     {
-      "text": "The choice is among three states of the adapter's optional `aiPosture` member: `'decline'`, `'invite'`, or unset, which is the default.",
+      "text": "A site therefore states its stance as one member of its adapter.",
       "id": "f:m2v7qd"
     },
     {
-      "text": "A declining site adds a `Content-Signal: ai-train=no` line and appends a `User-agent`/`Disallow: /` group for each token in the engine's training-crawler table.",
-      "id": "f:vmphgq"
+      "text": "No preference is the default because cairn never guesses a stance on a site's behalf.",
+      "id": [
+        "f:p5bu3s",
+        "f:m2v7qd"
+      ]
     },
     {
-      "text": "That line leaves the `search` key unset, since an absent key in Cloudflare's [Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/) states no preference.",
-      "id": "f:ibespi"
+      "text": "An unset posture is itself a legitimate choice, and it leaves the file byte-identical to that of a site that never declared one.",
+      "id": [
+        "f:p5bu3s",
+        "f:2edxez"
+      ]
     },
     {
-      "text": "Because no `robots.txt` directive grants a crawler access, an inviting site adds `Content-Signal: search=yes, ai-train=yes` and nothing else.",
-      "id": "f:qgtfu6"
+      "text": "`create-cairn-site` asks for this stance during setup, with no preference as its default, and writes a decline or invite answer into the adapter.",
+      "id": [
+        "f:wyrn4z",
+        "f:m4q02w"
+      ]
     },
     {
-      "text": "An unset posture adds no `Content-Signal` line and no crawler groups, so the file is byte-identical to that of a site that never declared a posture.",
-      "id": "f:2edxez"
+      "text": "Some developers arrive to confirm that the setup answer reached the served file, or to change it.",
+      "id": "no-claim"
     },
     {
-      "text": "The scaffold leaves `aiPosture` unset on purpose.",
-      "id": "f:gnlib7"
-    },
-    {
-      "text": "A scaffolded site states nothing until you choose.",
-      "id": "f:gnlib7"
-    },
-    {
-      "text": "A `robots.txt` file cannot block a fetch, so `'decline'` reaches only crawlers whose operators honor it.",
-      "id": "f:s62pyb"
-    },
-    {
-      "text": "The [`buildRobots`](../reference/delivery-data.md#buildrobots) entry records which operators promise that, which assistants exempt a user-initiated fetch, and why the table leaves out search crawlers and any token without first-party documentation.",
-      "id": "f:po5wx7"
-    },
-    {
-      "text": "Set `aiPosture` in the adapter the scaffold exports as `cairn` from `src/theme/cairn.config.ts`.",
-      "id": "f:gnlib7"
-    },
-    {
-      "text": "The member is optional, and [`defineAdapter`](../reference/core.md#defineadapter) accepts it alongside the four groups it requires, which the snippet elides:",
-      "id": "f:hkh101"
-    },
-    {
-      "text": "To state no posture, leave the member out.",
-      "id": "f:m2v7qd"
-    },
-    {
-      "text": "`create-cairn-site`, the setup command, asks for a stance toward AI training crawlers.",
-      "id": "f:wyrn4z"
-    },
-    {
-      "text": "It writes your answer into the adapter's `aiPosture`.",
-      "id": "f:m4q02w"
-    },
-    {
-      "text": "A site it scaffolds needs no edit here: the scaffold's `src/routes/robots.txt/+server.ts` already passes `cairn.aiPosture` as the `posture` option to [`robotsResponse`](../reference/delivery-data.md#robotsresponse).",
-      "id": "f:1ij5h5"
-    },
-    {
-      "text": "For a site scaffolded before this pass-through existed, pass `cairn.aiPosture` as the `posture` option in the robots route, since declaring `aiPosture` on the adapter changes no output bytes on its own:",
+      "text": "Others hold the default and are now choosing, or wrote their robots route by hand and must pass the member through it.",
       "id": "f:rh0xv5"
     },
     {
-      "text": "`robotsResponse` passes `posture` to `buildRobots` unchanged.",
-      "id": "f:fd7rln"
+      "text": "A developer whose `cairn doctor` posture line does not pass can start at [Resolve a check that does not pass](#resolve-a-check-that-does-not-pass).",
+      "id": [
+        "f:t74sun",
+        "f:65atya"
+      ]
     },
     {
-      "text": "The route is prerendered, so a changed posture reaches the served file once the build carrying it deploys.",
+      "text": "The posture starts as the adapter's `aiPosture` member and reaches the file only when the robots route passes it to `robotsResponse`.",
+      "id": [
+        "f:m2v7qd",
+        "f:rh0xv5"
+      ]
+    },
+    {
+      "text": "Because the route is prerendered, the posture reaches crawlers only once the build carrying it deploys.",
+      "id": "f:8k9xwm"
+    },
+    {
+      "text": "The task is to choose a posture, carry it through the adapter and the robots route to the served file, and confirm with `cairn doctor` that the origin serves what the site declares.",
+      "id": [
+        "f:t74sun",
+        "f:65atya"
+      ]
+    },
+    {
+      "text": "Declining is a request, and only crawlers whose operators honor `robots.txt` act on it.",
+      "id": "f:8phnr7"
+    },
+    {
+      "text": "The steps assume familiarity with a `robots.txt` file's `User-agent` and `Disallow` lines and with a SvelteKit `+server.ts` route.",
+      "id": [
+        "f:vmphgq",
+        "f:gnlib7"
+      ]
+    },
+    {
+      "text": "This page leaves out refusing a crawler's fetch outright.",
+      "id": "f:8phnr7"
+    },
+    {
+      "text": "That control belongs to the zone ahead of the origin, where [Cloudflare AI Crawl Control](https://developers.cloudflare.com/ai-crawl-control/features/manage-ai-crawlers/) can block a named crawler with a WAF custom rule.",
+      "id": "f:91fein"
+    },
+    {
+      "text": "The crawler table's contents and the full line order of each output belong to the [`buildRobots`](../reference/delivery-data.md#buildrobots) entry.",
+      "id": [
+        "f:s62pyb",
+        "f:6g7mpp"
+      ]
+    },
+    {
+      "text": "Setting the posture needs a robots route, a deployed site whose origin resolves, and the `cairn` CLI for the final check:",
+      "id": [
+        "f:gnlib7",
+        "f:b970xo",
+        "f:t74sun"
+      ]
+    },
+    {
+      "text": "A robots route at `src/routes/robots.txt/+server.ts` that calls `robotsResponse`.",
       "id": "f:gnlib7"
+    },
+    {
+      "text": "The scaffold writes a prerendered one, and the [`robotsResponse`](../reference/delivery-data.md#robotsresponse) entry shows one for a hand-wired site.",
+      "id": "f:gnlib7"
+    },
+    {
+      "text": "A deployed site whose origin resolves, since `cairn doctor` fetches its `/robots.txt` and reports `UNCHECKED` without one.",
+      "id": [
+        "f:b970xo",
+        "f:t74sun"
+      ]
+    },
+    {
+      "text": "[What it reads](../reference/cli-cairn-doctor.md#what-it-reads) in the `cairn doctor` reference describes that fetch.",
+      "id": "f:t74sun"
+    },
+    {
+      "text": "The `cairn` CLI, whose `cairn doctor` command runs the final check from the site's directory.",
+      "id": "f:t74sun"
+    },
+    {
+      "text": "The [`cairn doctor` reference](../reference/cli-cairn-doctor.md) lists its checks.",
+      "id": "f:t74sun"
+    },
+    {
+      "text": "With those in place, the first decision is which posture the site states.",
+      "id": "no-claim"
+    },
+    {
+      "text": "The posture is the adapter's optional `aiPosture` member, and each of its three states writes a different robots file.",
+      "id": "f:m2v7qd"
+    },
+    {
+      "text": "Each state writes the following after `User-agent: *`:",
+      "id": "f:6g7mpp"
+    },
+    {
+      "text": "`'decline'` adds `Content-Signal: ai-train=no` and one `User-agent` group with `Disallow: /` for each token in the engine's training-crawler table.",
+      "id": "f:vmphgq"
+    },
+    {
+      "text": "`'invite'` adds `Content-Signal: search=yes, ai-train=yes` and nothing else, because no `robots.txt` directive grants a crawler access.",
+      "id": "f:qgtfu6"
+    },
+    {
+      "text": "Unset, the default, adds no `Content-Signal` line and no crawler groups, and the file stays byte-identical to that of a site that never declared a posture.",
+      "id": [
+        "f:2edxez",
+        "f:m2v7qd"
+      ]
+    },
+    {
+      "text": "Declining leaves search presence alone.",
+      "id": [
+        "f:ibespi",
+        "f:s62pyb"
+      ]
+    },
+    {
+      "text": "The `ai-train=no` line leaves the `search` key unset, and Cloudflare's Content Signals Policy reads an absent key as no preference.",
+      "id": "f:ibespi"
+    },
+    {
+      "text": "The training-crawler table also leaves out search crawlers.",
+      "id": "f:s62pyb"
+    },
+    {
+      "text": "The [crawler table's reference entry](../reference/delivery-data.md#buildrobots) lists the table's tokens and records which operators promise to honor the file.",
+      "id": "f:s62pyb"
+    },
+    {
+      "text": "A `robots.txt` file cannot block a fetch, so `'decline'` reaches only crawlers whose operators honor it.",
+      "id": "f:8phnr7"
+    },
+    {
+      "text": "The posture is set once, as the `aiPosture` member of the adapter that `src/theme/cairn.config.ts` exports as `cairn`.",
+      "id": "f:gnlib7"
+    },
+    {
+      "text": "The setup command wrote `aiPosture: 'decline'` or `aiPosture: 'invite'` into this file for a site that answered either.",
+      "id": "f:m4q02w"
+    },
+    {
+      "text": "For no preference, it left the member unset.",
+      "id": [
+        "f:m4q02w",
+        "f:gnlib7"
+      ]
+    },
+    {
+      "text": "A site keeping its setup answer skips the first step and still runs the other two to regenerate and commit the `site-facts.json` the doctor reads.",
+      "id": [
+        "f:65atya",
+        "f:z61ibp"
+      ]
+    },
+    {
+      "text": "To set the posture, follow these steps:",
+      "id": "no-claim"
+    },
+    {
+      "text": "In `src/theme/cairn.config.ts`, add `aiPosture` with the chosen value to the `defineAdapter` call.",
+      "id": [
+        "f:gnlib7",
+        "f:3rb362"
+      ]
+    },
+    {
+      "text": "To state no preference, remove the member instead.",
+      "id": "f:m2v7qd"
+    },
+    {
+      "text": "The member is optional, and the [`defineAdapter`](../reference/core.md#defineadapter) entry lists it beside the four groups the adapter requires.",
+      "id": "f:hkh101"
+    },
+    {
+      "text": "In the directory that holds `vite.config.ts`, run `npx cairn-manifest`.",
+      "id": "f:z61ibp"
+    },
+    {
+      "text": "The command rewrites `src/content/.cairn/site-facts.json`, which records the posture the doctor check compares.",
+      "id": [
+        "f:z61ibp",
+        "f:ve30i2",
+        "f:65atya"
+      ]
+    },
+    {
+      "text": "A build fails when a present `site-facts.json` no longer matches the adapter.",
+      "id": "f:eqlssz"
+    },
+    {
+      "text": "In the site's repository, commit `src/theme/cairn.config.ts` and the regenerated file.",
+      "id": [
+        "f:z61ibp",
+        "f:gnlib7"
+      ]
+    },
+    {
+      "text": "[Pass the posture to the robots route](#pass-the-posture-to-the-robots-route) connects that declaration to the served file.",
+      "id": "no-claim"
+    },
+    {
+      "text": "Declaring `aiPosture` alone changes no output, because `robotsResponse` reads the posture only from the `posture` option the route passes.",
+      "id": "f:rh0xv5"
+    },
+    {
+      "text": "On a scaffolded site, the robots route already passes the adapter's `aiPosture` as the `posture` option and needs no edit.",
+      "id": "f:1ij5h5"
+    },
+    {
+      "text": "For a hand-wired route, follow this step:",
+      "id": "no-claim"
+    },
+    {
+      "text": "In `src/routes/robots.txt/+server.ts`, pass the adapter's `aiPosture` to `robotsResponse` as the `posture` option, cast through `CairnAdapter`.",
+      "id": [
+        "f:gnlib7",
+        "f:1ij5h5"
+      ]
+    },
+    {
+      "text": "The scaffold's route reads as follows:",
+      "id": "f:gnlib7"
+    },
+    {
+      "text": "`defineAdapter` keeps the exact literal type it was declared with.",
+      "id": [
+        "f:1ij5h5",
+        "f:3rb362"
+      ]
+    },
+    {
+      "text": "On a site that leaves `aiPosture` unset, the type of `cairn` has no such member, and reading it fails typechecking.",
+      "id": "f:1ij5h5"
+    },
+    {
+      "text": "The cast to `CairnAdapter` types the member as optional.",
+      "id": "f:1ij5h5"
+    },
+    {
+      "text": "The `disallow` entry asks crawlers to skip `/admin`, and it emits the same `Disallow: /admin` line under every posture.",
+      "id": [
+        "f:0elmiu",
+        "f:6g7mpp"
+      ]
+    },
+    {
+      "text": "With the declaration and the route in place, the deployed file is what to check.",
+      "id": "no-claim"
+    },
+    {
+      "text": "The robots route is prerendered, so the served file carries a new posture only after the build carrying it deploys.",
+      "id": "f:8k9xwm"
     },
     {
       "text": "To confirm that the served file carries the declared posture, follow these steps:",
       "id": "no-claim"
     },
     {
+      "text": "Deploy the site.",
+      "id": "f:8k9xwm"
+    },
+    {
       "text": "From the deployed site, fetch `/robots.txt`.",
-      "id": "f:65atya"
+      "id": [
+        "f:6g7mpp",
+        "f:65atya"
+      ]
     },
     {
-      "text": "In that file, confirm that the lines after `User-agent: *` match your posture.",
+      "text": "In that file, confirm that the lines after `User-agent: *` match the posture:",
       "id": "f:6g7mpp"
     },
     {
-      "text": "The expected file depends on the posture:",
+      "text": "With no posture, the file holds `User-agent: *`, `Allow: /`, `Disallow: /admin`, and the `Sitemap` line, with no `Content-Signal` line.",
       "id": "f:6g7mpp"
     },
     {
-      "text": "With no posture, the route emits `User-agent: *`, `Allow: /`, `Disallow: /admin`, and the `Sitemap` line, with no `Content-Signal` line.",
+      "text": "Under `'invite'`, the only difference is `Content-Signal: search=yes, ai-train=yes` directly after `User-agent: *`.",
       "id": "f:6g7mpp"
     },
     {
-      "text": "Under `'invite'`, the only difference from that output is `Content-Signal: search=yes, ai-train=yes` directly after `User-agent: *`.",
-      "id": "f:qgtfu6"
-    },
-    {
-      "text": "Under `'decline'`, the line directly after `User-agent: *` is `Content-Signal: ai-train=no`.",
+      "text": "Under `'decline'`, `Content-Signal: ai-train=no` follows `User-agent: *`, and each table token takes its own `User-agent` group with `Disallow: /` before the `Sitemap` line.",
       "id": "f:6g7mpp"
     },
     {
-      "text": "Before the `Sitemap` line, each token in the training-crawler table takes its own `User-agent` group with `Disallow: /`.",
-      "id": "f:6g7mpp"
+      "text": "`robotsResponse` passes the posture to `buildRobots` unchanged, so the [`buildRobots`](../reference/delivery-data.md#buildrobots) entry shows the complete declining file.",
+      "id": [
+        "f:fd7rln",
+        "f:6g7mpp"
+      ]
     },
     {
-      "text": "The `Disallow: /admin` line emits the same way under every posture.",
-      "id": "f:duev87"
+      "text": "In the site's directory, run `cairn doctor`.",
+      "id": "f:t74sun"
     },
     {
-      "text": "The [`buildRobots`](../reference/delivery-data.md#buildrobots) entry shows the complete declining file.",
-      "id": "f:6g7mpp"
+      "text": "In the report, confirm that the AI-posture line starts with `PASS`.",
+      "id": "f:t74sun"
     },
     {
-      "text": "In the site directory, run [`cairn doctor`](../reference/cli-cairn-doctor.md).",
-      "id": "f:65atya"
+      "text": "Each report line prints its check's registry title rather than the check id `ai.posture-effective`.",
+      "id": [
+        "f:t74sun",
+        "f:65atya"
+      ]
     },
     {
-      "text": "In the output, confirm that the `ai.posture-effective` check passes.",
-      "id": "f:65atya"
-    },
-    {
-      "text": "The check fetches the `/robots.txt` the public origin serves and compares it with the posture declared in `src/content/.cairn/site-facts.json`.",
+      "text": "The check compares the `/robots.txt` the public origin serves with the posture declared in `src/content/.cairn/site-facts.json`.",
       "id": "f:65atya"
     },
     {
@@ -138,20 +365,23 @@
       "id": "f:65atya"
     },
     {
-      "text": "The check reports `UNCHECKED` when it cannot read one of those two inputs, with a detail that depends on the cause:",
-      "id": "f:b970xo"
+      "text": "A check that does not pass leads to [Resolve a check that does not pass](#resolve-a-check-that-does-not-pass).",
+      "id": "no-claim"
     },
     {
-      "text": "When `site-facts.json` is absent, the detail is `needs engine 0.97.0 or later, and one build`.",
-      "id": "f:b970xo"
+      "text": "A failing `ai.posture-effective` check reports the `ai.posture-not-effective` warning, and an `UNCHECKED` one could not read one of its inputs.",
+      "id": [
+        "f:65atya",
+        "f:k4p9ws",
+        "f:b970xo"
+      ]
     },
     {
-      "text": "When no origin resolves, or the fetch of the origin's `/robots.txt` fails, the detail is the fetch's reason.",
-      "id": "f:b970xo"
-    },
-    {
-      "text": "A failing `ai.posture-effective` check reports the `ai.posture-not-effective` warning.",
-      "id": "f:65atya"
+      "text": "Its report line shows a failing status, and a block after the lines repeats the title with a why, a fix, and a docs URL.",
+      "id": [
+        "f:t74sun",
+        "f:65atya"
+      ]
     },
     {
       "text": "The warning means the served file carries nothing consistent with the declared posture, or carries the other posture's directives.",
@@ -162,24 +392,92 @@
       "id": "no-claim"
     },
     {
-      "text": "In the robots route, check that `robotsResponse` receives `cairn.aiPosture` as its `posture` option.",
-      "id": "f:rh0xv5"
-    },
-    {
-      "text": "Check that the build carrying that pass-through has deployed.",
+      "text": "In the robots route, check that the route passes the adapter's `aiPosture` as the `posture` option.",
       "id": "f:65atya"
     },
     {
-      "text": "If both hold, look for a managed layer that the zone's operator controls ahead of the origin.",
-      "id": "f:tno8hh"
-    },
-    {
-      "text": "[Cloudflare's managed `robots.txt`](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), when enabled, prepends its own content, including its `Content-Signal` line, to the origin's file in one combined response.",
-      "id": "f:tno8hh"
-    },
-    {
-      "text": "The [`ai.posture-effective` check](../reference/cli-cairn-doctor.md#the-checks) covers the condition for whoever runs the zone.",
+      "text": "Check that the build carrying that route and posture has deployed.",
       "id": "f:65atya"
+    },
+    {
+      "text": "If both hold, check for a managed layer ahead of the origin.",
+      "id": "f:tno8hh"
+    },
+    {
+      "text": "Cloudflare's [managed `robots.txt`](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), when enabled, prepends its content, including a `Content-Signal` line, to the origin's file in one response.",
+      "id": "f:tno8hh"
+    },
+    {
+      "text": "The zone's `robots.txt` and AI Crawl Control settings are where to look.",
+      "id": "f:2d4crp"
+    },
+    {
+      "text": "An `UNCHECKED` result names its missing input in its detail:",
+      "id": [
+        "f:k4p9ws",
+        "f:b970xo"
+      ]
+    },
+    {
+      "text": "With the detail `needs engine 0.97.0 or later, and one build`, the file `site-facts.json` is absent.",
+      "id": "f:k4p9ws"
+    },
+    {
+      "text": "Despite the detail's wording, a build does not write that file; `npx cairn-manifest` does, in the steps of [Set the posture on the adapter](#set-the-posture-on-the-adapter).",
+      "id": "f:z61ibp"
+    },
+    {
+      "text": "With a fetch reason as the detail, no origin resolved or the fetch of the origin's `/robots.txt` failed.",
+      "id": "f:b970xo"
+    },
+    {
+      "text": "The deployed-site precondition in [Before you begin](#before-you-begin) names what the check needs.",
+      "id": "no-claim"
+    },
+    {
+      "text": "[Debug your site](debug-your-site.md#a-stale-site-factsjson-passes-the-build) covers regenerating a `site-facts.json` that has fallen out of step with an adapter change.",
+      "id": "f:eqlssz"
+    },
+    {
+      "text": "The following pages cover the entries and tasks this page links:",
+      "id": "no-claim"
+    },
+    {
+      "text": "The [`buildRobots`](../reference/delivery-data.md#buildrobots) entry records the crawler table, its honoring record, the assistants that skip `robots.txt`, and the complete output.",
+      "id": [
+        "f:s62pyb",
+        "f:6g7mpp"
+      ]
+    },
+    {
+      "text": "The [`robotsResponse`](../reference/delivery-data.md#robotsresponse) entry documents the responder the robots route calls.",
+      "id": "f:fd7rln"
+    },
+    {
+      "text": "[The checks](../reference/cli-cairn-doctor.md#the-checks) in the `cairn doctor` reference include the posture check's row.",
+      "id": "f:t74sun"
+    },
+    {
+      "text": "The [`site-facts.json` reference](../reference/site-facts.md) describes the file the doctor reads the declared posture from.",
+      "id": "f:65atya"
+    },
+    {
+      "text": "[Scaffolded site files](scaffolded-site-files.md) shows where the robots route sits in the scaffold.",
+      "id": "no-claim"
+    },
+    {
+      "text": "[Cloudflare AI Crawl Control](https://developers.cloudflare.com/ai-crawl-control/features/manage-ai-crawlers/) blocks a named crawler at the zone ahead of the origin.",
+      "id": "f:91fein"
+    }
+  ],
+  "cuts": [
+    {
+      "id": "f:87pdbt",
+      "reason": "Subordinated to docs/reference/delivery-data.md#buildrobots, which names ChatGPT-User and Perplexity-User as exempt by their operators' design (opened and confirmed); a limit of the behavior, named in See also's buildRobots item."
+    },
+    {
+      "id": "f:po5wx7",
+      "reason": "Subordinated to docs/reference/delivery-data.md#buildrobots, which states the fixed table, no outside option, and that disallow cannot stand in (opened and confirmed); a limit the anatomy sends to the reference entry, and no step needs it."
     }
   ]
 }

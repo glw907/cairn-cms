@@ -17,10 +17,8 @@ const COMMANDS: CommandTable = {
   help: () => import('./commands/help.js'),
 };
 
-/** Options for {@link runCli}. Tests pass their own table and folder. */
+/** Options for {@link runCli}. Tests pass their own table. */
 export interface RunOptions {
-  /** The folder the command runs in. Defaults to the process's. */
-  cwd?: string;
   /** The command table. Defaults to the commands `cairn` ships. */
   commands?: CommandTable;
 }
@@ -28,7 +26,6 @@ export interface RunOptions {
 /** Runs one `cairn` invocation and returns what it prints and its exit code. */
 export async function runCli(argv: readonly string[], options: RunOptions = {}): Promise<Outcome> {
   const commands = options.commands ?? COMMANDS;
-  const cwd = options.cwd ?? process.cwd();
   const [name, ...rest] = argv;
   if (name === undefined) return usageError('cairn: no command given', ROOT_HELP);
   if (name === '--help' || name === '-h') return { exitCode: 0, stdout: ROOT_HELP };
@@ -38,7 +35,7 @@ export async function runCli(argv: readonly string[], options: RunOptions = {}):
   }
   const command = await commands[name]();
   if (asksForHelp(rest)) return { exitCode: 0, stdout: command.help };
-  return runCommand(name, command, rest, { cwd, commands });
+  return runCommand(name, command, rest, { commands });
 }
 
 /** Parses a command's arguments, then runs it, turning a parse failure or a throw into an outcome. */

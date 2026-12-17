@@ -33,8 +33,6 @@ export interface CommandInput {
   values: OptionValues;
   /** The positional arguments, at most the command's `maxPositionals`. */
   positionals: string[];
-  /** The folder the command was run in. */
-  cwd: string;
   /** The frame's command table, for a command that reads another command's help. */
   commands: CommandTable;
 }

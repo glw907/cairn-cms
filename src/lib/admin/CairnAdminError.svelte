@@ -7,8 +7,8 @@ message. A 403 whose message starts `No access rule` shows that message in place
 the dev backend throws it to name the access-map entry a target lacks.
 
 A failure in the admin layout's own load has no layout above it to render inside, so SvelteKit
-renders the site's root error page for it instead. The root carries `data-cairn-admin-error`, so a
-test or a probe can tell this page from the public one.
+renders the site's root error page for it instead. This component's outer element carries
+`data-cairn-admin-error`, so a test or a probe can tell this page from the public one.
 @public
 -->
 <script lang="ts">

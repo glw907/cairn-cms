@@ -22,6 +22,9 @@ interface DevPackage {
 }
 
 let tidyClient: CairnAdminConfig['tidyClient'];
+// WATCH: the e2e workflow's dry-run marker grep proves this branch folds out of a default build,
+// over the showcase, which links the engine by `file:`. Only a hand run proves a site installed
+// from the packed tarball, so a change to how the plugin defines the flag reruns both.
 if (__CAIRN_DEV_BUILD__ && devBackendOptIn(env)) {
   tidyClient = (opts) => ({
     async tidy(request, options) {

@@ -45,7 +45,7 @@ function emptySite(): string {
 describe('writeSite: writes or checks a site against siteFiles', () => {
   it('writes src/theme shells for a packaged theme, and none for a theme the package lacks', () => {
     const site = emptySite();
-    writeSite({ site, files: SHELLS, check: false, skip: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT });
     const written = walk(site, () => true).map((file: string) => relative(site, file));
     expect(written.sort()).toEqual([...WAYMARK_PATHS].sort());
     expect(written.filter((path) => path.startsWith('src/theme/')).length).toBeGreaterThanOrEqual(5);
@@ -56,19 +56,19 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
   it('names a hand-edited shell when checking, and writes nothing', () => {
     const site = emptySite();
     const text = shellFor(HOME, { theme: 'waymark' });
-    writeSite({ site, files: SHELLS, check: false, skip: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT });
     writeFileSync(join(site, HOME), `${text}\n`);
-    expect(writeSite({ site, files: SHELLS, check: true, skip: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
+    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
     expect(readFileSync(join(site, HOME), 'utf8')).toBe(`${text}\n`);
-    expect(writeSite({ site, files: SHELLS, check: false, skip: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
-    expect(writeSite({ site, files: SHELLS, check: true, skip: NOTHING, packageRoot: ROOT })).toEqual([]);
+    expect(writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
+    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual([]);
   });
 
   it('names a hand-edited generated file when checking', () => {
     const site = emptySite();
-    writeSite({ site, files: REWRITTEN, check: false, skip: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: REWRITTEN, check: false, keep: NOTHING, packageRoot: ROOT });
     writeFileSync(join(site, 'src/app.html'), '<!-- edited -->\n');
-    expect(writeSite({ site, files: REWRITTEN, check: true, skip: NOTHING, packageRoot: ROOT })).toEqual(['src/app.html']);
+    expect(writeSite({ site, files: REWRITTEN, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual(['src/app.html']);
   });
 
   it('never overwrites a listed path', () => {
@@ -76,10 +76,10 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
     writeFileSync(join(site, 'scaffold-exceptions.json'), JSON.stringify([{ path: 'src/app.html', reason: 'kept' }]));
     mkdirSync(join(site, 'src'));
     writeFileSync(join(site, 'src/app.html'), '<!-- the site keeps this -->\n');
-    const skip = listedPaths(site);
-    expect(writeSite({ site, files: REWRITTEN, check: false, skip, packageRoot: ROOT })).not.toContain('src/app.html');
+    const keep = listedPaths(site);
+    expect(writeSite({ site, files: REWRITTEN, check: false, keep, packageRoot: ROOT })).not.toContain('src/app.html');
     expect(readFileSync(join(site, 'src/app.html'), 'utf8')).toBe('<!-- the site keeps this -->\n');
-    expect(writeSite({ site, files: REWRITTEN, check: true, skip, packageRoot: ROOT })).toEqual([]);
+    expect(writeSite({ site, files: REWRITTEN, check: true, keep, packageRoot: ROOT })).toEqual([]);
   });
 
   it('copies a starter set file from the package, byte for byte', () => {
@@ -88,7 +88,7 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
     expect(set).toContain('sets/organization/cairn-set.json');
     const files = siteFiles({ ...RECORD, kind: 'organization' }, { set }).filter((file) => file.source !== undefined);
     expect(files.length).toBeGreaterThan(0);
-    writeSite({ site, files, check: false, skip: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files, check: false, keep: NOTHING, packageRoot: ROOT });
     for (const file of files) {
       expect(readFileSync(join(site, file.path)).equals(readFileSync(join(ROOT, file.source ?? '')))).toBe(true);
     }

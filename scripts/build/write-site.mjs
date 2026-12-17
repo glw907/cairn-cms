@@ -50,20 +50,20 @@ export function listedPaths(site) {
 
 /**
  * The files that differ from what the site holds, writing each one unless asked only to check. A
- * path in `skip` is never read, written, or named.
+ * path in `keep` is never read, written, or named.
  * @param {object} options - What the run reads.
  * @param {string} options.site - The site's root folder.
  * @param {readonly SiteFile[]} options.files - The files to write or compare.
  * @param {boolean} options.check - Whether to compare only, writing nothing.
- * @param {ReadonlySet<string>} options.skip - The paths the site keeps as they are.
+ * @param {ReadonlySet<string>} options.keep - The paths the site keeps as they are.
  * @param {string} options.packageRoot - The folder a copied file's `source` is under.
  * @returns {string[]} The paths that differed before the run, missing files included.
  */
-export function writeSite({ site, files, check, skip, packageRoot }) {
+export function writeSite({ site, files, check, keep, packageRoot }) {
   /** @type {string[]} */
   const differing = [];
   for (const file of files) {
-    if (skip.has(file.path)) continue;
+    if (keep.has(file.path)) continue;
     const target = join(site, file.path);
     const want = file.source === undefined ? Buffer.from(file.text ?? '') : readFileSync(join(packageRoot, file.source));
     if (existsSync(target) && readFileSync(target).equals(want)) continue;
@@ -171,7 +171,7 @@ async function main() {
   /** @type {SiteFile[]} */
   const all = siteFiles(record, fresh ? { set: setPaths(root, record.kind) } : {});
   const files = all.filter((file) => (theme !== undefined ? file.kind === 'shell' : fresh || file.kind !== 'owner'));
-  const differing = writeSite({ site, files, check, skip: listedPaths(site), packageRoot: root });
+  const differing = writeSite({ site, files, check, keep: listedPaths(site), packageRoot: root });
   for (const path of differing) console.log(`${check ? 'differs' : 'wrote'}: ${path}`);
   if (!check) console.log(`write-site: ${differing.length} of ${files.length} files written`);
   else if (differing.length > 0) process.exit(1);

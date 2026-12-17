@@ -13,11 +13,12 @@
 //
 // Interface:
 //   node scripts/build/write-site.mjs <site> [--new | --check | --theme <id>]
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { repoRoot } from '../repo-root.mjs';
+import { walk } from '../walk-files.mjs';
 
 /** The list of paths a site keeps out of every write and check. */
 const EXCEPTIONS_FILE = 'scaffold-exceptions.json';
@@ -70,8 +71,7 @@ export function writeSite({ site, files, check, keep, packageRoot }) {
     differing.push(file.path);
     if (!check) {
       mkdirSync(dirname(target), { recursive: true });
-      if (file.source === undefined) writeFileSync(target, want);
-      else copyFileSync(join(packageRoot, file.source), target);
+      writeFileSync(target, want);
     }
   }
   return differing;
@@ -99,9 +99,8 @@ export function setRecordTheme(site, id) {
 export function setPaths(packageRoot, kind) {
   const dir = join(packageRoot, 'sets', kind);
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(packageRoot, join(entry.parentPath, entry.name)).split(sep).join('/'))
+  return walk(dir, () => true)
+    .map((file) => relative(packageRoot, file).split(sep).join('/'))
     .sort();
 }
 
@@ -122,19 +121,6 @@ function isEmptyFolder(dir) {
 function refuse(message) {
   console.error(message);
   process.exit(2);
-}
-
-/**
- * Read a site's record through the built package, exiting 2 when it is missing or invalid.
- * @param {(site: string) => ({ record: object } | { problem: string } | undefined)} readSiteRecord - The package's reader.
- * @param {string} site - The folder that holds `cairn-site.json`.
- * @returns {{ kind: string }} The record.
- */
-function recordOf(readSiteRecord, site) {
-  const read = readSiteRecord(site);
-  if (read === undefined) refuse(`write-site: no cairn-site.json in ${site}`);
-  if ('problem' in read) refuse(`write-site: ${read.problem}`);
-  return /** @type {{ kind: string }} */ (read.record);
 }
 
 /** Read the arguments, the site's record, and the built package, then write or check the site. */
@@ -167,10 +153,18 @@ async function main() {
   }
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
   const { siteFiles } = await import(pathToFileURL(join(dist, 'scaffold/index.js')).href);
-  const record = recordOf(readSiteRecord, fresh ? join(root, SHOWCASE) : site);
+  const recordSite = fresh ? join(root, SHOWCASE) : site;
+  const read = readSiteRecord(recordSite);
+  if (read === undefined) refuse(`write-site: no cairn-site.json in ${recordSite}`);
+  if ('problem' in read) refuse(`write-site: ${read.problem}`);
   /** @type {SiteFile[]} */
-  const all = siteFiles(record, fresh ? { set: setPaths(root, record.kind) } : {});
-  const files = all.filter((file) => (theme !== undefined ? file.kind === 'shell' : fresh || file.kind !== 'owner'));
+  const all = siteFiles(read.record, fresh ? { set: setPaths(root, read.record.kind) } : {});
+  // A theme change rewrites only the shells, a new site takes every file, and a plain run or a
+  // check leaves the owner's files alone.
+  /** @type {(file: SiteFile) => boolean} */
+  const wanted =
+    theme !== undefined ? (file) => file.kind === 'shell' : fresh ? () => true : (file) => file.kind !== 'owner';
+  const files = all.filter(wanted);
   const differing = writeSite({ site, files, check, keep: listedPaths(site), packageRoot: root });
   for (const path of differing) console.log(`${check ? 'differs' : 'wrote'}: ${path}`);
   if (!check) console.log(`write-site: ${differing.length} of ${files.length} files written`);

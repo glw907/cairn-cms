@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import net from 'node:net';
 import path from 'node:path';
 import { COLOR_MODES } from '../color-modes.mjs';
-import { STARTER_CONTENT_DIR } from '../../lab/made-site.mjs';
+import { DEMO_CONTENT_DIR } from '../../lab/made-site.mjs';
 import { makeMadeSiteCopy } from '../../lab/theme-fixture-copy.mjs';
 import { isPackagedTheme, layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
@@ -127,7 +127,7 @@ export function writeOptions(siteDir, themeDir, options, mode) {
  * @param {string} options.root the repository root
  * @param {string} options.themeDir the directory of the theme the package holds
  * @param {string[]} [options.contentDirs] directories each holding `src/content` and `static`, a
- *   later one's file winning over an earlier one's at the same path; the starter content and the
+ *   later one's file winning over an earlier one's at the same path; the demo content and the
  *   conformance set when omitted
  * @returns {{ dir: string, remove: () => void }}
  */
@@ -157,12 +157,12 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
 }
 
 /**
- * The content the viewer composes by default: the starter content, then the conformance set.
+ * The content the viewer composes by default: the demo content, then the conformance set.
  * @param {string} root the repository root
  * @returns {string[]}
  */
 function defaultContentDirs(root) {
-  return [STARTER_CONTENT_DIR, path.join(root, 'scripts/theme/conformance')];
+  return [DEMO_CONTENT_DIR, path.join(root, 'scripts/theme/conformance')];
 }
 
 /**

@@ -17,7 +17,6 @@ on:
       - 'schema/cairn-catalog-1.schema.json'
       - 'scripts/catalog/**'
       - 'scripts/theme/**'
-      - 'scripts/build/starter-overlay/**'
       - 'definitions/**'
       - '.github/workflows/catalog.yml'
   push:
@@ -28,7 +27,6 @@ on:
       - 'schema/cairn-catalog-1.schema.json'
       - 'scripts/catalog/**'
       - 'scripts/theme/**'
-      - 'scripts/build/starter-overlay/**'
       - 'definitions/**'
       - '.github/workflows/catalog.yml'
   workflow_dispatch:

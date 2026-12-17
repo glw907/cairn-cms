@@ -226,14 +226,14 @@ test('every local asset the content names is shipped under static', async () => 
   assert.deepEqual(missing, []);
 });
 
-test('no content or asset file of the set appears under the starter overlay', async () => {
+test('no content or asset file of the set appears under the demo content', async () => {
   // The generated `.cairn/` manifest files are the one mirrored path: every content set has its own.
   const files = [
     ...(await walk(path.join(SET, 'src'))).filter((f) => !f.startsWith('content/.cairn/')).map((f) => `src/${f}`),
     ...(await walk(STATIC)).map((f) => `static/${f}`),
   ];
   assert.ok(files.length > 0);
-  const home = path.join(REPO, 'scripts/build/starter-overlay');
+  const home = path.join(REPO, 'scripts/catalog/demo-content');
   const collisions = files.filter((f) => existsSync(path.join(home, f)));
   assert.deepEqual(collisions, []);
 });

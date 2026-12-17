@@ -10,7 +10,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse, parseDocument } from 'yaml';
-import { pruneMenus, STARTER_CONTENT_DIR } from '../lab/made-site.mjs';
+import { pruneMenus, DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
 import { repoRoot } from '../repo-root.mjs';
 import { buildSite, composeSite, readManifest } from '../theme/viewer/site.mjs';
 import { demoMarker, sourceDigest } from './source.mjs';
@@ -158,7 +158,7 @@ function compatibilityDate(siteDir) {
  * @param {string} options.out the output directory; its `assets/` and `wrangler.json` are replaced
  * @param {string} options.worker the Worker's name, with `{id}` standing for the theme id
  * @param {string} options.origin the demo's public origin, which its canonical links, feeds, and sitemap name
- * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the starter content when omitted
+ * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the demo content when omitted
  * @param {string} [options.release] the marker the pages carry; the theme's id and its folder's
  *   `source` digest when omitted, so a caller that already holds the digest passes it
  * @returns {{ release: string, assets: string, wrangler: string }}
@@ -167,7 +167,7 @@ export function buildDemo({ root, themeDir, out, worker, origin, set, release })
   const manifest = readManifest(themeDir);
   release ??= demoMarker(manifest.id, sourceDigest(themeDir).source);
   const title = set === undefined ? undefined : homeTitle(set);
-  const site = composeSite({ root, themeDir, contentDirs: [set ?? STARTER_CONTENT_DIR] });
+  const site = composeSite({ root, themeDir, contentDirs: [set ?? DEMO_CONTENT_DIR] });
   try {
     writeMarker(site.dir, release);
     writeOrigin(site.dir, origin);

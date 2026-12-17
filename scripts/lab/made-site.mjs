@@ -10,8 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { isMap, isSeq, parseDocument } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
 
-/** The standard content every tool's site shows unless it names its own. */
-export const STARTER_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'scripts/build/starter-overlay');
+/** The demo content every tool's site shows unless it names its own. */
+export const DEMO_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'scripts/catalog/demo-content');
 
 /**
  * The Cloudflare names a tool's site runs under. Nothing reaches Cloudflare: `wrangler dev` and
@@ -80,7 +80,7 @@ process.stdout.write(wranglerConfig(JSON.parse(readFileSync(process.argv[2], 'ut
  * @param {string} options.site the folder to write the site into
  * @param {string} [options.root] the repository whose built package writes the site; this one when omitted
  * @param {string[]} [options.contentDirs] folders each holding `src/content` and `static`, copied in
- *   order, a later one's file winning; the starter content when omitted
+ *   order, a later one's file winning; the demo content when omitted
  * @param {string} [options.engineSpec] the `@glw907/cairn-cms` version or `file:` spec the site
  *   installs; the record's engine version when omitted
  * @param {string} [options.devSpec] the same for `@glw907/cairn-cms-dev`
@@ -88,7 +88,7 @@ process.stdout.write(wranglerConfig(JSON.parse(readFileSync(process.argv[2], 'ut
  * @param {(line: string) => void} [options.log] where each step is reported; silent when omitted
  * @returns {string} the site's folder
  */
-export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentDirs = [STARTER_CONTENT_DIR], engineSpec, devSpec, name, log = () => {} }) {
+export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentDirs = [DEMO_CONTENT_DIR], engineSpec, devSpec, name, log = () => {} }) {
   execFileSync(process.execPath, [path.join(root, 'scripts/build/write-site.mjs'), site, '--new'], { stdio: ['ignore', 'ignore', 'inherit'] });
   log(`write-site --new ${site}`);
 

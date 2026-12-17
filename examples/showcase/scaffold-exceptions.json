@@ -1,9 +1,5 @@
 [
   {
-    "path": ".cairn-template.json",
-    "reason": "The template build's exclude list, read until that build is deleted."
-  },
-  {
     "path": ".dev.vars.example",
     "reason": "The Worker's secret names, which `wrangler types` reads to type the showcase's Env."
   },

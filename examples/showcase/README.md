@@ -22,18 +22,12 @@ Read it as the worked example. Once you have your site, restyle or replace it ho
 
 ## Fixture convention
 
-This directory doubles as the source `create-cairn-site` scaffolds from. A few
-files exist only to drive the engine's tests and never belong in the tree the CLI produces.
-`.cairn-template.json`'s `exclude` list keeps them out of that tree. `src/routes/probe-craft` is
-the admin design lab, and `src/routes/(site)/+layout.server.ts` is a fixture load returning
-`siteLayoutSentinel`, which `e2e/preview.spec.ts` uses to prove what a group layout leaks into a
-preview page's payload. The exclude list also drops the
-thirteen `src/content/posts/2025-*.md` posts, kept out not as fixtures but so a site
-`create-cairn-site` produces ships fourteen sample posts instead of the engine's larger
-development set.
+This directory also stands for a made site. A test holds every shell and generated file here equal
+to what the engine's `siteFiles` writes for the showcase's own record, and every other file here is
+either an owner's file or a listed exception. The exceptions exist only to drive the engine's tests,
+and no made site holds them. `src/routes/probe-craft` is the admin design lab, and
+`src/routes/(site)/+layout.server.ts` is a fixture load returning `siteLayoutSentinel`, which
+`e2e/preview.spec.ts` uses to prove what a group layout leaks into a preview page's payload.
 
-To add a fixture, put it behind a path the exclude list already covers, or add its path, a
-directory or a single file, to `.cairn-template.json`'s `exclude` array. Reach for the
-`cairn-template:exclude-start` / `cairn-template:exclude-end` markers, in
-[`scripts/build/emit-template.mjs`](../../scripts/build/emit-template.mjs), only when the fixture
-is a few lines inside a file the produced site otherwise needs whole.
+To add a fixture, add its path and the reason it exists to `scaffold-exceptions.json`. An entry
+names one file. It never names a folder, a shell, or a file `siteFiles` generates.

@@ -666,7 +666,6 @@ describe('catalog.yml proves a publish on a pull request and publishes for real 
     'schema/cairn-catalog-1.schema.json',
     'scripts/catalog/**',
     'scripts/theme/**',
-    'scripts/build/starter-overlay/**',
     'definitions/**',
     '.github/workflows/catalog.yml'
   ];

@@ -1,4 +1,4 @@
-// The theme check's `render` rule: the viewer's headless run over every starter and conformance page
+// The theme check's `render` rule: the viewer's headless run over every demo and conformance page
 // at 1440, under every option value in the light mode and each option's default in the other modes.
 // It is the one rule that builds a site, so it lives apart from the static rules and loads only when
 // a run asks for it.

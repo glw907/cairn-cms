@@ -7,25 +7,6 @@ import { repoRoot } from '../repo-root.mjs';
 const root = repoRoot(import.meta.url);
 const readJson = (rel) => JSON.parse(readFileSync(path.join(root, rel), 'utf8'));
 
-test('the site declares exactly the vendor marketplaces, their plugins, and the Svelte server', () => {
-  const settings = readJson('scripts/build/setup-overlay/.claude/settings.json');
-  const sources = Object.fromEntries(
-    Object.entries(settings.extraKnownMarketplaces).map(([name, m]) => [name, m.source.repo]),
-  );
-  assert.deepEqual(sources, {
-    svelte: 'sveltejs/ai-tools',
-    cloudflare: 'cloudflare/skills',
-    daisyui: 'saadeghi/daisyui',
-  });
-  assert.deepEqual(Object.keys(settings.enabledPlugins).sort(), [
-    'cloudflare@cloudflare',
-    'daisyui@daisyui',
-    'svelte@svelte',
-  ]);
-  const mcp = readJson('scripts/build/setup-overlay/.mcp.json');
-  assert.deepEqual(Object.keys(mcp.mcpServers), ['svelte']);
-});
-
 test('the cairn marketplace lists the one plugin that its manifest names', () => {
   const marketplace = readJson('.claude-plugin/marketplace.json');
   assert.equal(marketplace.name, 'cairn');

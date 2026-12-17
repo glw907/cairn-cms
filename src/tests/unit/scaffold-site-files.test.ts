@@ -135,7 +135,6 @@ describe("siteFiles: the generated files' texts", () => {
     expect(vite).toContain("resolve: { dedupe: ['@sveltejs/kit'] },");
     expect(vite).not.toMatch(/\bfs\s*:/);
     expect(vite).not.toContain('allow');
-    expect(vite).not.toContain('cairn-template:');
   });
 });
 
@@ -161,7 +160,7 @@ describe("siteFiles: the owner's files, written once", () => {
   });
 
   it('writes no showcase fixture token', () => {
-    const forbidden = ['cairn-template:', 'probe-craft', 'error-fixture', 'styleguide', 'showcase'];
+    const forbidden = ['probe-craft', 'error-fixture', 'styleguide', 'showcase'];
     const files = siteFiles(recordFor('waymark'), { resources });
     const owner = files.filter((file) => file.kind === 'owner').map((file) => file.path);
     expect(owner).toEqual(expect.arrayContaining(['src/site/cairn.config.ts', 'src/site/site.config.yaml', 'wrangler.jsonc']));

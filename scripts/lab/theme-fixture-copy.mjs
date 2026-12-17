@@ -121,7 +121,7 @@ export function makeShowcaseCopy({ root, themeFile }) {
  * @param {object} options
  * @param {string} options.root the repository root
  * @param {string[]} [options.contentDirs] folders each holding `src/content` and `static`, copied
- *   in order; the starter content when omitted
+ *   in order; the demo content when omitted
  * @returns {{ dir: string, remove: () => void }} the site's directory, and a function that removes it
  */
 export function makeMadeSiteCopy({ root, contentDirs }) {

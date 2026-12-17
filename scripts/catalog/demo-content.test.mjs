@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { walk } from '../walk-files.mjs';
 import { DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
+import { parseReservedDirectives } from '../checks/check-public-skill.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -21,11 +22,10 @@ const SHOWCASE_CONTENT_DIR = path.join(ROOT, 'examples', 'showcase', 'src', 'con
 const DEMO_SRC_CONTENT = path.join(DEMO_CONTENT_DIR, 'src', 'content');
 
 /**
- * The routes the demo content serves, each prerendered by a made site's build. The home page is
- * archive page one, so it covers the archive.
+ * The routes the demo content's entries serve, each prerendered by a made site's build. The home
+ * page, archive page one, comes from no entry and covers the archive.
  */
 const EXPECTED_DEMO_ROUTES = [
-  '/',
   '/about',
   '/author',
   '/contact',
@@ -94,22 +94,24 @@ function directiveCounts(markdown, names) {
  * @returns {Promise<string[]>} the names, in source order
  */
 async function engineDirectiveNames() {
-  const registry = await readFile(path.join(ROOT, 'src', 'lib', 'render', 'registry.ts'), 'utf8');
-  const reserved = /RESERVED_DIRECTIVE_NAMES\s*=\s*new Set\(\[([^\]]*)\]\)/.exec(registry)?.[1];
-  const builtIns = [...(reserved ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const builtIns = parseReservedDirectives(await readFile(path.join(ROOT, 'src', 'lib', 'render', 'registry.ts'), 'utf8'));
   const classes = await readFile(
     path.join(ROOT, 'src', 'lib', 'stock', 'directives', 'classes.json'),
     'utf8',
   );
   const registered = Object.keys(JSON.parse(classes));
-  if (builtIns.length === 0 || registered.length === 0) {
-    throw new Error('engineDirectiveNames: read no directive names from the registry or the vocabulary');
+  if (registered.length === 0) {
+    throw new Error('engineDirectiveNames: read no directive names from the vocabulary');
   }
   return [...registered, ...builtIns];
 }
 
 const showcaseContent = markdownFilesUnder(SHOWCASE_CONTENT_DIR);
 const demoContent = markdownFilesUnder(DEMO_SRC_CONTENT);
+/** Each demo markdown file's text, by its path under `src/content`, read once for every test. */
+const demoTexts = new Map(
+  await Promise.all(demoContent.map(async (file) => [file, await readFile(path.join(DEMO_SRC_CONTENT, file), 'utf8')])),
+);
 
 test('the showcase keeps its fixtures', () => {
   assert.ok(showcaseContent.includes('pages/the-trail-crew.md'));
@@ -121,7 +123,7 @@ test('the showcase keeps its fixtures', () => {
 test('no showcase content is in the demo content', async () => {
   for (const file of showcaseContent) {
     if (!demoContent.includes(file)) continue;
-    const theirs = await readFile(path.join(DEMO_SRC_CONTENT, file), 'utf8');
+    const theirs = demoTexts.get(file);
     const showcase = await readFile(path.join(SHOWCASE_CONTENT_DIR, file), 'utf8');
     assert.notEqual(theirs, showcase, `the demo content holds the showcase's text of ${file}`);
   }
@@ -145,16 +147,14 @@ test('externalImageSources finds each way a page can load an image from another 
   ]);
 });
 
-test('no demo page links an image from another host', async () => {
-  for (const file of demoContent) {
-    const text = await readFile(path.join(DEMO_SRC_CONTENT, file), 'utf8');
+test('no demo page links an image from another host', () => {
+  for (const [file, text] of demoTexts) {
     assert.deepEqual(externalImageSources(text), [], `${file} loads an image from another host`);
   }
 });
 
-test('every image a demo page references ships in the demo content', async () => {
-  for (const file of demoContent) {
-    const text = await readFile(path.join(DEMO_SRC_CONTENT, file), 'utf8');
+test('every image a demo page references ships in the demo content', () => {
+  for (const [file, text] of demoTexts) {
     for (const [, src] of text.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)\)/g)) {
       assert.ok(existsSync(path.join(DEMO_CONTENT_DIR, 'static', src)), `${file} references ${src}, which the demo content lacks`);
     }
@@ -180,8 +180,7 @@ test('each directive in the engine list appears exactly once across the demo con
   const names = await engineDirectiveNames();
   assert.ok(names.includes('figure') && names.includes('include') && names.includes('callout'));
   const totals = new Map(names.map((name) => [name, 0]));
-  for (const file of demoContent) {
-    const text = await readFile(path.join(DEMO_SRC_CONTENT, file), 'utf8');
+  for (const text of demoTexts.values()) {
     for (const [name, count] of directiveCounts(text, names)) totals.set(name, totals.get(name) + count);
   }
   for (const [name, count] of totals) assert.equal(count, 1, `the directive "${name}" appears ${count} times`);
@@ -192,7 +191,7 @@ test('the demo routes are the demo manifest\'s routes, and each has a content fi
   const routed = manifest.entries.filter((entry) => entry.concept !== 'fragments');
   assert.deepEqual(
     routed.map((entry) => entry.permalink).sort(),
-    EXPECTED_DEMO_ROUTES.filter((route) => route !== '/').sort(),
+    [...EXPECTED_DEMO_ROUTES].sort(),
   );
   const files = manifest.entries.map((entry) => `${entry.concept}/${entry.id}.md`).sort();
   assert.deepEqual(files, demoContent);

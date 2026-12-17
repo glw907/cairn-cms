@@ -44,6 +44,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync, execSync } from 'node:child_process';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import { runnerImport } from 'vite';
 import { ALLOWLIST } from './check-symbols-allowlist.mjs';
 import { LINE } from './check-consumers-must.mjs';
 import { TOOL_CHECK_IDS, RETIRED_TOOL_CHECK_IDS } from './tool-check-ids.mjs';
@@ -352,18 +353,31 @@ export function toolCheckIds() {
 const PACKAGE_PATH_PREFIXES = ['node_modules/@glw907/cairn-cms/', '@glw907/cairn-cms/'];
 
 /**
+ * Every path `siteFiles` writes into a made site, read from the package source for the showcase's
+ * record. Vite's module runner loads the TypeScript, so the check needs no built package.
+ * @returns {Promise<Set<string>>}
+ */
+async function readMadeSitePaths() {
+  const { module } = await runnerImport(join(ROOT, 'src/lib/scaffold/index.ts'), { configFile: false, logLevel: 'silent' });
+  const record = JSON.parse(readFileSync(join(ROOT, 'examples/showcase/cairn-site.json'), 'utf8'));
+  return new Set(module.siteFiles(record).map((/** @type {{ path: string }} */ file) => file.path));
+}
+
+/** The paths a made site holds, whatever the root a lookup resolves against. */
+const MADE_SITE_PATHS = await readMadeSitePaths();
+
+/**
  * Whether a literal repository-relative path exists on disk, resolving an installed-package
  * path against its source first. A site-relative path (`src/access.ts`) also resolves against
- * the showcase in `examples/showcase/` and against the setup overlay in
- * `scripts/build/setup-overlay/`, since the pages describe a reader's fresh site, the showcase is
- * the site a fresh one is made from, and `cairn new` lays the overlay over it.
+ * the showcase in `examples/showcase/` and against the paths `siteFiles` writes into a made site,
+ * since the pages describe a reader's fresh site and the showcase is the site a fresh one equals.
  * @param {string} path
  * @param {string} root
  */
 export function pathExists(path, root = ROOT) {
   if (existsSync(join(root, path))) return true;
   if (existsSync(join(root, 'examples/showcase', path))) return true;
-  if (existsSync(join(root, 'scripts/build/setup-overlay', path))) return true;
+  if (MADE_SITE_PATHS.has(path)) return true;
   for (const prefix of PACKAGE_PATH_PREFIXES) {
     if (path.startsWith(prefix)) return existsSync(join(root, path.slice(prefix.length)));
   }

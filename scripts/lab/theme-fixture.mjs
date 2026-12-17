@@ -7,13 +7,13 @@
 //             `theme-fixture-e2e/theme-fixture.spec.ts` against it. The copy's node_modules is a
 //             link to the showcase's, so the engine resolves to the working build. The copy is
 //             removed when the harness exits, a failure included.
-//   template  Emits the template with `scripts/build/emit-template.mjs` against freshly packed engine
-//             and dev tarballs, installs it into a directory under the OS temp directory (outside
-//             the repository, so Node's upward resolution cannot reach the repository's
+//   template  Writes a made site with `scripts/build/write-site.mjs --new` against freshly packed
+//             engine and dev tarballs, installs it into a directory under the OS temp directory
+//             (outside the repository, so Node's upward resolution cannot reach the repository's
 //             node_modules), and verifies the installed engine files against the pack by content
 //             hash, since npm's cache can serve a stale build of a same-named tarball. It builds the
-//             template under Waymark and then under the theme, serves each build, smoke-loads the
-//             home page, an article, and the styleguide, and asserts the planted sentinel: a file
+//             site under Waymark, then under the theme, then under Pennant, serves each build,
+//             smoke-loads the home page and an article, and asserts the planted sentinel: a file
 //             written into the installed engine's `dist/public/` that uses a utility over a color
 //             only `cairn-public.css` defines. The utility reaching the compiled CSS proves the
 //             stylesheet's `@source` line reaches the installed component directory.
@@ -50,6 +50,7 @@ import { chromium } from 'playwright';
 import { repoRoot } from '../repo-root.mjs';
 import { walk } from '../walk-files.mjs';
 import { layTheme } from '../theme/roots.mjs';
+import { writeMadeSite } from './made-site.mjs';
 import { makeShowcaseCopy } from './theme-fixture-copy.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -77,8 +78,8 @@ const SENTINEL_CLASS = 'decoration-card-border';
 const SENTINEL_FILE = 'zz-fixture-sentinel.svelte';
 
 /**
- * The pages the template arm smoke-loads each build through. The emitted template ships no
- * `/styleguide`, which the showcase arm's spec exercises instead.
+ * The pages the template arm smoke-loads each build through. A made site has no `/styleguide`,
+ * which the showcase arm's spec exercises instead.
  */
 const PAGES = ['/', '/posts/every-element-on-this-site'];
 
@@ -308,7 +309,21 @@ async function exercise(label, probe) {
 }
 
 /**
- * The template arm: install the emitted template, build it under Waymark and under the theme, and
+ * The builds the template arm runs, in order: each lays its theme over the site before it builds.
+ * The fixture sheet replaces Waymark's entry sheet, and Pennant's shells then replace it.
+ * @param {string} themeFile the stylesheet standing in for theme.css
+ * @returns {{ label: string, lay: (site: string) => void }[]}
+ */
+function templateBuilds(themeFile) {
+  return [
+    { label: 'Waymark', lay: () => {} },
+    { label: 'theme', lay: (site) => cpSync(resolve(themeFile), join(site, 'src/theme/theme.css')) },
+    { label: 'Pennant', lay: (site) => layTheme(site, 'pennant') },
+  ];
+}
+
+/**
+ * The template arm: install a made site, build it under Waymark, the theme, and Pennant, and
  * assert the sentinel on each build.
  * @param {{ themeFile: string, probe?: { route: string, selector: string } }} options
  */
@@ -321,16 +336,22 @@ async function templateArm({ themeFile, probe }) {
     mkdirSync(packs);
     const engine = pack(ROOT, packs);
     const dev = pack(join(ROOT, 'packages/cairn-cms-dev'), packs);
+    console.log(`npm pack: ${relative(tmp, engine)} and ${relative(tmp, dev)}`);
     const site = join(tmp, 'site');
-    run('node', ['scripts/build/emit-template.mjs', site, `file:${engine}`, `file:${dev}`, 'fixture-template'], { cwd: ROOT });
-    // The raw emit leaves out src/theme. Give the site what the bake gives a real template: Waymark's
-    // shells.
-    layTheme(site, 'waymark');
+    writeMadeSite({
+      site,
+      root: ROOT,
+      engineSpec: `file:${engine}`,
+      devSpec: `file:${dev}`,
+      name: 'fixture-template',
+      log: (line) => console.log(line.replace(tmp, '<tmp>')),
+    });
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: site });
     const nodeModules = join(site, 'node_modules');
     const engineFiles = verifyInstalled(engine, join(nodeModules, ...PACKAGE.split('/')), join(tmp, 'verify-engine'));
     const devFiles = verifyInstalled(dev, join(nodeModules, '@glw907/cairn-cms-dev'), join(tmp, 'verify-dev'));
-    console.log(`the installed engine matches its pack (${engineFiles} files); the dev backend matches its pack (${devFiles} files)`);
+    console.log(`installed ${relative(tmp, engine)}: matches its pack (${engineFiles} files)`);
+    console.log(`installed ${relative(tmp, dev)}: matches its pack (${devFiles} files)`);
 
     const publicDir = join(nodeModules, ...PACKAGE.split('/'), 'dist/public');
     if (!readFileSync(join(publicDir, 'cairn-public.css'), 'utf8').includes('@source')) {
@@ -338,8 +359,8 @@ async function templateArm({ themeFile, probe }) {
     }
     writeFileSync(join(publicDir, SENTINEL_FILE), `<span class="${SENTINEL_CLASS}">sentinel</span>\n`);
 
-    for (const label of ['Waymark', 'theme']) {
-      if (label === 'theme') cpSync(resolve(themeFile), join(site, 'src/theme/theme.css'));
+    for (const { label, lay } of templateBuilds(themeFile)) {
+      lay(site);
       build(site);
       const reached = builtCss(site).some((file) => readFileSync(file, 'utf8').includes(SENTINEL_CLASS));
       if (!reached) {
@@ -355,7 +376,7 @@ async function templateArm({ themeFile, probe }) {
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
-    console.log(`the temporary template install was removed and the preview server on port ${PORT} was stopped`);
+    console.log(`the temporary made-site install was removed and the preview server on port ${PORT} was stopped`);
   }
 }
 

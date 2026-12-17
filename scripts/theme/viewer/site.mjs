@@ -1,15 +1,15 @@
-// The viewer's scratch site: finding a theme, composing the showcase copy with the standard content,
+// The viewer's scratch site: finding a theme, composing a made site with the standard content,
 // writing the options sheet, and running the site's build, preview, and dev servers. Nothing here
 // reaches a Cloudflare API. The adapter's build reads `wrangler.jsonc` but never signs in, and
 // `vite dev` runs its platform proxy locally (the showcase config sets `remoteBindings: false`), so a
 // workstation with no account runs every step.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { stripMarkedBlocks } from '../../build/emit-template.mjs';
 import { COLOR_MODES } from '../color-modes.mjs';
-import { makeShowcaseCopy } from '../../lab/theme-fixture-copy.mjs';
+import { STARTER_CONTENT_DIR } from '../../lab/made-site.mjs';
+import { makeMadeSiteCopy } from '../../lab/theme-fixture-copy.mjs';
 import { isPackagedTheme, layThemeDir, themeDir, themeIds } from '../roots.mjs';
 
 /** The five widths the family's bar names. */
@@ -120,26 +120,20 @@ export function writeOptions(siteDir, themeDir, options, mode) {
 }
 
 /**
- * Compose a scratch site: a showcase copy with the template's exclusions applied, the content
- * directories' content and static files copied in order, the content manifest regenerated, the
- * admin stylesheet built, and the theme's shells written.
+ * Compose a scratch site: a made site as `write-site --new` writes it, the content directories'
+ * content and static files copied in order, the content manifest regenerated, the admin stylesheet
+ * built, and the theme's shells written.
  * @param {object} options
  * @param {string} options.root the repository root
  * @param {string} options.themeDir the directory of the theme the package holds
  * @param {string[]} [options.contentDirs] directories each holding `src/content` and `static`, a
- *   later one's file winning over an earlier one's at the same path; the starter overlay and the
+ *   later one's file winning over an earlier one's at the same path; the starter content and the
  *   conformance set when omitted
  * @returns {{ dir: string, remove: () => void }}
  */
 export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(root) }) {
-  const copy = makeShowcaseCopy({ root });
+  const copy = makeMadeSiteCopy({ root, contentDirs });
   const dir = copy.dir;
-  const exclusions = JSON.parse(readFileSync(path.join(root, 'examples/showcase/.cairn-template.json'), 'utf8')).exclude;
-  for (const entry of exclusions) rmSync(path.join(dir, entry), { recursive: true, force: true });
-  // The route exclusions leave the menu entry that links /styleguide, which fails the prerender crawl.
-  // The template drops that entry with its marker block, so the copy does too.
-  const siteConfig = path.join(dir, 'src/site/site.config.yaml');
-  writeFileSync(siteConfig, stripMarkedBlocks(readFileSync(siteConfig, 'utf8'), siteConfig));
 
   // The copy's node_modules is a link to the showcase's, so Vite's default cache there is shared by
   // every viewer process. Each copy keeps its own cache, so a build in one process never reads a
@@ -150,17 +144,12 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
   if (!configText.includes(opening)) throw new Error('viewer: vite.config.ts has no defineConfig({ call to set the cache directory on');
   writeFileSync(viteConfig, configText.replace(opening, `${opening}\n  cacheDir: '.vite-cache',`));
 
-  const content = path.join(dir, 'src/content');
-  mkdirSync(content, { recursive: true });
-  for (const set of contentDirs) {
-    cpSync(path.join(set, 'src/content'), content, {
-      recursive: true,
-      filter: (source) => path.relative(path.join(set, 'src/content'), source).split(path.sep)[0] !== '.cairn',
-    });
-    cpSync(path.join(set, 'static'), path.join(dir, 'static'), { recursive: true });
-  }
+  // A content folder's manifest and site facts describe that folder alone, so the copy's are
+  // regenerated below from everything copied in.
+  const facts = path.join(dir, 'src/content/.cairn');
+  rmSync(facts, { recursive: true, force: true });
   layThemeDir(dir, themeDir);
-  mkdirSync(path.join(content, '.cairn'), { recursive: true });
+  mkdirSync(facts, { recursive: true });
   runNode(path.join(root, 'dist/vite/bin.js'), [], dir);
   runNode(path.join(dir, 'node_modules/@tailwindcss/cli/dist/index.mjs'), ['-i', 'src/admin.css', '-o', '.cairn/admin.css'], dir);
 
@@ -168,12 +157,12 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
 }
 
 /**
- * The content the viewer composes by default: the starter overlay, then the conformance set.
+ * The content the viewer composes by default: the starter content, then the conformance set.
  * @param {string} root the repository root
  * @returns {string[]}
  */
 function defaultContentDirs(root) {
-  return [path.join(root, 'scripts/build/starter-overlay'), path.join(root, 'scripts/theme/conformance')];
+  return [STARTER_CONTENT_DIR, path.join(root, 'scripts/theme/conformance')];
 }
 
 /**

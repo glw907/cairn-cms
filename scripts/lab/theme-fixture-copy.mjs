@@ -1,5 +1,5 @@
 // cairn-cms: the throwaway showcase copy the theme-fixture harness builds and the public-scope gate
-// audits. The copy sits at the repository root, in a gitignored `.cairn-theme-fixture-<pid>/`
+// audits, and the throwaway made site the theme viewer and the catalog demo build. The copy sits at the repository root, in a gitignored `.cairn-theme-fixture-<pid>/`
 // directory, so a `../src/lib/public` path from it reaches the engine's public component root the
 // way the showcase's `../../src/lib/public` does. Its node_modules is a symlink to the showcase's
 // own, so the engine and daisyUI resolve to the working build without a second install.
@@ -8,6 +8,7 @@
 // process that no longer runs is deleted before a new one is made.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { writeMadeSite } from './made-site.mjs';
 
 /** The directory-name prefix every copy carries, matched by `.gitignore`. */
 export const COPY_PREFIX = '.cairn-theme-fixture-';
@@ -92,6 +93,32 @@ export function makeShowcaseCopy({ root, themeFile }) {
     if (!existsSync(themeFile)) throw new Error(`theme stylesheet not found: ${themeFile}`);
     cpSync(resolve(themeFile), join(dir, 'src/theme/theme.css'));
   }
+  return {
+    dir,
+    remove: () => {
+      rmSync(dir, { recursive: true, force: true });
+      made.splice(made.indexOf(dir), 1);
+    },
+  };
+}
+
+/**
+ * Make a site as `write-site --new` writes it, with the given content, in a copy directory at the
+ * repository root that shares the showcase copy's cleanup. Its node_modules is a symlink to the
+ * showcase's, so the engine resolves to the working build.
+ * @param {object} options
+ * @param {string} options.root the repository root
+ * @param {string[]} [options.contentDirs] folders each holding `src/content` and `static`, copied
+ *   in order; the starter content when omitted
+ * @returns {{ dir: string, remove: () => void }} the site's directory, and a function that removes it
+ */
+export function makeMadeSiteCopy({ root, contentDirs }) {
+  hook();
+  removeStaleCopies(root);
+  const dir = join(root, `${COPY_PREFIX}${process.pid}`);
+  made.push(dir);
+  writeMadeSite({ site: dir, root, contentDirs });
+  symlinkSync(join(root, 'examples/showcase/node_modules'), join(dir, 'node_modules'), 'dir');
   return {
     dir,
     remove: () => {

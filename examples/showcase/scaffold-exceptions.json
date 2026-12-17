@@ -1348,10 +1348,6 @@
     "reason": "A repo script that builds, captures, or tests the showcase."
   },
   {
-    "path": "scripts/starter-build.test.mjs",
-    "reason": "A repo script that builds, captures, or tests the showcase."
-  },
-  {
     "path": "src/content/.cairn/index.json",
     "reason": "The showcase's demo content, which its tests read."
   },

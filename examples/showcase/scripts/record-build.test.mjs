@@ -1,21 +1,19 @@
-// Build the template as a new site gets it and prove `cairn-site.json` drives the build: the AI
-// posture reaches robots.txt, every `deploy` value reaches the place the site uses it, a record
-// that is missing, not JSON, or lacking its origin fails the build with one line, and the setup
-// overlay's origin test fails when the record and `wrangler.jsonc` name different hosts. Like
-// `starter-build.test.mjs` it lives in the showcase's `scripts/`, which the template excludes, runs
-// under the showcase's `vitest run`, and needs the engine built (`npm run package` at the repo root).
+// Build a made site as `write-site --new` writes it and prove `cairn-site.json` drives the build:
+// the AI posture reaches robots.txt, every `deploy` value reaches the place the site uses it, a
+// record that is missing, not JSON, or lacking its origin fails the build with one line, and the
+// site's origin test fails when the record and `wrangler.jsonc` name different hosts. It lives in
+// the showcase's `scripts/`, runs under the showcase's `vitest run`, and needs the engine built
+// (`npm run package` at the repo root).
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
-import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
-import { layTheme } from '../../../scripts/theme/roots.mjs';
+import { writeMadeSite } from '../../../scripts/lab/made-site.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SETUP_OVERLAY_DIR = path.resolve(showcase, '../../scripts/build/setup-overlay');
 const TIMEOUT = { timeout: 10 * 60 * 1000 };
 const run = promisify(execFile);
 
@@ -24,23 +22,16 @@ const INVITE_LINE = 'Content-Signal: search=yes, ai-train=yes';
 const DECLINE_LINE = 'Content-Signal: ai-train=no';
 
 /**
- * Emit the template as a new site gets it, ready to build in a scratch directory.
+ * Write a made site as a new site gets it, ready to build in a scratch directory.
  * @returns {Promise<{ dir: string, record: any, writeRecord: (record: any) => Promise<void> }>} the
  *  site's directory, its parsed `cairn-site.json`, and a writer that replaces the file
  */
-async function emitSite() {
+async function madeSite() {
   const dir = await mkdtemp(path.join(tmpdir(), 'cairn-record-build-'));
-  await emitTemplate({
-    from: showcase,
-    to: dir,
-    engineSpec: 'file:../..',
-    devSpec: 'file:../../packages/cairn-cms-dev',
-    starterOverlay: STARTER_OVERLAY_DIR,
-  });
-  layTheme(dir, 'waymark');
+  writeMadeSite({ site: dir });
   // Link each installed package rather than the folder: a linked folder would share Vite's
-  // `.vite` pre-bundle cache with `starter-build.test.mjs`, and two builds racing on it fail with
-  // "a new version of the pre-bundle".
+  // `.vite` pre-bundle cache with any other build of the showcase's packages, and two builds
+  // racing on it fail with "a new version of the pre-bundle".
   await mkdir(path.join(dir, 'node_modules'));
   for (const entry of await readdir(path.join(showcase, 'node_modules'))) {
     if (entry === '.vite') continue;
@@ -105,7 +96,7 @@ async function allText(root) {
 }
 
 test('an unset posture builds the base robots.txt and an invite or decline adds its directive', TIMEOUT, async () => {
-  const unset = await emitSite();
+  const unset = await madeSite();
   try {
     expect(unset.record.aiPosture, 'the showcase record sets no posture').toBeUndefined();
     await manifestAndBuild(unset.dir);
@@ -131,7 +122,7 @@ test('an unset posture builds the base robots.txt and an invite or decline adds 
 });
 
 test('every deploy value changed in the record alone reaches where the site uses it', TIMEOUT, async () => {
-  const site = await emitSite();
+  const site = await madeSite();
   try {
     const changed = {
       publicOrigin: 'https://changed-origin.test',
@@ -156,7 +147,7 @@ test('every deploy value changed in the record alone reaches where the site uses
 });
 
 test('a missing, unparseable, or origin-less record fails the build with one line', TIMEOUT, async () => {
-  const site = await emitSite();
+  const site = await madeSite();
   try {
     const recordPath = path.join(site.dir, 'cairn-site.json');
 
@@ -178,13 +169,9 @@ test('a missing, unparseable, or origin-less record fails the build with one lin
   }
 });
 
-test("the overlay's origin test passes when the record and wrangler.jsonc agree and names both when they differ", TIMEOUT, async () => {
-  const site = await emitSite();
+test("the site's origin test passes when the record and wrangler.jsonc agree and names both when they differ", TIMEOUT, async () => {
+  const site = await madeSite();
   try {
-    await cp(SETUP_OVERLAY_DIR, site.dir, {
-      recursive: true,
-      filter: (source) => path.relative(SETUP_OVERLAY_DIR, source) !== 'README.md',
-    });
     const wranglerPath = path.join(site.dir, 'wrangler.jsonc');
     const wrangler = await readFile(wranglerPath, 'utf8');
     const quoted = /("PUBLIC_ORIGIN"\s*:\s*)"[^"]*"/;

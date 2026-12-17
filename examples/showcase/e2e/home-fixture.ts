@@ -1,16 +1,13 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { emitTemplate, STARTER_OVERLAY_DIR } from '../../../scripts/build/emit-template.mjs';
+import { writeMadeSite } from '../../../scripts/lab/made-site.mjs';
 
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
-
-/** The script that sets a site's `theme` key and rewrites its shells from the built package. */
-const WRITE_SITE = path.resolve(showcase, '../../scripts/build/write-site.mjs');
 
 /** The directory under a copy where the Cloudflare adapter writes the static files `wrangler dev` would serve. */
 const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
@@ -70,13 +67,13 @@ export const FIXTURE_POSTS: readonly FixturePost[] = [
   },
 ];
 
-/** What a copy holds beyond the template's routes and its `contact` page. */
+/** What a copy holds beyond a made site's routes and its `contact` page. */
 export interface HomeCopyOptions {
   /** The markdown body of `src/content/pages/home.md`; absent writes no `home` page. */
   home?: string;
   /** Whether to write {@link FIXTURE_POSTS}; true when omitted. */
   posts?: boolean;
-  /** Whether to lay the frozen routes from {@link BASE_ROUTES_DIR} over the emitted ones. */
+  /** Whether to lay the frozen routes from {@link BASE_ROUTES_DIR} over the site's shells. */
   baseRoutes?: boolean;
 }
 
@@ -96,47 +93,23 @@ function postFile(post: FixturePost): string {
 }
 
 /**
- * Restores the showcase's `@sveltejs/kit` dedupe in a copy's Vite config, which the template emit
- * strips. The copy reaches the engine through the same `file:../..` link as the showcase, so without
- * it the engine's stock loaders import a second Kit, and a redirect they throw reaches the build as
- * a 500. An installed package shares the site's one Kit and needs no such line.
- */
-async function keepKitDedupe(root: string): Promise<void> {
-  const configPath = path.join(root, 'vite.config.ts');
-  const config = await readFile(configPath, 'utf8');
-  const opening = 'export default defineConfig({';
-  if (!config.includes(opening)) throw new Error(`home-fixture: no "${opening}" in ${configPath}`);
-  await writeFile(
-    configPath,
-    config.replace(opening, `${opening}\n  resolve: { dedupe: ['@sveltejs/kit'] },`),
-  );
-}
-
-/**
- * Builds a template copy the way a new site gets it, with content the helper owns, and returns
- * the build's output directory (the one `wrangler dev` serves). Starts no server.
+ * Builds a made site the way a new site gets it, with content the helper owns, and returns the
+ * build's output directory (the one `wrangler dev` serves). Starts no server.
  * @remarks
- * The copy is the showcase's emit plus the starter overlay, with Waymark's shells written, the
- * showcase's Kit dedupe kept, and the showcase's `node_modules`
- * symlinked in. The starter posts and the `about` and `author` pages are removed: they link to one
- * another, and the crawl fails on a dangling link. The `contact` page stays. Copies share that one `node_modules`, so build them one
- * after another. The build runs under `TZ=UTC` and without `VITE_CAIRN_E2E` so that a capture and
- * a later test build the same thing. The engine's `dist` must be built.
+ * The copy is what `write-site --new` writes from the built package's `siteFiles`, with the
+ * showcase's record and so Waymark's shells, plus the starter content and the showcase's site
+ * config, with the showcase's `node_modules` symlinked in. The starter posts and the `about` and
+ * `author` pages are removed: they link to one another, and the crawl fails on a dangling link. The
+ * `contact` page stays. Copies share that one `node_modules`, so build them one after another. The
+ * build runs under `TZ=UTC` and without `VITE_CAIRN_E2E` so that a capture and a later test build
+ * the same thing. The engine's `dist` must be built.
  * Pass the returned directory to {@link removeCopy} when done.
  */
 export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<string> {
   const { home, posts = true, baseRoutes = false } = options;
   const root = await mkdtemp(path.join(tmpdir(), COPY_PREFIX));
   try {
-    await emitTemplate({
-      from: showcase,
-      to: root,
-      engineSpec: 'file:../..',
-      devSpec: 'file:../../packages/cairn-cms-dev',
-      starterOverlay: STARTER_OVERLAY_DIR,
-    });
-    await promisify(execFile)(process.execPath, [WRITE_SITE, root, '--theme', 'waymark']);
-    await keepKitDedupe(root);
+    writeMadeSite({ site: root });
     await symlink(path.join(showcase, 'node_modules'), path.join(root, 'node_modules'));
 
     const content = path.join(root, 'src', 'content');

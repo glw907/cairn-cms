@@ -462,7 +462,7 @@ describe('cairnManifest under vite build', () => {
 
     await buildStart(resolvedPlugin(dir, 'build'), fakeContext());
 
-    expect(nestedPluginNames()).toHaveLength(2);
+    expect(nestedPluginNames()).toHaveLength(1);
     for (const names of nestedPluginNames()) {
       expect(names).not.toContain(ADAPTER_WORKERS);
       expect(names).not.toContain('cairn-manifest');
@@ -503,6 +503,6 @@ describe('cairnManifest ssr.noExternal', () => {
   it('hands the packages to each nested verify server through the virtual-only plugin', async () => {
     await buildStart(resolvedPlugin(tempSite(), 'build'), fakeContext());
 
-    expect(nestedConfigs()).toEqual([{ ssr: { noExternal: NO_EXTERNAL } }, { ssr: { noExternal: NO_EXTERNAL } }]);
+    expect(nestedConfigs()).toEqual([{ ssr: { noExternal: NO_EXTERNAL } }]);
   });
 });

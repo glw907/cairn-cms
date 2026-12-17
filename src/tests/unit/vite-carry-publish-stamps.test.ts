@@ -1,4 +1,4 @@
-// The cairn-manifest regenerate path rebuilds every row from the corpus, and no content file can
+// The `cairn manifest` regenerate path rebuilds every row from the corpus, and no content file can
 // carry the manifest-owned publishedAt stamp, so a bare regenerate would silently strip every one.
 // carryPublishStamps is the merge that keeps them. These cases pin the merge and its repair-tool
 // contract: a corrupt committed file degrades to the built output with a warning, never a throw,
@@ -53,7 +53,7 @@ describe('carryPublishStamps', () => {
     const built = formatManifest({ version: 1, entries: [entry()] });
     const carried = carryPublishStamps(built, '{ not json');
     expect(carried.manifest).toBe(built);
-    expect(carried.warning).toMatch(/^cairn-manifest: .*publish stamps were not carried forward/);
+    expect(carried.warning).toMatch(/^cairn: .*publish stamps were not carried forward/);
     expect(warn).not.toHaveBeenCalled();
   });
 });

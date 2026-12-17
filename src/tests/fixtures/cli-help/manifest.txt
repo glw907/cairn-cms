@@ -1,0 +1,17 @@
+Usage: cairn manifest
+
+Write the site's content manifest, src/content/.cairn/index.json, from its
+content files. Run it in the folder that holds the site's package.json.
+
+It keeps each listed entry's first-publish date. An entry that fails
+validation gets no row, so its date is lost. It prints one line on stdout with
+the entry count and how many changed, and names the first invalid entry.
+
+Options:
+  -h, --help   Print this help.
+
+Exit codes:
+  0  Written, or already current. An invalid draft doesn't change this.
+  1  An invalid entry that isn't a draft, with the manifest still written, or
+     a run that failed, for example with no Vite config.
+  2  An unknown option.

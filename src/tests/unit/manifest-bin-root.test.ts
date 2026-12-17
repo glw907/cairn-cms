@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveViteRoot } from '../../lib/vite/resolve-root.js';
 
-// The cairn-manifest bin conflates three concerns: the config-search dir (cwd), the Vite app
+// The `cairn manifest` command conflates three concerns: the config-search dir (cwd), the Vite app
 // root, and the manifest output base. resolveViteRoot pulls the authoritative root off the
 // loaded config the way Vite does: a relative `root` resolves against the config file's own
 // directory, an absolute one stands, and no `root` falls back to cwd. These pure-helper cases

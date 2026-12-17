@@ -150,7 +150,7 @@ export function composeSite({ root, themeDir, contentDirs = defaultContentDirs(r
   rmSync(facts, { recursive: true, force: true });
   layThemeDir(dir, themeDir);
   mkdirSync(facts, { recursive: true });
-  runNode(path.join(root, 'dist/vite/bin.js'), [], dir);
+  runNode(path.join(root, 'dist/cli/bin.js'), ['manifest'], dir);
   runNode(path.join(dir, 'node_modules/@tailwindcss/cli/dist/index.mjs'), ['-i', 'src/admin.css', '-o', '.cairn/admin.css'], dir);
 
   return copy;

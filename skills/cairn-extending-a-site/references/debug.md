@@ -93,7 +93,7 @@ packaged `createD1AuditSink` failing (its `detail` is the only copy of the lost 
 | `cairn: fragment "<id>" not found` | Include names no file in the fragments dir | Use the fragment's filename without `.md` |
 | Literal `::include{...}` on the page | `render` does not forward `resolveFragment` | Forward it |
 | `include.missing` `empty_fragment` | Directive has no `fragment` attribute | Add the id; the build does not catch this |
-| Build error `cairn-site.json: <field> <rule>` from `[plugin cairn-manifest]` | `cairnManifest()` checked the site record first and found it invalid; the site needs no check of its own | Fix the named field in `cairn-site.json` |
+| Build error `cairn-site.json: <field> <rule>` from the `'cairn-manifest'` plugin | `cairnManifest()` checked the site record first and found it invalid; the site needs no check of its own | Fix the named field in `cairn-site.json` |
 | Build error `cairn-site.json: theme "<id>" is not a theme this package holds` | The record's `theme` names a folder the installed engine's `src/lib/themes` lacks, often a typo or a theme a newer engine adds | Set `theme` to one of the ids the line lists, or remove the key for `waymark` |
 
 ## Site records with createLogger

@@ -1,6 +1,6 @@
 // cairn-media-seed's assembly: the flag parser, the manifest normalizer, the download URL
 // derivation, and the bucket-name resolution, all pure functions so the bin stays a thin
-// wrapper, the same split cairn-manifest's assemble.ts uses.
+// wrapper, the same split the manifest command's helpers use.
 import { parseMediaManifest, HASH_RE, R2_EXT_RE } from '@glw907/cairn-cms/internal';
 import type { R2BucketEntry } from './wrangler-config.js';
 

@@ -19,7 +19,7 @@ A concept is its adapter entry, plus a manifest run when its directory already h
 1. **Adapter** (`src/site/cairn.config.ts`): a `defineConcept` under `content`, keyed by the concept
    id, with `dir` and `fields`. Set `singular`: it falls back to `label`, so an omitted singular
    reads **New Events**. `dir` sits under `src/content`, and each entry sits directly in it.
-2. **Manifest**: if the directory already holds entries, run `npx cairn-manifest` (scaffold script
+2. **Manifest**: if the directory already holds entries, run `npx cairn manifest` (scaffold script
    `cairn:manifest`) and commit `src/content/.cairn/index.json`. Never hand-write manifest rows. An
    entry that fails validation is skipped (logs `content.entry_invalid`), and the
    bin exits 1 unless the entry is a draft.
@@ -148,12 +148,12 @@ export const events = defineConcept({
 
 `src/content/.cairn/index.json` holds one row per entry (id, concept, title, date, permalink, draft,
 links, media refs, reference edges, tags, includes, `publishedAt`). The `cairnManifest` plugin
-regenerates it once at dev start, warning `cairn-manifest: regenerated` and a summary, and fails a
+regenerates it once at dev start, warning `cairn: regenerated` and a summary, and fails a
 build on drift (`content manifest is stale`).
-After any content edit outside the admin, run `npx cairn-manifest` and commit the result; it also
+After any content edit outside the admin, run `npx cairn manifest` and commit the result; it also
 keeps first-publish stamps. The manifest's media refs include an image
 nested in an object or an `array`; a site that declares one regenerates once with
-`npx cairn-manifest`, or the build fails with `content manifest is stale`. A site that calls
+`npx cairn manifest`, or the build fails with `content manifest is stale`. A site that calls
 `verifyManifest` directly passes its adapter as the third argument.
 
 ## References, body links, includes
@@ -214,7 +214,7 @@ and a `rename.address_collided` record.
 | `cairn: concept` error about an `/admin` view or `site` | Rename the key in all three files |
 | `cairn: <n> invalid entries:` then `<concept>/<id>: <field>: <message>` | Fix each line: the field, the filename, or the `cairn:` link. A draft is exempt |
 | `content link is dangling` | Fix or remove the body link, or restore its target |
-| `content manifest is stale` | The content is valid and the manifest is behind: `npx cairn-manifest`, commit |
+| `content manifest is stale` | The content is valid and the manifest is behind: `npx cairn manifest`, commit |
 | Manifest has no rows for the concept | Add an entry file directly in its `dir`, or fix invalid entries, then regenerate |
 | `cairn: <n> invalid frontmatter field(s):` | Fix the field or mark the entry `draft: true` |
 | Server error or build failure from `validate` | Make `validate` return a map instead of throwing |

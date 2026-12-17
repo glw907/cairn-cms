@@ -4,7 +4,8 @@
 // to the help without a recorded file fails here. The file fails, never skips, when the build is
 // missing: run `npm run package` first.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { helpDifference } from './_cli-help.js';
@@ -13,8 +14,8 @@ const ROOT = process.cwd();
 const BIN = resolve(ROOT, 'dist/cli/bin.js');
 const HELP_DIR = join(ROOT, 'src/tests/fixtures/cli-help');
 
-function cairn(args: string[]): { status: number | null; stdout: string; stderr: string } {
-  const run = spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8', cwd: ROOT });
+function cairn(args: string[], cwd: string = ROOT): { status: number | null; stdout: string; stderr: string } {
+  const run = spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8', cwd, env: { PATH: process.env.PATH } });
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
@@ -58,5 +59,40 @@ describe('the built cairn bin', () => {
     const run = cairn(['help', 'agents']);
     expect(run.status).toBe(0);
     expect(run.stdout).toBe(readFileSync(join(ROOT, 'docs/admin/set-up-with-an-agent.md'), 'utf8'));
+  });
+
+  it('cairn manifest --help exits 0 from the packed bin and writes no manifest', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-help-'));
+    try {
+      const run = cairn(['manifest', '--help'], dir);
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain('Usage: cairn manifest');
+      expect(existsSync(join(dir, 'src'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('cairn manifest exits 2 from the packed bin on an unknown option', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-bogus-'));
+    try {
+      const run = cairn(['manifest', '--bogus'], dir);
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain('Usage: cairn manifest');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('cairn manifest exits 1 with the error on stderr, never a stack, when no Vite config is found', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cairn-manifest-no-config-'));
+    try {
+      const run = cairn(['manifest'], dir);
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('cairn: no Vite config found');
+      expect(run.stderr).not.toMatch(/\n\s+at /);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

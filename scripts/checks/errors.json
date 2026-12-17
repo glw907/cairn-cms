@@ -38,9 +38,8 @@
     {"file": "src/lib/stock/directives/compose.ts", "message": "is not a directive in the stock vocabulary", "reason": "A theme's renderer map names a directive outside the vocabulary; the error stops the site's build and names the key."},
     {"file": "src/lib/sveltekit/condition-response.ts", "message": "no runtime renderer for condition", "reason": "Every condition the guard serves has a case in this switch."},
     {"file": "src/lib/sveltekit/guard.ts", "message": "no cookie jar on this event", "reason": "Unreachable from a typed caller; the event type makes cookies required."},
-    {"file": "src/lib/vite/assemble.ts", "message": "unknown argument", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
-    {"file": "src/lib/vite/internal.ts", "message": "no Vite config found", "until": "command", "reason": "Serves the `cairn-manifest` command, which round `command` replaces."},
-    {"file": "src/lib/vite/internal.ts", "message": "has no cairnManifest() plugin", "until": "command", "reason": "Serves the `cairn-manifest` command, which round `command` replaces."}
+    {"file": "src/lib/vite/internal.ts", "message": "no Vite config found", "until": "command", "reason": "Serves the `cairn manifest` command, which round `command` replaces."},
+    {"file": "src/lib/vite/internal.ts", "message": "has no cairnManifest() plugin", "until": "command", "reason": "Serves the `cairn manifest` command, which round `command` replaces."}
   ],
   "classes": [
     {"name": "BranchExistsError", "reason": "Published. The engine catches it to answer a taken branch name with a 409."},
@@ -52,7 +51,6 @@
     {"file": "src/lib/audit/bin.ts", "reason": "A command prints its report and its failures."},
     {"file": "src/lib/cli/report/print.ts", "reason": "The `cairn` frame's one writer: every command's report and failure leaves through it."},
     {"file": "src/lib/guidance/bin.ts", "reason": "A command prints its report and its failures."},
-    {"file": "src/lib/vite/bin.ts", "reason": "A command prints its report and its failures."},
     {"file": "src/lib/log/create.ts", "reason": "The log sink: every record leaves through these three calls."},
     {"file": "src/lib/admin/chrome-guard.ts", "reason": "A documented development signal for an admin mount wrapped in site chrome."},
     {"file": "src/lib/islands/index.ts", "reason": "Browser code with no logger; it names the island it left as static markup."}

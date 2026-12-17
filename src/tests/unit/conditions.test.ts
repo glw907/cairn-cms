@@ -141,7 +141,7 @@ describe('condition registry', () => {
     for (const [id, anchor] of Object.entries(anchors)) {
       expect(condition(id).docsAnchor, id).toBe(`is-it-working.md#${anchor}`);
     }
-    expect(condition('content.manifest-invalid').remediation).toMatch(/npx cairn-manifest/);
+    expect(condition('content.manifest-invalid').remediation).toMatch(/npx cairn manifest/);
     expect(condition('github.request-failed').remediation).toMatch(/GitHub App's install/);
     expect(condition('tidy.sdk-missing').remediation).toMatch(/npm install @anthropic-ai\/sdk/);
   });

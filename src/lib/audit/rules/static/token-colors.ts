@@ -1,4 +1,4 @@
-// cairn-audit's token-colors rule: a CSS declaration never spells a color out as a raw hex, rgb(),
+// cairn audit's token-colors rule: a CSS declaration never spells a color out as a raw hex, rgb(),
 // or named-color literal, and never as a pure achromatic (a color function whose chroma or
 // saturation component is exactly zero). Five literal-white declarations bypassing the palette
 // tokens motivated this rule; the mechanical floor under the craft chapter's "neutrals always

@@ -216,7 +216,7 @@ describe('the token assertion', () => {
       'Run `node scripts/lab/theme-fixture.mjs --arm template --probe <route>` for `--kept`.',
       '',
       '```bash',
-      'npx cairn-audit --rule public-literals --rule theme-contrast',
+      'npx cairn audit --rule public-literals --rule theme-contrast',
       '$ npm run x -- --flag',
       '```',
     ].join('\n');

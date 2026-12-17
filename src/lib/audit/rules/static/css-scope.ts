@@ -1,4 +1,4 @@
-// The shared iteration surface for cairn-audit's CSS-family static rules (token-colors,
+// The shared iteration surface for cairn audit's CSS-family static rules (token-colors,
 // grammar-boundary, focus-parity, motion-band, reduced-motion): every CSS rule a component's
 // scoped <style> block or a config-named consumer CSS file declares, each carrying the absolute
 // position (offset into the FULL file source, not the extracted style-block text) a Finding and

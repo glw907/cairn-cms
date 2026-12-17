@@ -1,6 +1,6 @@
 ---
 name: cairn-extending-a-site
-description: Guides building or changing a cairn site's own code against the engine's seams. Load before adding cairn to an app, migrating content, adding a concept or field, writing a markdown component or island, building public routes, configuring media, previews, tidy, a second sign-in group, Cloudflare Access, a post-deploy job, or before debugging a cairn site or fixing a cairn-audit finding. Routes each job to a reference with the exact registration points.
+description: Guides building or changing a cairn site's own code against the engine's seams. Load before adding cairn to an app, migrating content, adding a concept or field, writing a markdown component or island, building public routes, configuring media, previews, tidy, a second sign-in group, Cloudflare Access, a post-deploy job, or before debugging a cairn site or fixing a cairn audit finding. Routes each job to a reference with the exact registration points.
 ---
 
 # cairn-extending-a-site
@@ -40,7 +40,7 @@ Read only the reference for the job at hand.
 | A second audience: a role, or a token flow of your own on `/auth-crypto` | `references/second-sign-in-group.md` |
 | Replace magic links with Cloudflare Access | `references/cloudflare-access.md` |
 | Turn on tidy; set the AI training posture | `references/tidy-and-ai-posture.md` |
-| Run `cairn-audit` and fix its findings | `references/audit.md` |
+| Run `cairn audit` and fix its findings | `references/audit.md` |
 | Diagnose a failure: logs first | `references/debug.md` |
 | Look up a log event, its level, fields, and reasons | `references/log-events.md` |
 | Replace a scaffolded site's sample content and identity | `references/make-it-yours.md` |

@@ -1,4 +1,4 @@
-// cairn-audit's import-chain loader: the stylesheets a site actually ships, read in the order the
+// cairn audit's import-chain loader: the stylesheets a site actually ships, read in the order the
 // browser's cascade sees them. A rule that needs "what the public stylesheet really pulls in"
 // (`theme-conformance`, and the contrast rule after it) starts from the entry stylesheets
 // `public.stylesheets` names and follows each `@import`, so a token defined in a package a site

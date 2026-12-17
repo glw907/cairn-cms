@@ -1,4 +1,4 @@
-// cairn-audit's unlayered-font-clobber rule: under the no-Preflight admin, a Svelte scoped `<style>`
+// cairn audit's unlayered-font-clobber rule: under the no-Preflight admin, a Svelte scoped `<style>`
 // block declares CSS with no `@layer` wrapper, while every Tailwind utility class ships
 // inside `@layer utilities`. Cascade LAYER precedence, not selector specificity, decides the winner
 // between them: an unlayered scoped declaration beats a font utility class at ANY specificity, even

@@ -1,4 +1,4 @@
-// cairn-cms: the admin-CSS class-compilation gate, graduated into the packaged cairn-audit
+// cairn-cms: the admin-CSS class-compilation gate, graduated into the packaged cairn audit
 // engine's no-uncompiled-class rule (src/lib/audit/rules/static/no-uncompiled-class.ts): every
 // class token an admin component's markup references has to compile into the built
 // cairn-admin.css, or be a name the component's scoped <style> block defines locally. The

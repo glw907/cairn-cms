@@ -1,4 +1,4 @@
-// cairn-audit's radius-scale rule: a sibling of type-scale and gap-scale, over the admin's ratified
+// cairn audit's radius-scale rule: a sibling of type-scale and gap-scale, over the admin's ratified
 // corner ladder. Every framed element resolves to one of three roles -- rounded-selector
 // (chip/tag/count), rounded-field (control/button-like/thumbnail), rounded-box (panel/card/tile)
 // -- so a fixed Tailwind radius, an arbitrary bracket, or the `rounded-(--x)` variable shorthand is
@@ -10,7 +10,7 @@
 // directly in a scoped `<style>` block sits outside its remit, since that literal carries no class
 // token to read a role off of.
 //
-// Reported at error tier: a corner outside the three roles fails cairn-audit.
+// Reported at error tier: a corner outside the three roles fails cairn audit.
 import { classesByElement, utilityBase } from './utility.js';
 import type { ClassToken, ParsedComponent } from '../../markup.js';
 import type { Finding, StaticRule } from '../../types.js';

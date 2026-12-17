@@ -1,4 +1,4 @@
-// cairn-audit's public-literals rule: a public file never spells a color or an absolute font size
+// cairn audit's public-literals rule: a public file never spells a color or an absolute font size
 // out as a literal. A site's design values live in token definitions under a theme root
 // (`config.themeRoots`), and every other public surface reads them: a CSS declaration, an inline
 // `style=` value, a Svelte `style:` directive, and a Tailwind arbitrary value are the four places

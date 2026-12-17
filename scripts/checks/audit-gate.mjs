@@ -1,4 +1,4 @@
-// cairn-cms: what the repo's cairn-audit gate wrappers share. Each wrapper
+// cairn-cms: what the repo's cairn audit gate wrappers share. Each wrapper
 // (check-invisible-craft, check-admin-css-classes) runs the full engine and reports on the rules it
 // owns, so the narrowing lives here once rather than once per gate.
 /** @typedef {import('../../src/lib/audit/types.js').AuditReport} AuditReport */

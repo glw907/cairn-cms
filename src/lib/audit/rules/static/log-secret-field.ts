@@ -1,4 +1,4 @@
-// cairn-audit's log-secret-field rule: the same `<ident>.info(`, `.warn(`, `.error(` name
+// cairn audit's log-secret-field rule: the same `<ident>.info(`, `.warn(`, `.error(` name
 // heuristic log-event-grammar reads, this time over each call's second, fields argument. It is a
 // name-awareness heuristic and nothing more, and it cannot tell whether `<ident>` is a cairn
 // `createLogger` instance, `console`, or another library's logger: only when the call goes through

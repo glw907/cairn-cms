@@ -1,4 +1,4 @@
-// cairn-audit's motion-band rule, graduated from check:invisible-craft: every transition/animation
+// cairn audit's motion-band rule, graduated from check:invisible-craft: every transition/animation
 // duration a component's CSS declares lands in the admin's 70-400ms band, the span the token
 // set's five durations cover, and `transition: all` never ships (it re-animates every property a
 // future edit adds, including ones that should snap). motion-band is the one owner of

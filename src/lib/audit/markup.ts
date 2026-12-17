@@ -1,4 +1,4 @@
-// cairn-audit's markup substrate: parse a component with svelte/compiler and hand the rule engine
+// cairn audit's markup substrate: parse a component with svelte/compiler and hand the rule engine
 // the two things static rules need, the class tokens the admin's design language actually lives in
 // and the template's node ranges. The parser is not an optimization over regexes, it is the
 // difference between a gate that holds and one that fails open: an adversarial review proved a

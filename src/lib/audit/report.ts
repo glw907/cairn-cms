@@ -1,4 +1,4 @@
-// cairn-audit's report: one line per finding, then a summary that always states the suppression
+// cairn audit's report: one line per finding, then a summary that always states the suppression
 // total. Plain text, no ANSI color, so the output reads the same in a terminal and a CI log.
 // Suppressions are printed even when the count is zero, because a build that passes by suppression
 // is a disguised failure and the number is what makes that visible.

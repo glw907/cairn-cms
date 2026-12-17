@@ -1,6 +1,6 @@
 ---
 name: cairn-building-admin-screens
-description: Guides building, gating, arranging, or reviewing a screen inside a cairn site's /admin. Load before touching anything under src/routes/admin or src/lib/admin, the admin-toolkit or CsrfField, createSectionAction, requireAccess, the adapter's access map or roles, editor.navLayout, editor.publishActions, attention badges, the /admin mount or root layout, or when npm run check:cairn or cairn-audit reports a finding on an admin screen.
+description: Guides building, gating, arranging, or reviewing a screen inside a cairn site's /admin. Load before touching anything under src/routes/admin or src/lib/admin, the admin-toolkit or CsrfField, createSectionAction, requireAccess, the adapter's access map or roles, editor.navLayout, editor.publishActions, attention badges, the /admin mount or root layout, or when npm run check:cairn or cairn audit reports a finding on an admin screen.
 ---
 
 # cairn-building-admin-screens
@@ -17,7 +17,7 @@ recipes, the orderings, and the traps between exports. Open the reference for th
 | Put a screen in the sidebar, add a role, hide a section by role, deny a route, badges, next-step links after a publish | `references/sidebar-and-access.md` |
 | Gate a custom screen or action: `requireAccess`, `createSectionAction`, the access map, the refusal shape, the audit table | `../../cairn-extending-a-site/references/admin-access.md` |
 | Wire or repair the `/admin` mount, the chrome-free root layout, hooks order, `/healthz` | `references/admin-mount.md` |
-| Fix a `cairn-audit` finding, configure the audit | `references/audit-rules.md` |
+| Fix a `cairn audit` finding, configure the audit | `references/audit-rules.md` |
 | Lay out a list screen (table, toolbar, chips, pagination) | `references/exemplar-list.md` |
 | Lay out a detail screen, a card stack, or a dialog | `references/exemplar-detail.md` |
 | Write buttons, joins, alerts, controls, a chip, a field, or a card in plain classes | `references/exemplar-kit.md` |
@@ -28,7 +28,7 @@ recipes, the orderings, and the traps between exports. Open the reference for th
 
 ## Tier map
 
-`cairn-audit` (`npx cairn-audit`) runs twenty-two rules: eighteen error tier and four advisory.
+`cairn audit` (`npx cairn audit`) runs twenty-two rules: eighteen error tier and four advisory.
 Each rule's trigger and fix is in `references/audit-rules.md`.
 
 **Static, error tier:** `no-uncompiled-class`, `type-scale`, `gap-scale`,
@@ -99,7 +99,7 @@ The audit cannot judge these, because each needs to know what the screen is for:
 A screen is done, in order, only after:
 
 1. **The static audit passes**: `npm run check:cairn` (it compiles the admin sheet first) or
-   `npx cairn-audit`. If `cairn` is on `PATH`, run `cairn doctor` too.
+   `npx cairn audit`. If `cairn` is on `PATH`, run `cairn doctor` too.
 2. **For a derivation or a composition the toolkit does not cover**, the grader prompt
    (`references/grader-prompt.md`) passes against your captures.
 3. **The new route answers at run time.** Start `npm run dev -- --port 4173 --strictPort --host 127.0.0.1`

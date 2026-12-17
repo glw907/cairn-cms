@@ -1,4 +1,4 @@
-// cairn-audit's list-role rule: a <ul>/<ol> whose marker is suppressed stops being announced as a
+// cairn audit's list-role rule: a <ul>/<ol> whose marker is suppressed stops being announced as a
 // list by WebKit/VoiceOver unless it carries role="list". Marker suppression arrives two ways: the
 // list's classes remove it (a `list-style`/`list-style-type: none` declaration, Tailwind's
 // `list-none`), or an ITEM's classes change its rendered display away from `list-item` to another

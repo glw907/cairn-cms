@@ -42,7 +42,7 @@
    Derived defaults: each status ink is the status fill mixed 50 percent toward the body ink;
    `--color-muted` is an opaque 80 percent mix of the body ink over `base-100`; `--cairn-shadow`
    mixes `black`. Some stock daisyUI themes fail AA with a derived ink, so run
-   `npx cairn-audit --rule public-literals --rule theme-conformance --rule theme-contrast` before
+   `npx cairn audit --rule public-literals --rule theme-conformance --rule theme-contrast` before
    calling a theme finished, and tune the ink in the block the finding names (lower the lightness
    on a light scheme, raise it on a dark one). `theme-contrast` resolves `var()` chains and one
    `color-mix()` form, reports anything else as unmeasured, and measures the root element only.

@@ -98,7 +98,7 @@ export function buildPreviewDoc(html: string, preview: ResolvedPreview | null): 
     // The reset paints the site's paper: `--color-base-100` resolves once the site's stylesheet
     // links below load, and the `#fff` fallback covers a site whose stylesheet does not define it
     // (or a styleless preview). The frame's `<html>` carries no `data-theme`, so only the OS color
-    // scheme reaches it. cairn-audit scans component <style> blocks and named .css files only, so
+    // scheme reaches it. cairn audit scans component <style> blocks and named .css files only, so
     // this embedded style string is guarded by preview-doc.test.ts and the preview-tokens e2e
     // instead.
     '<style>body{margin:0;background:var(--color-base-100,#fff)}</style>',

@@ -271,9 +271,9 @@ A build, a command, or the admin raises each of these seven conditions while it 
 
 **Act, or ask a developer:** fix each entry that the message names, then build again.
 
-**`audit.cannot-run`, a warning.** `cairn-audit` stops before it finishes. One of its inputs is missing or invalid: its config, its flags, a file it should audit, the built admin style sheet, or a package it needs.
+**`audit.cannot-run`, a warning.** `cairn audit` stops before it finishes. One of its inputs is missing or invalid: its config, its flags, a file it should audit, the built admin style sheet, or a package it needs.
 
-**Ask a developer:** fix what the message names, then run `cairn-audit` again. The [audit guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/audit.md#exit-code-2) lists the causes.
+**Ask a developer:** fix what the message names, then run `cairn audit` again. The [audit guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/audit.md#exit-code-2) lists the causes.
 
 **`tidy.sdk-missing`, a warning.** The default Tidy client needs the `@anthropic-ai/sdk` package. Without it, the client refuses every request and shows the editor the install command.
 

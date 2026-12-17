@@ -410,7 +410,7 @@ const SCRIPTS = {
   'build:admin-css': 'npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css',
   check: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json',
   precheck: 'npm run build:admin-css',
-  'check:cairn': 'npm run build:admin-css && cairn-audit',
+  'check:cairn': 'npm run build:admin-css && cairn audit',
   format: "prettier --write --no-error-on-unmatched-pattern 'src/**/*.{ts,js,svelte,css}' '*.ts' '*.js'",
   'format:check': "prettier --check --no-error-on-unmatched-pattern 'src/**/*.{ts,js,svelte,css}' '*.ts' '*.js'",
   'pretest:unit': 'svelte-kit sync',

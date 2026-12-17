@@ -113,7 +113,7 @@ const log = createLogger({ redactKeys: ['memberToken'] });
 log.warn('signup.reminder.send_failed', { signupId: 'abc', error: 'timeout' });
 ```
 
-`cairn-audit`'s `log-event-grammar` and `log-secret-field` rules check these calls;
+`cairn audit`'s `log-event-grammar` and `log-secret-field` rules check these calls;
 `references/audit.md` covers their limits.
 
 ## Failures that leave no record

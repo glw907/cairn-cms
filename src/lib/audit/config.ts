@@ -1,4 +1,4 @@
-// cairn-audit's configuration: one optional consumer-side file, and the argv the bin parses.
+// The audit's configuration: one optional consumer-side file.
 // Everything defaults, so a site that has written no config still gets a meaningful run.
 import { existsSync, readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
@@ -309,85 +309,4 @@ export function isPublicFile(config: AuditConfig, path: string): boolean {
     !isUnderRoots(path, [...config.staticScope, ...config.adminScope]) &&
     !config.staticCssFiles.includes(path)
   );
-}
-
-/** The bin's parsed argv. */
-export interface AuditFlags {
-  config?: string;
-  /** `--help` printed `USAGE` and exited before any run started. */
-  help?: boolean;
-  /**
-   * Rule ids `--rule` named, one per repetition, in the order given. Undefined when `--rule` was
-   * never passed, so a caller runs the full registry the same way it did before this flag existed.
-   */
-  rule?: string[];
-  /**
-   * The lowest tier that makes the run exit nonzero, from `--fail-on`. Undefined when the flag was
-   * never passed, which keeps the original rule: only an error-tier finding gates.
-   */
-  failOn?: 'error' | 'advisory';
-}
-
-/** Printed for `--help` and on a rejected argument, at exit 0 and exit 2 respectively. */
-export const USAGE = [
-  'Usage: cairn-audit [--config <path>] [--rule <id>]... [--fail-on error|advisory] [--help]',
-  '',
-  '  (default)   Static audit of the working directory (config: cairn-audit.config.json).',
-  '  --rule      Run only the named rule id; repeat for several. An unknown id exits 2.',
-  '  --fail-on   advisory: exit 1 on any unsuppressed finding of either tier. error (the default):',
-  '              only an error-tier finding exits 1.',
-  '',
-  'Exit codes: 0 no unsuppressed finding at the gating tier; 1 at least one; 2 the run could not',
-  'start or finish (bad flag, malformed config). 2 is never a design verdict.',
-  'Suppress one finding with a comment above it: cairn-audit-disable-next-line <rule-id> -- <reason>.',
-  'The reason is required and a directive that silences nothing is itself an error.',
-].join('\n');
-
-/**
- * Parse the bin's argv: long flags only. Throws with a usage line on anything unexpected, since a
- * mistyped argument that silently ran the default audit would report a clean tree for a question
- * nobody asked.
- */
-export function parseArgs(argv: string[]): AuditFlags {
-  const flags: AuditFlags = {};
-  for (let i = 0; i < argv.length; ) {
-    const flag = argv[i];
-    if (flag === '--config') {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) {
-        throw new Error(`--config needs a value\n${USAGE}`);
-      }
-      flags.config = value;
-      i += 2;
-      continue;
-    }
-    if (flag === '--rule') {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) {
-        throw new Error(`--rule needs a value\n${USAGE}`);
-      }
-      flags.rule = [...(flags.rule ?? []), value];
-      i += 2;
-      continue;
-    }
-    if (flag === '--fail-on') {
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) {
-        throw new Error(`--fail-on needs a value\n${USAGE}`);
-      }
-      if (value !== 'error' && value !== 'advisory') {
-        throw new Error(`--fail-on takes error or advisory, not ${value}\n${USAGE}`);
-      }
-      flags.failOn = value;
-      i += 2;
-      continue;
-    }
-    if (flag === '--help') {
-      flags.help = true;
-      i += 1;
-      continue;
-    }
-    throw new Error(`unknown argument ${flag}\n${USAGE}`);
-  }
-  return flags;
 }

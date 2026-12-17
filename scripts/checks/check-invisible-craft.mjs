@@ -1,4 +1,4 @@
-// cairn-cms: the invisible-craft gate, graduated into the packaged cairn-audit engine's static
+// cairn-cms: the invisible-craft gate, graduated into the packaged cairn audit engine's static
 // rules: motion-band, gap-scale, and token-colors, joined by the admin-only motion-property,
 // motion-vocabulary, and motion-hover-gate
 // (src/lib/audit/rules/static/{motion-band,gap-scale,token-colors,motion-property,motion-vocabulary,motion-hover-gate}.ts).

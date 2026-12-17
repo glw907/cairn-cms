@@ -1,4 +1,4 @@
-// cairn-audit's theme-conformance rule: a site's public theme defines everything the public
+// cairn audit's theme-conformance rule: a site's public theme defines everything the public
 // stylesheets read, and defines it the way the engine's defaults expect. Two halves.
 //
 // Completeness. Each named daisyUI theme block (`@plugin "daisyui/theme"`) defines every key

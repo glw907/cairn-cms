@@ -287,7 +287,7 @@ A menu becomes admin-editable once it joins the list.
 | Unseen prerenderable route | Exempt it in `handleUnseenRoutes` |
 | `<fault>. Correct site.config.yaml; …`, with `conditionId` `config.site-config-invalid` | Fix the menu node or config key that the message names |
 
-A route that exports no `prerender` renders on every request, and `cairn-audit` reports it with the
+A route that exports no `prerender` renders on every request, and `cairn audit` reports it with the
 advisory rule `public-route-prerender`. Export `prerender = true`, or `false` to choose per-request
 rendering on purpose.
 

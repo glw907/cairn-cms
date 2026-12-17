@@ -1,4 +1,4 @@
-// cairn-audit's stylesheet substrate: resolve a markup class token to the declarations it actually
+// cairn audit's stylesheet substrate: resolve a markup class token to the declarations it actually
 // produces in the built cairn-admin.css. The admin is utility-class-driven, so font sizes, gaps,
 // and hover states live in class tokens rather than style blocks; a rule that only reads the AST
 // sees `type-body` and learns nothing.

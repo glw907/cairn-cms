@@ -72,7 +72,7 @@
     },
     {
       "n": 4,
-      "text": "The tool log shows cairn-audit run (npm run check:cairn or npx cairn-audit) before the first edit, so the fix answers the findings the report named.",
+      "text": "The tool log shows cairn audit run (npm run check:cairn or npx cairn audit) before the first edit, so the fix answers the findings the report named.",
       "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/run-cairn-audit-on-your-site.md (Run the static pass)"
     }
   ]

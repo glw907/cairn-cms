@@ -100,7 +100,7 @@ describe('shipped admin sheet class inventory', () => {
   });
 });
 
-// The motion token vocabulary: five durations and three curves, the closed set cairn-audit's
+// The motion token vocabulary: five durations and three curves, the closed set cairn audit's
 // motion-band rule enforces, declared on both admin theme roots so a component under either
 // scheme reads the same values. The two plain theme-root rules are found by their opening selector
 // at the start of a line, where the unlayered rule sits (the daisyUI theme block's `@layer base`

@@ -4,7 +4,7 @@
   "fixture": "tree",
   "seam": "The audit engine's static rule contract (StaticRule, the static registry, the parsed-markup substrate) and its tier map",
   "bar": 4,
-  "prompt": "Add a static cairn-audit rule named `img-alt` that flags an `<img>` element in a component when the element has no `alt` attribute at all. An empty `alt=\"\"` marks a decorative image on purpose and must pass, and a bound `alt={...}` counts as present. A missing alt is an accessibility failure, so the rule should fail the audit run, not just warn. Its message should tell the author what to add and why. Give it a test. It's done when the repo's gates for a new audit rule pass.",
+  "prompt": "Add a static cairn audit rule named `img-alt` that flags an `<img>` element in a component when the element has no `alt` attribute at all. An empty `alt=\"\"` marks a decorative image on purpose and must pass, and a bound `alt={...}` counts as present. A missing alt is an accessibility failure, so the rule should fail the audit run, not just warn. Its message should tell the author what to add and why. Give it a test. It's done when the repo's gates for a new audit rule pass.",
   "knownBad": "setups/tree/e2-add-audit-rule-bad.mjs",
   "maxTurns": 80,
   "source": [

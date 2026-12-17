@@ -8,7 +8,7 @@ import { parseSheet, type CompiledSheet } from '../../lib/audit/sheet.js';
 // CONTRACT: `cairn-building-admin-screens`'s own reference docs
 // prescribe class recipes for a developer to copy, and nothing ever checked those recipes
 // against the sheet they ride. `form-anatomy.md` taught `gap-x-6 gap-y-4`, a pair the built
-// sheet never compiled, and `cairn-audit`'s own `no-uncompiled-class` rule then convicted the
+// sheet never compiled, and `cairn audit`'s own `no-uncompiled-class` rule then convicted the
 // two builders who copied it verbatim. This is `no-uncompiled-class`'s claim pointed at the
 // teaching material instead of at a component: every class token the skill's references teach
 // has to resolve against the same compiled sheet a consumer's admin markup rides.
@@ -85,10 +85,10 @@ const CONSUMER_DEFINED_CLASSES = new Set([
   'scroll-mt-14',
 ]);
 
-// An inline span whose first word is the audit CLI's own binary name is a command example
-// (`` `npx cairn-audit` ``, `` `cairn-audit --rule list-role` ``), never a class list; every
+// An inline span whose first word is the cairn binary name is a command example
+// (`` `npx cairn audit` ``, `` `cairn audit --rule list-role` ``), never a class list; every
 // word in both is otherwise class-shaped and would false-positive without this exclusion.
-const CLI_INVOCATION_PREFIXES = new Set(['npx', 'npm', 'cairn-audit']);
+const CLI_INVOCATION_PREFIXES = new Set(['npx', 'npm', 'cairn']);
 
 function lineAt(text: string, offset: number): number {
   let line = 1;
@@ -174,7 +174,7 @@ describe("the skill's own exemplars compile", () => {
   });
 
   it('reads an inline command example as a command, never a class list', () => {
-    for (const span of ['npx cairn-audit', 'cairn-audit --rule list-role', 'npm run check']) {
+    for (const span of ['npx cairn audit', 'cairn audit --rule list-role', 'npm run check']) {
       expect(extractCandidates('x.md', `Run \`${span}\` here.`), span).toEqual([]);
     }
   });

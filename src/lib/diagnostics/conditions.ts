@@ -263,9 +263,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'audit.cannot-run': {
     id: 'audit.cannot-run',
     severity: 'warning',
-    title: "cairn-audit can't run",
+    title: "cairn audit can't run",
     why: "The audit stops before it finishes. One of its inputs is missing or invalid: its config, its flags, a file it should audit, the built admin style sheet, or a package it needs.",
-    remediation: 'Fix what the message names, then run cairn-audit again.',
+    remediation: 'Fix what the message names, then run cairn audit again.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'github.request-failed': {

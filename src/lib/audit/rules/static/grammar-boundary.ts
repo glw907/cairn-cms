@@ -1,4 +1,4 @@
-// cairn-audit's grammar-boundary rule: the ratified palette/grammar boundary (design section 4)
+// cairn audit's grammar-boundary rule: the ratified palette/grammar boundary (design section 4)
 // made mechanical. A site re-tunes palette tokens (--color-*) freely; it never redeclares a
 // grammar token (--cairn-type-*/--cairn-gap-*), since a grammar token names a structural
 // RELATIONSHIP (a heading's role, a control-to-control gap) rather than a palette choice, and

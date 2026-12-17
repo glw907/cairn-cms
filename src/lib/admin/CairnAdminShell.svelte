@@ -764,7 +764,7 @@ a screen reader announces it once.
          one documented allowance: an element carrying it may transition the margin cairn-admin.css
          reads off it, the value the two margin toggles below choose. Its sibling boolean
          attribute names which direction that rule is in (present once the persistent frame's
-         margin is restored, absent while zen has closed it): cairn-audit's class-join scan
+         margin is restored, absent while zen has closed it): cairn audit's class-join scan
          resolves every class token a component uses, including these two margin toggles, so
          keying the exit-vs-entrance split off them would rewrite what class-join finds for them
          everywhere, not just here; a plain, unclassed attribute stays outside that scan. -->

@@ -1,4 +1,4 @@
-// cairn-audit's focus-parity rule: a component's hand-authored CSS never gives mouse hover an
+// cairn audit's focus-parity rule: a component's hand-authored CSS never gives mouse hover an
 // affordance keyboard focus does not also get. For every selector alternative carrying `:hover`,
 // this rule looks for a sibling selector in the same source that is identical except `:hover` is
 // swapped for `:focus-visible` (the element itself is the focus target) or `:focus-within` (a

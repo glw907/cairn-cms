@@ -31,7 +31,7 @@ files it names for the context around each hunk.
 - Does the change carry a retired button or badge patch: `bg-neutral` on a `btn` (write
   `btn btn-neutral`), `bg-primary/10` as a Publish tint (write `btn btn-soft btn-primary`),
   `shadow-none` on a `btn`, or `badge-ghost` (use `StatusChip`)? Each is a finding.
-- For the radius and retired-patch checks, `npx cairn-audit` reports the same patterns as
+- For the radius and retired-patch checks, `npx cairn audit` reports the same patterns as
   `radius-scale` and `stock-default-hazards`. Read the diff by hand for any file outside the
   audit's `static.scope`, and name the audit rule in each finding.
 - Does a new custom admin component sit under `src/routes/admin` or `src/lib/admin`, the two roots

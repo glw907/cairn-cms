@@ -1,4 +1,4 @@
-// The motion vocabulary cairn-audit's motion rules share. motion-band polices the duration a
+// The motion vocabulary cairn audit's motion rules share. motion-band polices the duration a
 // declaration names; reduced-motion polices whether the selector that names one is also overridden
 // inside a reduced-motion guard. Both have to agree on which declarations count as motion at all
 // and on which at-rule preludes count as that guard, or a property one rule measures becomes a

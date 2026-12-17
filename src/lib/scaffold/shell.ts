@@ -220,6 +220,7 @@ const ADMIN_ERROR = `<!-- @component The admin's error page, inside the admin sh
 /** Each shell that reads no theme, keyed by its path from the site's root, in the site's format. */
 const STOCK_SHELLS = new Map([
   ['src/hooks.server.ts', "export { handle } from '@glw907/cairn-cms/stock/hooks';\n"],
+  ['src/params.ts', "export { paramMatchers as params } from '@glw907/cairn-cms/stock/params';\n"],
   ['src/routes/+layout.svelte', ROOT_LAYOUT],
   ['src/routes/+layout.server.ts', "export { layoutLoad as load } from '@glw907/cairn-cms/stock/layout';\n"],
   [
@@ -269,6 +270,10 @@ const STOCK_SHELLS = new Map([
   [
     'src/routes/(site)/archive/[page]/+page.server.ts',
     "export {\n  archivePageLoad as load,\n  archivePageEntries as entries,\n} from '@glw907/cairn-cms/stock/archive-page';\n\nexport const prerender = true;\n",
+  ],
+  [
+    'src/routes/(site)/preview/[token]/+page.server.ts',
+    "// A preview link is a bearer credential, so this route never prerenders: a prerendered copy would\n// ship the token in a static file.\nexport { previewPageLoad as load } from '@glw907/cairn-cms/stock/preview';\n\nexport const prerender = false;\n",
   ],
 ]);
 

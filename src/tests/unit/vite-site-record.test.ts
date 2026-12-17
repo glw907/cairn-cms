@@ -1,15 +1,15 @@
 // The cairnManifest plugin checks a site's `cairn-site.json` against the record's schema when a build
 // starts, and serves `virtual:site-config` to `stock/site.ts` alone. The build-start cases call the
-// real plugin's hooks with a fake Rollup context, the weight vite-site-facts.test.ts uses. The
+// real plugin's hooks with a fake Rollup context, the weight the dev-server test uses. The
 // virtual module's source is written to disk and imported, so its exports are read as a bundler
 // would read them.
 import { describe, it, expect, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildManifestFromVite, cairnManifest, writeSiteFacts } from '../../lib/vite/internal.js';
+import { buildManifestFromVite, cairnManifest } from '../../lib/vite/internal.js';
 import { readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../../lib/site/record.js';
-import { ADAPTER_NO_FACTS, fakeContext } from './_vite-plugin.js';
+import { ADAPTER_PLAIN, fakeContext } from './_vite-plugin.js';
 
 const WORKTREE = process.cwd();
 const VITE_ARM = resolve(WORKTREE, 'src/lib/vite/index.ts');
@@ -46,17 +46,16 @@ function write(dir: string, rel: string, content: string): void {
   writeFileSync(path, content);
 }
 
-/** A site whose manifest and site facts are current, so buildStart's later checks pass. */
+/** A site whose manifest is current, so buildStart's later checks pass. */
 async function currentSite(): Promise<string> {
   const dir = tempDir();
   // Its own package.json gives the nested Vite server its own cache folder, so it never races
   // another test file's server over the worktree's node_modules/.vite.
   write(dir, 'package.json', '{ "name": "site-record-test", "type": "module" }\n');
   write(dir, 'vite.config.ts', `import { cairnManifest } from ${JSON.stringify(VITE_ARM)};\nexport default { plugins: [cairnManifest(${JSON.stringify(OPTS)})] };\n`);
-  write(dir, 'src/lib/cairn.config.ts', ADAPTER_NO_FACTS);
+  write(dir, 'src/lib/cairn.config.ts', ADAPTER_PLAIN);
   const { manifest } = await buildManifestFromVite(OPTS, dir);
   write(dir, 'src/content/.cairn/index.json', manifest);
-  await writeSiteFacts(dir);
   return dir;
 }
 

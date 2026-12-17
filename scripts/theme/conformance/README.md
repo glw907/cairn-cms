@@ -17,4 +17,4 @@ The 404 page, the error page, and the feeds are routes, not content, so the set 
 
 ## Keeping it current
 
-`src/content/.cairn/index.json` and `site-facts.json` are generated. After a change to the content, run `npm run package` if `dist/` is stale, then `node scripts/theme/conformance/manifest.mjs`. `node --test scripts/theme/conformance.test.mjs` fails when the committed manifest disagrees with the content.
+`src/content/.cairn/index.json` is generated. After a change to the content, run `npm run package` if `dist/` is stale, then `node scripts/theme/conformance/manifest.mjs`. `node --test scripts/theme/conformance.test.mjs` fails when the committed manifest disagrees with the content.

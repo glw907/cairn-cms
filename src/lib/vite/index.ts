@@ -1,8 +1,7 @@
 // cairn-cms: the public `/vite` barrel. Anything proposed here must be a plugin a site wires into
 // its vite.config.ts; only the cairnManifest plugin and its options type are proven surface,
 // since every consumer site imports exactly these two from there. The write, verify, and derive
-// machinery the plugin shares with the cairn-manifest bin, including the site-facts.json contract
-// cairnManifest's buildStart also verifies, lives in `./internal.js`, which that bin and its unit
+// machinery the plugin shares with the cairn-manifest bin lives in `./internal.js`, which that bin and its unit
 // tests import by relative path, never through this subpath: a build-time helper that is not
 // itself a Vite plugin belongs internal, not here.
 //

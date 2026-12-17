@@ -73,10 +73,6 @@ export const access = defineAccess(roles, {
   `npx wrangler d1 migrations apply`; a site that keeps its own migration files copies it in first.
   An owner then assigns the role on `/admin/editors`.
 
-**Declaring roles makes `src/content/.cairn/site-facts.json` stale, and a stale file fails the
-build and the dev server's start.** Regenerate it with the scaffold's `cairn:manifest` script
-(the `cairn-manifest` bin), and commit the file with the role change.
-
 ## Declare the sidebar
 
 `editor.navLayout` is an ordered array of three node kinds, one level of nesting:

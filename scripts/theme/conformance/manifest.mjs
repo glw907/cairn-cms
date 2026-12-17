@@ -1,9 +1,9 @@
-// Regenerate the conformance set's content manifest and site facts: `node
+// Regenerate the conformance set's content manifest: `node
 // scripts/theme/conformance/manifest.mjs`. The set's `src/content/.cairn/` is committed, generated
 // output, and `cairn-manifest` reads a site's concepts from its adapter, so this builds a scratch
 // copy of the showcase (its adapter and theme, installed dependencies linked in, its own content
 // left out), puts the set's content in it, runs `dist/vite/bin.js` there, and returns the written
-// `.cairn/` files. Run `npm run package` first. The conformance test imports `buildManifest` to
+// manifest. Run `npm run package` first. The conformance test imports `buildManifest` to
 // compare the result with the committed files; run as a script, this writes them.
 import { execFile } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
@@ -18,9 +18,9 @@ const showcase = path.join(ROOT, 'examples', 'showcase');
 const SKIPPED = ['node_modules', '.svelte-kit', 'src/content'];
 
 /**
- * Build the manifest and site facts for a content directory in a scratch showcase.
+ * Build the manifest for a content directory in a scratch showcase.
  * @param {string} contentDir A `src/content` directory, its `.cairn/` left out.
- * @returns {Promise<{ 'index.json': string, 'site-facts.json': string }>} The generated file texts.
+ * @returns {Promise<{ 'index.json': string }>} The generated file text.
  */
 export async function buildManifest(contentDir) {
   const scratch = await mkdtemp(path.join(tmpdir(), 'cairn-conformance-manifest-'));
@@ -39,7 +39,6 @@ export async function buildManifest(contentDir) {
     const written = path.join(scratch, 'src', 'content', '.cairn');
     return {
       'index.json': await readFile(path.join(written, 'index.json'), 'utf8'),
-      'site-facts.json': await readFile(path.join(written, 'site-facts.json'), 'utf8'),
     };
   } finally {
     await rm(scratch, { recursive: true, force: true });

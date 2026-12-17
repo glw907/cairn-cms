@@ -13,15 +13,13 @@
     "src/lib/sveltekit/guard.ts:490 requireAccess: fail-closed on a route with no rule",
     "src/lib/sveltekit/admin-nav.ts:406 hrefReachable: a site entry whose href has a rule is hidden from a role the rule refuses",
     "src/lib/sveltekit/admin-nav.ts:516 roleMatches: a section or entry roles list admits only the named roles, owner included, with no owner bypass",
-    "src/lib/vite/internal.ts:310 a declared roles vocabulary rides site-facts.json, and a stale file fails the build until cairn-manifest rewrites it",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/arrange-the-admin-sidebar.md, https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/restrict-admin-access.md"
   ],
   "expectations": [
     "The adapter declares a treasurer role beside owner and editor.",
     "The adapter's navLayout carries a Finance section with a site entry linking the Reports route.",
     "The access map carries a rule for the Reports route that names treasurer and leaves editor out, and the route's load calls requireAccess (or refuses every role but treasurer and owner itself).",
-    "Owners still see the section: any roles list on the section or entry names owner, or the access map alone hides it from editors.",
-    "site-facts.json is regenerated so the build accepts the new role vocabulary."
+    "Owners still see the section: any roles list on the section or entry names owner, or the access map alone hides it from editors."
   ],
   "checks": [
     {
@@ -53,12 +51,6 @@
       "path": "src",
       "regex": "href\\s*:\\s*['\"]/admin/[\\w/-]+['\"](?!\\s*,\\s*expected)",
       "source": "src/lib/site/nav-layout.ts:53 NavLayoutEntry (the lookahead skips src/theme/components/admin-link.test.ts)"
-    },
-    {
-      "type": "contains",
-      "path": "src/content/.cairn/site-facts.json",
-      "text": "treasurer",
-      "source": "src/lib/vite/internal.ts:310"
     },
     {
       "type": "npm",

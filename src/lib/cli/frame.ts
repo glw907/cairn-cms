@@ -9,16 +9,13 @@
 // its usage code. A throw `run` didn't handle prints its message, never a stack, and exits with the
 // command's failure code. No usage error throws.
 import { parseArgs } from 'node:util';
-import type { Command, CommandTable, Outcome } from './command.js';
+import { USAGE_CODE, usageError, type Command, type CommandInput, type CommandTable, type Outcome } from './command.js';
 import { ROOT_HELP } from './root-help.js';
 
 /** The commands `cairn` runs, by name. */
 const COMMANDS: CommandTable = {
   help: () => import('./commands/help.js'),
 };
-
-/** The exit code of a usage error at the root, and of a command that names none. */
-const USAGE_CODE = 2;
 
 /** Options for {@link runCli}. Tests pass their own table and folder. */
 export interface RunOptions {
@@ -33,11 +30,11 @@ export async function runCli(argv: readonly string[], options: RunOptions = {}):
   const commands = options.commands ?? COMMANDS;
   const cwd = options.cwd ?? process.cwd();
   const [name, ...rest] = argv;
-  if (name === undefined) return usageError('cairn: no command given', ROOT_HELP, USAGE_CODE);
+  if (name === undefined) return usageError('cairn: no command given', ROOT_HELP);
   if (name === '--help' || name === '-h') return { exitCode: 0, stdout: ROOT_HELP };
   if (!Object.hasOwn(commands, name)) {
     const kind = name.startsWith('-') ? 'option' : 'command';
-    return usageError(`cairn: unknown ${kind} '${name}'`, ROOT_HELP, USAGE_CODE);
+    return usageError(`cairn: unknown ${kind} '${name}'`, ROOT_HELP);
   }
   const command = await commands[name]();
   if (asksForHelp(rest)) return { exitCode: 0, stdout: command.help };
@@ -49,7 +46,7 @@ async function runCommand(
   name: string,
   command: Command,
   args: string[],
-  context: { cwd: string; commands: CommandTable },
+  context: Omit<CommandInput, 'values' | 'positionals'>,
 ): Promise<Outcome> {
   const usageCode = command.usageCode ?? USAGE_CODE;
   let parsed: ReturnType<typeof parseArgs>;
@@ -72,9 +69,4 @@ function asksForHelp(args: readonly string[]): boolean {
   const end = args.indexOf('--');
   const options = end === -1 ? args : args.slice(0, end);
   return options.includes('--help') || options.includes('-h');
-}
-
-/** A usage error: the message, a blank line, and the help, on stderr. */
-function usageError(message: string, help: string, exitCode: number): Outcome {
-  return { exitCode, stderr: `${message}\n\n${help}` };
 }

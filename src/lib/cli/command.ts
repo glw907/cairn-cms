@@ -54,3 +54,11 @@ export interface Command {
   /** Runs the command and returns what it prints. */
   run(input: CommandInput): Promise<Outcome>;
 }
+
+/** The exit code of a usage error, unless a command declares its own `usageCode`. */
+export const USAGE_CODE = 2;
+
+/** A usage error: the message, a blank line, and the help, on stderr. A command's `run` returns it for a bad argument. */
+export function usageError(message: string, help: string, exitCode: number = USAGE_CODE): Outcome {
+  return { exitCode, stderr: `${message}\n\n${help}` };
+}

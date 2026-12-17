@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import type { CommandInput, Outcome } from '../command.js';
+import { usageError, type CommandInput, type Outcome } from '../command.js';
 import { ROOT_HELP } from '../root-help.js';
 
 /** `help` takes no options. */
@@ -35,10 +35,12 @@ export async function run({ positionals, commands }: CommandInput): Promise<Outc
     const command = await commands[topic]();
     return { exitCode: 0, stdout: command.help };
   }
-  return { exitCode: 2, stderr: `cairn help: unknown topic '${topic}'\n\n${ROOT_HELP}` };
+  return usageError(`cairn help: unknown topic '${topic}'`, ROOT_HELP);
 }
 
 /** Reads the agent contract from the installed package's root. */
+// WATCH: the same package-root lookup sits in `site/record.ts` and `vite/internal.ts`; hoist one
+// shared helper when a fourth caller needs it.
 async function readAgentsPage(): Promise<string> {
   const require = createRequire(import.meta.url);
   const root = dirname(require.resolve('@glw907/cairn-cms/package.json'));

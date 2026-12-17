@@ -2,8 +2,11 @@
 
 Status: approved 2026-12-16 (Geoff: "recommendations accepted")
 
+Amended 2026-12-17 (Geoff: "1"): round `command` started first, so this round launches beside it and before round
+`cf` (`2026-12-17-cf-spec.md`, Question 1), whose chain launches after `flakes-sidebar` merges.
+
 This spec fixes the e2e and CI flakes that stall a task's merge, in four tasks under the 90-minute cap: 310
-planned minutes, two Show and two Ask. It runs after round `made-site`'s closeout and before round `command`.
+planned minutes, two Show and two Ask. It runs after round `made-site`'s closeout, beside round `command`, and before round `cf`.
 Most flakes share one cause, a test acting on an admin page before hydration. Two causes are unproven, and
 their tasks pin them first. `2026-12-15-e2e-flakes-research.md` holds the evidence, measured at `3e97e536f`.
 
@@ -189,7 +192,8 @@ The chain starts when your session, from a main checkout level with `origin/main
 section 12's six rows at its "At launch" value:
 
 - Row 1: `made-site`'s closeout has merged. Today: 0.
-- Row 2: no `made-site` task working, no `command` task started. Today: `made-site-hook` works.
+- Row 2: no `made-site` task working, and no `cf` task started. Round `command` may be building. Today: 0
+  and 0, with `command-manifest` working.
 - Row 3: `launching.md` check 3, the repo waived by name for a `theme-catalog` cancel only. Today: 49606998350.
 - Rows 4 to 6: the files, the titles, and the retry read, re-measured after `made-site-writer`.
 

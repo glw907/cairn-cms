@@ -328,7 +328,7 @@ Run against `origin/main` after `git fetch`, from the main checkout level with i
 | # | Command | Today | At launch |
 | --- | --- | --- | --- |
 | 1 | `gh pr list --repo glw907/cairn-cms --state merged --head worktree-made-site-closeout --json number --jq length` | 0 | 1 (read the closeout's real head if it differs) |
-| 2 | `claude-sessions --all`, rows whose `name` starts `made-site-` or `command-` with `state` `working`; rows whose `name` starts `command-` | 1 (`made-site-hook`); 0 | 0; 0 |
+| 2 | `claude-sessions --all`, rows whose `name` starts `made-site-` with `state` `working`; rows whose `name` starts `cf-` (amended 2026-12-17: round `command` may build beside this one) | 0; 0, on 2026-12-17 | 0; 0 |
 | 3 | `launching.md` check 3 for `e2e.yml` and `test.yml` on `main` | `test.yml` `theme-catalog` 40 of 40 minutes (run 49606998350) | passes; the spec waives the repo by name, and the session still holds the launch on any failure but a `theme-catalog` cancel |
 | 4 | `git ls-files examples/showcase/e2e/{admin-shell-sidebar,admin-visual,public-preview-tokens,nav-menus,custom-screen,media-library,media-pass-b,media-insert}.spec.ts examples/showcase/e2e/editor-helpers.ts scripts/catalog/card.test.mjs scripts/catalog/card.mjs scripts/checks/registry.mjs \| wc -l` | 12 | 12, after `made-site-writer` and `made-site-delete` |
 | 5 | each title of section 2's task rows, `grep -lF '<title>' examples/showcase/e2e/*.spec.ts` | one file each, as section 2 | the same |

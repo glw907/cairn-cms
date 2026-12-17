@@ -132,11 +132,11 @@
 
   Consumers must: nothing.
 
-A new site now starts from a small standard content set in place of the showcase's trail demo. The
-template carries a home page, About, an author page, a Contact page with a placeholder address, six
-short how-to posts, and one post that shows every markdown element and each block once. Its one image
-ships with the site, so no page loads a picture from another host. The showcase keeps its own fixtures.
-The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/`.
+The theme catalog's demo now shows a small standard content set in place of the showcase's trail demo.
+It carries a home page, About, an author page, a Contact page with a placeholder address, six short
+how-to posts, and one post that shows every markdown element and each block once. Its one image ships
+with the demo, so no page loads a picture from another host. The showcase keeps its own fixtures. The
+set lives in `scripts/catalog/demo-content/`.
 
 - **`/delivery` adds `buildICalendarResponse`, a calendar feed visitors can subscribe to.** It takes
   plain events, each starting on a date or at a UTC instant, and returns a
@@ -205,7 +205,7 @@ The emit takes `src/content/` and `static/` from `scripts/build/starter-overlay/
 - **Waymark's values are tokens.** `src/lib/themes/waymark/tokens/tokens.json` and `resolver.json` hold them as DTCG tokens, and `scripts/theme/build-tokens.mjs` writes `tokens/tokens.css`, `modes/light.css`, `modes/dark.css`, and any `options/` sheets from them. `theme.css` imports the built `tokens/tokens.css` where the two daisyUI blocks and the `@theme` scale used to sit.
 - **`cairn-audit` prints what it measured.** `AuditReport` gains a `measured` list (`Measured`: rule id, file, and the daisyUI theme blocks read there), filled by `theme-contrast` and `theme-conformance` through an optional `StaticRule.measured` method. `formatReport` prints it, and prints `measured nothing` when no theme sheet was read, so a clean run over an empty scope no longer reads as a clean theme. A caller that builds an `AuditReport` by hand adds `measured: []`.
 - **A theme check, a theme viewer, and a conformance set.** `npm run check:theme -- <themeDir>` runs thirteen rules over a theme directory (`manifest-schema`, `contract-version`, `tokens-schema`, `resolver-options`, `paths-required`, `paths-unlisted`, `tokens-stale`, `tokens-required`, `render`, `directive-styled`, `audit`, `fonts`, `external-host`) and prints one verdict, as text or as `--json` valid against `schema/cairn-theme-check.schema.json`. `--catalog` checks every catalog theme. The `test` job runs it on every pull request and on each push to `main`, after `npm run test:theme`, and a release waits on that job, so a failing catalog theme blocks the release. `npm run theme:view` renders the standard content and the conformance set (`scripts/theme/conformance/`: hostile cases and one page per markdown layer) under any theme, option, color mode, and width. It runs interactively behind a control page, or headless to PNGs and JSON, and needs no Cloudflare account. Waymark ships three catalog screenshots made with it. `build-tokens.mjs --check` also fails on an option sheet no option value builds.
-- **Waymark and Pennant ship in the package, and a site draws a theme through shells.** Both house themes are folders under `src/lib/themes/`, published at `@glw907/cairn-cms/themes/waymark/` and `@glw907/cairn-cms/themes/pennant/` with their sheets, fonts, tokens, chrome, icons, and directives. The top-level `themes/` folder is gone. Each theme ships `Layout`, `Error`, `Home`, `ArticleView`, and `Archive` views, and Pennant's `Home` is its front page. A view takes the site's style sheet links as `sheets`, and an optional `parts` prop that swaps the theme's header, footer, or entry row for a component the site supplies. A site names its theme in `cairn-site.json`'s new optional `theme` key, which reads as `waymark` when absent, and a build fails with one line when the id names a theme the package doesn't ship. `virtual:site-config` exports `theme`. In this repository, the showcase's layout, error page, home, entry, archive, and preview routes, and its stock server routes, are shells that `shellFor` writes from that key, and `write-shells.mjs --theme <id>` switches the showcase to another house theme. A site outside the repository keeps its own `src/theme/` and routes, and nothing changes for it until it moves onto the package's views. `stock/theme-toggle` exports `colorModeToggle` and `ColorMode`. Pennant's `hero.ts` exports `heroOf` and `HeroSource`, the image rule its article and front page share. `admin-sources.css` no longer scans `themes/` and names the two utilities it took from Waymark's home view, so every admin sheet is unchanged.
+- **Waymark and Pennant ship in the package, and a site draws a theme through shells.** Both house themes are folders under `src/lib/themes/`, published at `@glw907/cairn-cms/themes/waymark/` and `@glw907/cairn-cms/themes/pennant/` with their sheets, fonts, tokens, chrome, icons, and directives. The top-level `themes/` folder is gone. Each theme ships `Layout`, `Error`, `Home`, `ArticleView`, and `Archive` views, and Pennant's `Home` is its front page. A view takes the site's style sheet links as `sheets`, and an optional `parts` prop that swaps the theme's header, footer, or entry row for a component the site supplies. A site names its theme in `cairn-site.json`'s new optional `theme` key, which reads as `waymark` when absent, and a build fails with one line when the id names a theme the package doesn't ship. `virtual:site-config` exports `theme`. In this repository, the showcase's layout, error page, home, entry, archive, and preview routes, and its stock server routes, are shells that `shellFor` writes from that key, and `write-site.mjs --theme <id>` switches the showcase to another house theme. A site outside the repository keeps its own `src/theme/` and routes, and nothing changes for it until it moves onto the package's views. `stock/theme-toggle` exports `colorModeToggle` and `ColorMode`. Pennant's `hero.ts` exports `heroOf` and `HeroSource`, the image rule its article and front page share. `admin-sources.css` no longer scans `themes/` and names the two utilities it took from Waymark's home view, so every admin sheet is unchanged.
 
   Consumers must: if a site moves its routes onto the package's views, import `HomeData` from `@glw907/cairn-cms/stock/home` and `ContentSummary` from `@glw907/cairn-cms/delivery` where it took them from its own `#theme/components/ArticleView.svelte`.
 
@@ -365,7 +365,35 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The npm package no longer carries a `template/` directory.** The generated Waymark starter tree and its `catalog.json` are gone from the repository and the package, and nothing in the engine read them.
+- **The npm package no longer carries a `template/` directory, and the template build is removed.** The generated Waymark starter tree and its `catalog.json` are gone from the repository and the package, and nothing in the engine read them. The build that made them is gone too: `emit-template`, `bake-template`, the setup and starter overlays, and `.cairn-template.json`. A made site comes from `siteFiles`, and in this repository `scripts/build/write-site.mjs` writes one from it, in place of `write-shells.mjs`. It writes the shells and generated files, adds the owner's files and the kind's starter set with `--new`, exits 1 on a difference with `--check`, and sets the theme with `--theme`. The catalog's demo content lives in `scripts/catalog/demo-content/`.
+
+  Consumers must: nothing.
+
+- **`@glw907/cairn-cms/scaffold` says what a made site holds.** The new entry exports `siteFiles`, `shellFor`, and `wranglerConfig`, with the types `SiteFile`, `SiteFileKind`, `SiteFilesOptions`, and `WranglerResources`, all `@beta`. `siteFiles(record, options)` returns every file of a made site with its kind: the shells and generated files, the owner's files, the `wrangler.jsonc` when given the Cloudflare resources, and a kind's starter set as owner's entries. The package ships `sets/` for it. A new site's `site.config.yaml` starts with no tag vocabulary. The generated files include `src/params.ts` and the preview page's server route, and the generated `.gitignore` keeps `.dev.vars.example`. The generated `app.d.ts` no longer declares `CAIRN_DEV_BACKEND` on `Cloudflare.Env`, since the request hook that read it moved into the package.
+
+  Consumers must: nothing.
+
+- **A site's request hook comes from the package.** A site's `src/hooks.server.ts` is now `export { handle } from '@glw907/cairn-cms/stock/hooks';`. A site that runs its own handles ahead of the guard, or passes the guard options, exports `createSiteHandle({ before, guard })` from that module instead. Both forms hold the dev gate, which moved from a site's `src/chassis/dev-gate.ts` into the package, and a default build folds the dev branch out, so no deployable Worker carries the dev package. The packaged gate reads an unset `CAIRN_DEV_CONTENT` as `repository`, where the site's gate read it as `fixtures`. `@glw907/cairn-cms-dev` is now an optional peer, which a site installs only as a dev dependency.
+
+  Consumers must: replace the hook with either form, delete `src/chassis/dev-gate.ts`, and pass `--var CAIRN_DEV_CONTENT:fixtures` to a `wrangler dev` that relied on fixtures.
+
+- **The dev backend refuses a host that isn't local.** Its handle refuses a request addressed to a host that isn't local, and logs `guard.refused` with `reason: dev_backend_non_local` when the flag isn't in the Worker env. Before, `CAIRN_DEV_BACKEND=1 npm run dev --host` served an owner session to any client that reached the port.
+
+  Consumers must: nothing.
+
+- **The admin mount comes from the package.** `@glw907/cairn-cms/stock/admin` exports `shellLoad`, `adminLoad`, and `adminActions`, and `/admin` exports `CairnAdminError`. `shellFor` writes the five `/admin` route files that use them.
+
+  Consumers must: replace the five files under `src/routes/admin/` (the two layout files, `+error.svelte`, and the catch-all's two files) with the shells `shellFor` writes, unless the site builds its own admin.
+
+- **The example site applies the package's migrations.** The showcase applies `AUTH_DB`'s migrations from `node_modules/@glw907/cairn-cms/migrations`, and the setup pages and the doctor's remedies recommend it.
+
+  Consumers must: nothing.
+
+- **`cairnManifest` lets the dev server serve an engine linked from a checkout.** Under `vite dev`, the plugin adds the engine's root to `server.fs.allow`.
+
+  Consumers must: nothing.
+
+- **The packaged `claude/snippets/check.yml` runs `npm run test:unit` and no longer runs on `push`.**
 
   Consumers must: nothing.
 

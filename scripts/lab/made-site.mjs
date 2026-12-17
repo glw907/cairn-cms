@@ -27,20 +27,34 @@ const LOCAL_RESOURCES = {
 const SHOWCASE_ONLY_ROUTES = new Set(['/styleguide']);
 
 /**
+ * Remove every menu entry whose address `drop` matches, at any depth, from a parsed site config.
+ * @param {import('yaml').Document} doc the parsed `site.config.yaml`
+ * @param {(url: unknown) => boolean} drop whether an entry's `url` goes
+ */
+export function pruneMenus(doc, drop) {
+  /** @param {import('yaml').YAMLSeq} seq */
+  const prune = (seq) => {
+    seq.items = seq.items.filter((item) => !(isMap(item) && drop(item.get('url'))));
+    for (const item of seq.items) {
+      const children = isMap(item) ? item.get('children') : undefined;
+      if (isSeq(children)) prune(children);
+    }
+  };
+  const menus = doc.get('menus');
+  if (isMap(menus)) {
+    for (const pair of menus.items) if (isSeq(pair.value)) prune(pair.value);
+  }
+}
+
+/**
  * The showcase's `site.config.yaml` with every menu entry that links a showcase-only route removed:
  * the site name, description, menus, and tag vocabulary the tools' pages and baselines show.
  * @param {string} root the repository root
  * @returns {string} the config's text
  */
-export function demoSiteConfig(root) {
+function demoSiteConfig(root) {
   const doc = parseDocument(readFileSync(path.join(root, 'examples/showcase/src/site/site.config.yaml'), 'utf8'));
-  const menus = doc.get('menus');
-  if (isMap(menus)) {
-    for (const pair of menus.items) {
-      if (!isSeq(pair.value)) continue;
-      pair.value.items = pair.value.items.filter((item) => !(isMap(item) && SHOWCASE_ONLY_ROUTES.has(String(item.get('url')))));
-    }
-  }
+  pruneMenus(doc, (url) => SHOWCASE_ONLY_ROUTES.has(String(url)));
   return doc.toString();
 }
 

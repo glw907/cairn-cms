@@ -9,8 +9,8 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { isMap, isSeq, parse, parseDocument } from 'yaml';
-import { STARTER_CONTENT_DIR } from '../lab/made-site.mjs';
+import { parse, parseDocument } from 'yaml';
+import { pruneMenus, STARTER_CONTENT_DIR } from '../lab/made-site.mjs';
 import { repoRoot } from '../repo-root.mjs';
 import { buildSite, composeSite, readManifest } from '../theme/viewer/site.mjs';
 import { demoMarker, sourceDigest } from './source.mjs';
@@ -82,28 +82,13 @@ function isAdmin(url) {
 }
 
 /**
- * Drop every admin entry from a menu list and from each entry's children.
- * @param {import('yaml').YAMLSeq} seq
- */
-function pruneMenu(seq) {
-  seq.items = seq.items.filter((item) => !(isMap(item) && isAdmin(item.get('url'))));
-  for (const item of seq.items) {
-    const children = isMap(item) ? item.get('children') : undefined;
-    if (isSeq(children)) pruneMenu(children);
-  }
-}
-
-/**
  * Remove every menu entry whose address is the admin from a site's `src/site/site.config.yaml`.
  * @param {string} siteDir
  */
 export function removeAdminMenus(siteDir) {
   const file = path.join(siteDir, 'src/site/site.config.yaml');
   const doc = parseDocument(readFileSync(file, 'utf8'));
-  const menus = doc.get('menus');
-  if (isMap(menus)) {
-    for (const pair of menus.items) if (isSeq(pair.value)) pruneMenu(pair.value);
-  }
+  pruneMenus(doc, isAdmin);
   writeFileSync(file, doc.toString());
 }
 

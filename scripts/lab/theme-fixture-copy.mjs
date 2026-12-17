@@ -67,6 +67,26 @@ function hook() {
 }
 
 /**
+ * Claim this process's copy directory, after clearing stale copies, and register it for removal
+ * on exit.
+ * @param {string} root the repository root
+ * @returns {{ dir: string, remove: () => void }} the directory, not yet created, and its remover
+ */
+function registerCopy(root) {
+  hook();
+  removeStaleCopies(root);
+  const dir = join(root, `${COPY_PREFIX}${process.pid}`);
+  made.push(dir);
+  return {
+    dir,
+    remove: () => {
+      rmSync(dir, { recursive: true, force: true });
+      made.splice(made.indexOf(dir), 1);
+    },
+  };
+}
+
+/**
  * Make a copy of the showcase, its shells drawing Waymark from the package, with a stylesheet in
  * place of its entry sheet when one is given.
  * @param {object} options
@@ -75,11 +95,9 @@ function hook() {
  * @returns {{ dir: string, remove: () => void }} the copy's directory, and a function that removes it
  */
 export function makeShowcaseCopy({ root, themeFile }) {
-  hook();
-  removeStaleCopies(root);
+  const copy = registerCopy(root);
   const showcase = resolve(root, 'examples/showcase');
-  const dir = join(root, `${COPY_PREFIX}${process.pid}`);
-  made.push(dir);
+  const { dir } = copy;
   mkdirSync(dir, { recursive: true });
   cpSync(showcase, dir, {
     recursive: true,
@@ -93,13 +111,7 @@ export function makeShowcaseCopy({ root, themeFile }) {
     if (!existsSync(themeFile)) throw new Error(`theme stylesheet not found: ${themeFile}`);
     cpSync(resolve(themeFile), join(dir, 'src/theme/theme.css'));
   }
-  return {
-    dir,
-    remove: () => {
-      rmSync(dir, { recursive: true, force: true });
-      made.splice(made.indexOf(dir), 1);
-    },
-  };
+  return copy;
 }
 
 /**
@@ -113,17 +125,8 @@ export function makeShowcaseCopy({ root, themeFile }) {
  * @returns {{ dir: string, remove: () => void }} the site's directory, and a function that removes it
  */
 export function makeMadeSiteCopy({ root, contentDirs }) {
-  hook();
-  removeStaleCopies(root);
-  const dir = join(root, `${COPY_PREFIX}${process.pid}`);
-  made.push(dir);
-  writeMadeSite({ site: dir, root, contentDirs });
-  symlinkSync(join(root, 'examples/showcase/node_modules'), join(dir, 'node_modules'), 'dir');
-  return {
-    dir,
-    remove: () => {
-      rmSync(dir, { recursive: true, force: true });
-      made.splice(made.indexOf(dir), 1);
-    },
-  };
+  const copy = registerCopy(root);
+  writeMadeSite({ site: copy.dir, root, contentDirs });
+  symlinkSync(join(root, 'examples/showcase/node_modules'), join(copy.dir, 'node_modules'), 'dir');
+  return copy;
 }

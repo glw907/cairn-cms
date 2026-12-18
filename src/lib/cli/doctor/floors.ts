@@ -51,7 +51,7 @@ export const dependencyFloors: DoctorCheck = {
     }
     if (failures.length > 0) return { state: 'fail', detail: failures.join('; ') };
     if (passes.length === 0) return { state: 'skip', detail: 'every required peer has a range or version the check does not compare' };
-    return { state: 'pass', detail: `${passes.join(', ')}` };
+    return { state: 'pass', detail: passes.join(', ') };
   },
 };
 
@@ -62,12 +62,10 @@ function judge(version: string, range: string): 'meets' | 'below' | 'outside' | 
   if (!caret || !release) return 'skipped';
   const floor = [caret[1], caret[2] ?? '0', caret[3] ?? '0'].map(Number);
   const have = release.slice(1).map(Number);
+  const differs = have.findIndex((part, index) => part !== floor[index]);
+  if (differs !== -1 && have[differs] < floor[differs]) return 'below';
   const sameMajor = have[0] === floor[0] && (floor[0] !== 0 || have[1] === floor[1]);
-  if (!sameMajor) return have[0] < floor[0] || (have[0] === floor[0] && have[1] < floor[1]) ? 'below' : 'outside';
-  for (let part = 0; part < 3; part += 1) {
-    if (have[part] !== floor[part]) return have[part] > floor[part] ? 'meets' : 'below';
-  }
-  return 'meets';
+  return sameMajor ? 'meets' : 'outside';
 }
 
 /** The parsed `package.json` at `path`, or `undefined` when the file is absent. A file that doesn't parse throws. */

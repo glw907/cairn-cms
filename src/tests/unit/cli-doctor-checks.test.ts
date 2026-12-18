@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { csrfTrustedOrigins } from '../../lib/cli/doctor/csrf.js';
+import { dependencyFloors } from '../../lib/cli/doctor/floors.js';
 import { noReferrerBlanket } from '../../lib/cli/doctor/referrer.js';
+import { siteConfig } from '../../lib/cli/doctor/site-config.js';
 import type { LoadedSite } from '../../lib/vite/site-loader.js';
 
 const made: string[] = [];
@@ -114,5 +116,79 @@ export { handle } from '@glw907/cairn-cms/stock/hooks';
 
   it('skips a site with neither a hook nor a _headers file', async () => {
     expect((await referrerIn({ 'package.json': '{}' })).state).toBe('skip');
+  });
+});
+
+/** The site-config check's result over a folder holding `files`. */
+const siteConfigIn = (files: Record<string, string>) => siteConfig.run({ dir: folder(files) });
+
+describe('config.site-config', () => {
+  it('passes a config the engine parses', async () => {
+    expect(await siteConfigIn({ 'src/site/site.config.yaml': 'siteName: Example\n' })).toEqual({ state: 'pass', detail: 'src/site/site.config.yaml parses' });
+  });
+
+  it('fails on an invalid site.config.yaml', async () => {
+    const noName = await siteConfigIn({ 'src/site/site.config.yaml': 'description: no name\n' });
+    expect(noName.state).toBe('fail');
+    expect(noName.detail).toBe('src/site/site.config.yaml: Site config needs a siteName');
+    expect((await siteConfigIn({ 'src/site/site.config.yaml': 'siteName: [unclosed\n' })).state).toBe('fail');
+    expect((await siteConfigIn({ 'src/site/site.config.yaml': 'siteName: Example\nthemeColor: red\n' })).detail).toContain('unrecognized key "themeColor"');
+  });
+
+  it('reports unknown when the file is missing', async () => {
+    expect((await siteConfigIn({ 'package.json': '{}' })).state).toBe('unknown');
+  });
+});
+
+/** An installed copy of the engine declaring `peers`, with each peer in `installed` at its version. */
+function peersFolder(peers: Record<string, string>, installed: Record<string, string>, optional: string[] = []): string {
+  const files: Record<string, string> = {
+    'node_modules/@glw907/cairn-cms/package.json': JSON.stringify({
+      name: '@glw907/cairn-cms',
+      peerDependencies: peers,
+      peerDependenciesMeta: Object.fromEntries(optional.map((name) => [name, { optional: true }])),
+    }),
+  };
+  for (const [name, version] of Object.entries(installed)) files[`node_modules/${name}/package.json`] = JSON.stringify({ name, version });
+  return folder(files);
+}
+
+describe('config.dependency-floors', () => {
+  it('passes peers at or above their floors in the same major', async () => {
+    const dir = peersFolder({ svelte: '^5.57.1', '@sveltejs/kit': '^3' }, { svelte: '5.60.0', '@sveltejs/kit': '3.4.1' });
+    expect(await dependencyFloors.run({ dir })).toEqual({ state: 'pass', detail: 'svelte 5.60.0, @sveltejs/kit 3.4.1' });
+  });
+
+  it('fails a peer below its floor', async () => {
+    const result = await dependencyFloors.run({ dir: peersFolder({ svelte: '^5.57.1' }, { svelte: '5.56.1' }) });
+    expect(result).toEqual({ state: 'fail', detail: 'svelte 5.56.1 is below the floor of ^5.57.1' });
+    expect((await dependencyFloors.run({ dir: peersFolder({ svelte: '^5' }, { svelte: '4.2.0' }) })).state).toBe('fail');
+  });
+
+  it('fails a peer outside its major', async () => {
+    const result = await dependencyFloors.run({ dir: peersFolder({ svelte: '^5.57.1', zero: '^0.4.2' }, { svelte: '6.0.0', zero: '0.5.0' }) });
+    expect(result.state).toBe('fail');
+    expect(result.detail).toBe('svelte 6.0.0 is outside the major of ^5.57.1; zero 0.5.0 is outside the major of ^0.4.2');
+  });
+
+  it('skips a range that is not a caret', async () => {
+    const result = await dependencyFloors.run({ dir: peersFolder({ sdk: '>=0.105.0 <2' }, { sdk: '0.1.0' }) });
+    expect(result.state).toBe('skip');
+  });
+
+  it('skips a prerelease', async () => {
+    const result = await dependencyFloors.run({ dir: peersFolder({ svelte: '^5.57.1' }, { svelte: '5.0.0-next.1' }) });
+    expect(result.state).toBe('skip');
+  });
+
+  it('skips an optional peer', async () => {
+    const dir = peersFolder({ svelte: '^5.57.1', daisyui: '^5' }, { svelte: '5.57.1' }, ['daisyui']);
+    expect(await dependencyFloors.run({ dir })).toEqual({ state: 'pass', detail: 'svelte 5.57.1' });
+  });
+
+  it('reports unknown with no node_modules', async () => {
+    const result = await dependencyFloors.run({ dir: folder({ 'package.json': '{}' }) });
+    expect(result.state).toBe('unknown');
+    expect(result.detail).toContain('node_modules');
   });
 });

@@ -359,7 +359,9 @@ export const CHECKS = deepFreeze(
     },
     {
       name: 'test:catalog',
-      command: `node --test --test-force-exit 'scripts/catalog/**/*.test.mjs'`,
+      // A green run takes about three minutes. The bound ends a file hung at an import or on a
+      // blocked main thread, which a per-test timeout never reaches, and node then prints the file.
+      command: `timeout 600 node --test --test-force-exit 'scripts/catalog/**/*.test.mjs'`,
       build: false,
       buckets: ['scripts', 'showcase'],
       groups: { full: 28 },

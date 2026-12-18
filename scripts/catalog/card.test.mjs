@@ -9,6 +9,10 @@ import sharp from 'sharp';
 import { themeDir } from '../theme/roots.mjs';
 import { buildCard, CARD_HEIGHT, CARD_WIDTH, MAX_CARD_BYTES } from './card.mjs';
 
+// A hung call fails its test by name after a minute. Unbounded, it would hold the whole catalog run
+// silent until the job's limit, because node prints each file's results in order.
+const BOUND = { timeout: 60_000 };
+
 /**
  * A scratch theme whose manifest names one screenshot, the given raw RGB pixels as a PNG.
  * @param {import('node:test').TestContext} t
@@ -30,7 +34,7 @@ async function themeWithScreenshot(t, width, height, pixel) {
   return dir;
 }
 
-test("Waymark's card is a 720 by 480 WebP within the limit", async () => {
+test("Waymark's card is a 720 by 480 WebP within the limit", BOUND, async () => {
   const card = await buildCard(themeDir('waymark'));
   assert.equal(CARD_WIDTH, 720);
   assert.equal(CARD_HEIGHT, 480);
@@ -44,12 +48,12 @@ test("Waymark's card is a 720 by 480 WebP within the limit", async () => {
   assert.ok(card.size <= MAX_CARD_BYTES, `${card.size} bytes`);
 });
 
-test("a first screenshot that isn't 3:2 is refused", async (t) => {
+test("a first screenshot that isn't 3:2 is refused", BOUND, async (t) => {
   const dir = await themeWithScreenshot(t, 390, 960, () => 128);
   await assert.rejects(buildCard(dir), /3:2/);
 });
 
-test('a card over 100 KB is refused with the limit', async (t) => {
+test('a card over 100 KB is refused with the limit', BOUND, async (t) => {
   // Noise from a fixed linear congruential sequence, which WebP cannot compress to 100 KB.
   let seed = 1;
   const dir = await themeWithScreenshot(t, 1440, 960, () => {

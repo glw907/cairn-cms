@@ -2,10 +2,12 @@
 // a repo check can read from the built file.
 import type { DoctorCheck } from './check.js';
 import { csrfTrustedOrigins } from './csrf.js';
+import { dependencyFloors } from './floors.js';
 import { noReferrerBlanket } from './referrer.js';
+import { siteConfig } from './site-config.js';
 
 /** The checks `cairn doctor` runs, in report order. */
-export const CHECKS: readonly DoctorCheck[] = [csrfTrustedOrigins, noReferrerBlanket];
+export const CHECKS: readonly DoctorCheck[] = [siteConfig, dependencyFloors, csrfTrustedOrigins, noReferrerBlanket];
 
 /**
  * The id of each check in {@link CHECKS}, in the same order. A repo check reads it from the built file,

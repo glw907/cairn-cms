@@ -99,7 +99,7 @@ describe('the doctor runner', () => {
   });
 
   it('ships its checks in report order, with their ids in the same order', () => {
-    expect(CHECK_IDS).toEqual(['config.csrf-trusted-origins', 'config.no-referrer-blanket']);
+    expect(CHECK_IDS).toEqual(['config.site-config', 'config.dependency-floors', 'config.csrf-trusted-origins', 'config.no-referrer-blanket']);
     expect(CHECK_IDS).toEqual(CHECKS.map((check) => check.id));
   });
 });

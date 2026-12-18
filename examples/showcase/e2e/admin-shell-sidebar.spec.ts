@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { clickWhenHydrated } from './editor-helpers.js';
 
 // Two production defects in the admin shell (CairnAdminShell.svelte), reproduced and regression-
 // guarded here against the real preview build, not a mock.
@@ -66,7 +67,7 @@ test('at mobile width, the drawer still opens on demand and auto-closes after a 
   const sidebar = page.locator('.drawer-side');
   await expect(sidebar).toBeHidden();
 
-  await page.getByRole('button', { name: 'Open menu' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Open menu' }));
   await expect(sidebar).toBeVisible();
 
   await sidebar.getByRole('link', { name: 'Library' }).click();
@@ -82,7 +83,7 @@ test('at mobile width, the drawer still opens on demand and auto-closes after a 
 test('at mobile width, the open drawer panel is not left compositor-promoted', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/admin/posts');
-  await page.getByRole('button', { name: 'Open menu' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Open menu' }));
   await expect(page.getByRole('dialog', { name: 'Site content' })).toBeVisible();
 
   const panel = page.locator('.drawer-side > :not(.drawer-overlay)').first();
@@ -124,7 +125,7 @@ test('at 768, a desk route recedes the sidebar behind the toggle, same as below 
   const sidebar = page.locator('.drawer-side');
   await expect(sidebar).toBeHidden();
 
-  await page.getByRole('button', { name: 'Open menu' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Open menu' }));
   await expect(sidebar).toBeVisible();
 });
 

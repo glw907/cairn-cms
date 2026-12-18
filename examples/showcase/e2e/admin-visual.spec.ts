@@ -206,7 +206,7 @@ test('admin media detail panel — light', async ({ page, context, baseURL }) =>
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/admin/media');
   await expect(page.getByRole('radiogroup', { name: 'Filter assets' })).toBeVisible();
-  await page.getByRole('option').first().click();
+  await clickWhenHydrated(page.getByRole('option').first());
   await expect(page.getByRole('region', { name: /details$/ })).toBeVisible();
   await expect(page).toHaveScreenshot('admin-media-detail-light.png', { fullPage: true });
 });
@@ -218,7 +218,7 @@ test('admin media detail panel — dark', async ({ page, context, baseURL }) => 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/admin/media');
   await expect(page.getByRole('radiogroup', { name: 'Filter assets' })).toBeVisible();
-  await page.getByRole('option').first().click();
+  await clickWhenHydrated(page.getByRole('option').first());
   await expect(page.getByRole('region', { name: /details$/ })).toBeVisible();
   await expect(page).toHaveScreenshot('admin-media-detail-dark.png', { fullPage: true });
 });
@@ -316,7 +316,7 @@ for (const width of WIDTH_BAR) {
     await page.goto('/admin/posts');
     const opener = page.getByRole('button', { name: 'Open menu' });
     if (await opener.isVisible()) {
-      await opener.click();
+      await clickWhenHydrated(opener);
       await expect(page.getByRole('dialog', { name: 'Site content' })).toBeVisible();
     }
     await expect(page).toHaveScreenshot(`admin-drawer-overlay-light-${width}.png`, {
@@ -334,7 +334,7 @@ for (const width of WIDTH_BAR) {
     await page.goto('/admin/posts');
     const opener = page.getByRole('button', { name: 'Open menu' });
     if (await opener.isVisible()) {
-      await opener.click();
+      await clickWhenHydrated(opener);
       await expect(page.getByRole('dialog', { name: 'Site content' })).toBeVisible();
     }
     await expect(page).toHaveScreenshot(`admin-drawer-overlay-dark-${width}.png`, {
@@ -388,7 +388,7 @@ for (const width of WIDTH_BAR) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/admin/posts/2026-06-hello');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await clickWhenHydrated(page.getByRole('button', { name: 'Delete', exact: true }));
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page).toHaveScreenshot(`admin-delete-dialog-light-${width}.png`, {
       fullPage: true,
@@ -403,7 +403,7 @@ for (const width of WIDTH_BAR) {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/admin/posts/2026-06-hello');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await clickWhenHydrated(page.getByRole('button', { name: 'Delete', exact: true }));
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page).toHaveScreenshot(`admin-delete-dialog-dark-${width}.png`, {
       fullPage: true,
@@ -618,7 +618,7 @@ const EIGHT_SCREENS: {
     path: '/admin/media',
     heading: 'Media library',
     open: async (page) => {
-      await page.getByRole('option').first().click();
+      await clickWhenHydrated(page.getByRole('option').first());
       await expect(page.getByRole('region', { name: /details$/ })).toBeVisible();
     },
   },
@@ -683,6 +683,7 @@ test('publish filter shows its cue at 320', async ({ page, context, baseURL }) =
   // Two covers ride with the content and two shadows hold to the scrollport's edges.
   expect((await group.evaluate(cue)).attachment).toBe('local, local, scroll, scroll');
 
+  await awaitClickHandler(group.getByRole('radio').first());
   await group.locator('[aria-checked="true"]').focus();
   await page.keyboard.press('End');
   await expect(group.getByRole('radio').last()).toBeFocused();

@@ -8,6 +8,10 @@ Amended 2026-12-17 (Geoff: "1"): round `command` started first, so this round la
 Amended 2026-12-18 (Geoff: "2"): `flakes-admin` ended unmet because round `command` kept a task working and
 barred its probe, so the chunk-delay probe now runs beside other tasks.
 
+Amended 2026-12-18 (Geoff: "both approved"): `flakes-admin` merged as is, since its 37 edit-page failures under the
+chunk-delay probe were a probe artifact, an unchanged 5-second wait the delay outran. "Merging" now holds the
+advance word's terms, with that artifact added for the tasks still to merge.
+
 This spec fixes the e2e and CI flakes that stall a task's merge, in four tasks under the 90-minute cap: 310
 planned minutes, two Show and two Ask. It runs after round `made-site`'s closeout, beside round `command`, and before round `cf`.
 Most flakes share one cause, a test acting on an admin page before hydration. Two causes are unproven, and
@@ -27,6 +31,38 @@ Both questions take the drafted option.
    `auth-data` path or `csrf-context.ts` carries `## For Geoff`, which keeps it off (`made-site` ruling 1). You said "Yes on the advanced merge"
    (2026-12-12) and "Yes, extend the advange merge." (2026-12-13) for round `themes`, and "1. Yes." for
    `made-site`. Passed over: each Ask task waits for a sitting.
+
+## Merging
+
+Your advance word points here. While it holds, a tick merges a pull request of `flakes-media`,
+`flakes-catalog`, or `flakes-sidebar` that passes every term, by `chains.md` "An advance word". `flakes-media`
+is Show, so it goes to `claude-show-merge` first and merges by these terms on its exit 1.
+
+1. The pull request is ready by `chains.md` "A tick" step 3, and its body has no `## For Geoff` beyond the
+   tests that term 3 covers. Step 3's `"unmet":0` yields only for a row that term 3 covers.
+2. Its diff touches no held file, no `auth-data` path, and not `csrf-context.ts`. A diff that reaches one
+   carries `## For Geoff`, which fails term 1 (`made-site` ruling 1).
+3. The probe artifact. A row left unmet only because tests fail under the chunk-delay probe merges as held when
+   the body shows all three of these for each such test:
+   - the wait that fails is on a line the diff leaves unchanged;
+   - the same wait is that test's first failure at `<base>`, under the same probe, so the failure predates
+     the diff;
+   - a quoted run at `HEAD` of an uncommitted probe copy, with only that wait raised and to no more than 60
+     seconds, passes, as #419's did.
+
+   Term 3 never covers row 1 ("Fails before"), and never a test that row 1 names: such a test that still
+   fails at `HEAD` is a new question and stays a stop. `flakes-sidebar`'s stop when its focus-ring cause stays unpinned (its row 1, and
+   "Calls Claude made") stays a stop too.
+
+A task session whose pull request meets term 3 lists each such test under `## Decisions` with its three pieces
+of evidence, writes no `## For Geoff` for it, and scores the row held, not unmet, in its `task-score`.
+
+Type this line in the `e2e-flakes-chain` tab. By "An advance word", only a word typed in the chain session's
+own tab counts, and a restart of that session loses it, so type it again after one.
+
+```text
+Merge by "Merging" in docs/internal/plans/2026-12-15-e2e-flakes-spec.md.
+```
 
 ## Intent
 

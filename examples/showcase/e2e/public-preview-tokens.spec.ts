@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fillTitleWhenHydrated, openCreateDialog } from './editor-helpers.js';
+import { clickWhenHydrated, fillTitleWhenHydrated, openCreateDialog } from './editor-helpers.js';
 
 // The preview surfaces read the site's theme tokens, in every scheme Waymark ships. Two surfaces:
 //
@@ -219,7 +219,7 @@ test.describe('preview surfaces read the theme tokens', () => {
     page,
   }) => {
     await page.goto(HELLO_EDIT_PATH);
-    await page.getByRole('tab', { name: 'Preview' }).click();
+    await clickWhenHydrated(page.getByRole('tab', { name: 'Preview' }));
     await expect(page.locator('#cairn-pane-preview')).toBeVisible({ timeout: 2000 });
     const frame = page.frameLocator('#cairn-pane-preview iframe[title="Page preview"]');
     await expect(frame.locator('.site-main')).toBeVisible();

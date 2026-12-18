@@ -1,10 +1,22 @@
 import { test, expect, type Page } from '@playwright/test';
+import { awaitClickHandler } from './editor-helpers.js';
 
 // The end-to-end proof of the custom-admin-screen seam (Plan 1). The cms-dev handle mints an owner
 // editor and supplies a fake APP_DB in the Worker env, so the create-then-delete round-trips through
 // the developer's binding. The fake APP_DB is process-global, so a row added on one request is
 // visible on the next; a unique signup name per run keeps the assertions exact under Playwright's
 // CI retries (a retry shares the running server, so a fixed name would accumulate duplicate rows).
+
+/**
+ * Wait until the page has hydrated, before a test fills or submits the create form.
+ *
+ * The form's "Add" submit runs under `use:enhance`, so it carries no delegated click handler to
+ * poll. A submit before hydration is a native POST that never moves focus and reloads the page.
+ * The shell's "Open menu" button is hydrated in the same step and carries one.
+ */
+async function awaitHydrated(page: Page): Promise<void> {
+  await awaitClickHandler(page.getByRole('button', { name: 'Open menu' }));
+}
 
 /** Submits the create form with a fresh, unique name and returns that name. */
 async function addSignup(page: Page, label: string): Promise<string> {
@@ -22,6 +34,7 @@ test("a custom admin screen renders in the shell, reads identity, and writes the
   page,
 }) => {
   await page.goto('/admin/signups');
+  await awaitHydrated(page);
   // The registered navLayout entry renders as a sidebar link inside the shared shell. Scope to the
   // sidebar nav: the same href also resolves in the command palette (which maps the nav items), so a
   // bare locator would match two real elements.
@@ -72,6 +85,7 @@ test('the signups outcome region is mounted empty on first load and announces a 
   page,
 }) => {
   await page.goto('/admin/signups');
+  await awaitHydrated(page);
   const outcome = page.getByRole('status');
   await expect(outcome).toBeAttached();
   await expect(outcome).toBeEmpty();
@@ -88,6 +102,7 @@ test('the signups outcome region is mounted empty on first load and announces a 
 
 test("each row's Delete trigger names that row's signup", async ({ page }) => {
   await page.goto('/admin/signups');
+  await awaitHydrated(page);
   const first = await addSignup(page, 'Grace');
   const second = await addSignup(page, 'Hedy');
   // Exact-match locators built from each row's name: a substring match would let a shared
@@ -98,6 +113,7 @@ test("each row's Delete trigger names that row's signup", async ({ page }) => {
 
 test('a row survives until the confirm dialog is accepted', async ({ page }) => {
   await page.goto('/admin/signups');
+  await awaitHydrated(page);
   const name = await addSignup(page, 'Katherine');
   const row = page.getByRole('row', { name: new RegExp(name) });
   await row.getByRole('button', { name: new RegExp(`Delete ${name}`) }).click();
@@ -113,6 +129,7 @@ test('a row survives until the confirm dialog is accepted', async ({ page }) => 
 
 test('exactly one alertdialog exists regardless of row count', async ({ page }) => {
   await page.goto('/admin/signups');
+  await awaitHydrated(page);
   await addSignup(page, 'Margaret');
   await addSignup(page, 'Radia');
   await expect(page.locator('[role="alertdialog"]')).toHaveCount(1);

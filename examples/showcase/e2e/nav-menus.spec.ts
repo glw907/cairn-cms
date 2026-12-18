@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { parseSiteConfig, readMenu } from '@glw907/cairn-cms';
+import { clickWhenHydrated } from './editor-helpers.js';
 
 // Each declared menu has its own screen under /admin/nav/<name>, and saving one writes only that
 // menu's key in site.config.yaml.
 
 /** Add one item to the menu on screen, fill it, and save. */
 async function addItemAndSave(page: Page, label: string, url: string): Promise<void> {
-  await page.getByRole('button', { name: 'Add item' }).first().click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Add item' }).first());
   await page.locator('input[aria-label="Label"]').last().fill(label);
   await page.locator('input[aria-label="URL"]').last().fill(url);
   await page.getByRole('button', { name: 'Save changes' }).click();

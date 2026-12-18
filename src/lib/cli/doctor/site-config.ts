@@ -3,10 +3,12 @@
 // with the same message.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_SITE_CONFIG_PATH } from '../../site/compose.js';
 import { CairnError } from '../../diagnostics/error.js';
 import { parseSiteConfig } from '../../nav/site-config.js';
 import type { CheckResult, DoctorCheck } from './check.js';
+
+/** The one path the engine reads the site config from, relative to the site's folder. */
+const DEFAULT_SITE_CONFIG_PATH = 'src/site/site.config.yaml';
 
 /** Fails when `src/site/site.config.yaml` doesn't parse, lacks a `siteName`, or holds a key the engine doesn't read. */
 export const siteConfig: DoctorCheck = {

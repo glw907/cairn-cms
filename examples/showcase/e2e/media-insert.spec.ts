@@ -31,6 +31,10 @@ test('the insert UI: choose an image, the placeholder resolves to a media: refer
   await expect(page).toHaveURL(new RegExp(`/admin/posts/${SEED}$`));
 
   // 1. Open the popover from the toolbar Insert image control. The chooser view leads with upload.
+  //    The toolbar button hydrates before CodeMirror, which mounts through a chain of dynamic imports
+  //    (9 s under a 600 ms chunk delay), and an insert with no editor view has no caret to land at.
+  //    `waitFor` takes the test's own limit, where a web-first assertion would stop at 5 s.
+  await page.locator('.cm-content').waitFor();
   await clickWhenHydrated(page.getByRole('button', { name: 'Insert image' }));
   const popover = page.getByRole('dialog', { name: 'Insert image' });
   await expect(popover).toBeVisible();

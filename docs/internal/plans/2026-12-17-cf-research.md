@@ -556,19 +556,28 @@ it has no open pull request, no workflow, and no gate. Section 12 has the ports'
 
 The launch rows. Your session runs each from a main checkout level with `origin/main`.
 
-| # | Command | Today | At launch |
-| --- | --- | --- | --- |
-| 1 | `git rev-parse origin/main`; `git grep -c 'wrangler' origin/main -- examples/showcase/wrangler.jsonc` | `4f429fa4f…`; 4 | any later commit; 4 (the showcase is still a Wrangler project) |
-| 2 | `gh pr list --state merged --search "head:worktree-command-guidance" --json number --jq length`; the same for `-manifest` and `-audit` | 0; 0; 0 | 1; 1; 1 |
-| 3 | `claude-sessions --all`, rows whose `cwd` is under cairn-cms with `state` `working` | `command-boundary`, `command-facts` | none that edits `src/lib/scaffold/**` or a lockfile |
-| 4 | `grep -c '^Name: command-site-record' docs/internal/plans/2026-12-15-command-spec.md`; `gh pr list --state all --search "head:worktree-command-site-record" --json number --jq length` | 1; 0 | 0 and 0 once section 9's amendment is applied; 1 and 1 means it was built on `wrangler.jsonc`, and the launch holds for an amendment that moves the reader and `cf-doctor` into the scratch steps |
-| 5 | `gh pr view 399 --json state --jq .state`; `gh pr list --state merged --search "head:worktree-flakes-sidebar" --json number --jq length` | `OPEN`; 0 | by Question 1: `MERGED` and 1 for "flakes first" |
-| 6 | `ls docs/decisions/ \| grep -cE '^001[4-7]-'` | 0 | 0 or 1 (0014 alone) |
-| 7 | `npm view cf version`; `npm view @sveltejs/adapter-cloudflare version` | `1.1.0`; `10.0.1` | the same, or `cf-survey` reads the newer range |
-| 8 | section 2's Count for `.` | 471 | within the lines round `command` removes; a new hit joins a task's `Files:` |
-| 9 | `claude -p "/usage" --model haiku < /dev/null` | 63% all models, 22% Fable | under the ceiling the start prompt names |
+| # | Command | Today | 2026-12-18 | At launch |
+| --- | --- | --- | --- | --- |
+| 1 | `git rev-parse origin/main`; `git grep -c 'wrangler' origin/main -- examples/showcase/wrangler.jsonc` | `4f429fa4f…`; 4 | `7ca494ff1…`; 4 | any later commit; 4 (the showcase is still a Wrangler project) |
+| 2 | `gh pr list --state merged --search "head:worktree-command-guidance" --json number --jq length`; the same for `-manifest` and `-audit` | 0; 0; 0 | 1; 1; 1 | 1; 1; 1 |
+| 3 | `claude-sessions --all`, rows whose `cwd` is under cairn-cms with `state` `working` | `command-boundary`, `command-facts` | `flakes-media`, which edits only `examples/showcase/e2e/*.spec.ts` and `editor-helpers.ts` | none that edits `src/lib/scaffold/**` or a lockfile |
+| 4 | `grep -c '^Name: command-site-record' docs/internal/plans/2026-12-15-command-spec.md`; `gh pr list --state all --search "head:worktree-command-site-record" --json number --jq length` | 1; 0 | 0; 0 | 0 and 0; 1 and 1 means it was built on `wrangler.jsonc`, and the launch holds for an amendment that moves the reader and `cf-doctor` into the scratch steps |
+| 5 | `gh pr view 399 --json state --jq .state`; `gh pr list --state merged --head worktree-flakes-sidebar --json number --jq length` | `OPEN`; 0 | `MERGED`; 0 | by Question 1: `MERGED` and 1 for "flakes first" |
+| 6 | `ls docs/decisions/ \| grep -cE '^001[4-7]-'` | 0 | 1 (`0014-cairn-doctor-reads-a-site-through-the-config-it-builds-with.md`) | 1 (0014 alone) |
+| 7 | `npm view cf version`; `npm view @sveltejs/adapter-cloudflare version` | `1.1.0`; `10.0.1` | `1.2.0`; `10.0.1` | `cf` 1.x and adapter 10.x, the same or newer; `cf-survey` reads a newer range, and a new major holds the launch |
+| 8 | section 2's Count for `.` | 471 | 485 | 484; any other value holds the launch |
+| 9 | `claude -p "/usage" --model haiku < /dev/null` | 63% all models, 22% Fable | 79% all models, 42% Fable, at 10:06 AKST | under 95 percent, the ceiling the spec's Launch names |
 
 A row that differs holds the launch for an amendment, which screens the tiers again.
+
+Row 8's 14 new lines at `7ca494ff1` are round `command`'s `cairn doctor` code and one `docs/STATUS.md` line.
+`cf-doctor` takes 13: `src/lib/cli/commands/doctor.ts:21` (help text naming `wrangler.jsonc`), joining its
+`Files:`, and, under its `src/tests/**`, `src/tests/fixtures/cli-help/doctor.txt:4` and 11 lines of
+`src/tests/unit/cli-doctor.test.ts`, whose fixtures title a check "Wrangler bindings". Its tier stays Ask. The
+STATUS line named the move "from Wrangler to `cf`", and the 2026-12-18 amendment rewords it, so the Count
+reads 484 after that lands. `docs/STATUS.md` joins `cf-final`'s `Files:`, so a later STATUS line that names
+Wrangler has a task that rewrites it, and `cf-final` holds for `cf-doctor`, since its Count `.` reads
+`commands/doctor.ts`. Both tasks stay Ask, so the `Stops:` line stands.
 
 ## 9. The amendment to the command spec
 

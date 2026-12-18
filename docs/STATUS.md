@@ -31,12 +31,12 @@ Round `command` is building as a chain from the tab `command-chain`, amended by 
 this start prompt: `Start the chain for docs/internal/plans/2026-12-15-e2e-flakes-spec.md by building-from-specs
 "Chains": run the launch checks and the usage read, then arm /loop 15m Run one chain tick for
 docs/internal/plans/2026-12-15-e2e-flakes-spec.md, by building-from-specs "Chains".` Round `cf`
-(`docs/internal/plans/2026-12-17-cf-spec.md`, #413), which moves cairn from Wrangler to `cf`, is approved. It
+(`docs/internal/plans/2026-12-17-cf-spec.md`, #413), which moves cairn to Cloudflare's `cf` CLI, is approved. It
 launches after `flakes-sidebar` merges and its launch rows hold, with this start prompt: `Start the chain for
 docs/internal/plans/2026-12-17-cf-spec.md by building-from-specs "Chains": run the launch checks and the usage read,
 then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-17-cf-spec.md, by building-from-specs
-"Chains".` Before it launches, Geoff's session lands the spec's research section 14 rewords and the theme ports'
-direct change. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+"Chains".` The spec's research section 14 rewords and the theme ports' direct change are landed, and the session
+named in the cf spec's Launch section starts the chain when `flakes-sidebar` merges. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.

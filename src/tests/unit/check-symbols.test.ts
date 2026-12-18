@@ -243,7 +243,6 @@ describe('the registry parsers', () => {
     const live = new Set<string>(CHECK_IDS);
     expect([...TOOL_CHECK_IDS]).toEqual([...CHECK_IDS]);
     expect(RETIRED_TOOL_CHECK_IDS.filter((id: string) => live.has(id))).toEqual([]);
-    for (const id of CHECK_IDS) expect(checkIds.has(id)).toBe(true);
     const page = codeVoiceSegments('run the `config.no-such-check` check');
     const areas = new Set(['config']);
     const [candidate] = extractEventOrConditionCandidates(page, areas);

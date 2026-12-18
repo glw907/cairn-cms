@@ -5,6 +5,9 @@ Status: approved 2026-12-16 (Geoff: "recommendations accepted")
 Amended 2026-12-17 (Geoff: "1"): round `command` started first, so this round launches beside it and before round
 `cf` (`2026-12-17-cf-spec.md`, Question 1), whose chain launches after `flakes-sidebar` merges.
 
+Amended 2026-12-18 (Geoff: "2"): `flakes-admin` ended unmet because round `command` kept a task working and
+barred its probe, so the chunk-delay probe now runs beside other tasks.
+
 This spec fixes the e2e and CI flakes that stall a task's merge, in four tasks under the 90-minute cap: 310
 planned minutes, two Show and two Ask. It runs after round `made-site`'s closeout, beside round `command`, and before round `cf`.
 Most flakes share one cause, a test acting on an admin page before hydration. Two causes are unproven, and
@@ -67,9 +70,10 @@ outside input.
 
 - `<base>` is the full SHA of `HEAD` before the first edit; line numbers are re-measured there.
 - **The test guard and the pixel guard** are `made-site`'s (its spec, "Every task"), unchanged.
-- **The probe rule**: a probe of research section 9 runs only while `claude-sessions --all` shows no other task
-  in this repo `working`, on `E2E_PORT=4420`, under 20 minutes, never in the final commit, and its servers
-  stop with `claude-kill <pid>`.
+- **The probe rule**: a probe of research section 9 runs on `E2E_PORT=4420`, under 20 minutes, never in the
+  final commit, and its servers stop with `claude-kill <pid>`. The focus-ring probe and the hang probe, whose
+  failures depend on machine load, also run only while `claude-sessions --all` shows no other task in this repo
+  `working`. The chunk-delay probe forces its own delay, so it runs beside other tasks.
 - **The kept rule**: `git diff <base>...HEAD -- examples/showcase/e2e scripts/catalog | grep -cE '^-\s*(await )?(expect|assert)'`
   prints 0.
 - **The wait guard**: `git diff <base>...HEAD -- examples/showcase/e2e | grep -cE '^\+.*(waitForTimeout|networkidle|setTimeout|\.slow\(|retries|timeout:|toPass)'`

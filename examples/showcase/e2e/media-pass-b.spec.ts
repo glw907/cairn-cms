@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { clickWhenHydrated } from './editor-helpers.js';
 
 // The media Pass B bulk-rewrite round-trips, end to end against the running showcase behind the fake
 // backend (the fake R2 double in the Worker env and the fake-github recorder, the same harness the other
@@ -77,7 +78,7 @@ async function openAsset(page: import('@playwright/test').Page) {
   await page.goto('/admin/media');
   const grid = page.getByRole('listbox', { name: 'Media library' });
   await expect(grid).toBeVisible();
-  await grid.getByText(ASSET.name, { exact: true }).click();
+  await clickWhenHydrated(grid.getByRole('option', { name: new RegExp(`^${ASSET.name}\\.`) }));
   const panel = page.getByRole('region', { name: `${ASSET.name} details` });
   await expect(panel).toBeVisible();
   return panel;

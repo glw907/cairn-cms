@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { clickWhenHydrated } from './editor-helpers.js';
 
 // The media Phase 2b insert UI, end to end against the running showcase with the fake R2 double in
 // the Worker env (hooks.server.ts) and the fake-github double recording commits. Unlike media-slice
@@ -30,7 +31,7 @@ test('the insert UI: choose an image, the placeholder resolves to a media: refer
   await expect(page).toHaveURL(new RegExp(`/admin/posts/${SEED}$`));
 
   // 1. Open the popover from the toolbar Insert image control. The chooser view leads with upload.
-  await page.getByRole('button', { name: 'Insert image' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Insert image' }));
   const popover = page.getByRole('dialog', { name: 'Insert image' });
   await expect(popover).toBeVisible();
 

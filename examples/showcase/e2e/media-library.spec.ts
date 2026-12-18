@@ -87,7 +87,7 @@ test('the list density: the table, the usage pill, the sortable Added header', a
   await page.goto('/admin/media');
 
   // Flip to the list density: a real table appears.
-  await page.getByRole('button', { name: 'List view' }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'List view' }));
   const table = page.locator('table');
   await expect(table).toBeVisible();
 
@@ -114,7 +114,7 @@ test('the triage filters: Needs alt isolates the empty-alt asset, No references 
   const triage = page.getByRole('radiogroup', { name: 'Filter assets' });
 
   // Needs alt: only the empty-alt asset (untagged-shot) shows.
-  await triage.getByRole('radio', { name: /Needs alt/ }).click();
+  await clickWhenHydrated(triage.getByRole('radio', { name: /Needs alt/ }));
   await expect(grid.getByText(NEEDS_ALT.name, { exact: true })).toBeVisible();
   await expect(grid.getByText(USED.name, { exact: true })).toHaveCount(0);
   await expect(grid.getByText(ORPHAN.name, { exact: true })).toHaveCount(0);
@@ -162,7 +162,7 @@ test('edit the default alt and the name: the mediaUpdate commit lands the new sl
 
   // Open the orphan's detail and edit its name and slug, then Save. The orphan is unreferenced, so
   // editing it never risks another spec's fixtures.
-  await grid.getByText(ORPHAN.name, { exact: true }).click();
+  await clickWhenHydrated(grid.getByRole('option', { name: new RegExp(`^${ORPHAN.name}\\.`) }));
   const panel = page.getByRole('region', { name: `${ORPHAN.name} details` });
   await expect(panel).toBeVisible();
 
@@ -197,7 +197,7 @@ test('safe-delete the orphan: the calm face confirms, the row leaves main, and t
   // main's media.json by its stable hash. Narrow the grid to No references found, where the orphan
   // lives, then drive the delete from its detail slide-over.
   const triage = page.getByRole('radiogroup', { name: 'Filter assets' });
-  await triage.getByRole('radio', { name: /No references found/ }).click();
+  await clickWhenHydrated(triage.getByRole('radio', { name: /No references found/ }));
 
   // The orphan delivery path before the delete: a GET returns the seeded bytes (200).
   const beforeMedia = await readMainMedia(request);
@@ -244,7 +244,7 @@ test('the in-use refusal: the dialog lists the breaking entry and gates Delete, 
 
   // Open the used asset and request a delete: the in-use face names the breaking entry and gates the
   // submit behind a typed slug.
-  await grid.getByText(USED.name, { exact: true }).click();
+  await clickWhenHydrated(grid.getByRole('option', { name: new RegExp(`^${USED.name}\\.`) }));
   const panel = page.getByRole('region', { name: `${USED.name} details` });
   await expect(panel).toBeVisible();
   await panel.getByRole('button', { name: 'Delete' }).click();
@@ -287,7 +287,7 @@ test('direct upload: the header Upload button opens the capture dialog, and the 
 
   // The header Upload button. A file input carries an implicit ARIA "button" role too (the hidden
   // input behind it, accessible name "Upload image"), so match the header button's name exactly.
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await clickWhenHydrated(page.getByRole('button', { name: 'Upload', exact: true }));
 
   // The click opens the OS file chooser via the hidden input behind both Upload buttons; hand it the
   // fixture directly rather than driving a native file dialog.

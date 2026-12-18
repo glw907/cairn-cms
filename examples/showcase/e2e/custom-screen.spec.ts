@@ -12,10 +12,11 @@ import { awaitClickHandler } from './editor-helpers.js';
  *
  * The form's "Add" submit runs under `use:enhance`, so it carries no delegated click handler to
  * poll. A submit before hydration is a native POST that never moves focus and reloads the page.
- * The shell's "Open menu" button is hydrated in the same step and carries one.
+ * The shell's "Open menu" button is hydrated in the same step and carries one. Below `lg` it
+ * is the visible toggle and above it CSS hides it, so the locator includes hidden elements.
  */
 async function awaitHydrated(page: Page): Promise<void> {
-  await awaitClickHandler(page.getByRole('button', { name: 'Open menu' }));
+  await awaitClickHandler(page.getByRole('button', { name: 'Open menu', includeHidden: true }));
 }
 
 /** Submits the create form with a fresh, unique name and returns that name. */

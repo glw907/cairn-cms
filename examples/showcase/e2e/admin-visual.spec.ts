@@ -388,7 +388,7 @@ for (const width of WIDTH_BAR) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/admin/posts/2026-06-hello');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await clickWhenHydrated(page.getByRole('button', { name: 'Delete', exact: true }));
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page).toHaveScreenshot(`admin-delete-dialog-light-${width}.png`, {
       fullPage: true,
@@ -403,7 +403,7 @@ for (const width of WIDTH_BAR) {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/admin/posts/2026-06-hello');
     await page.getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await clickWhenHydrated(page.getByRole('button', { name: 'Delete', exact: true }));
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page).toHaveScreenshot(`admin-delete-dialog-dark-${width}.png`, {
       fullPage: true,

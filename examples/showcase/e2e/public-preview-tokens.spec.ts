@@ -209,7 +209,7 @@ test.describe('preview surfaces read the theme tokens', () => {
     await page.goto('/admin/posts');
     const remove = page.getByRole('button', { name: `Delete ${title}`, exact: true });
     if ((await remove.count()) > 0) {
-      await remove.click();
+      await clickWhenHydrated(remove);
       await page.getByRole('alertdialog').getByRole('button', { name: 'Delete this post' }).click();
       await expect(page.getByRole('link', { name: title, exact: true })).toHaveCount(0);
     }

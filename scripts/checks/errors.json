@@ -28,9 +28,7 @@
     {"file": "src/lib/stock/directives/vocabulary.ts", "message": "which is not in the declared icon set", "reason": "A build-time authoring error: it stops the site's build or preview render and names the bad directive, and no caller catches it."},
     {"file": "src/lib/stock/directives/compose.ts", "message": "is not a directive in the stock vocabulary", "reason": "A theme's renderer map names a directive outside the vocabulary; the error stops the site's build and names the key."},
     {"file": "src/lib/sveltekit/condition-response.ts", "message": "no runtime renderer for condition", "reason": "Every condition the guard serves has a case in this switch."},
-    {"file": "src/lib/sveltekit/guard.ts", "message": "no cookie jar on this event", "reason": "Unreachable from a typed caller; the event type makes cookies required."},
-    {"file": "src/lib/vite/internal.ts", "message": "no Vite config found", "until": "command", "reason": "Serves the `cairn manifest` command, which round `command` replaces."},
-    {"file": "src/lib/vite/internal.ts", "message": "has no cairnManifest() plugin", "until": "command", "reason": "Serves the `cairn manifest` command, which round `command` replaces."}
+    {"file": "src/lib/sveltekit/guard.ts", "message": "no cookie jar on this event", "reason": "Unreachable from a typed caller; the event type makes cookies required."}
   ],
   "classes": [
     {"name": "BranchExistsError", "reason": "Published. The engine catches it to answer a taken branch name with a 409."},

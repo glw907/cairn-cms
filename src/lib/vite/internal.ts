@@ -22,6 +22,7 @@ import { parseManifest, formatManifest, diffManifests } from '../content/manifes
 import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
 import { SITE_RECORD_FILE, readSiteRecord, readSiteRecordKeys, type SiteRecord } from '../site/record.js';
+import { CairnError } from '../diagnostics/error.js';
 
 /**
  * The key the cairnManifest plugin stashes its options under, so the write path can read them off the
@@ -89,7 +90,7 @@ export const result = ${resultExpr};
  *  plugin from the nested server's plugin list, so its buildStart never recurses. This runs at
  *  build time and in the command, never in the request lifecycle.
  */
-async function evalVirtual(source: string, root: string): Promise<string> {
+export async function evalVirtual(source: string, root: string): Promise<string> {
   const vite = await importConsumerVite(root);
   // Load the consumer's real Vite config so the nested server inherits SvelteKit's resolution
   // (its import aliases, the app root, the ?raw and import.meta.glob handling). Drop cairnManifest
@@ -115,6 +116,20 @@ async function evalVirtual(source: string, root: string): Promise<string> {
 /** Import the copy of Vite the site at `root` installs; see {@link resolveConsumerVite}. */
 async function importConsumerVite(root: string): Promise<typeof import('vite')> {
   return (await import(pathToFileURL(resolveConsumerVite(root)).href)) as typeof import('vite');
+}
+
+/**
+ * The Vite the site in `cwd` installs, or the engine's own when the folder resolves none, so a
+ *  folder with no installed Vite still reports a missing config rather than a resolution error.
+ *  Any other failure to import the site's copy throws.
+ */
+async function importSiteVite(cwd: string): Promise<typeof import('vite')> {
+  try {
+    return await importConsumerVite(cwd);
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== 'MODULE_NOT_FOUND') throw err;
+    return import('vite');
+  }
 }
 
 /**
@@ -436,25 +451,36 @@ async function runDevStartChecks(opts: CairnManifestOptions, root: string, serve
   return { regenerated, stampWarning: report.warning };
 }
 
+/** What {@link loadCairnBuild} reads from a site's Vite config. */
+export interface CairnBuild {
+  /** The options the config's cairnManifest() plugin was given. */
+  opts: CairnManifestOptions;
+  /** The Vite root the config resolves to. */
+  root: string;
+  /** The loaded config, its plugin list unresolved. */
+  config: UserConfig;
+}
+
 /**
  * Locate the consumer's Vite config from `cwd` and pair the cairnManifest options it wires with the
  *  authoritative Vite root, so a configured `root` or a non-root cwd resolves identically for every
- *  bin write.
- * @throws When no Vite config is found, or the one found wires no cairnManifest plugin.
+ *  command. The config loads with the Vite the site installs, the copy the nested server uses too.
+ * @throws CairnError `config.vite-config-missing` when no Vite config is found, and
+ *  `config.manifest-plugin-missing` when the one found wires no cairnManifest plugin.
  */
-async function loadCairnBuild(cwd: string): Promise<{ opts: CairnManifestOptions; root: string }> {
-  const { loadConfigFromFile } = await import('vite');
+export async function loadCairnBuild(cwd: string): Promise<CairnBuild> {
+  const { loadConfigFromFile } = await importSiteVite(cwd);
   const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, undefined, cwd);
   if (!loaded) {
-    throw new Error(`cairn: no Vite config found in ${cwd}. Run it from the project root.`);
+    throw new CairnError('config.vite-config-missing', { message: `cairn: no Vite config found in ${cwd}` });
   }
   const opts = findCairnOptions(loaded.config.plugins);
   if (!opts) {
-    throw new Error(
-      'cairn: the Vite config has no cairnManifest() plugin. Add it so the command shares the build options.',
-    );
+    throw new CairnError('config.manifest-plugin-missing', {
+      message: 'cairn: the Vite config has no cairnManifest() plugin',
+    });
   }
-  return { opts, root: resolveViteRoot(loaded, cwd) };
+  return { opts, root: resolveViteRoot(loaded, cwd), config: loaded.config };
 }
 
 /**

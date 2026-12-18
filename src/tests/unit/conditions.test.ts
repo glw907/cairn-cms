@@ -123,8 +123,10 @@ describe('condition registry', () => {
     // plus the eight conditions a typed throw names: a site declaration, the content manifest,
     // the content entries, cairn audit, a GitHub request, the Tidy SDK, a cut-off Tidy reply,
     // and an unaudited admin action.
+    // plus config.vite-config-missing and config.manifest-plugin-missing, the two failures of the
+    // site loader the doctor and cairn manifest read a site through.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(32);
+    expect(allConditions()).toHaveLength(34);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

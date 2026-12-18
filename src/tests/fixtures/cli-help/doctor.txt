@@ -1,0 +1,22 @@
+Usage: cairn doctor [<dir>] [--json]
+
+Check that a site's folder is set up correctly. It reads cairn-site.json,
+wrangler.jsonc, src/site/site.config.yaml, src/hooks.server.ts,
+static/_headers, the installed packages, and the Vite config the site builds
+with. It needs no credential and makes no network request of its own.
+
+Arguments:
+  <dir>        The folder that holds the site's package.json.
+               Default: the current folder.
+
+Options:
+  --json       Print the report as JSON that follows the package's
+               schema/cairn-doctor.schema.json.
+  -h, --help   Print this help.
+
+Exit codes follow the report's verdict, the first that applies:
+  2  CRITICAL: a check found a problem that stops the site or sign-in.
+  3  UNKNOWN: a check couldn't read what it needs, the folder isn't a cairn
+     site, or an option is unknown.
+  1  WARNING: a check found a problem that blocks nobody yet.
+  0  OK: every check passed or didn't apply.

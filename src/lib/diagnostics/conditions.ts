@@ -108,6 +108,22 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: "Remove the \"*\" and \"null\" entries from csrf.trustedOrigins in the Vite config. List only the exact origins that must post to the site, since each one also widens SvelteKit's check on /admin.",
     docsAnchor: 'is-it-working.md#keep-sveltekits-origin-check-on',
   },
+  'config.vite-config-missing': {
+    id: 'config.vite-config-missing',
+    severity: 'blocker',
+    title: 'Vite config is missing',
+    why: "cairn finds the site's adapter through the Vite config the site builds with. The folder the command ran in holds no Vite config, so the command has nothing to load.",
+    remediation: "Run the command in the folder that holds the site's package.json and its Vite config.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'config.manifest-plugin-missing': {
+    id: 'config.manifest-plugin-missing',
+    severity: 'blocker',
+    title: 'The Vite config has no cairnManifest() plugin',
+    why: "cairn finds the site's adapter through the options of the cairnManifest() plugin in the Vite config. Without the plugin, a command can't find the adapter, and the build doesn't check the content manifest.",
+    remediation: "Import `cairnManifest` from `@glw907/cairn-cms/vite` and add `cairnManifest({ configModule: '/src/site/cairn.config.ts' })` to the plugins in the Vite config, with `configModule` set to the module that exports the site's `cairn` adapter.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
   'config.public-origin-invalid': {
     id: 'config.public-origin-invalid',
     severity: 'blocker',
@@ -313,6 +329,14 @@ export function condition(id: string): CairnCondition {
   const found = REGISTRY[id];
   if (!found) throw new Error(`cairn: unknown cairn condition: ${id}`);
   return found;
+}
+
+/** Where the published admin docs live; a condition's `docsAnchor` is relative to it. */
+const ADMIN_DOCS = 'https://cairn.pub/docs/admin/';
+
+/** The published page a condition's `docsAnchor` names, such as `.../is-it-working#<heading>`, or `undefined` with no anchor. */
+export function conditionDocsUrl(entry: CairnCondition): string | undefined {
+  return entry.docsAnchor ? ADMIN_DOCS + entry.docsAnchor.replace(/\.md(?=#|$)/, '') : undefined;
 }
 
 /** Every registered condition, for the checklist generator and coverage tests. */

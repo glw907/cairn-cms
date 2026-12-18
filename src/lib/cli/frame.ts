@@ -14,6 +14,7 @@ import { ROOT_HELP } from './root-help.js';
 
 /** The commands `cairn` runs, by name. */
 const COMMANDS: CommandTable = {
+  doctor: () => import('./commands/doctor.js'),
   audit: () => import('./commands/audit.js'),
   guidance: () => import('./commands/guidance.js'),
   manifest: () => import('./commands/manifest.js'),

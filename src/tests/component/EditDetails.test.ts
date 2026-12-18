@@ -133,4 +133,22 @@ describe('EditDetails', () => {
     const screen = await render(EditDetails, props());
     await expect.element(screen.getByRole('group', { name: 'Share preview' })).toBeInTheDocument();
   });
+
+  // The panel renders inside the edit form. The HTML parser drops a form nested in a form, so the
+  // server's document would no longer match the component tree, and hydration would fail and remount
+  // the admin, replacing the node a reader or a test had focused.
+  it('renders no form inside the edit form, so the server HTML hydrates without a remount', async () => {
+    const screen = await render(
+      EditDetails,
+      props({
+        fields: [
+          { type: 'reference', name: 'author', label: 'Author', concept: 'pages' },
+          { type: 'array', name: 'related', label: 'Related', item: { type: 'reference', label: '', concept: 'posts' } },
+          { type: 'image', name: 'cover', label: 'Cover' },
+        ],
+      }),
+    );
+    await expect.element(screen.getByRole('button', { name: /Author/ }).first()).toBeInTheDocument();
+    expect(panel(screen.container).querySelectorAll('form')).toHaveLength(0);
+  });
 });

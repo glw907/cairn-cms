@@ -1,7 +1,7 @@
 <!--
 @component
 The one modal element every admin dialog renders through. It owns the native `<dialog class="modal">`,
-`showModal`, `close`, the `method="dialog"` backdrop, and the return of focus to the control that
+`showModal`, `close`, the light-dismiss backdrop, and the return of focus to the control that
 opened it. The caller keeps its box: the children render inside the element as given, so each dialog
 keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `data-testid`, and the
 `onclose` and `oncancel` handlers included, passes through to the element, which carries
@@ -15,7 +15,7 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
   interface Props extends Omit<HTMLDialogAttributes, 'children' | 'open' | 'closedby'> {
     /** The dialog's box, normally one `modal-box` element. */
     children: Snippet;
-    /** Render the `method="dialog"` backdrop, so a click outside the box closes the dialog. */
+    /** Render the backdrop, so a click outside the box closes the dialog. */
     backdrop?: boolean;
     // WATCH: a browser without `closedby` (Safari before 27.3) still closes a held dialog on a
     // second Escape, so a dialog that holds open during a request also guards its own close path.
@@ -95,8 +95,12 @@ keeps its own header, body, and ids. Every other attribute, `role`, `aria-*`, `d
 >
   {@render children()}
   {#if backdrop}
-    <form method="dialog" class="modal-backdrop">
-      <button tabindex="-1" aria-label="Close">close</button>
-    </form>
+    <!-- daisyUI's backdrop recipe is a `<form method="dialog">`, but a dialog can render inside a
+         form (the edit page's details panel), and the HTML parser drops a nested form. The server's
+         document would then no longer match the component tree, so hydration would fail and remount
+         the admin. A div takes the same box, and its button closes the dialog itself. -->
+    <div class="modal-backdrop">
+      <button type="button" tabindex="-1" aria-label="Close" onclick={close}>close</button>
+    </div>
   {/if}
 </dialog>

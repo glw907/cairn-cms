@@ -93,4 +93,18 @@ describe('the built cairn bin', () => {
       expect(run.stderr).not.toMatch(/\n\s+at /);
     });
   });
+
+  it('cairn audit --help exits 0 from the packed bin and runs no audit', () => {
+    inEmptyFolder(['audit', '--help'], (run) => {
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain('Usage: cairn audit');
+    });
+  });
+
+  it('cairn audit exits 2 from the packed bin on an unknown option', () => {
+    inEmptyFolder(['audit', '--bogus'], (run) => {
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain('Usage: cairn audit');
+    });
+  });
 });

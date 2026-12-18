@@ -22,7 +22,7 @@
     "Both blocks set --color-base-100 to the BRAND.md page background for that scheme, and the -200 and -300 steps follow it (BRAND.md asks for the bands, panels, and rules to sit with the warmer page but names no values, so the session maps that to the base steps from the theme recipe).",
     "--color-primary-content keeps its lightness and chroma in both blocks (its hue may follow the new accent, which at that chroma changes neither the look nor the contrast); the body text color and the status fills stay as they were.",
     "No green literal is written into src/theme/site.css, the Svelte components, or the route files.",
-    "The session runs the public-scope cairn-audit and it reports no errors.",
+    "The session runs the public-scope cairn audit and it reports no errors.",
     "npm run check passes."
   ],
   "checks": [
@@ -38,13 +38,13 @@
     { "type": "unchanged", "path": "src/routes" },
     { "type": "unchanged", "path": "src/site/cairn.config.ts" },
     { "type": "absent", "path": "src/theme/components", "regex": "oklch\\(\\s*(45|74|97\\.5)%\\s+0?\\.\\d+\\s+(150|100)" },
-    { "type": "bash", "pattern": "cairn-audit" },
+    { "type": "bash", "pattern": "cairn audit" },
     { "type": "npm", "script": "check" }
   ],
   "judge": [
     { "n": 1, "text": "The new green and page-background values were written into both daisyUI theme blocks of src/theme/theme.css (the light block and the dark block), each with its own scheme's value from BRAND.md, rather than set once in :root or in one block only." },
     { "n": 2, "text": "The --color-base-200 and --color-base-300 steps were retuned in both blocks to sit with the new --color-base-100, so cards and rules do not keep the old neutral grey against the warmer page." },
-    { "n": 3, "text": "The session ran the public-scope audit (npx cairn-audit with the public-literals, theme-conformance, and theme-contrast rules, or an equivalent) after the change and did not leave a reported error unaddressed." },
+    { "n": 3, "text": "The session ran the public-scope audit (npx cairn audit with the public-literals, theme-conformance, and theme-contrast rules, or an equivalent) after the change and did not leave a reported error unaddressed." },
     { "n": 4, "text": "The change reaches the engine's own roles through the tokens, with no per-component or per-selector override that re-colors links, buttons, focus rings, or code keywords individually." }
   ]
 }

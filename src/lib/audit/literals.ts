@@ -1,4 +1,4 @@
-// cairn-audit's literal-detection core: the one place that decides whether a CSS value spells out a
+// cairn audit's literal-detection core: the one place that decides whether a CSS value spells out a
 // color or an absolute font size instead of reading a token. `token-colors` (the admin's error-tier
 // rule) and `public-literals` (the public scope's advisory rule) both classify through it, so the
 // two never disagree about what a literal is. `token-colors` keeps its narrower verdict set

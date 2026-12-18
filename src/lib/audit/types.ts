@@ -1,4 +1,4 @@
-// cairn-audit's rule model. A rule is a pure function of the context the runner assembles, so the
+// cairn audit's rule model. A rule is a pure function of the context the runner assembles, so the
 // core stays free of process state and a later packaging (an ESLint plugin, a hosted service) is a
 // wrapper decision rather than a rewrite. Every finding carries a source range, not only a line:
 // the suppression idiom resolves a directive to the next AST NODE and suppresses matching findings

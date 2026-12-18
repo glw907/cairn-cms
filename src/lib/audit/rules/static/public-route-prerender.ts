@@ -1,4 +1,4 @@
-// cairn-audit's public-route-prerender rule: a public `+page.svelte` that no `prerender` export
+// cairn audit's public-route-prerender rule: a public `+page.svelte` that no `prerender` export
 // reaches renders on every request, which on a content site is rarely the intent. The export may
 // sit in the page's own `+page.ts` or `+page.server.ts`, or in a `+layout.ts` or
 // `+layout.server.ts` at or above it (a group layout covers every page beneath it). Either value

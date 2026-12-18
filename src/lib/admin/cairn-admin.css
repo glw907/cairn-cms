@@ -151,7 +151,7 @@
 [data-theme='cairn-admin'] {
   color-scheme: light;
   /* The motion vocabulary: five durations and three curves, read from @carbon/motion 11.52.0.
-     This is the closed set cairn-audit's motion-band rule enforces; a component needing a sixth
+     This is the closed set cairn audit's motion-band rule enforces; a component needing a sixth
      duration or a fourth curve is wrong. Identical on both theme roots, since motion timing does
      not vary by color scheme. */
   --cairn-dur-instant: 70ms;
@@ -173,14 +173,14 @@
 
   /* The frame offset, the persistent-frame case of the motion language's one documented
      allowance: an element carrying data-cairn-motion="frame-offset" may transition margin-left
-     and nothing else (cairn-audit's motion-property rule keys the exception on the attribute
+     and nothing else (cairn audit's motion-property rule keys the exception on the attribute
      plus the property, not on this selector, so a consumer claims the same allowance in its
      sheet with no theme-root prelude required). Nested under the theme root rather than authored
      as its top-level rule, so it never adds a new entry to check:custom-surface's pinned
      unlayered-rule set, which is already full. The shell's lg:ml-56/xl:ml-56 toggles choose
      the margin value; the sibling data-cairn-frame-open marker (present once that margin is
      restored) is what this pair keys its direction off, rather than the ml-56 classes themselves:
-     cairn-audit's class-join scan resolves every class a component uses, so a compound selector
+     cairn audit's class-join scan resolves every class a component uses, so a compound selector
      naming lg:ml-56/xl:ml-56 here would rewrite what that scan finds for those classes everywhere,
      not just on this element. Entering the offset (the margin closing to zero) takes the slower
      shift/entrance pair; leaving it (the margin's return) takes the faster base/exit pair one band

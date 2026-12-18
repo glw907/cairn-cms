@@ -1,4 +1,4 @@
-// cairn-audit's static runner: assemble the substrates once, hand every registered rule the same
+// cairn audit's static runner: assemble the substrates once, hand every registered rule the same
 // context, and return one report. The runner reads the filesystem; the rules do not, which is what
 // keeps the rule core pure and testable against fixtures.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

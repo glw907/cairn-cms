@@ -1,4 +1,4 @@
-// cairn-audit's no-uncompiled-class rule: every class token an admin component's markup writes
+// cairn audit's no-uncompiled-class rule: every class token an admin component's markup writes
 // has to actually compile into the built cairn-admin.css, or be a name the component's scoped
 // <style> block defines locally. A class that reaches neither read as present in the author's mind
 // and is absent from what ships: three real cases motivated this rule (the invisible Overdue chip,

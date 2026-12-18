@@ -1,4 +1,4 @@
-// cairn-audit's motion-vocabulary rule: every transition or animation duration and easing curve a
+// cairn audit's motion-vocabulary rule: every transition or animation duration and easing curve a
 // component declares must resolve to one of cairn's eight motion tokens, the five durations and
 // three curves the admin theme roots carry. motion-band already polices a declaration's raw
 // duration span (70-400ms) and `transition: all`; this rule polices the AUTHORING FORM a duration
@@ -193,7 +193,7 @@ function infiniteEasingMessage(declProperty: string, declValue: string, found: s
 
 function companionAssertionMessage(): string {
   return (
-    "cairn-audit's companion assertion could not confirm that both [data-theme='cairn-admin'] and " +
+    "cairn audit's companion assertion could not confirm that both [data-theme='cairn-admin'] and " +
     "[data-theme='cairn-admin-dark'] set --default-transition-duration and " +
     '--default-transition-timing-function to cairn motion tokens in the built sheet, so an element ' +
     'whose class declares no explicit duration or easing cannot be trusted to inherit a legal one; ' +

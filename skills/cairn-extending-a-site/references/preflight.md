@@ -53,7 +53,7 @@ It does not inspect the `Stop` hook. If a developer added the hook from `referen
 to `.claude/settings.json`, it runs `npm run check:cairn --if-present` at the end of every session
 and blocks the stop on a finding; let it run rather than skipping past a failure. If the change
 touched anything under `/admin`, load the `cairn-building-admin-screens` skill and run its done-gate
-(the static `cairn-audit` pass, plus `cairn doctor` when `cairn` is on `PATH`) before calling the
+(the static `cairn audit` pass, plus `cairn doctor` when `cairn` is on `PATH`) before calling the
 screen finished. If
 `.claude/agents/cairn-extension-reviewer.md` is installed, run it over the diff: it is read-only,
 asks whether a new component could have been a stock daisyUI one and whether an action with more

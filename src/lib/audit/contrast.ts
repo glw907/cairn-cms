@@ -1,4 +1,4 @@
-// cairn-audit's static contrast core: resolve a theme token's value to a color without a browser,
+// cairn audit's static contrast core: resolve a theme token's value to a color without a browser,
 // and measure a pair the way the public contrast floor does. Two halves.
 //
 // The resolver has a stated bound. It follows `var()` chains to a literal culori parses, and it

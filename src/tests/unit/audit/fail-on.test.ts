@@ -1,8 +1,7 @@
-// `cairn-audit --fail-on advisory` makes an unsuppressed advisory exit nonzero. The bare call keeps
-// the original rule (only an error-tier finding gates), and a value other than the two tiers is a
-// usage error rather than a silently ignored flag.
+// `cairn audit --fail-on advisory` makes an unsuppressed advisory exit nonzero. The bare call keeps
+// the original rule: only an error-tier finding gates. The flag's own parsing is in
+// `cli-audit.test.ts`.
 import { describe, it, expect } from 'vitest';
-import { parseArgs } from '../../../lib/audit/config.js';
 import { exitCodeFor } from '../../../lib/audit/report.js';
 import type { AuditReport, Finding } from '../../../lib/audit/types.js';
 
@@ -36,25 +35,5 @@ describe('exitCodeFor', () => {
   it('counts only an unsuppressed advisory, since a suppressed one never reaches the findings', () => {
     const suppressed = { ...report(), suppressed: [{ ...finding('advisory'), reason: 'ok' }] } as unknown as AuditReport;
     expect(exitCodeFor(suppressed, 'advisory')).toBe(0);
-  });
-});
-
-describe('parseArgs --fail-on', () => {
-  it('reads advisory and error', () => {
-    expect(parseArgs(['--fail-on', 'advisory'])).toEqual({ failOn: 'advisory' });
-    expect(parseArgs(['--fail-on', 'error'])).toEqual({ failOn: 'error' });
-  });
-
-  it('leaves failOn unset on a bare call', () => {
-    expect(parseArgs([]).failOn).toBeUndefined();
-  });
-
-  it('treats an unknown value as a usage error', () => {
-    expect(() => parseArgs(['--fail-on', 'warning'])).toThrow(/--fail-on.*advisory/s);
-  });
-
-  it('treats a missing value as a usage error', () => {
-    expect(() => parseArgs(['--fail-on'])).toThrow(/--fail-on needs a value/);
-    expect(() => parseArgs(['--fail-on', '--config'])).toThrow(/--fail-on needs a value/);
   });
 });

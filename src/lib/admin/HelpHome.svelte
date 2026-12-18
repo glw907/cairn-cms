@@ -512,7 +512,7 @@ eyebrow-plus-display sections that stay their hand-written recipe this wave.
     text-decoration: none;
     transition: border-color var(--cairn-dur-base) var(--cairn-ease-standard), background-color var(--cairn-dur-base) var(--cairn-ease-standard);
   }
-  /* :focus-visible pairs the same tint with a keyboard tab onto this link (cairn-audit's
+  /* :focus-visible pairs the same tint with a keyboard tab onto this link (cairn audit's
      focus-parity rule), so a keyboard user sees the same affordance a mouse hover gives. Gated on
      @media (hover: hover) so a touch device's tap-and-hold :hover never sticks mid-transition;
      :focus-visible stays unguarded, since a keyboard user on a touch device still needs it. */

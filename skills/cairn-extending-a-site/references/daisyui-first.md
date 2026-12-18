@@ -28,7 +28,7 @@ Write the plain daisyUI or cairn role class a screen needs; the theme layer, not
 | `rounded-field` | the corner for a control, button-like element, or small thumbnail. |
 | `rounded-box` | the corner for a panel, card, tile, popover, sheet, or the brand tile. |
 
-Put a custom admin component under `src/routes/admin` or `src/lib/admin`. Those are the two roots the site's admin sheet compiles (`@source` in `src/admin.css`), and both sit inside `cairn-audit`'s default static scope. A component anywhere else, such as `src/lib/components`, is outside the default audit scope, and a utility only it uses is missing from the compiled admin sheet, so it renders unstyled.
+Put a custom admin component under `src/routes/admin` or `src/lib/admin`. Those are the two roots the site's admin sheet compiles (`@source` in `src/admin.css`), and both sit inside `cairn audit`'s default static scope. A component anywhere else, such as `src/lib/components`, is outside the default audit scope, and a utility only it uses is missing from the compiled admin sheet, so it renders unstyled.
 
 ## Tooltip
 

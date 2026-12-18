@@ -1,4 +1,4 @@
-// cairn-audit's motion-property rule: the closed property allowlist the admin's motion language
+// cairn audit's motion-property rule: the closed property allowlist the admin's motion language
 // permits a transition or an animation to touch. Paint (opacity, color, shadow, outline, and the
 // composited transforms) never judders and never triggers layout; nine named layout properties are
 // the errors this admin has already shipped and removed once, so their message names the hazard

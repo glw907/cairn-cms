@@ -1,0 +1,23 @@
+Usage: cairn audit [--config <path>] [--rule <rule-id>]... [--fail-on <tier>]
+
+Check the site's code against cairn's design rules. Run it in the folder that
+holds the site's package.json.
+
+Options:
+  --config <path>     Read the settings from this file.
+                      Default: cairn-audit.config.json.
+  --rule <rule-id>    Run only this rule. Repeat it to run several.
+  --fail-on <tier>    Fail on findings at this tier or above: error or
+                      advisory. Default: error.
+  -h, --help          Print this help.
+
+Exit codes:
+  0  No finding at or above the --fail-on tier.
+  1  At least one such finding.
+  2  The audit couldn't run, for example on an unknown option or rule id, or
+     a bad config.
+
+To silence a finding, put this directive in a comment just before it:
+  cairn-audit-disable-next-line <rule-id> -- <reason>
+A directive with no reason, or one that silences no finding, is reported as
+an error-tier finding.

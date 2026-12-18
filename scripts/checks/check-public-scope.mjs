@@ -1,4 +1,4 @@
-// cairn-cms: the public-theme gate over cairn's tree. It runs cairn-audit's three public-scope
+// cairn-cms: the public-theme gate over cairn's tree. It runs cairn audit's three public-scope
 // rules (public-literals, theme-conformance, theme-contrast) from the packaged audit over the
 // showcase, then again with the cairn-theme identity overlay (examples/cairn-theme/cairn.css)
 // layered after theme.css in the import chain, so an overlay retone is held to the same floor, then

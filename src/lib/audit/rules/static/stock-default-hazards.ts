@@ -1,4 +1,4 @@
-// cairn-audit's stock-default-hazards rule: four stock DaisyUI patterns cairn's recipes
+// cairn audit's stock-default-hazards rule: four stock DaisyUI patterns cairn's recipes
 // deliberately replace, each a refuted alternative on record in the admin design docs, plus one
 // cairn-authored class the Tooltip primitive retires, plus three arms guarding the button patches
 // cairn's ratified button recipes now replace. Stock daisy is in-distribution for an agent

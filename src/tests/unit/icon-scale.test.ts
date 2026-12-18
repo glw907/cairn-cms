@@ -6,7 +6,7 @@ import { walk } from '../../../scripts/walk-files.mjs';
 // The admin's icon scale: every Lucide glyph renders at 12, 14, 16, 20, 24, or 32px, written as
 // Tailwind's spacing steps 3, 3.5, 4, 5, 6, and 8. A size between steps drifts the admin's optical
 // rhythm one icon at a time, so this test reads every icon tag the admin and the toolkit render.
-// It reads the markup through cairn-audit's svelte/compiler substrate, so a tag that spans lines,
+// It reads the markup through cairn audit's svelte/compiler substrate, so a tag that spans lines,
 // a bound class, or a class written in a template literal reads the same as a plain one.
 // A size has one written form, `size-N`, and an icon is a Lucide component: the only inline SVGs
 // are the ones named below, which are art or site-supplied data.

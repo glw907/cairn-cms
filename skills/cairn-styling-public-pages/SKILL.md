@@ -17,7 +17,7 @@ skill rather than this one.
 |---|---|
 | Retheme to a brand: accent, page color, faces, corners, status colors | `references/retheme-by-tokens.md` |
 | What the engine sheet defaults, layers and nesting, site-owned keys, a hand-built site's wiring, the emitted-class registry, replacing `prose.css` | `references/public-stylesheet-contract.md` |
-| Check a theme: `cairn-audit` public rules, scope, import chain, fixing a finding | `references/checking-a-theme.md` |
+| Check a theme: `cairn audit` public rules, scope, import chain, fixing a finding | `references/checking-a-theme.md` |
 | Start a theme from scratch: a complete daisyUI block, the keys a theme must set | `references/theme-starter.md` |
 | Which files a theme directory holds | `references/theme-directory.md` |
 | Add a public component | `references/public-component.md` |
@@ -45,6 +45,6 @@ lists every page.
 
 ## Checking the work
 
-Run `npx cairn-audit --rule public-literals --rule theme-conformance --rule theme-contrast` from the
+Run `npx cairn audit --rule public-literals --rule theme-conformance --rule theme-contrast` from the
 site's root before you finish. `references/checking-a-theme.md` covers the rules, the scope, and how
 to resolve each finding.

@@ -1,4 +1,4 @@
-# Run cairn-audit and fix its findings
+# Run cairn audit and fix its findings
 
 Contents:
 
@@ -12,8 +12,8 @@ Contents:
 ## Run and read
 
 1. Run the audit before the first edit, so the fix answers the findings it names:
-   `npm run check:cairn` on a scaffolded site (it builds the admin sheet, then runs `cairn-audit`),
-   or `npx cairn-audit` elsewhere. It needs `daisyui` and `tailwindcss` installed.
+   `npm run check:cairn` on a scaffolded site (it builds the admin sheet, then runs `cairn audit`),
+   or `npx cairn audit` elsewhere. It needs `daisyui` and `tailwindcss` installed.
 2. Read each finding line: file and line, tier, rule id, message. Look the rule id up below.
 3. Gate on the exit code, never on the text (the line format is not a contract): `0` clean, `1` an
    unsuppressed finding at the gating tier (error by default; `--fail-on advisory` gates on both),
@@ -119,5 +119,5 @@ reason. A directive with no reason, or one that silences nothing, is itself an u
 
 ## Exit code 2
 
-The message after `cairn-audit:` names the cause: a missing scope root, sheet, or config file; a
+The message after `cairn:` names the cause: a missing scope root, sheet, or config file; a
 missing `daisyui` or `tailwindcss` peer; a bad `--fail-on` value.

@@ -1,4 +1,4 @@
-// cairn-audit's reduced-motion rule: every selector whose CSS declares a transition or
+// cairn audit's reduced-motion rule: every selector whose CSS declares a transition or
 // animation (and does not merely neutralize one with `none`) has a matching rule, in the same
 // source, inside an `@media (prefers-reduced-motion: reduce)` guard. HelpHome's
 // `.step-act`/`.btn-quiet` pair is the shipped, passing example this rule locks in as a regression

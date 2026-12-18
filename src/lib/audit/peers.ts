@@ -1,4 +1,4 @@
-// cairn-audit's optional peers: `daisyui` and `tailwindcss` are the two packages the theme rules
+// cairn audit's optional peers: `daisyui` and `tailwindcss` are the two packages the theme rules
 // read a fact from (daisyUI's theme key list, Tailwind's theme variables). Both resolve from the
 // audited root at the moment a rule needs them, never at import, so a site missing one keeps its
 // admin-only audit and only a run that selects a theme rule fails, with a message naming the peer

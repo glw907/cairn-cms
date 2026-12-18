@@ -1,4 +1,4 @@
-// cairn-cms: the cairn-audit pack smoke test. It proves the shipped audit runs from a real install of
+// cairn-cms: the cairn audit pack smoke test. It proves the shipped audit runs from a real install of
 // the packed engine, the way a consumer gets it, with the optional peers absent and then present.
 //
 // A symlinked or in-repo node_modules would hide exactly the failure this guards: a runtime import
@@ -132,8 +132,8 @@ function npm(args, cwd) {
  * @returns {{ status: number | null, output: string }}
  */
 function audit(site, args) {
-  const bin = join(site, 'node_modules', PACKAGE, 'dist/audit/bin.js');
-  const result = spawnSync(process.execPath, [bin, ...args], { cwd: site, encoding: 'utf8' });
+  const bin = join(site, 'node_modules', PACKAGE, 'dist/cli/bin.js');
+  const result = spawnSync(process.execPath, [bin, 'audit', ...args], { cwd: site, encoding: 'utf8' });
   return { status: result.status, output: `${result.stdout}${result.stderr}`.trim() };
 }
 

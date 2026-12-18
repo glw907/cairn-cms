@@ -1,4 +1,4 @@
-// cairn-audit's log-event-grammar rule: a name heuristic over `<ident>.info(`, `.warn(`, and
+// cairn audit's log-event-grammar rule: a name heuristic over `<ident>.info(`, `.warn(`, and
 // `.error(` calls whose first argument is a plain string literal. It checks the literal against
 // two things: whether it already collides with a name cairn's CairnLogEvent union reserves,
 // and whether its shape reads as `area[.subject].verb_phrase` (two or more snake_case segments,

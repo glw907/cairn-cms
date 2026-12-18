@@ -1,4 +1,4 @@
-// cairn-audit's type-scale rule: every font-size a text-sizing markup class token resolves to,
+// cairn audit's type-scale rule: every font-size a text-sizing markup class token resolves to,
 // through the built sheet, has to come from a `--cairn-type-*` grammar token. "Seven unrelated type
 // sizes" on Members is the evidence line this rule closes. Resolution runs through `sheet.ts`'s
 // exact class lookup, never a substring or a word boundary: a naive match reads `text-base` (the

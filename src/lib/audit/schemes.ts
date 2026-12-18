@@ -1,4 +1,4 @@
-// cairn-audit's scheme model: what each custom property holds on the root element, per scheme, read
+// cairn audit's scheme model: what each custom property holds on the root element, per scheme, read
 // statically from the site's import chain. A contrast rule measures a pair only after it knows the
 // values a visitor's page resolves, so this module runs a small cascade over the stylesheets in the
 // order the chain loader read them.

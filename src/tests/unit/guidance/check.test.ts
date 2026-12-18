@@ -18,7 +18,7 @@ const source: GuidanceSource = {
   fragment: 'fragment text',
   version: '1.0.0',
   snippets: {
-    'check-cairn.json': '{"scripts":{"check:cairn":"cairn-audit"}}',
+    'check-cairn.json': '{"scripts":{"check:cairn":"cairn audit"}}',
     'cairn-audit.config.json': '{}',
     'check.yml': 'name: check\n',
   },
@@ -173,7 +173,7 @@ function greenFiles(): Record<string, string> {
   return {
     ...flattenGuidanceTree(source),
     'CLAUDE.md': `see ${IMPORT_LINE}`,
-    'package.json': JSON.stringify({ scripts: { 'check:cairn': 'cairn-audit' } }),
+    'package.json': JSON.stringify({ scripts: { 'check:cairn': 'cairn audit' } }),
     'cairn-audit.config.json': '{}',
     '.github/workflows/check.yml': 'name: check\n',
     '.gitignore': '.claude\n',
@@ -190,7 +190,7 @@ describe('judgeCheckCairnScript', () => {
   });
 
   it('is true when scripts declares check:cairn', () => {
-    expect(judgeCheckCairnScript(JSON.stringify({ scripts: { 'check:cairn': 'cairn-audit' } }))).toBe(true);
+    expect(judgeCheckCairnScript(JSON.stringify({ scripts: { 'check:cairn': 'cairn audit' } }))).toBe(true);
   });
 });
 
@@ -200,7 +200,7 @@ describe('runGuidanceCheck', () => {
     const files: Record<string, string> = {
       ...packaged,
       'CLAUDE.md': `see ${IMPORT_LINE}`,
-      'package.json': JSON.stringify({ scripts: { 'check:cairn': 'cairn-audit' } }),
+      'package.json': JSON.stringify({ scripts: { 'check:cairn': 'cairn audit' } }),
       'cairn-audit.config.json': '{}',
       '.github/workflows/check.yml': 'name: check\n',
       '.gitignore': '.claude\n',

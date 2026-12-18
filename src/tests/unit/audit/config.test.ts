@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import {
@@ -14,7 +12,6 @@ import {
   DEFAULT_THEME_ROOTS,
   isPublicFile,
   loadConfig,
-  parseArgs,
   resolveConfig,
 } from '../../../lib/audit/config.js';
 
@@ -286,47 +283,6 @@ describe('the public scope', () => {
   });
 });
 
-describe('parseArgs', () => {
-  it('reads a bare invocation as the static audit', () => {
-    expect(parseArgs([])).toEqual({});
-  });
-
-  it('reads --config with its path', () => {
-    expect(parseArgs(['--config', 'audit.json'])).toEqual({ config: 'audit.json' });
-  });
-
-  it('rejects an unknown flag with a usage line', () => {
-    expect(() => parseArgs(['--sideways'])).toThrow(/cairn-audit/);
-  });
-
-  it('rejects --config without a value', () => {
-    expect(() => parseArgs(['--config'])).toThrow(/--config/);
-  });
-
-  it('rejects the removed --rendered flag and norms subcommand as unknown arguments', () => {
-    expect(() => parseArgs(['--rendered'])).toThrow(/unknown argument --rendered/);
-    expect(() => parseArgs(['norms', 'x'])).toThrow(/unknown argument norms/);
-  });
-
-  it('reads --help as a flag rather than rejecting it', () => {
-    expect(parseArgs(['--help'])).toEqual({ help: true });
-  });
-
-  it('reads a single --rule', () => {
-    expect(parseArgs(['--rule', 'motion-reduced-delay'])).toEqual({ rule: ['motion-reduced-delay'] });
-  });
-
-  it('reads --rule repeated, in the order given', () => {
-    expect(parseArgs(['--rule', 'viewport-overflow', '--rule', 'panel-width'])).toEqual({
-      rule: ['viewport-overflow', 'panel-width'],
-    });
-  });
-
-  it('rejects --rule without a value', () => {
-    expect(() => parseArgs(['--rule'])).toThrow(/--rule/);
-  });
-});
-
 describe('loadConfig', () => {
   it('names audit.cannot-run on a missing config file', () => {
     const path = resolve(tmpdir(), 'cairn-audit-no-such-config.json');
@@ -339,34 +295,7 @@ describe('loadConfig', () => {
     expect(caught).toMatchObject({
       conditionId: 'audit.cannot-run',
       detail: `${path}: no such config file`,
-      message: `${path}: no such config file. Fix what the message names, then run cairn-audit again.`,
+      message: `${path}: no such config file. Fix what the message names, then run cairn audit again.`,
     });
-  });
-});
-
-// The Plan 07 packaging lesson (proven in doctor-bin.test.ts): prove the emitted bin runs under
-// plain Node from dist. Spawns only when the built bin exists and skips otherwise.
-const BIN = resolve(process.cwd(), 'dist/audit/bin.js');
-const built = existsSync(BIN);
-
-describe('packaged bin (needs dist/audit/bin.js; run npm run package to unskip)', () => {
-  it.skipIf(!built)('prints usage and exits 0 on --help, without running the audit', () => {
-    const out = spawnSync(process.execPath, [BIN, '--help'], {
-      cwd: tmpdir(),
-      env: { PATH: process.env.PATH },
-      encoding: 'utf8',
-    });
-    expect(out.status).toBe(0);
-    expect(out.stdout).toContain('Usage: cairn-audit');
-  });
-
-  it.skipIf(!built)('prints usage to stderr and exits 2 on an unknown flag', () => {
-    const out = spawnSync(process.execPath, [BIN, '--bogus'], {
-      cwd: tmpdir(),
-      env: { PATH: process.env.PATH },
-      encoding: 'utf8',
-    });
-    expect(out.status).toBe(2);
-    expect(out.stderr).toContain('Usage: cairn-audit');
   });
 });

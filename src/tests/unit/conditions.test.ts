@@ -121,7 +121,7 @@ describe('condition registry', () => {
     // minus config.tidy-key-missing and admin.login-probe-failed, retired with the tidy-key
     // probe and the live login probe (their docs anchors stay in shipped-anchors.json).
     // plus the eight conditions a typed throw names: a site declaration, the content manifest,
-    // the content entries, cairn-audit, a GitHub request, the Tidy SDK, a cut-off Tidy reply,
+    // the content entries, cairn audit, a GitHub request, the Tidy SDK, a cut-off Tidy reply,
     // and an unaudited admin action.
     // Grow this count only with a registry change.
     expect(allConditions()).toHaveLength(32);

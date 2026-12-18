@@ -1,4 +1,4 @@
-// cairn-audit's gap-scale rule: an admin component's arbitrary margin/padding/gap literal (a
+// cairn audit's gap-scale rule: an admin component's arbitrary margin/padding/gap literal (a
 // Tailwind bracket, never a named step) has to resolve to a scale. `gap`/`gap-x`/`gap-y` resolve
 // either through one of the four ratified `--cairn-gap-*` relationship roles (label/control/group/
 // section) by var() reference, or, like margin and padding, through Tailwind's spacing grid: a

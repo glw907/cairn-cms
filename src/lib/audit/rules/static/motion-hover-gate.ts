@@ -1,4 +1,4 @@
-// cairn-audit's motion-hover-gate rule: a hand-authored `:hover` selector never declares motion
+// cairn audit's motion-hover-gate rule: a hand-authored `:hover` selector never declares motion
 // (a transition or an animation) unless it sits inside `@media (hover: hover)`, the shipped model
 // guarding the selected segment's :hover step in the cairn-idiom sublayer of cairn-admin.css. A
 // touch device fires `:hover` on tap-and-hold with no release event, so an ungated hover

@@ -1,5 +1,5 @@
 // culori ships JSDoc types in its source but no .d.ts, and its package.json declares no `types`
-// entry, so NodeNext sees it as an untyped module. cairn-audit's contrast core
+// entry, so NodeNext sees it as an untyped module. cairn audit's contrast core
 // (src/lib/audit/contrast.ts) imports it at runtime, and a few unit tests and lab scripts import it
 // directly, so this ambient declaration keeps `npm run check` at 0 errors. It lives outside
 // src/lib on purpose: svelte-package copies every file under src/lib into dist, and a shipped

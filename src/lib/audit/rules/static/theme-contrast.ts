@@ -1,4 +1,4 @@
-// cairn-audit's theme-contrast rule: every text-bearing pair a public theme paints clears WCAG AA,
+// cairn audit's theme-contrast rule: every text-bearing pair a public theme paints clears WCAG AA,
 // 4.5:1, in both sRGB and display-p3, in every scheme the theme defines. It reads the site's real
 // import chain (the loader in import-chain.ts), builds each scheme's root values with a static
 // cascade (schemes.ts), and resolves each pair with the contrast core (contrast.ts).

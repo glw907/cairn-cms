@@ -1,4 +1,4 @@
-// cairn-audit's stripe-trim-parity rule: a striped row's `:nth-child` background pattern (or a
+// cairn audit's stripe-trim-parity rule: a striped row's `:nth-child` background pattern (or a
 // `.table-zebra`-style class) and an UNCONDITIONED first/last-child padding trim on the same row
 // class are, together, a real defect with no legitimate reading: the trim removes the row's
 // top or bottom padding regardless of which stripe color the trimmed row is, so on an even-count

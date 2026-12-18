@@ -440,6 +440,19 @@ when the remediation pass lands.
 ## doctor-drop-login-envelope-probe: the `--probe` login-envelope arm dropped, not ported, from `cairn doctor`  (retire, 2026-09-21, doctor-retirement spec)
 - **Reopens on:** A recorded incident where the absent check cost an operator real time.
 
+## doctor-drop-admin-mount-shape: `admin.mount-shape` check dropped, not ported, from `cairn doctor`  (retire, 2026-12-15, command spec)
+- **Reopens on:** A recorded incident where the missing check would have caught a malformed admin route file.
+
+## doctor-drop-auth-role-wiring: `auth.role-wiring` check dropped, not ported, from `cairn doctor`  (retire, 2026-12-15, command spec)
+- **Reopens on:** A recorded incident where the missing check would have caught a hook that left the runtime out of the auth guard.
+
+## doctor-drop-ai-posture-effective: `ai.posture-effective` check dropped, not ported, from `cairn doctor`  (retire, 2026-12-15, command spec)
+- **Reopens on:** A recorded incident where the missing check would have caught a robots.txt that contradicts the declared AI posture, or a later `cairn health` probe takes it.
+
+## doctor-fold-site-record: `config.bindings`, `config.public-origin`, `config.migrations`, and `config.media-bucket` fold into `config.site-record`  (reshape, 2026-12-15, command spec)
+- **Verdict:** reshape. The site record fixes each binding, the public origin, and the migrations folder, so one check compares `wrangler.jsonc` with the record where four read separate pieces of it.
+- **Reopens on:** A recorded incident where one folded check's failure was lost in the single report.
+
 ## admin-toolkit-shell-only: the admin toolkit renders only inside the admin shell  (decline, 2026-10-09, engine pass before stage 2b, pass A)
 - **Reopens on:** A second site hand-builds a non-admin surface from the toolkit.
 

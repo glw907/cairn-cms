@@ -58,5 +58,5 @@ Read only the reference for the job at hand.
 - Never write a secret into the repo. Name the `npx wrangler secret put <NAME>` command for the
   developer to run.
 
-`cairn-guidance install` overwrites this skill on upgrade; record a site's own patterns in its own
+`cairn guidance install` overwrites this skill on upgrade; record a site's own patterns in its own
 docs, not here.

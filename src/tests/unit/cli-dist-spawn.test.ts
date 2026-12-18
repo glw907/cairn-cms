@@ -107,4 +107,44 @@ describe('the built cairn bin', () => {
       expect(run.stderr).toContain('Usage: cairn audit');
     });
   });
+
+  it('cairn guidance --help exits 0 from the packed bin and runs no action', () => {
+    inEmptyFolder(['guidance', '--help'], (run, dir) => {
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain('Usage: cairn guidance');
+      expect(existsSync(join(dir, '.claude'))).toBe(false);
+    });
+  });
+
+  it('cairn guidance exits 2 from the packed bin on an unknown action', () => {
+    inEmptyFolder(['guidance', 'bogus'], (run) => {
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain('Usage: cairn guidance');
+    });
+  });
+
+  it('cairn guidance check reports a missing tree and exits 0 without --strict', () => {
+    inEmptyFolder(['guidance', 'check'], (run) => {
+      expect(run.status).toBe(0);
+      expect(run.stdout.toLowerCase()).toContain('not installed');
+    });
+  });
+
+  it('cairn guidance check --strict exits 1 on a missing tree', () => {
+    inEmptyFolder(['guidance', 'check', '--strict'], (run) => {
+      expect(run.status).toBe(1);
+    });
+  });
+
+  it('cairn guidance install writes the tree, and a second install reports it unchanged', () => {
+    inEmptyFolder(['guidance', 'install'], (run, dir) => {
+      expect(run.status).toBe(0);
+      expect(existsSync(join(dir, '.claude/cairn/MANIFEST'))).toBe(true);
+      expect(existsSync(join(dir, '.claude/skills/cairn-building-admin-screens/SKILL.md'))).toBe(true);
+      const second = cairn(['guidance', 'check', '--strict'], dir);
+      // An empty folder has no import line or gate wiring, so strict fails on those lines.
+      expect(second.status).toBe(1);
+      expect(second.stdout).toMatch(/^PASS {2}the guidance tree .* matches the installed package/m);
+    });
+  });
 });

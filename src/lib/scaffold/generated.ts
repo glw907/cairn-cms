@@ -255,9 +255,9 @@ jobs:
       - run: npm run check:cairn
       # The site's own unit tests, including its content record test.
       - run: npm run test:unit
-      # cairn-guidance check exits 0 on a stale or missing tree without --strict, so
+      # cairn guidance check exits 0 on a stale or missing tree without --strict, so
       # continue-on-error here only covers a crash or a resolution failure.
-      - run: npx cairn-guidance check
+      - run: npx --no-install cairn guidance check
         continue-on-error: true
 `,
   ],

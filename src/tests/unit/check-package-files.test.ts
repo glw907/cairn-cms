@@ -203,7 +203,7 @@ describe('requiredSetPaths and checkSetsPacked', () => {
   });
 });
 
-// The packaged cairn-building-admin-screens skill must reach the tarball, or cairn-guidance install has
+// The packaged cairn-building-admin-screens skill must reach the tarball, or cairn guidance install has
 // nothing to install into a consumer's .claude/skills/.
 describe('checkSkillPacked', () => {
   it('passes when the skill core is packed', () => {

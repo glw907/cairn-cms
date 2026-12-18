@@ -1,7 +1,7 @@
-// cairn-guidance check: seven reports comparing a consumer's tree against what the installed
+// cairn guidance check: seven reports comparing a consumer's tree against what the installed
 // package expects, each judged PASS or FIX, plus a recommendation block that never gates. Pure
 // functions here take already-resolved content (a `readFile` callback and a `GuidanceSource`) so
-// every judgment is unit-testable without touching a real filesystem; bin.ts wires the real reads.
+// every judgment is unit-testable without touching a real filesystem; the command wires the real reads.
 import { posix } from 'node:path';
 import {
   CAIRN_DIR,
@@ -207,8 +207,8 @@ export async function runGuidanceCheck(
         treeStatus === 'fresh'
           ? `the guidance tree at ${CAIRN_DIR} matches the installed package`
           : treeStatus === 'missing'
-            ? 'the guidance tree is not installed; run npx cairn-guidance install'
-            : `the guidance tree is stale; run npx cairn-guidance install to refresh it${removable.length > 0 ? ` (removable: ${removable.join(', ')})` : ''}`,
+            ? 'the guidance tree is not installed; run npx cairn guidance install'
+            : `the guidance tree is stale; run npx cairn guidance install to refresh it${removable.length > 0 ? ` (removable: ${removable.join(', ')})` : ''}`,
     },
     importLine: {
       ok: importPresent,

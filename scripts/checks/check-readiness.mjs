@@ -33,7 +33,7 @@ const SHIPPED_ANCHORS_PATH = 'scripts/checks/shipped-anchors.json';
 //
 // Empty: the checklist covers every condition directly, and the mechanism stays for the next
 // real exception. The one entry it once carried, for the packaged skill's freshness condition,
-// died along with that condition when its install moved to cairn-guidance.
+// died along with that condition when its install moved to `cairn guidance`.
 const ALLOWLIST = /** @type {Set<string>} */ (new Set([]));
 
 /**

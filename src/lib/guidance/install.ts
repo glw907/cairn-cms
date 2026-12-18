@@ -1,4 +1,4 @@
-// cairn-guidance: the install primitives. One tree hash decides freshness across every packaged
+// cairn guidance: the install primitives. One tree hash decides freshness across every packaged
 // tree the install copies: each directory under `skills/`, the review agent under
 // `claude/agents/`, and the `claude/CLAUDE.md` fragment. The containment and `.orig` rules here
 // are the write-side twin of this package's bin.ts's `readFileUnderCwd`.
@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { lstat, mkdir, open, readdir, readFile, realpath, rename, rmdir, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 
-/** Where cairn-guidance writes into a consumer repo, relative to its working directory. */
+/** Where `cairn guidance` writes into a consumer repo, relative to its working directory. */
 export const GUIDANCE_ROOT = '.claude';
 
 /** Where the installed CLAUDE.md fragment, version stamp, and manifest live. */
@@ -168,7 +168,7 @@ export async function readShippedHashes(): Promise<Record<string, string[]>> {
   }
 }
 
-/** Every packaged tree cairn-guidance installs, resolved against the installed package. */
+/** Every packaged tree `cairn guidance` installs, resolved against the installed package. */
 export interface GuidanceSource {
   /** Skill directory name, resolved under `skills/`, mapped to its relative path to content. */
   skills: Record<string, Record<string, string>>;

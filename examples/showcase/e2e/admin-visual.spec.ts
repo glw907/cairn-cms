@@ -118,11 +118,11 @@ test('admin editors page — dark', async ({ page, context, baseURL }) => {
 
 // The edit page (desk chrome), swept in Phase 4. The subject is the chrome (the topbar desk cluster, the
 // Write/Preview tabs, the format toolbar, the footer environment strip), so the live CodeMirror content is
-// masked (it is the walled editor theme, not the swept surface). The Write tab is server-rendered, so each
-// capture also waits for CodeMirror's `.cm-content`, which mounts only after hydration; captured before it,
-// the page shows the plain textarea and the mask covers nothing. Do not focus any chrome element (a focus
-// ring would pollute the captured chrome). The editor mounts unfocused, so no caret paints; the mask guards
-// the seeded body text.
+// masked (it is the walled editor theme, not the swept surface). The Write tab settles the DOM; do not focus
+// any chrome element (a focus ring would pollute the captured chrome). The editor mounts unfocused, so no
+// caret paints; the mask guards the seeded body text.
+// The Write tab is server-rendered and CodeMirror's `.cm-content` mounts only after hydration, so each
+// capture also waits for it; captured before it, the page shows the plain textarea.
 test('admin edit page — light', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'cairn-admin-theme', value: 'cairn-admin', url: baseURL! }]);
   await page.emulateMedia({ colorScheme: 'light' });

@@ -31,17 +31,18 @@ export const noReferrerBlanket: DoctorCheck = {
   needsSite: false,
   async run({ dir }): Promise<CheckResult> {
     const hookPath = HOOK_PATHS.find((path) => existsSync(join(dir, path)));
-    const headersFound = existsSync(join(dir, HEADERS_PATH));
-    if (!hookPath && !headersFound) {
+    const sources = [
+      ...(hookPath ? [{ path: hookPath, blanket: hookSetsBlanketNoReferrer }] : []),
+      ...(existsSync(join(dir, HEADERS_PATH)) ? [{ path: HEADERS_PATH, blanket: headersSetBlanketNoReferrer }] : []),
+    ];
+    if (sources.length === 0) {
       return { state: 'skip', detail: `found neither src/hooks.server.ts nor ${HEADERS_PATH}, so check by hand that the site sends no site-wide no-referrer policy, and ${REMEDY}` };
     }
-    const read = (path: string): string => readFileSync(join(dir, path), 'utf8');
-    const blanket = hookPath && hookSetsBlanketNoReferrer(read(hookPath)) ? hookPath : headersFound && headersSetBlanketNoReferrer(read(HEADERS_PATH)) ? HEADERS_PATH : undefined;
-    if (blanket) {
-      return { state: 'fail', detail: `${blanket} sends Referrer-Policy: no-referrer on every route, so a same-origin form post arrives as Origin: null; ${REMEDY}` };
+    const found = sources.find(({ path, blanket }) => blanket(readFileSync(join(dir, path), 'utf8')));
+    if (found) {
+      return { state: 'fail', detail: `${found.path} sends Referrer-Policy: no-referrer on every route, so a same-origin form post arrives as Origin: null; ${REMEDY}` };
     }
-    const sources = [hookPath, headersFound ? HEADERS_PATH : undefined].filter((path) => path !== undefined);
-    return { state: 'pass', detail: `read ${sources.join(' and ')}` };
+    return { state: 'pass', detail: `read ${sources.map(({ path }) => path).join(' and ')}` };
   },
 };
 
@@ -87,16 +88,21 @@ function isCatchAllPath(path: string): boolean {
  */
 function hookSetsBlanketNoReferrer(text: string): boolean {
   const { code, strings } = maskSource(text);
-  const lines = code.split('\n');
   for (const [i, name] of strings.entries()) {
     const policy = strings[i + 1];
     if (!policy || name.value.trim().toLowerCase() !== 'referrer-policy') continue;
     if (!/^\s*[,:]\s*$/.test(code.slice(name.end, policy.start))) continue;
     if (!endsInNoReferrer(policy.value)) continue;
-    const line = code.slice(0, name.start).split('\n').length - 1;
-    if (!SCOPE_GUARD.test(lines.slice(Math.max(line - SCOPE_WINDOW, 0), line + 1).join('\n'))) return true;
+    if (!SCOPE_GUARD.test(code.slice(windowStart(code, name.start), name.end))) return true;
   }
   return false;
+}
+
+/** The offset of the line `SCOPE_WINDOW` lines above the one holding `offset`, or 0 near the top. */
+function windowStart(code: string, offset: number): number {
+  let start = offset;
+  for (let n = 0; n <= SCOPE_WINDOW && start > 0; n++) start = code.lastIndexOf('\n', start - 1);
+  return Math.max(start, 0);
 }
 
 /** A string literal in the source, by its offsets and its contents. */

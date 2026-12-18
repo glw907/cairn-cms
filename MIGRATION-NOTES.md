@@ -84,6 +84,12 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
+The package has one bin, `cairn`, and the three hyphenated bins are gone. Replace `cairn-manifest` with `cairn manifest`, `cairn-audit` with `cairn audit`, and `cairn-guidance` with `cairn guidance` in every script, `package.json` script, and CI step, so that `check:cairn` reads `npm run build:admin-css && cairn audit`. A `check.yml` step that ran `cairn-guidance check` becomes `npx --no-install cairn guidance check`. The plugin's messages that opened `cairn-manifest: ` open `cairn: `, so a test or log filter on the old prefix matches the new one. Run `npm install` after you upgrade so that the `cairn` bin links into `node_modules/.bin`, then run `npx cairn help` to see the commands.
+
+Nothing reads `src/content/.cairn/site-facts.json` any more. Delete the committed file, and drop any step that regenerates it. The build still refuses an unknown key in `cairn-site.json` and a stale manifest, so a build that passed before still passes.
+
+Add `npx --no-install cairn doctor` after `npm run check:cairn` in your `check.yml`. Any nonzero exit fails the job, and exit 3, UNKNOWN, fails it too: a Kit release that hides an option a check reads, or a run in a folder that isn't a cairn site, exits 3. The report's `--json` form now carries a `condition` and a `fix` on every failing check.
+
 A save that can't read the entry's current file now logs its warning as `entry.save_prior_read_failed`. The CHANGELOG's Unreleased section names the old event. A log query, alert, or filter on the old name matches nothing after the upgrade. Change each one to the new name. Update a site test that matches the `cairn-cms-dev: ` prefix of a `devBackendHandle` setup error to match `cairn: `.
 
 A refused role, access, nav, cookie, publish-action, or identity declaration now throws a `CairnError` with the condition `config.declaration-invalid`. Its message keeps its words and adds the remedy after them. Update a site test that asserts one of these messages in full to match its opening words, or to check `conditionId`.

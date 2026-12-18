@@ -97,7 +97,7 @@ printing "up to date." The script content-hashes each pack and verifies every in
 against it.
 
 A site pinned to a released engine cannot be linked and measured while `main`'s unreleased window
-renames exports the site's own code calls: `npx cairn-manifest` failed with `extractMenu is not a
+renames exports the site's own code calls: `npx cairn manifest` failed with `extractMenu is not a
 function` on one production site this way. Run a pre-flight against the site's pinned version first,
 and measure on a scratch copy with the call sites edited, or release first.
 
@@ -459,8 +459,8 @@ Vitest's SSR transform tolerates a named import that the target module does not 
 `undefined`), so a unit test can pass while `node scripts/checks/x.mjs` dies with a `SyntaxError`.
 Run a new script once directly with `node` before trusting its unit test.
 
-The shipped bins (`src/lib/audit/bin.ts`, `packages/cairn-cms-dev/src/media-seed/bin.ts`, `guidance/bin.ts`, `vite/bin.ts`)
-end in an unguarded top-level `await main()`. Importing anything from one in a unit test runs the
+The shipped bins (`src/lib/cli/bin.ts`, `packages/cairn-cms-dev/src/media-seed/bin.ts`)
+end in an unguarded top-level `await`. Importing anything from one in a unit test runs the
 whole CLI. Put a new pure helper in the sibling module the bin already imports, and have both the
 bin and the test import it from there.
 

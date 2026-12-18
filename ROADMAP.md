@@ -2044,7 +2044,7 @@ The original decision framing, for the record:
 - **Empty-icon-set is a build-detectable config error.** A required `fields.icon()` field declared while the
   adapter ships no `rendering.icons` renders an unsavable picker with zero choices (3c A7). Detecting it
   needs the evaluated adapter, which `cairn doctor` never loads, so the home is a build-time engine check
-  beside the plugin's `site-facts.json` verification, reporting the mismatch rather than leaving the editor
+  beside the plugin's manifest verification, reporting the mismatch rather than leaving the editor
   stuck at runtime.
 - **Editor-help later slices.** The screen-contextual slide-over, a route- and concept-keyed help-content
   registry, and a standing Help home with a labeled launcher.

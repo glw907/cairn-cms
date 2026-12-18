@@ -2,10 +2,10 @@
 // fragment into the site's `.claude/`, and `check` reports whether that copy and the site's gate
 // wiring match the installed package. The work is `installGuidance` and `runGuidanceCheck`; this
 // module only reads the action and turns each report into an outcome.
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { formatCheckReport, hasFixes, runGuidanceCheck } from '../../guidance/check.js';
-import { installGuidance, readGuidanceSource, type InstallReport } from '../../guidance/install.js';
+import { installGuidance, readGuidanceSource, readIfExists, type InstallReport } from '../../guidance/install.js';
 import { usageError, type CommandInput, type Outcome } from '../command.js';
 
 /** `--dry-run` for `install`, `--strict` for `check`, beside the frame's `--help`. */
@@ -62,18 +62,20 @@ export async function run({ values, positionals }: CommandInput): Promise<Outcom
   if (action !== 'install' && action !== 'check') {
     return usageError(`cairn guidance: unknown action '${action}'`, help);
   }
-  if (action === 'install' && values.strict === true) {
+  const strict = values.strict === true;
+  const dryRun = values['dry-run'] === true;
+  if (action === 'install' && strict) {
     return usageError('cairn guidance: --strict applies only to check', help);
   }
-  if (action === 'check' && values['dry-run'] === true) {
+  if (action === 'check' && dryRun) {
     return usageError('cairn guidance: --dry-run applies only to install', help);
   }
   const source = await readGuidanceSource();
   if (action === 'install') {
-    return installOutcome(await installGuidance(process.cwd(), source, { dryRun: values['dry-run'] === true }), values['dry-run'] === true);
+    return installOutcome(await installGuidance(process.cwd(), source, { dryRun }), dryRun);
   }
   const report = await runGuidanceCheck(readUnder(process.cwd()), source, await cssPaths(process.cwd()));
-  return { exitCode: values.strict === true && hasFixes(report) ? 1 : 0, stdout: `${formatCheckReport(report)}\n` };
+  return { exitCode: strict && hasFixes(report) ? 1 : 0, stdout: `${formatCheckReport(report)}\n` };
 }
 
 /** Turns an install report into the lines on stdout and the refusals on stderr. */
@@ -121,12 +123,7 @@ function readUnder(cwd: string): (relPath: string) => Promise<string | null> {
     if (resolved !== cwd && !resolved.startsWith(cwd + sep)) {
       throw new Error(`cairn: refusing to read outside the project directory: ${relPath}`);
     }
-    try {
-      return await readFile(resolved, 'utf8');
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw err;
-    }
+    return readIfExists(resolved);
   };
 }
 

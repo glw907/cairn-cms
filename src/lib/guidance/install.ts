@@ -1,7 +1,7 @@
 // cairn guidance: the install primitives. One tree hash decides freshness across every packaged
 // tree the install copies: each directory under `skills/`, the review agent under
 // `claude/agents/`, and the `claude/CLAUDE.md` fragment. The containment and `.orig` rules here
-// are the write-side twin of this package's bin.ts's `readFileUnderCwd`.
+// are the write-side twin of `readUnder` in `cli/commands/guidance.ts`.
 import { createHash } from 'node:crypto';
 import { constants, type Dirent, type Stats } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -263,7 +263,8 @@ export function isContained(cwd: string, destRelPath: string): boolean {
   return isGuidancePath(destRelPath) && (resolved === root || resolved.startsWith(root + sep));
 }
 
-async function readIfExists(absPath: string): Promise<string | null> {
+/** Reads a file as UTF-8, or returns null when it does not exist. */
+export async function readIfExists(absPath: string): Promise<string | null> {
   try {
     return await readFile(absPath, 'utf8');
   } catch (err) {

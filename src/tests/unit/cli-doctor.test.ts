@@ -98,9 +98,9 @@ describe('the doctor runner', () => {
     expect(run.settled[0].result).toEqual({ state: 'unknown', detail: 'wrangler.jsonc does not parse' });
   });
 
-  it('ships no check yet, so its id list is empty', () => {
-    expect(CHECKS).toEqual([]);
-    expect(CHECK_IDS).toEqual([]);
+  it('ships its checks in report order, with their ids in the same order', () => {
+    expect(CHECK_IDS).toEqual(['config.csrf-trusted-origins', 'config.no-referrer-blanket']);
+    expect(CHECK_IDS).toEqual(CHECKS.map((check) => check.id));
   });
 });
 

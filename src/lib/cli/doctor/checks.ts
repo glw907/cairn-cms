@@ -1,9 +1,11 @@
 // cairn-cms: the checks `cairn doctor` runs, in the order its reports list them, and their ids, which
 // a repo check can read from the built file.
 import type { DoctorCheck } from './check.js';
+import { csrfTrustedOrigins } from './csrf.js';
+import { noReferrerBlanket } from './referrer.js';
 
 /** The checks `cairn doctor` runs, in report order. */
-export const CHECKS: readonly DoctorCheck[] = [];
+export const CHECKS: readonly DoctorCheck[] = [csrfTrustedOrigins, noReferrerBlanket];
 
 /**
  * The id of each check in {@link CHECKS}, in the same order. A repo check reads it from the built file,

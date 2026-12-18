@@ -86,7 +86,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 The package has one bin, `cairn`, and the three hyphenated bins are gone. Replace `cairn-manifest` with `cairn manifest`, `cairn-audit` with `cairn audit`, and `cairn-guidance` with `cairn guidance` in every script, `package.json` script, and CI step, so that `check:cairn` reads `npm run build:admin-css && cairn audit`. A `check.yml` step that ran `cairn-guidance check` becomes `npx --no-install cairn guidance check`. The plugin's messages that opened `cairn-manifest: ` open `cairn: `, so a test or log filter on the old prefix matches the new one. Run `npm install` after you upgrade so that the `cairn` bin links into `node_modules/.bin`, then run `npx cairn help` to see the commands.
 
-Nothing reads `src/content/.cairn/site-facts.json` any more. Delete the committed file, and drop any step that regenerates it. The build still refuses an unknown key in `cairn-site.json` and a stale manifest, so a build that passed before still passes.
+Nothing reads `site-facts.json` any more. Delete the committed copy from your site's `.cairn` content folder, and drop any step that regenerates it. The build still refuses an unknown key in `cairn-site.json` and a stale manifest, so a build that passed before still passes.
 
 Add `npx --no-install cairn doctor` after `npm run check:cairn` in your `check.yml`. Any nonzero exit fails the job, and exit 3, UNKNOWN, fails it too: a Kit release that hides an option a check reads, or a run in a folder that isn't a cairn site, exits 3. The report's `--json` form now carries a `condition` and a `fix` on every failing check.
 

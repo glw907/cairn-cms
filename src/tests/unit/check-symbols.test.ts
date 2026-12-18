@@ -22,6 +22,7 @@ import {
   removedSurfaceNames,
 } from '../../../scripts/checks/check-symbols.mjs';
 import { ALLOWLIST } from '../../../scripts/checks/check-symbols-allowlist.mjs';
+import { TOOL_CHECK_IDS, RETIRED_TOOL_CHECK_IDS } from '../../../scripts/checks/tool-check-ids.mjs';
 
 describe('codeVoiceSegments', () => {
   it('extracts an inline span with its 1-based line number', () => {
@@ -232,7 +233,21 @@ describe('the registry parsers', () => {
   it('toolCheckIds returns a non-empty set containing a known check id', () => {
     const checkIds = toolCheckIds();
     expect(checkIds.size).toBeGreaterThan(0);
+    expect(checkIds.has('config.site-config')).toBe(true);
     expect(checkIds.has('config.bindings')).toBe(true);
+  });
+
+  it('check:symbols fails on a page citing an id no check raises', async () => {
+    const { CHECK_IDS } = await import('../../../dist/cli/doctor/checks.js');
+    const checkIds = toolCheckIds();
+    const live = new Set<string>(CHECK_IDS);
+    expect([...TOOL_CHECK_IDS]).toEqual([...CHECK_IDS]);
+    expect(RETIRED_TOOL_CHECK_IDS.filter((id: string) => live.has(id))).toEqual([]);
+    const page = codeVoiceSegments('run the `config.no-such-check` check');
+    const areas = new Set(['config']);
+    const [candidate] = extractEventOrConditionCandidates(page, areas);
+    expect(candidate.token).toBe('config.no-such-check');
+    expect(checkIds.has(candidate.token)).toBe(false);
   });
 
   it('parseApiSurface returns a non-empty map containing a known export under the bare subpath', () => {

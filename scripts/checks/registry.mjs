@@ -188,7 +188,7 @@ export const CHECKS = deepFreeze(
     {
       name: 'check:symbols',
       command: 'node scripts/checks/check-symbols.mjs',
-      build: false,
+      build: true,
       buckets: ['docs', 'engine', 'showcase'],
       groups: { close: 21, 'docs-gate': 5 },
     },

@@ -38,6 +38,9 @@ const ADDED_BUILDS: Readonly<Record<string, boolean>> = {
 };
 const ADDED = Object.keys(ADDED_BUILDS);
 
+// Rows that did not build at the base and do now: check:symbols reads the built doctor's check ids.
+const BUILT_SINCE_BASE = ['check:symbols'];
+
 const membersOf = (group: string) =>
   CHECKS.filter((row) => Object.hasOwn(row.groups, group)).sort((a, b) => a.groups[group] - b.groups[group]);
 
@@ -58,7 +61,7 @@ describe('the check registry', () => {
   it('builds for exactly the checks whose script built at the base', () => {
     const built = CHECKS.filter((row) => row.build).map((row) => row.name);
     const addedBuilt = ADDED.filter((name) => ADDED_BUILDS[name]);
-    expect(built.sort()).toEqual([...BASE.builtAtBase, ...addedBuilt].sort());
+    expect(built.sort()).toEqual([...BASE.builtAtBase, ...addedBuilt, ...BUILT_SINCE_BASE].sort());
   });
 
   it('gives every row in a group a distinct place, and no command builds the package', () => {

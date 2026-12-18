@@ -100,7 +100,11 @@ describe('the close group', () => {
 
   it('asks for the build on exactly the close rows whose script built at the base', () => {
     const building = steps.filter((entry) => entry.build).map((entry) => entry.name);
-    expect(building.sort()).toEqual(BASE.builtAtBase.filter((name) => closeNames.includes(name)).sort());
+    // check:symbols did not build at the base; it reads the built doctor's check ids now.
+    const builtSinceBase = ['check:symbols'];
+    expect(building.sort()).toEqual(
+      [...BASE.builtAtBase, ...builtSinceBase].filter((name) => closeNames.includes(name)).sort(),
+    );
   });
 
   it('finds the package-building rows the runner exists to deduplicate', () => {

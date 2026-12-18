@@ -253,6 +253,7 @@ jobs:
       # svelte-check's precheck compiles the admin stylesheet before type-checking.
       - run: npm run check
       - run: npm run check:cairn
+      - run: npx --no-install cairn doctor
       # cairn guidance check exits 0 on a stale or missing tree without --strict, so
       # continue-on-error here only covers a crash or a resolution failure.
       - run: npx --no-install cairn guidance check

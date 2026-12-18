@@ -80,6 +80,9 @@ describe('config.no-referrer-blanket', () => {
     const result = await referrerIn({ _headers: '/admin/*\n  X-Frame-Options: DENY\n\n/*\n  # the default\n  Referrer-Policy: same-origin, no-referrer\n' });
     expect(result.state).toBe('fail');
     expect(result.detail).toMatch(/^_headers sets no-referrer on every route/);
+    for (const blanket of ['/*\n  X-Frame-Options: DENY\n\n  Referrer-Policy: no-referrer\n', '/*\nReferrer-Policy: no-referrer\n', 'https://example.com/*\n  Referrer-Policy: no-referrer\n']) {
+      expect((await referrerIn({ _headers: blanket })).state).toBe('fail');
+    }
   });
 
   it('passes the one-line hook shell', async () => {

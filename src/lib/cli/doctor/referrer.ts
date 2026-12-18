@@ -52,21 +52,21 @@ function endsInNoReferrer(value: string): boolean {
 }
 
 /**
- * Whether a `_headers` file sends no-referrer on every route. The file is blocks of a path line at
- *  column 0 and the indented headers below it, ended by a blank line. A `#` line is a comment that
- *  neither starts nor ends a block. Only the catch-all path counts, written `/*` or as an absolute
- *  URL whose path is `/*`.
+ * Whether a `_headers` file sends no-referrer on every route. Cloudflare reads each trimmed line: a
+ *  blank or `#` line is skipped, a line that opens with `/` or a scheme's `://` starts a rule for
+ *  that path, and any other line is a header of the rule above it, whatever its indent. Only the
+ *  catch-all path counts, written `/*` or as an absolute URL whose path is `/*`.
  */
 function headersSetBlanketNoReferrer(text: string): boolean {
   let catchAll = false;
-  for (const line of text.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (trimmed === '') catchAll = false;
-    else if (trimmed.startsWith('#')) continue;
-    else if (/^\s/.test(line)) {
-      const header = /^referrer-policy\s*:\s*(.+)$/i.exec(trimmed);
-      if (catchAll && header && endsInNoReferrer(header[1])) return true;
-    } else catchAll = isCatchAllPath(trimmed);
+  for (const line of text.split(/\r?\n/).map((raw) => raw.trim())) {
+    if (line === '' || line.startsWith('#')) continue;
+    if (/^([^\s]+:\/\/|\/)/.test(line)) {
+      catchAll = isCatchAllPath(line);
+      continue;
+    }
+    const header = /^referrer-policy\s*:\s*(.+)$/i.exec(line);
+    if (catchAll && header && endsInNoReferrer(header[1])) return true;
   }
   return false;
 }

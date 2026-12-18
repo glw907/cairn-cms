@@ -1,0 +1,32 @@
+Usage: cairn guidance install [--dry-run]
+       cairn guidance check [--strict]
+
+Install or check the guidance cairn ships for Claude Code: its skills, its
+review agent, and its CLAUDE.md fragment. Run it in the folder that holds the
+site's package.json.
+
+Actions:
+  install     Copy the guidance into .claude/. Before it replaces a file that
+              differs from the shipped copy, it saves the existing file as
+              <file>.orig, unless that .orig already exists. Copy any change
+              you still need from each .orig, then delete it.
+  check       Print one PASS or FIX line for each of seven checks: the
+              installed guidance, the CLAUDE.md import line, the check:cairn
+              script in package.json, cairn-audit.config.json,
+              .github/workflows/check.yml, the Tailwind build's exclusion of
+              .claude/, and leftover .orig files. Then print recommendations
+              and a count.
+
+Options:
+  --dry-run   With install, change nothing and print the files it would
+              write, remove, and keep.
+  --strict    With check, exit 1 when a line reports FIX.
+  -h, --help  Print this help.
+
+Exit codes:
+  0  The action finished. install writes only under .claude/, and it exits 0
+     even when it refuses a path or a write fails, so read its stderr.
+     Without --strict, check exits 0 even when a line reports FIX.
+  1  With --strict, check found a FIX line, or the run failed.
+  2  A missing or unknown action, an unknown option, or an option used with
+     the wrong action, such as --strict with install.

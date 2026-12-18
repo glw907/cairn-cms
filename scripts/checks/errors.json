@@ -8,11 +8,7 @@
     {"file": "src/lib/content/unreachable.ts", "message": "unreachable arm in", "reason": "An exhaustiveness guard the type checker already rules out."},
     {"file": "src/lib/diagnostics/conditions.ts", "message": "condition: ", "reason": "A condition id is a constant in engine code."},
     {"file": "src/lib/github/repo.ts", "message": "commitFiles: no changes to commit", "reason": "Every engine caller builds a change set before it commits."},
-    {"file": "src/lib/guidance/bin.ts", "message": "unknown command", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
-    {"file": "src/lib/guidance/bin.ts", "message": "unknown flag", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
-    {"file": "src/lib/guidance/bin.ts", "message": "--strict applies only to check", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
-    {"file": "src/lib/guidance/bin.ts", "message": "--dry-run applies only to install", "until": "command", "reason": "A command's hand-written argument parser, which round `command` replaces."},
-    {"file": "src/lib/guidance/bin.ts", "message": "refusing to read outside the project directory", "reason": "The packaged file list is engine-written, so a path outside the project is an engine mistake."},
+    {"file": "src/lib/cli/commands/guidance.ts", "message": "refusing to read outside the project directory", "reason": "The packaged file list is engine-written, so a path outside the project is an engine mistake."},
     {"file": "src/lib/media/naming.ts", "message": "hash must be 16 lowercase hex chars", "reason": "The engine computes the hash before it builds a key."},
     {"file": "src/lib/media/naming.ts", "message": "ext must be 1 to 5 lowercase alphanumerics", "reason": "The engine checks the extension before it builds a key."},
     {"file": "src/lib/reproductions/ReproContext.svelte", "message": "mounted story", "reason": "A story fixture the engine ships, so a miss is an engine mistake."},
@@ -44,7 +40,6 @@
   ],
   "console": [
     {"file": "src/lib/cli/report/print.ts", "reason": "The `cairn` frame's one writer: every command's report and failure leaves through it."},
-    {"file": "src/lib/guidance/bin.ts", "reason": "A command prints its report and its failures."},
     {"file": "src/lib/log/create.ts", "reason": "The log sink: every record leaves through these three calls."},
     {"file": "src/lib/admin/chrome-guard.ts", "reason": "A documented development signal for an admin mount wrapped in site chrome."},
     {"file": "src/lib/islands/index.ts", "reason": "Browser code with no logger; it names the island it left as static markup."}

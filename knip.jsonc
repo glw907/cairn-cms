@@ -20,7 +20,6 @@
         "src/lib/reproductions/manifest.ts!",
         "src/lib/{auth-crypto,cloudflare}/browser.ts!",
         "src/lib/log/public.ts!",
-        "src/lib/guidance/bin.ts!",
         "src/lib/cli/bin.ts!",
         "src/lib/scaffold/index.ts!",
         "scripts/**/*.mjs",

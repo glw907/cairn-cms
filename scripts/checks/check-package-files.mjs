@@ -174,7 +174,7 @@ export function checkDocsPacked(filePaths, required) {
 }
 
 // The packaged skill's always-loaded core. Its presence in the tarball is the floor: without it,
-// `cairn-guidance install` would install nothing into a consumer's `.claude/skills/`.
+// `cairn guidance install` would install nothing into a consumer's `.claude/skills/`.
 const SKILL_ENTRY_PATH = 'skills/cairn-building-admin-screens/SKILL.md';
 
 /**
@@ -186,15 +186,15 @@ export function checkSkillPacked(filePaths) {
   if (!filePaths.includes(SKILL_ENTRY_PATH)) {
     return {
       ok: false,
-      error: `the packed tarball is missing ${SKILL_ENTRY_PATH}; add "skills" to package.json "files" so cairn-guidance can install the packaged skill`
+      error: `the packed tarball is missing ${SKILL_ENTRY_PATH}; add "skills" to package.json "files" so cairn guidance can install the packaged skill`
     };
   }
   return { ok: true };
 }
 
-// The claude/ tree cairn-guidance installs into a consumer's .claude/: the CLAUDE.md fragment,
+// The claude/ tree `cairn guidance` installs into a consumer's .claude/: the CLAUDE.md fragment,
 // the read-only review agent, and at least one gate-wiring snippet. Without these in the
-// tarball, `cairn-guidance install` would write an empty fragment and no agent.
+// tarball, `cairn guidance install` would write an empty fragment and no agent.
 const CLAUDE_TREE_ENTRY_PATHS = [
   'claude/CLAUDE.md',
   'claude/agents/cairn-extension-reviewer.md',
@@ -211,7 +211,7 @@ export function checkClaudeTreePacked(filePaths) {
   if (missing.length > 0) {
     return {
       ok: false,
-      error: `the packed tarball is missing ${missing.join(', ')}; add "claude" to package.json "files" so cairn-guidance can install the fragment, the review agent, and its snippets`
+      error: `the packed tarball is missing ${missing.join(', ')}; add "claude" to package.json "files" so cairn guidance can install the fragment, the review agent, and its snippets`
     };
   }
   return { ok: true };

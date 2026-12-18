@@ -1,6 +1,6 @@
 // cairn-cms: the site fixture for the site suite. It builds, once per arm, a made site: pack the
 // engine and the dev backend at the arm's ref, write the site with that ref's
-// `write-site.mjs --new` and `file:` specs, install, and run `cairn-guidance install`. A strip list removes
+// `write-site.mjs --new` and `file:` specs, install, and run `cairn guidance install`. A strip list removes
 // paths from the engine tarball first, which is how the ablation arm loses the technical docs.
 // The built site is cached by ref and strip list; a trial copies it, hard-linking `node_modules`.
 import { execFile } from 'node:child_process';
@@ -87,7 +87,7 @@ export async function buildSiteBase({ treeDir, sha, cacheRoot, strip, stripPaths
   const site = join(work, 'site');
   writeMadeSite({ site, root: treeDir, engineSpec: `file:${engine}`, devSpec: `file:${dev}`, name: 'made-site' });
   await sh('npm', ['install'], site, 20 * 60 * 1000);
-  await sh('npx', ['cairn-guidance', 'install'], site);
+  await sh('npx', ['cairn', 'guidance', 'install'], site);
   writeFileSync(join(work, '.ready'), JSON.stringify({ removed }));
   rmSync(dir, { recursive: true, force: true });
   renameSync(work, dir);

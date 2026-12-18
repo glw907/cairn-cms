@@ -110,7 +110,7 @@ describe('condition registry', () => {
     // edge.hsts-off, plus config.tidy-key-missing (its own condition id, no longer borrowing
     // config.bindings-missing), plus auth.store-unmigrated for the missing-0004 login fault the
     // store now names, plus auth.identity-unresolved and auth.identity-unknown for the identity
-    // seam, minus the retired skill-freshness condition (its install moved to cairn-guidance,
+    // seam, minus the retired skill-freshness condition (its install moved to cairn guidance,
     // which carries no condition of its own), plus config.media-bucket-missing (its own condition
     // id, no longer borrowing config.bindings-missing, so the media-bucket check can print its
     // own remediation), minus auth.csrf-origin-mismatch and config.csrf-disable-missing (the

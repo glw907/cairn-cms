@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds guidance-hashes.json: the sha256 of every file `cairn-guidance install` has ever shipped
+// Builds guidance-hashes.json: the sha256 of every file `cairn guidance install` has ever shipped
 // under `.claude/skills/` or `.claude/agents/`, keyed by destination path. `install` deletes a
 // path it no longer ships only when the file on disk hashes to one of these, so a developer's
 // edit survives. Run it at release time, after the release tag exists, and commit the result.

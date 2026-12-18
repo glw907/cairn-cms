@@ -25,7 +25,7 @@ the monthly record, and `cycle-prompt.txt` the monthly session's prompt.
 
 `--suite site` reads `evals-site.json` beside `evals.json`. Its cases name a `fixture`: `site` builds
 an emitted site from the arm's ref (pack the engine and `cairn-cms-dev`, emit with `file:` specs,
-install, `cairn-guidance install`, cached under `~/.cache/cairn-docs-evals/sites/`), and `tree` takes
+install, `cairn guidance install`, cached under `~/.cache/cairn-docs-evals/sites/`), and `tree` takes
 the arm's whole tree without `.claude/settings.json`. Both run with `--setting-sources project`, so
 no user skill or plugin reaches a session. `--fixture site|tree|pin` filters by kind.
 

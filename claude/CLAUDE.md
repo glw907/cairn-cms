@@ -1,4 +1,4 @@
-Put site-specific guidance in your own `CLAUDE.md`, never in this file: `npx cairn-guidance
+Put site-specific guidance in your own `CLAUDE.md`, never in this file: `npx cairn guidance
 install` overwrites everything under `.claude/cairn/` on every upgrade. This file is cairn's own
 agent guidance, imported by your site's root `CLAUDE.md`.
 
@@ -29,7 +29,7 @@ declaration in `node_modules/@glw907/cairn-cms/dist/`, and the installed skills 
 ## The gates
 
 A scaffolded site's `package.json` carries `check:cairn` (the design-language audit against the
-static admin markup). Run `npx cairn-guidance check` to see whether your repo still has these wired
+static admin markup). Run `npx cairn guidance check` to see whether your repo still has these wired
 up, the `CLAUDE.md` import line intact, and the guidance tree itself up to date; `--strict` exits
 1 on any `FIX` line. The optional Stop hook that runs the audit when a session ends is in the
 `cairn-extending-a-site` skill's `adopt-cairn.md`, under "Agent tooling".

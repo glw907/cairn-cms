@@ -42,7 +42,7 @@ const SKIPPED = /\.test\.|\.d\.ts$/;
 /** The language's own error classes; building one is a plain error. */
 const BUILT_IN = new Set(['Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError']);
 
-/** The prefix a kept message opens with: `cairn: ` or a command's, such as `cairn-guidance: `. */
+/** The prefix a kept message opens with: `cairn: ` or a command's, such as `cairn-media-seed: `. */
 const PREFIX = /^cairn(-[a-z]+)*: /;
 
 /**

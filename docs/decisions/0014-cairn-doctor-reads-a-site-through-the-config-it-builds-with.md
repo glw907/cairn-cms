@@ -18,10 +18,11 @@ The options were:
 2. Parse `cairn.config.ts` and `vite.config.ts` as text.
 3. Load the site's Vite config with the Vite the site installs, and evaluate what the doctor needs.
 
-We pick option 3. One function, `loadSite` in `src/lib/vite/site-loader.ts`, loads the config once
-and returns the Vite root, the `cairnManifest()` options, SvelteKit's options, and the adapter's media
-binding. The binding is evaluated by a virtual module of the loader through `evalVirtual`, so the
-site's aliases resolve as the build's do.
+We pick option 3. One function, `loadSite` in `src/lib/vite/site-loader.ts`, loads the config and
+returns the Vite root, the `cairnManifest()` options, SvelteKit's options, and the adapter's media
+binding. The binding is evaluated by a virtual module of the loader through `evalVirtual`, whose
+nested server loads the config a second time, so the site's aliases resolve as the build's do. The
+doctor runs `loadSite` once per run, for every check that needs the site.
 
 The loader's two failures are `CairnError`s, since an owner fixes both (record 0003):
 `config.vite-config-missing` when the folder holds no Vite config, and

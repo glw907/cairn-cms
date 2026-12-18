@@ -121,11 +121,13 @@ async function importConsumerVite(root: string): Promise<typeof import('vite')> 
 /**
  * The Vite the site in `cwd` installs, or the engine's own when the folder resolves none, so a
  *  folder with no installed Vite still reports a missing config rather than a resolution error.
+ *  Any other failure to import the site's copy throws.
  */
 async function importSiteVite(cwd: string): Promise<typeof import('vite')> {
   try {
     return await importConsumerVite(cwd);
-  } catch {
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== 'MODULE_NOT_FOUND') throw err;
     return import('vite');
   }
 }

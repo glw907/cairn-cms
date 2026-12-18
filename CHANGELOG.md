@@ -2,6 +2,34 @@
 
 <!-- release-size: minor -->
 
+- **The package has one bin, `cairn`.** `cairn help` prints the root help, `cairn help <command>` prints a command's help, and `cairn help agents` prints `docs/admin/set-up-with-an-agent.md` from the installed package. An unknown command exits 2 with the root help on stderr. The commands that follow in this list are the old bins, now run through it.
+
+  Consumers must: nothing.
+
+- **`cairn-manifest` is now `cairn manifest`.** The `cairn-manifest` bin is removed. Run `npx cairn manifest` where you ran `npx cairn-manifest`. The plugin's messages that opened `cairn-manifest: ` now open `cairn: `.
+
+  Consumers must: replace `cairn-manifest` with `cairn manifest` in scripts and CI.
+
+- **`cairn-audit` is now `cairn audit`.** The `cairn-audit` bin is removed, and the audit's flags, exit codes, and output are unchanged. The `cairn-audit-disable-next-line` directive and the `cairn-audit.config.json` file keep their names.
+
+  Consumers must: replace `cairn-audit` with `cairn audit` in scripts and CI, so that `check:cairn` reads `npm run build:admin-css && cairn audit`.
+
+- **`cairn-guidance` is now `cairn guidance`.** The `cairn-guidance` bin is removed. `cairn guidance install` and `cairn guidance check` do what the old bin's `install` and `check` did, and their remediation lines name the new command.
+
+  Consumers must: run `npx cairn guidance install` and `npx cairn guidance check` where you ran `npx cairn-guidance install` and `npx cairn-guidance check`, and change a `check.yml` step that runs `cairn-guidance check` to `npx --no-install cairn guidance check`.
+
+- **`site-facts.json` is gone.** Nothing reads `src/content/.cairn/site-facts.json` any more, so the plugin no longer writes it or checks it at build. The build still refuses an unknown key in `cairn-site.json` and a stale manifest.
+
+  Consumers must: delete the committed `src/content/.cairn/site-facts.json`, and drop any step that regenerates it.
+
+- **`cairn doctor` reads a site through the config it builds with.** `cairn doctor [<dir>] [--json]` exits 0 for OK, 1 for WARNING, 2 for CRITICAL, and 3 for UNKNOWN. It loads the site through the Vite the site installs, so it sees the same options the build does. Its first checks read SvelteKit's `csrf.trustedOrigins` (`config.csrf-trusted-origins`) and refuse a site-wide `Referrer-Policy: no-referrer` in the server hook or the root `_headers` (`config.no-referrer-blanket`). It also checks the site config (`config.site-config`) and each installed peer against the range the engine declares (`config.dependency-floors`). A failing check in the `--json` report now carries a `condition` and a `fix`. `cairn manifest` reports a missing Vite config or a missing `cairnManifest()` under `config.vite-config-missing` and `config.manifest-plugin-missing`, each with its remedy.
+
+  Consumers must: nothing.
+
+- **A site's `check.yml` runs `cairn doctor`.** The generated `check.yml` and the showcase's copy gain `npx --no-install cairn doctor` after `npm run check:cairn`, and any nonzero exit fails the job, an `UNKNOWN` (exit 3) included.
+
+  Consumers must: add `npx --no-install cairn doctor` after `npm run check:cairn` in your `check.yml`.
+
 - **The `entry.prior_read_failed` log event is now `entry.save_prior_read_failed`.** The event is the warning a save logs when it can't read the entry's current file. The save still answers 503 and keeps the editor's text. `CAIRN_LOG_EVENTS` is now the single list of event names, and the `CairnLogEvent` type derives from it. Neither export from `/log` changes shape.
 
   Consumers must: rename `entry.prior_read_failed` to `entry.save_prior_read_failed` in any log query, alert, or event filter.

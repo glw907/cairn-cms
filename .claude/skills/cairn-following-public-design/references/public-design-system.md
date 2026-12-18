@@ -283,7 +283,7 @@ prose is single-source).
 
 ## Accessibility
 
-- The **dual-gamut contrast gate** is `cairn-audit`'s `theme-contrast` rule
+- The **dual-gamut contrast gate** is `cairn audit`'s `theme-contrast` rule
   (`src/lib/audit/rules/static/theme-contrast.ts`), run over the showcase by `check:public-tokens`
   (`scripts/checks/check-public-scope.mjs`): every role/`-content` pair, `primary` on `base-100`, muted, and the
   on-surface inks on `base-100`, `base-200`, and their callout tints clear AA in both sRGB and P3 in every

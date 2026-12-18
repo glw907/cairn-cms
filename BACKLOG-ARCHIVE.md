@@ -2,6 +2,15 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#550** Require a `fix` on every failing check in `cairn doctor --json` `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-16 → 2026-12-18)* *(swept 2026-11-30)*
+  The Go doctor's `wireFix` returned no `fix` for a check with its own remediation, so an agent reading the JSON got no remedy. That code is deleted, but `schema/cairn-doctor.schema.json:33` still makes `fix` optional on every check. The rebuilt `cairn doctor --json` validates against this file (`route-rounds.md:814`). Add an `if`/`then` that requires `fix` when `state` is `fail`, beside the existing `reason` rule at :23-24, so the rebuild cannot ship a bare failure. Found by the diff reviewer in round `foundation` pass 3.
+  Done: pull request 417 made `schema/cairn-doctor.schema.json` require `condition` and `fix` on a failing check, and `cairn doctor --json` validates against it.
+- [x] **#304** Run the rebuilt `cairn doctor` in a site's `check.yml` `#improvement` `#cairn-cms` *(2026-11-02 → 2026-12-18)* *(swept 2026-11-30)*
+  Add a `doctor` step to a new site's two `check.yml` files (`scripts/build/setup-overlay/.github/workflows/check.yml` and `examples/showcase/.github/workflows/check.yml`), beside `npm run check:cairn` and `npx cairn-guidance check`. The step first planned here ran the Go module at a `tool/v2` tag that will never publish. The rebuilt command ships in the engine package, so the step is `npx cairn doctor .` from the site's installed engine, with no separate pin.
+  Done: pull request 421 added `npx --no-install cairn doctor` after `npm run check:cairn` in the generated `check.yml` (`src/lib/scaffold/generated.ts:256`), the showcase's copy, and `claude/snippets/check.yml`. Whether a site `cairn new` makes passes the step waits for round `setup`.
+- [x] **#274** Recapture the `doctor` report transcript when the command is rebuilt `#improvement` `#cairn-cms` *(2026-11-02 → 2026-12-18)* *(swept 2026-11-17)*
+  Duplicate of #549, which holds the requirement. The recorded report predates the `config.migrations` check, so the published report shows no such line. Found by T6.
+  Done: a duplicate of #549, which holds the requirement and moved to milestone `release`.
 - [x] **#551** Write a site's address into `wrangler.jsonc` by serializing the value, never by a pattern match `#improvement` `#cairn-cms` *(2026-11-16 → 2026-12-17)* *(swept 2026-11-17)*
   Setup puts the site's address into JSONC by serializing the value, so its safety does not depend on a pattern elsewhere that rejects quotes and backslashes. Found by the `web-auth-security-reviewer` in round `foundation` pass 3.
   Done: pull request 395 added `wranglerConfig` (`src/lib/scaffold/wrangler.ts:54`), which builds the config as an object and writes it with `JSON.stringify`, and its test carries a quote and a backslash in the address.

@@ -189,7 +189,7 @@ candidate. The order, each step waiting on the one before:
    `Released` line, and the MIGRATION-NOTES heading and anchors. It refuses a dirty tree and does nothing
    on a tree already at the version. `--date YYYY-MM-DD` sets the date. It replaces
    the hand edits to each package.
-4. `node scripts/build/build-guidance-hashes.mjs`, so `cairn-guidance install` can delete a file the last
+4. `node scripts/build/build-guidance-hashes.mjs`, so `cairn guidance install` can delete a file the last
    release shipped and this one does not. Then `npm run check:close`, the repo's own close gate. Run it
    sequentially with `npm test`, since both repackage `dist`. Local Playwright reuses a stale preview off
    CI, so the consumer-build proof is a CI `e2e` run, not a local "all green".
@@ -354,7 +354,7 @@ Run the audit's public scope over each consuming site you maintain and record th
 site's checkout:
 
 ```bash
-npm exec --package=@glw907/cairn-cms@<new version> -- cairn-audit
+npm exec --package=@glw907/cairn-cms@<new version> -- cairn audit
 ```
 
 The command writes no `package.json` or lockfile. Record, per site, the advisory count from

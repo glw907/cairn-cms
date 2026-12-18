@@ -1,13 +1,13 @@
 // cairn-cms: the `cairn doctor` runner. It decides whether a folder is a cairn site, runs each
-// check, loads the site through its Vite config once for the checks that need it, and settles the
-// verdict. A folder that isn't a cairn site runs no check. A site whose config won't load still runs
-// the checks that read files alone, and each check that needs the config settles as `unknown` with
-// the load error as its reason.
+// check, and settles the verdict. It loads the site through its Vite config once, when the first
+// check that needs it runs. A folder that isn't a cairn site runs no check. A site whose config won't
+// load still runs the checks that read files alone, and each check that needs the config settles as
+// `unknown` with the load error as its reason.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { condition as lookupCondition, type CairnCondition } from '../../diagnostics/conditions.js';
 import { loadSite, type LoadedSite } from '../../vite/site-loader.js';
-import type { CheckContext, CheckResult, DoctorCheck } from './check.js';
+import type { CheckResult, DoctorCheck } from './check.js';
 
 /** The report's verdict, the first that applies in this order: CRITICAL, UNKNOWN, WARNING, OK. */
 export type Verdict = 'OK' | 'WARNING' | 'CRITICAL' | 'UNKNOWN';
@@ -47,7 +47,8 @@ export async function runDoctor(dir: string, checks: readonly DoctorCheck[]): Pr
   const isSite = isCairnSite(dir);
   const settled: SettledCheck[] = [];
   if (isSite) {
-    const site = checks.some((check) => check.needsSite) ? await loadOrReason(dir) : undefined;
+    let load: Promise<SiteLoad> | undefined;
+    const site = (): Promise<SiteLoad> => (load ??= loadOrReason(dir));
     for (const check of checks) settled.push({ check, condition: lookupCondition(check.condition), result: await settle(check, dir, site) });
   }
   const verdict = verdictOf(settled);
@@ -82,24 +83,24 @@ function isCairnSite(dir: string): boolean {
   }
 }
 
+/** The site loaded once for every check that needs it, or the load error's message. */
+type SiteLoad = { site: LoadedSite } | { reason: string };
+
 /** Loads the site, or returns the load error's message for the checks that needed it. */
-async function loadOrReason(dir: string): Promise<LoadedSite | { reason: string }> {
+async function loadOrReason(dir: string): Promise<SiteLoad> {
   try {
-    return await loadSite(dir);
+    return { site: await loadSite(dir) };
   } catch (err) {
     return { reason: err instanceof Error ? err.message : String(err) };
   }
 }
 
-/** Runs one check, settling a missing site or a throw as `unknown` with its reason. */
-async function settle(check: DoctorCheck, dir: string, site: LoadedSite | { reason: string } | undefined): Promise<CheckResult> {
-  let context: CheckContext = { dir };
-  if (check.needsSite) {
-    if (site === undefined || 'reason' in site) return { state: 'unknown', detail: site?.reason ?? 'the site was not loaded' };
-    context = { dir, site };
-  }
+/** Runs one check, loading the site first when it needs it, and settles a failed load or a throw as `unknown` with its reason. */
+async function settle(check: DoctorCheck, dir: string, site: () => Promise<SiteLoad>): Promise<CheckResult> {
+  const load = check.needsSite ? await site() : undefined;
+  if (load && 'reason' in load) return { state: 'unknown', detail: load.reason };
   try {
-    return await check.run(context);
+    return await check.run(load ? { dir, site: load.site } : { dir });
   } catch (err) {
     return { state: 'unknown', detail: err instanceof Error ? err.message : String(err) };
   }

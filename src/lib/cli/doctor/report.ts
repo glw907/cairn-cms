@@ -3,7 +3,7 @@
 // docs link, then one count line. The JSON report follows schema/cairn-doctor.schema.json, which has
 // no `info` or `unchecked` state: an INFO line is written as `pass` with a `note`, and an UNCHECKED
 // line as `unknown` with a `reason`.
-import type { CairnCondition } from '../../diagnostics/conditions.js';
+import { conditionDocsUrl, type CairnCondition } from '../../diagnostics/conditions.js';
 import type { CheckState } from './check.js';
 import type { DoctorRun, SettledCheck, Verdict } from './run.js';
 
@@ -37,9 +37,6 @@ const WORDS: Readonly<Record<CheckState, string>> = {
   info: 'INFO',
   unknown: 'UNCHECKED',
 };
-
-/** Where the published admin docs live; a condition's `docsAnchor` is relative to it. */
-const ADMIN_DOCS = 'https://cairn.pub/docs/admin/';
 
 /** The JSON report of a run, stamped with `checkedAt`. */
 export function jsonReport(run: DoctorRun, checkedAt: Date = new Date()): DoctorReport {
@@ -78,7 +75,7 @@ function titleOf(state: CheckState, passTitle: string, skipTitle: string, condit
 
 /** The block a failure adds below the lines: its title, why, fix, and docs link. */
 function failureBlock(condition: CairnCondition): string {
-  const url = docsUrl(condition);
+  const url = conditionDocsUrl(condition);
   return [
     `${condition.title} failed.`,
     `  Why: ${condition.why}`,
@@ -106,7 +103,7 @@ function reportedCheck({ check, condition, result }: SettledCheck): ReportedChec
     case 'unknown':
       return { checkId, state: 'unknown', reason: result.detail ?? check.skipTitle };
     case 'fail': {
-      const url = docsUrl(condition);
+      const url = conditionDocsUrl(condition);
       return {
         checkId,
         state: 'fail',
@@ -116,9 +113,4 @@ function reportedCheck({ check, condition, result }: SettledCheck): ReportedChec
       };
     }
   }
-}
-
-/** The published page a condition's `docsAnchor` names, as `is-it-working#<heading>`. */
-function docsUrl(condition: CairnCondition): string | undefined {
-  return condition.docsAnchor ? ADMIN_DOCS + condition.docsAnchor.replace(/\.md(?=#|$)/, '') : undefined;
 }

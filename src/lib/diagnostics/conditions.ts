@@ -331,6 +331,14 @@ export function condition(id: string): CairnCondition {
   return found;
 }
 
+/** Where the published admin docs live; a condition's `docsAnchor` is relative to it. */
+const ADMIN_DOCS = 'https://cairn.pub/docs/admin/';
+
+/** The published page a condition's `docsAnchor` names, such as `.../is-it-working#<heading>`, or `undefined` with no anchor. */
+export function conditionDocsUrl(entry: CairnCondition): string | undefined {
+  return entry.docsAnchor ? ADMIN_DOCS + entry.docsAnchor.replace(/\.md(?=#|$)/, '') : undefined;
+}
+
 /** Every registered condition, for the checklist generator and coverage tests. */
 export function allConditions(): CairnCondition[] {
   return Object.values(REGISTRY);

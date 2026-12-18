@@ -114,8 +114,20 @@ export async function evalVirtual(source: string, root: string): Promise<string>
 }
 
 /** Import the copy of Vite the site at `root` installs; see {@link resolveConsumerVite}. */
-export async function importConsumerVite(root: string): Promise<typeof import('vite')> {
+async function importConsumerVite(root: string): Promise<typeof import('vite')> {
   return (await import(pathToFileURL(resolveConsumerVite(root)).href)) as typeof import('vite');
+}
+
+/**
+ * The Vite the site in `cwd` installs, or the engine's own when the folder resolves none, so a
+ *  folder with no installed Vite still reports a missing config rather than a resolution error.
+ */
+async function importSiteVite(cwd: string): Promise<typeof import('vite')> {
+  try {
+    return await importConsumerVite(cwd);
+  } catch {
+    return import('vite');
+  }
 }
 
 /**
@@ -450,13 +462,12 @@ export interface CairnBuild {
 /**
  * Locate the consumer's Vite config from `cwd` and pair the cairnManifest options it wires with the
  *  authoritative Vite root, so a configured `root` or a non-root cwd resolves identically for every
- *  command. `vite` is the Vite module that loads the config: the engine's copy unless a caller
- *  passes the site's.
+ *  command. The config loads with the Vite the site installs, the copy the nested server uses too.
  * @throws CairnError `config.vite-config-missing` when no Vite config is found, and
  *  `config.manifest-plugin-missing` when the one found wires no cairnManifest plugin.
  */
-export async function loadCairnBuild(cwd: string, vite?: typeof import('vite')): Promise<CairnBuild> {
-  const { loadConfigFromFile } = vite ?? (await import('vite'));
+export async function loadCairnBuild(cwd: string): Promise<CairnBuild> {
+  const { loadConfigFromFile } = await importSiteVite(cwd);
   const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, undefined, cwd);
   if (!loaded) {
     throw new CairnError('config.vite-config-missing', { message: `cairn: no Vite config found in ${cwd}` });

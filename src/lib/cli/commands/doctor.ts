@@ -48,7 +48,6 @@ export const usageCode = 3;
 /** Runs every check over the folder given, or the current one, and reports the verdict. */
 export async function run({ values, positionals }: CommandInput): Promise<Outcome> {
   const result = await runDoctor(resolve(positionals[0] ?? process.cwd()), CHECKS);
-  const stderr = result.isSite ? {} : { stderr: `${notASiteMessage(result.dir)}\n` };
-  if (values.json === true) return { exitCode: result.exitCode, json: jsonReport(result), ...stderr };
-  return { exitCode: result.exitCode, stdout: textReport(result), ...stderr };
+  const report = values.json === true ? { json: jsonReport(result) } : { stdout: textReport(result) };
+  return { exitCode: result.exitCode, ...report, ...(result.isSite ? {} : { stderr: `${notASiteMessage(result.dir)}\n` }) };
 }

@@ -19,7 +19,7 @@ export interface CheckResult {
 }
 
 /** What the runner hands a check. */
-export interface CheckContext {
+interface CheckContext {
   /** The site's folder, absolute. */
   dir: string;
   /** The site loaded through its Vite config. Present only for a check that sets `needsSite`. */

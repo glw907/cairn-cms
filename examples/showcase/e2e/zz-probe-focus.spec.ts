@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 const OUT = process.env.PROBE_OUT;
 test.use({ trace: 'retain-on-failure' });
 
-for (let copy = 0; copy < 6; copy += 1)
+for (let copy = 0; copy < 30; copy += 1)
 test(`probe ${copy}: first breadcrumb crumb keeps room for its focus ring`, async ({ page }, info) => {
   const consoleLines: string[] = [];
   const t0 = Date.now();

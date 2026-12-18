@@ -18,10 +18,18 @@
   "$defs": {
     "check": {
       "type": "object",
-      "description": "One settled doctor check. A skip or an unknown always carries a reason: those two states say the check did not settle on a verdict, and the reason is the only thing that says why.",
+      "description": "One settled doctor check. A skip or an unknown always carries a reason: those two states say the check did not settle on a verdict, and the reason is the only thing that says why. A fail always carries its condition and a fix, so a reader of the report gets the remedy with the failure.",
       "required": ["checkId", "state"],
-      "if": { "properties": { "state": { "enum": ["skip", "unknown"] } }, "required": ["state"] },
-      "then": { "required": ["reason"] },
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "enum": ["skip", "unknown"] } }, "required": ["state"] },
+          "then": { "required": ["reason"] }
+        },
+        {
+          "if": { "properties": { "state": { "const": "fail" } }, "required": ["state"] },
+          "then": { "required": ["condition", "fix"] }
+        }
+      ],
       "additionalProperties": false,
       "properties": {
         "checkId": { "type": "string" },

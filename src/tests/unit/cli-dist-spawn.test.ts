@@ -71,6 +71,23 @@ describe('the built cairn bin', () => {
     }
   }
 
+  it('cairn doctor exits 3 from the packed bin in a folder that is not a cairn site, saying so on stderr', () => {
+    inEmptyFolder(['doctor', '--json'], (run, dir) => {
+      expect(run.status).toBe(3);
+      expect(JSON.parse(run.stdout)).toMatchObject({ verdict: 'UNKNOWN', exitCode: 3, checks: [] });
+      expect(run.stderr).toContain(' is not a cairn site: it holds no cairn-site.json');
+      expect(run.stderr).toContain(dir.split('/').pop());
+    });
+  });
+
+  it('cairn doctor exits 3 from the packed bin with its help on stderr on an unknown option', () => {
+    inEmptyFolder(['doctor', '--nope'], (run) => {
+      expect(run.status).toBe(3);
+      expect(run.stdout).toBe('');
+      expect(run.stderr.endsWith(`\n\n${readFileSync(join(HELP_DIR, 'doctor.txt'), 'utf8')}`)).toBe(true);
+    });
+  });
+
   it('cairn manifest --help exits 0 from the packed bin and writes no manifest', () => {
     inEmptyFolder(['manifest', '--help'], (run, dir) => {
       expect(run.status).toBe(0);

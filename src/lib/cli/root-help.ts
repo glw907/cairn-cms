@@ -8,6 +8,7 @@ export const ROOT_HELP = `Usage: cairn <command> [options]
 Check and maintain a cairn site.
 
 Commands:
+  doctor [<dir>]      Check that a site's folder is set up correctly.
   audit               Check the site's code against cairn's design rules.
   guidance <action>   Install or check the Claude Code guidance cairn ships.
   manifest            Write the site's content manifest.

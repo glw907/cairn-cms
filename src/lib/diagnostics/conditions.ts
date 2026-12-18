@@ -111,9 +111,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'config.vite-config-missing': {
     id: 'config.vite-config-missing',
     severity: 'blocker',
-    title: 'No Vite config was found',
-    why: "cairn reads a site's settings through the Vite config the site builds with. The folder the command ran in holds no vite.config file, so the command has nothing to read.",
-    remediation: "Run the command in the folder that holds the site's package.json and vite.config.ts.",
+    title: 'Vite config is missing',
+    why: "cairn finds the site's adapter through the Vite config the site builds with. The folder the command ran in holds no Vite config, so the command has nothing to load.",
+    remediation: "Run the command in the folder that holds the site's package.json and its Vite config.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'config.manifest-plugin-missing': {
@@ -121,7 +121,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'The Vite config has no cairnManifest() plugin',
     why: "cairn finds the site's adapter through the options of the cairnManifest() plugin in the Vite config. Without the plugin, a command can't find the adapter, and the build doesn't check the content manifest.",
-    remediation: "Add `cairnManifest({ configModule: '/src/site/cairn.config.ts' })` to the plugins in vite.config.ts, naming the module that exports the site's adapter.",
+    remediation: "Import `cairnManifest` from `@glw907/cairn-cms/vite` and add `cairnManifest({ configModule: '/src/site/cairn.config.ts' })` to the plugins in the Vite config, with `configModule` set to the module that exports the site's `cairn` adapter.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'config.public-origin-invalid': {

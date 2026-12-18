@@ -9,15 +9,15 @@ import type { CheckResult, DoctorCheck } from './check.js';
 
 /** Why each failing entry fails, keyed by the entry. */
 const FAILING_ENTRIES: ReadonlyMap<string, string> = new Map([
-  ['*', '"*" turns the check off on every route, /admin included'],
-  ['null', '"null" admits every post from an opaque origin, such as a sandboxed iframe, on every route, /admin included'],
+  ['*', '"*", which turns the check off on every route'],
+  ['null', '"null", which admits a POST from any opaque origin, such as a sandboxed iframe'],
 ]);
 
 /** Fails on a `csrf.trustedOrigins` entry of "*" or "null" in the options Kit resolved. */
 export const csrfTrustedOrigins: DoctorCheck = {
   id: 'config.csrf-trusted-origins',
   condition: 'config.csrf-trusted-origins-wildcard',
-  passTitle: "Trusted origins keep SvelteKit's origin check",
+  passTitle: "SvelteKit's origin check is on",
   skipTitle: 'Trusted origins setting',
   needsSite: true,
   async run({ site }): Promise<CheckResult> {
@@ -27,15 +27,15 @@ export const csrfTrustedOrigins: DoctorCheck = {
     }
     const entries = trustedOrigins(options);
     if (!entries) {
-      return { state: 'unknown', detail: "SvelteKit's resolved options hold no csrf.trustedOrigins list of strings, so its entries couldn't be read" };
+      return { state: 'unknown', detail: "csrf.trustedOrigins in SvelteKit's resolved options isn't a list of strings, so cairn couldn't read the entries" };
     }
     const failing = entries.flatMap((entry) => FAILING_ENTRIES.get(entry) ?? []);
-    if (failing.length > 0) return { state: 'fail', detail: `csrf.trustedOrigins bypasses SvelteKit's origin check: ${failing.join('; ')}` };
+    if (failing.length > 0) return { state: 'fail', detail: `csrf.trustedOrigins holds ${failing.join(', and ')}` };
     if (entries.length === 0) return { state: 'pass', detail: "csrf.trustedOrigins is empty, so SvelteKit's origin check covers every route" };
     const plain = entries.filter(isPlainHttpOnPublicHost);
-    const verb = plain.length === 1 ? 'is' : 'are';
-    const warning = plain.length > 0 ? `; ${plain.join(', ')} ${verb} plain http, so a network attacker on that origin can post too` : '';
-    return { state: 'pass', detail: `csrf.trustedOrigins lists ${entries.join(', ')}, and each entry widens SvelteKit's origin check on /admin too${warning}` };
+    const verb = plain.length === 1 ? 'uses' : 'use';
+    const warning = plain.length > 0 ? ` ${plain.join(', ')} ${verb} plain http, so an attacker on the network path can post from it.` : '';
+    return { state: 'pass', detail: `csrf.trustedOrigins lists ${entries.join(', ')}. Each entry also widens the check on /admin.${warning}` };
   },
 };
 

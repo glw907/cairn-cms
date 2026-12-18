@@ -36,27 +36,27 @@ describe('config.csrf-trusted-origins', () => {
   it('reports unknown with a reason when the loader returns no Kit options', async () => {
     const result = await csrfTrustedOrigins.run({ dir: '/site', site: loaded(undefined) });
     expect(result.state).toBe('unknown');
-    expect(result.detail).toMatch(/resolved options.*csrf\.trustedOrigins/);
+    expect(result.detail).toBe("the installed SvelteKit doesn't expose its resolved options, so csrf.trustedOrigins couldn't be read");
   });
 
   it('fails on a * entry', async () => {
     const result = await csrfWith(['https://example.com', '*']);
     expect(result.state).toBe('fail');
-    expect(result.detail).toContain('"*" turns the check off on every route');
+    expect(result.detail).toBe('csrf.trustedOrigins holds "*", which turns the check off on every route');
   });
 
   it('fails on a null entry', async () => {
     const result = await csrfWith(['null']);
     expect(result.state).toBe('fail');
-    expect(result.detail).toContain('"null" admits every post from an opaque origin');
+    expect(result.detail).toBe('csrf.trustedOrigins holds "null", which admits a POST from any opaque origin, such as a sandboxed iframe');
   });
 
   it('passes an empty list, and passes listed origins with a note on a plain-http public one', async () => {
     expect((await csrfWith([])).state).toBe('pass');
     const result = await csrfWith(['https://pay.example.com', 'http://example.org', 'http://localhost:5173']);
     expect(result.state).toBe('pass');
-    expect(result.detail).toContain('http://example.org is plain http');
-    expect(result.detail).not.toContain('http://localhost:5173 is plain http');
+    expect(result.detail).toContain(' http://example.org uses plain http');
+    expect(result.detail).not.toContain('http://localhost:5173 uses plain http');
   });
 });
 
@@ -73,18 +73,18 @@ describe('config.no-referrer-blanket', () => {
 `;
     const result = await referrerIn({ 'src/hooks.server.ts': hook });
     expect(result.state).toBe('fail');
-    expect(result.detail).toContain('src/hooks.server.ts sends Referrer-Policy: no-referrer on every route');
+    expect(result.detail).toBe('src/hooks.server.ts sets no-referrer on every route, so a same-origin form POST arrives with a null Origin');
   });
 
   it('fails on a /* block in _headers', async () => {
     const result = await referrerIn({ _headers: '/admin/*\n  X-Frame-Options: DENY\n\n/*\n  # the default\n  Referrer-Policy: same-origin, no-referrer\n' });
     expect(result.state).toBe('fail');
-    expect(result.detail).toContain('_headers sends Referrer-Policy: no-referrer');
+    expect(result.detail).toMatch(/^_headers sets no-referrer on every route/);
   });
 
   it('passes the one-line hook shell', async () => {
     const result = await referrerIn({ 'src/hooks.server.ts': "export { handle } from '@glw907/cairn-cms/stock/hooks';\n" });
-    expect(result).toEqual({ state: 'pass', detail: 'read src/hooks.server.ts' });
+    expect(result).toEqual({ state: 'pass', detail: 'checked src/hooks.server.ts' });
   });
 
   it('passes no-referrer inside a comment or a string', async () => {

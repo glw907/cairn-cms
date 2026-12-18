@@ -19,14 +19,11 @@ const SCOPE_WINDOW = 6;
 /** A reference that scopes a header write to some routes. */
 const SCOPE_GUARD = /pathname|route\.id|url\.href/i;
 
-/** The fix both a failure and a skip carry. */
-const REMEDY = "serve strict-origin-when-cross-origin or same-origin as the site's default policy";
-
 /** Fails on a `Referrer-Policy: no-referrer` header that the server hook or `_headers` sends on every route. */
 export const noReferrerBlanket: DoctorCheck = {
   id: 'config.no-referrer-blanket',
   condition: 'config.no-referrer-blanket',
-  passTitle: 'No site-wide Referrer-Policy: no-referrer',
+  passTitle: 'No site-wide no-referrer policy',
   skipTitle: 'Site-wide Referrer-Policy',
   needsSite: false,
   async run({ dir }): Promise<CheckResult> {
@@ -36,13 +33,16 @@ export const noReferrerBlanket: DoctorCheck = {
       ...(existsSync(join(dir, HEADERS_PATH)) ? [{ path: HEADERS_PATH, blanket: headersSetBlanketNoReferrer }] : []),
     ];
     if (sources.length === 0) {
-      return { state: 'skip', detail: `found neither src/hooks.server.ts nor ${HEADERS_PATH}, so check by hand that the site sends no site-wide no-referrer policy, and ${REMEDY}` };
+      return {
+        state: 'skip',
+        detail: `found no ${HOOK_PATHS.join(', ')}, or ${HEADERS_PATH}. Check by hand that the site's default Referrer-Policy isn't no-referrer. strict-origin-when-cross-origin and same-origin both work.`,
+      };
     }
     const found = sources.find(({ path, blanket }) => blanket(readFileSync(join(dir, path), 'utf8')));
     if (found) {
-      return { state: 'fail', detail: `${found.path} sends Referrer-Policy: no-referrer on every route, so a same-origin form post arrives as Origin: null; ${REMEDY}` };
+      return { state: 'fail', detail: `${found.path} sets no-referrer on every route, so a same-origin form POST arrives with a null Origin` };
     }
-    return { state: 'pass', detail: `read ${sources.map(({ path }) => path).join(' and ')}` };
+    return { state: 'pass', detail: `checked ${sources.map(({ path }) => path).join(' and ')}` };
   },
 };
 

@@ -24,7 +24,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [Kit 3 emits server sourcemaps by default](#kit-3-emits-server-sourcemaps-by-default)
 - [A plugin must never start and close a nested Vite server under `vite dev`](#a-plugin-must-never-start-and-close-a-nested-vite-server-under-vite-dev)
 - [An installed engine needs vitest's `server.deps.inline`](#an-installed-engine-needs-vitests-serverdepsinline)
-- [An e2e key press waits for hydration, not for server-rendered markup](#an-e2e-key-press-waits-for-hydration-not-for-server-rendered-markup)
+- [An e2e action waits for hydration, not for server-rendered markup](#an-e2e-action-waits-for-hydration-not-for-server-rendered-markup)
 - [Playwright `page.unroute` needs the same function reference `page.route` received](#playwright-pageunroute-needs-the-same-function-reference-pageroute-received)
 - [The full gate tier mirrors `test.yml`, and a tree-grepping helper skips generated directories](#the-full-gate-tier-mirrors-testyml-and-a-tree-grepping-helper-skips-generated-directories)
 - [A scratch showcase copy outside the repo bundles CommonJS `yaml`](#a-scratch-showcase-copy-outside-the-repo-bundles-commonjs-yaml)
@@ -297,12 +297,22 @@ registry or a tarball into `node_modules`, leaves the engine external, and Node'
 vitest transforms the engine and a test's `vi.mock('cloudflare:workers')` applies to the engine's own
 import. The first Kit 3 CI run, which installs the engine from a tarball, was where this surfaced.
 
-## An e2e key press waits for hydration, not for server-rendered markup
+## An e2e action waits for hydration, not for server-rendered markup
 
-A Playwright test that presses a keyboard shortcut must first wait on `.cm-content`, which CodeMirror
-mounts client-side after hydration. The server-rendered heading shows about 130 ms before hydration
-attaches `EditPage`'s window `keydown` listener, so a press in that gap is dropped (the zen-mode
-tests failed 3 of 36 isolated runs until they waited, and failed 15 of 15 under a 600 ms chunk delay).
+A Playwright test that acts on an admin page right after `goto` acts on server-rendered markup that no
+handler is attached to yet. The first click goes through `clickWhenHydrated`; a focus or key press
+waits through `awaitClickHandler` on its control; a control with no delegated click handler, such as a
+form's submit button, waits on another control the page hydrates, such as "Open menu". The edit page
+adds `.cm-content`, which CodeMirror mounts after the editor chunks load, through `locator.waitFor()`,
+since a web-first assertion stops at 5 seconds and the e2e wait guard bars a raised `timeout:`. The
+zen-mode tests failed 3 of 36 isolated runs until they waited, and 15 of 15 under a 600 ms delay on
+`/_app/immutable/**`, which is the probe that finds a missing wait.
+
+A hydration mismatch remounts the admin and drops focus, and a form nested inside another form in the
+server HTML causes one: the parser drops the inner tag, so the client finds no node where it expects
+one. An admin dialog's backdrop is a `div` for that reason (`AdminDialog`, guarded by
+`EditDetails.test.ts`). The 600 ms probe is a poor target for the edit page's own tests, since the
+editor then mounts at about 10 seconds, past any wait the guard allows.
 
 ## Playwright `page.unroute` needs the same function reference `page.route` received
 

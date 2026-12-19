@@ -52,6 +52,18 @@ describe('stripNestedServerPlugins', () => {
     expect(names).toEqual(['vite-plugin-cloudflare:nodejs-compat', 'serve-only', 'any-dev', 'throws']);
   });
 
+  it("passes apply the server's config and mode, so a plugin Vite would run there stays", async () => {
+    const plugins: Plugin[] = [
+      { name: 'reads-config', apply: (config) => config.ssr !== undefined },
+      { name: 'reads-mode', apply: (_config, env) => env.mode === 'staging' },
+      { name: 'wants-production', apply: (_config, env) => env.mode === 'production' },
+    ];
+
+    const names = namesOf(await stripNestedServerPlugins(plugins, { ssr: {}, mode: 'staging' }));
+
+    expect(names).toEqual(['reads-config', 'reads-mode']);
+  });
+
   it('passes falsy slots through without crashing', async () => {
     const stripped = await stripNestedServerPlugins([null, undefined, false, named('keep')]);
     expect(stripped).toContain(null);

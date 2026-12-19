@@ -104,7 +104,7 @@ export async function evalVirtual(source: string, root: string): Promise<string>
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true, hmr: false, watch: null },
-    plugins: [...(await stripNestedServerPlugins(inlineConfig.plugins ?? [])), cairnVirtualOnly(source)],
+    plugins: [...(await stripNestedServerPlugins(inlineConfig.plugins ?? [], inlineConfig)), cairnVirtualOnly(source)],
   });
   try {
     return await importResult(vite, server.environments.ssr, VIRTUAL_ID);
@@ -191,22 +191,22 @@ const NESTED_SERVER_STRIPPED = new Set([
   'vite-plugin-sveltekit-adapter-cloudflare-virtual-workers-module',
 ]);
 
-/** The environment a nested verify server presents to a plugin's `apply` function. */
-const NESTED_SERVER_ENV = { command: 'serve', mode: 'development', isPreview: false, isSsrBuild: false } as const;
-
 /**
- * True when a plugin's `apply` keeps Vite from running it in a nested dev server: a build-only or
+ * True when a plugin's `apply` keeps Vite from running it in the nested dev server: a build-only or
  *  preview-only plugin. Adapter-cloudflare 10 gates most of the Cloudflare Vite plugin's plugins to
- *  `vite preview` this way. Vite already skips them, so dropping them changes nothing the server
- *  runs, and the strip's result lists only plugins that can run. An `apply` that throws on the
- *  stand-in config keeps its plugin, as Vite's own call might succeed.
+ *  `vite preview` this way. `apply` gets the config and the environment Vite would pass that server,
+ *  so a plugin is dropped only where Vite skips it, and the strip's result lists only plugins that
+ *  can run. The call is one more than Vite makes, which a pure `apply` never notices. An `apply`
+ *  that throws keeps its plugin, as Vite's own call might succeed.
  */
-function appliesOutsideDevServer(p: object): boolean {
+function appliesOutsideDevServer(p: object, config: UserConfig): boolean {
   const { apply } = p as { apply?: unknown };
   if (apply === 'build') return true;
   if (typeof apply !== 'function') return false;
+  const mode = config.mode ?? 'development';
+  const env = { command: 'serve', mode, isPreview: false, isSsrBuild: false } as const;
   try {
-    return !(apply as (config: object, env: typeof NESTED_SERVER_ENV) => unknown)({}, NESTED_SERVER_ENV);
+    return !(apply as (config: UserConfig, env: object) => unknown)({ ...config, mode }, env);
   } catch {
     return false;
   }
@@ -216,11 +216,11 @@ function appliesOutsideDevServer(p: object): boolean {
  * True for any plugin object the nested verify server drops. The consumer's plugin list may nest
  *  arrays and hold falsy slots, so guard the shape.
  */
-function isNestedServerStripped(p: unknown): boolean {
+function isNestedServerStripped(p: unknown, config: UserConfig): boolean {
   if (!p || typeof p !== 'object' || !('name' in p)) return false;
   const { name } = p as { name?: unknown };
   if (typeof name === 'string' && NESTED_SERVER_STRIPPED.has(name)) return true;
-  return appliesOutsideDevServer(p);
+  return appliesOutsideDevServer(p, config);
 }
 
 /**
@@ -229,13 +229,16 @@ function isNestedServerStripped(p: unknown): boolean {
  *  can nest cairnManifest in a sub-array, and the adapter's plugins arrive inside the promise
  *  `sveltekit()` returns, so a flat single-level filter would let either survive into the nested
  *  server. Falsy slots pass through, which Vite tolerates.
+ * @param plugins - the consumer's plugins option
+ * @param config - the config the nested server is built from, which a plugin's `apply` reads
+ * @returns the plugins the nested server keeps, flattened
  */
-export async function stripNestedServerPlugins(plugins: PluginOption): Promise<PluginOption[]> {
+export async function stripNestedServerPlugins(plugins: PluginOption, config: UserConfig = {}): Promise<PluginOption[]> {
   const resolved = await plugins;
   if (Array.isArray(resolved)) {
-    return (await Promise.all(resolved.map(stripNestedServerPlugins))).flat();
+    return (await Promise.all(resolved.map((plugin) => stripNestedServerPlugins(plugin, config)))).flat();
   }
-  if (isNestedServerStripped(resolved)) return [];
+  if (isNestedServerStripped(resolved, config)) return [];
   return [resolved];
 }
 

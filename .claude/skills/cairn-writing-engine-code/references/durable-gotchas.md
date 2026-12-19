@@ -286,8 +286,9 @@ that, but the engine still guards against the hazard. Under `vite dev`, `cairnMa
 server (`configureServer`, then the SSR environment's `runner.import`); a build keeps its nested
 server, since no running dev server shares the proxy there, and strips the adapter's
 virtual-workers plugin from it so the verify starts no proxy at all. Adapters 8, 9, and 10 give
-that plugin the same name. Adapter 10 also adds the Cloudflare Vite plugin, whose preview-server
-plugins (`vite-plugin-cloudflare:*` with a `configurePreviewServer` hook) the strip drops too, and `examples/showcase/scripts/adapter-strip.test.mjs` runs the strip over the
+that plugin the same name. Adapter 10 also adds the Cloudflare Vite plugin and gates most of its
+plugins to `vite preview` with `apply`; the strip drops any plugin whose `apply` excludes a dev
+server, so its result lists only plugins that can run, and `examples/showcase/scripts/adapter-strip.test.mjs` runs the strip over the
 installed adapter's real plugins, so a rename fails there.
 
 ## An installed engine needs vitest's `server.deps.inline`

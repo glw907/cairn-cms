@@ -191,13 +191,26 @@ const NESTED_SERVER_STRIPPED = new Set([
   'vite-plugin-sveltekit-adapter-cloudflare-virtual-workers-module',
 ]);
 
+/** The environment a nested verify server presents to a plugin's `apply` function. */
+const NESTED_SERVER_ENV = { command: 'serve', mode: 'development', isPreview: false, isSsrBuild: false } as const;
+
 /**
- * The name the Cloudflare Vite plugin, which adapter-cloudflare 10 adds, gives each of its plugins.
- *  Those that carry a preview-server hook serve a preview or a terminal (a tunnel, the keyboard
- *  shortcuts, a debug page), none of which a nested verify server reads, so they go too. The rule
- *  keys on the family, since SvelteKit's own compile plugin also carries a preview-server hook.
+ * True when a plugin's `apply` keeps Vite from running it in a nested dev server: a build-only or
+ *  preview-only plugin. Adapter-cloudflare 10 gates most of the Cloudflare Vite plugin's plugins to
+ *  `vite preview` this way. Vite already skips them, so dropping them changes nothing the server
+ *  runs, and the strip's result lists only plugins that can run. An `apply` that throws on the
+ *  stand-in config keeps its plugin, as Vite's own call might succeed.
  */
-const CLOUDFLARE_VITE_PLUGIN = /^vite-plugin-cloudflare(:|$)/;
+function appliesOutsideDevServer(p: object): boolean {
+  const { apply } = p as { apply?: unknown };
+  if (apply === 'build') return true;
+  if (typeof apply !== 'function') return false;
+  try {
+    return !(apply as (config: object, env: typeof NESTED_SERVER_ENV) => unknown)({}, NESTED_SERVER_ENV);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * True for any plugin object the nested verify server drops. The consumer's plugin list may nest
@@ -206,9 +219,8 @@ const CLOUDFLARE_VITE_PLUGIN = /^vite-plugin-cloudflare(:|$)/;
 function isNestedServerStripped(p: unknown): boolean {
   if (!p || typeof p !== 'object' || !('name' in p)) return false;
   const { name } = p as { name?: unknown };
-  if (typeof name !== 'string') return false;
-  if (NESTED_SERVER_STRIPPED.has(name)) return true;
-  return CLOUDFLARE_VITE_PLUGIN.test(name) && 'configurePreviewServer' in p;
+  if (typeof name === 'string' && NESTED_SERVER_STRIPPED.has(name)) return true;
+  return appliesOutsideDevServer(p);
 }
 
 /**

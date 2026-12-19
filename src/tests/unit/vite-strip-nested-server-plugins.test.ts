@@ -35,19 +35,21 @@ describe('stripNestedServerPlugins', () => {
     expect(names).toEqual(['vite-plugin-sveltekit-setup', 'keep']);
   });
 
-  it("drops the Cloudflare Vite plugin's preview-server plugins and keeps its others and SvelteKit's", async () => {
-    // Adapter-cloudflare 10 adds the Cloudflare Vite plugin, some of whose plugins serve a preview.
-    const preview = (name: string): Plugin => ({ name, configurePreviewServer() {} });
-    const plugins = [
-      preview('vite-plugin-cloudflare:tunnel'),
-      preview('vite-plugin-cloudflare:shortcuts'),
-      named('vite-plugin-cloudflare:config'),
-      preview('vite-plugin-sveltekit-compile'),
+  it('drops a plugin whose apply excludes a dev server and keeps one that runs there', async () => {
+    // Adapter-cloudflare 10 gates most of the Cloudflare Vite plugin's plugins to `vite preview`.
+    const isPreview = (_config: unknown, env: { isPreview?: boolean }) => env.isPreview === true;
+    const plugins: Plugin[] = [
+      { name: 'vite-plugin-cloudflare:dev', apply: isPreview, configureServer() {} },
+      { name: 'build-only', apply: 'build' },
+      { name: 'vite-plugin-cloudflare:nodejs-compat', apply: undefined },
+      { name: 'serve-only', apply: 'serve' },
+      { name: 'any-dev', apply: (_config, env) => env.command === 'serve' },
+      { name: 'throws', apply: () => { throw new Error('reads a config field'); } },
     ];
 
     const names = namesOf(await stripNestedServerPlugins(plugins));
 
-    expect(names).toEqual(['vite-plugin-cloudflare:config', 'vite-plugin-sveltekit-compile']);
+    expect(names).toEqual(['vite-plugin-cloudflare:nodejs-compat', 'serve-only', 'any-dev', 'throws']);
   });
 
   it('passes falsy slots through without crashing', async () => {

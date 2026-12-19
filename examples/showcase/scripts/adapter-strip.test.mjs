@@ -32,4 +32,6 @@ test('the strip drops every adapter plugin that holds the platform proxy', async
 
   const kept = await stripNestedServerPlugins(plugins);
   expect(kept.filter(holdsProxy).map((plugin) => plugin.name)).toEqual([]);
+  // The Cloudflare Vite plugin's dev plugin starts miniflare from `configureServer`.
+  expect(kept.map((plugin) => plugin.name)).not.toContain('vite-plugin-cloudflare:dev');
 });

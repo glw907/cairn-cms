@@ -28,6 +28,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### setup design
 
+- [ ] **#792** Keep the shell from overriding the GitHub key on a made site's first deploy `#bug` `#cairn-cms` *(2026-12-19)*
+  `cf deploy --prebuilt --secrets-file <file>` uploads a declared secret's value from the process environment when the environment holds the name, and the file's value is dropped ("What else the runs showed", item 1, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). A first deploy run where `GITHUB_APP_PRIVATE_KEY_B64` is already exported, as `cf-account` met with `~/.local/secrets`, ships the wrong key with no warning. Setup's first deploy should run with the name unset, and the deploy docs should say so. Found by `cf-account`.
+  Placement: milestone setup design.
 - [ ] **#770** Write `.dev.vars.example` into a new site `#bug` `#cairn-cms` *(2026-12-17)*
   The generated `.prettierignore` and `app.d.ts` name `.dev.vars.example` (`src/lib/scaffold/generated.ts:37,169,216`), and `siteFiles` writes none, so a new site's `wrangler types --env-file=.dev.vars.example` has no file to read and the site has no list of its secret names. `cairn new` should write it as an owner's file. Found by pull request 404.
   Placement: milestone setup design.
@@ -181,6 +184,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#793** Teach `cf workers secrets bulk-edit --file` with the map under `secrets` `#bug` `#cairn-cms` *(2026-12-19)*
+  The file is sent as the raw request body. A file holding `{"NAME": {"type": "secret_text", "text": "..."}}` exits 0 and changes nothing, and only `{"secrets": {"NAME": {...}}}` sets the secret ("What else the runs showed", item 2, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). Research mechanism 18 makes this the taught form, so a page that shows the bare map leaves an owner believing a secret is set. Found by `cf-account`.
+  Placement: on touch `docs/admin/`.
 - [ ] **#784** Import `DEFAULT_SITE_CONFIG_PATH` in the `config.site-config` check `#improvement` `#cairn-cms` *(2026-12-18)*
   `src/lib/cli/doctor/site-config.ts:11` redeclares `DEFAULT_SITE_CONFIG_PATH`, which `src/lib/site/compose.ts:20` exports. The check could import the shared constant once the dead-code baseline can be pruned. Import it, and prune any baseline row that leaves unused. Found by `command-config-checks` (#420).
   Placement: on touch `src/lib/cli/doctor/site-config.ts`.

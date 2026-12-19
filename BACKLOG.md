@@ -28,6 +28,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### setup design
 
+- [ ] **#792** Keep the shell from overriding the GitHub key on a made site's first deploy `#bug` `#cairn-cms` *(2026-12-19)*
+  `cf deploy --prebuilt --secrets-file <file>` uploads a declared secret's value from the process environment when the environment holds the name, and the file's value is dropped ("What else the runs showed", item 1, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). A first deploy run where `GITHUB_APP_PRIVATE_KEY_B64` is already exported, as `cf-account` met with `~/.local/secrets`, ships the wrong key with no warning. Setup's first deploy should run with the name unset, and the deploy docs should say so. Found by `cf-account`.
+  Placement: milestone setup design.
 - [ ] **#770** Write `.dev.vars.example` into a new site `#bug` `#cairn-cms` *(2026-12-17)*
   The generated `.prettierignore` and `app.d.ts` name `.dev.vars.example` (`src/lib/scaffold/generated.ts:37,169,216`), and `siteFiles` writes none, so a new site's `wrangler types --env-file=.dev.vars.example` has no file to read and the site has no list of its secret names. `cairn new` should write it as an owner's file. Found by pull request 404.
   Placement: milestone setup design.
@@ -181,6 +184,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#793** Teach `cf workers secrets bulk-edit --file` with the map under `secrets` `#bug` `#cairn-cms` *(2026-12-19)*
+  The file is sent as the raw request body. A file holding `{"NAME": {"type": "secret_text", "text": "..."}}` exits 0 and changes nothing, and only `{"secrets": {"NAME": {...}}}` sets the secret ("What else the runs showed", item 2, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). Research mechanism 18 makes this the taught form, so a page that shows the bare map leaves an owner believing a secret is set. Found by `cf-account`.
+  Placement: on touch `docs/admin/`.
 - [ ] **#784** Import `DEFAULT_SITE_CONFIG_PATH` in the `config.site-config` check `#improvement` `#cairn-cms` *(2026-12-18)*
   `src/lib/cli/doctor/site-config.ts:11` redeclares `DEFAULT_SITE_CONFIG_PATH`, which `src/lib/site/compose.ts:20` exports. The check could import the shared constant once the dead-code baseline can be pruned. Import it, and prune any baseline row that leaves unused. Found by `command-config-checks` (#420).
   Placement: on touch `src/lib/cli/doctor/site-config.ts`.
@@ -357,11 +363,6 @@ Each item fires when a task changes the path it names, or when the event it name
   (`src/lib/github/repo.ts:57`) repeats every time, and a 422 on branch create (`branches.ts`) needs
   a different fix. The round's spec fixed the wording, so it was left. Found on #297.
   Placement: on touch `src/lib/github/`.
-- [ ] **#640** Fix the admin drawer overlay screenshot test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-04)*
-  `examples/showcase/e2e/admin-visual.spec.ts`, `admin drawer overlay — light — 390px`, failed once and
-  passed on retry in pull request 304's CI: the "Site content" dialog was not visible in time. The cause
-  is untraced. Left alone it can redden an unrelated pull request.
-  Placement: on touch `examples/showcase/e2e/admin-visual.spec.ts`.
 - [ ] **#637** Let a redirect or error thrown by the sign-in limiter call itself through `#bug` `#cairn-cms` *(2026-12-04)*
   `signInRateLimited` (`src/lib/sveltekit/auth-routes.ts:187`) rethrows only what the site's resolver
   throws. A `redirect()` or `error()` from `limit()` degrades to open, where `section-action.ts:333`
@@ -374,9 +375,6 @@ Each item fires when a task changes the path it names, or when the event it name
   `CairnError.detail` can now carry that raw body too, and its doc comment invites showing it to an
   editor. No screen does today (review L2).
   Placement: on touch `src/lib/github/`.
-- [ ] **#633** Fix the media alt-and-name test that passed only on retry `#bug` `#cairn-cms` `#tooling` *(2026-12-03)*
-  `examples/showcase/e2e/media-library.spec.ts`, "edit the default alt and the name: the mediaUpdate commit lands the new slug and name on main", passed only on retry in pull request 292's CI. So did "the list density: the table, the usage pill, the sortable Added header" (`:86`) in pull request 372's. The cause is untraced. Left alone it can redden an unrelated pull request.
-  Placement: on touch `examples/showcase/e2e/media-library.spec.ts`.
 - [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
   The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.
   Placement: trigger an `@cloudflare/vite-plugin` release that pins the showcase's wrangler.
@@ -663,6 +661,12 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#630** Refuse value imports of `sveltekit/auth-routes` from admin components `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
   Pull request 296 folded `auth-error-codes.ts` into `src/lib/sveltekit/auth-routes.ts`. No component imports it as a value today, but nothing stops one, which would pull that module's server graph into the client bundle. Fix: a check or lint rule over `src/lib/admin/**`. Found by pull request 296's security review.
   Placement: on touch `eslint.config.js`.
+- [ ] **#785** Let `MediaHeroField`'s backdrop use `AdminDialog`'s `backdrop` prop `#improvement` `#cairn-cms` *(2026-12-18)*
+  `MediaHeroField.svelte:612` keeps a hand-written backdrop button. It could pass `backdrop` now that `AdminDialog` renders its own as a `div`, but that might move pixels in the `hero-picker` baseline, so the change needs a pixel read. Found by `flakes-sidebar` (#427).
+  Placement: on touch `src/lib/admin/MediaHeroField.svelte`.
+- [ ] **#786** Stop `AdminDialog`'s backdrop closing a dialog while `holdOpen` is set `#bug` `#cairn-cms` *(2026-12-18)*
+  The backdrop button calls `close()` even when `holdOpen` is set. No caller sets both today, so nothing breaks, and the first one that does gets a dialog its own code meant to keep open. Found by `flakes-sidebar` (#427).
+  Placement: on touch `src/lib/admin/AdminDialog.svelte`.
 
 ## Unplaced
 
@@ -695,8 +699,8 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#487** An editor can't start a new entry from an existing one, so a recurring item is retyped each time `#feature` `#cairn-cms` *(2026-11-14)* *(swept 2026-11-14)*
   The create dialog starts every entry empty. `createAction` validates the slug and redirects to the edit page with `title` and `date` in the query, and `editLoad`'s new-entry branch seeds the form from those two alone (`src/lib/sveltekit/content-routes-entry-read.ts`, about lines 239 to 336). A club that runs the same forty events each season, or a site with a standing post format, retypes every field; the sailing club built a copy tool for it (`aksailingclub-org/migrations/asc-club/0035_event_series`). Shape from the 2026-11-14 scope read, which accepted it as an engine item for any content kind: a "Duplicate" control opens the create dialog with a hidden `from=<id>` in the same concept, `createAction` passes `from` on in its redirect, and the new-entry branch seeds frontmatter and body from that entry. Nothing commits until the editor saves. Open for Geoff: where the control sits (the entry's menu on the edit page, the list row, or both). Found while designing the events round, which doesn't need it: repeat rules cover most of the chore.
   Placement: unplaced.
-- [ ] **#373** Settle the flaky `media-insert` e2e `#bug` `#cairn-cms` `#tooling` *(2026-11-07)* *(swept 2026-11-15)*
-  `examples/showcase/e2e/media-insert.spec.ts:22` (the insert UI test) timed out at attempt 1 on PR #200 and passed on the rerun; `media-pass-b.spec.ts:86` (the alt-propagation round trip) also retried once. Left alone, the two add to the retry noise the create-dialog and palette flakes already cause, and a real regression hides behind a rerun. Find the wait that races (the upload decode or the placeholder resolve) and fix it, or record the cause. Source: rc.4 release retro, PR #200 e2e runs.
+- [ ] **#373** Record the cause of the `media-insert` chip pair `#bug` `#cairn-cms` `#tooling` *(2026-11-07)* *(swept 2026-11-15)*
+  `examples/showcase/e2e/media-insert.spec.ts:22` (the insert UI test) timed out at attempt 1 on PR #200 and passed on the rerun, and `media-pass-b.spec.ts:86` (the alt-propagation round trip) also retried once, three weeks apart. The first guess, the upload decode or the placeholder resolve, fits only those two. Nine of eleven later `media-insert` failures were the popover never opening before hydration, which pull request 423 fixed with a hydration wait and an editor-mount wait. The same pull request notes that its editor-mount wait fixes the chip failure the research had listed as unproven, so a new red here has another cause. Keep it as the record of the pair. Source: rc.4 release retro, PR #200 e2e runs.
   Placement: unplaced.
 - [ ] **#329** Say which skill owns an edit to the packaged skills under `skills/` `#improvement` `#docs-process` *(2026-11-02)* *(swept 2026-11-13)*
   `cairn-writing-docs` excludes "the packaged skills", and `.claude/rules/docs.md` loads it only for `docs/`. The release sweep's gaps landed mostly in `skills/`, with no skill to route the edit through, and `docs-fact-checker` takes only `docs/editors` and `docs/admin` pages. Name the owner (extend `cairn-writing-docs` or add a skill) and say how a skill edit is fact-checked.
@@ -722,8 +726,8 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#301** Give audit findings one owner between two skill references `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-14)*
   Audit-finding ownership still overlaps: `cairn-extending-a-site`'s `audit.md` and `cairn-building-admin-screens`'s `audit-rules.md` both answer what a finding means and how to suppress it. Pick one home and route from the other. Found by the guidance owner pass.
   Placement: unplaced.
-- [ ] **#291** Regenerate a new baseline in any spec, not only two `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
-  `.github/workflows/e2e.yml:148` regenerates baselines by naming `admin-visual.spec.ts` and `site-visual.spec.ts`, and `:159` stages only their snapshot directories. A baseline added in any other spec never regenerates, and its first CI run fails with no retry. The `p2-p4` pass kept every new image in `admin-visual.spec.ts` for that reason. Found by the `p2-p4` plan.
+- [ ] **#291** Regenerate a new baseline in any spec, not only three `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-13)*
+  `.github/workflows/e2e.yml:153` regenerates baselines by naming `admin-visual.spec.ts`, `site-visual.spec.ts`, and `pennant-visual.spec.ts`, and `:164` stages only their three snapshot directories. A baseline added in any other spec never regenerates, and its first CI run fails with no retry. The `p2-p4` pass kept every new image in `admin-visual.spec.ts` for that reason. Found by the `p2-p4` plan.
   Placement: unplaced.
 - [ ] **#211** Measure tidy's latency on real entries against the deadline and the cap `#improvement` `#cairn-cms` `#initiative:shared-standards` *(2026-11-01)* *(swept 2026-11-13)*
   `DEFAULT_TIDY_TIMEOUT_MS` is 30s (`src/lib/sveltekit/content-routes-context.ts`) and `MAX_TIDY_CHARS` is 24,000 (`src/lib/sveltekit/content-routes-tidy.ts`). The only record is one run per model with a stand-in prompt: at 12,935 characters, `claude-sonnet-5-5` took 20.6s and `claude-sonnet-5` took 40.1s. If a real proofread near the cap passes the deadline, an editor gets a timeout on text the cap allowed, and the retryable 502's "try again" copy will fail the same way. Measure real entries, then keep or change either number and correct both doc comments. Found by PR #177, whose planned proofread was set aside.
@@ -746,14 +750,26 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#692** Decide whether the confirm page should refuse plain http `#improvement` `#cairn-cms` `#security` *(2026-12-09)*
   An http-opened confirm link sends its token over the network in cleartext, and the confirm page carries the raw token in its HTML. The same-browser nonce check guards both, and #639 only took the token off the refusal page. It predates `fixes-token` (#340).
   Placement: unplaced.
-- [ ] **#707** Stabilize three flaky e2e checks `#bug` `#cairn-cms` `#tooling` *(2026-12-09)*
-  `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a CI retry on three of `fixes-stale`'s six runs, and the `admin-media-detail` baselines `dark-320` and `light-2560` needed one each. `public-preview-tokens.spec.ts` "the editor preview frame's body paints the frame's --color-base-100 under each OS scheme" passed on a retry on `fixes-origin`. Found by #356 and #355. The themes round (#374 to #391) added more. `admin-shell-sidebar.spec.ts` needed a retry on #376, #381, #382, #383, #384, #386, #387, and #389. One run of #387 failed it on every retry and passed on a rerun. `admin-visual.spec.ts` needed retries on its drawer overlay at 768 (#374), on `admin-edit-page-light-320` (#378), and on `admin-media-detail-light-2560` (#386, #387). `media-insert.spec.ts:22` (#381), `media-pass-b.spec.ts` alt-propagation (#389), and `public-preview-tokens.spec.ts:218` (#390) each passed on a retry. The interactive viewer test timed out once on a loaded workstation (#375). On one attempt in #379, `test.yml`'s `theme-catalog` job went silent after `archive.test.mjs` until the 40-minute limit, then passed in 3 minutes on a rerun. Round `made-site` (#395 to #408) added more. `admin-shell-sidebar.spec.ts` needed a retry on #396, #397, #398, #404, #405, #406, and #408, and on #404 one run failed it on every retry and passed on a rerun. `admin-visual.spec.ts`'s `admin edit page — 768` passed on a retry on #396 and #404, `media-library.spec.ts`'s triage filters on #396, and `public-preview-tokens.spec.ts`'s frame-paint test on #395. Round `command` (#410 to #421) added more: `admin-shell-sidebar.spec.ts` "the first breadcrumb crumb keeps room for its focus ring" needed a retry on #410, #411, #412, #416, and #417.
-  Placement: unplaced.
 - [ ] **#734** Keep site content out of the browser bundle when a component imports `stock/site` `#improvement` `#cairn-cms` `#security` *(2026-12-11)*
   `stock/site` globs every markdown body, drafts included, and nothing stops a `.svelte` component from importing it or a loader built on it. `./stock/*` has no server-only condition. Nothing does so today. One fix is for the Vite plugin to refuse `virtual:site-config` outside the server build. Draft media is separately readable by its hashed URL, which is by design. Severity Low. Found by `stock-move-content` (#369) and `stock-move-endpoints` (#371).
   Placement: unplaced.
 - [ ] **#735** Harden `/healthz` for anonymous callers `#bug` `#cairn-cms` `#security` *(2026-12-11)*
   An anonymous `/healthz?live=1` mints an installation token, limited only per isolate (Medium). `/healthz` also shows the key's state and fingerprint (Low) and sends no `nosniff` header (Info). Found by `stock-move-endpoints` (#371).
+  Placement: unplaced.
+- [ ] **#787** Bound every `node --test` row in the check registry `#improvement` `#cairn-cms` `#tooling` *(2026-12-18)*
+  `test:catalog` now runs under `timeout 600`, and each card test under a 60-second timeout. The other `node --test` rows in `scripts/checks/registry.mjs` (`test:theme`, `test:emit`, and the rest) carry no run bound, so the same silent hang to a job's time limit stays possible there. A general form is a `timeoutMs` field that `run.mjs` passes on. Found by `flakes-catalog` (#426).
+  Placement: unplaced.
+- [ ] **#788** Replace GNU `timeout` in `npm run test:catalog` `#improvement` `#cairn-cms` `#tooling` *(2026-12-18)*
+  `registry.mjs` runs `test:catalog` under `timeout 600`, which is GNU coreutils, so a contributor on stock macOS gets "command not found". CI and the workstation have it. A bound in `run.mjs` (see #787) removes the dependency. Found by `flakes-catalog` (#426).
+  Placement: unplaced.
+- [ ] **#789** Fix the edit page's inert window before hydration `#bug` `#cairn-cms` *(2026-12-18)*
+  Between the server-rendered page and hydration, a keypress or click on the edit page lands on markup with no handler, so the editor's action is silently dropped. The e2e suite works around it with `clickWhenHydrated` and `awaitClickHandler`. A fix is a visible pending state or a disabled control until hydration, and it needs a design read, since it changes what an editor sees. Found by the flakes round (#419, #423).
+  Placement: unplaced.
+- [ ] **#790** Make the edit page's chunk-delay probe reach its captures `#improvement` `#cairn-cms` `#tooling` *(2026-12-18)*
+  Under the 600 ms chunk delay, CodeMirror mounts at about 10.5 seconds, so the eight edit-page captures of `admin-visual.spec.ts` time out at the new 5-second `.cm-content` wait before their count check runs. A probe copy with that wait raised to 60 seconds passes all eight. The wait guard bars raising it in the spec, so the probe cannot prove the captures at `HEAD` as written. A fix is a probe-only wait or a lower delay for the editor chunks. Found by `flakes-sidebar` (#427).
+  Placement: unplaced.
+- [ ] **#791** Fix `viewer-interactive.test.mjs` if it reds a fourth time `#bug` `#cairn-cms` `#tooling` *(2026-12-18)*
+  The test already waits through a dev server that can refuse or stall, with a 180-second read loop and an 800-second test timeout. Its three reds in 537 jobs fail inside Vite's module transport, and one local timeout was a loaded workstation (#375). A fix needs the viewer's server, outside the flakes round's evidence, so it waits for a fourth red. Found by the flakes research.
   Placement: unplaced.
 
 ## Won't do

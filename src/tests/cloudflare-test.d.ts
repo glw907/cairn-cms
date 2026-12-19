@@ -4,7 +4,7 @@
 import type { D1Migration } from '@cloudflare/vitest-plugin';
 
 // Test-only bindings the integration harness relies on. `AUTH_DB` is the
-// miniflare D1 database declared in wrangler.test.jsonc; `TEST_MIGRATIONS`
+// miniflare D1 database declared in cloudflare.test.config.ts; `TEST_MIGRATIONS`
 // carries the committed SQL migrations from Node into workerd, where
 // _apply-migrations.ts replays them (see vitest.config.ts). Merged into the
 // global Cloudflare.Env so `env` from "cloudflare:test" is typed.

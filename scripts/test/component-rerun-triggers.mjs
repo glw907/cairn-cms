@@ -25,7 +25,7 @@ export const COMPONENT_RERUN_TRIGGERS = Object.freeze([
   'scripts/build/admin-css.input.css',
   // D1 schema and the worker test config, read by the Vitest config at load, never imported.
   'migrations/**',
-  'wrangler.test.jsonc',
+  'cloudflare.test.config.ts',
   // Project definitions, aliases, plugins, and compiler options every test file resolves through.
   '{vitest,vite}.config.*',
   'svelte.config.*',

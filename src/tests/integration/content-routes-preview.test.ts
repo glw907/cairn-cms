@@ -50,7 +50,8 @@ const MANIFEST_PATH = 'src/content/.cairn/index.json';
 const ID = '2026-08-06-hello';
 const ENTRY_PATH = `src/content/posts/${ID}.md`;
 const BRANCH = `cairn/posts/${ID}`;
-// The PUBLIC_ORIGIN var wrangler.test.jsonc binds, the origin every minted link must carry.
+// The PUBLIC_ORIGIN text binding cloudflare.test.config.ts declares, the origin every minted link
+// must carry.
 const ORIGIN = 'https://test.dev';
 
 function runtime(overrides: Partial<CairnRuntime> = {}): CairnRuntime {

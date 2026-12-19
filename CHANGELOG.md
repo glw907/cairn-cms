@@ -6,6 +6,10 @@
 
   Consumers must: nothing.
 
+- **The admin stylesheet compiles in the site's Vite build.** The admin layout imports `../../admin.css`, which the site's `@tailwindcss/vite` compiles, so a build, a dev server, and a type-check need no earlier step. The scaffold and the showcase drop the `predev`, `prebuild`, `precheck`, and `dev:admin-css` scripts. `build:admin-css` stays for `check:cairn`, whose audit reads a compiled sheet.
+
+  Consumers must: change the import in `src/routes/admin/+layout.svelte` from `../../../.cairn/admin.css` to `../../admin.css`, and delete the `predev`, `prebuild`, `precheck`, and `dev:admin-css` scripts from `package.json`.
+
 - **`cairn-manifest` is now `cairn manifest`.** The `cairn-manifest` bin is removed. Run `npx cairn manifest` where you ran `npx cairn-manifest`. The plugin's messages that opened `cairn-manifest: ` now open `cairn: `.
 
   Consumers must: replace `cairn-manifest` with `cairn manifest` in scripts and CI.
@@ -422,6 +426,18 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
   Consumers must: nothing.
 
 - **The packaged `claude/snippets/check.yml` runs `npm run test:unit` and no longer runs on `push`.**
+
+  Consumers must: nothing.
+
+- **The edit page hydrates without remounting the admin.** An admin dialog's backdrop is now a `<div class="modal-backdrop">` whose button closes the dialog, where it was daisyUI's `<form method="dialog">`. An entry picker inside the edit form nested a form the HTML parser drops, so hydration failed and the admin remounted after load, replacing the top band and dropping keyboard focus from the breadcrumb. A site test that selects `form.modal-backdrop` inside an admin dialog selects `.modal-backdrop` instead.
+
+  Consumers must: nothing.
+
+- **`test:catalog` runs under a 600-second bound, and each card test under a 60-second one.** A hung catalog test fails by name instead of holding CI to its 40-minute limit.
+
+  Consumers must: nothing.
+
+- **`@glw907/cairn-cms/scaffold` writes a first `cloudflare.config.ts`.** `cloudflareConfig(record, resources)` returns the text of a made site's Cloudflare config for the `cf` CLI, and `CloudflareResources` names what it takes: the Worker, the auth D1 database, the media bucket, and an optional account id, which the config carries when given. The config declares `PUBLIC_ORIGIN`, `AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`, and the `GITHUB_APP_PRIVATE_KEY_B64` secret. It writes `ANTHROPIC_API_KEY` as a comment to uncomment once that secret is set, since `cf deploy` refuses a Worker whose declared secret is unset. Both are `@beta`. `wranglerConfig` stays for now, and `siteFiles` still writes `wrangler.jsonc`.
 
   Consumers must: nothing.
 

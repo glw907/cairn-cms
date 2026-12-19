@@ -250,7 +250,7 @@ jobs:
           node-version: 24
       # The scaffold ships no lockfile, so this installs from package.json rather than npm ci.
       - run: npm install
-      # svelte-check's precheck compiles the admin stylesheet before type-checking.
+      # The site's Vite build compiles the admin stylesheet, so type-checking needs no prebuilt sheet.
       - run: npm run check
       - run: npm run check:cairn
       - run: npx --no-install cairn doctor

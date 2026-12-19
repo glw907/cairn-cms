@@ -176,14 +176,14 @@ const ROOT_LAYOUT = `<!-- @component The root layout, around every route: it mou
 
 /**
  * The admin layout shell: every `/admin/**` route renders inside the admin shell, which the admin
- * stylesheet the site compiles into `.cairn/` dresses.
+ * stylesheet the site's Vite build compiles from `src/admin.css` dresses.
  */
 const ADMIN_LAYOUT = `<!-- @component The admin layout: every /admin route renders inside the admin shell. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { CairnAdminShell } from '@glw907/cairn-cms/admin';
   import type { AdminShellData } from '@glw907/cairn-cms/sveltekit';
-  import '../../../.cairn/admin.css';
+  import '../../admin.css';
 
   let { data, children }: { data: { shell: AdminShellData }; children: Snippet } = $props();
 </script>

@@ -640,7 +640,7 @@
       "name": "SiteRecord",
       "subpath": "/scaffold",
       "model": "type-checker",
-      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `siteFiles` and `wranglerConfig` take the site's record, which the setup command parses from `cairn-site.json` and passes on. The record's shape is the file's schema, so no caller imports the type."
+      "sanctioned-by": "docs/internal/engine-rulings.md#scaffold-published-entry: stays unnamed. `siteFiles`, `cloudflareConfig`, and `wranglerConfig` take the site's record, which the setup command parses from `cairn-site.json` and passes on. The record's shape is the file's schema, so no caller imports the type."
     },
     {
       "name": "SlotKind",

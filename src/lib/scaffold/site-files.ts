@@ -4,10 +4,10 @@
 // showcase's equality test, and the repo's writer read this table, so they agree on what a made site
 // is. The module is pure: it reads no file and runs no command.
 import type { SiteRecord } from '../site/record.js';
+import { cloudflareConfig, type CloudflareResources } from './cloudflare.js';
 import { GENERATED_FILES } from './generated.js';
 import { ownerTexts } from './owner.js';
 import { shellFor, shellPaths } from './shell.js';
-import { wranglerConfig, type WranglerResources } from './wrangler.js';
 
 /**
  * How cairn treats a file of a made site: `shell` and `generated` files are rewritten whenever the
@@ -48,8 +48,11 @@ export type SiteFile =
  * @beta
  */
 export interface SiteFilesOptions {
-  /** The Cloudflare resources the setup tool created; with them, the files include `wrangler.jsonc`. */
-  readonly resources?: WranglerResources;
+  /**
+   * The Cloudflare resources the setup tool created. With them, the files include
+   * `cloudflare.config.ts`, and `package.json` gains the `migrate` script that names the auth database.
+   */
+  readonly resources?: CloudflareResources;
   /**
    * The package paths of the record's kind's starter set, each under `sets/<kind>/`. Each lands at
    * the same path under the site's root, over the owner's file there, and the set's own
@@ -76,11 +79,11 @@ export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): S
   );
   const generated = [...GENERATED_FILES].map(([path, text]): SiteFile => ({ path, kind: 'generated', text }));
   const owner = new Map<string, SiteFile>(
-    ownerTexts(record).map(([path, text]) => [path, { path, kind: 'owner', text }]),
+    ownerTexts(record, options.resources?.authDatabase.id).map(([path, text]) => [path, { path, kind: 'owner', text }]),
   );
   if (options.resources !== undefined) {
-    const text = wranglerConfig(record, options.resources);
-    owner.set('wrangler.jsonc', { path: 'wrangler.jsonc', kind: 'owner', text });
+    const text = cloudflareConfig(record, options.resources);
+    owner.set('cloudflare.config.ts', { path: 'cloudflare.config.ts', kind: 'owner', text });
   }
   const rewritten = new Set([...shells, ...generated].map((file) => file.path));
   const prefix = `sets/${record.kind}/`;

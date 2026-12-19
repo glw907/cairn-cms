@@ -2,8 +2,8 @@ import { bindings, defineConfig } from 'cf/config';
 
 // The showcase's Cloudflare Worker config, read by the adapter at build and preview, by
 // `cf deploy`, and by `cf workers types`, which also types each secret declared here. Each D1
-// database migrates through `cf d1 migrations apply --dir` (the `db:migrate:local` script), which
-// takes the database's id, so each placeholder id has the v4 UUID shape cf requires.
+// database migrates through `cf d1 migrations apply --dir` (the `migrate` script), which takes
+// the database's id, so each placeholder id has the v4 UUID shape cf requires.
 //
 // An e2e build (VITE_CAIRN_E2E=1) declares the dev-backend switches and the origin as secrets.
 // Only a declared binding reaches the Worker, and `vite preview` fills a declared secret from its
@@ -53,7 +53,8 @@ export default defineConfig({
       EMAIL: bindings.sendEmail({}),
       ASSETS: bindings.assets(),
       GITHUB_APP_PRIVATE_KEY_B64: bindings.secret(),
-      ANTHROPIC_API_KEY: bindings.secret(),
+      // Uncomment the next line after you set the ANTHROPIC_API_KEY secret on the Worker.
+      // ANTHROPIC_API_KEY: bindings.secret(),
     },
   },
 });

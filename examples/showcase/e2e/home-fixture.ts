@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,43 +92,6 @@ function postFile(post: FixturePost): string {
   return lines.join('\n');
 }
 
-// WATCH: the scaffold still writes a Wrangler config and adapter 9's options, which the showcase's
-// adapter 10 refuses. Delete this step and HOME_COPY_CF_CONFIG once the scaffold writes
-// `cloudflare.config.ts`.
-/** The cf config of a home copy: the same Worker, origin, and bindings `writeMadeSite` writes. */
-const HOME_COPY_CF_CONFIG = `import { bindings, defineConfig } from 'cf/config';
-
-export default defineConfig({
-  worker: {
-    name: 'cairn-site',
-    compatibilityDate: '2026-08-21',
-    assets: { notFoundHandling: 'none' },
-    env: {
-      PUBLIC_ORIGIN: bindings.text('https://showcase.test'),
-      AUTH_DB: bindings.d1({ name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' }),
-      MEDIA_BUCKET: bindings.r2({ name: 'cairn-site-media' }),
-      EMAIL: bindings.sendEmail({}),
-      ASSETS: bindings.assets(),
-    },
-  },
-});
-`;
-
-/**
- * Converts a made site written for Wrangler to the config the showcase's adapter reads: adapter
- * 10's options in `vite.config.ts`, and {@link HOME_COPY_CF_CONFIG} in place of `wrangler.jsonc`.
- * @throws When the made site's `vite.config.ts` no longer holds adapter 9's options.
- */
-async function convertToCf(root: string): Promise<void> {
-  const vitePath = path.join(root, 'vite.config.ts');
-  const vite = await readFile(vitePath, 'utf8');
-  const old = 'adapter({ platformProxy: { remoteBindings: false } })';
-  if (!vite.includes(old)) throw new Error(`no adapter 9 options in ${vitePath}`);
-  await writeFile(vitePath, vite.replace(old, 'adapter({ remoteBindings: false })'));
-  await writeFile(path.join(root, 'cloudflare.config.ts'), HOME_COPY_CF_CONFIG);
-  await rm(path.join(root, 'wrangler.jsonc'));
-}
-
 /**
  * Builds a made site the way a new site gets it, with content the helper owns, and returns the
  * build's static files (the ones the Worker serves). Starts no server.
@@ -147,7 +110,6 @@ export async function buildHomeCopy(options: HomeCopyOptions = {}): Promise<stri
   const root = await mkdtemp(path.join(tmpdir(), COPY_PREFIX));
   try {
     writeMadeSite({ site: root });
-    await convertToCf(root);
     await symlink(path.join(showcase, 'node_modules'), path.join(root, 'node_modules'));
 
     const content = path.join(root, 'src', 'content');

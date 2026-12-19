@@ -1,7 +1,7 @@
 // cairn-cms: a made site for the repo's tools. `scripts/build/write-site.mjs --new` writes it from
 // the built package's `siteFiles`, as the setup command would, and this module then gives it what a
 // tool's build needs beyond that: the showcase's site name, menus, and tag vocabulary, a local
-// `wrangler.jsonc`, the content folders, and the Worker's types. The engine must be built
+// `cloudflare.config.ts`, and the content folders. The engine must be built
 // (`npm run package`) in the repository the site is written from.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ export const DEMO_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'scripts/ca
  */
 const LOCAL_RESOURCES = {
   workerName: 'cairn-site',
-  authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-0000-0000-000000000000' },
+  authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' },
   mediaBucket: 'cairn-site-media',
 };
 
@@ -59,19 +59,22 @@ function demoSiteConfig(root) {
 }
 
 /**
- * The site's `wrangler.jsonc` text from the built package's `wranglerConfig`, over the local
- * resources. A child process imports the package, so every caller stays synchronous.
- * @param {string} root the repository whose built package writes the config
+ * What the built package's `siteFiles` writes for the local resources beyond a site with none: the
+ * `cloudflare.config.ts` text and the `migrate` script. A child process imports the package, so
+ * every caller stays synchronous.
+ * @param {string} root the repository whose built package writes the files
  * @param {string} site the site, holding its `cairn-site.json`
- * @returns {string}
+ * @returns {{ config: string, migrate: string }}
  */
-function localWranglerConfig(root, site) {
-  const script = `const { wranglerConfig } = await import(process.argv[1]);
+function localResourceFiles(root, site) {
+  const script = `const { siteFiles } = await import(process.argv[1]);
 const { readFileSync } = await import('node:fs');
-process.stdout.write(wranglerConfig(JSON.parse(readFileSync(process.argv[2], 'utf8')), JSON.parse(process.argv[3])));`;
+const files = siteFiles(JSON.parse(readFileSync(process.argv[2], 'utf8')), { resources: JSON.parse(process.argv[3]) });
+const text = (p) => files.find((file) => file.path === p).text;
+process.stdout.write(JSON.stringify({ config: text('cloudflare.config.ts'), migrate: JSON.parse(text('package.json')).scripts.migrate }));`;
   const entry = pathToFileURL(path.join(root, 'dist/scaffold/index.js')).href;
   const args = ['--input-type=module', '-e', script, entry, path.join(site, 'cairn-site.json'), JSON.stringify(LOCAL_RESOURCES)];
-  return execFileSync(process.execPath, args, { encoding: 'utf8' });
+  return JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
 }
 
 /**
@@ -93,7 +96,8 @@ export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentD
   log(`write-site --new ${site}`);
 
   writeFileSync(path.join(site, 'src/site/site.config.yaml'), demoSiteConfig(root));
-  writeFileSync(path.join(site, 'wrangler.jsonc'), localWranglerConfig(root, site));
+  const local = localResourceFiles(root, site);
+  writeFileSync(path.join(site, 'cloudflare.config.ts'), local.config);
 
   for (const dir of contentDirs) {
     for (const entry of ['src/content', 'static']) {
@@ -101,20 +105,12 @@ export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentD
     }
   }
 
-  if (engineSpec !== undefined || devSpec !== undefined || name !== undefined) {
-    const file = path.join(site, 'package.json');
-    const pkg = JSON.parse(readFileSync(file, 'utf8'));
-    if (name !== undefined) pkg.name = name;
-    if (engineSpec !== undefined) pkg.dependencies['@glw907/cairn-cms'] = engineSpec;
-    if (devSpec !== undefined) pkg.devDependencies['@glw907/cairn-cms-dev'] = devSpec;
-    writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
-  }
-
-  // `src/app.d.ts` references the Worker types, which the site's `cf-typegen` script writes.
-  execFileSync(path.join(root, 'node_modules/.bin/wrangler'), ['types', '--include-runtime=false'], {
-    cwd: site,
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
-    stdio: 'ignore',
-  });
+  const file = path.join(site, 'package.json');
+  const pkg = JSON.parse(readFileSync(file, 'utf8'));
+  pkg.scripts.migrate = local.migrate;
+  if (name !== undefined) pkg.name = name;
+  if (engineSpec !== undefined) pkg.dependencies['@glw907/cairn-cms'] = engineSpec;
+  if (devSpec !== undefined) pkg.devDependencies['@glw907/cairn-cms-dev'] = devSpec;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
   return site;
 }

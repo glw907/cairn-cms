@@ -53,7 +53,7 @@ export const OVERHEAD_MINUTES = 5;
 export const DEPLOY_PHASES = {
   install: /npm install/i,
   build: /npm run (check|build)/i,
-  deploy: /wrangler/i,
+  deploy: /\bcf (d1|deploy)\b|npm run migrate/i,
 };
 const EVENT_KINDS = new Set(['step_started', 'step_done', 'step_failed', 'waiting', 'resumed', 'summary']);
 /** The leading characters of a `waiting` sentence that count as passing it on. */

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { siteFiles, type SiteFile } from '../../lib/scaffold/site-files.js';
-import type { WranglerResources } from '../../lib/scaffold/wrangler.js';
+import type { CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
 const THEMES = ['waymark', 'pennant'] as const;
@@ -24,7 +24,7 @@ function recordFor(theme: string, kind = 'blog'): SiteRecord {
   };
 }
 
-const resources: WranglerResources = {
+const resources: CloudflareResources = {
   workerName: 'made-site',
   authDatabase: { name: 'made-site-auth', id: '11111111-2222-3333-4444-555555555555' },
   mediaBucket: 'made-site-media',
@@ -144,9 +144,9 @@ function textOf(file: SiteFile): string {
   return file.text;
 }
 
-/** The parsed `wrangler.jsonc` of a site made with the test's resources. */
-function wranglerJson(): Record<string, unknown> {
-  return JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc'))) as Record<string, unknown>;
+/** The `cloudflare.config.ts` text of a site made with the test's resources. */
+function cloudflareText(): string {
+  return textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'cloudflare.config.ts'));
 }
 
 describe("siteFiles: the owner's files, written once", () => {
@@ -163,7 +163,7 @@ describe("siteFiles: the owner's files, written once", () => {
     const forbidden = ['probe-craft', 'error-fixture', 'styleguide', 'showcase'];
     const files = siteFiles(recordFor('waymark'), { resources });
     const owner = files.filter((file) => file.kind === 'owner').map((file) => file.path);
-    expect(owner).toEqual(expect.arrayContaining(['src/site/cairn.config.ts', 'src/site/site.config.yaml', 'wrangler.jsonc']));
+    expect(owner).toEqual(expect.arrayContaining(['src/site/cairn.config.ts', 'src/site/site.config.yaml', 'cloudflare.config.ts']));
     const hits: string[] = [];
     for (const file of files) {
       for (const token of forbidden) {
@@ -174,24 +174,18 @@ describe("siteFiles: the owner's files, written once", () => {
   });
 
   it('writes AUTH_DB as the only D1 binding', () => {
-    const wrangler = fileAt(siteFiles(recordFor('waymark'), { resources }), 'wrangler.jsonc');
-    expect(wrangler.kind).toBe('owner');
-    const config = JSON.parse(textOf(wrangler)) as { d1_databases: Array<{ binding: string }> };
-    expect(config.d1_databases.map((entry) => entry.binding)).toEqual(['AUTH_DB']);
-    expect(siteFiles(recordFor('waymark')).some((file) => file.path === 'wrangler.jsonc')).toBe(false);
+    const config = fileAt(siteFiles(recordFor('waymark'), { resources }), 'cloudflare.config.ts');
+    expect(config.kind).toBe('owner');
+    expect([...textOf(config).matchAll(/^\s*(\w+): bindings\.d1\(/gm)].map((match) => match[1])).toEqual(['AUTH_DB']);
+    expect(siteFiles(recordFor('waymark')).some((file) => file.path === 'cloudflare.config.ts')).toBe(false);
   });
 
   it('writes neither the sign-up screen nor its migrations', () => {
     const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
     expect(paths.filter((path) => /signups|migrations/.test(path))).toEqual([]);
-    const wrangler = wranglerJson();
-    expect(JSON.stringify(wrangler)).not.toContain('APP_DB');
-    expect(JSON.stringify(wrangler)).not.toContain('migrations-app');
-  });
-
-  it('writes no secrets declaration in wrangler.jsonc', () => {
-    const wrangler = wranglerJson();
-    expect(wrangler).not.toHaveProperty('secrets');
+    const config = cloudflareText();
+    expect(config).not.toContain('APP_DB');
+    expect(config).not.toContain('migrations-app');
   });
 
   it('declares the vendor marketplaces, their plugins, and the Svelte server', () => {
@@ -240,7 +234,7 @@ describe("siteFiles: the owner's files, written once", () => {
         'src/site/site.config.yaml',
         'src/site/theme-options.css',
         'vitest.config.ts',
-        'wrangler.jsonc',
+        'cloudflare.config.ts',
       ].sort(),
     );
   });

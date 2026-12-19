@@ -1,9 +1,0 @@
-# The Worker's secrets, by name: `wrangler types` reads this file to type them, and a developer
-# copies it to .dev.vars (gitignored) to fill in real values. Never commit a real value here.
-
-# The GitHub App's private key, base64-encoded. The App id and installation id are not secrets;
-# they live in cairn-site.json.
-GITHUB_APP_PRIVATE_KEY_B64 = "base64-encoded-pem-placeholder"
-
-# Optional: read only when tidy is turned on in site.config.yaml.
-ANTHROPIC_API_KEY = ""

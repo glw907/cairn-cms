@@ -1,9 +1,5 @@
 [
   {
-    "path": ".dev.vars.example",
-    "reason": "The Worker's secret names, which `wrangler types` reads to type the showcase's Env."
-  },
-  {
     "path": "e2e/access-map.spec.ts",
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },
@@ -1586,9 +1582,5 @@
   {
     "path": "src/routes/test/render-media/+server.ts",
     "reason": "A test or demo route the showcase's suites visit."
-  },
-  {
-    "path": "worker-configuration.d.ts",
-    "reason": "The Worker types `wrangler types` writes from the showcase's wrangler.jsonc, which declares the demo sign-up screen's database."
   }
 ]

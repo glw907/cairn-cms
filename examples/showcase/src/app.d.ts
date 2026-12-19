@@ -1,9 +1,8 @@
-// The Worker's bindings are typed by worker-configuration.d.ts, which `wrangler types` generates from
-// wrangler.jsonc and the secret names in .dev.vars.example; `cloudflare:workers` types its `env`
-// export with that `Env`, and the workers-types reference supplies the runtime types it names.
-// Regenerate it after any wrangler.jsonc change, with the command its first lines record.
-/// <reference types="@cloudflare/workers-types" />
-/// <reference path="../worker-configuration.d.ts" />
+// The Worker's bindings are typed by .cloudflare/types/index.d.ts, which `vite build`, `vite dev`,
+// `svelte-kit sync`, and `cf workers types` write from cloudflare.config.ts; `cloudflare:workers`
+// types its `env` export with that `Env`. It infers `Env` from the config, so a binding edit needs
+// no regeneration step.
+/// <reference path="../.cloudflare/types/index.d.ts" />
 import type { NavNode } from '@glw907/cairn-cms';
 // App.Locals.cairnEditor (set by the engine's auth guard) ships with the engine.
 import '@glw907/cairn-cms/ambient';

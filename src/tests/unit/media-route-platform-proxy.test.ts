@@ -53,8 +53,8 @@ function runtime(media: ResolvedMediaConfig): CairnRuntime {
 }
 
 let platformEnv: Record<string, unknown>;
-let dispose: () => Promise<void>;
-let configDir: string;
+let dispose: (() => Promise<void>) | undefined;
+let configDir: string | undefined;
 
 beforeAll(async () => {
   const { config } = await loadAndParseConfig('./cloudflare.test.config.ts', {
@@ -76,8 +76,13 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await dispose();
-  await rm(configDir, { recursive: true, force: true });
+  // A failed setup leaves `dispose` unset. The temp folder still goes, and the setup's error
+  // stays the one reported.
+  try {
+    await dispose?.();
+  } finally {
+    if (configDir) await rm(configDir, { recursive: true, force: true });
+  }
 });
 
 describe('media route under getPlatformProxy (Task T3)', () => {

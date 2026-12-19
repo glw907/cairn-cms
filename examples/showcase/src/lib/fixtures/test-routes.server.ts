@@ -5,9 +5,10 @@
 // `__CAIRN_DEV_BUILD__`, the Vite define each branch reads directly, and is
 // dynamic, so a default production build drops the body and the route answers 404 in a real deploy.
 //
-// WATCH: the unit test stubs the define as a runtime global, so only CI's `wrangler deploy
-// --dry-run` grep proves a default build drops the dev package. A handler added here must read
-// `__CAIRN_DEV_BUILD__` itself before any dev-package import.
+// WATCH: the unit test stubs the define as a runtime global, so only CI's grep of the default
+// build's Worker bundle (the Build Output that `cf deploy --prebuilt` uploads) proves a default
+// build drops the dev package. A handler added here must read `__CAIRN_DEV_BUILD__` itself before
+// any dev-package import.
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { createMediaResolver, type MediaEntry } from '@glw907/cairn-cms/media';
 import { cairn } from '#site/cairn.config.js';

@@ -16,7 +16,8 @@ though `cf build`, `cf dev`, `cf deploy`, and `cf workers types` run on one conv
 `cf-account` deployed a converted showcase to the test account on 2026-12-19, and its proof is
 `docs/internal/plans/2026-12-17-cf-account-proof.md`. A first `cf deploy --prebuilt` refuses while a
 declared secret is unset (fact (a)). The minted deploy key deploys and migrates with no account id, and
-the owner's setup token couldn't be measured, because the one token of that shape had expired (fact (e)).
+the owner's setup token couldn't be measured, because the one token of that shape is no longer valid
+(fact (e)).
 
 ## Decision
 
@@ -33,7 +34,8 @@ it.
 - `cloudflareConfig(record, resources)` in `src/lib/scaffold/cloudflare.ts` writes the file as an owner's
   file. It declares each binding and the GitHub key. cf has no optional secret, and a first deploy refuses
   with a declared secret unset, so the `ANTHROPIC_API_KEY` line is a comment the owner uncomments after
-  setting the secret. The first deploy supplies the GitHub key with `cf deploy --secrets-file`.
+  setting the secret. How a first deploy gets the GitHub key is round `setup`'s design;
+  `cf-account` supplied it with `cf deploy --secrets-file`.
 - The config carries the real D1 id, because `cf d1 migrations apply` takes an id and a database declared
   by name alone has no local migration path.
 - The config carries the account id: `CloudflareResources` gains `accountId`, and `cloudflareConfig`

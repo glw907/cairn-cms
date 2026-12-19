@@ -41,7 +41,7 @@ Secret branch: B, by fact (a): refuses
 Account branch: 2, by fact (e): needs none, unmeasured
 
 The minted-key shape deploys and migrates with no account id. The setup-token shape couldn't be
-measured, because the one token of that shape expired, so "Branches" gives 2.
+measured, because the one token of that shape is no longer valid, so "Branches" gives 2.
 
 ## Deploy
 

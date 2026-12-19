@@ -187,7 +187,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#793** Teach `cf workers secrets bulk-edit --file` with the map under `secrets` `#bug` `#cairn-cms` *(2026-12-19)*
   The file is sent as the raw request body. A file holding `{"NAME": {"type": "secret_text", "text": "..."}}` exits 0 and changes nothing, and only `{"secrets": {"NAME": {...}}}` sets the secret ("What else the runs showed", item 2, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). Research mechanism 18 makes this the taught form, so a page that shows the bare map leaves an owner believing a secret is set. Found by `cf-account`.
   Placement: on touch `docs/admin/`.
-
 - [ ] **#784** Import `DEFAULT_SITE_CONFIG_PATH` in the `config.site-config` check `#improvement` `#cairn-cms` *(2026-12-18)*
   `src/lib/cli/doctor/site-config.ts:11` redeclares `DEFAULT_SITE_CONFIG_PATH`, which `src/lib/site/compose.ts:20` exports. The check could import the shared constant once the dead-code baseline can be pruned. Import it, and prune any baseline row that leaves unused. Found by `command-config-checks` (#420).
   Placement: on touch `src/lib/cli/doctor/site-config.ts`.

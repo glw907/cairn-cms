@@ -47,7 +47,8 @@ describe('the showcase build', () => {
   beforeAll(() => {
     if (!existsSync(join(ROOT, 'dist/admin'))) throw new Error('dist/admin is missing; run `npm run package` first.');
     if (!existsSync(CLI)) {
-      execFileSync('npm', ['ci', '--prefix', SHOWCASE], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+      // --ignore-scripts: the linked engine's prepare script would rebuild dist/ under the other tests.
+      execFileSync('npm', ['ci', '--ignore-scripts', '--prefix', SHOWCASE], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
     }
     scratch = mkdtempSync(join(tmpdir(), 'cairn-admin-sheet-'));
     const out = join(scratch, 'admin.css');

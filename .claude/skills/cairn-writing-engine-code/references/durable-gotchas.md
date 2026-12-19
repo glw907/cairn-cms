@@ -303,16 +303,16 @@ A Playwright test that acts on an admin page right after `goto` acts on server-r
 handler is attached to yet. The first click goes through `clickWhenHydrated`; a focus or key press
 waits through `awaitClickHandler` on its control; a control with no delegated click handler, such as a
 form's submit button, waits on another control the page hydrates, such as "Open menu". The edit page
-adds `.cm-content`, which CodeMirror mounts after the editor chunks load, through `locator.waitFor()`,
-since a web-first assertion stops at 5 seconds and the e2e wait guard bars a raised `timeout:`. The
-zen-mode tests failed 3 of 36 isolated runs until they waited, and 15 of 15 under a 600 ms delay on
+adds `.cm-content`, which CodeMirror mounts after the editor chunks load. The edit-page captures and
+the zen tests wait with `expect(...).toBeVisible()` at its 5-second default, and `media-insert.spec.ts`
+uses `locator.waitFor()`, since the e2e wait guard bars a raised `timeout:`. The zen-mode tests failed 3 of 36 isolated runs until they waited, and 15 of 15 under a 600 ms delay on
 `/_app/immutable/**`, which is the probe that finds a missing wait.
 
 A hydration mismatch remounts the admin and drops focus, and a form nested inside another form in the
 server HTML causes one: the parser drops the inner tag, so the client finds no node where it expects
 one. An admin dialog's backdrop is a `div` for that reason (`AdminDialog`, guarded by
 `EditDetails.test.ts`). The 600 ms probe is a poor target for the edit page's own tests, since the
-editor then mounts at about 10 seconds, past any wait the guard allows.
+editor then mounts at about 10 seconds, past the 5-second wait those tests use.
 
 ## Playwright `page.unroute` needs the same function reference `page.route` received
 

@@ -25,10 +25,11 @@ function recordWith(publicOrigin: string): Pick<SiteRecord, 'deploy'> {
   };
 }
 
+const record = recordWith('https://made.test');
+
 interface Binding {
   type: string;
   name?: string;
-  id?: string;
   value?: string;
 }
 interface LoadedConfig {
@@ -64,7 +65,7 @@ async function loaded(text: string): Promise<LoadedConfig> {
 
 describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   it('writes a config that loadAndParseConfig accepts', async () => {
-    const config = await loaded(cloudflareConfig(recordWith('https://made.test'), resources));
+    const config = await loaded(cloudflareConfig(record, resources));
     expect(config.worker.name).toBe('made-site');
     expect(config.worker.compatibilityDate).toBe('2026-08-21');
     expect(config.worker.observability).toEqual({ enabled: true });
@@ -72,7 +73,7 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   });
 
   it('declares AUTH_DB with its name and id, MEDIA_BUCKET, EMAIL, ASSETS, and PUBLIC_ORIGIN', async () => {
-    const { env } = (await loaded(cloudflareConfig(recordWith('https://made.test'), resources))).worker;
+    const { env } = (await loaded(cloudflareConfig(record, resources))).worker;
     expect(env.AUTH_DB).toEqual({ type: 'd1', name: 'made-site-auth', id: '11111111-2222-3333-4444-555555555555' });
     expect(env.MEDIA_BUCKET).toEqual({ type: 'r2', name: 'made-site-media' });
     expect(env.EMAIL).toEqual({ type: 'send-email' });
@@ -81,7 +82,7 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   });
 
   it('declares each secret of the picked branch', async () => {
-    const text = cloudflareConfig(recordWith('https://made.test'), resources);
+    const text = cloudflareConfig(record, resources);
     const { env } = (await loaded(text)).worker;
     const secrets = Object.keys(env).filter((name) => env[name].type === 'secret');
     expect(secrets).toEqual(['GITHUB_APP_PRIVATE_KEY_B64']);
@@ -89,9 +90,9 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   });
 
   it('writes accountId when the resources carry one', async () => {
-    const without = await loaded(cloudflareConfig(recordWith('https://made.test'), resources));
+    const without = await loaded(cloudflareConfig(record, resources));
     expect(without.accountId).toBeUndefined();
-    const withId = await loaded(cloudflareConfig(recordWith('https://made.test'), { ...resources, accountId: '120c269ad6d3dfbe6d63a0bb53758ca0' }));
+    const withId = await loaded(cloudflareConfig(record, { ...resources, accountId: '120c269ad6d3dfbe6d63a0bb53758ca0' }));
     expect(withId.accountId).toBe('120c269ad6d3dfbe6d63a0bb53758ca0');
   });
 

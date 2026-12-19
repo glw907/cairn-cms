@@ -14,15 +14,14 @@ their current version is the showcase lockfile's, or none.
 
 | Package | Manifest | Current | Wanted | Latest |
 | --- | --- | --- | --- | --- |
-| `@sveltejs/adapter-cloudflare` | `examples/showcase/package.json`; `owner.ts:424` | 9.0.1 (`^9.0.1`) | 9.1.0 | 10.0.1 |
-| `@cloudflare/vite-plugin` | `examples/showcase/package-lock.json`, through the adapter | 1.70.2 | 1.70.2 | 2.2.0 |
+| `@sveltejs/adapter-cloudflare` | `examples/showcase/package.json:40`; `owner.ts:424` | 9.0.1 (`^9.0.1`) | 9.1.0 | 10.0.1 |
+| `@cloudflare/vite-plugin` | `examples/showcase/package-lock.json`, through the adapter | 1.70.2 | 1.72.3 | 2.2.0 |
 | `@cloudflare/vitest-plugin` | root `package.json:292` | 1.10.1 (`^1.10.1`) | 1.13.0 | 1.13.0 |
 | `wrangler` | root `package.json:326`, `examples/showcase/package.json:57`, `owner.ts:441` | 4.171.0 (exact) | 4.171.0 | 4.176.0 |
 | `cf` | none yet | none | none | 1.2.0 |
 | `@cloudflare/config` | none yet, through `cf` and the adapter | none | none | 1.3.0 |
 
-`@cloudflare/vite-plugin` has no wanted move: adapter 9 pins its own range, so only the adapter's major moves
-it. `wrangler` is exact, so wanted equals current. Adapter 10 depends on `wrangler ^4.169.0`, so the package
+`@cloudflare/vite-plugin` is wanted at 1.72.3, since adapter 9 declares `^1.69.1`; only adapter 10 moves it to 2.x. `wrangler` is exact, so wanted equals current. Adapter 10 depends on `wrangler ^4.169.0`, so the package
 stays in both lockfiles after the direct dependency goes (the spec's accepted exception). The showcase
 lockfile's `miniflare` is 5.20261123.1-beta and `workerd` 1.20261123.1; the root's are 5.20261127.1-beta and
 1.20261127.1. Adapter 10 brings `@cloudflare/vite-plugin ^2.0.0-rc.9` and `cf` 1.2.0 brings `miniflare
@@ -70,7 +69,7 @@ Build output is `.cloudflare/output`, not `.svelte-kit/cloudflare`. 2.1.0 stops 
 the client `index.html` changes and matches HTML asset paths case-sensitively.
 
 Gate risks:
-Gate risk 4: `.github/workflows/e2e.yml:56`, the size and self-test steps that grep `.svelte-kit/cloudflare` for a dev-backend artifact; re-test that they read the Build Output and still fail on a planted artifact.
+Gate risk 4: `.github/workflows/e2e.yml:73` and `:129`, the `wrangler deploy --dry-run` steps behind the size check (`:105`) and the self-test, which read `wrangler.jsonc`; re-test that they become `cf deploy --prebuilt --dry-run` over the Build Output and still fail on a planted artifact.
 
 ### `@cloudflare/vitest-plugin` 1.10.1 to 1.13.0
 
@@ -128,4 +127,4 @@ holds, and a minor of it is a normal bump. The vite plugin gets no direct entry:
 | Dev proxy restarts on a config or secret change | `packages/cairn-cms-dev/src/handle.ts:108`, the manual `--var` advice | file |
 | `cf d1 migrations apply` replaces the Wrangler step | `src/lib/scaffold/owner.ts` `migrate` script | take now |
 | `containers` option and `otlp` binding | none; no use here | file |
-| One typed config for the Worker's env | `examples/showcase/worker-configuration.d.ts`, `src/app.d.ts` | refactoring pass |
+| One typed config for the Worker's env | `examples/showcase/worker-configuration.d.ts`, `examples/showcase/src/app.d.ts` | refactoring pass |

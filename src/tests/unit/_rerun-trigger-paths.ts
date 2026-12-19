@@ -9,7 +9,7 @@ export const RERUN_TRIGGER_PATHS = [
   'scripts/build/build-admin-css.mjs',
   'scripts/build/admin-css.input.css',
   'migrations/0001_roles.sql',
-  'wrangler.test.jsonc',
+  'cloudflare.test.config.ts',
   'vitest.config.ts',
   'svelte.config.js',
   'src/tests/types/tsconfig.json',

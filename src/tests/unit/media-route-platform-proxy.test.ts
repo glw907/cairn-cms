@@ -8,7 +8,13 @@
 // where the adapter's `cloudflare:workers` stand-in reads them from this same proxy.
 // It runs in this file's own Node process, never inside workerd, so it belongs in the `unit`
 // project (environment: 'node'), not `integration` (which itself already runs inside workerd).
+// Wrangler's config reader takes no `cloudflare.config.ts`, so the setup parses the test config
+// through Cloudflare's loader and hands `getPlatformProxy` the converted Wrangler file.
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { convertToWranglerConfig, loadAndParseConfig } from '@cloudflare/config';
 import { getPlatformProxy } from 'wrangler';
 import type { RequestHandler } from '@sveltejs/kit';
 import { createMediaRoute } from '../../lib/sveltekit/media-route.js';
@@ -48,11 +54,19 @@ function runtime(media: ResolvedMediaConfig): CairnRuntime {
 
 let platformEnv: Record<string, unknown>;
 let dispose: () => Promise<void>;
+let configDir: string;
 
 beforeAll(async () => {
+  const { config } = await loadAndParseConfig('./cloudflare.test.config.ts', {
+    isPreview: false,
+    mode: 'test',
+  });
+  configDir = await mkdtemp(path.join(tmpdir(), 'cairn-platform-proxy-'));
+  const configPath = path.join(configDir, 'wrangler.json');
+  await writeFile(configPath, JSON.stringify(convertToWranglerConfig(config)));
   // `persist: false` keeps the seeded object in memory for this process only, so the smoke needs
   // no on-disk fixture and cannot collide with the workerd-pool integration project's own bucket.
-  const proxy = await getPlatformProxy({ configPath: './wrangler.test.jsonc', persist: false });
+  const proxy = await getPlatformProxy({ configPath, persist: false });
   platformEnv = proxy.env as Record<string, unknown>;
   dispose = proxy.dispose;
   const bucket = platformEnv.MEDIA_BUCKET as {
@@ -63,6 +77,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dispose();
+  await rm(configDir, { recursive: true, force: true });
 });
 
 describe('media route under getPlatformProxy (Task T3)', () => {

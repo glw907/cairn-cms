@@ -17,7 +17,7 @@
       "eslint.config.js",
       "tsdoc.json",
       "vitest.config.ts",
-      "wrangler.test.jsonc"
+      "cloudflare.test.config.ts"
     ],
     "harness": [".claude/"],
     "showcase": ["examples/showcase/", "src/lib/themes/", "sets/", "definitions/"],

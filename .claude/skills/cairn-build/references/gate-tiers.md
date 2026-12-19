@@ -69,7 +69,7 @@ names the buckets that pick it. A path belongs to every bucket whose pattern mat
 | Bucket | Patterns |
 | --- | --- |
 | docs | `docs/`, `*.md`, `**/*.md`, `.vale/`, `.vale.ini`, `.tellgrader.json`, `skills/`, `claude/` |
-| scripts | `scripts/`, `src/tests/`, `.github/`, `eslint.config.js`, `tsdoc.json`, `vitest.config.ts`, `wrangler.test.jsonc` |
+| scripts | `scripts/`, `src/tests/`, `.github/`, `eslint.config.js`, `tsdoc.json`, `vitest.config.ts`, `cloudflare.test.config.ts` |
 | harness | `.claude/` |
 | showcase | `examples/showcase/`, `themes/`, `sets/`, `definitions/` |
 | theme | `scripts/theme/` |

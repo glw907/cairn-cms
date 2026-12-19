@@ -604,3 +604,9 @@ when the remediation pass lands.
 - **Verdict:** accept. The setup command, the showcase's equality test, and the repo's writer have to agree on what a made site contains, so the table lives in the package and an installed engine serves it. Geoff approved the route and the `made-site` spec, whose `made-site-publish` task builds this entry.
 - **Shape:** `src/lib/scaffold/index.ts` exports `siteFiles`, `shellFor`, and `wranglerConfig` with the types their signatures name, each tagged `@beta`. `shellPaths` and the shell, generated, and owner tables stay internal, since `siteFiles` is the one reader a caller needs. `SiteRecord` and `SiteFileBase` stay unnamed under `surface-leak-rule`.
 - **Reopens on:** a caller that needs a path list or a record type the entry doesn't publish, shown in code it has built.
+
+## scaffold-cloudflare-config: `./scaffold` publishes `cloudflareConfig` and `CloudflareResources` at the Unstable tier, beside `wranglerConfig` until the switch removes it  (accept, 2026-12-19, cf spec)
+
+- **Verdict:** accept. Record 0015 makes a made site a `cf` project, so the setup command, the showcase, and the repo's writer need one text for its `cloudflare.config.ts`, and the package serves it as it serves `wranglerConfig` under `scaffold-published-entry`. Geoff approved the `cf` spec on 2026-12-17.
+- **Shape:** `src/lib/scaffold/cloudflare.ts` exports `cloudflareConfig(record, resources)`, which returns the file's text with each value serialized by `JSON.stringify`, and `CloudflareResources`, each tagged `@beta`. The config declares the GitHub key as a secret and writes `ANTHROPIC_API_KEY` as a comment, since a first `cf deploy` refuses a declared secret left unset. It carries `accountId` when the resources name one. `SiteRecord` stays unnamed under `surface-leak-rule`.
+- **Reopens on:** a `cf` release that lets a declared secret be optional, or a deploy token that needs a config shape the writer can't express, shown in a run.

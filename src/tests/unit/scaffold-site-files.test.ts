@@ -188,6 +188,13 @@ describe("siteFiles: the owner's files, written once", () => {
     expect(config).not.toContain('migrations-app');
   });
 
+  it('writes no secrets declaration in wrangler.jsonc', () => {
+    // A made site holds no Wrangler file at all: its secrets are declared in cloudflare.config.ts.
+    const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
+    expect(paths.filter((path) => /(^|\/)wrangler\.|worker-configuration|\.dev\.vars\.example$/.test(path))).toEqual([]);
+    expect(cloudflareText()).toContain('GITHUB_APP_PRIVATE_KEY_B64: bindings.secret()');
+  });
+
   it('declares the vendor marketplaces, their plugins, and the Svelte server', () => {
     const files = siteFiles(recordFor('waymark'));
     const settings = JSON.parse(textOf(fileAt(files, '.claude/settings.json'))) as {

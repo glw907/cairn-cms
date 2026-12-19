@@ -1,13 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { findPackageJSON } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cloudflareConfig, type CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import { siteFiles, type SiteFile } from '../../lib/scaffold/site-files.js';
 import { readSiteRecord, type SiteRecord } from '../../lib/site/record.js';
+import { cloudflareConfigLoader, type ConfigLoader, type LoadedConfig } from './_cloudflare-config.js';
 
 const SHOWCASE = 'examples/showcase';
 const EXCEPTIONS_FILE = 'scaffold-exceptions.json';
@@ -143,33 +141,15 @@ describe('the showcase is a made site', () => {
   });
 });
 
-/** One binding as the loader parses it. */
-interface Binding {
-  type: string;
-  value?: string;
-}
-/** The part of a parsed config these tests read. */
-interface LoadedConfig {
-  worker: { env: Record<string, Binding> } & Record<string, unknown>;
-}
-type Loader = (path: string, options: { isPreview: boolean; mode: undefined }) => Promise<{ config: LoadedConfig }>;
-
-// The loader is found from `cf`'s own folder, as a site's tools find it. The written config goes
-// outside `node_modules`, where Node refuses to strip types, beside a link that resolves `cf/config`.
-let load: Loader;
-let dir: string;
+let configs: ConfigLoader;
 
 beforeAll(async () => {
-  const cf = findPackageJSON('cf', pathToFileURL(join(process.cwd(), 'package.json')));
-  const pkg = cf && findPackageJSON('@cloudflare/config', pathToFileURL(cf));
-  if (!pkg) throw new Error('cf and @cloudflare/config must be installed');
-  ({ loadAndParseConfig: load } = (await import(pathToFileURL(join(dirname(pkg), 'dist/index.mjs')).href)) as { loadAndParseConfig: Loader });
-  dir = mkdtempSync(join(tmpdir(), 'showcase-config-'));
-  symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'));
+  configs = await cloudflareConfigLoader();
 });
 
 afterAll(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
+  configs?.dispose();
+  vi.unstubAllEnvs();
 });
 
 /**
@@ -177,15 +157,8 @@ afterAll(() => {
  * The loader evaluates the module on every call, so each read sees its own value.
  */
 async function showcaseConfig(e2e: string | undefined): Promise<LoadedConfig> {
-  const before = process.env.VITE_CAIRN_E2E;
-  if (e2e === undefined) delete process.env.VITE_CAIRN_E2E;
-  else process.env.VITE_CAIRN_E2E = e2e;
-  try {
-    return (await load(join(SHOWCASE, 'cloudflare.config.ts'), { isPreview: false, mode: undefined })).config;
-  } finally {
-    if (before === undefined) delete process.env.VITE_CAIRN_E2E;
-    else process.env.VITE_CAIRN_E2E = before;
-  }
+  vi.stubEnv('VITE_CAIRN_E2E', e2e);
+  return configs.loadFile(join(SHOWCASE, 'cloudflare.config.ts'));
 }
 
 describe("the showcase's Cloudflare config is a made site's", () => {
@@ -196,9 +169,7 @@ describe("the showcase's Cloudflare config is a made site's", () => {
     const origin = showcase.worker.env.PUBLIC_ORIGIN?.value;
     expect(origin).toBeDefined();
     const record = showcaseRecord();
-    const file = join(dir, 'cloudflare.config.ts');
-    writeFileSync(file, cloudflareConfig({ deploy: { ...record.deploy, publicOrigin: origin! } }, SHOWCASE_RESOURCES));
-    const made = (await load(file, { isPreview: false, mode: undefined })).config;
+    const made = await configs.loadText(cloudflareConfig({ deploy: { ...record.deploy, publicOrigin: origin! } }, SHOWCASE_RESOURCES));
     const { APP_DB, ...env } = showcase.worker.env;
     expect(APP_DB).toMatchObject({ type: 'd1' });
     expect({ ...showcase, worker: { ...showcase.worker, env } }).toEqual(made);

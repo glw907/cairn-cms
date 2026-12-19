@@ -1,13 +1,7 @@
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { findPackageJSON } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cloudflareConfig, type CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import type { SiteRecord } from '../../lib/site/record.js';
-
-const ROOT = process.cwd();
+import { cloudflareConfigLoader, type ConfigLoader, type LoadedConfig } from './_cloudflare-config.js';
 
 const resources: CloudflareResources = {
   workerName: 'made-site',
@@ -27,41 +21,15 @@ function recordWith(publicOrigin: string): Pick<SiteRecord, 'deploy'> {
 
 const record = recordWith('https://made.test');
 
-interface Binding {
-  type: string;
-  name?: string;
-  value?: string;
-}
-interface LoadedConfig {
-  accountId?: string;
-  worker: { name: string; compatibilityDate: string; observability: unknown; assets: unknown; env: Record<string, Binding> };
-}
-type Loader = (path: string, options: { isPreview: boolean; mode: undefined }) => Promise<{ config: LoadedConfig }>;
-
-// The loader is found from `cf`'s own folder, as a site's tools find it. The config is written
-// outside `node_modules`, where Node refuses to strip types, beside a link that resolves `cf/config`.
-let load: Loader;
-let dir: string;
-let seq = 0;
+let configs: ConfigLoader;
 
 beforeAll(async () => {
-  const cf = findPackageJSON('cf', pathToFileURL(join(ROOT, 'package.json')));
-  const pkg = cf && findPackageJSON('@cloudflare/config', pathToFileURL(cf));
-  if (!pkg) throw new Error('cf and @cloudflare/config must be installed');
-  ({ loadAndParseConfig: load } = (await import(pathToFileURL(join(dirname(pkg), 'dist/index.mjs')).href)) as { loadAndParseConfig: Loader });
-  dir = mkdtempSync(join(tmpdir(), 'cloudflare-config-'));
-  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
+  configs = await cloudflareConfigLoader();
 });
 
-afterAll(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
-});
+afterAll(() => configs?.dispose());
 
-async function loaded(text: string): Promise<LoadedConfig> {
-  const file = join(dir, `cloudflare-${seq++}.config.ts`);
-  writeFileSync(file, text);
-  return (await load(file, { isPreview: false, mode: undefined })).config;
-}
+const loaded = (text: string): Promise<LoadedConfig> => configs.loadText(text);
 
 describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   it('writes a config that loadAndParseConfig accepts', async () => {

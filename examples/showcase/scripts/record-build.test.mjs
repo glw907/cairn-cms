@@ -224,4 +224,3 @@ test("a made site's record test fails when the migrate script names another id",
     await rm(site.dir, { recursive: true, force: true });
   }
 });
-

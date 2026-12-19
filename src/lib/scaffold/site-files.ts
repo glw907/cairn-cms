@@ -79,7 +79,7 @@ export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): S
   );
   const generated = [...GENERATED_FILES].map(([path, text]): SiteFile => ({ path, kind: 'generated', text }));
   const owner = new Map<string, SiteFile>(
-    ownerTexts(record, options.resources?.authDatabase.id).map(([path, text]) => [path, { path, kind: 'owner', text }]),
+    ownerTexts(record, options.resources).map(([path, text]) => [path, { path, kind: 'owner', text }]),
   );
   if (options.resources !== undefined) {
     const text = cloudflareConfig(record, options.resources);

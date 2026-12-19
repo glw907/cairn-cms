@@ -3,6 +3,7 @@
 // readme take a value from the site's record. The module is pure: it reads no file and runs no
 // command.
 import type { SiteRecord } from '../site/record.js';
+import type { CloudflareResources } from './cloudflare.js';
 
 /** The owner's files whose text is the same for every site, keyed by path from the site's root. */
 const FIXED_OWNER_FILES: ReadonlyMap<string, string> = new Map([
@@ -310,24 +311,20 @@ function rootJson(name: string): unknown {
 test('deploy.publicOrigin in cairn-site.json equals PUBLIC_ORIGIN in cloudflare.config.ts', () => {
   const recorded = (rootJson('cairn-site.json') as { deploy: { publicOrigin: string } }).deploy.publicOrigin;
   const running = env.PUBLIC_ORIGIN?.value;
-  if (recorded !== running) {
-    throw new Error(
-      \`deploy.publicOrigin in cairn-site.json is \${recorded}, but PUBLIC_ORIGIN in cloudflare.config.ts is \${running}\`,
-    );
-  }
-  expect(recorded).toBe(running);
+  expect(
+    running,
+    \`deploy.publicOrigin in cairn-site.json is \${recorded}, but PUBLIC_ORIGIN in cloudflare.config.ts is \${running}\`,
+  ).toBe(recorded);
 });
 
 test('the migrate script applies the migrations to the AUTH_DB of cloudflare.config.ts', () => {
   const script = (rootJson('package.json') as { scripts: { migrate?: string } }).scripts.migrate ?? '';
   const migrated = /\\bcf d1 migrations apply (\\S+)/.exec(script)?.[1];
   const declared = env.AUTH_DB?.id;
-  if (migrated !== declared) {
-    throw new Error(
-      \`the migrate script in package.json applies to \${migrated}, but AUTH_DB in cloudflare.config.ts is \${declared}\`,
-    );
-  }
-  expect(migrated).toBe(declared);
+  expect(
+    migrated,
+    \`the migrate script in package.json applies to \${migrated}, but AUTH_DB in cloudflare.config.ts is \${declared}\`,
+  ).toBe(declared);
 });
 `,
   ],
@@ -435,12 +432,13 @@ const DEV_DEPENDENCIES = {
 /**
  * A made site's first `package.json`. Both cairn packages are pinned to the engine version that
  * wrote the site, and the `#` imports name the site's helpers, its files, and its theme's shells.
- * With an auth database id, the `migrate` script applies the package's migrations to it.
+ * With the Cloudflare resources, the `migrate` script applies the package's migrations to the auth
+ * database by id.
  */
-function packageJson(record: SiteRecord, authDatabaseId: string | undefined): string {
+function packageJson(record: SiteRecord, resources: CloudflareResources | undefined): string {
   const engine = record.scaffold.engine;
   const migrate =
-    authDatabaseId === undefined ? {} : { migrate: `cf d1 migrations apply ${authDatabaseId} --dir ${MIGRATIONS_DIR}` };
+    resources === undefined ? {} : { migrate: `cf d1 migrations apply ${resources.authDatabase.id} --dir ${MIGRATIONS_DIR}` };
   const manifest = {
     name: 'cairn-site',
     private: true,
@@ -521,12 +519,12 @@ The server prints the local address to open.
  * The owner's files every made site starts with, apart from `cloudflare.config.ts`, which needs
  * the Cloudflare resources.
  * @param record - the site's record
- * @param authDatabaseId - the auth database's id, which the `migrate` script names; no script without it
+ * @param resources - the Cloudflare resources, whose auth database the `migrate` script names; no script without them
  * @returns each file's path from the site's root and its text, in a fixed order
  */
-export function ownerTexts(record: SiteRecord, authDatabaseId?: string): Array<[path: string, text: string]> {
+export function ownerTexts(record: SiteRecord, resources?: CloudflareResources): Array<[path: string, text: string]> {
   return [
-    ['package.json', packageJson(record, authDatabaseId)],
+    ['package.json', packageJson(record, resources)],
     ['cairn-site.json', `${JSON.stringify(record, null, 2)}\n`],
     ['README.md', readme(record)],
     ['src/site/site.config.yaml', siteConfigYaml(record)],

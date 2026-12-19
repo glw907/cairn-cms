@@ -93,11 +93,30 @@ function postFile(post: FixturePost): string {
 }
 
 // WATCH: the scaffold still writes a Wrangler config and adapter 9's options, which the showcase's
-// adapter 10 refuses. Delete this step once the scaffold writes `cloudflare.config.ts`.
+// adapter 10 refuses. Delete this step and HOME_COPY_CF_CONFIG once the scaffold writes
+// `cloudflare.config.ts`.
+/** The cf config of a home copy: the same Worker, origin, and bindings `writeMadeSite` writes. */
+const HOME_COPY_CF_CONFIG = `import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'cairn-site',
+    compatibilityDate: '2026-08-21',
+    assets: { notFoundHandling: 'none' },
+    env: {
+      PUBLIC_ORIGIN: bindings.text('https://showcase.test'),
+      AUTH_DB: bindings.d1({ name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' }),
+      MEDIA_BUCKET: bindings.r2({ name: 'cairn-site-media' }),
+      EMAIL: bindings.sendEmail({}),
+      ASSETS: bindings.assets(),
+    },
+  },
+});
+`;
+
 /**
- * Converts a made site written for Wrangler to the Cloudflare config the showcase's adapter reads:
- * the adapter's options in `vite.config.ts`, and a `cloudflare.config.ts` with the same Worker name,
- * date, origin, and bindings as the `wrangler.jsonc` it replaces.
+ * Converts a made site written for Wrangler to the config the showcase's adapter reads: adapter
+ * 10's options in `vite.config.ts`, and {@link HOME_COPY_CF_CONFIG} in place of `wrangler.jsonc`.
  * @throws When the made site's `vite.config.ts` no longer holds adapter 9's options.
  */
 async function convertToCf(root: string): Promise<void> {
@@ -106,39 +125,8 @@ async function convertToCf(root: string): Promise<void> {
   const old = 'adapter({ platformProxy: { remoteBindings: false } })';
   if (!vite.includes(old)) throw new Error(`no adapter 9 options in ${vitePath}`);
   await writeFile(vitePath, vite.replace(old, 'adapter({ remoteBindings: false })'));
-
-  const wranglerPath = path.join(root, 'wrangler.jsonc');
-  const wrangler = JSON.parse(
-    (await readFile(wranglerPath, 'utf8')).replace(/^\s*\/\/.*$/gm, ''),
-  ) as {
-    name: string;
-    compatibility_date: string;
-    d1_databases: { database_name: string }[];
-    r2_buckets: { bucket_name: string }[];
-    vars: { PUBLIC_ORIGIN: string };
-  };
-  const config = `import { bindings, defineConfig } from 'cf/config';
-
-export default defineConfig({
-  worker: {
-    name: ${JSON.stringify(wrangler.name)},
-    compatibilityDate: ${JSON.stringify(wrangler.compatibility_date)},
-    assets: { notFoundHandling: 'none' },
-    env: {
-      PUBLIC_ORIGIN: bindings.text(${JSON.stringify(wrangler.vars.PUBLIC_ORIGIN)}),
-      AUTH_DB: bindings.d1({
-        name: ${JSON.stringify(wrangler.d1_databases[0].database_name)},
-        id: '00000000-0000-4000-8000-000000000000',
-      }),
-      MEDIA_BUCKET: bindings.r2({ name: ${JSON.stringify(wrangler.r2_buckets[0].bucket_name)} }),
-      EMAIL: bindings.sendEmail({}),
-      ASSETS: bindings.assets(),
-    },
-  },
-});
-`;
-  await writeFile(path.join(root, 'cloudflare.config.ts'), config);
-  await rm(wranglerPath);
+  await writeFile(path.join(root, 'cloudflare.config.ts'), HOME_COPY_CF_CONFIG);
+  await rm(path.join(root, 'wrangler.jsonc'));
 }
 
 /**

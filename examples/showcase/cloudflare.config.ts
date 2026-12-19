@@ -1,15 +1,9 @@
 import { bindings, defineConfig } from 'cf/config';
 
 // The showcase's Cloudflare Worker config, read by the adapter at build and preview, by
-// `cf deploy`, and by `cf workers types`. `cf migrate` refuses a SvelteKit project, so this file
-// was converted by hand from the Wrangler config it replaces.
-// - Each D1 database's migrations folder moved to the `--dir` of `cf d1 migrations apply`, in the
-//   `db:migrate:local` script.
-// - The dev port is gone: `vite preview` serves on 4173 unless `--port` says otherwise.
-// - Source maps need no switch: `cf deploy` uploads every map in the Build Output.
-// - Secrets are declared with `bindings.secret()`, which is also what types them.
-// A D1 id must have the shape of a v4 UUID, and an id is what `cf d1 migrations apply --local`
-// takes, so each placeholder id below is v4-shaped.
+// `cf deploy`, and by `cf workers types`, which also types each secret declared here. Each D1
+// database migrates through `cf d1 migrations apply --dir` (the `db:migrate:local` script), which
+// takes the database's id, so each placeholder id has the v4 UUID shape cf requires.
 //
 // An e2e build (VITE_CAIRN_E2E=1) declares the dev-backend switches and the origin as secrets.
 // Only a declared binding reaches the Worker, and `vite preview` fills a declared secret from its

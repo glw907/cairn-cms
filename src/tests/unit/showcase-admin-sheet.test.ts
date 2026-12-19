@@ -1,9 +1,9 @@
 // The admin sheet as the showcase's own Vite build emits it. The admin layout imports
 // `src/admin.css`, which the site's `@tailwindcss/vite` compiles, so no step before the build writes
 // a sheet. The Tailwind CLI compile of the same input is the reference the build must equal, and the
-// layer order is the cascade the audit and the visual specs assume. The tests skip when the showcase
-// or the package build is absent, since CI installs the showcase after the engine's own unit run;
-// the showcase's `npm run build` is the standing proof there.
+// layer order is the cascade the audit and the visual specs assume. CI installs the showcase after
+// the engine's own unit run, so the suite installs it first when it is absent. The package build
+// must exist: run `npm run package` before this test.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,8 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const ROOT = process.cwd();
 const SHOWCASE = resolve(ROOT, 'examples/showcase');
 const ASSETS = join(SHOWCASE, '.svelte-kit/output/client/_app/immutable/assets');
-const installed =
-  existsSync(join(SHOWCASE, 'node_modules/@tailwindcss/cli/dist/index.mjs')) && existsSync(join(ROOT, 'dist/admin'));
+const CLI = join(SHOWCASE, 'node_modules/@tailwindcss/cli/dist/index.mjs');
 
 /** The class names a sheet's selectors name, unescaped. */
 function classesOf(css: string): Set<string> {
@@ -38,7 +37,7 @@ function layerOrder(css: string): string[] {
   return seen;
 }
 
-describe.skipIf(!installed)('the showcase build', () => {
+describe('the showcase build', () => {
   let cli: Set<string>;
   let emitted: Map<string, string>;
   let scratch: string;
@@ -46,6 +45,10 @@ describe.skipIf(!installed)('the showcase build', () => {
   let found: string[];
 
   beforeAll(() => {
+    if (!existsSync(join(ROOT, 'dist/admin'))) throw new Error('dist/admin is missing; run `npm run package` first.');
+    if (!existsSync(CLI)) {
+      execFileSync('npm', ['ci', '--prefix', SHOWCASE], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    }
     scratch = mkdtempSync(join(tmpdir(), 'cairn-admin-sheet-'));
     const out = join(scratch, 'admin.css');
     const node = (script: string, args: string[]) =>
@@ -67,7 +70,7 @@ describe.skipIf(!installed)('the showcase build', () => {
         return [...cli].every((name) => classes.has(name));
       })
       .map(([name]) => name);
-  }, 240_000);
+  }, 420_000);
 
   afterAll(() => {
     rmSync(scratch, { recursive: true, force: true });

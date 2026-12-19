@@ -311,7 +311,6 @@ function check(root) {
         env,
         stdio: ['ignore', 'inherit', 'inherit'],
       });
-    node('@tailwindcss/cli/dist/index.mjs', ['-i', 'src/admin.css', '-o', '.cairn/admin.css']);
     node('vite/bin/vite.js', ['build', '--logLevel', 'warn']);
     const pages = prerenderedPages(copy.dir);
     console.log(`shipped-source: prerendered ${pages} pages from the installed tarball`);

@@ -401,15 +401,11 @@ export default defineConfig({
 /** The scripts a made site's `package.json` starts with. */
 const SCRIPTS = {
   dev: 'vite dev',
-  predev: 'npm run build:admin-css',
-  'dev:admin-css': 'npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css --watch',
   build: 'vite build --logLevel warn',
-  prebuild: 'npm run build:admin-css',
   preview: 'wrangler dev',
   'cairn:manifest': 'cairn manifest',
   'build:admin-css': 'npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css',
   check: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json',
-  precheck: 'npm run build:admin-css',
   'check:cairn': 'npm run build:admin-css && cairn audit',
   format: "prettier --write --no-error-on-unmatched-pattern 'src/**/*.{ts,js,svelte,css}' '*.ts' '*.js'",
   'format:check': "prettier --check --no-error-on-unmatched-pattern 'src/**/*.{ts,js,svelte,css}' '*.ts' '*.js'",

@@ -55,7 +55,7 @@ describe('the table', () => {
     ['scripts', 'eslint.config.js', 'eslint.config.js'],
     ['scripts', 'tsdoc.json', 'tsdoc.json'],
     ['scripts', 'vitest.config.ts', 'vitest.config.ts'],
-    ['scripts', 'wrangler.test.jsonc', 'wrangler.test.jsonc'],
+    ['scripts', 'cloudflare.test.config.ts', 'cloudflare.test.config.ts'],
     ['harness', '.claude/', '.claude/skills/cairn-writing-docs/evals/run.mjs'],
     ['showcase', 'examples/showcase/', 'examples/showcase/playwright.config.ts'],
     ['showcase', 'src/lib/themes/', 'src/lib/themes/pennant/theme.css'],

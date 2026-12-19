@@ -425,6 +425,14 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The edit page hydrates without remounting the admin.** An admin dialog's backdrop is now a `<div class="modal-backdrop">` whose button closes the dialog, where it was daisyUI's `<form method="dialog">`. An entry picker inside the edit form nested a form the HTML parser drops, so hydration failed and the admin remounted after load, replacing the top band and dropping keyboard focus from the breadcrumb. A site test that selects `form.modal-backdrop` inside an admin dialog selects `.modal-backdrop` instead.
+
+  Consumers must: nothing.
+
+- **`test:catalog` runs under a 600-second bound, and each card test under a 60-second one.** A hung catalog test fails by name instead of holding CI to its 40-minute limit.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

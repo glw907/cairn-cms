@@ -179,8 +179,9 @@ export function resolveConsumerVite(root: string): string {
 /**
  * The plugins a nested verify server must not carry: the cairnManifest plugin, whose buildStart
  *  would recurse, and adapter-cloudflare's virtual-workers plugin, whose configureServer starts a
- *  platform proxy (a workerd process) the verify never reads. Adapter-cloudflare 8 and 9 give that
- *  plugin the same name; a site may run either, since the engine sets no peer range on the adapter.
+ *  platform proxy (a workerd process) the verify never reads. Adapter-cloudflare 8, 9, and 10 give
+ *  that plugin the same name; a site may run any of them, since the engine sets no peer range on the
+ *  adapter.
  */
 // WATCH: stripping 'cairn-manifest' also drops its `config` hook, so the nested server does not
 // define __CAIRN_DEV_BUILD__. That is harmless while nothing in the config module's graph reads the
@@ -191,13 +192,23 @@ const NESTED_SERVER_STRIPPED = new Set([
 ]);
 
 /**
+ * The name the Cloudflare Vite plugin, which adapter-cloudflare 10 adds, gives each of its plugins.
+ *  Those that carry a preview-server hook serve a preview or a terminal (a tunnel, the keyboard
+ *  shortcuts, a debug page), none of which a nested verify server reads, so they go too. The rule
+ *  keys on the family, since SvelteKit's own compile plugin also carries a preview-server hook.
+ */
+const CLOUDFLARE_VITE_PLUGIN = /^vite-plugin-cloudflare(:|$)/;
+
+/**
  * True for any plugin object the nested verify server drops. The consumer's plugin list may nest
  *  arrays and hold falsy slots, so guard the shape.
  */
 function isNestedServerStripped(p: unknown): boolean {
   if (!p || typeof p !== 'object' || !('name' in p)) return false;
   const { name } = p as { name?: unknown };
-  return typeof name === 'string' && NESTED_SERVER_STRIPPED.has(name);
+  if (typeof name !== 'string') return false;
+  if (NESTED_SERVER_STRIPPED.has(name)) return true;
+  return CLOUDFLARE_VITE_PLUGIN.test(name) && 'configurePreviewServer' in p;
 }
 
 /**

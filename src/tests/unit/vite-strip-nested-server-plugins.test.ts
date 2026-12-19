@@ -35,6 +35,21 @@ describe('stripNestedServerPlugins', () => {
     expect(names).toEqual(['vite-plugin-sveltekit-setup', 'keep']);
   });
 
+  it("drops the Cloudflare Vite plugin's preview-server plugins and keeps its others and SvelteKit's", async () => {
+    // Adapter-cloudflare 10 adds the Cloudflare Vite plugin, some of whose plugins serve a preview.
+    const preview = (name: string): Plugin => ({ name, configurePreviewServer() {} });
+    const plugins = [
+      preview('vite-plugin-cloudflare:tunnel'),
+      preview('vite-plugin-cloudflare:shortcuts'),
+      named('vite-plugin-cloudflare:config'),
+      preview('vite-plugin-sveltekit-compile'),
+    ];
+
+    const names = namesOf(await stripNestedServerPlugins(plugins));
+
+    expect(names).toEqual(['vite-plugin-cloudflare:config', 'vite-plugin-sveltekit-compile']);
+  });
+
   it('passes falsy slots through without crashing', async () => {
     const stripped = await stripNestedServerPlugins([null, undefined, false, named('keep')]);
     expect(stripped).toContain(null);

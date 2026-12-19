@@ -138,7 +138,7 @@ test('every deploy value changed in the record alone reaches where the site uses
     );
     expect(await prerendered(site.dir, 'pages/feed.xml')).toContain(changed.publicOrigin);
 
-    const server = await allText(path.join(site.dir, '.svelte-kit', 'cloudflare'));
+    const server = await allText(path.join(site.dir, '.cloudflare', 'output', 'v1', 'workers', 'default', 'bundle'));
     for (const value of [changed.emailFrom, ...Object.values(changed.github)]) {
       expect(server, `the built server output lacks ${value}`).toContain(value);
     }

@@ -42,6 +42,8 @@ describe.skipIf(!installed)('the showcase build', () => {
   let cli: Set<string>;
   let emitted: Map<string, string>;
   let scratch: string;
+  /** The emitted sheets that hold every class the CLI sheet holds. */
+  let found: string[];
 
   beforeAll(() => {
     scratch = mkdtempSync(join(tmpdir(), 'cairn-admin-sheet-'));
@@ -59,29 +61,24 @@ describe.skipIf(!installed)('the showcase build', () => {
         .filter((name) => name.endsWith('.css'))
         .map((name) => [name, readFileSync(join(ASSETS, name), 'utf8')]),
     );
+    found = [...emitted]
+      .filter(([, css]) => {
+        const classes = classesOf(css);
+        return [...cli].every((name) => classes.has(name));
+      })
+      .map(([name]) => name);
   }, 240_000);
 
   afterAll(() => {
     rmSync(scratch, { recursive: true, force: true });
   });
 
-  /** The emitted sheets that hold every class the CLI sheet holds. */
-  function holders(): string[] {
-    return [...emitted]
-      .filter(([, css]) => {
-        const classes = classesOf(css);
-        return [...cli].every((name) => classes.has(name));
-      })
-      .map(([name]) => name);
-  }
-
   it('the built admin sheet holds every class the CLI sheet holds', () => {
     expect(cli.size, 'the CLI compile found no class').toBeGreaterThan(400);
-    expect(holders(), 'no emitted sheet holds the CLI sheet\'s classes').not.toHaveLength(0);
+    expect(found, 'no emitted sheet holds the CLI sheet\'s classes').not.toHaveLength(0);
   });
 
   it('the built admin sheet opens with the layer order and is the only sheet that holds those classes', () => {
-    const found = holders();
     expect(found, 'exactly one emitted sheet holds the admin classes').toHaveLength(1);
     const order = layerOrder(emitted.get(found[0])!).filter((name) => name !== 'properties');
     expect(order.slice(0, 4)).toEqual(['theme', 'base', 'components', 'utilities']);

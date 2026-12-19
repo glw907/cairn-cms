@@ -226,6 +226,8 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 ## `/scaffold`
 
+- `cloudflareConfig`: (record: Pick<SiteRecord, "deploy">, resources: CloudflareResources) => string
+- `CloudflareResources`: { workerName: string; authDatabase: { name: string; id: string }; mediaBucket: string; accountId?: string }
 - `shellFor`: (route: string, record: Pick<SiteRecord, "theme">) => string
 - `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined })
 - `SiteFileKind`: "owner" | "shell" | "generated"

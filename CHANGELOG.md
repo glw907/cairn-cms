@@ -433,6 +433,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **`@glw907/cairn-cms/scaffold` writes a first `cloudflare.config.ts`.** `cloudflareConfig(record, resources)` returns the text of a made site's Cloudflare config for the `cf` CLI, and `CloudflareResources` names what it takes: the Worker, the auth D1 database, the media bucket, and an optional account id, which the config carries when given. The config declares `PUBLIC_ORIGIN`, `AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`, and the `GITHUB_APP_PRIVATE_KEY_B64` secret. It writes `ANTHROPIC_API_KEY` as a comment to uncomment once that secret is set, since `cf deploy` refuses a Worker whose declared secret is unset. Both are `@beta`. `wranglerConfig` stays for now, and `siteFiles` still writes `wrangler.jsonc`.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

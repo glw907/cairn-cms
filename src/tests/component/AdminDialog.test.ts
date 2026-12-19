@@ -64,14 +64,15 @@ describe('AdminDialog', () => {
 
   it('renders a backdrop only when asked', async () => {
     const plain = await render(Harness);
-    expect(dialogOf(plain.container).querySelector('form.modal-backdrop')).toBeNull();
+    expect(dialogOf(plain.container).querySelector('.modal-backdrop')).toBeNull();
     plain.unmount();
 
     const screen = await render(Harness, { backdrop: true });
     const dialog = dialogOf(screen.container);
-    const backdrop = dialog.querySelector<HTMLFormElement>(':scope > form.modal-backdrop');
+    // A div, never a form: a dialog can render inside a form, which may not nest another.
+    const backdrop = dialog.querySelector<HTMLDivElement>(':scope > div.modal-backdrop');
     expect(backdrop).not.toBeNull();
-    expect(backdrop!.getAttribute('method')).toBe('dialog');
+    expect(backdrop!.querySelector('button')!.type).toBe('button');
     await screen.getByRole('button', { name: 'Open' }).click();
     backdrop!.querySelector('button')!.click();
     expect(dialog.open).toBe(false);

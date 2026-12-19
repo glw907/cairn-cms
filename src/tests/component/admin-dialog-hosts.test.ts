@@ -189,7 +189,7 @@ describe('admin dialog hosts', () => {
     const screen = await render(TidyReview, tidyReviewProps(exit, onclose));
     const dialog = () => screen.container.querySelector<HTMLDialogElement>('dialog');
     await expect.poll(() => dialog()?.open).toBe(true);
-    dialog()!.querySelector<HTMLButtonElement>(':scope > form.modal-backdrop button')!.click();
+    dialog()!.querySelector<HTMLButtonElement>(':scope > .modal-backdrop button')!.click();
     await expect.poll(() => onclose.mock.calls).toEqual([[false]]);
     expect(dialog()!.open).toBe(false);
     expect(exit).toHaveBeenCalledTimes(1);

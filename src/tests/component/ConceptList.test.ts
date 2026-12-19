@@ -622,7 +622,7 @@ describe('ConceptList', () => {
     const dialog = screen.container.querySelector('dialog[aria-labelledby="cairn-delete-dialog-title"]') as HTMLDialogElement;
     await screen.getByRole('button', { name: 'Delete Post 11' }).click();
     await expect.poll(() => dialog.open).toBe(true);
-    expect(dialog.querySelector('form[method="dialog"]')).toBeNull();
+    expect(dialog.querySelector('.modal-backdrop')).toBeNull();
     dialog.click();
     expect(dialog.open).toBe(true);
   });

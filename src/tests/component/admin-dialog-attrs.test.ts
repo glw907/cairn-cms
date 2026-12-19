@@ -97,7 +97,7 @@ function expectRow(dialog: HTMLDialogElement, row: Row) {
   const classes = [...boxes[0].classList].filter((c) => !c.startsWith('svelte-'));
   expect(classes).toEqual(['modal-box', ...row.boxClasses]);
 
-  const backdrop = dialog.querySelectorAll(':scope > form.modal-backdrop[method="dialog"]');
+  const backdrop = dialog.querySelectorAll(':scope > div.modal-backdrop');
   expect(backdrop.length).toBe(row.backdrop ? 1 : 0);
 
   const cancel = new Event('cancel', { cancelable: true });
@@ -689,7 +689,7 @@ describe('list dialog attributes', () => {
     expect(boxes.length).toBe(1);
     const classes = [...boxes[0].classList].filter((c) => !c.startsWith('svelte-'));
     expect(classes).toEqual(['modal-box', 'max-w-xl', 'self-start', 'mt-4', 'p-0', 'pt-1', 'sm:mt-[12vh]']);
-    expect(dialog.querySelectorAll(':scope > form.modal-backdrop[method="dialog"]').length).toBe(1);
+    expect(dialog.querySelectorAll(':scope > div.modal-backdrop').length).toBe(1);
     const cancel = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(false);

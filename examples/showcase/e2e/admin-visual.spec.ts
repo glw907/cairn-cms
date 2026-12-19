@@ -121,11 +121,14 @@ test('admin editors page — dark', async ({ page, context, baseURL }) => {
 // masked (it is the walled editor theme, not the swept surface). The Write tab settles the DOM; do not focus
 // any chrome element (a focus ring would pollute the captured chrome). The editor mounts unfocused, so no
 // caret paints; the mask guards the seeded body text.
+// The Write tab is server-rendered and CodeMirror's `.cm-content` mounts only after hydration, so each
+// capture also waits for it; captured before it, the page shows the plain textarea.
 test('admin edit page — light', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'cairn-admin-theme', value: 'cairn-admin', url: baseURL! }]);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/admin/posts/2026-06-hello');
   await expect(page.getByRole('tab', { name: 'Write' })).toBeVisible();
+  await expect(page.locator('.cm-content')).toBeVisible();
   await expect(page).toHaveScreenshot('admin-edit-page-light.png', {
     fullPage: true,
     mask: [page.locator('.cm-content')],
@@ -139,6 +142,7 @@ test('admin edit page — dark', async ({ page, context, baseURL }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/admin/posts/2026-06-hello');
   await expect(page.getByRole('tab', { name: 'Write' })).toBeVisible();
+  await expect(page.locator('.cm-content')).toBeVisible();
   await expect(page).toHaveScreenshot('admin-edit-page-dark.png', {
     fullPage: true,
     mask: [page.locator('.cm-content')],
@@ -157,6 +161,7 @@ test('admin edit page — 1440 (sidebar present)', async ({ page, context, baseU
   await page.goto('/admin/posts/2026-06-hello');
   await expect(page.getByRole('tab', { name: 'Write' })).toBeVisible();
   await expect(page.locator('.drawer-side')).toBeVisible();
+  await expect(page.locator('.cm-content')).toBeVisible();
   await expect(page).toHaveScreenshot('admin-edit-page-1440.png', {
     fullPage: true,
     mask: [page.locator('.cm-content')],
@@ -170,6 +175,7 @@ test('admin edit page — 768 (receded)', async ({ page, context, baseURL }) => 
   await page.goto('/admin/posts/2026-06-hello');
   await expect(page.getByRole('tab', { name: 'Write' })).toBeVisible();
   await expect(page.locator('.drawer-side')).toBeHidden();
+  await expect(page.locator('.cm-content')).toBeVisible();
   await expect(page).toHaveScreenshot('admin-edit-page-768.png', {
     fullPage: true,
     mask: [page.locator('.cm-content')],
@@ -611,6 +617,10 @@ const EIGHT_SCREENS: {
     path: '/admin/posts/2026-06-hello',
     heading: 'Hello',
     mask: '.cm-content',
+    // The heading is server-rendered; CodeMirror mounts after hydration, as the edit page tests above note.
+    open: async (page) => {
+      await expect(page.locator('.cm-content')).toBeVisible();
+    },
   },
   { screen: 'media', path: '/admin/media', heading: 'Media library' },
   {

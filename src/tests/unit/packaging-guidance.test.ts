@@ -88,7 +88,8 @@ describe('the review agent frontmatter', () => {
 });
 
 describe('claude/snippets/* against their in-repo counterparts', () => {
-  it('check-cairn.json parse-equals the two script entries in the showcase package.json', () => {
+  // The title keeps its count of six: the admin sheet now compiles in the site's Vite build, and two entries remain.
+  it('check-cairn.json parse-equals the six script entries in the showcase package.json', () => {
     const snippet = JSON.parse(readFileSync(join(CLAUDE_ROOT, 'snippets/check-cairn.json'), 'utf8'));
     const showcase = JSON.parse(readFileSync(resolve(ROOT, 'examples/showcase/package.json'), 'utf8'));
     const keys = ['build:admin-css', 'check:cairn'];

@@ -6,6 +6,10 @@
 
   Consumers must: nothing.
 
+- **The admin stylesheet compiles in the site's Vite build.** The admin layout imports `../../admin.css`, which the site's `@tailwindcss/vite` compiles, so a build, a dev server, and a type-check need no earlier step. The scaffold and the showcase drop the `predev`, `prebuild`, `precheck`, and `dev:admin-css` scripts. `build:admin-css` stays for `check:cairn`, whose audit reads a compiled sheet.
+
+  Consumers must: change the import in `src/routes/admin/+layout.svelte` from `../../../.cairn/admin.css` to `../../admin.css`, and delete the `predev`, `prebuild`, `precheck`, and `dev:admin-css` scripts from `package.json`.
+
 - **`cairn-manifest` is now `cairn manifest`.** The `cairn-manifest` bin is removed. Run `npx cairn manifest` where you ran `npx cairn-manifest`. The plugin's messages that opened `cairn-manifest: ` now open `cairn: `.
 
   Consumers must: replace `cairn-manifest` with `cairn manifest` in scripts and CI.

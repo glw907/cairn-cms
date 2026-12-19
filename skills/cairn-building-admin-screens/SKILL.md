@@ -65,11 +65,10 @@ Write the plain daisyUI or cairn role class a screen needs; the theme layer, not
 | `rounded-box` | the corner for a panel, card, tile, popover, sheet, or the brand tile. |
 
 Keep every file that holds admin markup under `src/routes/admin` or `src/lib/admin`. The site's
-admin sheet (`src/admin.css`, compiled to `.cairn/admin.css` by the scaffold's `predev`,
-`prebuild`, and `precheck` scripts) scans only those two roots, and the audit's static scope
-covers them. A utility used only in a file elsewhere never compiles, so it renders unstyled.
-While `npm run dev` runs, a class you add compiles only if the `dev:admin-css` watch script runs
-beside it.
+admin sheet (`src/admin.css`, which the admin layout imports and the site's Vite build compiles)
+scans only those two roots, and the audit's static scope covers them. A utility used only in a
+file elsewhere never compiles, so it renders unstyled. `npm run dev` recompiles the sheet as you
+edit, so a class you add appears at once.
 
 Toolkit components (`@glw907/cairn-cms/admin-toolkit`) assemble daisyUI classes and carry their
 own scoped styles, and they render correctly only inside the admin shell, which loads the admin

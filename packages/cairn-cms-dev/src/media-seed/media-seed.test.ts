@@ -265,7 +265,7 @@ describe('resolveBucket', () => {
 });
 
 describe('r2Buckets', () => {
-  it('reads several r2_buckets entries in order', () => {
+  it('reads several r2_buckets entries in order', async () => {
     const config = {
       workerName: 'site',
       compatibilityDate: '2026-08-21',

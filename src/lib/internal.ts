@@ -16,9 +16,4 @@ export {
 } from './dev-flag.js';
 export { devBackendContent, devBackendOptIn } from './sveltekit/dev-gate.js';
 export { HASH_RE } from './content/media-reference.js';
-export {
-  CLOUDFLARE_CONFIG_FILE,
-  readCloudflareConfig,
-  type CloudflareBinding,
-  type CloudflareConfig,
-} from './vite/cloudflare-config.js';
+export { readCloudflareConfig, type CloudflareBinding, type CloudflareConfig } from './vite/cloudflare-config.js';

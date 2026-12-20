@@ -26,7 +26,7 @@ export interface CloudflareConfig {
 }
 
 /** The config file a cf project keeps at its root. */
-export const CLOUDFLARE_CONFIG_FILE = 'cloudflare.config.ts';
+const CLOUDFLARE_CONFIG_FILE = 'cloudflare.config.ts';
 
 /** The parts of the loader's parsed config the reader reads. */
 interface ParsedConfig {

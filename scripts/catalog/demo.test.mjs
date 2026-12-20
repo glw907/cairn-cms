@@ -214,13 +214,14 @@ describe('over a set', () => {
     assert.ok(!title?.includes('Waymark'), `the title is ${title}`);
   });
 
-  test('a set whose home page has no title fails naming the file', async () => {
+  test('a set whose home page has no title fails naming the file', () => {
     const set = writeSet('untitled', 'description: No title here.');
-    await assert.rejects(
-      () => buildDemo({ root: ROOT, themeDir: WAYMARK, out: path.join(scratch, 'untitled-out'), worker: 'cairn-demo-{id}', origin: ORIGIN, set }),
-      (error) => error instanceof Error && error.message.includes(path.join(set, 'src/content/pages/home.md')),
-    );
-    assert.equal(existsSync(path.join(scratch, 'untitled-out')), false);
+    return assert
+      .rejects(
+        () => buildDemo({ root: ROOT, themeDir: WAYMARK, out: path.join(scratch, 'untitled-out'), worker: 'cairn-demo-{id}', origin: ORIGIN, set }),
+        (error) => error instanceof Error && error.message.includes(path.join(set, 'src/content/pages/home.md')),
+      )
+      .then(() => assert.equal(existsSync(path.join(scratch, 'untitled-out')), false));
   });
 });
 

@@ -172,6 +172,8 @@ Each gate risk's re-test, run on this task's branch:
 
 Gate risk 1 result: pass. In `examples/showcase`, `npm run check`, `npm run build`, `npx cf deploy --prebuilt --dry-run`, and `npm run migrate < /dev/null` each exit 0; the dry run ends `--dry-run: exiting now.`
 Gate risk 2 result: pass. In `examples/showcase`, `npx vitest run scripts/adapter-strip.test.mjs` passes 1 of 1 against adapter 10's plugin list.
+Gate risk 3 result: pass. The `e2e` check on pull request #442, run 50588565480 on `7c55c3a43`, passed `523 passed (10.0m)` with the three `vite preview` servers, and its retries notice reads `##[notice]none`.
+Gate risk 4 result: pass. The same run printed `OK: no dev-backend artifact in the deployable Worker`, `--dry-run: exiting now.` from `npx cf deploy --prebuilt --dry-run`, `OK: Worker bundle 4499265 bytes (gzip) is under the 5242880-byte v1 hard budget`, and `OK: gate self-test: markers present in the flagged build's deployable bundle`, the planted-artifact control over the Build Output.
 Gate risk 5 result: pass. `npm run test:integration` passes 467 tests in 37 files, under `cloudflare.test.config.ts`.
 Gate risk 6 result: pass. `npx vitest run src/tests/unit/scaffold-showcase-equal.test.ts` passes 7 of 7.
 Gate risk 7 result: pass. `npx vitest run src/tests/unit/gate-grade.test.ts` passes 45 of 45, with the deploy step named `npm run migrate:remote`.

@@ -47,7 +47,7 @@ Continuous integration on the draft pull request runs the whole suites. The firs
 
 ## Risk classes
 
-- `auth-data`: `src/lib/{auth,auth-crypto,github}/**`, `src/lib/sveltekit/{csrf*,auth-*,commit-log,guard,preview,dev-gate}.ts`, `src/lib/stock/{hooks,admin}.ts`, `src/lib/admin/{csrf-context.ts,CsrfField.svelte}`, `migrations*/**`, `examples/showcase/migrations*/**`, `**/hooks.server.ts`, `**/preview/\[token\]/**` (escaped, because `[token]` is a character class in a pathspec), `**/admin/signups/**`, `wrangler.*`.
+- `auth-data`: `src/lib/{auth,auth-crypto,github}/**`, `src/lib/sveltekit/{csrf*,auth-*,commit-log,guard,preview,dev-gate}.ts`, `src/lib/stock/{hooks,admin}.ts`, `src/lib/admin/{csrf-context.ts,CsrfField.svelte}`, `migrations*/**`, `examples/showcase/migrations*/**`, `**/hooks.server.ts`, `**/preview/\[token\]/**` (escaped, because `[token]` is a character class in a pathspec), `**/admin/signups/**`, `cloudflare.config.ts`, `cloudflare.*.config.ts`.
 - `runner`: `scripts/checks/**`, `scripts/gate/**`, `scripts/release/**`, `.github/workflows/**`, `.github/ci-green.json`.
 - `ordinary`: everything else.
 
@@ -59,11 +59,11 @@ A showcase task takes the class an engine change of its kind would take, and the
 
 ## Review checklists by path
 
-`standards:diff-reviewer` reads every task. Add `standards:svelte-reviewer` for `**/*.svelte` and load, action, or hook code; `standards:cloudflare-workers-reviewer` for Worker, D1, and `wrangler.*`; `standards:web-auth-security-reviewer` for every `auth-data` path; and `standards:daisyui-a11y-reviewer` for markup, styles, and theme config.
+`standards:diff-reviewer` reads every task. Add `standards:svelte-reviewer` for `**/*.svelte` and load, action, or hook code; `standards:cloudflare-workers-reviewer` for Worker, D1, `cloudflare.config.ts`, and `cloudflare.*.config.ts`; `standards:web-auth-security-reviewer` for every `auth-data` path; and `standards:daisyui-a11y-reviewer` for markup, styles, and theme config.
 
 ## Close checklist
 
-- **Live admin smoke** on `auth-data`, against a real Worker (`wrangler dev`) with a session minted by inserting a D1 row, then the magic-link round trip in headless Chromium, reading the link from wrangler's local `send_email` output. Follow `references/admin-smoke-test.md`.
+- **Live admin smoke** on `auth-data`, against a real Worker (`vite preview` on a default build) with a session minted by inserting a D1 row, then the magic-link round trip, reading the link from the preview's local `send_email` output. Follow `references/admin-smoke-test.md`.
 - **Docs.** Fix every doc the change touched, inbound references included. A change to documented behavior fixes its page in the same commit (the `cairn-writing-docs` skill). Grep a removed or renamed symbol across `docs/`, `skills/`, `claude/`, and `README.md` and repoint every hit.
 - **Changelog and version records.** A behavior change updates `CHANGELOG.md` under `## Unreleased` and the per-version record in `MIGRATION-NOTES.md`. A breaking change carries one `Consumers must:` line per consumer action, in the shape `CONTRIBUTING.md` states and `npm run check:consumers-must` enforces.
 - **Public surface.** An intended change runs `npm run check:surface -- --update` and commits `scripts/checks/api-surface.md`.

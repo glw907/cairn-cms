@@ -2,169 +2,271 @@
 
 ## Contents
 
-- [The session model (read this once)](#the-session-model-read-this-once)
-- [Prerequisites (once per machine)](#prerequisites-once-per-machine)
-- [The procedure](#the-procedure)
+- [What it covers](#what-it-covers)
+- [The session model](#the-session-model)
+- [1. Build and migrate](#1-build-and-migrate)
+- [2. Seed the editors and the session](#2-seed-the-editors-and-the-session)
+- [3. Start the server](#3-start-the-server)
+- [4. Run the checklist](#4-run-the-checklist)
+- [5. The magic-link round trip](#5-the-magic-link-round-trip)
+- [6. Clean up](#6-clean-up)
 - [Notes](#notes)
 - [Appendix: Media actions](#appendix-media-actions)
 
+## What it covers
 
-How to exercise a site's embedded `/admin` against a real Worker each task, without the
-email round-trip. Run this on both consumer sites (ecnordic-ski and 907-life) after the
-package gates pass; it is the live half of a task's verification.
+How to exercise the showcase's embedded `/admin` against a real Worker each task: a session minted
+by a D1 row, then the magic-link round trip read from the local `send_email` output. Run it after
+the package gates pass on an `auth-data` task; it is the live half of the task's verification.
 
-> **Custom-domain sites: smoke against the deployed https Worker, not local http.** Both
-> consumer sites declare a `custom_domain` route in `wrangler.toml` (`pattern = "907.life"`,
-> `custom_domain = true`). Under `wrangler dev`, the Worker then resolves `event.url` to the
-> production https origin regardless of the local request host, so a local `http://localhost`
-> request to `/admin` matches the guard's deployed-http branch and serves the `0.34.0`
-> "admin needs a secure connection" page (HTTP 400) instead of the login. The "wrangler dev over
-> http is exempt" path below does not apply to these sites: the host the guard sees is the custom
-> domain, never `localhost`. Run the checklist against the deployed `https://<site>` Worker
-> instead, and insert the session row into the **remote** D1 with `wrangler d1 execute <db>
-> --remote` (same SQL as the `--local` form below). Over https the guard's http branch never
-> fires, so `/admin/login` returns `200` and the authed checks work. The `--local` flow below
-> still fits a site with no `custom_domain` route.
+It smokes `examples/showcase` on a default build, with no `VITE_CAIRN_E2E`, served by
+`vite preview`, so the real guard answers and the dev backend is folded out. The showcase's
+`cloudflare.config.ts` declares no custom domain, so the Worker sees the local request's host.
 
-## The session model (read this once)
+The outputs below are from a run from a cleared `.cloudflare/state`, with `$SMOKE` a folder outside
+the repository. Every `cf` command runs with `CF_SEND_TELEMETRY=false DO_NOT_TRACK=1` exported, from
+`examples/showcase`. `<auth id>` is the `AUTH_DB` id in `cloudflare.config.ts`,
+`00000000-0000-4000-8000-000000000000` in the showcase. Local state lives in
+`examples/showcase/.cloudflare/state`, which `cf --local` and `vite preview` share, so a row a step
+writes is live in a running preview with no restart.
 
-Auth is self-owned on D1. There is no better-auth, no signed cookie, and no `AUTH_SECRET`.
-A session lives in the `session` table with columns `id`, `email`, `expires_at`, and
-`created_at`. The cookie value is the opaque `id` itself. The guard reads the cookie, looks
-up the row by `id`, and resolves the editor by joining the `editor` table on `email`. Because
-the role comes from the `editor` row on every request, a role change takes effect on the next
-request, and an expired or missing session redirects to `/admin/login`.
+## The session model
 
-That structure is what makes the smoke easy. To mint a session you do not need to forge or
-sign anything. You seed an `editor` row, then insert a `session` row with an `id` you choose,
-an `expires_at` in the future, and that editor's `email`. Sending the chosen `id` back as the
-session cookie is a logged-in request.
+Sign-in is self-owned on D1. A session is a row in the `session` table (`id`, `email`,
+`expires_at`, `created_at`). The row stores the lowercase-hex SHA-256 of the cookie's value, never
+the value. The guard hashes the cookie, finds the row, and reads the role from the `editor` row on
+every request, so a role change applies on the next request. Minting a session needs no signing: seed
+an `editor` row, then insert a `session` row under the digest of an id you choose, and send that id as
+the cookie. On local http the cookie is `cairn_session`; on a deployed https Worker it takes the
+`__Host-` prefix.
 
-The cookie name depends on the scheme. On the deployed https Worker the cookie is Secure and
-takes the `__Host-` prefix, so the header is `Cookie: __Host-cairn_session=<id>`. On a local
-http `wrangler dev` the prefix is dropped (browsers require Secure for `__Host-`), so the
-header is `Cookie: cairn_session=<id>`. Use the form that matches the Worker you are hitting.
+## 1. Build and migrate
 
-## Prerequisites (once per machine)
+From the repository root run `npm run package`, then from `examples/showcase`:
 
-- The local D1 exists with the auth schema. On a consumer site, running `wrangler dev` once
-  applies the migration in `migrations/`. Confirm the tables with:
-  ```bash
-  npx wrangler d1 execute <db> --local --command "SELECT name FROM sqlite_master WHERE type='table';"
-  ```
-  where `<db>` is the site's AUTH_DB name (`cairn-ecnordic-auth` / `cairn-907-auth`). You
-  should see `editor`, `magic_token`, and `session`.
-- A seeded editor in the local D1. If `SELECT email, role FROM editor;` has no owner, seed one
-  (timestamps are epoch milliseconds):
-  ```bash
-  npx wrangler d1 execute <db> --local --command \
-    "INSERT INTO editor (email, display_name, role, created_at) \
-     VALUES ('you@example.com', 'Dev Owner', 'owner', 0);"
-  ```
-- **The showcase path.** The showcase does not apply its migration on `wrangler dev`. From the
-  repo root run `npm run package`, then from `examples/showcase` run a plain `npm run build`
-  (no `VITE_CAIRN_E2E`), apply the migration, and seed two editors: an `owner` for the minted
-  session and an `editor` for the magic-link request. A link request for an address with no
-  `editor` row sends nothing, so the round trip needs the second row. The session id for the
-  sole-owner mint is `smoke-owner`. The `session` table stores the id's SHA-256 digest in lowercase
-  hex, never the id, so the row carries `printf %s smoke-owner | sha256sum`, which prints
-  `2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf`. `INSERT OR REPLACE` lets the
-  seed run twice on one local D1.
-  ```bash
-  npm run build
-  npx wrangler d1 migrations apply AUTH_DB --local
-  npx wrangler d1 execute cairn-showcase-auth --local --command "INSERT OR REPLACE INTO editor (email, display_name, role, created_at) VALUES ('smoke-owner@example.com', 'Smoke Owner', 'owner', 0), ('smoke4@example.com', 'Smoke Editor', 'editor', 0);"
-  npx wrangler d1 execute cairn-showcase-auth --local --command "INSERT OR REPLACE INTO session (id, email, expires_at, created_at) VALUES ('2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf', 'smoke-owner@example.com', 4070908800000, 0);"
-  npx wrangler dev --port 8787
-  ```
+```bash
+npm run build
+npm run migrate < /dev/null
+```
 
-## The procedure
+`npm run migrate` applies both local databases: `AUTH_DB` from the package's migrations folder,
+then `APP_DB` from `migrations-app`, so `/admin/signups` has its table. `npm run migrate:remote`
+is the deploy's form, and a smoke never runs it. Each apply prints
+`Using fallback value in non-interactive context: yes` and a status line for each file. The auth
+database's lines:
 
-1. **Check the port, then start the Worker** in the site repo. Another session's worker on the
-   port would answer for this one, so first confirm nothing listens:
-   ```bash
-   ss -ltn 'sport = :8787'           # must print no listener; pick another port if it does
-   npx wrangler dev --port 8787      # a background shell, or pipe to `sleep infinity`
-   ```
-   Wait until the new server's log says `Ready on http://localhost:8787`.
+```text
+? About to apply 5 migration(s)
+Your database may not be available to serve requests during the migration, continue?
+  Using fallback value in non-interactive context: yes
+[
+  { "name": "0000_auth.sql", "status": "✅" },
+  { "name": "0001_roles.sql", "status": "✅" },
+  { "name": "0002_audit.sql", "status": "✅" },
+  { "name": "0003_preview.sql", "status": "✅" },
+  { "name": "0004_login_nonce.sql", "status": "✅" }
+]
+```
 
-2. **Mint a session row** for the seeded editor. Pick any id you can recognize later, and set
-   `expires_at` well into the future. The row stores the id's lowercase-hex SHA-256 digest, never
-   the id, and the cookie carries the id itself. This example uses the id `smoke-owner` and the
-   year 2099 in epoch milliseconds:
-   ```bash
-   printf %s smoke-owner | sha256sum   # 2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf
-   npx wrangler d1 execute <db> --local --command \
-     "INSERT INTO session (id, email, expires_at, created_at) \
-      VALUES ('2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf', 'you@example.com', 4070908800000, 0);"
-   ```
-   Because the local Worker speaks http, the cookie header drops the `__Host-` prefix:
-   ```bash
-   CK="Cookie: cairn_session=smoke-owner"
-   ```
-   To smoke an editor-role session, seed an editor-role row in `editor` and mint a second
-   `session` row pointing at that email, under the digest of a second id.
+`APP_DB` then prints one line, `0000_signups.sql`, with the same status.
 
-3. **Run the checklist.** Anon checks need no cookie; authed checks pass `-H "$CK"`. Expected
-   results in parentheses.
-   ```bash
-   # anon: the guard sends every /admin page to login
-   curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://localhost:8787/admin            # 303 -> /admin/login
-   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8787/admin/login                       # 200
-   curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8787/                                   # 200
+## 2. Seed the editors and the session
 
-   # authed: the index redirects to the first concept, lists render
-   curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -H "$CK" http://localhost:8787/admin     # 307 -> /admin/<first concept>
-   curl -s -H "$CK" http://localhost:8787/admin/<concept> | grep -o 'New Post'                        # present
-   curl -s -o /dev/null -w "%{http_code}\n" -H "$CK" http://localhost:8787/admin/edit/<concept>/<id>   # 200
-   ```
-   Confirm the sidebar nav has one entry per `adapter` concept (ecnordic: Posts and Pages;
-   907: Posts only), that an owner session shows the `/admin/editors` link and an editor session
-   does not, and that the rendered HTML carries the neutral `cairn-admin` shell class. To see
-   the live-role read in action, change the editor's role with an `UPDATE editor SET role = ...`
-   and rerun an authed check; the new role applies on that next request without a new cookie.
+`cf d1 query --local` is refused, so the seed rows go in as a migration in a scratch folder under a
+table of their own, `smoke_seed`, which keeps them out of the auth migrations' record. Two editors:
+an owner for the minted session, and an editor for the magic-link request, since a request for an
+address with no `editor` row sends nothing. The session id is `smoke-owner`, whose digest
+`printf %s smoke-owner | sha256sum` prints as
+`2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf`. `INSERT OR REPLACE` lets the seed
+run twice on one local D1. A second run needs a new file name, since cf records each applied file.
 
-   A same-origin form POST needs an `Origin` header matching the Worker URL, or SvelteKit's origin
-   check returns 403 before cairn's guard runs (a missing `Origin` fails it too, and curl sends
-   none), so every curl POST below carries `-H "Origin: http://localhost:8787"`.
-   With `Accept: text/html` a form action returns a real 303; with curl's default `*/*` it
-   returns 200 with the action result serialized in the body (both are correct). The deployed
-   site has the same dependency, which is why a consuming site must force HTTPS so the magic-link
-   form always posts over a stable https `Origin`. The admin track's
-   [Force HTTPS at the edge](../../../../docs/admin/is-it-working.md#force-https-at-the-edge) section covers the fix.
+```bash
+mkdir -p "$SMOKE/seed"
+cat > "$SMOKE/seed/0000_smoke.sql" <<'SQL'
+INSERT OR REPLACE INTO editor (email, display_name, role, created_at)
+  VALUES ('smoke-owner@example.com', 'Smoke Owner', 'owner', 0),
+         ('smoke4@example.com', 'Smoke Editor', 'editor', 0);
+INSERT OR REPLACE INTO session (id, email, expires_at, created_at)
+  VALUES ('2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf', 'smoke-owner@example.com', 4070908800000, 0);
+SQL
+npx cf d1 migrations apply <auth id> --local --dir "$SMOKE/seed" --table smoke_seed < /dev/null
+```
 
-4. **Clean up.** The `session` row holds only a digest, so clean up by the seeded email
-   (`smoke-owner@example.com` on the showcase path):
-   ```bash
-   npx wrangler d1 execute <db> --local --command "DELETE FROM session WHERE email = 'you@example.com';"
-   ```
-   Stop the Worker. Every `wrangler d1 execute --local` spawns its own `workerd`, so after a
-   smoke run there can be stray `workerd` processes. Stop only the PIDs this session started
-   (note each PID when you launch it, then `kill <pid>`); never match by name, since other
-   sessions' workers are also `workerd`.
+```text
+? About to apply 1 migration(s)
+  Using fallback value in non-interactive context: yes
+[ { "name": "0000_smoke.sql", "status": "✅" } ]
+```
 
-5. **The magic-link round trip is scriptable.** `wrangler dev` writes each sent message to
-   `.wrangler/tmp/email/`, so a script can request a link, read it from the newest file there, and
-   post the confirm page in headless Chromium with Playwright. A second context that follows a
-   spent link lands on `/admin/login?error=no-pending-request`; that is the correct refusal, so a
-   "not signed in" check must allow it. The token is stored hashed and
-   cannot be replayed from the database, which is why the inserted session row is the no-email
-   shortcut for the curl smoke itself. Record the results in the pull request. A real login in Firefox
-   stays a user step only for a go-live check of a deployed site.
+## 3. Start the server
+
+The default build declares `PUBLIC_ORIGIN` as `http://localhost:4173`, the origin a magic link
+carries, so the server takes that port. Another session's server on the port would answer for this
+one, so first confirm nothing listens:
+
+```bash
+ss -ltn 'sport = :4173'    # must print the header line alone
+npx vite preview --port 4173 --strictPort    # a background shell; note its pid
+```
+
+Write its output to `$SMOKE/preview.log`, which step 5 reads. It is ready when its log prints
+`Local:   http://localhost:4173/`. It also prints
+`Missing required secrets for Worker "cairn-showcase": GITHUB_APP_PRIVATE_KEY_B64, ANTHROPIC_API_KEY`
+and serves anyway. With no App key a Save fails at the key import, so this smoke covers sign-in and
+the guard, never a commit.
+
+## 4. Run the checklist
+
+```bash
+B=http://localhost:4173
+CK="Cookie: cairn_session=smoke-owner"
+curl -s -o /dev/null -w '%{http_code}\n' -H "$CK" $B/admin/posts                     # 200
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin/posts              # 303 -> /admin/login
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin                    # 303 -> /admin/login
+curl -s -o /dev/null -w '%{http_code}\n' $B/admin/login                              # 200
+curl -s -o /dev/null -w '%{http_code}\n' $B/                                         # 200
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "$CK" $B/admin           # 307 -> /admin/posts
+curl -s -H "$CK" $B/admin/posts | grep -o 'New post' | head -1                       # present
+curl -s -H "$CK" $B/admin/posts | grep -o 'href="/admin/editors"' | head -1          # present for an owner
+curl -s -H "$CK" $B/admin/posts | grep -o 'cairn-admin' | head -1                    # the admin shell class
+```
+
+The run printed:
+
+```text
+200
+303 http://localhost:4173/admin/login
+303 http://localhost:4173/admin/login
+200
+200
+307 http://localhost:4173/admin/posts
+New post
+href="/admin/editors"
+cairn-admin
+```
+
+The reference's `New Post` is now `New post`. An editor list renders no entries here, since a default
+build reads content from GitHub and has no App key.
+
+A same-origin form POST needs an `Origin` header that matches the server, or SvelteKit's origin check
+answers 403 before the guard runs, so every POST below carries `-H "Origin: $B"`.
+
+## 5. The magic-link round trip
+
+Request a link for the seeded editor with the login form's CSRF pair, then read the message the
+preview wrote. The preview's log names each message's file under
+`.cloudflare/tmp/email/<miniflare id>/email-text/`.
+
+```bash
+J="$SMOKE/jar.txt"
+curl -s -c "$J" $B/admin/login -o /dev/null
+CSRF=$(awk '$6 == "cairn_csrf" {print $7}' "$J")
+curl -s -b "$J" -c "$J" -o /dev/null -w '%{http_code}\n' -X POST -H "Origin: $B" -H 'Accept: text/html' \
+  --data-urlencode "csrf=$CSRF" --data-urlencode 'email=smoke4@example.com' "$B/admin/login?/request"
+F=$(ls -t .cloudflare/tmp/email/*/email-text/*.txt | head -1)
+LINK=$(grep -oE 'http://localhost:4173/[^ ]+' "$F" | head -1)
+curl -s -b "$J" -c "$J" "$LINK" > "$SMOKE/confirm.html"
+TOK=$(grep -oE 'name="token" value="[^"]+"' "$SMOKE/confirm.html" | sed -E 's/.*value="([^"]+)"/\1/')
+CS=$(grep -oE 'name="csrf" value="[^"]+"' "$SMOKE/confirm.html" | sed -E 's/.*value="([^"]+)"/\1/')
+curl -s -b "$J" -c "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' -X POST -H "Origin: $B" -H 'Accept: text/html' \
+  --data-urlencode "token=$TOK" --data-urlencode "csrf=$CS" "$B/admin/auth/confirm?/confirm"
+grep -c cairn_session "$J"
+curl -s -b "$J" -o /dev/null -w '%{http_code}\n' $B/admin/posts
+```
+
+The request answered `200` and the preview's log printed:
+
+```text
+send_email binding called with MessageBuilder:
+From: cms@showcase.test
+To: smoke4@example.com
+Subject: Sign in to Waymark
+Text: <showcase>/.cloudflare/tmp/email/miniflare-2f513c787aa53eaca864234b643f9d5f/email-text/3WAH4YOmB2YlLHKZxpVvAz3HjNq3GBxuWBhu@showcase.test.txt
+```
+
+The link was `http://localhost:4173/admin/auth/confirm?token=<redacted>`, whose page holds a form
+with a hidden `token` and `csrf`. The link carries `PUBLIC_ORIGIN`'s port, never the port of the
+request, which is why the server takes 4173. Request a link once per run: a second request for the
+same address inside the throttle window rebinds the pending token to the jar that asked last and
+sends no mail, so the newest message file still holds the live link. The confirm and the cookie it set printed:
+
+```text
+303 http://localhost:4173/admin
+1
+200
+```
+
+A second context that follows the spent link, with a fresh cookie jar, is refused and gets no
+session cookie:
+
+```bash
+J2="$SMOKE/jar2.txt"
+curl -s -c "$J2" "$LINK" > "$SMOKE/confirm2.html"
+TOK2=$(grep -oE 'name="token" value="[^"]+"' "$SMOKE/confirm2.html" | sed -E 's/.*value="([^"]+)"/\1/')
+CS2=$(grep -oE 'name="csrf" value="[^"]+"' "$SMOKE/confirm2.html" | sed -E 's/.*value="([^"]+)"/\1/')
+curl -s -b "$J2" -c "$J2" -o /dev/null -w '%{http_code} %{redirect_url}\n' -X POST -H "Origin: $B" -H 'Accept: text/html' \
+  --data-urlencode "token=$TOK2" --data-urlencode "csrf=$CS2" "$B/admin/auth/confirm?/confirm"
+grep -c cairn_session "$J2"
+```
+
+```text
+303 http://localhost:4173/admin/login?error=no-pending-request
+0
+```
+
+The preview's log holds one record of each sign-in event, counted with
+`grep -oE "event: 'auth\.[a-z.]+'" "$SMOKE/preview.log" | sort | uniq -c`:
+
+```text
+      1 event: 'auth.link.refused'
+      1 event: 'auth.link.requested'
+      1 event: 'auth.link.sent'
+      1 event: 'auth.session.created'
+      1 event: 'auth.token.confirmed'
+      1 event: 'auth.token.minted'
+```
+
+The `auth.link.refused` record is the spent link's. The token is stored hashed and can't be replayed from the database, which is why
+the seeded session row is the no-email shortcut for the curl checks.
+
+## 6. Clean up
+
+Delete the smoke sessions by email, through the same migration form under a table of its own, then
+confirm both cookies now redirect:
+
+```bash
+mkdir -p "$SMOKE/clean"
+printf "%s\n" "DELETE FROM session WHERE email IN ('smoke-owner@example.com', 'smoke4@example.com');" > "$SMOKE/clean/0000_smoke_clean.sql"
+npx cf d1 migrations apply <auth id> --local --dir "$SMOKE/clean" --table smoke_clean < /dev/null
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "$CK" $B/admin/posts
+curl -s -b "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin/posts
+```
+
+```text
+[ { "name": "0000_smoke_clean.sql", "status": "✅" } ]
+303 http://localhost:4173/admin/login
+303 http://localhost:4173/admin/login
+```
+
+Stop the server by the pid you noted, with its child `workerd`: `claude-kill <pid>` printed
+`stopped: pid 2237236, tree [2237236, 2237273]`, and `ss -ltn 'sport = :4173'` then printed the header
+line alone. Never stop a `workerd` by name, since other sessions run their own. Deleting
+`.cloudflare/state` resets the local D1 and R2 entirely.
 
 ## Notes
 
-- The mint is plain SQL against the local D1, so nothing here is site-specific beyond the
-  AUTH_DB name. Both sites share the same auth schema and the same guard behavior.
-- This smokes the package behavior through the site shims. Because the two sites' `admin/**`
-  routes are byte-identical shims (the F2 invariant), a clean run on one site plus a build and
-  type-check on the other is strong; running the checklist on both is the thorough form.
-- A site on a placeholder GitHub App key fails a Save at the key import (`src/lib/github/signing.ts`),
-  before any commit is attempted. The log then shows `admin.action.failed`, never `commit.failed`,
-  and over local http the real commit stays unexercised. Prove the commit path against a deployed
-  site with a real App.
+- A default build reads content from GitHub, so with no App key a Save fails at the key import
+  (`src/lib/github/signing.ts`) before any commit is attempted. The log then shows
+  `admin.action.failed`, never `commit.failed`. Prove the commit path against a deployed site with a
+  real App.
+- `cf --json` output is plain JSON. A list command also prints a `result_info:` line to stderr, so
+  read stdout alone when you parse it.
 
 ## Appendix: Media actions
+
+The scan, the purge, and the bulk delete read the committed `media.json` from GitHub, so they need a
+real GitHub App key. On a local default build with no key they stay unrun; run them against a
+deployed site with its key set, with that site's origin in place of `http://localhost:4173`.
 
 The Media Library's orphan scan, purge, and bulk delete
 (`src/lib/sveltekit/content-routes-media-delete.ts`: `mediaOrphanScanAction`, `mediaOrphanPurgeAction`,
@@ -185,7 +287,7 @@ delete. Never point the purge at a real asset.
    `/admin/media` with the session cookie from the procedure above sets it if it is not already
    set from an earlier check in this run:
    ```bash
-   curl -s -D - -H "$CK" http://localhost:8787/admin/media -o /dev/null | grep -i 'set-cookie: cairn_csrf'
+   curl -s -D - -H "$CK" http://localhost:4173/admin/media -o /dev/null | grep -i 'set-cookie: cairn_csrf'
    ```
    Take the token from the `Set-Cookie` line (everything between `cairn_csrf=` and the next
    `;`), and build a combined cookie header for the POSTs below:
@@ -206,22 +308,23 @@ delete. Never point the purge at a real asset.
    (`src/lib/media/reconcile.ts`) calls an orphan. The key grammar is
    `media/<first 2 hex of the hash>/<16-hex hash>.<1-5 lowercase alphanumeric ext>`
    (`MEDIA_KEY_RE`); nothing else validates it, since this skips the upload pipeline entirely.
-   Find the bucket's resource name (not its Worker binding) under `r2_buckets` in the site's
-   `wrangler.jsonc` (for example `{ "binding": "MEDIA_BUCKET", "bucket_name":
-   "cairn-showcase-media" }`; `wrangler r2 object put` takes the `bucket_name`):
+   The bucket's name is the `name` of `MEDIA_BUCKET`'s `bindings.r2` entry in
+   `cloudflare.config.ts` (`cairn-showcase-media` in the showcase), never the binding's name:
    ```bash
-   echo -n 'throwaway' > /tmp/orphan.bin
-   npx wrangler r2 object put <bucket-name>/media/de/deadbeef00000001.bin \
-     --local --file /tmp/orphan.bin
+   printf %s throwaway > "$SMOKE/orphan.bin"
+   npx cf r2 objects put media/de/deadbeef00000001.bin --bucket-name cairn-showcase-media \
+     --file "$SMOKE/orphan.bin" --local < /dev/null
+   npx cf r2 objects get media/de/deadbeef00000001.bin --bucket-name cairn-showcase-media \
+     --local --text < /dev/null    # prints throwaway
    ```
-   Use `--remote` against the deployed bucket instead of `--local` on `wrangler dev`'s simulator.
+   Leave out `--local` to reach the deployed bucket.
 
 3. **Run the scan** (`?/mediaOrphanScan`). The action reads no form fields at all, but SvelteKit
    still needs a recognized form body on the POST or it 415s, so send a `FormData` with a dummy
    field (the component itself posts an empty `FormData`, which curl cannot construct directly):
    ```bash
-   curl -s -X POST "http://localhost:8787/admin/media?/mediaOrphanScan" \
-     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:8787" \
+   curl -s -X POST "http://localhost:4173/admin/media?/mediaOrphanScan" \
+     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:4173" \
      -F "x=1"
    ```
    Decode the response (see the next step) and confirm `orphanedBytes` lists
@@ -234,8 +337,8 @@ delete. Never point the purge at a real asset.
    with the `devalue` package (a `package.json` devDependency here, and a transitive dependency
    of `@sveltejs/kit` in any site, so it resolves even unlisted):
    ```bash
-   curl -s -X POST "http://localhost:8787/admin/media?/mediaOrphanScan" \
-     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:8787" -F "x=1" | node -e '
+   curl -s -X POST "http://localhost:4173/admin/media?/mediaOrphanScan" \
+     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:4173" -F "x=1" | node -e '
    const { parse } = require("devalue");
    const envelope = JSON.parse(require("fs").readFileSync(0, "utf8"));
    console.log(envelope.type, envelope.status, JSON.stringify(parse(envelope.data), null, 2));
@@ -247,8 +350,8 @@ delete. Never point the purge at a real asset.
    the exact selected count as `confirm`; `mediaOrphanPurgeAction` refuses and deletes nothing
    on any mismatch or empty selection (`confirm !== String(keys.length)`):
    ```bash
-   curl -s -X POST "http://localhost:8787/admin/media?/mediaOrphanPurge" \
-     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:8787" \
+   curl -s -X POST "http://localhost:4173/admin/media?/mediaOrphanPurge" \
+     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:4173" \
      -F "key=media/de/deadbeef00000001.bin" \
      -F "confirm=1"
    ```
@@ -256,7 +359,7 @@ delete. Never point the purge at a real asset.
    seeded key.
 
    > **R2 delete propagation lag.** After a purge, verify with the Worker's own orphan scan
-   > (rerun step 3 and confirm the key is gone from `orphanedBytes`), not `wrangler r2 object get`
+   > (rerun step 3 and confirm the key is gone from `orphanedBytes`), not `cf r2 objects get`
    > by the exact key: a direct get can still return the byte for a short window after the
    > delete, R2's own propagation lag, not a failed purge.
 
@@ -265,8 +368,8 @@ delete. Never point the purge at a real asset.
    row). Upload one disposable test image through the admin UI in a browser instead, copy its
    content hash from the Library screen, then:
    ```bash
-   curl -s -X POST "http://localhost:8787/admin/media?/mediaBulkDelete" \
-     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:8787" \
+   curl -s -X POST "http://localhost:4173/admin/media?/mediaBulkDelete" \
+     -H "$CSRF_CK" -H "X-Cairn-CSRF: $CSRF" -H "Origin: http://localhost:4173" \
      -F "hash=<16-hex content hash>"
    ```
    Repeat `-F "hash=..."` once per asset for a real multi-select. A successful call answers
@@ -274,11 +377,6 @@ delete. Never point the purge at a real asset.
    server's fresh recheck found a use the client's stale count missed, the authoritative gate
    `mediaBulkDeleteAction`'s own docstring describes, not a bug.
 
-7. **Clean up.** Remove `/tmp/orphan.bin`. If the bulk delete above did not already remove the
+7. **Clean up.** Remove `$SMOKE/orphan.bin`. If the bulk delete above did not already remove the
    disposable test image's row, delete it through the Library UI, then rerun the scan once more
    to confirm nothing but the deliberately-seeded key was ever touched.
-
-> **`wrangler ... --json` prepends a non-JSON notice line.** `wrangler d1 list --json` (and other
-> `--json` subcommands) write a "Cloudflare agent skills are available..." line to stdout ahead of
-> the JSON, confirmed against this machine's wrangler 4.97.0. Any script parsing piped wrangler
-> `--json` output needs a slice-from-the-first-`[`-or-`{` guard, or it breaks a plain `JSON.parse`.

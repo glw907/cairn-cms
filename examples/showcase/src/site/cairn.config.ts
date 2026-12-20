@@ -45,7 +45,7 @@ const siteRecord = siteRecordJson as SiteRecord;
 
 /**
  * The site's public origin: the feed, sitemap, robots.txt, and canonical links read it at build
- * time. `PUBLIC_ORIGIN` in `wrangler.jsonc` is the Worker's runtime value for the same host, so a
+ * time. `PUBLIC_ORIGIN` in `cloudflare.config.ts` is the Worker's runtime value for the same host, so a
  * hand change to the domain edits both.
  */
 export const publicOrigin = siteRecord.deploy.publicOrigin;
@@ -204,7 +204,7 @@ export const cairn = defineAdapter({
   // URL host is exactly what E_SENDER_NOT_VERIFIED punishes on send.
   email: { from: siteRecord.deploy.emailFrom },
   // The media R2 binding (hoisted above so this and createMediaResolver share one literal). The fake
-  // R2 double rides the Worker env in dev; a real site binds it in wrangler.jsonc and mounts the
+  // R2 double rides the Worker env in dev; a real site binds it in cloudflare.config.ts and mounts the
   // /media delivery route.
   media,
   aiPosture: siteRecord.aiPosture,

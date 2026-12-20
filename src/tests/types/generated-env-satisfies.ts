@@ -1,10 +1,13 @@
-// The compile-only proof that a site's generated Worker `Env` carries every binding cairn requires.
-// The `Env` below is the showcase's committed worker-configuration.d.ts, which `wrangler types`
-// generates from its wrangler.jsonc and the secret names in a .dev.vars.example file (the command
-// is in that file's header). `npm run check` compiles this file in a site-shaped program
-// (./tsconfig.json), so a binding the bindings types require and the showcase's config lacks
-// fails the check here. Nothing in this file runs.
-/// <reference path="../../../examples/showcase/worker-configuration.d.ts" />
+// The compile-only proof that a site's Worker `Env` carries every binding cairn requires. The `Env`
+// below is inferred from the showcase's cloudflare.config.ts with cf's own `InferEnv`, the type a
+// site's generated .cloudflare/types/index.d.ts declares, so no generated file has to exist first.
+// `npm run check` compiles this file in a site-shaped program (./tsconfig.json), so a binding the
+// bindings types require and the showcase's config lacks fails the check here. Nothing in this file
+// runs.
+import type { InferEnv, UnwrapConfig } from 'cf/config';
 import type { CairnPlatformBindings, CairnMediaBindings } from '../../lib/sveltekit/platform-bindings.js';
+
+type ShowcaseConfig = UnwrapConfig<typeof import('../../../examples/showcase/cloudflare.config.ts').default>;
+type Env = InferEnv<UnwrapConfig<ShowcaseConfig['worker']>>;
 
 ({}) as Env satisfies CairnPlatformBindings & CairnMediaBindings;

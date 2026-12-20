@@ -14,9 +14,9 @@ export default defineConfig({
     // (src/lib/).
     sveltekit({
       preprocess: vitePreprocess(),
-      // remoteBindings: false keeps `vite dev`'s platform proxy local, so a binding marked
-      // `remote` never asks for Cloudflare account credentials during development.
-      adapter: adapter({ platformProxy: { remoteBindings: false } }),
+      // remoteBindings: false keeps every binding local under `vite dev` and `vite preview`, so a
+      // binding marked `remote` never asks for Cloudflare account credentials.
+      adapter: adapter({ remoteBindings: false }),
       prerender: {
         // The cairnManifest() plugin verifies the manifest in buildStart, outside the prerender
         // lifecycle, so a stale manifest fails the build red regardless of the policy below.

@@ -53,35 +53,37 @@ jobs:
       # A DEFAULT build (no VITE_CAIRN_E2E) proves the fence holds: Vite substitutes `false` for
       # __CAIRN_DEV_BUILD__ at every call site, so the dev backend and its owner-session bypass are
       # eliminated from the deployable bundle. test:e2e's own webServer then does the flagged build
-      # (VITE_CAIRN_E2E=1) and serves it through `wrangler dev` to run the specs, so this default-build
+      # (VITE_CAIRN_E2E=1) and serves it through `vite preview` to run the specs, so this default-build
       # grep must run first.
       - run: npm --prefix examples/showcase run build
       - name: Assert the dev backend is eliminated from the default build's deployable bundle
-        # adapter-cloudflare 7 does not bundle: .svelte-kit/cloudflare/_worker.js is a loader that
-        # imports ../output/server/index.js by relative path, so the server code wrangler actually
-        # bundles and deploys is invisible to a grep over .svelte-kit/cloudflare. `wrangler deploy
-        # --dry-run` produces the artifact Cloudflare receives without needing credentials; grep that.
-        # The grep covers the executable bundle only (--exclude='*.map'): SvelteKit 3 emits server
-        # sourcemaps by default, and a map's sourcesContent holds authored source, including the
-        # import lines the fold removes from the code. wrangler.jsonc sets upload_source_maps, so the
-        # maps reach Cloudflare for stack traces, but a map is never executed or served publicly.
-        # wrangler resolves its config relative to the process cwd, not npx's --prefix, so this step
-        # runs from examples/showcase directly rather than through npm/npx's --prefix flag.
+        # The build writes the Build Output under .cloudflare/output/v1, and its
+        # workers/default/bundle folder holds the Worker modules `cf deploy --prebuilt` uploads, so
+        # the grep reads exactly what Cloudflare receives. It covers the executable bundle only
+        # (--exclude='*.map'): SvelteKit 3 emits server sourcemaps by default, and a map's
+        # sourcesContent holds authored source, including the import lines the fold removes from the
+        # code. `cf deploy` uploads the maps for stack traces, but a map is never executed or served
+        # publicly. The dry run then proves cf accepts that Build Output, with no credentials. cf
+        # reads cloudflare.config.ts from the process cwd, so this step runs from examples/showcase.
         working-directory: examples/showcase
         run: |
-          rm -rf /tmp/dev-fold-default
-          npx wrangler deploy --dry-run --outdir=/tmp/dev-fold-default
-          if grep -rlF --exclude='*.map' -f ../../scripts/checks/dev-fold-markers.txt /tmp/dev-fold-default 2>/dev/null; then
+          bundle=.cloudflare/output/v1/workers/default/bundle
+          test -f "$bundle/index.js" || { echo "FAIL: the build wrote no $bundle/index.js"; exit 1; }
+          if grep -rlF --exclude='*.map' -f ../../scripts/checks/dev-fold-markers.txt "$bundle" 2>/dev/null; then
             echo "FAIL: dev-backend artifact in the deployable Worker"; exit 1
           fi
           echo "OK: no dev-backend artifact in the deployable Worker"
+          npx cf deploy --prebuilt --dry-run
+        env:
+          CF_SEND_TELEMETRY: 'false'
+          DO_NOT_TRACK: '1'
       - name: Assert the Worker bundle stays under the v1 corpus-in-bundle budget
         # The preview pass's globbed PublicRoutesConfig (the whole site's content corpus) now rides
         # into the deployable Worker for real (loadPreview, /preview/[token], is the first
         # runtime-routable route to import the public delivery composition), the accepted v1 cost the
-        # plan's global constraints named. This reads the SAME /tmp/dev-fold-default artifact the
-        # step above already produced (`wrangler deploy --dry-run`), not a second measurement, and
-        # gates on gzip size, the figure Cloudflare's own script-size limits are measured against.
+        # plan's global constraints named. This reads the SAME Build Output bundle the step above
+        # already grepped, not a second build, and gates on gzip size, the figure Cloudflare's own
+        # script-size limits are measured against.
         #
         # The 5 MiB HARD budget is picked with roughly 60% headroom over the size measured when this
         # gate was added (about 3.1 MB gzipped); the narrowed manifest-backed resolver (ROADMAP)
@@ -94,15 +96,15 @@ jobs:
         # warning that fires on every single run carries no signal, which is the same defect class,
         # inverted, as a budget that can never fire.
         #
-        # adapter-cloudflare 9 deploys unbundled: the dry run writes index.js, server.js, and a
-        # server/ tree of modules, and Cloudflare measures their compressed total. One gzip over a
-        # tar of every module stands in for that total (within 0.1% of the figure wrangler prints).
-        # The step fails when the dry run wrote no index.js, so a renamed entry cannot shrink the
-        # measured size to an empty archive.
+        # The Worker deploys unbundled: the Build Output's bundle folder holds index.js, server.js,
+        # and a server/ tree of modules, and Cloudflare measures their compressed total. One gzip
+        # over a tar of every module stands in for that total. The step fails when the folder holds
+        # no index.js, so a renamed entry cannot shrink the measured size to an empty archive.
         working-directory: examples/showcase
         run: |
-          test -f /tmp/dev-fold-default/index.js || { echo "FAIL: the dry run wrote no index.js"; exit 1; }
-          size=$(tar -cf - --exclude='*.map' --exclude='README.md' -C /tmp/dev-fold-default . | gzip -9 | wc -c)
+          bundle=.cloudflare/output/v1/workers/default/bundle
+          test -f "$bundle/index.js" || { echo "FAIL: the build wrote no $bundle/index.js"; exit 1; }
+          size=$(tar -cf - --exclude='*.map' --exclude='README.md' -C "$bundle" . | gzip -9 | wc -c)
           budget=$((5 * 1024 * 1024))
           free_tier_budget=$((3 * 1024 * 1024))
           echo "Worker bundle (gzip): ${size} bytes; hard budget: ${budget} bytes; free-tier threshold: ${free_tier_budget} bytes"
@@ -120,14 +122,15 @@ jobs:
         # A grep that can never match again is how this gate rotted before: adapter-cloudflare 7
         # stopped bundling and the old grep target (.svelte-kit/cloudflare) held no server code, so
         # the negative check above passed vacuously on every build, flagged or not. This positive
-        # control proves the grep still finds real matches when the dev backend is actually present.
-        # It keeps the same --exclude='*.map', so the match has to come from the executable bundle.
+        # control rebuilds with the flag and proves the grep still finds real matches in the same
+        # Build Output folder when the dev backend is actually present. It keeps the same
+        # --exclude='*.map', so the match has to come from the executable bundle.
         working-directory: examples/showcase
         run: |
-          rm -rf /tmp/dev-fold-flagged
           VITE_CAIRN_E2E=1 npm run build
-          npx wrangler deploy --dry-run --outdir=/tmp/dev-fold-flagged
-          if ! grep -rlF --exclude='*.map' -f ../../scripts/checks/dev-fold-markers.txt /tmp/dev-fold-flagged 2>/dev/null; then
+          bundle=.cloudflare/output/v1/workers/default/bundle
+          test -f "$bundle/index.js" || { echo "FAIL: the flagged build wrote no $bundle/index.js"; exit 1; }
+          if ! grep -rlF --exclude='*.map' -f ../../scripts/checks/dev-fold-markers.txt "$bundle" 2>/dev/null; then
             echo "FAIL: gate self-test: no dev-fold marker matched a flagged build's deployable bundle"; exit 1
           fi
           echo "OK: gate self-test: markers present in the flagged build's deployable bundle"

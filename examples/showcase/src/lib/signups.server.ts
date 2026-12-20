@@ -26,7 +26,7 @@ interface SignupRow {
   email: string;
 }
 
-// A deployed Worker always carries APP_DB (wrangler.jsonc binds it); its absence is a
+// A deployed Worker always carries APP_DB (cloudflare.config.ts binds it); its absence is a
 // deployment misconfiguration, not a request-shaped failure, so it logs with the engine's
 // area.subject.verb_phrase grammar (section-action.ts's admin.action.misconfigured) and fails
 // closed with a generic 500 rather than leaking binding detail to the client. The load resolves

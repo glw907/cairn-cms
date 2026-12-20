@@ -6,7 +6,7 @@
 //   DEMO_WORKER=cairn-demo-{id} DEMO_ORIGIN=https://{id}.example node scripts/catalog/demo.mjs <themeDir> --out <dir>
 //
 // The Wrangler file is written only into the output directory and never into the repository.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse, parseDocument } from 'yaml';
@@ -119,12 +119,15 @@ function ignorePatterns(text) {
 }
 
 /**
- * Copy the adapter's static output to the assets directory, leaving out what its `.assetsignore` names.
- * @param {string} from the adapter's static output directory, which holds the `.assetsignore`
+ * Copy the adapter's static output to the assets directory, leaving out what an `.assetsignore`
+ * there names. Adapter 10 writes the Worker outside its static output and writes no `.assetsignore`,
+ * so the file is read only when present.
+ * @param {string} from the adapter's static output directory
  * @param {string} to the assets directory, created fresh
  */
 function copyAssets(from, to) {
-  const patterns = ignorePatterns(readFileSync(path.join(from, '.assetsignore'), 'utf8'));
+  const ignore = path.join(from, '.assetsignore');
+  const patterns = existsSync(ignore) ? ignorePatterns(readFileSync(ignore, 'utf8')) : [];
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, {
     recursive: true,
@@ -136,14 +139,14 @@ function copyAssets(from, to) {
 }
 
 /**
- * The compatibility date the site's own Wrangler file sets, so the demo runs on the same one.
+ * The compatibility date the site's own `cloudflare.config.ts` sets, so the demo runs on the same one.
  * @param {string} siteDir
  * @returns {string}
  */
 function compatibilityDate(siteDir) {
-  const text = readFileSync(path.join(siteDir, 'wrangler.jsonc'), 'utf8');
-  const date = /"compatibility_date"\s*:\s*"(\d{4}-\d{2}-\d{2})"/.exec(text)?.[1];
-  if (!date) throw new Error(`demo: ${siteDir}/wrangler.jsonc sets no compatibility_date`);
+  const text = readFileSync(path.join(siteDir, 'cloudflare.config.ts'), 'utf8');
+  const date = /\bcompatibilityDate\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/.exec(text)?.[1];
+  if (!date) throw new Error(`demo: ${siteDir}/cloudflare.config.ts sets no compatibilityDate`);
   return date;
 }
 
@@ -176,8 +179,9 @@ export function buildDemo({ root, themeDir, out, worker, origin, set, release })
     buildSite(site.dir);
     mkdirSync(out, { recursive: true });
     const assets = path.join(out, 'assets');
-    // Adapter-cloudflare 9 writes the static files to `client/` and the Worker beside it in `worker/`.
-    copyAssets(path.join(site.dir, '.svelte-kit/cloudflare/client'), assets);
+    // Adapter-cloudflare 10 writes the static files to the Build Output's `assets/` and the Worker to
+    // its `bundle/`.
+    copyAssets(path.join(site.dir, '.cloudflare/output/v1/workers/default/assets'), assets);
     const wrangler = path.join(out, 'wrangler.json');
     const config = {
       name: worker.replaceAll('{id}', manifest.id),

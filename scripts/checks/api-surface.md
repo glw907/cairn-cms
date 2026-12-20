@@ -232,9 +232,7 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 - `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined })
 - `SiteFileKind`: "owner" | "shell" | "generated"
 - `siteFiles`: (record: SiteRecord, options?: SiteFilesOptions) => SiteFile[]
-- `SiteFilesOptions`: { resources?: WranglerResources; set?: readonly string[] }
-- `wranglerConfig`: (record: Pick<SiteRecord, "deploy">, resources: WranglerResources) => string
-- `WranglerResources`: { workerName: string; authDatabase: { name: string; id: string }; mediaBucket: string }
+- `SiteFilesOptions`: { resources?: CloudflareResources; set?: readonly string[] }
 
 ## `/stock/admin`
 

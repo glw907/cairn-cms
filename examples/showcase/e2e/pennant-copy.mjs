@@ -1,6 +1,8 @@
-// Makes the showcase copy that the Pennant visual suite runs against: the showcase's source, which
-// Playwright's third web server then switches to Pennant with `write-site.mjs --theme pennant`,
-// builds, and serves, so the showcase itself never changes theme.
+// Makes a copy of the showcase's source outside the repository, for the Playwright web servers that
+// serve something other than the showcase itself. The third server switches its copy to Pennant
+// with `write-site.mjs --theme pennant`, so the showcase never changes theme; the second serves its
+// copy as an empty site. Each copy builds and serves in its own folder, so it keeps its own local
+// state and Vite lock.
 //
 //   node e2e/pennant-copy.mjs <dir>
 //
@@ -18,7 +20,7 @@ const SKIPPED = new Set([
   'node_modules',
   '.svelte-kit',
   '.cairn',
-  '.wrangler',
+  '.cloudflare',
   '.claude',
   'e2e',
   'test-results',

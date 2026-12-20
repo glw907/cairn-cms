@@ -1,6 +1,6 @@
 // The compile-time check that this site's generated Worker `Env` carries every binding cairn
-// requires. `Env` is declared by worker-configuration.d.ts, which `wrangler types` generates from
-// wrangler.jsonc and the secret names in .dev.vars.example. A binding the engine needs and the
+// requires. `Env` is declared by .cloudflare/types/index.d.ts, which the build and `svelte-kit sync`
+// write from cloudflare.config.ts, secrets included. A binding the engine needs and the
 // config lacks fails `npm run check` here, instead of surfacing as a runtime
 // `config.bindings-missing` error. CairnMediaBindings joins the check because this site turns
 // media on; a site without media drops it. Nothing in this file runs.

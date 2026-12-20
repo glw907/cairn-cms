@@ -3,6 +3,7 @@
 // readme take a value from the site's record. The module is pure: it reads no file and runs no
 // command.
 import type { SiteRecord } from '../site/record.js';
+import type { CloudflareResources } from './cloudflare.js';
 
 /** The owner's files whose text is the same for every site, keyed by path from the site's root. */
 const FIXED_OWNER_FILES: ReadonlyMap<string, string> = new Map([
@@ -52,7 +53,7 @@ const siteRecord = siteRecordJson as SiteRecord;
 
 /**
  * The site's public origin: the feed, sitemap, robots.txt, and canonical links read it at build
- * time. \`PUBLIC_ORIGIN\` in \`wrangler.jsonc\` is the Worker's runtime value for the same host, so a
+ * time. \`PUBLIC_ORIGIN\` in \`cloudflare.config.ts\` is the Worker's runtime value for the same host, so a
  * hand change to the domain edits both.
  */
 export const publicOrigin = siteRecord.deploy.publicOrigin;
@@ -182,7 +183,7 @@ export const cairn = defineAdapter({
   // URL host is exactly what E_SENDER_NOT_VERIFIED punishes on send.
   email: { from: siteRecord.deploy.emailFrom },
   // The media R2 binding (hoisted above so this and createMediaResolver share one literal). The fake
-  // R2 double rides the Worker env in dev; a real site binds it in wrangler.jsonc and mounts the
+  // R2 double rides the Worker env in dev; a real site binds it in cloudflare.config.ts and mounts the
   // /media delivery route.
   media,
   aiPosture: siteRecord.aiPosture,
@@ -285,56 +286,45 @@ export const siteConfig = parseSiteConfig(siteYaml);
   ],
   [
     'src/site/record.test.ts',
-    `// The site's public origin lives in two files: the record \`cairn-site.json\`, which the build reads
-// for the feed, sitemap, and canonical links, and \`wrangler.jsonc\`, whose \`PUBLIC_ORIGIN\` is the
-// Worker's value at run time. This test fails when they name different hosts, so a domain change
-// made in one file cannot ship without the other.
+    `// Two values each live in two files. The site's public origin is in the record \`cairn-site.json\`,
+// which the build reads for the feed, sitemap, and canonical links, and in \`cloudflare.config.ts\`,
+// whose \`PUBLIC_ORIGIN\` is the Worker's value at run time. The auth database's id is in
+// \`cloudflare.config.ts\` and in the \`migrate\` script of \`package.json\`, which the deploy runs. This
+// test fails when either pair disagrees, so a change made in one file cannot ship without the other.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import config from '../../cloudflare.config.ts';
+
+/** The bindings this test reads. \`defineConfig\` returns the object it is given. */
+const env = (config as { worker: { env: Record<string, { value?: string; id?: string } | undefined> } }).worker
+  .env;
 
 /**
- * Remove comments and trailing commas from JSONC text, leaving string contents alone.
- * @param text - the text of a \`.jsonc\` file
- * @returns the text as plain JSON
+ * Read a JSON file from the site's root.
+ * @param name - the file's name
+ * @returns the parsed file
  */
-function stripJsonc(text: string): string {
-  let out = '';
-  let i = 0;
-  while (i < text.length) {
-    const c = text[i];
-    if (c === '"') {
-      let j = i + 1;
-      while (j < text.length && text[j] !== '"') j += text[j] === '\\\\' ? 2 : 1;
-      out += text.slice(i, j + 1);
-      i = j + 1;
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\\n') i++;
-    } else if (c === '/' && text[i + 1] === '*') {
-      const end = text.indexOf('*/', i + 2);
-      i = end === -1 ? text.length : end + 2;
-    } else {
-      out += c;
-      i++;
-    }
-  }
-  return out.replace(/,(\\s*[}\\]])/g, '$1');
+function rootJson(name: string): unknown {
+  return JSON.parse(readFileSync(new URL(\`../../\${name}\`, import.meta.url), 'utf8'));
 }
 
-test('deploy.publicOrigin in cairn-site.json equals PUBLIC_ORIGIN in wrangler.jsonc', () => {
-  const record = JSON.parse(readFileSync(new URL('../../cairn-site.json', import.meta.url), 'utf8')) as {
-    deploy: { publicOrigin: string };
-  };
-  const wrangler = JSON.parse(
-    stripJsonc(readFileSync(new URL('../../wrangler.jsonc', import.meta.url), 'utf8')),
-  ) as { vars?: { PUBLIC_ORIGIN?: string } };
-  const recorded = record.deploy.publicOrigin;
-  const running = wrangler.vars?.PUBLIC_ORIGIN;
-  if (recorded !== running) {
-    throw new Error(
-      \`deploy.publicOrigin in cairn-site.json is \${recorded}, but PUBLIC_ORIGIN in wrangler.jsonc is \${running}\`,
-    );
-  }
-  expect(recorded).toBe(running);
+test('deploy.publicOrigin in cairn-site.json equals PUBLIC_ORIGIN in cloudflare.config.ts', () => {
+  const recorded = (rootJson('cairn-site.json') as { deploy: { publicOrigin: string } }).deploy.publicOrigin;
+  const running = env.PUBLIC_ORIGIN?.value;
+  expect(
+    running,
+    \`deploy.publicOrigin in cairn-site.json is \${recorded}, but PUBLIC_ORIGIN in cloudflare.config.ts is \${running}\`,
+  ).toBe(recorded);
+});
+
+test('the migrate script applies the migrations to the AUTH_DB of cloudflare.config.ts', () => {
+  const script = (rootJson('package.json') as { scripts: { migrate?: string } }).scripts.migrate ?? '';
+  const migrated = /\\bcf d1 migrations apply (\\S+)/.exec(script)?.[1];
+  const declared = env.AUTH_DB?.id;
+  expect(
+    migrated,
+    \`the migrate script in package.json applies to \${migrated}, but AUTH_DB in cloudflare.config.ts is \${declared}\`,
+  ).toBe(declared);
 });
 `,
   ],
@@ -402,7 +392,7 @@ export default defineConfig({
 const SCRIPTS = {
   dev: 'vite dev',
   build: 'vite build --logLevel warn',
-  preview: 'wrangler dev',
+  preview: 'vite preview',
   'cairn:manifest': 'cairn manifest',
   'build:admin-css': 'npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css',
   check: 'svelte-kit sync && svelte-check --tsconfig ./tsconfig.json',
@@ -411,19 +401,22 @@ const SCRIPTS = {
   'format:check': "prettier --check --no-error-on-unmatched-pattern 'src/**/*.{ts,js,svelte,css}' '*.ts' '*.js'",
   'pretest:unit': 'svelte-kit sync',
   'test:unit': 'vitest run',
-  'cf-typegen': 'wrangler types --include-runtime=false',
 };
+
+/** Where the installed package keeps the auth migrations the database applies. */
+const MIGRATIONS_DIR = 'node_modules/@glw907/cairn-cms/migrations';
 
 /** The packages a made site builds with, apart from the two cairn packages. */
 const DEV_DEPENDENCIES = {
   '@cloudflare/workers-types': '5.20261202.1',
-  '@sveltejs/adapter-cloudflare': '^9.0.1',
+  '@sveltejs/adapter-cloudflare': '^10.0.1',
   '@sveltejs/kit': '^3.4.1',
   '@sveltejs/vite-plugin-svelte': '^7.3.2',
   '@tailwindcss/cli': '4.3.5',
   '@tailwindcss/vite': '4.3.5',
   '@types/hast': '^3.0.5',
   '@types/node': '^24.19.4',
+  cf: '1.2.0',
   daisyui: '^5.8.3',
   devalue: '^5.9.4',
   prettier: '^3.10.1',
@@ -434,21 +427,24 @@ const DEV_DEPENDENCIES = {
   typescript: '^6.0.3',
   vite: '^8.4.0',
   vitest: '^5.1.2',
-  wrangler: '4.171.0',
 };
 
 /**
  * A made site's first `package.json`. Both cairn packages are pinned to the engine version that
  * wrote the site, and the `#` imports name the site's helpers, its files, and its theme's shells.
+ * With the Cloudflare resources, the `migrate` script applies the package's migrations to the auth
+ * database by id.
  */
-function packageJson(record: SiteRecord): string {
+function packageJson(record: SiteRecord, resources: CloudflareResources | undefined): string {
   const engine = record.scaffold.engine;
+  const migrate =
+    resources === undefined ? {} : { migrate: `cf d1 migrations apply ${resources.authDatabase.id} --dir ${MIGRATIONS_DIR}` };
   const manifest = {
     name: 'cairn-site',
     private: true,
     type: 'module',
     imports: { '#lib/*': './src/lib/*', '#site/*': './src/site/*', '#theme/*': './src/theme/*' },
-    scripts: SCRIPTS,
+    scripts: { ...SCRIPTS, ...migrate },
     dependencies: {
       '@glw907/cairn-cms': engine,
       hastscript: '^9.0.3',
@@ -514,20 +510,21 @@ The server prints the local address to open.
 - \`src/site/overrides.css\` holds your overrides to the theme's styles.
 - \`cairn-site.json\` records the site's kind, features, and theme, and the deploy values the setup
   command wrote.
-- \`wrangler.jsonc\` configures the Worker the site runs on. Its \`PUBLIC_ORIGIN\` must match
+- \`cloudflare.config.ts\` configures the Worker the site runs on. Its \`PUBLIC_ORIGIN\` must match
   \`deploy.publicOrigin\` in \`cairn-site.json\`.
 `;
 }
 
 /**
- * The owner's files every made site starts with, apart from `wrangler.jsonc`, which needs the
- * Cloudflare resources.
+ * The owner's files every made site starts with, apart from `cloudflare.config.ts`, which needs
+ * the Cloudflare resources.
  * @param record - the site's record
+ * @param resources - the Cloudflare resources, whose auth database the `migrate` script names; no script without them
  * @returns each file's path from the site's root and its text, in a fixed order
  */
-export function ownerTexts(record: SiteRecord): Array<[path: string, text: string]> {
+export function ownerTexts(record: SiteRecord, resources?: CloudflareResources): Array<[path: string, text: string]> {
   return [
-    ['package.json', packageJson(record)],
+    ['package.json', packageJson(record, resources)],
     ['cairn-site.json', `${JSON.stringify(record, null, 2)}\n`],
     ['README.md', readme(record)],
     ['src/site/site.config.yaml', siteConfigYaml(record)],

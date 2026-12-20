@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build --logLevel warn",
-    "preview": "wrangler dev",
+    "preview": "vite preview",
     "cairn:manifest": "cairn manifest",
     "build:admin-css": "npx --no-install @tailwindcss/cli -i src/admin.css -o .cairn/admin.css",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -21,7 +21,10 @@
     "test:e2e": "playwright test",
     "pretest:unit": "svelte-kit sync",
     "test:unit": "vitest run",
-    "design:probe": "node scripts/design-probe.mjs"
+    "design:probe": "node scripts/design-probe.mjs",
+    "types": "cf workers types",
+    "migrate": "sh -c 'cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --dir node_modules/@glw907/cairn-cms/migrations \"$@\" && cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --dir migrations-app \"$@\"' migrate",
+    "deploy:dry-run": "npm run build && cf deploy --prebuilt --dry-run"
   },
   "dependencies": {
     "@glw907/cairn-cms": "file:../..",
@@ -33,13 +36,14 @@
     "@cloudflare/workers-types": "5.20261202.1",
     "@glw907/cairn-cms-dev": "file:../../packages/cairn-cms-dev",
     "@playwright/test": "^1.65.1",
-    "@sveltejs/adapter-cloudflare": "^9.0.1",
+    "@sveltejs/adapter-cloudflare": "^10.0.1",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/cli": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
     "@types/hast": "^3.0.5",
     "@types/node": "^24.19.4",
+    "cf": "1.2.0",
     "daisyui": "^5.8.3",
     "devalue": "^5.9.4",
     "prettier": "^3.10.1",
@@ -49,7 +53,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2",
-    "wrangler": "4.171.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -112,8 +112,8 @@ async function makeRun(opts: Options = {}) {
     { name: 'Run npm install', started: 0, ended: 1.5 },
     { name: 'Run npm run check', started: 1.5, ended: 2 },
     { name: 'Run npm run build', started: 2, ended: 3 },
-    { name: 'Run npx wrangler d1 migrations apply AUTH_DB --remote --force', started: 3, ended: 3.5 },
-    { name: 'Run npx wrangler deploy', started: 3.5, ended: 4 },
+    { name: 'Run npm run migrate', started: 3, ended: 3.5 },
+    { name: 'Run npx cf deploy --prebuilt', started: 3.5, ended: 4 },
   ];
   const stamp = (minute: number) => new Date(Date.parse(BUILD) + minute * 60_000).toISOString();
   const githubFetch = async (url: string | URL | Request) => {
@@ -413,6 +413,31 @@ describe('timing gaps', () => {
     expect(record.timing.ok).toBe(false);
     expect(record.timing.evidence).toContain("first deploy's deploy phase is missing");
     expect(record.outcome).toMatchObject({ result: 'fail', reason: 'other' });
+  });
+
+  it('times the deploy phase from the cf steps', async () => {
+    const jobs = [
+      { name: 'Run npm install', started: 0, ended: 1 },
+      { name: 'Run npm run build', started: 1, ended: 2 },
+      { name: 'Run npx cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --dir migrations', started: 2, ended: 2.5 },
+      { name: 'Run npx cf deploy --prebuilt', started: 2.5, ended: 4 },
+    ];
+    const run = await makeRun({ jobs });
+    const record = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(record.firstDeploy).toEqual({ install: 1, build: 1, deploy: 2 });
+  });
+
+  it('reads no deploy phase from a workflow that names neither', async () => {
+    const jobs = [
+      { name: 'Run npm install', started: 0, ended: 1 },
+      { name: 'Run npm run build', started: 1, ended: 2 },
+      { name: 'Run npx wrangler d1 migrations apply AUTH_DB --remote --force', started: 2, ended: 2.5 },
+      { name: 'Run npx wrangler deploy', started: 2.5, ended: 3 },
+    ];
+    const run = await makeRun({ jobs });
+    const record = await grade({ runDir: run.runDir, deps: run.deps });
+    expect(record.timing.ok).toBe(false);
+    expect(record.timing.evidence).toContain("first deploy's deploy phase is missing");
   });
 
   it('fails the timing check when there is no timing source, naming the gap', async () => {

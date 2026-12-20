@@ -8,9 +8,8 @@
 // it down on exit, rather than connecting to a server the caller happens to have running, so a
 // capture always proves the current build.
 //
-// AVAILABILITY UNDER `wrangler dev` (checked 2026-10-05 against a `VITE_CAIRN_E2E=1 npm run
-// build` + `npm run preview -- --port 4173 --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`
-// server):
+// AVAILABILITY UNDER THE PREVIEW SERVER (checked 2026-10-05 against a `VITE_CAIRN_E2E=1 npm run
+// build` and a flagged serve on port 4173):
 //   - home, article, styleguide: render normally (200).
 //   - signups (`/admin/signups`): renders normally (200); the dev backend mints an owner editor
 //     on every `/admin` request, so no session cookie or login flow is needed, only the
@@ -19,7 +18,7 @@
 //     (the engine's `stock/archive.ts`) crosses the showcase's corpus, producing a real page two.
 //     It carries a page-level `h1` (the "Archive" eyebrow), so it waits on
 //     `waitForHeading` like every other public surface.
-//   - error404 (an unmatched path): the root `+error.svelte` DOES render under `wrangler dev`
+//   - error404 (an unmatched path): the root `+error.svelte` DOES render under the preview server
 //     for a genuinely unmatched route, full SSR, status 404, with the site's nav and footer.
 //     Unlike archive2, this surface's whole point is to capture that rendered error page, so a
 //     404 status here is captured as content rather than written as `.missing`.
@@ -309,9 +308,9 @@ async function startServer() {
     'sh',
     [
       '-c',
-      // The flag rides the serve command as a `--var`: an OS environment variable reaches
-      // wrangler's Node process but never the worker.
-      `VITE_CAIRN_E2E=1 npm run build && npm run preview -- --port ${PORT} --var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`,
+      // An e2e build declares the switches and the origin as secrets, and `vite preview` fills a
+      // declared secret from its process environment, so the values ride the serve's environment.
+      `VITE_CAIRN_E2E=1 npm run build && CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=http://localhost:${PORT} npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
     ],
     {
       cwd: SHOWCASE_DIR,

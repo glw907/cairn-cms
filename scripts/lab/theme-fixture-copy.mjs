@@ -14,7 +14,7 @@ import { writeMadeSite } from './made-site.mjs';
 export const COPY_PREFIX = '.cairn-theme-fixture-';
 
 /** The showcase's top-level entries a copy leaves behind: installs, build outputs, and its e2e tree. */
-const SKIPPED = new Set(['node_modules', '.svelte-kit', '.cairn', '.wrangler', '.claude', 'e2e', 'test-results']);
+const SKIPPED = new Set(['node_modules', '.svelte-kit', '.cairn', '.cloudflare', '.wrangler', '.claude', 'e2e', 'test-results']);
 
 /** Copies made by this process, removed on exit. @type {string[]} */
 const made = [];

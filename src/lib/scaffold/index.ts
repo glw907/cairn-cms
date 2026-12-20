@@ -3,4 +3,3 @@
 export { siteFiles, type SiteFile, type SiteFileKind, type SiteFilesOptions } from './site-files.js';
 export { shellFor } from './shell.js';
 export { cloudflareConfig, type CloudflareResources } from './cloudflare.js';
-export { wranglerConfig, type WranglerResources } from './wrangler.js';

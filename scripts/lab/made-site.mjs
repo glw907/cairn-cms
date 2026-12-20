@@ -1,7 +1,8 @@
 // cairn-cms: a made site for the repo's tools. `scripts/build/write-site.mjs --new` writes it from
 // the built package's `siteFiles`, as the setup command would, and this module then gives it what a
 // tool's build needs beyond that: the showcase's site name, menus, and tag vocabulary, a local
-// `wrangler.jsonc`, the content folders, and the Worker's types. The engine must be built
+// `cloudflare.config.ts`, and the content folders. A site a tool serves with the dev backend also
+// gets a wrapper config that declares the dev-backend switches. The engine must be built
 // (`npm run package`) in the repository the site is written from.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,14 +15,46 @@ import { repoRoot } from '../repo-root.mjs';
 export const DEMO_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'scripts/catalog/demo-content');
 
 /**
- * The Cloudflare names a tool's site runs under. Nothing reaches Cloudflare: `wrangler dev` and
+ * The Cloudflare names a tool's site runs under. Nothing reaches Cloudflare: `vite preview` and
  * `vite dev` bind each one locally, so the database id is a placeholder.
  */
 const LOCAL_RESOURCES = {
   workerName: 'cairn-site',
-  authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-0000-0000-000000000000' },
+  authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' },
   mediaBucket: 'cairn-site-media',
 };
+
+/** Where a dev-backend site keeps the config `siteFiles` wrote, which the wrapper spreads. */
+const SITE_CONFIG = 'cloudflare.site.config.ts';
+
+/**
+ * The `cloudflare.config.ts` of a site a tool serves with the dev backend. Only a declared binding
+ * reaches a previewed Worker, so a build made with `VITE_CAIRN_E2E=1` declares the two switches and
+ * the origin as secrets, and the serving process supplies each from its environment, as the
+ * showcase's own config does. A default build declares the site's config unchanged.
+ */
+const DEV_BACKEND_CONFIG = `import { bindings, defineConfig } from 'cf/config';
+import site from './${SITE_CONFIG}';
+
+const e2e = process.env.VITE_CAIRN_E2E === '1';
+
+export default defineConfig({
+  ...site,
+  worker: {
+    ...site.worker,
+    env: {
+      ...site.worker.env,
+      ...(e2e
+        ? {
+            PUBLIC_ORIGIN: bindings.secret(),
+            CAIRN_DEV_BACKEND: bindings.secret(),
+            CAIRN_DEV_CONTENT: bindings.secret(),
+          }
+        : {}),
+    },
+  },
+});
+`;
 
 /** The showcase-only routes a made site lacks, whose menu entries would fail the prerender crawl. */
 const SHOWCASE_ONLY_ROUTES = new Set(['/styleguide']);
@@ -59,19 +92,23 @@ function demoSiteConfig(root) {
 }
 
 /**
- * The site's `wrangler.jsonc` text from the built package's `wranglerConfig`, over the local
- * resources. A child process imports the package, so every caller stays synchronous.
- * @param {string} root the repository whose built package writes the config
+ * What the built package's `siteFiles` writes for the local resources beyond a site with none: the
+ * `cloudflare.config.ts` text and the two `migrate` scripts. A child process imports the package, so
+ * every caller stays synchronous.
+ * @param {string} root the repository whose built package writes the files
  * @param {string} site the site, holding its `cairn-site.json`
- * @returns {string}
+ * @returns {{ config: string, migrate: string, migrateRemote: string }}
  */
-function localWranglerConfig(root, site) {
-  const script = `const { wranglerConfig } = await import(process.argv[1]);
+function localResourceFiles(root, site) {
+  const script = `const { siteFiles } = await import(process.argv[1]);
 const { readFileSync } = await import('node:fs');
-process.stdout.write(wranglerConfig(JSON.parse(readFileSync(process.argv[2], 'utf8')), JSON.parse(process.argv[3])));`;
+const files = siteFiles(JSON.parse(readFileSync(process.argv[2], 'utf8')), { resources: JSON.parse(process.argv[3]) });
+const text = (p) => files.find((file) => file.path === p).text;
+const { scripts } = JSON.parse(text('package.json'));
+process.stdout.write(JSON.stringify({ config: text('cloudflare.config.ts'), migrate: scripts.migrate, migrateRemote: scripts['migrate:remote'] }));`;
   const entry = pathToFileURL(path.join(root, 'dist/scaffold/index.js')).href;
   const args = ['--input-type=module', '-e', script, entry, path.join(site, 'cairn-site.json'), JSON.stringify(LOCAL_RESOURCES)];
-  return execFileSync(process.execPath, args, { encoding: 'utf8' });
+  return JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
 }
 
 /**
@@ -85,15 +122,28 @@ process.stdout.write(wranglerConfig(JSON.parse(readFileSync(process.argv[2], 'ut
  *   installs; the record's engine version when omitted
  * @param {string} [options.devSpec] the same for `@glw907/cairn-cms-dev`
  * @param {string} [options.name] the site's package name
+ * @param {boolean} [options.devBackend] whether a tool serves the site with the dev backend, which
+ *   writes the site's config to `cloudflare.site.config.ts` under the switches' wrapper
  * @param {(line: string) => void} [options.log] where each step is reported; silent when omitted
  * @returns {string} the site's folder
  */
-export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentDirs = [DEMO_CONTENT_DIR], engineSpec, devSpec, name, log = () => {} }) {
+export function writeMadeSite({
+  site,
+  root = repoRoot(import.meta.url),
+  contentDirs = [DEMO_CONTENT_DIR],
+  engineSpec,
+  devSpec,
+  name,
+  devBackend = false,
+  log = () => {},
+}) {
   execFileSync(process.execPath, [path.join(root, 'scripts/build/write-site.mjs'), site, '--new'], { stdio: ['ignore', 'ignore', 'inherit'] });
   log(`write-site --new ${site}`);
 
   writeFileSync(path.join(site, 'src/site/site.config.yaml'), demoSiteConfig(root));
-  writeFileSync(path.join(site, 'wrangler.jsonc'), localWranglerConfig(root, site));
+  const local = localResourceFiles(root, site);
+  writeFileSync(path.join(site, devBackend ? SITE_CONFIG : 'cloudflare.config.ts'), local.config);
+  if (devBackend) writeFileSync(path.join(site, 'cloudflare.config.ts'), DEV_BACKEND_CONFIG);
 
   for (const dir of contentDirs) {
     for (const entry of ['src/content', 'static']) {
@@ -101,20 +151,13 @@ export function writeMadeSite({ site, root = repoRoot(import.meta.url), contentD
     }
   }
 
-  if (engineSpec !== undefined || devSpec !== undefined || name !== undefined) {
-    const file = path.join(site, 'package.json');
-    const pkg = JSON.parse(readFileSync(file, 'utf8'));
-    if (name !== undefined) pkg.name = name;
-    if (engineSpec !== undefined) pkg.dependencies['@glw907/cairn-cms'] = engineSpec;
-    if (devSpec !== undefined) pkg.devDependencies['@glw907/cairn-cms-dev'] = devSpec;
-    writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
-  }
-
-  // `src/app.d.ts` references the Worker types, which the site's `cf-typegen` script writes.
-  execFileSync(path.join(root, 'node_modules/.bin/wrangler'), ['types', '--include-runtime=false'], {
-    cwd: site,
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
-    stdio: 'ignore',
-  });
+  const file = path.join(site, 'package.json');
+  const pkg = JSON.parse(readFileSync(file, 'utf8'));
+  pkg.scripts.migrate = local.migrate;
+  pkg.scripts['migrate:remote'] = local.migrateRemote;
+  if (name !== undefined) pkg.name = name;
+  if (engineSpec !== undefined) pkg.dependencies['@glw907/cairn-cms'] = engineSpec;
+  if (devSpec !== undefined) pkg.devDependencies['@glw907/cairn-cms-dev'] = devSpec;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
   return site;
 }

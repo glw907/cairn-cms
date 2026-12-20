@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cloudflareConfig, type CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import { siteFiles, type SiteFile } from '../../lib/scaffold/site-files.js';
-import { readSiteRecord } from '../../lib/site/record.js';
+import { readSiteRecord, type SiteRecord } from '../../lib/site/record.js';
+import { cloudflareConfigLoader, type ConfigLoader, type LoadedConfig } from './_cloudflare-config.js';
 
 const SHOWCASE = 'examples/showcase';
 const EXCEPTIONS_FILE = 'scaffold-exceptions.json';
@@ -36,14 +38,23 @@ function realShowcase(): Showcase {
   return { paths: new Set(paths), read: (path) => readFileSync(join(SHOWCASE, path), 'utf8') };
 }
 
-/** What `siteFiles` writes for the showcase's own record. */
-function showcaseSiteFiles(): SiteFile[] {
+/** The Worker, database, and bucket the showcase's own `cloudflare.config.ts` declares. */
+const SHOWCASE_RESOURCES: CloudflareResources = {
+  workerName: 'cairn-showcase',
+  authDatabase: { name: 'cairn-showcase-auth', id: '00000000-0000-4000-8000-000000000000' },
+  mediaBucket: 'cairn-showcase-media',
+};
+
+/** The showcase's record, as `siteFiles` reads it. */
+function showcaseRecord(): SiteRecord {
   const read = readSiteRecord(SHOWCASE);
   if (read === undefined || 'problem' in read) throw new Error(`the showcase's record: ${read?.problem ?? 'missing'}`);
-  // The resources only make wrangler.jsonc one of the owner's files, which the comparison never reads.
-  return siteFiles(read.record, {
-    resources: { workerName: 'showcase', authDatabase: { name: 'showcase-auth', id: '0' }, mediaBucket: 'showcase-media' },
-  });
+  return read.record;
+}
+
+/** What `siteFiles` writes for the showcase's own record and resources. */
+function showcaseSiteFiles(): SiteFile[] {
+  return siteFiles(showcaseRecord(), { resources: SHOWCASE_RESOURCES });
 }
 
 /** The showcase's exceptions list, as committed. */
@@ -127,5 +138,49 @@ describe('the showcase is a made site', () => {
       'listed but no showcase file: e2e/*.spec.ts',
       'listed with no reason: README.md',
     ]);
+  });
+});
+
+let configs: ConfigLoader;
+
+beforeAll(async () => {
+  configs = await cloudflareConfigLoader();
+});
+
+afterAll(() => {
+  configs?.dispose();
+  vi.unstubAllEnvs();
+});
+
+/**
+ * The showcase's config as the loader parses it, with `VITE_CAIRN_E2E` set as given for the read.
+ * The loader evaluates the module on every call, so each read sees its own value.
+ */
+async function showcaseConfig(e2e: string | undefined): Promise<LoadedConfig> {
+  vi.stubEnv('VITE_CAIRN_E2E', e2e);
+  return configs.loadFile(join(SHOWCASE, 'cloudflare.config.ts'));
+}
+
+describe("the showcase's Cloudflare config is a made site's", () => {
+  it("the showcase's Cloudflare config equals cloudflareConfig's but for APP_DB", async () => {
+    const showcase = await showcaseConfig(undefined);
+    // The showcase serves on the preview's address, so its origin is that address and not the
+    // record's. Every other value is the one setup writes.
+    const origin = showcase.worker.env.PUBLIC_ORIGIN?.value;
+    expect(origin).toBeDefined();
+    const record = showcaseRecord();
+    const made = await configs.loadText(cloudflareConfig({ deploy: { ...record.deploy, publicOrigin: origin! } }, SHOWCASE_RESOURCES));
+    const { APP_DB, ...env } = showcase.worker.env;
+    expect(APP_DB).toMatchObject({ type: 'd1' });
+    expect({ ...showcase, worker: { ...showcase.worker, env } }).toEqual(made);
+  });
+
+  it("a default build's config declares no CAIRN_DEV_BACKEND", async () => {
+    const plain = await showcaseConfig(undefined);
+    expect(plain.worker.env).not.toHaveProperty('CAIRN_DEV_BACKEND');
+    expect(plain.worker.env).not.toHaveProperty('CAIRN_DEV_CONTENT');
+    const e2e = await showcaseConfig('1');
+    expect(e2e.worker.env.CAIRN_DEV_BACKEND).toEqual({ type: 'secret' });
+    expect(e2e.worker.env.CAIRN_DEV_CONTENT).toEqual({ type: 'secret' });
   });
 });

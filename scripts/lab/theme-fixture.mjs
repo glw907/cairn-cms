@@ -57,15 +57,16 @@ const ROOT = repoRoot(import.meta.url);
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');
 const E2E_DIR = resolve(ROOT, 'scripts/lab/theme-fixture-e2e');
 const PORT = Number(process.env.THEME_FIXTURE_PORT ?? 4393);
+/** The origin the preview server answers on. */
+const ORIGIN = `http://localhost:${PORT}`;
 const PACKAGE = '@glw907/cairn-cms';
 
 /** Ports other tooling owns: the showcase's default e2e, its preview, and its local e2e. */
 const RESERVED_PORTS = [4173, 4391, 4392];
 
 /**
- * The environment the showcase's Playwright config gives its build. The runtime half of the
- * dev-backend gate is not here: an OS variable never reaches workerd, so `serve` passes it as a
- * `--var` on the wrangler command.
+ * The environment the showcase's Playwright config gives its build. A build made with it declares
+ * the dev-backend switches and the origin as secrets, and `serve` supplies their values.
  */
 const SITE_ENV = { ...process.env, VITE_CAIRN_E2E: '1' };
 
@@ -147,22 +148,28 @@ function listening(port) {
 }
 
 /**
- * Serve a built site through its `preview` script (`wrangler dev`) on the harness port, with the
+ * Serve a built site through its `preview` script (`vite preview`) on the harness port, with the
  * dev backend on over its seeded fixtures, and wait until the admin answers. Workerd can't read a
- * working tree, so the dev backend's default content would refuse there. `wrangler dev` rejects `--strictPort`, so the
- * listener pre-check below is what keeps a taken port from silently hosting another server. The
- * readiness probe wants a 200 from `/admin/posts` without following a redirect: a serve that lost
- * the flag answers that path with a redirect to login, which a followed fetch would count as up.
+ * working tree, so the dev backend's default content would refuse there. The build declared the
+ * switches and the origin as secrets, and `vite preview` fills a declared secret from its process
+ * environment. `--strictPort` makes a taken port fail the serve, and the pre-check names the port
+ * before that. The readiness probe wants a 200 from `/admin/posts` without following a redirect: a
+ * serve that lost the flag answers that path with a redirect to login, which a followed fetch would
+ * count as up.
  * @param {string} cwd
  * @returns {Promise<import('node:child_process').ChildProcess>}
  */
 async function serve(cwd) {
-  for (const port of [PORT, PORT + 1]) {
-    if (await listening(port)) throw new HarnessFailure(`port ${port} already has a listener; stop it or set THEME_FIXTURE_PORT`);
-  }
+  if (await listening(PORT)) throw new HarnessFailure(`port ${PORT} already has a listener; stop it or set THEME_FIXTURE_PORT`);
   const log = openSync(join(cwd, 'preview.log'), 'w');
-  const args = ['run', 'preview', '--', '--port', String(PORT), '--inspector-port', String(PORT + 1), '--var', 'CAIRN_DEV_BACKEND:1', '--var', 'CAIRN_DEV_CONTENT:fixtures'];
-  const server = spawn('npm', args, { cwd, detached: true, stdio: ['ignore', log, log] });
+  const args = ['run', 'preview', '--', '--port', String(PORT), '--strictPort'];
+  const env = {
+    ...process.env,
+    CAIRN_DEV_BACKEND: '1',
+    CAIRN_DEV_CONTENT: 'fixtures',
+    PUBLIC_ORIGIN: ORIGIN,
+  };
+  const server = spawn('npm', args, { cwd, env, detached: true, stdio: ['ignore', log, log] });
   servers.add(server);
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
@@ -170,7 +177,7 @@ async function serve(cwd) {
       throw new HarnessFailure(`the preview server exited early (${server.exitCode}):\n${readFileSync(join(cwd, 'preview.log'), 'utf8')}`);
     }
     try {
-      const response = await fetch(`http://localhost:${PORT}/admin/posts`, { redirect: 'manual' });
+      const response = await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual' });
       if (response.status === 200) return server;
     } catch {
       // Not listening yet.
@@ -285,7 +292,7 @@ function builtCss(site) {
 async function exercise(label, probe) {
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ colorScheme: 'light', baseURL: `http://localhost:${PORT}` });
+    const context = await browser.newContext({ colorScheme: 'light', baseURL: ORIGIN });
     const page = await context.newPage();
     for (const route of PAGES) {
       const response = await page.goto(route);
@@ -344,6 +351,7 @@ async function templateArm({ themeFile, probe }) {
       engineSpec: `file:${engine}`,
       devSpec: `file:${dev}`,
       name: 'fixture-template',
+      devBackend: true,
       log: (line) => console.log(line.replace(tmp, '<tmp>')),
     });
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: site });

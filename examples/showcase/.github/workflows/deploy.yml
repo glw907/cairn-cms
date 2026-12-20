@@ -14,6 +14,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,12 +25,12 @@ jobs:
       - run: npm install
       - run: npm run check
       - run: npm run build
-      # Only the two wrangler steps carry the token in their environment, so no install, check,
-      # or build step holds it. The wrangler steps still run whatever npm install put in
-      # node_modules, so a dependency's install script can replace the wrangler they call.
-      - run: npx wrangler d1 migrations apply AUTH_DB --remote --force
+      # Only the two cf steps carry the token in their environment, so no install, check, or
+      # build step holds it. The cf steps still run whatever npm install put in node_modules, so
+      # a dependency's install script can replace the cf they call.
+      - run: npm run migrate:remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - run: npx wrangler deploy
+      - run: npx cf deploy --prebuilt
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

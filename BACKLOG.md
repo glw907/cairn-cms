@@ -266,7 +266,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `CairnAdminError`, `CairnAdminShell`, and `LoginPage` hard-code `/admin`, so a site under `paths.base` links to the wrong place. Related to #717, which covers the public loaders. Found by pull request 403.
   Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
 - [ ] **#762** Fix the stale calls in `admin-access.md` `#improvement` `#cairn-cms` *(2026-12-16)*
-  `skills/cairn-extending-a-site/references/admin-access.md:15` names `createCairnAdmin({ runtime, auth, tidy })` and `#lib/cairn.server.js`, which the stock admin retired. The `admin-smoke-test.md` half (the mailed link carries `PUBLIC_ORIGIN`'s port, and a second request rebinds the pending token and sends no mail) folds into `cf-switch` (cf spec, research section 14). Found by pull request 403.
+  `skills/cairn-extending-a-site/references/admin-access.md:15` names `createCairnAdmin({ runtime, auth, tidy })` and `#lib/cairn.server.js`, which the stock admin retired. The `admin-smoke-test.md` half, on the mailed link's port and a repeat request, landed with the switch to `cf`. Found by pull request 403.
   Placement: on touch `skills/cairn-extending-a-site/references/admin-access.md`.
 - [ ] **#763** Drop the removed `src/theme/components` check from the S10 docs eval `#bug` `#cairn-cms` *(2026-12-16)*
   `.claude/skills/cairn-writing-docs/evals/site-cases/S10-public-theme.json` checks `src/theme/components`, which round `themes` removed, so the case can pass or fail on a path that no longer exists. Found by pull request 403.
@@ -646,9 +646,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#729** Validate the sign-up demo's `remove` id and `create` email `#bug` `#cairn-cms` `#security` *(2026-12-11)*
   `examples/showcase/src/lib/signups.server.ts` checks only that `create`'s email is non-empty, and passes `remove`'s `Number(form.get('id'))` to the query unchecked. Found by `stock-move-endpoints` (#371).
   Placement: on touch `examples/showcase/src/lib/signups.server.ts`.
-- [ ] **#730** Migrate `APP_DB` in the admin smoke reference `#bug` `#cairn-cms` *(2026-12-11)*
-  `.claude/skills/cairn-build/references/admin-smoke-test.md` migrates `AUTH_DB` and never `APP_DB`, so `/admin/signups` has no table during a smoke. Found by `stock-move-endpoints` (#371).
-  Placement: on touch `.claude/skills/cairn-build/references/admin-smoke-test.md`.
 - [ ] **#731** Keep the showcase's fixture routes from writing audit rows when deployed `#improvement` `#cairn-cms` *(2026-12-11)*
   The fixture routes under `examples/showcase/src/routes/test/` write audit rows in a deployed showcase. Informational. Found by `stock-move-endpoints` (#371).
   Placement: on touch `examples/showcase/src/routes/test/`.
@@ -672,6 +669,15 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#794** Keep a local `.dev.vars` from overriding the e2e and lab switches `#improvement` `#cairn-cms` `#tooling` *(2026-12-19)*
+  Under `vite preview`, miniflare reads `.dev.vars.production` or `.dev.vars` in place of the process environment, so a showcase that holds one drops the `CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` the e2e and lab commands supply, and a `.dev.vars` naming `CAIRN_DEV_BACKEND=1` turns the dev backend on in every flagged preview. The comments in `examples/showcase/cloudflare.config.ts` and `scripts/lab/made-site.mjs` say the process environment fills them. Have the serve commands refuse to start beside a `.dev.vars*` file, or point the plugin's env folder at an empty one. Found by `cf-switch` (#442).
+  Placement: unplaced
+- [ ] **#795** Harden the preview copies and serves the e2e suite makes `#improvement` `#cairn-cms` `#tooling` *(2026-12-19)*
+  `examples/showcase/e2e/pennant-copy.mjs` copies `.dev.vars*`, `.env*`, `*.pem`, and `*.b64` into fixed `/tmp/cairn-*-showcase-<port>` folders, and every preview serves the Vite plugin's local explorer (`/cdn-cgi/local/explorer`, read and write on local D1 and R2) unless `X_LOCAL_EXPLORER=false`. Everything binds loopback today. Skip the secret files, make the folders with `mkdtempSync`, and set `X_LOCAL_EXPLORER=false` in the e2e, lab, and smoke serves. Found by `cf-switch` (#442).
+  Placement: unplaced
+- [ ] **#796** Decide how a made site's config names its custom domain `#improvement` `#cairn-cms` *(2026-12-19)*
+  `cloudflareConfig` writes `workersDev: false` when the record's origin is the site's own domain, and declares no `domains`, so the Worker's one address is the domain setup attaches. A failed domain step, or a site moved to its own domain after setup, leaves no address or a stale `workers.dev` one. Either write `domains: [host]` so `cf deploy` keeps the domain, or have the site's `record.test.ts` assert the pair. The generated deploy workflow also runs `npx cf` with the token, which falls back to a registry download if `cf` is missing; `npx --no-install` closes it. Found by `cf-switch` (#442).
+  Placement: unplaced
 - [ ] **#771** Make the workstation's Vale run agree with CI's on spelling `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
   On pull request 408, `npm run check:vale` on the workstation passed "scaffolded" in `examples/showcase/README.md` at `b533098`, and CI's Vale rejected it. A prose change that passes locally can fail CI. Find whether the Vale version, the synced styles, or the vocabulary differ. Found by pull request 408.
   Placement: unplaced.

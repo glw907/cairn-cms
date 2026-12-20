@@ -1,8 +1,8 @@
 // The viewer's scratch site: finding a theme, composing a made site with the standard content,
 // writing the options sheet, and running the site's build, preview, and dev servers. Nothing here
-// reaches a Cloudflare API. The adapter's build reads `wrangler.jsonc` but never signs in, and
-// `vite dev` runs its platform proxy locally (the showcase config sets `remoteBindings: false`), so a
-// workstation with no account runs every step.
+// reaches a Cloudflare API. The adapter's build reads `cloudflare.config.ts` but never signs in, and
+// `vite dev` and `vite preview` bind everything locally (the site's config sets
+// `remoteBindings: false`), so a workstation with no account runs every step.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -166,10 +166,10 @@ function defaultContentDirs(root) {
 }
 
 /**
- * The environment every child process gets: the caller's, with wrangler's metrics prompt off and
- * `CI` removed. With `CI` set, `vite dev` on the scratch site prints its ready line and then never
- * answers a request (reproduced on a clean checkout and on a GitHub runner, 2026-11-09), so the
- * viewer runs its children as an interactive workstation session would.
+ * The environment every child process gets: the caller's, with `WRANGLER_SEND_METRICS` off for the
+ * adapter's platform proxy and `CI` removed. With `CI` set, `vite dev` on the scratch site prints
+ * its ready line and then never answers a request (reproduced on a clean checkout and on a GitHub
+ * runner, 2026-11-09), so the viewer runs its children as an interactive workstation session would.
  * @returns {NodeJS.ProcessEnv}
  */
 function childEnv() {
@@ -288,10 +288,10 @@ export async function settles(url, timeoutMs) {
  */
 
 /**
- * Start `vite dev` or, for a built site, `wrangler dev` (local mode) in the scratch site and wait
- * until it answers. The adapter's output runs under workerd, which `vite preview` cannot load. A
- * port another process takes between the pick and the bind is retried with a new pick, unless the
- * environment variable or `port` pins the port.
+ * Start `vite dev` or, for a built site, `vite preview` in the scratch site and wait until it
+ * answers. The adapter's preview runs the built Worker under workerd. A port another process takes
+ * between the pick and the bind is retried with a new pick, unless the environment variable or
+ * `port` pins the port.
  * @param {string} siteDir
  * @param {'preview' | 'dev'} command
  * @param {string} [portVariable] the environment variable that names the port
@@ -322,20 +322,7 @@ class PortTaken extends Error {}
  */
 async function launch(siteDir, command, port) {
   const url = `http://127.0.0.1:${port}`;
-  const args =
-    command === 'dev'
-      ? [path.join(siteDir, 'node_modules/vite/bin/vite.js'), 'dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort']
-      : [
-          path.join(siteDir, 'node_modules/wrangler/bin/wrangler.js'),
-          'dev',
-          '--local',
-          '--ip',
-          '127.0.0.1',
-          '--port',
-          String(port),
-          '--inspector-port',
-          String(await freePort()),
-        ];
+  const args = [path.join(siteDir, 'node_modules/vite/bin/vite.js'), command, '--host', '127.0.0.1', '--port', String(port), '--strictPort'];
   let output = '';
   const child = spawn(process.execPath, args, { cwd: siteDir, env: childEnv(), detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.on('data', (chunk) => (output += chunk));

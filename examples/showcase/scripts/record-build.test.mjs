@@ -1,7 +1,8 @@
 // Build a made site as `write-site --new` writes it and prove `cairn-site.json` drives the build:
 // the AI posture reaches robots.txt, every `deploy` value reaches the place the site uses it, a
 // record that is missing, not JSON, or lacking its origin fails the build with one line, and the
-// site's origin test fails when the record and `wrangler.jsonc` name different hosts. It lives in
+// site's record test fails when the record and `cloudflare.config.ts` name different hosts or the
+// `migrate` script and the config name different auth databases. It lives in
 // the showcase's `scripts/`, runs under the showcase's `vitest run`, and needs the engine built
 // (`npm run package` at the repo root).
 import { execFile } from 'node:child_process';
@@ -137,7 +138,7 @@ test('every deploy value changed in the record alone reaches where the site uses
     );
     expect(await prerendered(site.dir, 'pages/feed.xml')).toContain(changed.publicOrigin);
 
-    const server = await allText(path.join(site.dir, '.svelte-kit', 'cloudflare'));
+    const server = await allText(path.join(site.dir, '.cloudflare', 'output', 'v1', 'workers', 'default', 'bundle'));
     for (const value of [changed.emailFrom, ...Object.values(changed.github)]) {
       expect(server, `the built server output lacks ${value}`).toContain(value);
     }
@@ -169,30 +170,55 @@ test('a missing, unparseable, or origin-less record fails the build with one lin
   }
 });
 
-test("the site's origin test passes when the record and wrangler.jsonc agree and names both when they differ", TIMEOUT, async () => {
+/**
+ * Run the made site's record test.
+ * @param {string} dir the site's directory
+ * @returns {Promise<string | undefined>} the run's output when it fails, or undefined when it passes
+ */
+async function recordTest(dir) {
+  return run('npx', ['vitest', 'run', 'src/site/record.test.ts'], { cwd: dir, maxBuffer: 64 * 1024 * 1024 }).then(
+    () => undefined,
+    (e) => `${e.stdout}\n${e.stderr}`,
+  );
+}
+
+test("the site's origin test passes when the record and cloudflare.config.ts agree and names both when they differ", TIMEOUT, async () => {
   const site = await madeSite();
   try {
-    const wranglerPath = path.join(site.dir, 'wrangler.jsonc');
-    const wrangler = await readFile(wranglerPath, 'utf8');
-    const quoted = /("PUBLIC_ORIGIN"\s*:\s*)"[^"]*"/;
-    expect(wrangler).toMatch(quoted);
+    const configPath = path.join(site.dir, 'cloudflare.config.ts');
+    const config = await readFile(configPath, 'utf8');
+    const origin = /(PUBLIC_ORIGIN: bindings\.text\()"[^"]*"/;
+    expect(config).toMatch(origin);
     const agreeing = site.record.deploy.publicOrigin;
-    await writeFile(wranglerPath, wrangler.replace(quoted, `$1"${agreeing}"`));
-
-    const vitest = () =>
-      run('npx', ['vitest', 'run', 'src/site/record.test.ts'], { cwd: site.dir, maxBuffer: 64 * 1024 * 1024 });
-    await vitest();
+    await writeFile(configPath, config.replace(origin, `$1${JSON.stringify(agreeing)}`));
+    expect(await recordTest(site.dir)).toBeUndefined();
 
     const drifted = 'https://drifted-origin.test';
     await site.writeRecord({ ...site.record, deploy: { ...site.record.deploy, publicOrigin: drifted } });
-    const error = await vitest().then(
-      () => undefined,
-      (e) => e,
+    expect(await recordTest(site.dir)).toContain(
+      `deploy.publicOrigin in cairn-site.json is ${drifted}, but PUBLIC_ORIGIN in cloudflare.config.ts is ${agreeing}`,
     );
-    expect(error, 'the origin test should fail').toBeDefined();
-    const output = `${error.stdout}\n${error.stderr}`;
-    expect(output).toContain(
-      `deploy.publicOrigin in cairn-site.json is ${drifted}, but PUBLIC_ORIGIN in wrangler.jsonc is ${agreeing}`,
+  } finally {
+    await rm(site.dir, { recursive: true, force: true });
+  }
+});
+
+test("a made site's record test fails when the migrate script names another id", TIMEOUT, async () => {
+  const site = await madeSite();
+  try {
+    const config = await readFile(path.join(site.dir, 'cloudflare.config.ts'), 'utf8');
+    const declared = /AUTH_DB: bindings\.d1\(\{ name: "[^"]*", id: "([^"]*)" \}\)/.exec(config)?.[1];
+    expect(declared, 'the config declares AUTH_DB with an id').toBeDefined();
+    const pkgPath = path.join(site.dir, 'package.json');
+    const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
+    expect(pkg.scripts.migrate).toContain(declared);
+    expect(await recordTest(site.dir)).toBeUndefined();
+
+    const other = '11111111-2222-4333-8444-555555555555';
+    pkg.scripts.migrate = pkg.scripts.migrate.replace(declared, other);
+    await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+    expect(await recordTest(site.dir)).toContain(
+      `the migrate script in package.json applies to ${other}, but AUTH_DB in cloudflare.config.ts is ${declared}`,
     );
   } finally {
     await rm(site.dir, { recursive: true, force: true });

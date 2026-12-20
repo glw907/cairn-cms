@@ -9,8 +9,8 @@ import { writeMadeSite } from '../../../scripts/lab/made-site.mjs';
 const showcase = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COPY_PREFIX = 'cairn-home-copy-';
 
-/** The directory under a copy where the Cloudflare adapter writes the static files `wrangler dev` would serve. */
-const OUTPUT_SUBDIR = path.join('.svelte-kit', 'cloudflare', 'client');
+/** The directory under a copy where the Cloudflare adapter writes the static files the Worker serves. */
+const OUTPUT_SUBDIR = path.join('.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
 
 /** The frozen route files a base-routes copy lays over its emitted routes. */
 export const BASE_ROUTES_DIR = path.join(showcase, 'e2e', 'fixtures', 'home-base-routes');
@@ -94,7 +94,7 @@ function postFile(post: FixturePost): string {
 
 /**
  * Builds a made site the way a new site gets it, with content the helper owns, and returns the
- * build's output directory (the one `wrangler dev` serves). Starts no server.
+ * build's static files (the ones the Worker serves). Starts no server.
  * @remarks
  * The copy is what `write-site --new` writes from the built package's `siteFiles`, with the
  * showcase's record and so Waymark's shells, plus the starter content and the showcase's site

@@ -6,8 +6,8 @@
 // scoped to any one pass; a future page or component keeps running through it.
 //
 // Targets BASE_URL if set (point it at a running dev server or a deployed environment); with no
-// BASE_URL it spawns the showcase's `preview` script (`wrangler dev`) against the already-built
-// `.svelte-kit` output and tears it down on exit. `npm run build` must have already run. The
+// BASE_URL it spawns the showcase's `preview` script (`vite preview`) against the already-built
+// Build Output and tears it down on exit. `npm run build` must have already run. The
 // serve is unflagged, so the dev backend is off: the probed pages are public ones that need no
 // editor session, and content that depends on a binding with no local data can still render as
 // an empty state or a broken image; the checks below treat a broken image (zero natural size) as
@@ -50,7 +50,7 @@ async function waitForServer(url, timeoutMs = 30_000) {
 
 /** Start the showcase's `preview` script on the default port and resolve once it answers, or null
  *  if BASE_URL was already reachable (nothing to tear down). The child leads a separate process
- *  group so `stopServer` reaches wrangler and the workerd it started, not only npm. */
+ *  group so `stopServer` reaches Vite and the workerd it started, not only npm. */
 async function ensureServer() {
   if (await waitForServer(BASE_URL, 1000)) return null;
   if (process.env.BASE_URL) {
@@ -64,7 +64,7 @@ async function ensureServer() {
   const up = await waitForServer(BASE_URL, 60_000);
   if (!up) {
     stopServer(child);
-    throw new Error('wrangler dev did not come up within 60s; run `npm run build` first.');
+    throw new Error('vite preview did not come up within 60s; run `npm run build` first.');
   }
   return child;
 }

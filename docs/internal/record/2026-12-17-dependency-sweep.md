@@ -128,3 +128,53 @@ holds, and a minor of it is a normal bump. The vite plugin gets no direct entry:
 | `cf d1 migrations apply` replaces the Wrangler step | `src/lib/scaffold/owner.ts` `migrate` script | take now |
 | `containers` option and `otlp` binding | none; no use here | file |
 | One typed config for the Worker's env | `examples/showcase/worker-configuration.d.ts`, `examples/showcase/src/app.d.ts` | refactoring pass |
+
+## After
+
+`cf-switch` lands the bumps that `cf-scaffold` took on the scratch branch, then takes the vite plugin's minor
+in the showcase with `npm update @cloudflare/vite-plugin @cloudflare/config` and `npm dedupe`, step 4's form.
+No `ERESOLVE`, and no lockfile was deleted. The delta is measured against `8fb04728b`, the survey's commit,
+over each package in scope and the runtime they bring.
+
+Root `package-lock.json` (25 packages moved: 5 added, 1 removed, 19 changed):
+
+| Package | Before | After |
+| --- | --- | --- |
+| `cf` | none | 1.2.0 |
+| `@cloudflare/config` | none | 1.3.0 |
+| `@cloudflare/vitest-plugin` | 1.10.1 | 1.13.0 |
+| `@cloudflare/workers-types` | 5.20261202.1 | 5.20261202.1, 5.20261216.1 |
+| `miniflare` | 5.20261127.1-beta, 5.20261201.0-beta | 5.20261201.0-beta, 5.20261216.0 |
+| `workerd` | 1.20261127.1, 1.20261201.1 | 1.20261201.1, 1.20261216.1 |
+| `wrangler` | 4.171.0 | 4.171.0, the root devDependency `cf-final` removes |
+
+`examples/showcase/package-lock.json`:
+
+| Package | Before | After |
+| --- | --- | --- |
+| `@sveltejs/adapter-cloudflare` | 9.0.1 | 10.0.1 |
+| `@cloudflare/vite-plugin` | 1.70.2 | 2.2.0, through the adapter |
+| `cf` | none | 1.2.0 |
+| `@cloudflare/config` | none | 1.3.0 |
+| `@cloudflare/workers-types` | 5.20261202.1 | 5.20261202.1, 5.20261216.1 |
+| `miniflare` | 5.20261123.1-beta, 5.20261201.0-beta | 5.20261201.0-beta, 5.20261216.0 |
+| `workerd` | 1.20261123.1, 1.20261201.1 | 1.20261201.1, 1.20261216.1 |
+| `wrangler` | 4.168.0, 4.171.0 | 4.171.0, through the adapter and the linked engine only |
+
+The showcase's direct `wrangler` and `@cloudflare/vite-plugin` entries are gone. `npm ls` resolves `wrangler`
+only under `@sveltejs/adapter-cloudflare` and the linked engine's root devDependency. The minor step moved
+`@cloudflare/build-output-utils` 1.0.3 to 1.0.4, `@cloudflare/runtime-types` 1.0.5 to 1.0.6, `magic-string`
+1.4.5 to 1.5.1, and `@types/node` 24.19.4 to 24.19.5 beside the rows above, so the showcase and the root now
+run one `miniflare` and one `workerd`. `owner.ts` gives a made site the adapter at `^10.0.1` and `cf` at
+exactly `1.2.0`, the rulings above. No major is held.
+
+Each gate risk's re-test, run on this task's branch:
+
+Gate risk 1 result: pass. In `examples/showcase`, `npm run check`, `npm run build`, `npx cf deploy --prebuilt --dry-run`, and `npm run migrate < /dev/null` each exit 0; the dry run ends `--dry-run: exiting now.`
+Gate risk 2 result: pass. In `examples/showcase`, `npx vitest run scripts/adapter-strip.test.mjs` passes 1 of 1 against adapter 10's plugin list.
+Gate risk 3 result: pass. The `e2e` check on pull request #442, run 50588565480 on `7c55c3a43`, passed `523 passed (10.0m)` with the three `vite preview` servers, and its retries notice reads `##[notice]none`.
+Gate risk 4 result: pass. The same run printed `OK: no dev-backend artifact in the deployable Worker`, `--dry-run: exiting now.` from `npx cf deploy --prebuilt --dry-run`, `OK: Worker bundle 4499265 bytes (gzip) is under the 5242880-byte v1 hard budget`, and `OK: gate self-test: markers present in the flagged build's deployable bundle`, the planted-artifact control over the Build Output.
+Gate risk 5 result: pass. `npm run test:integration` passes 467 tests in 37 files, under `cloudflare.test.config.ts`.
+Gate risk 6 result: pass. `npx vitest run src/tests/unit/scaffold-showcase-equal.test.ts` passes 7 of 7.
+Gate risk 7 result: pass. `npx vitest run src/tests/unit/gate-grade.test.ts` passes 45 of 45, with the deploy step named `npm run migrate:remote`.
+Gate risk 8 result: pass. `npx vitest run --root packages/cairn-cms-dev src/media-seed` passes 53 of 53. The reader itself moves to `cloudflare.config.ts` in `cf-seed`.

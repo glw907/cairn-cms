@@ -1,13 +1,7 @@
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { findPackageJSON } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cloudflareConfig, type CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import type { SiteRecord } from '../../lib/site/record.js';
-
-const ROOT = process.cwd();
+import { cloudflareConfigLoader, type ConfigLoader, type LoadedConfig } from './_cloudflare-config.js';
 
 const resources: CloudflareResources = {
   workerName: 'made-site',
@@ -27,41 +21,15 @@ function recordWith(publicOrigin: string): Pick<SiteRecord, 'deploy'> {
 
 const record = recordWith('https://made.test');
 
-interface Binding {
-  type: string;
-  name?: string;
-  value?: string;
-}
-interface LoadedConfig {
-  accountId?: string;
-  worker: { name: string; compatibilityDate: string; observability: unknown; assets: unknown; env: Record<string, Binding> };
-}
-type Loader = (path: string, options: { isPreview: boolean; mode: undefined }) => Promise<{ config: LoadedConfig }>;
-
-// The loader is found from `cf`'s own folder, as a site's tools find it. The config is written
-// outside `node_modules`, where Node refuses to strip types, beside a link that resolves `cf/config`.
-let load: Loader;
-let dir: string;
-let seq = 0;
+let configs: ConfigLoader;
 
 beforeAll(async () => {
-  const cf = findPackageJSON('cf', pathToFileURL(join(ROOT, 'package.json')));
-  const pkg = cf && findPackageJSON('@cloudflare/config', pathToFileURL(cf));
-  if (!pkg) throw new Error('cf and @cloudflare/config must be installed');
-  ({ loadAndParseConfig: load } = (await import(pathToFileURL(join(dirname(pkg), 'dist/index.mjs')).href)) as { loadAndParseConfig: Loader });
-  dir = mkdtempSync(join(tmpdir(), 'cloudflare-config-'));
-  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
+  configs = await cloudflareConfigLoader();
 });
 
-afterAll(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
-});
+afterAll(() => configs?.dispose());
 
-async function loaded(text: string): Promise<LoadedConfig> {
-  const file = join(dir, `cloudflare-${seq++}.config.ts`);
-  writeFileSync(file, text);
-  return (await load(file, { isPreview: false, mode: undefined })).config;
-}
+const loaded = (text: string): Promise<LoadedConfig> => configs.loadText(text);
 
 describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
   it('writes a config that loadAndParseConfig accepts', async () => {
@@ -101,7 +69,7 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
     const config = await loaded(
       cloudflareConfig(recordWith(`https://${odd}.test`), {
         workerName: odd,
-        authDatabase: { name: odd, id: odd },
+        authDatabase: { name: odd, id: resources.authDatabase.id },
         mediaBucket: odd,
         accountId: odd,
       }),
@@ -109,8 +77,26 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
     expect(config.accountId).toBe(odd);
     expect(config.worker.name).toBe(odd);
     expect(config.worker.env.PUBLIC_ORIGIN.value).toBe(`https://${odd}.test`);
-    expect(config.worker.env.AUTH_DB).toMatchObject({ name: odd, id: odd });
+    expect(config.worker.env.AUTH_DB).toMatchObject({ name: odd });
     expect(config.worker.env.MEDIA_BUCKET.name).toBe(odd);
+  });
+
+  it('refuses a database id that is not a UUID', () => {
+    for (const id of ['abc', 'x; rm -rf ~', `${resources.authDatabase.id} --remote`, '']) {
+      const bad = { ...resources, authDatabase: { ...resources.authDatabase, id } };
+      expect(() => cloudflareConfig(record, bad)).toThrow(/^cairn: the auth database id .* is not a UUID$/);
+    }
+  });
+
+  it('turns off the preview addresses, and the workers.dev address once the origin is the site domain', async () => {
+    const own = (await loaded(cloudflareConfig(record, resources))).worker;
+    expect(own.previewUrls).toBe(false);
+    expect(own.workersDev).toBe(false);
+    for (const origin of ['http://localhost:4173', 'https://made-site.someone.workers.dev']) {
+      const worker = (await loaded(cloudflareConfig(recordWith(origin), resources))).worker;
+      expect(worker.previewUrls).toBe(false);
+      expect(worker.workersDev).toBeUndefined();
+    }
   });
 
   it('throws for a record with no deploy block', () => {

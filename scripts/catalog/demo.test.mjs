@@ -74,9 +74,9 @@ function assertOrigin(dir, origin) {
   }
 }
 
-before(() => {
+before(async () => {
   out = mkdtempSync(path.join(tmpdir(), 'cairn-demo-test-'));
-  buildDemo({ root: ROOT, themeDir: WAYMARK, out, worker: 'cairn-demo-{id}', origin: ORIGIN });
+  await buildDemo({ root: ROOT, themeDir: WAYMARK, out, worker: 'cairn-demo-{id}', origin: ORIGIN });
   assets = path.join(out, 'assets');
   files = walk(assets);
 });
@@ -195,10 +195,10 @@ describe('over a set', () => {
     return dir;
   }
 
-  before(() => {
+  before(async () => {
     scratch = mkdtempSync(path.join(tmpdir(), 'cairn-demo-set-test-'));
     const set = writeSet('set', `title: ${TITLE}`);
-    buildDemo({ root: ROOT, themeDir: WAYMARK, out: path.join(scratch, 'out'), worker: 'cairn-demo-{id}', origin: ORIGIN, set });
+    await buildDemo({ root: ROOT, themeDir: WAYMARK, out: path.join(scratch, 'out'), worker: 'cairn-demo-{id}', origin: ORIGIN, set });
     setAssets = path.join(scratch, 'out/assets');
   });
 
@@ -214,9 +214,9 @@ describe('over a set', () => {
     assert.ok(!title?.includes('Waymark'), `the title is ${title}`);
   });
 
-  test('a set whose home page has no title fails naming the file', () => {
+  test('a set whose home page has no title fails naming the file', async () => {
     const set = writeSet('untitled', 'description: No title here.');
-    assert.throws(
+    await assert.rejects(
       () => buildDemo({ root: ROOT, themeDir: WAYMARK, out: path.join(scratch, 'untitled-out'), worker: 'cairn-demo-{id}', origin: ORIGIN, set }),
       (error) => error instanceof Error && error.message.includes(path.join(set, 'src/content/pages/home.md')),
     );
@@ -230,9 +230,9 @@ describe('over the organization set', () => {
   /** @type {string} */
   let setAssets;
 
-  before(() => {
+  before(async () => {
     setOut = mkdtempSync(path.join(tmpdir(), 'cairn-demo-organization-'));
-    buildDemo({ root: ROOT, themeDir: WAYMARK, out: setOut, worker: 'cairn-demo-{id}', origin: ORIGIN, set: path.join(ROOT, 'sets/organization') });
+    await buildDemo({ root: ROOT, themeDir: WAYMARK, out: setOut, worker: 'cairn-demo-{id}', origin: ORIGIN, set: path.join(ROOT, 'sets/organization') });
     setAssets = path.join(setOut, 'assets');
   });
 

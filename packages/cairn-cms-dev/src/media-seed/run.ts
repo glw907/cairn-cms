@@ -1,13 +1,14 @@
 // cairn-media-seed's sync loop: download each manifest row from the deployed site and write it
-// into wrangler's local R2 simulator, under the same content-addressed key the media route
-// reads. Every side effect (network, filesystem, the wrangler subprocess) goes through the
-// injected SeedDeps, so this stays testable without a network or a real wrangler install;
+// into cf's local R2 simulation, under the same content-addressed key the media route
+// reads. Every side effect (network, filesystem, the cf subprocess) goes through the
+// injected SeedDeps, so this stays testable without a network or a real cf install;
 // realDeps builds the real ones for the bin. A per-item failure is caught and counted, never
 // abandoning the rest of the run.
 import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, dirname, basename, sep } from 'node:path';
+import { join, dirname, basename, resolve, sep } from 'node:path';
 import { r2Key } from '@glw907/cairn-cms/internal';
 import { contentTypeForExt, downloadUrl } from './assemble.js';
 import type { SeedItem } from './assemble.js';
@@ -15,7 +16,7 @@ import type { SeedItem } from './assemble.js';
 /**
  * The filesystem, network, and subprocess seams one seed run needs. `writeTempFile` and
  *  `cleanup` own their temp directory so the run loop never touches path construction;
- *  `putObject` is the `wrangler r2 object put --local` call.
+ *  `putObject` is the `cf r2 objects put --local` call.
  */
 export interface SeedDeps {
   fetch: typeof fetch;
@@ -23,7 +24,7 @@ export interface SeedDeps {
   writeTempFile: (name: string, bytes: Uint8Array) => string;
   /** Remove whatever `writeTempFile` created for this run. Called once, after the loop. */
   cleanup: () => void;
-  /** Write `filePath`'s bytes into `bucket` at `key` in the local R2 simulator, storing `contentType`. */
+  /** Write `filePath`'s bytes into `bucket` at `key` in the local R2 simulation, storing `contentType`. */
   putObject: (bucket: string, key: string, filePath: string, contentType: string) => void;
 }
 
@@ -43,7 +44,7 @@ export interface SeedResult {
 
 /**
  * Download every item from `from` (with `headers` on each request) and write it into `bucket`
- *  in the local R2 simulator. Idempotent: re-running overwrites each key with the same bytes.
+ *  in the local R2 simulation. Idempotent: re-running overwrites each key with the same bytes.
  *  Resolves once every item has been attempted; a failed item is recorded in `failures` rather
  *  than stopping the run.
  */
@@ -109,13 +110,28 @@ function realpathNearestAncestor(path: string): string {
  *  one of its ancestors) can still resolve outside at I/O time, so the real location is checked
  *  too. `boundary` must exist.
  */
-export function assertContained(path: string, boundary: string, refusal: string): void {
+function assertContained(path: string, boundary: string, refusal: string): void {
   if (!isWithin(path, boundary) || !isWithin(realpathNearestAncestor(path), realpathSync(boundary))) {
     throw new Error(`cairn-media-seed: refusing to ${refusal}`);
   }
 }
 
-/** The real filesystem and subprocess deps: a fresh temp dir per run, and the local wrangler CLI. */
+/**
+ * Read `relPath` under `cwd` as text, or null when it doesn't exist. The path is refused before
+ *  any read when it resolves outside `cwd`, by `..` segments or through a symlink.
+ */
+export async function readFileUnder(cwd: string, relPath: string): Promise<string | null> {
+  const resolved = resolve(cwd, relPath);
+  assertContained(resolved, cwd, `read outside the project directory: ${relPath}`);
+  try {
+    return await readFile(resolved, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+/** The real filesystem and subprocess deps: a fresh temp dir per run, and the site's cf CLI. */
 export function realDeps(cwd: string): SeedDeps {
   const dir = mkdtempSync(join(tmpdir(), 'cairn-media-seed-'));
   return {
@@ -135,16 +151,18 @@ export function realDeps(cwd: string): SeedDeps {
       execFileSync(
         'npx',
         [
-          'wrangler',
+          'cf',
           'r2',
-          'object',
+          'objects',
           'put',
-          `${bucket}/${key}`,
+          key,
+          '--bucket-name',
+          bucket,
           '--file',
           filePath,
-          '--local',
           '--content-type',
           contentType,
+          '--local',
         ],
         { cwd, stdio: 'pipe' }
       );

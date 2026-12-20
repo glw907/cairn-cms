@@ -1,8 +1,7 @@
 // cairn-media-seed's assembly: the flag parser, the manifest normalizer, the download URL
 // derivation, and the bucket-name resolution, all pure functions so the bin stays a thin
 // wrapper, the same split the manifest command's helpers use.
-import { parseMediaManifest, HASH_RE, R2_EXT_RE } from '@glw907/cairn-cms/internal';
-import type { R2BucketEntry } from './wrangler-config.js';
+import { parseMediaManifest, HASH_RE, R2_EXT_RE, type CloudflareConfig } from '@glw907/cairn-cms/internal';
 
 /** Printed for `--help` and on a rejected argument, at exit 0 and exit 2 respectively. */
 export const USAGE = [
@@ -11,8 +10,8 @@ export const USAGE = [
   '  --from    Required. The deployed site to download from; each manifest entry is fetched from',
   '            <base-url>/media/<slug>.<hash>.<ext>. A trailing slash is tolerated.',
   '  --header  Repeatable; sent on every download. A later header with the same name, spelled the same way, wins.',
-  '  --bucket  The R2 bucket name to write into. Wins over the wrangler config; without it the',
-  '            sole r2_buckets entry with a bucket_name is used.',
+  '  --bucket  The R2 bucket name to write into. Wins over cloudflare.config.ts; without it the',
+  '            bucket of the config\'s sole R2 binding is used.',
   '  --help    Print this message and exit 0, without requiring --from.',
   '',
   'Exit codes: 0 every entry synced, or the manifest holds none; 1 at least one entry failed',
@@ -150,36 +149,51 @@ export function contentTypeForExt(ext: string): string {
   return CONTENT_TYPES[ext.toLowerCase()] ?? 'application/octet-stream';
 }
 
+/**
+ * One R2 binding the site's Cloudflare config declares: the Worker binding name and, when declared,
+ *  the bucket's real name. `resolveBucket` reads these to find the bucket the upload targets.
+ */
+export interface R2BucketEntry {
+  binding: string;
+  bucketName?: string;
+}
+
+/** The R2 bindings of a site's Cloudflare config, in the order the config declares them. */
+export function r2Buckets(config: CloudflareConfig): R2BucketEntry[] {
+  return config.bindings
+    .filter((b) => b.kind === 'r2')
+    .map((b) => ({ binding: b.binding, bucketName: b.resource }));
+}
+
 /** The resolved R2 bucket name, or the reason it could not be resolved. */
 export type BucketResolution = { value: string } | { error: string };
 
 /**
  * Resolve the R2 bucket name to write into: an explicit `--bucket` flag always wins; failing
- *  that, exactly one declared `r2_buckets` entry with a `bucket_name` is used; any other shape
- *  (no config, no entries, several entries, or one entry with no `bucket_name`) is an error
- *  naming `--bucket` as the fix.
+ *  that, the bucket of the config's one R2 binding is used. Any other shape (no readable config,
+ *  no R2 binding, several, or one with no bucket name) is an error naming `--bucket` as the fix.
  */
 export function resolveBucket(
   bucketFlag: string | undefined,
   r2Buckets: R2BucketEntry[] | null
 ): BucketResolution {
   if (bucketFlag !== undefined) return { value: bucketFlag };
-  const buckets = r2Buckets ?? [];
-  if (buckets.length === 0) {
+  if (r2Buckets === null) {
+    return { error: 'no Cloudflare config was read; pass --bucket <name>' };
+  }
+  if (r2Buckets.length === 0) {
+    return { error: 'cloudflare.config.ts declares no R2 binding; pass --bucket <name>' };
+  }
+  if (r2Buckets.length > 1) {
+    const names = r2Buckets.map((b) => b.binding).join(', ');
     return {
-      error: 'no r2_buckets declared in wrangler.jsonc or wrangler.toml (or the file is missing); pass --bucket <name>',
+      error: `cloudflare.config.ts declares ${r2Buckets.length} R2 bindings (${names}); pass --bucket <name> to pick one`,
     };
   }
-  if (buckets.length > 1) {
-    const names = buckets.map((b) => b.binding).join(', ');
-    return {
-      error: `wrangler config declares ${buckets.length} r2_buckets bindings (${names}); pass --bucket <name> to pick one`,
-    };
-  }
-  const [only] = buckets;
+  const [only] = r2Buckets;
   if (only.bucketName === undefined) {
     return {
-      error: `r2_buckets binding "${only.binding}" has no bucket_name declared; pass --bucket <name>`,
+      error: `R2 binding "${only.binding}" names no bucket; pass --bucket <name>`,
     };
   }
   return { value: only.bucketName };

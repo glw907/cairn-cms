@@ -329,6 +329,8 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 
 `npm run migrate` now reaches only your local database. A deploy migrates the live one with `npm run migrate:remote`, which prints its confirmation question and answers it itself when no terminal is attached, as in the workflow. The new config turns off preview and version addresses, so an old version is never served beside the live one, and it turns off the `workers.dev` address once your public origin is your own domain. To keep either on, set `previewUrls` or `workersDev` to `true` in `cloudflare.config.ts`.
 
+`cairn-media-seed` now reads its bucket from `cloudflare.config.ts` and writes into `cf`'s local state under `.cloudflare/state`, so it runs once the site is a `cf` project. Objects seeded before the move sit in `.wrangler/state`, which nothing reads now: run the seeder again to fill the new state.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

@@ -334,7 +334,7 @@ export async function run({
         const setDir = path.join(root, 'sets', String(manifest.kinds[0]));
         const set = existsSync(path.join(setDir, 'cairn-set.json')) ? setDir : undefined;
         log(`catalog: demo for ${manifest.id} uses ${set ? `the ${manifest.kinds[0]} set` : 'the demo content'}`);
-        const { release } = buildDemo({
+        const { release } = await buildDemo({
           root,
           themeDir: build.dir,
           out,

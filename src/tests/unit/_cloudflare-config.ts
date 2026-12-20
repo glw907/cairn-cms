@@ -18,7 +18,15 @@ export interface Binding {
 /** The parts of a parsed config the tests read. */
 export interface LoadedConfig {
   accountId?: string;
-  worker: { name: string; compatibilityDate: string; observability: unknown; assets: unknown; env: Record<string, Binding> };
+  worker: {
+    name: string;
+    compatibilityDate: string;
+    observability: unknown;
+    assets: unknown;
+    workersDev?: boolean;
+    previewUrls?: boolean;
+    env: Record<string, Binding>;
+  };
 }
 
 type Loader = (path: string, options: { isPreview: boolean; mode: undefined }) => Promise<{ config: LoadedConfig }>;

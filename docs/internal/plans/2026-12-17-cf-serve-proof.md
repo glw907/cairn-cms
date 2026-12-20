@@ -364,3 +364,128 @@ a real App key and stay unrun on a local default build. Their curl recipes chang
 
 Over `origin/main...origin/cf-scratch-2`, the test guard's three counts and the pixel guard's two
 each print 0.
+
+# cf-scaffold proof
+
+The proof for task `cf-scaffold` of the same spec. The work lives on `cf-scratch-3`, cut from
+`origin/cf-scratch-2` at `04a6a75dde69882cebeb4d36e9a3b8c94984ab54` and merged with `origin/main` at
+`9fa5ebff0691d4e7a41c7f5bcbc629c2fccc1db1`, which holds `cf-pool`, `cf-writer`, and `cf-admin-css`. Its
+draft pull request ran CI and was closed unmerged.
+
+Scratch 3: e42622917f9cf7bd23e3b68406e74a2dd72e37e6
+
+## What the step changed
+
+- `siteFiles` writes `cloudflare.config.ts` through `cloudflareConfig`, and `ownerTexts` takes the
+  resources, so a made site's `package.json` gains `migrate`:
+  `cf d1 migrations apply <auth id> --dir node_modules/@glw907/cairn-cms/migrations`.
+- `SCRIPTS`: `preview` is `vite preview`, and `cf-typegen` is gone. `DEV_DEPENDENCIES`: the adapter
+  is `^10.0.1`, `cf` is pinned to `1.2.0`, and `wrangler` is gone, by the survey's rulings.
+- The generated `vite.config.ts`, `src/app.d.ts`, `.gitignore`, `.prettierignore`, and
+  `.github/workflows/deploy.yml` take research section 3's texts. The made site's `record.test.ts`
+  imports `cloudflare.config.ts` and checks the origin and the `migrate` script's id.
+- `wrangler.ts`, its export, and its two test files are deleted.
+- The showcase takes the same texts and pins, drops `.dev.vars.example` and the direct
+  `@cloudflare/vite-plugin`, comments out `ANTHROPIC_API_KEY` (secret branch B), and gains a
+  `migrate` script that applies both databases.
+- `scripts/gate/grade.mjs` times the deploy phase from `npm run migrate` and the `cf` steps.
+- Beyond the named work, `made-site.mjs` takes the config and the `migrate` script from `siteFiles`,
+  since the `wranglerConfig` it imported is gone. The nested verify server drops a plugin whose
+  `apply` excludes a dev server, since adapter 10's gated plugins failed
+  `adapter-strip.test.mjs` (gate risk 2). `generated-env-satisfies.ts` infers `Env` from the
+  showcase's config, since `worker-configuration.d.ts` is gone.
+
+The showcase lockfile's delta, by `npm install` in `examples/showcase`: `cf` 1.1.0 to 1.2.0 (its
+engines field from `^22.23.0 || ^24.22.0 || ^26.12.0` to `>=22.19.0`), the direct
+`@cloudflare/vite-plugin` entry removed (the adapter still brings 2.1.1), and the linked engine's
+entries for `cf` 1.2.0 and `@cloudflare/vitest-plugin` `^1.13.0`. `npm ls` resolves
+`@sveltejs/adapter-cloudflare@10.0.1`, `cf@1.2.0`, and `wrangler@4.171.0` only through the adapter
+and the linked engine.
+
+## The rows, on the saved commit
+
+Each command ran on `e42622917f9cf7bd23e3b68406e74a2dd72e37e6` in the task's worktree, after
+`npm run package`.
+
+- Count over `src/lib/scaffold examples/showcase .github scripts/gate`: `0`. Research section 2's
+  file list: `0`.
+- The made-site probe, with `devDependencies.cf` added: `cloudflare.config.ts vite preview cf d1
+  migrations apply 00000000-0000-4000-8000-000000000000 --dir
+  node_modules/@glw907/cairn-cms/migrations undefined ^10.0.1 1.2.0`.
+- `grep -c "id: '0'" src/tests/unit/scaffold-showcase-equal.test.ts`: `0`. The equality and grader
+  files pass, 52 tests.
+- In `examples/showcase`, after clearing `.cloudflare/state`: `npm run check`, `npm run build`,
+  `npx cf deploy --prebuilt --dry-run`, and `npm run migrate -- --local < /dev/null` each exit `0`.
+  The dry run ends `--dry-run: exiting now.`, and the migrate applies `0000_auth.sql` to
+  `0004_login_nonce.sql`, then `0000_signups.sql`, each `"status": "✅"`.
+- `grep -c 'wranglerConfig\|WranglerResources' scripts/checks/api-surface.md`: `0`.
+  `npm run check:surface && npm run check:errors`: exit `0`.
+- `grep -cE "^\s*(it|test)\(" src/tests/unit/gate-grade.test.ts`: `45`.
+
+The titles the goal names live in `src/tests/unit/scaffold-showcase-equal.test.ts`, but for
+'a made site's record test fails when the migrate script names another id', which builds a made site
+and so lives beside the other made-site record checks in
+`examples/showcase/scripts/record-build.test.mjs`.
+
+## Revert proof
+
+Each subject was reverted in the working tree, the test run, and the file restored from git.
+
+| Title | Subject reverted | Result |
+| --- | --- | --- |
+| 'times the deploy phase from the cf steps' | `grade.mjs`'s deploy pattern back to `/wrangler/i` | `× times the deploy phase from the cf steps`, exit 1 |
+| 'reads no deploy phase from a workflow that names neither' | the same | `× reads no deploy phase from a workflow that names neither`, exit 1 |
+| 'the showcase's Cloudflare config equals cloudflareConfig's but for APP_DB' | the showcase declares `ANTHROPIC_API_KEY` again | `×`, the diff names `"ANTHROPIC_API_KEY"`, exit 1 |
+| 'a default build's config declares no CAIRN_DEV_BACKEND' | the showcase's `e2e` flag set to `true` | `× ... expected { …(9) } to not have property "CAIRN_DEV_BACKEND"`, exit 1 |
+| 'a made site's record test fails when the migrate script names another id' | the `migrate` check removed from `owner.ts`'s `record.test.ts` text, then `npm run package` | `×`, exit 1 |
+
+## CI
+
+Scratch pull request #438 ran on `e42622917f9cf7bd23e3b68406e74a2dd72e37e6` and was closed
+unmerged. `gh pr checks 438`:
+
+```text
+design	fail	2m57s
+theme-catalog	fail	3m49s
+theme-tests	fail	8m52s
+e2e	pass	12m50s
+test	pass	8m26s
+```
+
+The `e2e` run 50553725508, attempt 1, `success`:
+
+```text
+523 passed (10.6m)
+##[notice]none
+OK: no dev-backend artifact in the deployable Worker
+--dry-run: exiting now.
+Worker bundle (gzip): 4498741 bytes; hard budget: 5242880 bytes; free-tier threshold: 3145728 bytes
+OK: Worker bundle 4498741 bytes (gzip) is under the 5242880-byte v1 hard budget
+```
+
+The retries notice reads `none`. The three red checks are the ones `cf-tools` takes:
+
+- `design`: `CACError: Unknown option --inspectorPort`, which the lab tools still pass to
+  `vite preview`.
+- `theme-catalog` and `theme-tests`: `viewer: preview server exited early (1)`, under
+  `wrangler 4.171.0`, which the theme viewer still serves with.
+
+The local fast lane on the same commit exits 1 with `test:theme: FAIL` and `test:catalog: FAIL`,
+the same two, and every other leg `OK`.
+
+## Review
+
+`simplify` ran on `cf-scratch-3` and its fixes are commit `7c02032b3`. Over
+`origin/cf-scratch-2..7c02032b3`, `standards:diff-reviewer`, `standards:web-auth-security-reviewer`,
+and `standards:cloudflare-workers-reviewer` each returned accept. Two commits followed, on the nested
+verify server's plugin strip. A second `standards:diff-reviewer` read of `7c02032b3..5befa1c49`
+returned fix: the `apply` check passed a stand-in config. A third read of the fix at
+`e42622917f9cf7bd23e3b68406e74a2dd72e37e6` returned accept. The Workers reviewer read
+`7c02032b3..e42622917` and returned accept.
+
+## Guards
+
+Over `origin/main...origin/cf-scratch-3`, the test guard's first two counts print 0. Its third prints
+4, the four tests research section 13 lists for `cf-scaffold`: the three of
+`scaffold-wrangler.test.ts` and the one of `scaffold-wrangler-spawn.test.ts`, deleted with
+`wrangler.ts`. Less those, 0. The pixel guard's two counts print 0.

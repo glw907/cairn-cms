@@ -166,6 +166,9 @@ build
 /.cairn/
 .dev.vars
 .dev.vars.*
+.env
+.env.*
+!.env.example
 *.pem
 *.b64
 test-results

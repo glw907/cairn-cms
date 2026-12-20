@@ -192,6 +192,11 @@ describe("siteFiles: the owner's files, written once", () => {
     expect(deploy).not.toMatch(/run: npm run migrate\n/);
   });
 
+  it('ignores every file a local Worker secret can live in', () => {
+    const ignored = textOf(fileAt(siteFiles(recordFor('waymark')), '.gitignore')).split('\n');
+    expect(ignored).toEqual(expect.arrayContaining(['.dev.vars', '.dev.vars.*', '.env', '.env.*', '!.env.example']));
+  });
+
   it('writes neither the sign-up screen nor its migrations', () => {
     const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
     expect(paths.filter((path) => /signups|migrations/.test(path))).toEqual([]);

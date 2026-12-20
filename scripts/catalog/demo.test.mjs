@@ -97,8 +97,8 @@ test('no script is deployed once .assetsignore is applied', () => {
   // The build applies the adapter's .assetsignore as it copies, so no ignored file reaches the
   // directory at all, and the script is absent whatever a deploy would skip.
   assert.ok(files.includes('index.html'), 'the assets directory has no index.html');
-  // Adapter 9 writes the Worker beside the static files, never inside them; this pins that the
-  // demo copies only the static half.
+  // Adapter 10 writes the Worker to the Build Output's bundle, never among the static files; this
+  // pins that the demo copies only the static half.
   assert.deepEqual(
     files.filter((file) => ['index.js', 'server.js'].includes(file) || file.startsWith('server/')),
     [],

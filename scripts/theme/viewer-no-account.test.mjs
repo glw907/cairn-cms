@@ -1,6 +1,6 @@
 // The viewer needs no Cloudflare account. Both modes run as child processes with every CLOUDFLARE_*
-// and WRANGLER_* variable removed and the home and config directories pointed at empty scratch
-// directories, so nothing can read a wrangler login or an account's credentials.
+// variable removed and the home and config directories pointed at empty scratch directories, so
+// nothing can read a stored login or an account's credentials.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -21,7 +21,7 @@ const VIEWER = path.join(REPO, 'scripts/theme/viewer.mjs');
 function accountlessEnv(scratch) {
   const env = { ...process.env };
   for (const name of Object.keys(env)) {
-    if (name.startsWith('CLOUDFLARE_') || name.startsWith('WRANGLER_')) delete env[name];
+    if (name.startsWith('CLOUDFLARE_')) delete env[name];
   }
   const dirs = Object.fromEntries(['home', 'config', 'data', 'cache'].map((name) => [name, path.join(scratch, name)]));
   for (const dir of Object.values(dirs)) mkdirSync(dir);

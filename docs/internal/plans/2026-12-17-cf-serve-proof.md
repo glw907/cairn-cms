@@ -489,3 +489,96 @@ Over `origin/main...origin/cf-scratch-3`, the test guard's first two counts prin
 4, the four tests research section 13 lists for `cf-scaffold`: the three of
 `scaffold-wrangler.test.ts` and the one of `scaffold-wrangler-spawn.test.ts`, deleted with
 `wrangler.ts`. Less those, 0. The pixel guard's two counts print 0.
+
+# cf-tools proof
+
+The proof for task `cf-tools` of the same spec. The work lives on `cf-scratch-4`, cut from
+`origin/cf-scratch-3` at `e42622917f9cf7bd23e3b68406e74a2dd72e37e6` and merged with `origin/main` at
+`7e30d45e172eaf850a6ef3d2d0af270cd51ad6fa`. Its draft pull request ran CI and was closed unmerged.
+
+Scratch 4: 488501cf941694b142876db11094c854dd2504cf
+
+## What the step changed
+
+- `scripts/lab/made-site.mjs` takes a `devBackend` option. With it, the config `siteFiles` wrote goes
+  to `cloudflare.site.config.ts`, and `cloudflare.config.ts` becomes a wrapper that spreads it and,
+  in a build made with `VITE_CAIRN_E2E=1`, declares `PUBLIC_ORIGIN`, `CAIRN_DEV_BACKEND`, and
+  `CAIRN_DEV_CONTENT` as secrets (mechanism 5, record 0017). Without it, the site keeps the config
+  `siteFiles` wrote.
+- `scripts/lab/theme-fixture.mjs` serves with the made site's `preview` script, now `vite preview`,
+  with `--strictPort`, and supplies the switches and the origin from the serving process's
+  environment in place of `--var`. Its template arm writes the made site with `devBackend`.
+- `scripts/theme/viewer/site.mjs` serves a built site with `vite preview`.
+- `scripts/catalog/demo.mjs` reads `compatibilityDate` from the made site's `cloudflare.config.ts`
+  and copies the Build Output's `assets`. Adapter 10 writes no `.assetsignore`, so the copy reads one
+  only when present. The demo still writes `wrangler.json`, and `publish.mjs` still deploys it.
+- `scripts/theme/viewer-no-account.test.mjs` scrubs every `CLOUDFLARE_*` variable and no longer
+  names the `WRANGLER_*` prefix. Its home and config folders still point at empty scratch folders.
+- `scripts/lab/theme-fixture-copy.mjs` leaves a showcase copy's `.cloudflare` folder behind, as it
+  leaves `.wrangler`.
+
+## The rows, on the saved commit
+
+Each command ran on `488501cf941694b142876db11094c854dd2504cf` in the task's worktree.
+
+- Count over `scripts/lab scripts/theme`: `0` (`11` at `origin/cf-scratch-3`, `19` on `main`).
+- `grep -c 'wrangler\.json' scripts/catalog/demo.mjs`: `3`.
+  `grep -c "'node_modules', '.bin', 'wrangler'" scripts/catalog/publish.mjs`: `1`.
+- `npm run test:theme && npm run test:catalog; echo $?`: `0`, with `pass 128` and `fail 0` from
+  `test:theme` and `pass 137` and `fail 0` from `test:catalog`.
+- `npm run test:theme-fixture` (the `design` job's harness), with `TMPDIR` on disk, on the work's
+  first commit: both arms pass. The template arm's readiness probe got `200` from `/admin/posts`,
+  so the wrapper's switches reached the previewed Worker. It ends `theme-fixture: PASS`.
+- The fast lane, `cairn-run-gate 'npm run lane:fast -- --range 7e30d45e1..HEAD && check-backlog'`:
+  `gate exit: 0`, with `test:theme: OK` and `test:catalog: OK`.
+
+## CI
+
+Scratch pull request #440 ran on `488501cf941694b142876db11094c854dd2504cf` and was closed
+unmerged. `gh pr checks 440`:
+
+```text
+design	pass	5m21s
+e2e	pass	9m55s
+publish	pass	20m4s
+test	pass	12m52s
+theme-catalog	pass	21m56s
+theme-tests	pass	16m18s
+```
+
+`publish` is `catalog.yml`'s proving deploy (run 50580384022). Its steps "Publish to the emptied
+proving target", "Publish again and prove the second run is a no-op", and the reference check each
+read `success`:
+
+```text
+catalog: deployed pennant@sha256-d6HMB6pk3GdRi/yt6LxueTX8Mo9Ff8bqeAvwG4FwKCw= to cairn-demo-proving
+catalog: deployed waymark@sha256-J7AauWbQKu76xcb8P8qkUvaYm/T3pDnBYiquoqKbb9I= to cairn-demo-proving
+catalog: nothing to publish
+reference-check: ok against https://catalog-proving.cairn.pub/index.json: 2 themes, 1 kinds, 5 widths, 10 requests
+```
+
+The `e2e` run 50580384016, attempt 1, `success`:
+
+```text
+523 passed (7.8m)
+##[notice]none
+OK: no dev-backend artifact in the deployable Worker
+--dry-run: exiting now.
+OK: Worker bundle 4500961 bytes (gzip) is under the 5242880-byte v1 hard budget
+OK: gate self-test: markers present in the flagged build's deployable bundle
+```
+
+The retries notice reads `none`.
+
+## Review
+
+`simplify` ran on `cf-scratch-4`, and its fixes are commit `488501cf9`. Over
+`origin/cf-scratch-3..488501cf941694b142876db11094c854dd2504cf`, a fresh `standards:diff-reviewer`
+returned accept with no blocking finding.
+
+## Guards
+
+Over `origin/main...origin/cf-scratch-4`, the test guard's first two counts print 0. Its third prints
+4, the four tests research section 13 lists for `cf-scaffold`, deleted with `wrangler.ts`. Less
+those, 0. Over this step's own range, `origin/cf-scratch-3...origin/cf-scratch-4`, all three print 0.
+The pixel guard's two counts print 0.

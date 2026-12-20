@@ -440,14 +440,11 @@ const DEV_DEPENDENCIES = {
  */
 function packageJson(record: SiteRecord, resources: CloudflareResources | undefined): string {
   const engine = record.scaffold.engine;
-  const id = resources === undefined ? undefined : checkedDatabaseId(resources.authDatabase.id);
+  const apply = resources === undefined ? undefined : `cf d1 migrations apply ${checkedDatabaseId(resources.authDatabase.id)}`;
   const migrate =
-    id === undefined
+    apply === undefined
       ? {}
-      : {
-          migrate: `cf d1 migrations apply ${id} --local --dir ${MIGRATIONS_DIR}`,
-          'migrate:remote': `cf d1 migrations apply ${id} --dir ${MIGRATIONS_DIR}`,
-        };
+      : { migrate: `${apply} --local --dir ${MIGRATIONS_DIR}`, 'migrate:remote': `${apply} --dir ${MIGRATIONS_DIR}` };
   const manifest = {
     name: 'cairn-site',
     private: true,

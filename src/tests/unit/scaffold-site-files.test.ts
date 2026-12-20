@@ -181,13 +181,13 @@ describe("siteFiles: the owner's files, written once", () => {
   });
 
   it('writes a migrate script for the local database and migrate:remote for the deploy', () => {
-    const pkg = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'package.json'))) as {
-      scripts: Record<string, string>;
-    };
+    const files = siteFiles(recordFor('waymark'), { resources });
+    const { scripts } = JSON.parse(textOf(fileAt(files, 'package.json'))) as { scripts: Record<string, string> };
+    const apply = `cf d1 migrations apply ${resources.authDatabase.id}`;
     const dir = '--dir node_modules/@glw907/cairn-cms/migrations';
-    expect(pkg.scripts.migrate).toBe(`cf d1 migrations apply 11111111-2222-3333-4444-555555555555 --local ${dir}`);
-    expect(pkg.scripts['migrate:remote']).toBe(`cf d1 migrations apply 11111111-2222-3333-4444-555555555555 ${dir}`);
-    const deploy = textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), '.github/workflows/deploy.yml'));
+    expect(scripts.migrate).toBe(`${apply} --local ${dir}`);
+    expect(scripts['migrate:remote']).toBe(`${apply} ${dir}`);
+    const deploy = textOf(fileAt(files, '.github/workflows/deploy.yml'));
     expect(deploy).toContain('      - run: npm run migrate:remote\n');
     expect(deploy).not.toMatch(/run: npm run migrate\n/);
   });

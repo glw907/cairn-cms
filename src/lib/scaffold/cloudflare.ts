@@ -1,6 +1,7 @@
 // cairn-cms: a made site's first `cloudflare.config.ts`. Each value is serialized with
 // `JSON.stringify` before it enters the text, so a name or an address holding a quote or a backslash
 // reads back as the value it was. The module is pure: it reads no file and runs no command.
+import { isLocalHost } from '../dev-flag.js';
 import type { SiteRecord } from '../site/record.js';
 
 /**
@@ -47,9 +48,13 @@ export function checkedDatabaseId(id: string): string {
  * parse.
  */
 function namesOwnDomain(origin: string): boolean {
-  if (!URL.canParse(origin)) return false;
-  const host = new URL(origin).hostname;
-  return !['localhost', '127.0.0.1', '[::1]'].includes(host) && !host.endsWith('.workers.dev');
+  let host: string;
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    return false;
+  }
+  return !isLocalHost(host) && !host.endsWith('.workers.dev');
 }
 
 /**

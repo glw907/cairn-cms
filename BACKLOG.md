@@ -669,6 +669,15 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#794** Keep a local `.dev.vars` from overriding the e2e and lab switches `#improvement` `#cairn-cms` `#tooling` *(2026-12-19)*
+  Under `vite preview`, miniflare reads `.dev.vars.production` or `.dev.vars` in place of the process environment, so a showcase that holds one drops the `CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` the e2e and lab commands supply, and a `.dev.vars` naming `CAIRN_DEV_BACKEND=1` turns the dev backend on in every flagged preview. The comments in `examples/showcase/cloudflare.config.ts` and `scripts/lab/made-site.mjs` say the process environment fills them. Have the serve commands refuse to start beside a `.dev.vars*` file, or point the plugin's env folder at an empty one. Found by `cf-switch` (#442).
+  Placement: unplaced
+- [ ] **#795** Harden the preview copies and serves the e2e suite makes `#improvement` `#cairn-cms` `#tooling` *(2026-12-19)*
+  `examples/showcase/e2e/pennant-copy.mjs` copies `.dev.vars*`, `.env*`, `*.pem`, and `*.b64` into fixed `/tmp/cairn-*-showcase-<port>` folders, and every preview serves the Vite plugin's local explorer (`/cdn-cgi/local/explorer`, read and write on local D1 and R2) unless `X_LOCAL_EXPLORER=false`. Everything binds loopback today. Skip the secret files, make the folders with `mkdtempSync`, and set `X_LOCAL_EXPLORER=false` in the e2e, lab, and smoke serves. Found by `cf-switch` (#442).
+  Placement: unplaced
+- [ ] **#796** Decide how a made site's config names its custom domain `#improvement` `#cairn-cms` *(2026-12-19)*
+  `cloudflareConfig` writes `workersDev: false` when the record's origin is the site's own domain, and declares no `domains`, so the Worker's one address is the domain setup attaches. A failed domain step, or a site moved to its own domain after setup, leaves no address or a stale `workers.dev` one. Either write `domains: [host]` so `cf deploy` keeps the domain, or have the site's `record.test.ts` assert the pair. The generated deploy workflow also runs `npx cf` with the token, which falls back to a registry download if `cf` is missing; `npx --no-install` closes it. Found by `cf-switch` (#442).
+  Placement: unplaced
 - [ ] **#771** Make the workstation's Vale run agree with CI's on spelling `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
   On pull request 408, `npm run check:vale` on the workstation passed "scaffolded" in `examples/showcase/README.md` at `b533098`, and CI's Vale rejected it. A prose change that passes locally can fail CI. Find whether the Vale version, the synced styles, or the vocabulary differ. Found by pull request 408.
   Placement: unplaced.

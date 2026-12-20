@@ -23,7 +23,7 @@ It smokes `examples/showcase` on a default build, with no `VITE_CAIRN_E2E`, serv
 `vite preview`, so the real guard answers and the dev backend is folded out. The showcase's
 `cloudflare.config.ts` declares no custom domain, so the Worker sees the local request's host.
 
-The outputs below are from a run from a cleared `.cloudflare/state`, with `$SMOKE` a folder outside
+The outputs below are from a run on 2026-12-19 from a cleared `.cloudflare/state`, with `$SMOKE` a folder outside
 the repository. Every `cf` command runs with `CF_SEND_TELEMETRY=false DO_NOT_TRACK=1` exported, from
 `examples/showcase`. `<auth id>` is the `AUTH_DB` id in `cloudflare.config.ts`,
 `00000000-0000-4000-8000-000000000000` in the showcase. Local state lives in
@@ -75,21 +75,29 @@ Your database may not be available to serve requests during the migration, conti
 `cf d1 query --local` is refused, so the seed rows go in as a migration in a scratch folder under a
 table of their own, `smoke_seed`, which keeps them out of the auth migrations' record. Two editors:
 an owner for the minted session, and an editor for the magic-link request, since a request for an
-address with no `editor` row sends nothing. The session id is `smoke-owner`, whose digest
-`printf %s smoke-owner | sha256sum` prints as
-`2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf`. `INSERT OR REPLACE` lets the seed
-run twice on one local D1. A second run needs a new file name, since cf records each applied file.
+address with no `editor` row sends nothing. The session id is random for each run and the row
+expires in an hour, so a seed that reached a real database would hold no known cookie for long.
+`INSERT OR REPLACE` lets the seed run twice on one local D1. A second run needs a new file name,
+since cf records each applied file.
+
+**Run the seed only against local state.** Every `cf` command reaches the live account unless it
+says otherwise, so the seed and the cleanup carry both `--local` and `--persist-to`. Never adapt
+this step to a deployed site.
 
 ```bash
+SID=$(openssl rand -hex 32)
+DIGEST=$(printf %s "$SID" | sha256sum | cut -d' ' -f1)
+EXPIRES=$(( ($(date +%s) + 3600) * 1000 ))
 mkdir -p "$SMOKE/seed"
-cat > "$SMOKE/seed/0000_smoke.sql" <<'SQL'
+cat > "$SMOKE/seed/0000_smoke.sql" <<SQL
 INSERT OR REPLACE INTO editor (email, display_name, role, created_at)
   VALUES ('smoke-owner@example.com', 'Smoke Owner', 'owner', 0),
          ('smoke4@example.com', 'Smoke Editor', 'editor', 0);
 INSERT OR REPLACE INTO session (id, email, expires_at, created_at)
-  VALUES ('2f835475beb44a1ef7d2dd3493edfe329861904f6b53987c26220fd6404db2bf', 'smoke-owner@example.com', 4070908800000, 0);
+  VALUES ('$DIGEST', 'smoke-owner@example.com', $EXPIRES, 0);
 SQL
-npx cf d1 migrations apply <auth id> --local --dir "$SMOKE/seed" --table smoke_seed < /dev/null
+npx cf d1 migrations apply <auth id> --local --persist-to .cloudflare/state \
+  --dir "$SMOKE/seed" --table smoke_seed < /dev/null
 ```
 
 ```text
@@ -106,20 +114,21 @@ one, so first confirm nothing listens:
 
 ```bash
 ss -ltn 'sport = :4173'    # must print the header line alone
-npx vite preview --port 4173 --strictPort    # a background shell; note its pid
+npx vite preview --port 4173 --strictPort    # a background shell
 ```
 
 Write its output to `$SMOKE/preview.log`, which step 5 reads. It is ready when its log prints
 `Local:   http://localhost:4173/`. It also prints
-`Missing required secrets for Worker "cairn-showcase": GITHUB_APP_PRIVATE_KEY_B64, ANTHROPIC_API_KEY`
-and serves anyway. With no App key a Save fails at the key import, so this smoke covers sign-in and
+`Missing required secrets for Worker "cairn-showcase": GITHUB_APP_PRIVATE_KEY_B64` and serves anyway.
+The warning names `.env` among the files it reads; keep a local secret in `.dev.vars`, and never
+in a file git tracks. With no App key a Save fails at the key import, so this smoke covers sign-in and
 the guard, never a commit.
 
 ## 4. Run the checklist
 
 ```bash
 B=http://localhost:4173
-CK="Cookie: cairn_session=smoke-owner"
+CK="Cookie: cairn_session=$SID"
 curl -s -o /dev/null -w '%{http_code}\n' -H "$CK" $B/admin/posts                     # 200
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin/posts              # 303 -> /admin/login
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin                    # 303 -> /admin/login
@@ -181,7 +190,7 @@ send_email binding called with MessageBuilder:
 From: cms@showcase.test
 To: smoke4@example.com
 Subject: Sign in to Waymark
-Text: <showcase>/.cloudflare/tmp/email/miniflare-2f513c787aa53eaca864234b643f9d5f/email-text/3WAH4YOmB2YlLHKZxpVvAz3HjNq3GBxuWBhu@showcase.test.txt
+Text: <showcase>/.cloudflare/tmp/email/miniflare-2562589930e500714ac6080a1e9b4c0e/email-text/<message id>@showcase.test.txt
 ```
 
 The link was `http://localhost:4173/admin/auth/confirm?token=<redacted>`, whose page holds a form
@@ -231,13 +240,17 @@ the seeded session row is the no-email shortcut for the curl checks.
 
 ## 6. Clean up
 
-Delete the smoke sessions by email, through the same migration form under a table of its own, then
-confirm both cookies now redirect:
+Delete the smoke sessions and the two seeded editors, through the same migration form under a table
+of its own, then confirm both cookies now redirect:
 
 ```bash
 mkdir -p "$SMOKE/clean"
-printf "%s\n" "DELETE FROM session WHERE email IN ('smoke-owner@example.com', 'smoke4@example.com');" > "$SMOKE/clean/0000_smoke_clean.sql"
-npx cf d1 migrations apply <auth id> --local --dir "$SMOKE/clean" --table smoke_clean < /dev/null
+cat > "$SMOKE/clean/0000_smoke_clean.sql" <<'SQL'
+DELETE FROM session WHERE email IN ('smoke-owner@example.com', 'smoke4@example.com');
+DELETE FROM editor WHERE email IN ('smoke-owner@example.com', 'smoke4@example.com');
+SQL
+npx cf d1 migrations apply <auth id> --local --persist-to .cloudflare/state \
+  --dir "$SMOKE/clean" --table smoke_clean < /dev/null
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -H "$CK" $B/admin/posts
 curl -s -b "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin/posts
 ```
@@ -248,8 +261,8 @@ curl -s -b "$J" -o /dev/null -w '%{http_code} %{redirect_url}\n' $B/admin/posts
 303 http://localhost:4173/admin/login
 ```
 
-Stop the server by the pid you noted, with its child `workerd`: `claude-kill <pid>` printed
-`stopped: pid 2237236, tree [2237236, 2237273]`, and `ss -ltn 'sport = :4173'` then printed the header
+Stop the server by the pid `ss -ltnp 'sport = :4173'` names, with its child `workerd`: `claude-kill <pid>` printed
+`stopped: pid 707933, tree [707933, 708007]`, and `ss -ltn 'sport = :4173'` then printed the header
 line alone. Never stop a `workerd` by name, since other sessions run their own. Deleting
 `.cloudflare/state` resets the local D1 and R2 entirely.
 
@@ -293,7 +306,7 @@ delete. Never point the purge at a real asset.
    `;`), and build a combined cookie header for the POSTs below:
    ```bash
    CSRF="<paste the token>"
-   CSRF_CK="Cookie: cairn_session=smoke-owner; cairn_csrf=$CSRF"
+   CSRF_CK="Cookie: cairn_session=$SID; cairn_csrf=$CSRF"
    ```
    The guard checks the token two ways: `csrfHeaderVerdict` compares an `X-Cairn-CSRF` request
    header straight against the cookie, and only when no header was sent, `csrfTokenVerdict` reads

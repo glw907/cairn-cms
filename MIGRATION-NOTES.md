@@ -38,9 +38,9 @@ TSDoc carries its stability tier: `@public` is the Extension API, `@scaffold` th
 3. **Make the changes each crossed `Consumers must:` line names.** Most are a rename, a type
    widening, or a config addition; a few are structural. Do them in the order the changelog states
    them when a version's list is ordered, since a later rename sometimes depends on an earlier
-   one already compiling. If a version shipped a D1 migration, apply it by hand with `wrangler d1
-   migrations apply`: a Cloudflare Workers Builds deploy on push has no equivalent step for a
-   database schema change, so nothing runs a new migration for you.
+   one already compiling. If a version shipped a D1 migration, the deploy workflow's
+   `npm run migrate:remote` applies it on the next push. Run `npm run migrate` first to apply it to
+   your local database.
 
 4. **Refresh the engine's guidance:**
 
@@ -319,6 +319,15 @@ Consumers must: replace the five files under `src/routes/admin/` (the two layout
 A site can apply the package's migrations in place of its own copies. Set `AUTH_DB`'s `migrations_dir` in `wrangler.jsonc` to `node_modules/@glw907/cairn-cms/migrations`, then delete the copies. Wrangler records an applied migration by its file name, so a database that applied copies under the package's names applies only the files it lacks. A copy the site renamed runs again under the package's name, so compare the names first. Keep the application database's migrations in their own directory. This asks nothing of a site that keeps its copies.
 
 Consumers must: nothing.
+
+A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, done once:
+
+1. Write `cloudflare.config.ts` from `cloudflareConfig(record, resources)` with your Worker's name, your `AUTH_DB` name and id, and your media bucket, then add each binding your site declared beyond those in `wrangler.jsonc`, such as an `APP_DB`, as a `bindings` entry. A secret your Worker needs is declared with `bindings.secret()`, and `cf deploy` refuses to deploy while a declared secret is unset, so set the GitHub key on the Worker before the first deploy. Delete `wrangler.jsonc`, `worker-configuration.d.ts`, and `.dev.vars.example`. Keep `.dev.vars` for local secrets.
+2. Take the generated `vite.config.ts`, `src/app.d.ts`, `.gitignore`, `.prettierignore`, and `.github/workflows/deploy.yml`, and the new `src/site/record.test.ts`, which reads `cloudflare.config.ts`.
+3. In `package.json`, set `preview` to `vite preview`, delete `cf-typegen`, and add the two scripts, with your `AUTH_DB` id in place of `<id>`: `"migrate": "cf d1 migrations apply <id> --local --dir node_modules/@glw907/cairn-cms/migrations"` and `"migrate:remote": "cf d1 migrations apply <id> --dir node_modules/@glw907/cairn-cms/migrations"`. Move `@sveltejs/adapter-cloudflare` to `^10.0.1`, add `cf` at exactly `1.2.0`, remove `wrangler`, then run `npm install`.
+4. Run `npm run check`, `npm run build`, and `npx cf deploy --prebuilt --dry-run`. The dry run ends `--dry-run: exiting now.` when the config and the build agree.
+
+`npm run migrate` now reaches only your local database. A deploy migrates the live one with `npm run migrate:remote`, which prints its confirmation question and answers it itself when no terminal is attached, as in the workflow. The new config turns off preview and version addresses, so an old version is never served beside the live one, and it turns off the `workers.dev` address once your public origin is your own domain. To keep either on, set `previewUrls` or `workersDev` to `true` in `cloudflare.config.ts`.
 
 ## 0.99.0-rc.4
 

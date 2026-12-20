@@ -266,7 +266,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `CairnAdminError`, `CairnAdminShell`, and `LoginPage` hard-code `/admin`, so a site under `paths.base` links to the wrong place. Related to #717, which covers the public loaders. Found by pull request 403.
   Placement: on touch `src/lib/admin/CairnAdminError.svelte`.
 - [ ] **#762** Fix the stale calls in `admin-access.md` `#improvement` `#cairn-cms` *(2026-12-16)*
-  `skills/cairn-extending-a-site/references/admin-access.md:15` names `createCairnAdmin({ runtime, auth, tidy })` and `#lib/cairn.server.js`, which the stock admin retired. The `admin-smoke-test.md` half (the mailed link carries `PUBLIC_ORIGIN`'s port, and a second request rebinds the pending token and sends no mail) folds into `cf-switch` (cf spec, research section 14). Found by pull request 403.
+  `skills/cairn-extending-a-site/references/admin-access.md:15` names `createCairnAdmin({ runtime, auth, tidy })` and `#lib/cairn.server.js`, which the stock admin retired. The `admin-smoke-test.md` half, on the mailed link's port and a repeat request, landed with the switch to `cf`. Found by pull request 403.
   Placement: on touch `skills/cairn-extending-a-site/references/admin-access.md`.
 - [ ] **#763** Drop the removed `src/theme/components` check from the S10 docs eval `#bug` `#cairn-cms` *(2026-12-16)*
   `.claude/skills/cairn-writing-docs/evals/site-cases/S10-public-theme.json` checks `src/theme/components`, which round `themes` removed, so the case can pass or fail on a path that no longer exists. Found by pull request 403.
@@ -646,9 +646,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#729** Validate the sign-up demo's `remove` id and `create` email `#bug` `#cairn-cms` `#security` *(2026-12-11)*
   `examples/showcase/src/lib/signups.server.ts` checks only that `create`'s email is non-empty, and passes `remove`'s `Number(form.get('id'))` to the query unchecked. Found by `stock-move-endpoints` (#371).
   Placement: on touch `examples/showcase/src/lib/signups.server.ts`.
-- [ ] **#730** Migrate `APP_DB` in the admin smoke reference `#bug` `#cairn-cms` *(2026-12-11)*
-  `.claude/skills/cairn-build/references/admin-smoke-test.md` migrates `AUTH_DB` and never `APP_DB`, so `/admin/signups` has no table during a smoke. Found by `stock-move-endpoints` (#371).
-  Placement: on touch `.claude/skills/cairn-build/references/admin-smoke-test.md`.
 - [ ] **#731** Keep the showcase's fixture routes from writing audit rows when deployed `#improvement` `#cairn-cms` *(2026-12-11)*
   The fixture routes under `examples/showcase/src/routes/test/` write audit rows in a deployed showcase. Informational. Found by `stock-move-endpoints` (#371).
   Placement: on touch `examples/showcase/src/routes/test/`.

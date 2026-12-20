@@ -437,9 +437,19 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **`@glw907/cairn-cms/scaffold` writes a first `cloudflare.config.ts`.** `cloudflareConfig(record, resources)` returns the text of a made site's Cloudflare config for the `cf` CLI, and `CloudflareResources` names what it takes: the Worker, the auth D1 database, the media bucket, and an optional account id, which the config carries when given. The config declares `PUBLIC_ORIGIN`, `AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`, and the `GITHUB_APP_PRIVATE_KEY_B64` secret. It writes `ANTHROPIC_API_KEY` as a comment to uncomment once that secret is set, since `cf deploy` refuses a Worker whose declared secret is unset. Both are `@beta`. `wranglerConfig` stays for now, and `siteFiles` still writes `wrangler.jsonc`.
+- **`@glw907/cairn-cms/scaffold` writes a first `cloudflare.config.ts`.** `cloudflareConfig(record, resources)` returns the text of a made site's Cloudflare config for the `cf` CLI, and `CloudflareResources` names what it takes: the Worker, the auth D1 database, the media bucket, and an optional account id, which the config carries when given. The config declares `PUBLIC_ORIGIN`, `AUTH_DB`, `MEDIA_BUCKET`, `EMAIL`, `ASSETS`, and the `GITHUB_APP_PRIVATE_KEY_B64` secret. It writes `ANTHROPIC_API_KEY` as a comment to uncomment once that secret is set, since `cf deploy` refuses a Worker whose declared secret is unset. Both are `@beta`.
 
   Consumers must: nothing.
+
+- **A site is a `cf` project, and `wranglerConfig` is gone.** `siteFiles` writes `cloudflare.config.ts` through `cloudflareConfig` in place of `wrangler.jsonc`, and `/scaffold` drops `wranglerConfig` and `WranglerResources`. A made site builds with `@sveltejs/adapter-cloudflare` 10, serves its built Worker with `vite preview`, and deploys with `cf deploy --prebuilt`. Its `package.json` pins `cf` at `1.2.0` and drops `wrangler` and `cf-typegen`. Given the Cloudflare resources, it also gains two scripts: `migrate` applies the package's migrations to the local auth database, and `migrate:remote` applies them to the live one. The generated `vite.config.ts` passes `remoteBindings: false`, `src/app.d.ts` references `.cloudflare/types/index.d.ts`, `.gitignore` ignores `.cloudflare`, and the deploy workflow runs `npm run migrate:remote` and `npx cf deploy --prebuilt`. The written config turns off preview addresses, and turns off the `workers.dev` address when the record's origin is the site's own domain. `cloudflareConfig` and `siteFiles` refuse an auth database id that isn't a UUID, since the `migrate` scripts carry it unquoted. A site's `record.test.ts` reads `cloudflare.config.ts` and checks both scripts' database id.
+
+  Consumers must: replace an import of `wranglerConfig` or `WranglerResources` from `@glw907/cairn-cms/scaffold` with `cloudflareConfig` and `CloudflareResources`.
+
+  Consumers must: move the Worker's settings from `wrangler.jsonc` into a `cloudflare.config.ts` (the `cloudflareConfig` text plus any binding the site adds), take the generated `vite.config.ts`, `src/app.d.ts`, `.gitignore`, and `.prettierignore` and the new `src/site/record.test.ts`, and delete `wrangler.jsonc`, `worker-configuration.d.ts`, and `.dev.vars.example`.
+
+  Consumers must: in `package.json`, set `preview` to `vite preview`, delete `cf-typegen`, add `migrate` and `migrate:remote` naming the `AUTH_DB` id, move `@sveltejs/adapter-cloudflare` to `^10.0.1`, add `cf` at exactly `1.2.0`, and remove `wrangler`.
+
+  Consumers must: in `.github/workflows/deploy.yml`, replace the two Wrangler steps with `npm run migrate:remote` and `npx cf deploy --prebuilt`, each with `CLOUDFLARE_API_TOKEN` in its environment, and set `CF_SEND_TELEMETRY: "false"` on the job, as the generated file does.
 
 ## 0.99.0-rc.4
 

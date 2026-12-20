@@ -23,7 +23,8 @@
     "test:unit": "vitest run",
     "design:probe": "node scripts/design-probe.mjs",
     "types": "cf workers types",
-    "migrate": "sh -c 'cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --dir node_modules/@glw907/cairn-cms/migrations \"$@\" && cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --dir migrations-app \"$@\"' migrate",
+    "migrate": "sh -c 'cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir node_modules/@glw907/cairn-cms/migrations \"$@\" && cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir migrations-app \"$@\"' migrate",
+    "migrate:remote": "sh -c 'cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --dir node_modules/@glw907/cairn-cms/migrations \"$@\" && cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --dir migrations-app \"$@\"' migrate:remote",
     "deploy:dry-run": "npm run build && cf deploy --prebuilt --dry-run"
   },
   "dependencies": {

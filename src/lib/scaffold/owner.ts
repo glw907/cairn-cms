@@ -3,7 +3,7 @@
 // readme take a value from the site's record. The module is pure: it reads no file and runs no
 // command.
 import type { SiteRecord } from '../site/record.js';
-import type { CloudflareResources } from './cloudflare.js';
+import { checkedDatabaseId, type CloudflareResources } from './cloudflare.js';
 
 /** The owner's files whose text is the same for every site, keyed by path from the site's root. */
 const FIXED_OWNER_FILES: ReadonlyMap<string, string> = new Map([
@@ -286,11 +286,12 @@ export const siteConfig = parseSiteConfig(siteYaml);
   ],
   [
     'src/site/record.test.ts',
-    `// Two values each live in two files. The site's public origin is in the record \`cairn-site.json\`,
+    `// Two values live in more than one file. The site's public origin is in the record \`cairn-site.json\`,
 // which the build reads for the feed, sitemap, and canonical links, and in \`cloudflare.config.ts\`,
 // whose \`PUBLIC_ORIGIN\` is the Worker's value at run time. The auth database's id is in
-// \`cloudflare.config.ts\` and in the \`migrate\` script of \`package.json\`, which the deploy runs. This
-// test fails when either pair disagrees, so a change made in one file cannot ship without the other.
+// \`cloudflare.config.ts\` and in the \`migrate\` and \`migrate:remote\` scripts of \`package.json\`;
+// the deploy runs \`migrate:remote\`. This test fails when any of them disagree, so a change made in one
+// file cannot ship without the others.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import config from '../../cloudflare.config.ts';
@@ -317,14 +318,16 @@ test('deploy.publicOrigin in cairn-site.json equals PUBLIC_ORIGIN in cloudflare.
   ).toBe(recorded);
 });
 
-test('the migrate script applies the migrations to the AUTH_DB of cloudflare.config.ts', () => {
-  const script = (rootJson('package.json') as { scripts: { migrate?: string } }).scripts.migrate ?? '';
-  const migrated = /\\bcf d1 migrations apply (\\S+)/.exec(script)?.[1];
+test('each migrate script applies the migrations to the AUTH_DB of cloudflare.config.ts', () => {
+  const scripts = (rootJson('package.json') as { scripts: Record<string, string | undefined> }).scripts;
   const declared = env.AUTH_DB?.id;
-  expect(
-    migrated,
-    \`the migrate script in package.json applies to \${migrated}, but AUTH_DB in cloudflare.config.ts is \${declared}\`,
-  ).toBe(declared);
+  for (const name of ['migrate', 'migrate:remote']) {
+    const migrated = /\\bcf d1 migrations apply (\\S+)/.exec(scripts[name] ?? '')?.[1];
+    expect(
+      migrated,
+      \`the \${name} script in package.json applies to \${migrated}, but AUTH_DB in cloudflare.config.ts is \${declared}\`,
+    ).toBe(declared);
+  }
 });
 `,
   ],
@@ -432,13 +435,19 @@ const DEV_DEPENDENCIES = {
 /**
  * A made site's first `package.json`. Both cairn packages are pinned to the engine version that
  * wrote the site, and the `#` imports name the site's helpers, its files, and its theme's shells.
- * With the Cloudflare resources, the `migrate` script applies the package's migrations to the auth
- * database by id.
+ * With the Cloudflare resources, the `migrate` script applies the package's migrations to the local
+ * auth database, and `migrate:remote`, which the deploy runs, applies them to the live one, each by id.
  */
 function packageJson(record: SiteRecord, resources: CloudflareResources | undefined): string {
   const engine = record.scaffold.engine;
+  const id = resources === undefined ? undefined : checkedDatabaseId(resources.authDatabase.id);
   const migrate =
-    resources === undefined ? {} : { migrate: `cf d1 migrations apply ${resources.authDatabase.id} --dir ${MIGRATIONS_DIR}` };
+    id === undefined
+      ? {}
+      : {
+          migrate: `cf d1 migrations apply ${id} --local --dir ${MIGRATIONS_DIR}`,
+          'migrate:remote': `cf d1 migrations apply ${id} --dir ${MIGRATIONS_DIR}`,
+        };
   const manifest = {
     name: 'cairn-site',
     private: true,

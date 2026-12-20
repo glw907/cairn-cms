@@ -93,18 +93,19 @@ function demoSiteConfig(root) {
 
 /**
  * What the built package's `siteFiles` writes for the local resources beyond a site with none: the
- * `cloudflare.config.ts` text and the `migrate` script. A child process imports the package, so
+ * `cloudflare.config.ts` text and the two `migrate` scripts. A child process imports the package, so
  * every caller stays synchronous.
  * @param {string} root the repository whose built package writes the files
  * @param {string} site the site, holding its `cairn-site.json`
- * @returns {{ config: string, migrate: string }}
+ * @returns {{ config: string, migrate: string, migrateRemote: string }}
  */
 function localResourceFiles(root, site) {
   const script = `const { siteFiles } = await import(process.argv[1]);
 const { readFileSync } = await import('node:fs');
 const files = siteFiles(JSON.parse(readFileSync(process.argv[2], 'utf8')), { resources: JSON.parse(process.argv[3]) });
 const text = (p) => files.find((file) => file.path === p).text;
-process.stdout.write(JSON.stringify({ config: text('cloudflare.config.ts'), migrate: JSON.parse(text('package.json')).scripts.migrate }));`;
+const { scripts } = JSON.parse(text('package.json'));
+process.stdout.write(JSON.stringify({ config: text('cloudflare.config.ts'), migrate: scripts.migrate, migrateRemote: scripts['migrate:remote'] }));`;
   const entry = pathToFileURL(path.join(root, 'dist/scaffold/index.js')).href;
   const args = ['--input-type=module', '-e', script, entry, path.join(site, 'cairn-site.json'), JSON.stringify(LOCAL_RESOURCES)];
   return JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
@@ -153,6 +154,7 @@ export function writeMadeSite({
   const file = path.join(site, 'package.json');
   const pkg = JSON.parse(readFileSync(file, 'utf8'));
   pkg.scripts.migrate = local.migrate;
+  pkg.scripts['migrate:remote'] = local.migrateRemote;
   if (name !== undefined) pkg.name = name;
   if (engineSpec !== undefined) pkg.dependencies['@glw907/cairn-cms'] = engineSpec;
   if (devSpec !== undefined) pkg.devDependencies['@glw907/cairn-cms-dev'] = devSpec;

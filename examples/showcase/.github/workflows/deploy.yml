@@ -28,7 +28,7 @@ jobs:
       # Only the two cf steps carry the token in their environment, so no install, check, or
       # build step holds it. The cf steps still run whatever npm install put in node_modules, so
       # a dependency's install script can replace the cf they call.
-      - run: npm run migrate
+      - run: npm run migrate:remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - run: npx cf deploy --prebuilt

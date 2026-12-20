@@ -180,6 +180,18 @@ describe("siteFiles: the owner's files, written once", () => {
     expect(siteFiles(recordFor('waymark')).some((file) => file.path === 'cloudflare.config.ts')).toBe(false);
   });
 
+  it('writes a migrate script for the local database and migrate:remote for the deploy', () => {
+    const pkg = JSON.parse(textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), 'package.json'))) as {
+      scripts: Record<string, string>;
+    };
+    const dir = '--dir node_modules/@glw907/cairn-cms/migrations';
+    expect(pkg.scripts.migrate).toBe(`cf d1 migrations apply 11111111-2222-3333-4444-555555555555 --local ${dir}`);
+    expect(pkg.scripts['migrate:remote']).toBe(`cf d1 migrations apply 11111111-2222-3333-4444-555555555555 ${dir}`);
+    const deploy = textOf(fileAt(siteFiles(recordFor('waymark'), { resources }), '.github/workflows/deploy.yml'));
+    expect(deploy).toContain('      - run: npm run migrate:remote\n');
+    expect(deploy).not.toMatch(/run: npm run migrate\n/);
+  });
+
   it('writes neither the sign-up screen nor its migrations', () => {
     const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
     expect(paths.filter((path) => /signups|migrations/.test(path))).toEqual([]);

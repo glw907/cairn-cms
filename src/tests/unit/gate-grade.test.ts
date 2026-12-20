@@ -112,7 +112,7 @@ async function makeRun(opts: Options = {}) {
     { name: 'Run npm install', started: 0, ended: 1.5 },
     { name: 'Run npm run check', started: 1.5, ended: 2 },
     { name: 'Run npm run build', started: 2, ended: 3 },
-    { name: 'Run npm run migrate', started: 3, ended: 3.5 },
+    { name: 'Run npm run migrate:remote', started: 3, ended: 3.5 },
     { name: 'Run npx cf deploy --prebuilt', started: 3.5, ended: 4 },
   ];
   const stamp = (minute: number) => new Date(Date.parse(BUILD) + minute * 60_000).toISOString();

@@ -69,7 +69,7 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
     const config = await loaded(
       cloudflareConfig(recordWith(`https://${odd}.test`), {
         workerName: odd,
-        authDatabase: { name: odd, id: odd },
+        authDatabase: { name: odd, id: resources.authDatabase.id },
         mediaBucket: odd,
         accountId: odd,
       }),
@@ -77,8 +77,26 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
     expect(config.accountId).toBe(odd);
     expect(config.worker.name).toBe(odd);
     expect(config.worker.env.PUBLIC_ORIGIN.value).toBe(`https://${odd}.test`);
-    expect(config.worker.env.AUTH_DB).toMatchObject({ name: odd, id: odd });
+    expect(config.worker.env.AUTH_DB).toMatchObject({ name: odd });
     expect(config.worker.env.MEDIA_BUCKET.name).toBe(odd);
+  });
+
+  it('refuses a database id that is not a UUID', () => {
+    for (const id of ['abc', 'x; rm -rf ~', `${resources.authDatabase.id} --remote`, '']) {
+      const bad = { ...resources, authDatabase: { ...resources.authDatabase, id } };
+      expect(() => cloudflareConfig(record, bad)).toThrow(/^cairn: the auth database id .* is not a UUID$/);
+    }
+  });
+
+  it('turns off the preview addresses, and the workers.dev address once the origin is the site domain', async () => {
+    const own = (await loaded(cloudflareConfig(record, resources))).worker;
+    expect(own.previewUrls).toBe(false);
+    expect(own.workersDev).toBe(false);
+    for (const origin of ['http://localhost:4173', 'https://made-site.someone.workers.dev']) {
+      const worker = (await loaded(cloudflareConfig(recordWith(origin), resources))).worker;
+      expect(worker.previewUrls).toBe(false);
+      expect(worker.workersDev).toBeUndefined();
+    }
   });
 
   it('throws for a record with no deploy block', () => {

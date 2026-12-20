@@ -109,7 +109,7 @@ characters and newlines and keeps the first 200 characters. Without it the recor
 was recorded.
 
 The deploy phases come from the first `deploy` workflow run's job steps: install is a step named for
-`npm install`, build is `npm run check` and `npm run build`, and deploy is `npm run migrate` and
+`npm install`, build is `npm run check` and `npm run build`, and deploy is `npm run migrate:remote` and
 `npx cf deploy`. The HTTPS wait is the `domains` step's minutes in setup's events. Provider waits are the
 `first-deploy` and `domains` steps, and the agent's minutes are what remains of the goal-to-signed-in
 time after setup's own steps. A missing source, phase, or HTTPS time fails the timing check and the

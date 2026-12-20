@@ -43,7 +43,7 @@ it.
   works with either token. An account id isn't a secret, and a second repository secret would be a second
   setup step.
 - A resource id has one copy outside the config: the `migrate` script in the site's `package.json`. The
-  generated deploy workflow runs `npm run migrate` and `npx cf deploy --prebuilt`, so it stays a fixed text
+  generated deploy workflow runs `npm run migrate:remote` and `npx cf deploy --prebuilt`, so it stays a fixed text
   (record 0011). The site's `record.test.ts` fails when the script and the config differ.
 - Worker types come from `.cloudflare/types/index.d.ts`, which the build infers from the config. A site
   commits no types file and no list of secret names.

@@ -141,12 +141,8 @@ export function writeMadeSite({
 
   writeFileSync(path.join(site, 'src/site/site.config.yaml'), demoSiteConfig(root));
   const local = localResourceFiles(root, site);
-  if (devBackend) {
-    writeFileSync(path.join(site, SITE_CONFIG), local.config);
-    writeFileSync(path.join(site, 'cloudflare.config.ts'), DEV_BACKEND_CONFIG);
-  } else {
-    writeFileSync(path.join(site, 'cloudflare.config.ts'), local.config);
-  }
+  writeFileSync(path.join(site, devBackend ? SITE_CONFIG : 'cloudflare.config.ts'), local.config);
+  if (devBackend) writeFileSync(path.join(site, 'cloudflare.config.ts'), DEV_BACKEND_CONFIG);
 
   for (const dir of contentDirs) {
     for (const entry of ['src/content', 'static']) {

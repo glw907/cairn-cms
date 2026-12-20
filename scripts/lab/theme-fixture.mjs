@@ -57,6 +57,8 @@ const ROOT = repoRoot(import.meta.url);
 const FIXTURE_CSS = resolve(ROOT, 'scripts/lab/theme-fixture/theme.css');
 const E2E_DIR = resolve(ROOT, 'scripts/lab/theme-fixture-e2e');
 const PORT = Number(process.env.THEME_FIXTURE_PORT ?? 4393);
+/** The origin the preview server answers on. */
+const ORIGIN = `http://localhost:${PORT}`;
 const PACKAGE = '@glw907/cairn-cms';
 
 /** Ports other tooling owns: the showcase's default e2e, its preview, and its local e2e. */
@@ -165,7 +167,7 @@ async function serve(cwd) {
     ...process.env,
     CAIRN_DEV_BACKEND: '1',
     CAIRN_DEV_CONTENT: 'fixtures',
-    PUBLIC_ORIGIN: `http://localhost:${PORT}`,
+    PUBLIC_ORIGIN: ORIGIN,
   };
   const server = spawn('npm', args, { cwd, env, detached: true, stdio: ['ignore', log, log] });
   servers.add(server);
@@ -175,7 +177,7 @@ async function serve(cwd) {
       throw new HarnessFailure(`the preview server exited early (${server.exitCode}):\n${readFileSync(join(cwd, 'preview.log'), 'utf8')}`);
     }
     try {
-      const response = await fetch(`http://localhost:${PORT}/admin/posts`, { redirect: 'manual' });
+      const response = await fetch(`${ORIGIN}/admin/posts`, { redirect: 'manual' });
       if (response.status === 200) return server;
     } catch {
       // Not listening yet.
@@ -290,7 +292,7 @@ function builtCss(site) {
 async function exercise(label, probe) {
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ colorScheme: 'light', baseURL: `http://localhost:${PORT}` });
+    const context = await browser.newContext({ colorScheme: 'light', baseURL: ORIGIN });
     const page = await context.newPage();
     for (const route of PAGES) {
       const response = await page.goto(route);

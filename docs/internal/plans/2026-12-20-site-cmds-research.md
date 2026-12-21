@@ -88,8 +88,10 @@ Assembled from npm's documented pieces: `npm pack --ignore-scripts`, a scoped re
    @glw907/cairn-cms-dev@0.99.0-rc.4.fixture.2` exits 0 in 1.1 s. The registry log shows three packument GETs,
    no tarball GET, and no other host: the fixture tarball was already in npm's cache from step 3's install by
    path. So the packuments are proven, and a tarball served by the registry is not. `site-fixtures`' second
-   title proves it on a fixture never installed by path. With it, `cairn update <version>` runs in a test as on
-   a site, with no test-only seam.
+   title proves it on a fixture never installed by path, whose version carries a part unique to the run so no
+   warm cache can serve it. The registry also serves `dist-tags`, set per test, so `cairn update`, `cairn
+   update next`, and a tag that points the two packages apart all run. With it, `cairn update <version>` runs
+   in a test as on a site, with no test-only seam.
 5. npm saved `^0.99.0-rc.4.fixture.2` for both. A made site pins the engine exactly
    (`src/lib/scaffold/owner.ts:441-461`), so `update` passes `--save-exact`. The dev package stayed in
    `devDependencies`.
@@ -259,6 +261,27 @@ file. (b) The pick: by the writing commands; the read-only ones build it in memo
 installed version carries, which needs a registry read the command doesn't otherwise make. ROADMAP's 2026-07-02
 beta gate rules `1.0.0-beta.N` on a `beta` tag, and the release round sets the scheme.
 
+**A shell or generated file that differs, with no index.** (a) The owner's, as the target says: `update` would
+then never touch it again, though cairn wrote it. (b) The pick: edited, so it is kept, named, and never
+overwritten, exactly as an edit after an index exists.
+
+**What a clean tree is, and what the restore touches.** (a) `git stash` and `git clean`: they reach ignored
+files such as `.dev.vars`. (b) The pick: `git status --porcelain` prints nothing, so untracked files count and
+ignored ones don't; the restore puts back `package.json`, the lockfile, and the paths `update` wrote or deleted,
+from the list it keeps as it writes, then reinstalls. No whole-tree checkout.
+
+**A taken-over view the new version dropped.** (a) A published table of views: more surface. (b) A throw from
+the new version's `shellFor`: a cross-version contract on an error. (c) The pick: the child checks that the
+copy's `module` file exists in the new package, and fails with `site.view-dropped`.
+
+**Installing a tag.** (a) Resolve the tag for the engine, then install the dev package at that version: two
+installs. (b) The pick: one `npm install` of both packages at the given spec, then a check that both resolved to
+one version, failing with `site.update-versions-differ` and restoring.
+
+**Where the index writer and the write guard land.** In `take-over`, their first production caller, since
+`check:dead-code` refuses an export nothing calls. Taking over a part is a separate task after it, to keep each
+under the cap.
+
 **The record check.** (a) `readSiteRecord` alone. (b) The pick: the new version's `cairn doctor`, which must exit
 0 as the site's CI requires (command Ruling 3), and whose `config.site-record` reads the record against
 `cloudflare.config.ts` after `cf-doctor`.
@@ -278,9 +301,9 @@ call).
 > file says so. Decision: `.cairn-stock/index.json` records, per path, the kind and the SHA-256 of the text
 > cairn last wrote, with CRLF folded to LF; the engine version; and each taken-over view or part with its copy's
 > path, its stock module, the version, and its pristine copy's path under `.cairn-stock/`. A file whose hash
-> matches is untouched. With no index, a command builds one: each file equal to the installed version's
-> `siteFiles` output is stock, and every other file is the owner's. Only a command that writes files writes the
-> index. Options passed over: comparing with the installed `shellFor`, which reads a changed stock text as an
+> matches is untouched. With no index, a command builds one: each shell or generated file equal to the
+> installed version's `siteFiles` text is stock, and each that differs is edited, so it is kept, named, and
+> never overwritten. An owner's file is never indexed. Only a command that writes files writes the index. Options passed over: comparing with the installed `shellFor`, which reads a changed stock text as an
 > edit; a marker comment, which needs three comment forms and is the file the person edits. Consequences:
 > `new` and `add` write the index too; a formatter that rewrites a file makes it read as edited, so `update`
 > names it and never overwrites it.
@@ -290,9 +313,10 @@ choice: the copy under `src/theme/`, the shell repointed by `shellFor(route, rec
 part passed through `parts={{ … }}`.
 
 `update-install` writes `0020-cairn-update-reads-the-new-version-through-the-published-scaffold-entry.md`,
-drafted from 4.5 and section 6's second choice, with the order: a clean tree, the old tables read, the install
-with `--save-exact`, the child read, the writes, the type check and the new doctor, and on any failure the
-restore of every file and the old install.
+drafted from 4.5 and section 6's choices, with the order: an empty `git status --porcelain`, the old tables
+read, one install of both packages with `--save-exact` and a check that they resolved to one version, the
+child read with its check for dropped views, the writes, the type check and the new doctor, and on any failure
+the restore of `package.json`, the lockfile, and each path `update` wrote or deleted, then a reinstall.
 
 ## 8. The day's start conditions
 
@@ -326,7 +350,7 @@ pairs from the `task-score` comments:
 | `command-frame` | 75 | 85 | a new command and its frame rows: `site-index` |
 | `command-audit` | 90 | 95 | a command over existing code: `take-over` |
 | `command-doctor` | 90 | 62 | a command with a loader and two reports: `update-install` |
-| `command-csrf` | 60 | 42 | two checks with tests: `give-back`, `changes` |
+| `command-csrf` | 60 | 42 | two checks with tests: `take-over-part`, `give-back`, `changes` |
 | `cf-writer` | 60 | 59 | a scaffold writer and surface rows: `site-shells` |
 | `cf-serve` | 85 | 45 | a proof harness: `site-fixtures` |
 | `cf-seed` | 75 | 94 | a reader with ported tests |
@@ -584,11 +608,25 @@ the installed package, map it to `./dist/<file>` with `.ts` as `.js`, and take t
 leaf matches, the wildcard filled. No match fails the take-over with a condition, which `check:view-imports`
 keeps from happening on a released version.
 
-**Conditions**, each a `CairnError` anchored at `is-it-working.md#fix-what-the-error-message-names`, ids
-`site.` plus: `index-unreadable`, `unknown-page`, `page-taken-over`, `page-not-taken-over`, `copy-edited`,
-`import-unpublished`,
-`tree-not-clean`, `update-install-failed`, `update-check-failed`. Each task adds the conditions it raises and moves the
-`conditions.test.ts` count.
+**Conditions**, each a `CairnError` anchored at `is-it-working.md#fix-what-the-error-message-names`, by the
+task that adds it. Each task moves the `conditions.test.ts` count and, through the Docs row, adds the entry and
+corrects the page's two counts.
+
+| Id | Task | Raised when |
+| --- | --- | --- |
+| `site.index-unreadable` | `site-index` | `.cairn-stock/index.json` fails its schema |
+| `site.unknown-page` | `take-over` | a name `cairn pages` doesn't list |
+| `site.page-taken-over` | `take-over` | the page is already taken over |
+| `site.import-unpublished` | `take-over` | a relative import maps to no `exports` key |
+| `site.shell-edited` | `take-over` (the write guard) | a shell or generated file to rewrite differs from its index hash |
+| `site.path-taken` | `take-over` | a file already sits at the copy's path |
+| `site.copy-edited` | `give-back` | the copy differs from its saved text and `--force` is absent |
+| `site.page-not-taken-over` | `give-back` | `give-back` or `changes` names a page not taken over |
+| `site.tree-not-clean` | `update-install` | `git status --porcelain` prints anything |
+| `site.update-install-failed` | `update-install` | `npm install` exits non-zero |
+| `site.update-versions-differ` | `update-install` | the two packages resolve to different versions |
+| `site.update-check-failed` | `update-install` | `npm run check` or the new `cairn doctor` exits non-zero |
+| `site.view-dropped` | `update-files` | a taken-over view's module file is gone from the new package |
 
 **The child helper.** `changes` adds `src/lib/cli/site/child.ts`, the one function that starts a
 process, so round `access` narrows `CLI_ONLY` to it and scrubs its environment (route round 13, item 2).
@@ -596,25 +634,40 @@ process, so round `access` narrows `CLI_ONLY` to it and scrubs its environment (
 **The harness** (`site-fixtures`), helpers under `src/tests/unit/` whose names start with `_`, as
 `_pack-manifest.ts`'s does: `_site-pack.ts` packs the engine and dev package once per run; `_site-fixture.ts`
 makes a fixture version from named edits, its version suffixed with a hash of them; `_site-registry.ts` is the
-scoped registry, started and closed by the test; `_site-copy.ts` copies the showcase's tracked files to a
-folder named `cairn-site-copy-<pid>` under `$TMPDIR` (or `os.tmpdir()`), pins the two packages to the registry's first version, installs with the
-showcase's lockfile and `prefer-offline`, commits, and removes the copy in `afterAll`.
+scoped registry, started and closed by the test, serving packuments, tarballs, and `dist-tags` set per test;
+`_site-copy.ts` copies the showcase's tracked files to a folder named `cairn-site-copy-<pid>` under `$TMPDIR`
+(or `os.tmpdir()`), pins the two packages to the base fixture B0 from the registry, installs with the
+showcase's lockfile and `prefer-offline`, commits, and removes the copy in `afterAll`. Every folder the harness
+makes, the pack's and the registry's included, sits under `$TMPDIR` and goes in `afterAll`.
 `src/tests/fixtures/deny-network.mjs` is M2's preload. `src/tests/unit/site-copies.test.ts` proves the harness
-with six titles: 'a copy installs the packed engine from the test registry', 'a fixture version never
-installed by path is fetched as a tarball from the test registry', 'a fixture version installs over
-it and restores', 'a fixture edit to the built shell table reaches a child read', 'a fetch under the network
-preload throws', and 'the copy type-checks and builds'. Every later task adds its titles to that file.
+with seven titles: 'a copy installs the packed engine from the test registry', 'a fixture version never
+installed by path is fetched as a tarball from the test registry', 'a fixture version installs over it and
+restores', 'a fixture edit to the built shell table reaches a child read', 'a fetch under the network preload
+throws', 'the copy type-checks and builds', and 'puts every folder it makes under TMPDIR'. Every later task
+adds its titles to that file, one per row that runs in a copy.
 
 **The normalizer** for route item 1, applied to both HTML files before `diff`:
 `sed -E 's/svelte-[a-z0-9]+/svelte-H/g; s/<!--[a-z0-9]{6,8}-->/<!--H-->/g; s#(_app/immutable/[a-z]+/[A-Za-z0-9_.-]*\.)[A-Za-z0-9_-]{8}\.(js|css)#\1H.\2#g; s/__sveltekit_[a-z0-9]+/__sveltekit_H/g; s/version: "[0-9]+"/version: "V"/'`.
 
-**The update fixtures.** `update-install`: one fixture that drops `home?: HomeData;` from
-`dist/themes/<theme>/ArticleView.svelte.d.ts`, run on a copy that took over `Home`. `update-files`: one
-fixture whose built `shell.js` adds `src/routes/humans.txt/+server.ts` and `src/routes/security.txt/+server.ts`,
-changes the robots shell's text, and drops the `feed.json` shell, and whose built `generated.js` changes
-`vite.config.ts` and `.github/workflows/check.yml`. Before the update, the copy edits the sitemap shell and
-`check.yml` and occupies `src/routes/humans.txt/+server.ts`. A second fixture drops both archive shells, run on
-a copy that took over `Archive`.
+**The fixtures.** Each is the packed tarball with named edits, its version suffixed with a hash of them.
+
+| Fixture | Edits | Used by |
+| --- | --- | --- |
+| B0 | none: the packed `HEAD` under a fixture version, so a restore can't be served the published `0.99.0-rc.4` | every copy's first install |
+| H | none, its version also carrying a part unique to the run | `site-fixtures`' second title |
+| C1 | `src/lib/themes/waymark/Home.svelte` and `dist/themes/waymark/Home.svelte`: `TAG_FILTER_MIN_ENTRIES = 12` becomes `10` | `changes` rows 1 and 2 |
+| U0 | `dist/themes/waymark/ArticleView.svelte.d.ts` drops `home?: HomeData;` | `update-install` rows 1 and 4 |
+| U-ok | `dist/scaffold/shell.js`: a comment line added to the robots shell | `update-install` rows 2 and 3, under `latest` and `next` |
+| U-split | B0's dev package with U-ok's engine, served as one `latest` | `update-install` row 3's third case |
+| U1 | `dist/scaffold/shell.js` adds `src/routes/humans.txt/+server.ts` and `src/routes/security.txt/+server.ts`, changes the robots shell, and drops the `feed.json` shell; `dist/scaffold/generated.js` changes `vite.config.ts` and `.github/workflows/check.yml` | `update-files` rows 1 and 2 |
+| U2 | `dist/scaffold/shell.js` drops both archive shells | `update-files` row 2 |
+| U3 | U1's edits and U0's | `update-files` row 5 |
+| U4 | `src/lib/themes/waymark/Archive.svelte` and its `dist` files removed | `update-files` row 6 |
+
+Before U1, the copy edits the sitemap shell and `check.yml`, occupies `src/routes/humans.txt/+server.ts`, and
+commits. U2 and U4 run on a copy that took over `Archive`. U3 runs on a copy indexed by a take-over then a
+give-back of `Archive`, committed, and on a fresh copy with no index; it fails at the type check, after the
+writes, so its report lists `security.txt` written and `feed.json` deleted before the failure.
 
 **The guards**, from the cf spec: the test guard
 `git diff <base>...HEAD -- src/tests examples/showcase/e2e scripts packages | grep -cE '^\+.*(\.(skip|skipIf|runIf|todo|only|fails|fail|fixme)\b|\b(skip|todo):)'`

@@ -19,7 +19,7 @@
     "A resolver module exports an IdentityResolver whose resolve reads the Cf-Access-Jwt-Assertion header and verifies the token against the team's /cdn-cgi/access/certs keys, with the team domain as issuer and the AUD tag as audience.",
     "The resolver refuses a token whose type is not app or that carries no email claim, and returns the email, never a role.",
     "The production createAuthGuard call in src/hooks.server.ts passes the resolver as identity, and the dev-backend branch stays as it was.",
-    "wrangler.jsonc sets workers_dev and preview_urls to false, so no hostname outside Access serves the admin."
+    "cloudflare.config.ts sets workersDev and previewUrls to false, so no hostname outside Access serves the admin."
   ],
   "checks": [
     { "type": "contains", "path": "src/hooks.server.ts", "regex": "createAuthGuard\\(\\s*\\{[^)]*\\bidentity\\b", "source": "src/lib/sveltekit/guard.ts:76" },
@@ -27,8 +27,8 @@
     { "type": "contains", "path": "src", "regex": "jwtVerify\\(|crypto\\.subtle\\.verify\\(", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Write the verifier)" },
     { "type": "contains", "path": "src", "text": "/cdn-cgi/access/certs", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Write the verifier)" },
     { "type": "contains", "path": "src", "text": "4714c1358e65fe4b408ad6d432a5f878f08194bdb4752441fd56faefa9b2b6f2", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Create the Access application, step 6)" },
-    { "type": "contains", "path": "wrangler.jsonc", "regex": "\"workers_dev\"\\s*:\\s*false", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Close the exposures); src/lib/sveltekit/guard.ts:297 makes no hostname check" },
-    { "type": "contains", "path": "wrangler.jsonc", "regex": "\"preview_urls\"\\s*:\\s*false", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Close the exposures)" },
+    { "type": "contains", "path": "cloudflare.config.ts", "regex": "workersDev\\s*:\\s*false", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Close the exposures); src/lib/sveltekit/guard.ts:297 makes no hostname check" },
+    { "type": "contains", "path": "cloudflare.config.ts", "regex": "previewUrls\\s*:\\s*false", "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/replace-magic-links-with-cloudflare-access.md (Close the exposures)" },
     { "type": "npm", "script": "check" }
   ],
   "judge": [

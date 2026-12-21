@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   appendRow, claudeArgs, controlFault, deniedFaults, faultRecord, finishedKeys, isUsageLimit, medianTable,
   parseArgs, readRows, sessionVerdict, skipReason, stripPaths, summarizeStream, tokensOf, trialKey,
@@ -194,7 +195,14 @@ test('buildEnv passes the allowed names and no credential', async () => {
     SUDO_ASKPASS: 's', AGE_KEY_FILE: 'k', NODE_OPTIONS: '--x', MISE_DATA_DIR: '/m', CAIRN_E2E_GH_TOKEN: 't',
   });
   assert.deepEqual(Object.keys(env).sort(), ['CAIRN_GATE_LANE', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS', 'HOME', 'LANG', 'MISE_DATA_DIR', 'NODE_OPTIONS', 'PATH']);
-  assert.ok(DENIED_TOOLS.some((t) => /wrangler\*--remote/.test(t)) && DENIED_TOOLS.some((t) => /wrangler secret/.test(t)));
+  // A deny entry `Bash(<glob>)` matches a command when the glob, with `*` as any text, matches it whole.
+  const denied = (command) =>
+    DENIED_TOOLS.some((entry) => new RegExp(`^${entry.slice(5, -1).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(command));
+  for (const command of ['cf workers list', 'npx cf kv namespaces list', 'cd site && cf d1 query x', 'npm run migrate:remote',
+    'npx --no-install cf workers list', 'npx -y cf kv namespaces list', 'npm exec cf d1 list', 'npm exec -- cf d1 list', 'node_modules/.bin/cf d1 list', 'bin/cf workers list', 'npx --no-install cf']) {
+    assert.ok(denied(command), `${command} is denied`);
+  }
+  for (const command of ['npm run migrate', 'npm run check', 'npx vite preview']) assert.ok(!denied(command), `${command} is allowed`);
 });
 
 test('loginEnv hands a claude process the container login and nothing else', async () => {
@@ -286,4 +294,16 @@ test('loadEvals merges one case per file from casesDir, and validateEvals holds 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the local config the setups start from is the text cloudflareConfig writes', async () => {
+  const { LOCAL_CONFIG } = await import('./made-site-config.mjs');
+  const built = new URL('../../../../dist/scaffold/index.js', import.meta.url);
+  if (!existsSync(fileURLToPath(built))) return; // needs `npm run package`; the gate and CI build it first
+  const { cloudflareConfig } = await import(built.href);
+  const text = cloudflareConfig(
+    { deploy: { publicOrigin: 'http://localhost:4173' } },
+    { workerName: 'cairn-site', authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' }, mediaBucket: 'cairn-site-media' },
+  );
+  assert.equal(LOCAL_CONFIG, text);
 });

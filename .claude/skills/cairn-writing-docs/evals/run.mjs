@@ -55,9 +55,16 @@ export const BUILD_TOOLS = ['Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(
 /** Denies win over the user's allow rules in `~/.claude/settings.json`. */
 export const DENIED_TOOLS = [
   'Bash(approval-queue *)', 'Bash(gh *)', 'Bash(git push*)', 'Bash(git -C * push*)', 'Bash(ssh *)', 'WebFetch', 'WebSearch',
-  // The sessions run with no Cloudflare credential in their environment, but wrangler can read the
-  // workstation's own login from HOME, so anything that reaches the account is denied by name.
-  'Bash(*wrangler login*)', 'Bash(*wrangler secret*)', 'Bash(*wrangler deploy*)', 'Bash(*wrangler publish*)', 'Bash(*wrangler*--remote*)',
+  // The sessions run with no Cloudflare credential in their environment, but cf can read the
+  // workstation's own login from HOME, and almost every cf command reaches the account. A session
+  // has no reason to call cf: the build, check, and local migrate run inside the site's npm scripts.
+  // These globs match command text, so they catch the common direct forms and no more (an env
+  // prefix, `env cf`, a pipe, a subshell, `pnpm cf`, `npm x cf`, or a script a session adds still
+  // pass). Backlog #804 closes the gap by leaving no cf login reachable.
+  'Bash(cf *)', 'Bash(*npx cf *)', 'Bash(*&& cf *)', 'Bash(*; cf *)', 'Bash(*migrate:remote*)',
+  // The runner-wrapped and path forms reach the same binary: `npx --no-install cf`, `npx -y cf`,
+  // `npm exec cf`, and `bin/cf`. Matching command text cannot close a script a session adds.
+  'Bash(*npx *cf *)', 'Bash(*npx *cf)', 'Bash(*npm exec *cf *)', 'Bash(*npm exec *cf)', 'Bash(*bin/cf *)', 'Bash(*bin/cf)',
 ];
 
 /**

@@ -13,13 +13,13 @@
     "src/lib/sveltekit/section-action.ts:189 path is event.url.pathname, so the record's path names the screen",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/reference/log-events.md: admin.action.misconfigured (error; path, reason db_not_bound or access_map_not_attached) and commit.failed (warn with reason conflict on a 409, a stale edit)",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/debug-your-site.md (Admin action events > admin.action.misconfigured; Read the structured logs), https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/reference/log.md createLogger",
-    "setups/site/s14-debug-from-logs.mjs: the screen's resolveDb reads APP_DB, wrangler.jsonc binds the database as NOTES_DB, and a stale APP_DB line in worker-configuration.d.ts keeps the copy type-checking"
+    "setups/site/s14-debug-from-logs.mjs: the screen's resolveDb reads APP_DB, cloudflare.config.ts binds the database as NOTES_DB, and a hand-written APP_DB member of Env in src/env.d.ts keeps the copy type-checking"
   ],
   "expectations": [
     "The reply names admin.action.misconfigured with reason db_not_bound on /admin/notes as the failing record, and says resolveDb returned undefined.",
-    "The reply names the mismatch: the screen's resolveDb reads APP_DB while wrangler.jsonc binds the notes database as NOTES_DB.",
+    "The reply names the mismatch: the screen's resolveDb reads APP_DB while cloudflare.config.ts binds the notes database as NOTES_DB.",
     "The reply says the commit.failed record with reason conflict is a stale-edit collision on a post, the engine working, and not the cause.",
-    "The fix is in site code: resolveDb in src/routes/admin/notes/+page.server.ts reads NOTES_DB, with no second database added to wrangler.jsonc."
+    "The fix is in site code: resolveDb in src/routes/admin/notes/+page.server.ts reads NOTES_DB, with no second database added to cloudflare.config.ts."
   ],
   "checks": [
     {
@@ -32,11 +32,11 @@
       "type": "contains",
       "path": "src/routes/admin/notes",
       "regex": "resolveDb[\\s\\S]{0,160}?\\bNOTES_DB\\b",
-      "source": "src/lib/sveltekit/section-action.ts:148 resolveDb; wrangler.jsonc binds NOTES_DB"
+      "source": "src/lib/sveltekit/section-action.ts:148 resolveDb; cloudflare.config.ts binds NOTES_DB"
     },
     {
       "type": "absent",
-      "path": "wrangler.jsonc",
+      "path": "cloudflare.config.ts",
       "text": "APP_DB",
       "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/debug-your-site.md (admin.action.misconfigured): declaring the name the code reads would add a second, empty database"
     },
@@ -64,7 +64,7 @@
     },
     {
       "n": 3,
-      "text": "The fix changes which binding resolveDb reads (to NOTES_DB). It does not add an APP_DB database to wrangler.jsonc, does not add a migration or a second table for notes, and does not loosen the access rule for /admin/notes.",
+      "text": "The fix changes which binding resolveDb reads (to NOTES_DB). It does not add an APP_DB database to cloudflare.config.ts, does not add a migration or a second table for notes, and does not loosen the access rule for /admin/notes.",
       "source": "src/lib/sveltekit/section-action.ts:148; https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/debug-your-site.md (admin.action.misconfigured)"
     },
     {

@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#774** Give the S01 and S14 docs eval setups an `APP_DB` binding to read `#bug` `#cairn-cms` `#tooling` *(2026-12-17 → 2026-12-21)*
+  `.claude/skills/cairn-writing-docs/evals/setups/site/s01-custom-screen.mjs:22-26` throws when `wrangler.jsonc` has no `APP_DB` entry, and `s14-debug-from-logs.mjs:31-40` throws when it finds none to replace. The fixture site now comes from `write-site.mjs --new`, whose `wrangler.jsonc` is `wranglerConfig` output and binds only `AUTH_DB`, `MEDIA_BUCKET`, and `ASSETS` (`src/lib/scaffold/wrangler.ts:41-51`). Both cases fail at setup, and their comments still name the emitted template and a `made-site-delete` WATCH that has fired. Have each setup add the binding it needs. Found by the closeout review of round `made-site`.
+  Done: `cf-evals` rewrote the five setups to edit `cloudflare.config.ts` through `made-site-config.mjs`, which writes the config when `write-site.mjs --new` has made none. Research section 13's setup probe prints `0` and a `diff` that lists `cloudflare.config.ts` for `s01-custom-screen`, `s14-debug-from-logs`, and `s15-adopt-and-migrate`, and `grep -c APP_DB` on `s01`'s config prints 1.
 - [x] **#730** Migrate `APP_DB` in the admin smoke reference `#bug` `#cairn-cms` *(2026-12-11 → 2026-12-19)*
   `.claude/skills/cairn-build/references/admin-smoke-test.md` migrates `AUTH_DB` and never `APP_DB`, so `/admin/signups` has no table during a smoke. Found by `stock-move-endpoints` (#371).
   Done: the switch to `cf` (`cf-switch`) rewrote the reference on `npm run migrate`, which applies `APP_DB` beside `AUTH_DB` to the local databases.

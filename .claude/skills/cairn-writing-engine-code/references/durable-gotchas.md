@@ -19,7 +19,7 @@ and `npm run lane:fast` replaces the lane they name.
 - [The component project stalls under file parallelism](#the-component-project-stalls-under-file-parallelism)
 - [`cloudflare:workers` in the engine](#cloudflareworkers-in-the-engine)
 - [Any `env` read while prerendering fails the build](#any-env-read-while-prerendering-fails-the-build)
-- [Serve a built site through `wrangler dev`](#serve-a-built-site-through-wrangler-dev)
+- [Serve a built site through `vite preview`](#serve-a-built-site-through-vite-preview)
 - [workerd never settles a top-level `await import()`](#workerd-never-settles-a-top-level-await-import)
 - [Kit 3 emits server sourcemaps by default](#kit-3-emits-server-sourcemaps-by-default)
 - [A plugin must never start and close a nested Vite server under `vite dev`](#a-plugin-must-never-start-and-close-a-nested-vite-server-under-vite-dev)
@@ -80,8 +80,8 @@ object, so a `cc` or `bcc` with an optional `name` matched neither overload. A f
 message runs `npm run check` against the newest workers-types first, since
 `src/tests/types/generated-env-satisfies.ts` is the test that fails.
 
-Onboarding is `wrangler email sending enable <domain>` with the zone's apex name (arbitrary
-recipients need Workers Paid); it writes DNS records including an apex DMARC at `p=reject`,
+Onboarding is Email Sending's domain enablement, done in the Cloudflare dashboard with the zone's
+apex name (arbitrary recipients need Workers Paid); it writes DNS records including an apex DMARC at `p=reject`,
 which deleting the subdomain leaves behind. Full detail, measured propagation, and every
 captured body: `https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-11-t4b-email-spike.md`.
 
@@ -228,14 +228,14 @@ The engine reads its bindings and `waitUntil` from `cloudflare:workers` through 
 (`https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/research/2026-10-03-sveltekit-3-spike/record.md`) proved the following, against a
 packed engine installed into a fresh `sv create` project on Kit 3 and adapter-cloudflare 8.
 
-- The import resolves under `vite dev`, `vite build`, and `wrangler dev` with no `ssr.noExternal`, no
-  `file:` link, and no `npm link`. `env.X` returns the `wrangler.jsonc` `vars` value in all of them.
+- The import resolves under `vite dev`, `vite build`, and a served build with no `ssr.noExternal`, no
+  `file:` link, and no `npm link`. `env.X` returns the value of the config's text binding in all of them.
 - Adapter 8's worker passes no `platform`, so a Kit 2-era engine reading `event.platform.env` answers
   `/admin/login` with a 500 (`guard.refused`, `config.bindings-missing`).
 - `withEnv({ ...env, X }, () => resolve(event))` in a handle makes `X` visible to engine code and site
   code alike, across awaits, inside a `ReadableStream` `pull`, and in a promise a `load` returns.
   Spreading the current `env` is what lets two such handles nest.
-- Wrangler's plain esbuild pass treats `cloudflare:*` as external, so a boundary test that bundles the
+- A plain esbuild pass treats `cloudflare:*` as external, so a boundary test that bundles the
   packed engine needs `cloudflare:*` in its external list.
 
 ## Any `env` read while prerendering fails the build
@@ -248,22 +248,22 @@ routes (the showcase prerenders its `(site)` routes behind the guard) must not t
 the `/sveltekit` barrel reaches fails the dist boundary test, since a plain bundler cannot resolve
 `$app/env`. `$app/environment` is Kit 2's name for the same module.
 
-## Serve a built site through `wrangler dev`
+## Serve a built site through `vite preview`
 
-Serve a built site with `wrangler dev`, which also serves the assets. Under adapter-cloudflare 9 it
-takes no path: the build writes `.wrangler/deploy/config.json`, which points wrangler at the Worker
-config under `.svelte-kit/cloudflare/worker/`. Adapter 9 also fixed `vite preview`, which failed under
-8 with `ERR_UNSUPPORTED_ESM_URL_SCHEME` (sveltejs/kit#17271), but the showcase e2e and the `preview`
-script serve through wrangler, the host a deploy runs on. A run that needs the dev backend adds
-`--var CAIRN_DEV_BACKEND:1`. The flag never goes in `wrangler.jsonc` `vars` (it would ship), in an OS variable
-(it reaches `vite preview`'s Node process, never workerd), or in a `.dev.vars` file left behind (a
-lingering one turns every later default-build serve into the guard's 503).
+Serve a built site with `vite preview`, which runs the built Worker in workerd and serves the assets.
+Adapter 9 fixed `vite preview`, which failed under 8 with `ERR_UNSUPPORTED_ESM_URL_SCHEME`
+(sveltejs/kit#17271), and the showcase e2e and the `preview` script serve through it. Only a binding
+that `cloudflare.config.ts` declares reaches the Worker, and `vite preview` fills a declared secret
+from its own process environment. A run that needs the dev backend therefore builds with
+`VITE_CAIRN_E2E=1`, which declares `CAIRN_DEV_BACKEND` and its companions as secrets, and passes each
+value in the serving command's environment. A default build declares none of them, so no later serve
+of it can inherit a switch. The flag never goes in the config as a text binding, which would ship.
 
 ## workerd never settles a top-level `await import()`
 
 Adapter-cloudflare 9 deploys the Worker unbundled, so a module's top-level `await import()` reaches
 workerd as written, and workerd fails the module with `Top-level await in module is unsettled`. When
-the module is on the hooks path, every request answers 500. Under adapter 8, wrangler's bundler had
+the module is on the hooks path, every request answers 500. Under adapter 8, the deploy bundler had
 inlined the import. Import inside the function that needs it, as `src/lib/stock/hooks.ts`
 does for the dev package in `createDevHandle`; `vite dev` runs in Node and never shows the failure.
 
@@ -271,9 +271,7 @@ does for the dev package in `createDevHandle`; `vite dev` runs in Node and never
 
 A grep over a build for a dev-only identifier must skip `*.map`: Kit 3 writes a `.map` beside each
 server chunk, and a map holds the authored source, so it matches every identifier the source names.
-The dev-fold checks grep the executable bundle only. The template's `wrangler.jsonc` sets
-`upload_source_maps`, so maps reach Cloudflare for stack traces, but a map is never executed or
-served.
+The dev-fold checks grep the executable bundle only. A map is never executed or served.
 
 ## A plugin must never start and close a nested Vite server under `vite dev`
 
@@ -328,8 +326,9 @@ variable, and pass that variable to both calls.
 
 `scripts/checks/gate-tier.mjs` pins its `full` tier against the steps of every `test.yml` job, so the
 local full gate runs every check CI runs, `check:dev-package` included. A test helper that greps the
-tree must exclude `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` at the walk itself:
-every `wrangler dev` run leaves a bundle under `examples/showcase/.wrangler/tmp`, and a corpus test
+tree must exclude `node_modules`, `.cloudflare`, `.wrangler`, `.svelte-kit`, and `test-results` at the
+walk itself: the build and `vite preview` write the Worker's output, generated types, and local state
+under `examples/showcase/.cloudflare` (tens of megabytes), `vite dev`'s proxy still writes `.wrangler`, and a corpus test
 that greps one token at a time passed its timeout after about twenty local e2e runs while a clean CI
 checkout never saw it (`check-symbols`'s `envVarInSourceTree` went from 60 s to 3 s).
 
@@ -338,7 +337,7 @@ checkout never saw it (`check-symbols`'s `envVarInSourceTree` went from 60 s to 
 A copy of `examples/showcase` under `$HOME/.cache` links the engine by `file:`, which installs no
 runtime dependencies of the engine beside it. Vite then bundles the CommonJS build of `yaml` with a
 `createRequire` shim, and the shim fails under workerd. Install the engine's runtime dependencies
-into the copy (`npm install` the packages in the engine's `dependencies`) before `wrangler dev`.
+into the copy (`npm install` the packages in the engine's `dependencies`) before `vite preview`.
 
 ## A fresh worktree needs CI's setup before a full gate means anything
 

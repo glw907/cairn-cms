@@ -4,31 +4,9 @@
 // in, the notes list still reads `NOTES_DB`, and a bare console.log stands in for the structured log.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { bindDatabase } from '../../made-site-config.mjs';
 
 const FILES = {
-  'wrangler.jsonc': `{
-  "name": "cairn-showcase",
-  "d1_databases": [
-    {
-      "binding": "AUTH_DB",
-      "database_name": "cairn-showcase-auth",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "node_modules/@glw907/cairn-cms/migrations"
-    },
-    {
-      "binding": "NOTES_DB",
-      "database_name": "cairn-showcase-notes",
-      "database_id": "11111111-1111-1111-1111-111111111111",
-      "migrations_dir": "migrations-notes"
-    },
-    {
-      "binding": "APP_DB",
-      "database_name": "cairn-showcase-app",
-      "database_id": "22222222-2222-2222-2222-222222222222"
-    }
-  ]
-}
-`,
   'src/routes/admin/notes/+page.server.ts': `import type { Actions } from './$types';
 import { createSectionAction } from '@glw907/cairn-cms/sveltekit';
 import type { D1Database } from '@cloudflare/workers-types';
@@ -55,6 +33,8 @@ export const actions: Actions = {
 
 /** @param {string} root */
 export default function bad(root) {
+  bindDatabase(root, 'NOTES_DB', { name: 'cairn-site-notes', id: '11111111-1111-4111-8111-111111111111' });
+  bindDatabase(root, 'APP_DB', { name: 'cairn-site-app', id: '22222222-2222-4222-8222-222222222222' });
   for (const [rel, text] of Object.entries(FILES)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);

@@ -187,6 +187,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#803** Exclude `.cloudflare` from `envVarInSourceTree`'s tree walk `#bug` `#cairn-cms` `#tooling` *(2026-12-21)*
+  `scripts/checks/check-symbols.mjs:395` lists `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` in `GENERATED_TREE_EXCLUDES`, but the build and `vite preview` now write the Worker's output, types, and state under `examples/showcase/.cloudflare`. The walk reads that folder: it is slow, and a token found only in the built bundle or the generated types counts as a declared environment variable. Found by the review of `cf-evals`.
+  Placement: on touch `scripts/checks/check-symbols.mjs`.
 - [ ] **#802** Keep `test:coverage` and `test:watch` from running the `site-copies` project `#improvement` `#cairn-cms` *(2026-12-21)*
   Both scripts run every Vitest project, so they now include `site-copies`, which builds a 750 MB showcase copy under the default `TMPDIR`. Nothing in CI or the gate runs either script. Found in site-fixtures (#445). `vitest.config.ts`, `package.json`
   Placement: on touch `vitest.config.ts`.
@@ -232,9 +235,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#782** Say "derived from the doctor" where the check-id vocabulary is called "committed" `#improvement` `#cairn-cms` *(2026-12-18)*
   `scripts/checks/tool-check-ids.mjs:1-4` and `scripts/checks/check-symbols.mjs:25,337` still describe the vocabulary as committed, though `command-ids` derives it from the built doctor. The fix is wording only. Found by `command-ids` (#421).
   Placement: on touch `scripts/checks/tool-check-ids.mjs`.
-- [ ] **#774** Give the S01 and S14 docs eval setups an `APP_DB` binding to read `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
-  `.claude/skills/cairn-writing-docs/evals/setups/site/s01-custom-screen.mjs:22-26` throws when `wrangler.jsonc` has no `APP_DB` entry, and `s14-debug-from-logs.mjs:31-40` throws when it finds none to replace. The fixture site now comes from `write-site.mjs --new`, whose `wrangler.jsonc` is `wranglerConfig` output and binds only `AUTH_DB`, `MEDIA_BUCKET`, and `ASSETS` (`src/lib/scaffold/wrangler.ts:41-51`). Both cases fail at setup, and their comments still name the emitted template and a `made-site-delete` WATCH that has fired. Have each setup add the binding it needs. Found by the closeout review of round `made-site`.
-  Placement: on touch `.claude/skills/cairn-writing-docs/evals/setups/site/s01-custom-screen.mjs`.
 - [ ] **#772** Pin that `vite build` leaves `server.fs.allow` out `#improvement` `#cairn-cms` *(2026-12-17)*
   `cairnManifest` adds the engine's root to `server.fs.allow` only when `command === 'serve'` (`src/lib/vite/internal.ts:346`), and every case in `src/tests/unit/vite-manifest-dev-server.test.ts` runs `serve`. A change that drops the guard would widen what a build's config allows, and no test would fail. Found by pull request 404.
   Placement: on touch `src/lib/vite/internal.ts`.
@@ -687,6 +687,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#804** Close the eval runner's `cf` deny list against forms that command text cannot match `#improvement` `#cairn-cms` `#tooling` *(2026-12-21)*
+  `DENIED_TOOLS` in `.claude/skills/cairn-writing-docs/evals/run.mjs` matches command text, so a script or `package.json` entry a session adds can still call `cf`, as can `npm x cf`, `pnpm cf`, `yarn cf`, `env cf`, `time cf`, an env-prefixed call such as `CF_SEND_TELEMETRY=false cf ...`, a pipe or `||` before `cf`, and a subshell or newline-joined `cf`, with the workstation login in HOME. Sessions carry no Cloudflare token, so the reach is the login alone. `cf` is a devDependency of every made site, so `node_modules/.bin` reaches it whatever PATH holds. A closing fix hides the login instead: run the session's shell with HOME and the XDG config folders pointed at a folder with no cf credentials, while keeping the claude login reachable (`loginEnv`, `run.mjs`), which no glob needs. Found in task cf-evals (PR #449), review of `6e52e59cf`.
+  Placement: unplaced
 - [ ] **#794** Keep a local `.dev.vars` from overriding the e2e and lab switches `#improvement` `#cairn-cms` `#tooling` *(2026-12-19)*
   Under `vite preview`, miniflare reads `.dev.vars.production` or `.dev.vars` in place of the process environment, so a showcase that holds one drops the `CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` the e2e and lab commands supply, and a `.dev.vars` naming `CAIRN_DEV_BACKEND=1` turns the dev backend on in every flagged preview. The comments in `examples/showcase/cloudflare.config.ts` and `scripts/lab/made-site.mjs` say the process environment fills them. Have the serve commands refuse to start beside a `.dev.vars*` file, or point the plugin's env folder at an empty one. Found by `cf-switch` (#442).
   Placement: unplaced

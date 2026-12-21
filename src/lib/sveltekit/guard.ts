@@ -255,7 +255,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     // SvelteKit's origin check, which runs before any handle, and get an opaque 403. The help page
     // covers the GET an editor on a deployed-over-http site sees; the POST would meet that 403
     // first. This covers the public login/auth paths too, since that is where the form is served.
-    // Local http (wrangler dev) is exempt. `isLocalHost` here is UX only: it decides
+    // Local http (`vite dev`, `vite preview`) is exempt. `isLocalHost` here is UX only: it decides
     // whether to show the help page, never whether to grant access. The session gate below runs
     // regardless; do not repurpose this into an auth check.
     if (event.url.protocol === 'http:' && !isLocalHost(event.url.hostname)) {

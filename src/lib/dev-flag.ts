@@ -26,7 +26,7 @@ export const CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE =
  * read site shares.
  *
  * `'1'` is the documented shell form (`CAIRN_DEV_BACKEND=1 npm run dev`) and `true` is the boolean
- * a wrangler var can carry. Nothing else counts: `'true'`, `'yes'`, and `'0'` are all unset here,
+ * a JSON var binding can carry. Nothing else counts: `'true'`, `'yes'`, and `'0'` are all unset here,
  * deliberately, since no cairn documentation ever tells an operator to write them, and a wider
  * rule would turn a typo into a production outage.
  */
@@ -35,8 +35,8 @@ export function isDevBackendFlagSet(raw: unknown): boolean {
 }
 
 /**
- * Decide whether a hostname names a local development host (`wrangler dev`, a local preview
- * server, a `.localhost` alias). Each caller supplies its framing for what the answer means:
+ * Decide whether a hostname names a local development host (`vite dev`, `vite preview`, a
+ * `.localhost` alias). Each caller supplies its framing for what the answer means:
  * a cookie-name choice or a help-page trigger. The hostname alone is client-controlled off
  * Cloudflare, so it is never a trustworthy deployment verdict.
  */

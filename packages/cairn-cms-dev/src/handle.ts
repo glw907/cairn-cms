@@ -60,9 +60,9 @@ export interface DevBackendConfig {
    * Where the dev admin's content comes from. `'repository'` (the default) serves the site's
    * working tree: each branch is an in-memory overlay over the files on disk, so the admin lists
    * the developer's real entries and an edit lives only until the dev server stops; nothing is
-   * written to disk. It needs a filesystem, so it throws under `wrangler dev`'s workerd. `'fixtures'`
+   * written to disk. It needs a filesystem, so it throws under `vite preview`'s workerd. `'fixtures'`
    * serves the package's seeded in-memory repo (sample posts, media, fragments, and a vocabulary)
-   * and runs anywhere, which is what a site's end-to-end suite and a `wrangler dev` session use.
+   * and runs anywhere, which is what a site's end-to-end suite and a `vite preview` session use.
    * `'empty'` serves the same in-memory repo holding only a `site.config.yaml` with a `siteName`,
    * so every concept lists nothing: the first-run state, which also runs under workerd.
    */
@@ -105,8 +105,9 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
   if (content === 'repository' && underWorkerd()) {
     throw new Error(
       "cairn: the dev backend's default content mode reads the working tree, which workerd cannot. " +
-        'Under wrangler dev, pass --var CAIRN_DEV_CONTENT:fixtures (or empty) to the stock request hook, ' +
-        "or content: 'fixtures' to devBackendHandle in a hook of your own.",
+        'Under vite preview, declare CAIRN_DEV_CONTENT as a secret in an e2e build (VITE_CAIRN_E2E=1) alone, ' +
+        'set to fixtures (or empty), for the stock request hook, ' +
+        "or pass content: 'fixtures' to devBackendHandle in a hook of your own.",
     );
   }
 
@@ -158,14 +159,14 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
     // This handle replaces the engine guard, so the guard's dev-backend tripwire never runs
     // while it is mounted, and the owner-session bypass answers only a request addressed to a
     // local host. The hostname is read on its own: on Cloudflare the URL's host is the routed one,
-    // and PUBLIC_ORIGIN cannot witness here, since a scaffolded site's wrangler.jsonc names its
-    // deployed origin while `npm run dev` runs on localhost. Off Cloudflare the client writes the
+    // and PUBLIC_ORIGIN cannot witness here, since a scaffolded site's `cloudflare.config.ts` names
+    // its deployed origin while `npm run dev` runs on localhost. Off Cloudflare the client writes the
     // Host header, so the rule stops a browser on another machine and not a client that forges
     // `Host: localhost`. The flag only picks the record. In the Worker env it most likely means a
     // build that folded the dev backend in (VITE_CAIRN_E2E=1, say) deployed with the flag set,
-    // though a local `wrangler dev --var` or `.dev.vars` run reached from another machine reads the
-    // same. Absent there, the flag came from the shell under `vite dev`, so another machine reached
-    // a dev server started with `--host`.
+    // though a local `vite preview` that declares the flag as a secret, reached from another
+    // machine, reads the same. Absent there, the flag came from the shell under `vite dev`, so
+    // another machine reached a dev server started with `--host`.
     if (!isLocalHost(event.url.hostname)) {
       const flag = (env as unknown as Record<string, unknown>)[CAIRN_DEV_BACKEND_FLAG];
       // A preview path carries its token, which no log record holds.

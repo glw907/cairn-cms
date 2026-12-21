@@ -187,6 +187,15 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#800** Keep `vite dev` from serving `.dev.vars` `#bug` `#cairn-cms` *(2026-12-20)*
+  Vite 8's default `server.fs.deny` covers `.env` and keys but not `.dev.vars`, so a site's `vite dev` answers `/.dev.vars`, `/.dev.vars?raw`, and `/.svelte-kit/cloudflare/.dev.vars` with the file, a GitHub App key included (measured on the showcase by pull request 447). Only localhost reaches it unless the site runs `vite dev --host`. A plugin-set `server.fs.deny` replaces Vite's defaults rather than extending them, so a fix must keep `.env` and the key patterns denied without copying Vite's private list.
+  Placement: on touch `src/lib/vite/internal.ts`.
+- [ ] **#801** Copy `.dev.vars` under SvelteKit's `outDir`, not `.svelte-kit` `#bug` `#cairn-cms` *(2026-12-20)*
+  Adapter 10's dev platform proxy reads `<kit.outDir>/cloudflare/.dev.vars`, and `src/lib/vite/dev-vars.ts` writes under a fixed `.svelte-kit`, so a site that sets `kit.outDir` gets no secrets under `vite dev` and a stray copy. Found by pull request 447.
+  Placement: on touch `src/lib/vite/dev-vars.ts`.
+- [ ] **#799** Silence the Vite warning on the Cloudflare config reader's dynamic import `#bug` `#cairn-cms` *(2026-12-20)*
+  Every `vite dev` start in the showcase warns "The above dynamic import cannot be analyzed by Vite" for the `import(pathToFileURL(...))` at `src/lib/vite/cloudflare-config.ts:79`, since the SSR optimizer scans `dist/vite/cloudflare-config.js`. The warning buries real start output. A `/* @vite-ignore */` comment inside the `import()` silences it. Found by pull request 447.
+  Placement: on touch `src/lib/vite/cloudflare-config.ts`.
 - [ ] **#797** Give each viewer preview its own inspector port `#bug` `#cairn-cms` *(2026-12-20)*
   `scripts/theme/viewer-no-account.test.mjs:38` ('headless and interactive modes both run with no Cloudflare variable and an empty home') failed in CI's `theme-tests` job on PR #443 (run 50700449672, commit `dbca8f2`). A `vite preview` server logged `Error: listen EADDRINUSE: address already in use 127.0.0.1:9229`, then the viewer reported `preview server did not answer ... within 180s`. Two previews in the job bind the same inspector port. The same code passed at `44f5fd9c3` (run 50700159597), so the race fails the job intermittently. Found by `cf-seed`.
   Placement: on touch `scripts/theme/viewer/`.
@@ -263,7 +272,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half (the `config.migrations-missing` title and `src/lib/diagnostics/conditions.ts:148`) folds into `cf-docs-admin` (cf spec, research section 14). Found by pull request 401.
   Placement: on touch `migrations/`.
 - [ ] **#759** Make the dev handle's local check survive a routed local server `#bug` `#cairn-cms` *(2026-12-16)*
-  Under a local server (`wrangler dev` today, `vite preview` after round `cf`), a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.
+  Under `vite preview`, a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.
   Placement: trigger a scaffold or site emits `domains` in `cloudflare.config.ts`.
 - [ ] **#760** Keep `CairnAdminError` from showing a raw 5xx message `#bug` `#cairn-cms` *(2026-12-16)*
   `CairnAdminError` shows `page.error.message` for a 5xx. That is safe with no `handleError`, and leaks detail under a site `handleError` that returns raw messages. Found by pull request 403.

@@ -23,10 +23,12 @@ const CONTENT_VARIABLE = 'CAIRN_DEV_CONTENT';
 export type DevBackendContent = 'repository' | 'fixtures' | 'empty';
 
 /**
- * Read one variable from the Worker env, then from the shell. Under `wrangler dev` a variable is a
- * Worker var (`--var NAME:value`). Under `vite dev` the server runs in Node, where the adapter builds
- * the Worker env from the Wrangler config and its local vars file, so a variable set on the command
- * line reaches only `process.env`. A value the Worker env defines wins, so a `.dev.vars` entry
+ * Read one variable from the Worker env, then from the shell. A variable reaches the Worker env
+ * only as a binding the site's `cloudflare.config.ts` declares: a text var, or a secret valued from
+ * the root `.dev.vars` or, when the site has none, the environment. That holds under `vite preview`,
+ * where the built Worker runs in workerd, and under `vite dev`, where the server runs in Node and the
+ * adapter builds the Worker env from the same declarations. A variable the config doesn't declare
+ * reaches only `process.env`. A value the Worker env defines wins, so a declared `.dev.vars` entry
  * overrides the shell. While a build prerenders, every Worker env read throws, and the shell is the
  * only source.
  */
@@ -55,7 +57,7 @@ export function devBackendOptIn(env: object): boolean {
 /**
  * Which content the dev backend serves, from `CAIRN_DEV_CONTENT`: `fixtures` for the package's
  * seeded repository, `empty` for a site with nothing in it, and the working tree when it is unset or
- * holds anything else. The working tree needs a filesystem, so a `wrangler dev` launcher names one
+ * holds anything else. The working tree needs a filesystem, so a `vite preview` launcher names one
  * of the other two.
  * @param env - the Worker env, as `cloudflare:workers` exports it
  */

@@ -330,9 +330,10 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `vite dev` it also adds the engine's root to `server.fs.allow`, so the dev server can read an
  * engine linked from a checkout, which resolves outside the site's `node_modules`.
  *
- * Under `vite dev` alone, the plugin copies the site's root `.dev.vars` to
- * `.svelte-kit/cloudflare/.dev.vars`, where adapter-cloudflare's platform proxy reads local
- * secrets, and removes that copy when the root file is gone. It logs nothing from the file.
+ * Whenever Vite serves the site (`vite dev`, or a Vitest run that loads the site's Vite config),
+ * the plugin copies the site's root `.dev.vars` to `.svelte-kit/cloudflare/.dev.vars`, where
+ * adapter-cloudflare's platform proxy reads local secrets, and removes that copy when the root
+ * file is gone. It logs nothing from the file.
  *
  * Before the manifest check, `buildStart` validates the site's `cairn-site.json` against
  * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A record
@@ -351,7 +352,8 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
   let root = process.cwd();
   // Set only under `vite dev`: Vite calls configureServer for a dev server and never for a build.
   let devServer: ViteDevServer | undefined;
-  // Set by the config hook for `vite dev` alone: a build and `vite preview` copy no `.dev.vars`.
+  // Set by the config hook when Vite serves and isn't previewing (`vite dev`, or Vitest loading
+  // the site's config): a build and `vite preview` copy no `.dev.vars`.
   let devStart = false;
   // The build's one verify. SvelteKit shares this plugin instance across the build environments, and
   // buildStart fires once for each, so every environment after the first awaits the same result.

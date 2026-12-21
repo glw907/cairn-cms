@@ -128,7 +128,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 **`email.sender-not-onboarded`, a blocker.** `cairn health` confirms that the domain in your site's sign-in address has an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody besides the owner can sign in. `cairn new` turns on sending for your domain, and `cairn health` confirms that it held.
 
-**Act:** run `npx cf email-sending subdomains create --zone <zone> --name <domain>`. Replace `<domain>` with the domain of the site's configured sign-in sender, and `<zone>` with the Cloudflare zone that holds it, which is the same name unless the sender is on a subdomain.
+**Act:** run `npx cf email-sending subdomains create --zone <zone> --name <domain>`. Replace `<domain>` with the domain of the site's configured sign-in sender, and `<zone>` with the Cloudflare zone that holds that domain.
 
 **`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error or a misconfigured `EMAIL` binding. No command checks this one. The site logs `auth.link.send_failed`.
 

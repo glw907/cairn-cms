@@ -326,8 +326,9 @@ variable, and pass that variable to both calls.
 
 `scripts/checks/gate-tier.mjs` pins its `full` tier against the steps of every `test.yml` job, so the
 local full gate runs every check CI runs, `check:dev-package` included. A test helper that greps the
-tree must exclude `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` at the walk itself:
-a served Worker can leave a bundle under `examples/showcase/.wrangler/tmp`, and a corpus test
+tree must exclude `node_modules`, `.cloudflare`, `.wrangler`, `.svelte-kit`, and `test-results` at the
+walk itself: the build and `vite preview` write the Worker's output, generated types, and local state
+under `examples/showcase/.cloudflare` (tens of megabytes), `vite dev`'s proxy still writes `.wrangler`, and a corpus test
 that greps one token at a time passed its timeout after about twenty local e2e runs while a clean CI
 checkout never saw it (`check-symbols`'s `envVarInSourceTree` went from 60 s to 3 s).
 

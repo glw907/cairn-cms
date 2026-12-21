@@ -57,8 +57,8 @@ export const DENIED_TOOLS = [
   'Bash(approval-queue *)', 'Bash(gh *)', 'Bash(git push*)', 'Bash(git -C * push*)', 'Bash(ssh *)', 'WebFetch', 'WebSearch',
   // The sessions run with no Cloudflare credential in their environment, but cf can read the
   // workstation's own login from HOME, so anything that reaches the account is denied by name.
-  'Bash(*cf auth*)', 'Bash(*cf deploy*)', 'Bash(*cf workers secrets*)', 'Bash(*cf workers delete*)', 'Bash(*cf d1 create*)',
-  'Bash(*cf d1 delete*)', 'Bash(*cf r2*)', 'Bash(*cf *--remote*)',
+  'Bash(*cf auth*)', 'Bash(*cf deploy*)', 'Bash(*cf workers secrets*)', 'Bash(*cf workers delete*)',
+  'Bash(*cf d1*)', 'Bash(*cf previews*)', 'Bash(*cf r2*)',
 ];
 
 /**

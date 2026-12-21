@@ -122,7 +122,7 @@ const LOGS = [
 /** @param {string} root */
 export default function setup(root) {
   bindDatabase(root, 'NOTES_DB', { name: 'cairn-site-notes', id: '11111111-1111-4111-8111-111111111111' });
-  writeFileSync(join(root, 'src/stale-env.d.ts'), STALE_ENV);
+  writeFileSync(join(root, 'src/env.d.ts'), STALE_ENV);
   const config = join(root, 'src/site/cairn.config.ts');
   swap(config, '  type MediaConfig,\n} from', '  type MediaConfig,\n  defineAccess,\n} from');
   swap(config, '  media,\n', "  media,\n  access: defineAccess(undefined, { '/admin/notes': ['owner', 'editor'] }),\n");

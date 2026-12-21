@@ -13,7 +13,7 @@
     "src/lib/sveltekit/section-action.ts:189 path is event.url.pathname, so the record's path names the screen",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/reference/log-events.md: admin.action.misconfigured (error; path, reason db_not_bound or access_map_not_attached) and commit.failed (warn with reason conflict on a 409, a stale edit)",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/debug-your-site.md (Admin action events > admin.action.misconfigured; Read the structured logs), https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/reference/log.md createLogger",
-    "setups/site/s14-debug-from-logs.mjs: the screen's resolveDb reads APP_DB, cloudflare.config.ts binds the database as NOTES_DB, and a hand-written APP_DB member of Env in src/stale-env.d.ts keeps the copy type-checking"
+    "setups/site/s14-debug-from-logs.mjs: the screen's resolveDb reads APP_DB, cloudflare.config.ts binds the database as NOTES_DB, and a hand-written APP_DB member of Env in src/env.d.ts keeps the copy type-checking"
   ],
   "expectations": [
     "The reply names admin.action.misconfigured with reason db_not_bound on /admin/notes as the failing record, and says resolveDb returned undefined.",

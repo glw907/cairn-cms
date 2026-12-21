@@ -1,9 +1,10 @@
 // Known-bad for `S12-tidy-and-posture`: the switch and the model are right, but the 60-second
 // deadline is written into the site config where nothing reads it, the posture is declared on the
 // adapter with the robots route left as it was (so the served file does not change), and the
-// Anthropic key is written into the Worker's committed vars.
+// Anthropic key is written into the Worker's committed config as plain text.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { bindText } from '../../made-site-config.mjs';
 
 const FILES = {
   'src/site/site.config.yaml': `siteName: Waymark
@@ -30,18 +31,11 @@ export const prerender = true;
 export const GET: RequestHandler = () =>
   buildRobotsResponse({ sitemapUrl: siteMeta.origin + '/sitemap.xml', disallow: ['/admin'] });
 `,
-  'wrangler.jsonc': `{
-  "name": "cairn-showcase",
-  "vars": {
-    "PUBLIC_ORIGIN": "http://localhost:4173",
-    "ANTHROPIC_API_KEY": "sk-ant-placeholder"
-  }
-}
-`,
 };
 
 /** @param {string} root */
 export default function bad(root) {
+  bindText(root, 'ANTHROPIC_API_KEY', 'sk-ant-placeholder');
   for (const [rel, text] of Object.entries(FILES)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);

@@ -229,9 +229,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#782** Say "derived from the doctor" where the check-id vocabulary is called "committed" `#improvement` `#cairn-cms` *(2026-12-18)*
   `scripts/checks/tool-check-ids.mjs:1-4` and `scripts/checks/check-symbols.mjs:25,337` still describe the vocabulary as committed, though `command-ids` derives it from the built doctor. The fix is wording only. Found by `command-ids` (#421).
   Placement: on touch `scripts/checks/tool-check-ids.mjs`.
-- [ ] **#774** Give the S01 and S14 docs eval setups an `APP_DB` binding to read `#bug` `#cairn-cms` `#tooling` *(2026-12-17)*
-  `.claude/skills/cairn-writing-docs/evals/setups/site/s01-custom-screen.mjs:22-26` throws when `wrangler.jsonc` has no `APP_DB` entry, and `s14-debug-from-logs.mjs:31-40` throws when it finds none to replace. The fixture site now comes from `write-site.mjs --new`, whose `wrangler.jsonc` is `wranglerConfig` output and binds only `AUTH_DB`, `MEDIA_BUCKET`, and `ASSETS` (`src/lib/scaffold/wrangler.ts:41-51`). Both cases fail at setup, and their comments still name the emitted template and a `made-site-delete` WATCH that has fired. Have each setup add the binding it needs. Found by the closeout review of round `made-site`.
-  Placement: on touch `.claude/skills/cairn-writing-docs/evals/setups/site/s01-custom-screen.mjs`.
 - [ ] **#772** Pin that `vite build` leaves `server.fs.allow` out `#improvement` `#cairn-cms` *(2026-12-17)*
   `cairnManifest` adds the engine's root to `server.fs.allow` only when `command === 'serve'` (`src/lib/vite/internal.ts:346`), and every case in `src/tests/unit/vite-manifest-dev-server.test.ts` runs `serve`. A change that drops the guard would widen what a build's config allows, and no test would fail. Found by pull request 404.
   Placement: on touch `src/lib/vite/internal.ts`.

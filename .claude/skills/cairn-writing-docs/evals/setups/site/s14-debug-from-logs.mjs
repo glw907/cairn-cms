@@ -1,11 +1,12 @@
 // Setup for `S14-debug-from-logs`: a Notes admin screen whose add action cannot find its database,
 // and a day of Worker logs that record it. The screen was copied from an example that reads an
-// `APP_DB` binding; this site binds its notes database as `NOTES_DB`, and a stale `APP_DB` line in
-// the generated Worker types is why the copy type-checks. Every add logs
+// `APP_DB` binding; this site binds its notes database as `NOTES_DB`, and a stale `APP_DB` member
+// of `Env`, declared by hand, is why the copy type-checks. Every add logs
 // `admin.action.misconfigured` with `reason: db_not_bound`. The log also holds a stale-edit
 // `commit.failed` (`reason: conflict`) on a post, which is the engine working and not the fault.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { bindDatabase } from '../../made-site-config.mjs';
 
 /**
  * Replace one exact piece of a file, failing loudly when the fixture's text has moved.
@@ -19,27 +20,15 @@ function swap(file, from, to) {
   writeFileSync(file, text.replace(from, to));
 }
 
-const NOTES_ENTRY = `,
-    {
-      "binding": "NOTES_DB",
-      "database_name": "cairn-showcase-notes",
-      "database_id": "11111111-1111-1111-1111-111111111111",
-      "migrations_dir": "migrations-notes"
-    }`;
-
 /**
- * Replace the emitted template's APP_DB entry, comments and all, with the notes database, so
- * the screen's read of APP_DB finds no binding while the generated types still name it. The
- * template binds APP_DB because the showcase's wrangler.jsonc carries the entry unmarked.
- * WATCH: made-site-delete retires the emitter this fixture reads.
- * @param {string} file
+ * A hand-written Env member for the old database name, left over from the example the screen was
+ * copied from. The generated types come from the config and name only NOTES_DB, so this member is why
+ * a read of APP_DB still type-checks.
  */
-function bindNotesOnly(file) {
-  const text = readFileSync(file, 'utf8');
-  const appEntry = /,\s*\{\s*(?:\/\/[^\n]*\n\s*)*"binding": "APP_DB"[^}]*\}/;
-  if (!appEntry.test(text)) throw new Error(`setup anchor missing in ${file}: the APP_DB entry`);
-  writeFileSync(file, text.replace(appEntry, NOTES_ENTRY));
+const STALE_ENV = `interface Env {
+  APP_DB: D1Database;
 }
+`;
 
 const MIGRATION = `-- The notes the admin Notes screen lists.
 CREATE TABLE IF NOT EXISTS notes (
@@ -132,10 +121,8 @@ const LOGS = [
 
 /** @param {string} root */
 export default function setup(root) {
-  bindNotesOnly(join(root, 'wrangler.jsonc'));
-  // The generated Worker types: NOTES_DB is current, and the APP_DB line is a leftover that
-  // `wrangler types` would drop, which is why a read of APP_DB still type-checks.
-  swap(join(root, 'worker-configuration.d.ts'), '\tAUTH_DB: D1Database;\n', '\tAUTH_DB: D1Database;\n\tNOTES_DB: D1Database;\n');
+  bindDatabase(root, 'NOTES_DB', { name: 'cairn-site-notes', id: '11111111-1111-4111-8111-111111111111' });
+  writeFileSync(join(root, 'src/stale-env.d.ts'), STALE_ENV);
   const config = join(root, 'src/site/cairn.config.ts');
   swap(config, '  type MediaConfig,\n} from', '  type MediaConfig,\n  defineAccess,\n} from');
   swap(config, '  media,\n', "  media,\n  access: defineAccess(undefined, { '/admin/notes': ['owner', 'editor'] }),\n");

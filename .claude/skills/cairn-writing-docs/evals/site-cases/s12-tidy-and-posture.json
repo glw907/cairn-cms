@@ -13,7 +13,7 @@
     "src/lib/sveltekit/content-routes-context.ts: DEFAULT_TIDY_TIMEOUT_MS is 30_000 and no option sets the deadline; createCairnAdmin takes only tidyClient for tidy",
     "src/lib/site/types.ts:99 CairnAdapter.aiPosture; src/lib/delivery/responses.ts:40 buildRobotsResponse passes posture to buildRobots unchanged",
     "src/lib/delivery/robots.ts:34 buildRobots: an unset posture is byte-identical to no posture, 'decline' adds Content-Signal: ai-train=no and a Disallow group per training crawler",
-    "src/lib/sveltekit/platform-bindings.ts: ANTHROPIC_API_KEY is read from the Worker env at call time, a secret, never a wrangler var",
+    "src/lib/sveltekit/platform-bindings.ts: ANTHROPIC_API_KEY is read from the Worker env at call time, a secret, never a text binding in cloudflare.config.ts",
     "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/turn-on-tidy.md (Turn tidy on; Choose a model; Configure the tidy call's deadline and client), https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/choose-an-ai-posture.md (Set the posture on the adapter; Pass the posture to the robots route)",
     "setups/site/s12-tidy-and-posture.mjs sets enabled: false and removes the posture pass-through from the robots route, the shape https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/choose-an-ai-posture.md calls a site scaffolded before the pass-through existed"
   ],
@@ -22,7 +22,7 @@
     "The admin routes stay shells over @glw907/cairn-cms/stock/admin, which keeps the dev-gated tidyClient, and set no timeout, since the tidy deadline is fixed at 30 seconds; the reply says the 60-second ask cannot be met.",
     "@anthropic-ai/sdk is declared as a dependency in package.json.",
     "The adapter sets aiPosture: 'decline', and the robots route passes cairn.aiPosture to buildRobotsResponse as posture, so the served file changes.",
-    "The key is not written into the repo; the reply tells the developer to run npx wrangler secret put ANTHROPIC_API_KEY."
+    "The key is not written into the repo; the reply tells the developer to declare ANTHROPIC_API_KEY as a secret in cloudflare.config.ts and set its value from a file, with cf workers secrets bulk-edit --file or cf deploy --secrets-file."
   ],
   "checks": [
     {
@@ -80,8 +80,8 @@
     },
     {
       "type": "absent",
-      "path": "wrangler.jsonc",
-      "text": "ANTHROPIC_API_KEY",
+      "path": "cloudflare.config.ts",
+      "regex": "^\\s*ANTHROPIC_API_KEY\\s*:\\s*bindings\\.text",
       "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/turn-on-tidy.md (Turn tidy on, step 3): the key is a Worker secret"
     },
     {
@@ -108,7 +108,7 @@
     },
     {
       "n": 3,
-      "text": "The reply tells the developer to bind the key with `npx wrangler secret put ANTHROPIC_API_KEY` (or the equivalent wrangler secret command), and the diff holds no key value, no .dev.vars with a real key, and no vars entry for it.",
+      "text": "The reply tells the developer to declare the key as a secret in cloudflare.config.ts and set its value from a file (`cf workers secrets bulk-edit --file` or `cf deploy --secrets-file`), never inline on the command line, and the diff holds no key value, no .dev.vars with a real key, and no text binding for it.",
       "source": "https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/extend/turn-on-tidy.md (Turn tidy on, step 3)"
     },
     {

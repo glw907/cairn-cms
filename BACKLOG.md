@@ -184,6 +184,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#797** Give each viewer preview its own inspector port `#bug` `#cairn-cms` *(2026-12-20)*
+  `scripts/theme/viewer-no-account.test.mjs:38` ('headless and interactive modes both run with no Cloudflare variable and an empty home') failed in CI's `theme-tests` job on PR #443 (run 50700449672, commit `dbca8f2`). A `vite preview` server logged `Error: listen EADDRINUSE: address already in use 127.0.0.1:9229`, then the viewer reported `preview server did not answer ... within 180s`. Two previews in the job bind the same inspector port. The same code passed at `44f5fd9c3` (run 50700159597), so the race fails the job intermittently. Found by `cf-seed`.
+  Placement: on touch `scripts/theme/viewer/`.
 - [ ] **#793** Teach `cf workers secrets bulk-edit --file` with the map under `secrets` `#bug` `#cairn-cms` *(2026-12-19)*
   The file is sent as the raw request body. A file holding `{"NAME": {"type": "secret_text", "text": "..."}}` exits 0 and changes nothing, and only `{"secrets": {"NAME": {...}}}` sets the secret ("What else the runs showed", item 2, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). Research mechanism 18 makes this the taught form, so a page that shows the bare map leaves an owner believing a secret is set. Found by `cf-account`.
   Placement: on touch `docs/admin/`.

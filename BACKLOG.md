@@ -275,7 +275,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Nothing checks the names and hashes of the files in `migrations/`, and Wrangler records applied migrations by file name, so a renamed or edited file would re-run or diverge on every site. All three reviewers of pull request 401 suggested a names-and-hashes check in the gate.
   Placement: on touch `migrations/`.
 - [ ] **#758** Reword the copy-model text left in the migrations comments `#improvement` `#cairn-cms` *(2026-12-16)*
-  `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half (the `config.migrations-missing` title and `src/lib/diagnostics/conditions.ts:148`) folds into `cf-docs-admin` (cf spec, research section 14). Found by pull request 401.
+  `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half, the `config.migrations-missing` title and reason, was reworded by `cf-docs-admin` (pull request 450). Found by pull request 401.
   Placement: on touch `migrations/`.
 - [ ] **#759** Make the dev handle's local check survive a routed local server `#bug` `#cairn-cms` *(2026-12-16)*
   Under `vite preview`, a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.

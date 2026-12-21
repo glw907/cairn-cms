@@ -214,7 +214,7 @@ Seven conditions concern the database that records who may sign in. No command c
 
 **Ask a developer:** run `npm run migrate:remote`. A site that keeps its own migration files copies `0001_roles.sql` in first. The migration rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand.
 
-**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `npm run migrate:remote` never applies it. Compare that folder with the package's `node_modules/@glw907/cairn-cms/migrations` folder by hand. A file that is present was copied, which doesn't prove it was applied. The roles, audit, and preview migrations are optional, so a site can go without them.
+**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `npm run migrate:remote` never applies it. Compare that folder with the package's `node_modules/@glw907/cairn-cms/migrations` folder by hand. A file in the folder can still be unapplied, and step 1 below shows what the database lacks. The roles, audit, and preview migrations are optional, so a site can go without them.
 
 **Ask a developer:** when the site's migrations folder holds only the package's files under their shipped names, apply the package's folder in place:
 

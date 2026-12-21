@@ -86,8 +86,8 @@ const REGISTRY: Record<string, CairnCondition> = {
   'config.migrations-missing': {
     id: 'config.migrations-missing',
     severity: 'warning',
-    title: 'Package migrations are not copied into the site',
-    why: "The folder the site's migrate scripts apply lacks a migration the installed package ships and the auth store needs, so `npm run migrate:remote` never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. A file that is present was copied, which does not prove it was applied.",
+    title: 'Auth store migrations are missing from the migrate folder',
+    why: "The folder the site's migrate scripts apply lacks a migration the installed package ships and the auth store needs, so `npm run migrate:remote` never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. A file in the folder can still be unapplied, and `npx cf d1 migrations list` names what the database lacks.",
     remediation:
       "Point the --dir of the migrate and migrate:remote scripts in package.json at node_modules/@glw907/cairn-cms/migrations when the site's folder holds only the package's files under their shipped names, and run `npx cf d1 migrations list <auth-db-id> --dir node_modules/@glw907/cairn-cms/migrations` first: the switch applies every package migration the database lacks, and 0001_roles.sql rebuilds the editor table with the engine's four columns, so carry any added column across by hand. Then run `npm run migrate:remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',

@@ -86,7 +86,7 @@ Every build can read this token, so anyone who can push to the branch can read i
 8. Under **API token**, select the token you made.
 9. Save, and then push a commit to the default branch to start a build.
 
-Cloudflare's [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker) page says a build fails when the Worker's name in the dashboard differs from the `name` in the project's configuration file. Its [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) page lists `cloudflare.config.ts` as one such file, so keep `worker.name` equal to the dashboard name. Setup deployed the Worker under that name, so they already match unless you edited one of them.
+Keep the Worker's name in the dashboard equal to `worker.name` in `cloudflare.config.ts`, which Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) page lists as a place a Worker's name lives. Cloudflare's [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker) page warns that a build fails when the dashboard name and the configured name differ. Setup deployed the Worker under that name, so they already match unless you edited one of them.
 
 ### Switch off the Actions workflow
 

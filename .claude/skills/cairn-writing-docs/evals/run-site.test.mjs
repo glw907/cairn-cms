@@ -198,7 +198,8 @@ test('buildEnv passes the allowed names and no credential', async () => {
   // A deny entry `Bash(<glob>)` matches a command when the glob, with `*` as any text, matches it whole.
   const denied = (command) =>
     DENIED_TOOLS.some((entry) => new RegExp(`^${entry.slice(5, -1).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(command));
-  for (const command of ['cf workers list', 'npx cf kv namespaces list', 'cd site && cf d1 query x', 'npm run migrate:remote']) {
+  for (const command of ['cf workers list', 'npx cf kv namespaces list', 'cd site && cf d1 query x', 'npm run migrate:remote',
+    'npx --no-install cf workers list', 'npx -y cf kv namespaces list', 'npm exec cf d1 list', 'npm exec -- cf d1 list', 'node_modules/.bin/cf d1 list', 'bin/cf workers list', 'npx --no-install cf']) {
     assert.ok(denied(command), `${command} is denied`);
   }
   for (const command of ['npm run migrate', 'npm run check', 'npx vite preview']) assert.ok(!denied(command), `${command} is allowed`);

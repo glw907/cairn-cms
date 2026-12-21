@@ -59,6 +59,9 @@ export const DENIED_TOOLS = [
   // workstation's own login from HOME, and almost every cf command reaches the account. A session
   // never calls cf directly: the build, check, and local migrate run inside the site's npm scripts.
   'Bash(cf *)', 'Bash(*npx cf *)', 'Bash(*&& cf *)', 'Bash(*; cf *)', 'Bash(*migrate:remote*)',
+  // The runner-wrapped and path forms reach the same binary: `npx --no-install cf`, `npx -y cf`,
+  // `npm exec cf`, and `bin/cf`. Matching command text cannot close a script a session adds.
+  'Bash(*npx *cf *)', 'Bash(*npx *cf)', 'Bash(*npm exec *cf *)', 'Bash(*npm exec *cf)', 'Bash(*bin/cf *)', 'Bash(*bin/cf)',
 ];
 
 /**

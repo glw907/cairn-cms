@@ -126,8 +126,9 @@ describe('condition registry', () => {
     // plus config.vite-config-missing and config.manifest-plugin-missing, the two failures of the
     // site loader the doctor and cairn manifest read a site through.
     // plus config.cloudflare-config-unreadable, the failure of the Cloudflare config reader.
+    // plus config.site-record-invalid for the doctor's check of the record against the config.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(35);
+    expect(allConditions()).toHaveLength(36);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

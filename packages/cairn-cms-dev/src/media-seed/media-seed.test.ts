@@ -269,6 +269,7 @@ describe('r2Buckets', () => {
     const config = {
       workerName: 'site',
       compatibilityDate: '2026-08-21',
+      observability: true,
       bindings: [
         { binding: 'AUTH_DB', kind: 'd1', resource: 'site-auth' },
         { binding: 'MEDIA_BUCKET', kind: 'r2', resource: 'site-media' },

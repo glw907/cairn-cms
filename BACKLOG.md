@@ -187,6 +187,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#799** Silence the Vite warning on the Cloudflare config reader's dynamic import `#bug` `#cairn-cms` *(2026-12-20)*
+  Every `vite dev` start in the showcase warns "The above dynamic import cannot be analyzed by Vite" for the `import(pathToFileURL(...))` at `src/lib/vite/cloudflare-config.ts:79`, since the SSR optimizer scans `dist/vite/cloudflare-config.js`. The warning buries real start output. A `/* @vite-ignore */` comment inside the `import()` silences it. Found by pull request 447.
+  Placement: on touch `src/lib/vite/cloudflare-config.ts`.
 - [ ] **#797** Give each viewer preview its own inspector port `#bug` `#cairn-cms` *(2026-12-20)*
   `scripts/theme/viewer-no-account.test.mjs:38` ('headless and interactive modes both run with no Cloudflare variable and an empty home') failed in CI's `theme-tests` job on PR #443 (run 50700449672, commit `dbca8f2`). A `vite preview` server logged `Error: listen EADDRINUSE: address already in use 127.0.0.1:9229`, then the viewer reported `preview server did not answer ... within 180s`. Two previews in the job bind the same inspector port. The same code passed at `44f5fd9c3` (run 50700159597), so the race fails the job intermittently. Found by `cf-seed`.
   Placement: on touch `scripts/theme/viewer/`.

@@ -71,4 +71,21 @@ export default defineConfig(({ mode }) => ({
     expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
     expect((err as CairnError).message).toMatch(/failed to load/);
   });
+
+  it('raises it for a config that declares no worker', async () => {
+    const dir = site('export default {};\n');
+    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CairnError);
+    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
+    expect((err as CairnError).message).toMatch(/declares no worker with a name and a compatibilityDate/);
+  });
+
+  it("raises it when the site's package.json doesn't parse", async () => {
+    const dir = site("export default { worker: { name: 'w', compatibilityDate: '2026-08-21' } };\n");
+    writeFileSync(join(dir, 'package.json'), '{ "type": "module", ');
+    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CairnError);
+    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
+    expect((err as CairnError).message).toMatch(/cf can't be resolved from/);
+  });
 });

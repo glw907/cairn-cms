@@ -453,7 +453,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **`cairn-media-seed` reads `cloudflare.config.ts` and seeds media with `cf`.** Without `--bucket`, the seeder in `@glw907/cairn-cms-dev` takes its bucket from the one R2 binding in `cloudflare.config.ts`, read through the loader that comes with `cf`. It no longer reads `wrangler.jsonc` or `wrangler.toml`. It writes each object with `cf r2 objects put --local`, into the local state under `.cloudflare/state` that `cf` and `vite preview` share. When the config is missing, `cf` isn't installed, or the config fails to load, the seeder prints the reason under the new condition `config.cloudflare-config-unreadable` and exits 2, naming `--bucket`. An explicit `--bucket` reads no config.
 
-  Consumers must: nothing.
+  Consumers must: run `cairn-media-seed` again where media was seeded locally before the move, since nothing reads `.wrangler/state` now.
 
 ## 0.99.0-rc.4
 

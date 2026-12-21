@@ -2,7 +2,8 @@
 // `.svelte-kit/cloudflare/.dev.vars`, beside the Wrangler config it writes there, and never from the
 // site's root `.dev.vars`. The cairnManifest plugin copies the root file across before any server
 // starts its proxy. Each case drives the real plugin object's `config` and `configResolved` hooks
-// against a throwaway site folder, the order Vite calls them in.
+// against a throwaway site folder, the order Vite calls them in. Adapter 8 builds its deployable
+// static assets into `.svelte-kit/cloudflare`, so the copy must never land there for an older adapter.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,12 +23,29 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A throwaway site root, with a root `.dev.vars` holding `vars` when given. */
-function site(vars?: string): string {
+/**
+ * A throwaway site root, with a root `.dev.vars` holding `vars` when given, and an installed
+ *  adapter-cloudflare at `adapter` (10.0.1 by default), or none when `adapter` is null.
+ */
+function site(vars?: string, adapter: string | null = '10.0.1'): string {
   const dir = mkdtempSync(join(tmpdir(), 'cairn-dev-vars-'));
   dirs.push(dir);
   if (vars !== undefined) writeFileSync(join(dir, '.dev.vars'), vars);
+  if (adapter !== null) {
+    const pkg = join(dir, 'node_modules', '@sveltejs', 'adapter-cloudflare');
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(
+      join(pkg, 'package.json'),
+      JSON.stringify({ name: '@sveltejs/adapter-cloudflare', version: adapter, exports: { './package.json': './package.json' } }),
+    );
+  }
   return dir;
+}
+
+/** Leave a copy at the adapter's path, as an earlier dev start would have. */
+function leaveCopy(root: string): void {
+  mkdirSync(join(root, '.svelte-kit', 'cloudflare'), { recursive: true });
+  writeFileSync(join(root, COPY), SECRET);
 }
 
 /**
@@ -60,8 +78,24 @@ describe('cairnManifest copies .dev.vars for vite dev', () => {
 
   it('removes a copy left by an earlier start once the root file is gone', async () => {
     const root = site();
-    mkdirSync(join(root, '.svelte-kit', 'cloudflare'), { recursive: true });
-    writeFileSync(join(root, COPY), SECRET);
+    leaveCopy(root);
+
+    await start(root, 'serve');
+
+    expect(existsSync(join(root, COPY))).toBe(false);
+  });
+
+  it('never copies for an adapter before 10, whose build deploys .svelte-kit/cloudflare as assets', async () => {
+    const root = site(SECRET, '8.0.2');
+    leaveCopy(root);
+
+    await start(root, 'serve');
+
+    expect(existsSync(join(root, COPY))).toBe(false);
+  });
+
+  it('copies nothing when the site installs no adapter-cloudflare', async () => {
+    const root = site(SECRET, null);
 
     await start(root, 'serve');
 

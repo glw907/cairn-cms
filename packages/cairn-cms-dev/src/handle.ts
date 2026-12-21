@@ -105,8 +105,9 @@ export function devBackendHandle(config: DevBackendConfig): Handle {
   if (content === 'repository' && underWorkerd()) {
     throw new Error(
       "cairn: the dev backend's default content mode reads the working tree, which workerd cannot. " +
-        'Under vite preview, declare CAIRN_DEV_CONTENT as a secret set to fixtures (or empty) for the stock request hook, ' +
-        "or content: 'fixtures' to devBackendHandle in a hook of your own.",
+        'Under vite preview, declare CAIRN_DEV_CONTENT as a secret in an e2e build (VITE_CAIRN_E2E=1) alone, ' +
+        'set to fixtures (or empty), for the stock request hook, ' +
+        "or pass content: 'fixtures' to devBackendHandle in a hook of your own.",
     );
   }
 

@@ -26,7 +26,7 @@ export const CAIRN_DEV_BACKEND_NON_LOCAL_MESSAGE =
  * read site shares.
  *
  * `'1'` is the documented shell form (`CAIRN_DEV_BACKEND=1 npm run dev`) and `true` is the boolean
- * a declared secret can carry. Nothing else counts: `'true'`, `'yes'`, and `'0'` are all unset here,
+ * a JSON var binding can carry. Nothing else counts: `'true'`, `'yes'`, and `'0'` are all unset here,
  * deliberately, since no cairn documentation ever tells an operator to write them, and a wider
  * rule would turn a typo into a production outage.
  */

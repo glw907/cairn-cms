@@ -23,13 +23,14 @@ const CONTENT_VARIABLE = 'CAIRN_DEV_CONTENT';
 export type DevBackendContent = 'repository' | 'fixtures' | 'empty';
 
 /**
- * Read one variable from the Worker env, then from the shell. Under `vite preview` the built Worker
- * runs in workerd, and a variable reaches its env only as a secret the site's `cloudflare.config.ts`
- * declares, valued from the shell or the root `.dev.vars`. Under `vite dev` the server runs in Node,
- * where the adapter builds the Worker env from the site's config and a copy of its `.dev.vars`, so
- * a variable set on the command line reaches only `process.env`. A value the Worker env defines
- * wins, so a `.dev.vars` entry overrides the shell. While a build prerenders, every Worker env read
- * throws, and the shell is the only source.
+ * Read one variable from the Worker env, then from the shell. A variable reaches the Worker env
+ * only as a binding the site's `cloudflare.config.ts` declares: a text var, or a secret valued from
+ * the root `.dev.vars` or, when the site has none, the environment. That holds under `vite preview`,
+ * where the built Worker runs in workerd, and under `vite dev`, where the server runs in Node and the
+ * adapter builds the Worker env from the same declarations. A variable the config doesn't declare
+ * reaches only `process.env`. A value the Worker env defines wins, so a declared `.dev.vars` entry
+ * overrides the shell. While a build prerenders, every Worker env read throws, and the shell is the
+ * only source.
  */
 function readVariable(env: object, name: string): unknown {
   let value: unknown;

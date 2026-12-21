@@ -85,8 +85,11 @@ Assembled from npm's documented pieces: `npm pack --ignore-scripts`, a scoped re
    package and the tarballs, from a folder of `.tgz` files. With
    `npm_config_userconfig=<npmrc>` holding `@glw907:registry=http://127.0.0.1:<port>/` and
    `prefer-offline=true`, a plain `npm install @glw907/cairn-cms@0.99.0-rc.4.fixture.2
-   @glw907/cairn-cms-dev@0.99.0-rc.4.fixture.2` exits 0 in 1.1 s. The registry log shows three packument GETs
-   and no other host. So `cairn update <version>` runs in a test exactly as on a site, with no test-only seam.
+   @glw907/cairn-cms-dev@0.99.0-rc.4.fixture.2` exits 0 in 1.1 s. The registry log shows three packument GETs,
+   no tarball GET, and no other host: the fixture tarball was already in npm's cache from step 3's install by
+   path. So the packuments are proven, and a tarball served by the registry is not. `site-fixtures`' second
+   title proves it on a fixture never installed by path. With it, `cairn update <version>` runs in a test as on
+   a site, with no test-only seam.
 5. npm saved `^0.99.0-rc.4.fixture.2` for both. A made site pins the engine exactly
    (`src/lib/scaffold/owner.ts:441-461`), so `update` passes `--save-exact`. The dev package stayed in
    `devDependencies`.
@@ -303,9 +306,9 @@ open as #443. The launch rows, run by your session from a main checkout level wi
 | 3 | `npm run package`, then from `examples/showcase`: `node --input-type=module -e "const m=await import('@glw907/cairn-cms/scaffold');console.log(Object.keys(m).sort().join(' '), m.shellFor.length, typeof m.siteFiles)"` | `cloudflareConfig shellFor siteFiles 2 function` | the same |
 | 4 | from `examples/showcase`: `node --input-type=module -e "const {siteFiles}=await import('@glw907/cairn-cms/scaffold');const r=JSON.parse((await import('node:fs')).readFileSync('cairn-site.json','utf8'));const f=siteFiles(r);console.log(['shell','generated','owner'].map(k=>f.filter(x=>x.kind===k).length).join(' '), f.filter(x=>x.kind==='generated').map(x=>x.path).filter(p=>p==='vite.config.ts'\|\|p.startsWith('.github/')).join(' '))"` | `31 12 12 vite.config.ts .github/workflows/check.yml .github/workflows/deploy.yml` | the same |
 | 5 | `ls src/lib/cli/site 2>&1 \| head -1`; `git grep -l '\.cairn-stock' -- src scripts examples \| wc -l`; `grep -c "import('./commands/" src/lib/cli/frame.ts` | no such file; 0; 5 | the same |
-| 6 | after row 3's build: `node --input-type=module -e "const c=await import('./dist/cli/doctor/checks.js');console.log(c.CHECK_IDS.join(' '))"` | `config.site-config config.dependency-floors config.csrf-trusted-origins config.no-referrer-blanket` | the same plus `config.site-record` and `config.observability` |
+| 6 | after row 3's build: `node --input-type=module -e "const c=await import('./dist/cli/doctor/checks.js');console.log(c.CHECK_IDS.join(' '))"` | `config.site-config config.dependency-floors config.csrf-trusted-origins config.no-referrer-blanket` | each of those four plus `config.site-record` and `config.observability`, by membership in any order |
 | 7 | `grep -c 'parts?:' src/lib/themes/*/*.svelte \| awk -F: '{s+=$2} END {print s}'`; `npm run check:view-imports` | 10; `OK` | 10; `OK` |
-| 8 | `ls docs/decisions \| tail -1`; `grep -o 'toHaveLength([0-9]*)' src/tests/unit/conditions.test.ts` | `0017-…`; `toHaveLength(34)` | `0017-…`; `toHaveLength(35)`, after `cf-seed` |
+| 8 | `ls docs/decisions \| tail -1`; `grep -o 'toHaveLength([0-9]*)' src/tests/unit/conditions.test.ts` | `0017-…`; `toHaveLength(34)` | `0017-…`; any count, recorded as `site-index`'s Today, since `cf-seed` and `cf-doctor` both edit `conditions.ts` |
 | 9 | `ls schema/cairn-adopt-list.schema.json schema/cairn-sites-list.schema.json` | both | both |
 | 10 | `node -p "require('./package.json').devDependencies.prettier"` | `undefined` | `undefined` |
 | 11 | `claude -p "/usage" --model haiku < /dev/null` | 25% all models, 5% Fable, read 2026-12-20 | under 95 percent |
@@ -362,9 +365,9 @@ open for rounds `access` and `setup`.
 ## 12. Help texts
 
 Written from the target's command table (`2026-11-17-route-target.md`, "The `cairn` command"), not from a
-build. Each task's fixture equals its block. `update-install` records the root line and `update.txt` without the
-bracketed text, and `update-files` adds it, so the help never claims a rewrite the installed command doesn't
-make. A shell is what `siteFiles` calls a `shell`: the 31 short files cairn writes, route files among them.
+build. Each task's fixture equals its block. `update-install` records the first `update` root line and the first
+`update.txt`, and `update-files` replaces both with the second, so the help never claims a rewrite the installed
+command doesn't make. A shell is what `siteFiles` calls a `shell`: the 31 short files cairn writes, route files among them.
 
 Root help, the five lines after `manifest`:
 
@@ -373,7 +376,13 @@ Root help, the five lines after `manifest`:
   take-over <page>    Copy a page or part into the site to edit it.
   changes <page>      Show what the installed cairn changed in a page or part.
   give-back <page>    Use the stock page or part again, deleting the copy.
-  update [<version>]  Install a version of cairn[ and update its files].
+  update [<version>]  Install a version of cairn.
+```
+
+`update-files` replaces the last line with:
+
+```text
+  update [<version>]  Install a version of cairn and update its files.
 ```
 
 `pages.txt`:
@@ -478,23 +487,49 @@ Exit codes:
   2  No page named, an extra argument, or an unknown option.
 ```
 
-`update.txt`:
+`update.txt`, as `update-install` records it:
 
 ```text
 Usage: cairn update [<version>]
 
-Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version[,
-and update the files cairn wrote]. Run it in the folder that holds the site's
-package.json, in a Git working tree with no uncommitted change. [For each
-shell and generated file that still matches what cairn last wrote, it writes
-the new version's text. It writes the shells the new version adds, and keeps
-and names a file already at one of their paths. It deletes the shells of
-routes the new version drops, and a dropped route that imports a taken-over
-copy keeps its files, each named. A file that differs from what cairn last
-wrote is kept and named, and for a generated file the report prints the
-change to make by hand.] After the install, it runs the site's type check and
-cairn doctor, and a doctor warning counts as a failure. If anything fails, it
-restores every file and the version it started with, and prints what failed.
+Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version. Run
+it in the folder that holds the site's package.json, in a Git working tree
+with no uncommitted change. After the install, it runs the site's type check
+and cairn doctor, and a doctor warning counts as a failure. If anything fails,
+it restores every file and the version it started with, and prints what
+failed.
+
+Arguments:
+  <version>    The version or npm tag to install. Default: latest.
+
+Options:
+  -h, --help   Print this help.
+
+Exit codes:
+  0  Updated.
+  1  The tree had uncommitted changes, the install failed, a check failed or
+     warned, or the run failed. No file is left changed.
+  2  An extra argument or an unknown option.
+```
+
+`update.txt`, as `update-files` records it:
+
+```text
+Usage: cairn update [<version>]
+
+Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version, and
+update the files cairn wrote. Run it in the folder that holds the site's
+package.json, in a Git working tree with no uncommitted change. For each shell
+and generated file that still matches what cairn last wrote, it writes the new
+version's text. It writes the shells the new version adds, and keeps and names
+a file already at one of their paths. It deletes the shells of routes the new
+version drops, and a dropped route that imports a taken-over copy keeps its
+files, each named. A file that differs from what cairn last wrote is kept and
+named, and for a generated file the report prints the change to make by hand.
+After the install, it runs the site's type check and cairn doctor, and a
+doctor warning counts as a failure. If anything fails, including a taken-over
+page the new version no longer has, it restores every file and the version it
+started with, and prints what failed.
 
 Arguments:
   <version>    The version or npm tag to install. Default: latest.
@@ -555,7 +590,7 @@ keeps from happening on a released version.
 `tree-not-clean`, `update-install-failed`, `update-check-failed`. Each task adds the conditions it raises and moves the
 `conditions.test.ts` count.
 
-**The child helper.** `update-install` adds `src/lib/cli/site/child.ts`, the one function that starts a
+**The child helper.** `changes` adds `src/lib/cli/site/child.ts`, the one function that starts a
 process, so round `access` narrows `CLI_ONLY` to it and scrubs its environment (route round 13, item 2).
 
 **The harness** (`site-fixtures`), helpers under `src/tests/unit/` whose names start with `_`, as
@@ -565,7 +600,8 @@ scoped registry, started and closed by the test; `_site-copy.ts` copies the show
 folder named `cairn-site-copy-<pid>` under `$TMPDIR` (or `os.tmpdir()`), pins the two packages to the registry's first version, installs with the
 showcase's lockfile and `prefer-offline`, commits, and removes the copy in `afterAll`.
 `src/tests/fixtures/deny-network.mjs` is M2's preload. `src/tests/unit/site-copies.test.ts` proves the harness
-with five titles: 'a copy installs the packed engine from the test registry', 'a fixture version installs over
+with six titles: 'a copy installs the packed engine from the test registry', 'a fixture version never
+installed by path is fetched as a tarball from the test registry', 'a fixture version installs over
 it and restores', 'a fixture edit to the built shell table reaches a child read', 'a fetch under the network
 preload throws', and 'the copy type-checks and builds'. Every later task adds its titles to that file.
 

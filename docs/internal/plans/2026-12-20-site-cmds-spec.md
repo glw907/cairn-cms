@@ -165,7 +165,7 @@ of the same name.
 Load `cairn-pass`. Build task site-fixtures of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
-| 1 | Harness | the five titles of research section 13; Copies | no script | 1 each; Copies holds |
+| 1 | Harness | the six titles of research section 13; Copies | no script | 1 each; Copies holds |
 | 2 | Apart | `node -p "require('./package.json').scripts['test:site-copies']"`; `node -p "require('./package.json').scripts['test:node-projects']" \| grep -c site-copies`; `grep -c "src/tests/unit/site-copies.test.ts" vitest.config.ts` | `undefined`; 0; 0 | a `vitest run --project site-copies` line; 0; 2, its include and the `unit` exclude |
 | 3 | Network | `node --import src/tests/fixtures/deny-network.mjs -e "fetch('https://registry.npmjs.org/').then(()=>console.log('reached'),e=>console.log(e.cause?.message))"`; the same without the preload | no preload file; `reached` | `network denied: socket`; `reached` |
 | 4 | Clean | after row 1, `ls "$HOME/.cache/cairn-tmp" \| grep -c cairn-site-copy` | - | 0 |
@@ -197,7 +197,7 @@ Load `cairn-pass`. Build task site-shells of docs/internal/plans/2026-12-20-site
 | 4 | Surface | `grep -c 'ShellOptions' scripts/checks/api-surface.md`; `npm run check:surface && npm run check:tiers && npm run check:options && npm run check:self-use` | 0; green on `main` | 1 or more; exit 0 |
 | 5 | Built | `npm run package`, then from `examples/showcase`: `node --input-type=module -e "const {shellFor}=await import('@glw907/cairn-cms/scaffold');console.log(shellFor('src/routes/(site)/+page.svelte',{theme:'waymark'},{takenOver:['Home']}).includes('#theme/Home.svelte'))"` | `false` | `true` |
 | 6 | Record | `ls docs/decisions/0019-*.md \| wc -l`; `grep -c 'ShellOptions' docs/internal/engine-rulings.md`; `npm run check:rulings-format` | 0; 0; green on `main` | 1; 1; exit 0 |
-| 7 | Guards, Review, CI | the named rows | - | hold |
+| 7 | Guards, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
 
@@ -274,7 +274,7 @@ already sits at the copy's path.
 Load `cairn-pass`. Build task take-over of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
 | # | Claim | Command | Today | Holds |
 | --- | --- | --- | --- | --- |
-| 1 | Item 1 | in a copy, after `npx --no-install cairn take-over Home`: `grep -cE "from '\.\.?/" src/theme/Home.svelte`; `grep -c '#theme/Home.svelte' 'src/routes/(site)/+page.svelte'`; the index's `takenOver.Home`; `cmp src/theme/Home.svelte .cairn-stock/src/theme/Home.svelte`; `npm run check` and `npm run build` exits; the home HTML against the build before, both through research section 13's normalizer, by `diff` | no command | 0; 1; the copy, `themes/waymark/Home.svelte`, the installed version, the saved path; equal; `0` and `0`; no difference |
+| 1 | Item 1 | in a copy, after `npx --no-install cairn take-over Home`: `grep -cE "from '\.\.?/" src/theme/Home.svelte`; `grep -c '#theme/Home.svelte' 'src/routes/(site)/+page.svelte'`; the index's `takenOver.Home`; `cmp src/theme/Home.svelte .cairn-stock/src/theme/Home.svelte`; `npm run check`, `npm run check:cairn`, and `npm run build` exits; the home HTML against the build before, both through research section 13's normalizer, by `diff` | no command | 0; 1; the copy, `themes/waymark/Home.svelte`, the installed version, the saved path; equal; `0`, `0`, and `0`; no difference |
 | 2 | Part | in a copy, after `npx --no-install cairn take-over EntryRow`: `grep -l '#theme/EntryRow.svelte' -r src/routes \| wc -l`; `npm run check` exit | no command | 4, the home, entry, archive, and preview page shells; `0` |
 | 3 | Refusals | titles 'refuses a name cairn pages does not list with site.unknown-page', 'refuses a page already taken over with site.page-taken-over', 'refuses an import no export publishes with site.import-unpublished and writes nothing', 'refuses an edited shell and an occupied copy path with site.shell-edited and site.path-taken and writes nothing' (Revert proof) | 0 | 1 each |
 | 4 | Listed | after row 1, `npx --no-install cairn pages --json` read with `node -p` | no command | `Home` reads `taken-over` with its copy, and `src/routes/(site)/+page.svelte` reads `taken-over` |
@@ -343,7 +343,7 @@ Minutes: 90, time clause 180. Risk class `ordinary`. Item 4 and record 0020. `ca
 Question 3) checks for a clean tree, installs the engine and the dev package at one version with
 `--save-exact`, runs `npm run check` and the new version's `cairn doctor`, and on any failure restores every
 file and the old install. It imports everything it runs before the install. Its help is research section
-12's without the bracketed text.
+12's `update-install` blocks.
 
 ```text
 Load `cairn-pass`. Build task update-install of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -380,7 +380,9 @@ Load `cairn-pass`. Build task update-files of docs/internal/plans/2026-12-20-sit
 | 2 | Item 9 | the same fixture's dropped `feed.json` shell; the second fixture on a copy that took over `Archive` | no command | deleted and named; both archive shells and the copy kept and named, exit `0` |
 | 3 | Child read | title 'reads the new version's table in a child, never the running one's' (Revert proof) | 0 | 1 |
 | 4 | Formatter | title 'every shell and generated file is a fixed point of the site's Prettier' (Copies); the showcase equality test | `cairn-audit.config.json` and `deploy.yml` fail; pass | 0 fail; pass |
-| 5 | Help `update`, Copies, Guards, Review, Body, CI | the named rows, `update.txt` now whole | - | hold |
+| 5 | Restore | a fixture version that changes the robots shell, adds a route, drops the `feed.json` route, and drops the `Home` view, run on an indexed copy and on a copy with no index: exit; `git status --short --untracked-files=all`; the installed version | no command | `1`, naming `Home`; empty; the first version, on both copies |
+| 6 | Dropped view | on a copy that took over `Archive`, a fixture version with no `Archive.svelte`: exit; stderr; `git status --short` | no command | `1`; names `Archive`; empty |
+| 7 | Help `update`, Copies, Guards, Review, Body, CI | the named rows, research section 12's `update-files` blocks | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 

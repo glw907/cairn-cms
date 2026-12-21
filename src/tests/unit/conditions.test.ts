@@ -179,7 +179,7 @@ describe('condition registry', () => {
     const c = condition('config.media-bucket-missing');
     expect(c.severity).toBe('warning');
     expect(c.why).toMatch(/media bucket/i);
-    expect(c.remediation).toMatch(/r2_buckets/);
+    expect(c.remediation).toMatch(/bindings\.r2/);
     expect(c.docsAnchor).toBe('is-it-working.md#declare-the-media-bucket-binding');
     expect(c.logEvent).toBeUndefined();
   });

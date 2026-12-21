@@ -164,9 +164,9 @@ What the old series carried, as it stands:
     close pulls forward whichever of these changes what they show.
   - **After the release:** P5, the `CairnMediaLibrary` split. It changes no page, and it needs its own
     designed pass against the `admin-visual` baseline and the e2e media suite.
-- **Before the beta cut:** the dress rehearsal, under the beta gate below. The gate's posture ruling
-  puts the repo and docs public at beta, and the widened go-public pass is its gate. That ruling dates
-  from when beta followed the site rebuilds, so whether going public waits for `1.0.0` is open for Geoff.
+- **Before the beta cut:** the dress rehearsal, under the beta gate below.
+- **Before `1.0.0`:** the widened go-public pass. The repo and docs stay closely held through the betas and
+  go public at `1.0.0` (Geoff, 2026-12-20: "We're wait for 1.0").
 
 ### The beta gate — DECIDED (Geoff, 2026-07-02; step 10 is now mechanics)
 
@@ -174,9 +174,9 @@ All four rulings, ratified in advance: **(1) Versioning** (reaffirmed 2026-12-20
 we should adopt a well-accepted version numbering scheme that is suited to cairn") — compatibility-meaning SemVer from
 beta day; the pre-beta cut is the last `0.x`; beta ships `1.0.0-beta.1` under an npm `beta`
 dist-tag, iterating `-beta.N` with `Consumers must:` on breaking bumps; `1.0.0` when the
-checklist holds; the `0.x` scale heuristic retires at beta. **(2) Posture** — public at beta:
-repo public, issues on with minimal triage, docs live on cairn.pub; the go-public pass is the
-gate. **(3) Support** — latest beta only; fixes land in the next `-beta.N`, no backports;
+checklist holds; the `0.x` scale heuristic retires at beta. **(2) Posture** — public at `1.0.0`, moved from
+beta on 2026-12-20 once beta became the 907.life cut: repo public, issues on with minimal triage, docs live
+on cairn.pub; the go-public pass is the gate. **(3) Support** — latest beta only; fixes land in the next `-beta.N`, no backports;
 SECURITY.md's wording updates to match at its go-public trim. **(4) Naming** — the package goes
 UNSCOPED `cairn-cms` at beta day (reserve the free npm name with a placeholder publish before
 then — an interactive act for Geoff, npm auth is passkey-bound); the repo stays

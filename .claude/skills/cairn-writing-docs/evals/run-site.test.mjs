@@ -195,7 +195,13 @@ test('buildEnv passes the allowed names and no credential', async () => {
     SUDO_ASKPASS: 's', AGE_KEY_FILE: 'k', NODE_OPTIONS: '--x', MISE_DATA_DIR: '/m', CAIRN_E2E_GH_TOKEN: 't',
   });
   assert.deepEqual(Object.keys(env).sort(), ['CAIRN_GATE_LANE', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS', 'HOME', 'LANG', 'MISE_DATA_DIR', 'NODE_OPTIONS', 'PATH']);
-  assert.ok(DENIED_TOOLS.some((t) => /cf d1/.test(t)) && DENIED_TOOLS.some((t) => /cf workers secrets/.test(t)));
+  // A deny entry `Bash(<glob>)` matches a command when the glob, with `*` as any text, matches it whole.
+  const denied = (command) =>
+    DENIED_TOOLS.some((entry) => new RegExp(`^${entry.slice(5, -1).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(command));
+  for (const command of ['cf workers list', 'npx cf kv namespaces list', 'cd site && cf d1 query x', 'npm run migrate:remote']) {
+    assert.ok(denied(command), `${command} is denied`);
+  }
+  for (const command of ['npm run migrate', 'npm run check', 'npx vite preview']) assert.ok(!denied(command), `${command} is allowed`);
 });
 
 test('loginEnv hands a claude process the container login and nothing else', async () => {

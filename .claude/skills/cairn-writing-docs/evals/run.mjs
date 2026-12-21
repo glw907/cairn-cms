@@ -56,9 +56,9 @@ export const BUILD_TOOLS = ['Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(
 export const DENIED_TOOLS = [
   'Bash(approval-queue *)', 'Bash(gh *)', 'Bash(git push*)', 'Bash(git -C * push*)', 'Bash(ssh *)', 'WebFetch', 'WebSearch',
   // The sessions run with no Cloudflare credential in their environment, but cf can read the
-  // workstation's own login from HOME, so anything that reaches the account is denied by name.
-  'Bash(*cf auth*)', 'Bash(*cf deploy*)', 'Bash(*cf workers secrets*)', 'Bash(*cf workers delete*)',
-  'Bash(*cf d1*)', 'Bash(*cf previews*)', 'Bash(*cf r2*)',
+  // workstation's own login from HOME, and almost every cf command reaches the account. A session
+  // never calls cf directly: the build, check, and local migrate run inside the site's npm scripts.
+  'Bash(cf *)', 'Bash(*npx cf *)', 'Bash(*&& cf *)', 'Bash(*; cf *)', 'Bash(*migrate:remote*)',
 ];
 
 /**

@@ -4,22 +4,20 @@
 // and a caller that must defeat every warm cache adds a part unique to the run.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { npmPack, runOrThrow, type PackedPackage, type SitePack } from './_site-pack.js';
 
 /**
- * One edit to a packed file, by its path inside the package: a new text, `null` to remove the
- * file, or a function of the old text. A function that returns the text unchanged throws, so an
+ * One edit to a packed file, by its path inside the package: `null` to remove the file, or a
+ * function of the old text. A function that returns the text unchanged throws, so an
  * edit that no longer matches the package fails the fixture instead of passing as a no-op.
  */
-export type FixtureEdit = string | null | ((text: string) => string);
+export type FixtureEdit = null | ((text: string) => string);
 
 /** What a fixture changes from the packed working tree. */
 export interface FixtureSpec {
   /** Edits to the engine package, keyed by path inside it, such as `dist/scaffold/shell.js`. */
   readonly engine?: Readonly<Record<string, FixtureEdit>>;
-  /** Edits to the dev package, keyed the same way. */
-  readonly dev?: Readonly<Record<string, FixtureEdit>>;
   /** Adds a random part to the version, so no cache can hold this fixture from an earlier run. */
   readonly unique?: boolean;
 }
@@ -35,14 +33,14 @@ export interface Fixture {
 function editKey(edits: Readonly<Record<string, FixtureEdit>> | undefined): [string, string | null][] {
   return Object.entries(edits ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([path, edit]) => [path, typeof edit === 'function' ? `fn:${edit.toString()}` : edit]);
+    .map(([path, edit]) => [path, edit === null ? null : `fn:${edit.toString()}`]);
 }
 
 /** The version a fixture carries: the packed version, then `fixture-<hash>` as a prerelease part. */
 async function fixtureVersion(pack: SitePack, spec: FixtureSpec): Promise<string> {
   const hash = createHash('sha256');
   for (const packed of [pack.engine, pack.dev]) hash.update(await readFile(packed.tarball));
-  hash.update(JSON.stringify({ engine: editKey(spec.engine), dev: editKey(spec.dev) }));
+  hash.update(JSON.stringify(editKey(spec.engine)));
   if (spec.unique) hash.update(randomBytes(16));
   const base = pack.engine.manifest.version;
   return `${base}${base.includes('-') ? '.' : '-'}fixture-${hash.digest('hex').slice(0, 8)}`;
@@ -64,9 +62,6 @@ async function repack(
       const file = join(root, path);
       if (edit === null) {
         await rm(file);
-      } else if (typeof edit === 'string') {
-        await mkdir(dirname(file), { recursive: true });
-        await writeFile(file, edit);
       } else {
         const before = await readFile(file, 'utf8');
         const after = edit(before);
@@ -84,8 +79,9 @@ async function repack(
 }
 
 /**
- * Makes a fixture from the packed working tree. Both packages take the fixture's version, so a
- * site pins them as a pair; a test that needs them apart publishes two fixtures and tags them.
+ * Makes a fixture from the packed working tree, editing the engine only. Both packages take the
+ * fixture's version, so a site pins them as a pair; a test that needs them apart publishes two
+ * fixtures and tags them.
  * The tarballs land in a folder inside the pack's, which the pack's removal takes with it.
  */
 export async function makeFixture(pack: SitePack, spec: FixtureSpec = {}): Promise<Fixture> {
@@ -94,7 +90,7 @@ export async function makeFixture(pack: SitePack, spec: FixtureSpec = {}): Promi
   await mkdir(outDir, { recursive: true });
   const [engine, dev] = await Promise.all([
     repack(pack.cache, pack.engine, spec.engine ?? {}, version, outDir),
-    repack(pack.cache, pack.dev, spec.dev ?? {}, version, outDir),
+    repack(pack.cache, pack.dev, {}, version, outDir),
   ]);
   return { version, engine, dev };
 }

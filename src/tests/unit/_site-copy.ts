@@ -32,7 +32,7 @@ export interface SiteCopy {
   /** The copy's root. */
   readonly dir: string;
   /** Runs a command in the copy with the registry's environment. */
-  run(command: string, args: readonly string[], extra?: NodeJS.ProcessEnv): Promise<RunResult>;
+  run(command: string, args: readonly string[]): Promise<RunResult>;
   /** Installs both packages of a fixture, pinned exactly, over what is installed. */
   install(fixture: Fixture): Promise<RunResult>;
   /** Returns the copy to its committed install: the two npm files checked out, then installed. */
@@ -69,8 +69,8 @@ export async function makeSiteCopy(repoRoot: string, registry: SiteRegistry, bas
   await Promise.all(paths.map((path) => copyFile(join(source, path), join(dir, path))));
 
   const env = registry.env(GIT_ENV);
-  const run = (command: string, args: readonly string[], extra: NodeJS.ProcessEnv = {}): Promise<RunResult> =>
-    runCommand(command, args, { cwd: dir, env: { ...env, ...extra } });
+  const run = (command: string, args: readonly string[]): Promise<RunResult> =>
+    runCommand(command, args, { cwd: dir, env });
   const must = (command: string, args: readonly string[]): Promise<string> =>
     runOrThrow(command, args, { cwd: dir, env });
 

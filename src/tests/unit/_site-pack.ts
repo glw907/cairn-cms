@@ -19,8 +19,6 @@ export interface RunResult {
 export interface RunOptions {
   readonly cwd: string;
   readonly env?: NodeJS.ProcessEnv;
-  /** Text written to the child's standard input, which is closed afterwards. */
-  readonly input?: string;
 }
 
 /**
@@ -36,7 +34,7 @@ export function runCommand(command: string, args: readonly string[], options: Ru
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
     child.on('error', reject);
     child.on('close', (code) => resolvePromise({ code, stdout, stderr }));
-    child.stdin.end(options.input ?? '');
+    child.stdin.end();
   });
 }
 

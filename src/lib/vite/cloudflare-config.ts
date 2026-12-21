@@ -1,8 +1,10 @@
 // cairn-cms: the one reader of a site's `cloudflare.config.ts`. The file is TypeScript and may be a
 // function. Only Cloudflare's loader evaluates it. That loader ships in `@cloudflare/config`, and a
 // site has it only as a dependency of `cf`. The reader finds `cf` from the site's root and the loader
-// from `cf`, and the engine depends on neither. The Node modules load inside the function: the
-// `./internal` entry re-exports this, and a Worker bundles that entry.
+// from `cf`, and the engine depends on neither. It imports the loader by the package's file path,
+// `dist/index.mjs`, so a release of `@cloudflare/config` that moves the file breaks this one module,
+// and the reader's tests fail first. The Node modules load inside the function: the `./internal`
+// entry re-exports this, and a Worker bundles that entry.
 import { CairnError } from '../diagnostics/error.js';
 
 /** One binding the config declares, by the name the Worker reads it under. */

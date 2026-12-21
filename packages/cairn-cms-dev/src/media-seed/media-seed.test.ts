@@ -292,10 +292,8 @@ describe('readFileUnder containment', () => {
   });
 });
 
-// The security lens's blocking find: a textual prefix compare alone is defeated by a symlink
-// planted between the nominal path and its real, on-disk location, both for a read under cwd and
-// a write under the run's own temp dir. Each closure gets its own escape here, proving the
-// realpath-based check that was added on top of the textual one.
+// A textual prefix compare alone is defeated by a symlink planted between the nominal path and
+// its real location, so the read checks the realpath too.
 describe('readFileUnder symlink escape', () => {
   it('refuses to read through a symlink under cwd that resolves outside it', async () => {
     const cwd = mkdtempSync(join(tmpdir(), 'cairn-media-seed-cwd-'));
@@ -313,6 +311,7 @@ describe('readFileUnder symlink escape', () => {
   });
 });
 
+// The same realpath check guards a write under the run's temp directory.
 describe('realDeps.writeTempFile symlink escape', () => {
   it('refuses to write through a symlink planted inside the run temp dir that resolves outside it', () => {
     const deps = realDeps(process.cwd());

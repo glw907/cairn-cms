@@ -2,7 +2,7 @@
 
 Status: proposed
 
-This spec builds route round 10, `site-cmds`, as nine tasks under the 90-minute cap: 660 planned minutes,
+This spec builds route round 10, `site-cmds`, as nine tasks under the 90-minute cap: 665 planned minutes,
 seven Show and two Ask. A site gets `cairn pages`, `cairn take-over <page>`, `cairn changes <page>`,
 `cairn give-back <page>`, and `cairn update`, with the hash index and saved copies under `.cairn-stock/`. It
 closes no milestone: `setup design` stays open for rounds `access` and `setup`, and this round folds only #776.
@@ -18,16 +18,14 @@ Each takes its drafted option unless you say otherwise.
    for the home and archive pages only. The other four route files also hand their view the style sheets, the
    title pattern, or the preview banner, so the copy loses them. A probe that took over the layout this way
    built green and shipped a site with no theme styles (research 4.4). Drafted: the copy goes to
-   `src/theme/<Page>.svelte`, and the route file stays a short cairn-written file that imports it, the form the
-   target already gives a part, and the form each view's doc comment assumes. One copy serves both routes that draw an
-   article, and `update` can still rewrite the route file. Passed over: the route-file form, which needs a
-   rewrite of each copied view's code or a redesign of how a theme gets its style sheets.
+   `src/theme/<Page>.svelte`, and the route file stays a short cairn-written file that imports it. One copy serves both
+   routes that draw an article, and `update` can still rewrite the route file. Passed over: the route-file
+   form, which needs a rewrite of each copied view's code or a redesign of how a theme gets its style sheets.
 2. **Advance "Merge."** Drafted: yes for `site-shells`, the one Ask task that touches no held file and no
    sign-in path, once it is ready with no `## For Geoff`. As before, it also covers a Show task whose diff
    passes 400 lines, which `claude-show-merge` turns into an ask. You gave this word for `command` ("1 yes, 2
-   yes, 3 yes.", its Ruling 1) and for `cf` ("approve", its Question 3), and before that for `themes` ("Yes on
-   the advanced merge") and `made-site` ("1. Yes."). `site-ci` edits a workflow, a held file, so it waits for
-   your merge either way. Passed over: up to five extra sittings.
+   yes, 3 yes.", its Ruling 1) and for `cf` ("approve", its Question 3). `site-ci` edits a workflow, a held file, so it waits for
+   your merge either way. Passed over: a sitting for `site-shells`, and one for each Show task past 400 lines.
 3. **What does `cairn update` install when no version is named?** Drafted: the newest version on npm's
    `latest` tag, and `cairn update beta` or `cairn update 1.0.0-beta.3` names another. The release round settles
    which tag a beta carries. Passed over: following the tag the installed version came from, which needs a
@@ -40,7 +38,7 @@ cf-chain is complete." "The chain can be longer if it's organized and productive
 have a tool ready to take on my first production site." The route's outcome for this round: "A site can list
 its pages, take one over, see what changed, give it back, and update."
 
-Goals: route items 1 to 9, measured again and restated where the code answers them (research section 2), and
+Goals: route items 1 to 9 (research section 2), and
 the seams later rounds build on: `shellFor` with take-overs for `cairn add` (`features`), the index writer for
 `cairn new` (`setup`), and one child-process helper for round `access` to fence.
 
@@ -65,7 +63,7 @@ Research section 6 gives the options for each choice.
 - A task reaches its time clause: its draft says what is left, and its children wait.
 - The harness can't install offline on CI: until `site-ci` merges, CI doesn't run the `site-copies` project,
   and each task runs it locally. `site-ci`'s pull request shows it on CI first.
-- A local run fills `/tmp`: one copy is 752 MB, and the first probe ran this workstation's tmpfs out of inodes.
+- A local run fills `/tmp`: one copy is 752 MB.
   Every row runs with `TMPDIR=$HOME/.cache/cairn-tmp`.
 - Usage reaches 95 percent of `Current week (all models)`: running tasks finish, and nothing launches. At
   round `cf`'s 32 minutes a point, the round spends about 21 points and no Fable. It read 25 percent today.
@@ -75,8 +73,7 @@ Research section 6 gives the options for each choice.
 Research section 4 labels each. Three that more than one task rests on:
 
 1. A test installs two packed versions with no published cairn, through a scoped test registry for
-   `@glw907` and npm's cache for the rest (assembled, probed: 7.4 s first install, 1.1 s second, 0.6 s
-   restore). It needs a warm cache, which CI's showcase install gives. The least-proven point, so
+   `@glw907` and npm's cache for the rest (assembled, probed). It needs a warm cache, which CI's showcase install gives. The least-proven point, so
    `site-fixtures` goes first.
 2. A running `cairn` keeps the old version's modules after `npm install` swaps the package, and only a child
    process reads the new one (assembled, probed). `update` reads the new tables through the published
@@ -119,8 +116,10 @@ task:
   test registry. Every local run sets `TMPDIR=$HOME/.cache/cairn-tmp` and leaves no copy behind.
 - No committed test file is named `hooks.server.ts` or `CLAUDE.md`, or sits under `preview/[token]/`. Those
   match Ask-only globs, so a test writes such a tree at run time.
-- A new failure is a `CairnError` under a `site.` condition anchored at
+- A new failure in `src/lib/cli` is a `CairnError` under a `site.` condition anchored at
   `is-it-working.md#fix-what-the-error-message-names`, and the count in `conditions.test.ts` moves with it.
+  A Show task adds no plain `Error` and no `console` call, since either needs a row in `errors.json`, an
+  Ask-only file.
 - Messages a person reads go through `register-check`. A new file under `src/lib` meets `check:errors`,
   `check:layers`, `check:idioms`, `check:comments`, `check:leaks`, and `check:dead-code`.
 - A task quotes in its body research section 3's docs search for each command it adds.
@@ -157,7 +156,7 @@ Exempt: `src/tests/fixtures/**`
 Parent: none
 Launch: Opus at medium
 
-Minutes: 80, time clause 160. Risk class `ordinary`. Mechanisms 1 and M2. The helpers and the five titles of
+Minutes: 80, time clause 160. Risk class `ordinary`. Mechanism 1 and research 4.2's preload. The helpers and the five titles of
 research section 13, the `site-copies` project in `vitest.config.ts`, excluded from `unit`, and the script
 `test:site-copies`. A fixture's version carries a hash of its edits, since npm's cache serves a stale tarball
 of the same name.
@@ -178,7 +177,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: site-shells
 Tier: ask
-Files: `src/lib/scaffold/**`, `examples/showcase/src/theme/theme.css`, `scripts/checks/api-surface.md`, `scripts/checks/check-self-use-allowlist.json`, `docs/decisions/0019-*.md`, `docs/internal/engine-rulings.md`, `src/tests/**`
+Files: `src/lib/scaffold/**`, `examples/showcase/src/theme/theme.css`, `scripts/checks/api-surface.md`, `scripts/checks/check-self-use-allowlist.json`, `scripts/checks/errors.json`, `docs/decisions/0019-*.md`, `docs/internal/engine-rulings.md`, `src/tests/**`
 Parent: none
 Launch: Opus at medium
 
@@ -235,8 +234,10 @@ Exempt: `src/tests/fixtures/**`
 Parent: site-shells
 Launch: Opus at medium
 
-Minutes: 85, time clause 170. Risk class `ordinary`. Item 6 and record 0018. `src/lib/cli/site/` gains the
-index's reader, writer, and first-run builder, and `cairn pages`. The two schemas of dropped commands go, and
+Minutes: 90, time clause 180. Risk class `ordinary`. Item 6 and record 0018. `src/lib/cli/site/` gains the
+index's reader, writer, and first-run builder, `cairn pages`, and the one guard every writing command calls before
+it writes: a shell or generated file it would rewrite must match its index hash, or the command refuses with
+`site.shell-edited` and writes nothing. The two schemas of dropped commands go, and
 `cairn-pages` and `cairn-stock-index` join. #776 folds: the frame catches a command that fails to load.
 
 ```text
@@ -245,12 +246,12 @@ Load `cairn-pass`. Build task site-index of docs/internal/plans/2026-12-20-site-
 | --- | --- | --- | --- | --- |
 | 1 | Item 6 | `npm run package`, then from `examples/showcase`: `node ../../dist/cli/bin.js pages --json > <dir>/p.json; echo $?`, `p.json` validated with Ajv against `schema/cairn-pages.schema.json`, then its rows counted by kind and state with `node -p` | no command | `0`; valid; 31 shell and 12 generated files and 8 pages, each `stock` |
 | 2 | Read only | after row 1, `git status --short examples/showcase \| wc -l` | 0 | 0 |
-| 3 | Index | titles 'builds the first index from the installed siteFiles', 'reads a file whose hash differs as edited', 'hashes CRLF text as its LF form', 'refuses an index its schema rejects with site.index-unreadable', 'pages writes no index' (Revert proof) | 0 | 1 each |
+| 3 | Index | titles 'builds the first index from the installed siteFiles', 'reads a file whose hash differs as edited', 'hashes CRLF text as its LF form', 'refuses an index its schema rejects with site.index-unreadable', 'pages writes no index', 'the write guard refuses an edited shell with site.shell-edited' (Revert proof) | 0 | 1 each |
 | 4 | Schemas | `ls schema \| grep -cE '^cairn-(adopt\|sites)-list'`; `ls schema \| grep -cE '^cairn-(pages\|stock-index)\.schema\.json$'`; `npm run check:package` | 2; 0; green on `main` | 0; 2; exit 0 |
 | 5 | #776 | title 'a command that fails to load prints its message and no stack' (Revert proof); Help `pages` | 0; no file | 1; holds |
 | 6 | Record | `ls docs/decisions/0018-*.md \| wc -l`; `npm run check:errors && npm run check:layers && npm run check:dead-code && npm run check:readiness` | 0; green on `main` | 1; exit 0 |
 | 7 | Guards, Review, Body, CI | the named rows | - | hold |
-The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
+The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
 ```
 
 ### Take over a page or a part
@@ -266,7 +267,8 @@ Launch: Opus at medium
 Minutes: 90, time clause 180. Risk class `ordinary`. Item 1. The copy comes from the installed package's
 `src/lib/themes/<theme>/<Page>.svelte`, each relative import rewritten through the package's `exports` (research
 section 13). The saved copy goes under `.cairn-stock/`, the index gains the page, and each affected shell is
-rewritten by `shellFor` with the names taken over.
+rewritten by `shellFor` with the names taken over, after the write guard passes and only when no file
+already sits at the copy's path.
 
 ```text
 Load `cairn-pass`. Build task take-over of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -274,7 +276,7 @@ Load `cairn-pass`. Build task take-over of docs/internal/plans/2026-12-20-site-c
 | --- | --- | --- | --- | --- |
 | 1 | Item 1 | in a copy, after `npx --no-install cairn take-over Home`: `grep -cE "from '\.\.?/" src/theme/Home.svelte`; `grep -c '#theme/Home.svelte' 'src/routes/(site)/+page.svelte'`; the index's `takenOver.Home`; `cmp src/theme/Home.svelte .cairn-stock/src/theme/Home.svelte`; `npm run check` and `npm run build` exits; the home HTML against the build before, both through research section 13's normalizer, by `diff` | no command | 0; 1; the copy, `themes/waymark/Home.svelte`, the installed version, the saved path; equal; `0` and `0`; no difference |
 | 2 | Part | in a copy, after `npx --no-install cairn take-over EntryRow`: `grep -l '#theme/EntryRow.svelte' -r src/routes \| wc -l`; `npm run check` exit | no command | 4, the home, entry, archive, and preview page shells; `0` |
-| 3 | Refusals | titles 'refuses a name cairn pages does not list with site.unknown-page', 'refuses a page already taken over with site.page-taken-over', 'refuses an import no export publishes and writes nothing' (Revert proof) | 0 | 1 each |
+| 3 | Refusals | titles 'refuses a name cairn pages does not list with site.unknown-page', 'refuses a page already taken over with site.page-taken-over', 'refuses an import no export publishes with site.import-unpublished and writes nothing', 'refuses an edited shell and an occupied copy path with site.shell-edited and site.path-taken and writes nothing' (Revert proof) | 0 | 1 each |
 | 4 | Listed | after row 1, `npx --no-install cairn pages --json` read with `node -p` | no command | `Home` reads `taken-over` with its copy, and `src/routes/(site)/+page.svelte` reads `taken-over` |
 | 5 | Help `take-over`, Copies, Guards, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 180 minutes.
@@ -290,7 +292,8 @@ Parent: take-over
 Launch: Sonnet at medium
 
 Minutes: 60, time clause 120. Risk class `ordinary`. Item 2. It compares the copy with its saved text, refuses
-a changed copy unless `--force`, then deletes both, drops the index entry, and rewrites the affected shells.
+an edited copy unless `--force`, then, after the write guard passes, deletes both, drops the index entry, and
+rewrites the affected shells.
 
 ```text
 Load `cairn-pass`. Build task give-back of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -298,7 +301,7 @@ Load `cairn-pass`. Build task give-back of docs/internal/plans/2026-12-20-site-c
 | --- | --- | --- | --- | --- |
 | 1 | Item 2 | in a copy that took over `Home` and committed: `npx --no-install cairn give-back Home; echo $?`; the route file against the built `shellFor(route, record)` by `cmp`; `ls src/theme/Home.svelte .cairn-stock/src/theme/Home.svelte 2>&1 \| grep -c 'No such'`; `git diff --stat HEAD~1 -- src/routes` | no command | `0`; equal; 2; no line, the route file as it was before the take-over |
 | 2 | Edited | after a one-line edit to `src/theme/Home.svelte`: `give-back Home; echo $?` and `git status --short`; then `give-back Home --force; echo $?` | no command | `1` with `site.copy-edited` on stderr and only the edit listed; `0` and row 1's state |
-| 3 | Part | title 'gives back a part and restores each shell that passed it' (Revert proof); title 'refuses a page not taken over with site.page-not-taken-over' | 0 | 1 each |
+| 3 | Part | title 'gives back a part and restores each shell that passed it' (Revert proof); title 'refuses a page not taken over with site.page-not-taken-over'; title 'refuses when a shell it would rewrite was edited, and writes nothing' | 0 | 1 each |
 | 4 | Help `give-back`, Copies, Guards, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 120 minutes.
 ```
@@ -340,7 +343,7 @@ Minutes: 90, time clause 180. Risk class `ordinary`. Item 4 and record 0020. `ca
 Question 3) checks for a clean tree, installs the engine and the dev package at one version with
 `--save-exact`, runs `npm run check` and the new version's `cairn doctor`, and on any failure restores every
 file and the old install. It imports everything it runs before the install. Its help is research section
-12's without the bracketed sentences.
+12's without the bracketed text.
 
 ```text
 Load `cairn-pass`. Build task update-install of docs/internal/plans/2026-12-20-site-cmds-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -417,10 +420,11 @@ A full backlog sweep is due (`check-backlog --due` prints 13 lines); it runs in 
 
 ## Calls Claude made
 
-- Nine tasks, one chain with two leaves at its start, so the Ask merge of `site-shells` comes at the first
-  sitting and the held file never stops the chain.
+- Nine tasks: two launch at the first tick, so `site-shells`' Ask merge comes at the first sitting, and the
+  held file rides a leaf, so it never stops the chain.
 - The heavy tests get a Vitest project outside every task's fast lane, since one copy is 752 MB.
 - The hash is SHA-256 of the text with CRLF folded to LF; a formatter's rewrite reads as an edit, which is safe.
+- `take-over` and `give-back` pass `update`'s write guard, so no command overwrites an edited file.
 - The record check is the new version's `cairn doctor`, which must exit 0, as a site's CI requires.
 - `changes` and `update` print diffs with `git diff --no-index`, which adds no dependency.
 - A page is named by its file's stem: `Home`, `ArticleView`, `Archive`, `Layout`, `Error`, `EntryRow`,

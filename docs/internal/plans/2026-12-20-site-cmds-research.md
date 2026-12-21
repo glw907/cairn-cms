@@ -362,8 +362,9 @@ open for rounds `access` and `setup`.
 ## 12. Help texts
 
 Written from the target's command table (`2026-11-17-route-target.md`, "The `cairn` command"), not from a
-build. Each task's fixture equals its block. `update-install` records `update.txt` without the bracketed
-sentences, and `update-files` adds them.
+build. Each task's fixture equals its block. `update-install` records the root line and `update.txt` without the
+bracketed text, and `update-files` adds it, so the help never claims a rewrite the installed command doesn't
+make. A shell is what `siteFiles` calls a `shell`: the 31 short files cairn writes, route files among them.
 
 Root help, the five lines after `manifest`:
 
@@ -372,7 +373,7 @@ Root help, the five lines after `manifest`:
   take-over <page>    Copy a page or part into the site to edit it.
   changes <page>      Show what the installed cairn changed in a page or part.
   give-back <page>    Use the stock page or part again, deleting the copy.
-  update [<version>]  Install a version and update the files cairn wrote.
+  update [<version>]  Install a version of cairn[ and update its files].
 ```
 
 `pages.txt`:
@@ -380,10 +381,10 @@ Root help, the five lines after `manifest`:
 ```text
 Usage: cairn pages [--json]
 
-List the pages and parts the site's theme offers, and every route file and
-generated file cairn writes. A page or part is marked stock, as cairn wrote
-it, or taken over. A route file or generated file is marked stock, taken
-over, edited, or missing. Run it in the folder that holds the site's
+List the pages and parts the site's theme offers, and every shell and
+generated file cairn writes. A page or part is marked stock or taken over. A
+shell or generated file is marked stock, if it matches what cairn wrote,
+taken over, edited, or missing. Run it in the folder that holds the site's
 package.json. It writes no file.
 
 Options:
@@ -393,8 +394,8 @@ Options:
 
 Exit codes:
   0  Listed.
-  1  A run that failed, for example in a folder that isn't a cairn site.
-  2  An unknown option.
+  1  The run failed.
+  2  An extra argument or an unknown option.
 ```
 
 `take-over.txt`:
@@ -404,21 +405,25 @@ Usage: cairn take-over <page>
 
 Copy a page or part into the site so you can edit it. The copy goes to
 src/theme/<page>.svelte, with its imports pointing at the package, and each
-route file that uses the page or part imports the copy instead. It saves the
-stock text under .cairn-stock/ for the changes and give-back commands to
-compare with. The update command never edits the copy. Run it in the folder
-that holds the site's package.json.
+shell that uses the page or part imports the copy instead. It saves the stock
+text under .cairn-stock/ and records the copy in .cairn-stock/index.json, for
+the changes, give-back, and update commands to compare with. Commit
+.cairn-stock/ with the copy. The update command never edits the copy. It
+refuses, and writes nothing, when a shell it would rewrite was edited or a
+file already sits at the copy's path. Run it in the folder that holds the
+site's package.json.
 
 Arguments:
   <page>       A page or part that cairn pages lists, such as Home or
-               EntryRow.
+               EntryRow, in the same case.
 
 Options:
   -h, --help   Print this help.
 
 Exit codes:
   0  Taken over.
-  1  The page is unknown or already taken over, or the run failed.
+  1  The page is unknown or already taken over, a shell was edited, the
+     copy's path is taken, or the run failed.
   2  No page named, an extra argument, or an unknown option.
 ```
 
@@ -452,10 +457,11 @@ Exit codes:
 Usage: cairn give-back <page> [--force]
 
 Delete the site's copy of a page or part and use the stock one. It deletes
-the copy and the stock text saved under .cairn-stock/, and each route file
-that imported the copy imports the stock page or part again. It refuses when
-the copy differs from the saved text. Run it in the folder that holds the
-site's package.json.
+the copy and the stock text saved under .cairn-stock/, and each shell that
+imported the copy imports the stock page or part again. It refuses when the
+copy was edited, which means any difference from the saved text, formatting
+included. It also refuses, and writes nothing, when a shell it would rewrite
+was edited. Run it in the folder that holds the site's package.json.
 
 Arguments:
   <page>       A page or part the site took over, as cairn pages lists it.
@@ -467,8 +473,8 @@ Options:
 
 Exit codes:
   0  Given back.
-  1  The copy was edited and --force wasn't given, the page isn't taken
-     over, or the run failed.
+  1  The copy was edited and --force wasn't given, a shell was edited, the
+     page isn't taken over, or the run failed.
   2  No page named, an extra argument, or an unknown option.
 ```
 
@@ -477,17 +483,18 @@ Exit codes:
 ```text
 Usage: cairn update [<version>]
 
-Install a version of cairn and update the files cairn wrote. Run it in the
-folder that holds the site's package.json, in a Git working tree with no
-uncommitted change. [For each route file and generated file that still
-matches what cairn last wrote, it writes the new version's text. It writes
-the route files the new version adds, and deletes the files cairn wrote for
-routes the new version drops. A dropped route that imports a taken-over copy
-keeps its files, and each is named. A file that differs from what cairn last
+Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version[,
+and update the files cairn wrote]. Run it in the folder that holds the site's
+package.json, in a Git working tree with no uncommitted change. [For each
+shell and generated file that still matches what cairn last wrote, it writes
+the new version's text. It writes the shells the new version adds, and keeps
+and names a file already at one of their paths. It deletes the shells of
+routes the new version drops, and a dropped route that imports a taken-over
+copy keeps its files, each named. A file that differs from what cairn last
 wrote is kept and named, and for a generated file the report prints the
 change to make by hand.] After the install, it runs the site's type check and
-cairn doctor. If the install or either check fails, it restores every file
-and the version it started with, and prints what failed.
+cairn doctor, and a doctor warning counts as a failure. If anything fails, it
+restores every file and the version it started with, and prints what failed.
 
 Arguments:
   <version>    The version or npm tag to install. Default: latest.
@@ -496,9 +503,9 @@ Options:
   -h, --help   Print this help.
 
 Exit codes:
-  0  Updated, or already up to date.
-  1  The tree had uncommitted changes, the install failed, or a check failed.
-     No file is left changed.
+  0  Updated.
+  1  The tree had uncommitted changes, the install failed, a check failed or
+     warned, or the run failed. No file is left changed.
   2  An extra argument or an unknown option.
 ```
 
@@ -544,6 +551,7 @@ keeps from happening on a released version.
 
 **Conditions**, each a `CairnError` anchored at `is-it-working.md#fix-what-the-error-message-names`, ids
 `site.` plus: `index-unreadable`, `unknown-page`, `page-taken-over`, `page-not-taken-over`, `copy-edited`,
+`import-unpublished`,
 `tree-not-clean`, `update-install-failed`, `update-check-failed`. Each task adds the conditions it raises and moves the
 `conditions.test.ts` count.
 
@@ -553,8 +561,8 @@ process, so round `access` narrows `CLI_ONLY` to it and scrubs its environment (
 **The harness** (`site-fixtures`), helpers under `src/tests/unit/` whose names start with `_`, as
 `_pack-manifest.ts`'s does: `_site-pack.ts` packs the engine and dev package once per run; `_site-fixture.ts`
 makes a fixture version from named edits, its version suffixed with a hash of them; `_site-registry.ts` is the
-scoped registry, started and closed by the test; `_site-copy.ts` copies the showcase's tracked files to
-`$TMPDIR` (or `os.tmpdir()`), pins the two packages to the registry's first version, installs with the
+scoped registry, started and closed by the test; `_site-copy.ts` copies the showcase's tracked files to a
+folder named `cairn-site-copy-<pid>` under `$TMPDIR` (or `os.tmpdir()`), pins the two packages to the registry's first version, installs with the
 showcase's lockfile and `prefer-offline`, commits, and removes the copy in `afterAll`.
 `src/tests/fixtures/deny-network.mjs` is M2's preload. `src/tests/unit/site-copies.test.ts` proves the harness
 with five titles: 'a copy installs the packed engine from the test registry', 'a fixture version installs over

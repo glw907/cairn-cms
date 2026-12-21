@@ -12,10 +12,9 @@ You need the following:
 
 - A deployed site, set up by `cairn new`, whose Worker (the part of your site that runs on Cloudflare) holds the key as `GITHUB_APP_PRIVATE_KEY_B64`.
 - A GitHub account that can edit the App's settings. GitHub's [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps) describes the settings page.
-- Wrangler, Cloudflare's command-line tool, signed in through `npx wrangler login` to the Cloudflare account that holds the site's Worker, and a terminal in the site's folder.
+- cf, Cloudflare's command-line tool, which a site that `cairn new` set up installs with its other dependencies. Sign it in with `npx cf auth login` to the Cloudflare account that holds the site's Worker, and keep a terminal open in the site's folder.
 - A sign-in to the admin as an owner. The check in the verify steps publishes an entry.
 - Workers Logs turned on, so you can read your site's records. [Turn on observability](./is-it-working.md#turn-on-observability) shows how.
-- If your site uses gradual deployments, use `wrangler versions secret put` in place of `wrangler secret put`, as Cloudflare's [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) page describes. The rest of this page assumes `wrangler secret put`, which puts a new version of your Worker live at once, with no build.
 
 ## Generate a new key
 
@@ -27,26 +26,28 @@ Generating a new key changes nothing on your site. GitHub won't delete an App's 
 
 ## Push the new key to the Worker
 
-Your site reads `GITHUB_APP_PRIVATE_KEY_B64` as the PEM file encoded in base64 on one line. Each command below makes that line and sends it to Wrangler.
+Your site reads `GITHUB_APP_PRIVATE_KEY_B64` as the PEM file encoded in base64 on one line. You write that line into a file, send the file to Cloudflare, and delete it. cf reads the value from the file, so the key never appears on a command line or in your shell's history.
 
-1. In the site's folder, run the command for your platform, replacing the path with the location of the new PEM file.
-
-   On Linux or macOS, this form gives the same encoding `cairn new` writes:
+1. In the site's folder, run this command, replacing the path with the location of the new PEM file. It runs the same way on Linux, macOS, and Windows, gives the same encoding `cairn new` writes, and saves the result as `key.json`:
 
    ```bash
-   node -e "process.stdout.write(require('fs').readFileSync('path/to/new-key.pem').toString('base64'))" | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64
+   node -e "const fs = require('fs'); const key = fs.readFileSync('path/to/new-key.pem').toString('base64'); fs.writeFileSync('key.json', JSON.stringify({ secrets: { GITHUB_APP_PRIVATE_KEY_B64: { type: 'secret_text', text: key } } }))"
    ```
 
-   Alternatively, on Linux with GNU `base64`, `-w 0` turns off its default line wrapping:
+   Keep the `secrets` object around the key. Without it, the next command succeeds and changes nothing.
+
+2. Send the file to the Worker, replacing `<worker>` with the Worker's name, which is `worker.name` in the site's `cloudflare.config.ts`:
 
    ```bash
-   base64 -w 0 path/to/new-key.pem | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64
+   npx cf workers secrets bulk-edit --worker <worker> --file key.json
    ```
 
-   On Windows, this PowerShell form sends the value straight to Wrangler and writes no file. Don't save the value to a file with `Out-File` first: Windows PowerShell 5.1 writes it as UTF-16LE, which your site can't read.
+   The command makes a new version of the Worker that holds the new key and puts it live at once, with no build.
 
-   ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\new-key.pem')) | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64
+3. Delete the file, since it holds the key:
+
+   ```bash
+   node -e "require('fs').rmSync('key.json')"
    ```
 
 The App ID and installation ID stay the same, and neither is a secret.
@@ -109,7 +110,7 @@ Once the cached tokens expire, a failed key ends each attempt to open or publish
 
 2. If `/healthz` reports `key import or sign failed` or `malformed JWT`, the secret isn't a usable private key.
 
-   Check that the path names the new PEM file and that no `Out-File` step intervened under Windows PowerShell 5.1, and then push again.
+   Check that the path names the new PEM file, and then push again.
 
 3. If `/healthz?live=1` reports the detail `key_refused`, or `/healthz` reports `ok: true` but a `github.unreachable` record with `scope: 'shell'` carries `InstallationTokenError: GitHub installation token failed: 401`, GitHub refused the signed request.
 
@@ -139,9 +140,9 @@ After the 55-minute wait, a publish that fails while `/healthz` reports `ok: tru
 
 ### Roll back to the old key
 
-Until you delete the old key, you can push it back with the same command. The push takes effect at once. Requests switch to the old key as cached tokens expire, within 55 minutes.
+Until you delete the old key, you can push it back with the same steps. The push takes effect at once. Requests switch to the old key as cached tokens expire, within 55 minutes.
 
-1. In the site's folder, run the push command for your platform from [Push the new key to the Worker](#push-the-new-key-to-the-worker) with the old key's PEM file.
+1. In the site's folder, run the steps in [Push the new key to the Worker](#push-the-new-key-to-the-worker) with the old key's PEM file.
 2. After your site is publishing again, delete the failed key on the App's settings page on GitHub.
 3. Start the rotation again at [Generate a new key](#generate-a-new-key).
 
@@ -159,4 +160,4 @@ A third key replaces a failed key after the deletion, or before it when no copy 
 
 - [Check that your site works](./is-it-working.md#install-the-github-app), for the `cairn doctor` check that points here.
 - [Managing private keys for GitHub Apps](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps), GitHub's page on generating and deleting an App's keys.
-- [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), Cloudflare's page on Worker secrets and gradual deployments.
+- [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), Cloudflare's page on Worker secrets.

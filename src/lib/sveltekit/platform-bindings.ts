@@ -1,5 +1,5 @@
-// The Cloudflare binding shape cairn requires of a site's Worker. A site's `Env` comes from
-// `wrangler types`, generated from its `wrangler.jsonc` and secrets file, and the engine reads
+// The Cloudflare binding shape cairn requires of a site's Worker. A site's `Env` is generated from
+// its `cloudflare.config.ts` into `.cloudflare/types/index.d.ts`, and the engine reads
 // the same bindings from the Worker env at runtime; these interfaces state what that generated
 // `Env` must carry, so a site checks it at compile time. Split in two so the required-members rule
 // still fires on a text-only site: `CairnPlatformBindings` names the bindings every site needs, and
@@ -10,17 +10,17 @@ import type { EmailSender } from '../mail/send.js';
 /**
  * The Cloudflare bindings and vars every cairn site's Worker needs, required (not optional) so a
  *  binding a site forgets to wire fails its type check rather than surfacing as a runtime
- *  `config.bindings-missing` error. A site's `wrangler types` `Env` satisfies it:
+ *  `config.bindings-missing` error. A site's generated `Env` satisfies it:
  *
  * ```ts
  * import type { CairnPlatformBindings, CairnMediaBindings } from '@glw907/cairn-cms/sveltekit';
  *
- * // A compile error here names the binding wrangler.jsonc or the secrets file is missing.
+ * // A compile error here names the binding cloudflare.config.ts is missing.
  * ({}) as Env satisfies CairnPlatformBindings & CairnMediaBindings;
  * ```
  *
- * Generate `Env` with the secret names included (`wrangler types --env-file .dev.vars.example`),
- *  since `GITHUB_APP_PRIVATE_KEY_B64` is a secret `wrangler.jsonc` never lists.
+ * The generated `Env` types each secret the config declares with `bindings.secret()`, so
+ *  `GITHUB_APP_PRIVATE_KEY_B64` is checked once `cloudflare.config.ts` declares it.
  *
  * A media-enabled site also checks {@link CairnMediaBindings}, since `MEDIA_BUCKET` exists only
  *  on a site that turns media on. The GitHub App's id and installation id are not runtime bindings:

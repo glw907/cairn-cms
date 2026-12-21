@@ -463,6 +463,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The admin docs and the engine's messages name `cf`.** Each remedy that named a Wrangler command or `wrangler.jsonc` now names `cloudflare.config.ts`, a `bindings.*` declaration, `npm run migrate:remote`, or a `cf` command: the sending domain onboards with `cf email-sending subdomains create`, a missing migration lists with `cf d1 migrations list`, and the condition `config.bindings-missing` is titled `Worker bindings are missing`. The tidy settings screen tells a developer to replace the `ANTHROPIC_API_KEY` secret from a file with `cf workers secrets bulk-edit --file`. The admin pages follow: the GitHub App key is pushed from a file with `cf workers secrets bulk-edit`, a Workers Builds deploy runs `npm run migrate:remote && npx cf deploy --prebuilt`, and live logs stream through `cf observability tail`.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

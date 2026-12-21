@@ -537,7 +537,7 @@ describe('missing AUTH_DB binding (operator fault)', () => {
     expect(res.status).toBe(500);
     expect(res.headers.get('content-type')).toMatch(/text\/html/);
     const body = await res.text();
-    expect(body).toContain('Wrangler bindings are missing');
+    expect(body).toContain('Worker bindings are missing');
     expect(body).toContain('AUTH_DB');
     vi.restoreAllMocks();
   });
@@ -575,7 +575,7 @@ describe('missing AUTH_DB binding (operator fault)', () => {
     expect(resolved).toBe(false);
     expect(res.status).toBe(500);
     const body = await res.text();
-    expect(body).toContain('Wrangler bindings are missing');
+    expect(body).toContain('Worker bindings are missing');
     expect(body).toContain('AUTH_DB');
     vi.restoreAllMocks();
   });

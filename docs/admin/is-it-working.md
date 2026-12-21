@@ -22,18 +22,17 @@ The following list routes you to the right page for each situation.
 
 In a terminal, the report groups the checks under headings: failing checks first, each with its fix and link, then the checks that couldn't run, then any notes. The passing checks fold to one count line, such as `3 passing`, and the skipped ones to one line, such as `2 do not apply`, that names them. When the output goes to a pipe, a file, or a CI log, the report prints one line for each check instead, in the form that follows.
 
-The following report comes from a run against a site just after its first deploy. Every line passed except one skip, which the sections after the report explain.
+The following report comes from a run against the showcase site in cairn's repository. Every check passed.
 
 ```
-+ cairn doctor .
-PASS  Wrangler bindings are declared: EMAIL and AUTH_DB are declared
-PASS  Media bucket binding is declared: media bucket MEDIA_BUCKET is declared
-PASS  Workers Logs has a sink: observability.enabled is true
-[...]
-SKIP  Guard is missing the declared role vocabulary: no custom roles declared; the guard fallback owner/editor already matches the vocabulary
-PASS  The stated AI posture is the served one: no AI posture is stated (aiPosture is unset). https://cairn-docs-capture-2.glw907.workers.dev/robots.txt carries no AI-crawler directives, consistent with stating nothing.
+PASS  Site record matches cloudflare.config.ts: cairn-site.json validates, and cloudflare.config.ts declares each binding cairn reads
+PASS  Site config validates: src/site/site.config.yaml parses
+PASS  Workers Logs keeps the logs: observability.enabled is true in cloudflare.config.ts
+PASS  Framework dependencies meet the engine floors: @cloudflare/workers-types 5.20261202.1, @sveltejs/kit 3.4.1, svelte 5.59.2
+PASS  SvelteKit's origin check is on: csrf.trustedOrigins is empty, so SvelteKit's origin check covers every route
+PASS  No site-wide no-referrer policy: checked src/hooks.server.ts
 
-10 passed, 0 failed, 1 skipped, 0 info, 0 unchecked
+6 passed, 0 failed, 0 skipped, 0 info, 0 unchecked
 ```
 
 In this form, each line starts with one of five words:
@@ -46,19 +45,19 @@ In this form, each line starts with one of five words:
 
 A terminal shows the same five results without the words. A `FAIL` check sits under `failing`, an `UNCHECKED` one under `could not run`, and an `INFO` one under `notes`. A `PASS` counts toward the `passing` line, and the skip line, which reads `1 does not apply` or `<n> do not apply`, names each `SKIP`. The rest of this page uses the five words for both forms.
 
-A skip is neither a pass nor a failure. The one in the preceding report belongs to a check that applies only to a site that declares custom roles. This site declares none, so the check had nothing to examine. The title reads like a problem even though the line reports that the check wasn't needed.
+A skip is neither a pass nor a failure. It means the check had nothing to examine. The Referrer-Policy check, for one, skips a site that has neither of the two files it reads, and its line says to check the policy by hand.
 
 When a check fails, the report adds a block that names the problem and gives the link:
 
 ```
-FAIL  Workers Logs has no sink: observability.enabled is not true
+FAIL  Workers Logs has no sink: observability.enabled is not true in cloudflare.config.ts
 [...]
 Workers Logs has no sink failed.
-  Why: observability.enabled is not true in the wrangler config, so the structured log records go nowhere and a runtime failure leaves nothing to read.
-  Fix: Set observability.enabled to true in wrangler.jsonc, then re-deploy.
+  Why: observability.enabled is not true in cloudflare.config.ts, so the structured log records go nowhere and a runtime failure leaves nothing to read.
+  Fix: Set worker.observability.enabled to true in cloudflare.config.ts, then re-deploy.
   Docs: https://cairn.pub/docs/admin/is-it-working#turn-on-observability
 
-9 passed, 1 failed, 1 skipped, 0 info, 0 unchecked
+5 passed, 1 failed, 0 skipped, 0 info, 0 unchecked
 ```
 
 The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. A check's title changes with its result, so a passing line and a failing line word the same check differently. Each section heading names the remedy. The following table maps each title to its section.
@@ -77,7 +76,7 @@ The following table maps each report title to its section and to the command tha
 | --- | --- | --- |
 | Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | `cairn health` |
 | Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | `cairn health` |
-| Wrangler bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | `cairn doctor` |
+| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | `cairn doctor` |
 | Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
 | Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
 | Trusted origins | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) | `cairn doctor` |
@@ -129,7 +128,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 **`email.sender-not-onboarded`, a blocker.** `cairn health` confirms that the domain in your site's sign-in address has an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody besides the owner can sign in. `cairn new` turns on sending for your domain, and `cairn health` confirms that it held.
 
-**Act:** run `npx wrangler email sending enable <domain>`, then `npx wrangler deploy`. The domain must match the site's configured sign-in sender.
+**Act:** run `npx cf email-sending subdomains create --zone <domain> --name <domain>`, with the domain of the site's configured sign-in sender in both places.
 
 **`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error or a misconfigured `EMAIL` binding. No command checks this one. The site logs `auth.link.send_failed`.
 
@@ -137,21 +136,21 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Deploy the Worker with its bindings
 
-**`config.bindings-missing`, a blocker.** The wrangler config, which is Cloudflare's configuration file for the site, declares no `send_email` binding named `EMAIL`, no `d1_databases` binding named `AUTH_DB`, or neither. Sign-in mail then has nothing to send through and sessions have nowhere to live.
+**`config.bindings-missing`, a blocker.** `cloudflare.config.ts`, which is Cloudflare's configuration file for the site, declares no `bindings.sendEmail` binding named `EMAIL`, no `bindings.d1` binding named `AUTH_DB`, or neither. Sign-in mail then has nothing to send through and sessions have nowhere to live.
 
-**Ask a developer:** declare both bindings in `wrangler.jsonc`, then redeploy. The [adopt-cairn guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/adopt-cairn.md) shows the shape.
+**Ask a developer:** declare both bindings under `worker.env` in `cloudflare.config.ts`, then redeploy. The [adopt-cairn guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/adopt-cairn.md) shows the shape.
 
 ## Declare the media bucket binding
 
-**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `wrangler.jsonc` declares no matching `r2_buckets` binding, so uploads have nowhere to go. A site without an image library sees this check as a SKIP.
+**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `cloudflare.config.ts` declares no matching `bindings.r2` binding, so uploads have nowhere to go. A site without an image library sees this check as a SKIP.
 
-**Ask a developer:** declare an `r2_buckets` binding whose name matches the site's media bucket setting, then redeploy. The [media guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/media.md) shows the shape.
+**Ask a developer:** declare a `bindings.r2` binding whose name matches the site's media bucket setting, then redeploy. The [media guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/media.md) shows the shape.
 
 ## Turn on observability
 
-**`config.observability-off`, a warning.** `observability.enabled` isn't `true` in the wrangler config, so the site's structured logs go nowhere you can read. Nothing is broken today. A future failure would leave nothing to look at.
+**`config.observability-off`, a warning.** `observability.enabled` isn't `true` in `cloudflare.config.ts`, so the site's structured logs go nowhere you can read. Nothing is broken today. A future failure would leave nothing to look at.
 
-**Ask a developer:** set `observability.enabled` to `true` in `wrangler.jsonc`, then redeploy.
+**Ask a developer:** set `worker.observability.enabled` to `true` in `cloudflare.config.ts`, then redeploy.
 
 ## Keep SvelteKit's origin check on
 
@@ -161,7 +160,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Scope a site-wide no-referrer policy
 
-**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts` and `static/_headers` for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
+**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts` and the `_headers` file at the site's root for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
 
 A PASS covers only those two files. It says nothing about a policy set in a module the files import, in a layout, or in a Cloudflare response-header rule outside the repository. A SKIP means the check found neither file, and it doesn't mean the site is safe.
 
@@ -171,7 +170,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 **`config.public-origin-invalid`, a blocker.** `PUBLIC_ORIGIN` is unset, doesn't parse as a URL, or uses plain `http` on a host that isn't local. Sign-in links and feed URLs build from it, so the site can't mint a usable sign-in link without it.
 
-**Ask a developer:** set `PUBLIC_ORIGIN` to the site's `https://` address in the wrangler config's `vars`, then redeploy. A `.dev.vars` file carries the local `http://` value for development.
+**Ask a developer:** set `PUBLIC_ORIGIN` to the site's `https://` address as a `bindings.text` binding under `worker.env` in `cloudflare.config.ts`, then redeploy.
 
 ## Validate the site config
 
@@ -183,7 +182,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 **`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. This check raises no condition of its own, so it appears in a report under the title `Site record does not validate`.
 
-The `PUBLIC_ORIGIN` check also fails when the `PUBLIC_ORIGIN` in the wrangler config's `vars` differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
+This check also fails when the `PUBLIC_ORIGIN` in `cloudflare.config.ts` differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
 
 **Ask a developer:** when the record breaks a rule, the error names the failing field. Correct `cairn-site.json` to match, or make the two origins agree, then redeploy.
 
@@ -209,19 +208,19 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **`auth.store-unmigrated`, a blocker.** The database lacks the `0004_login_nonce.sql` migration, which adds the column that binds each sign-in link to the browser that asked for it. Every sign-in attempt fails until the migration runs.
 
-**Ask a developer:** run `npx wrangler d1 migrations apply <db> --remote`. When `AUTH_DB`'s `migrations_dir` names the package's folder, `node_modules/@glw907/cairn-cms/migrations`, the file is already there. A site that keeps its own migration files copies `0004_login_nonce.sql` from that folder into its `migrations_dir` first.
+**Ask a developer:** run `npm run migrate:remote`. When the script's `--dir` names the package's folder, `node_modules/@glw907/cairn-cms/migrations`, the file is already there. A site that keeps its own migration files copies `0004_login_nonce.sql` from that folder into its own folder first.
 
 **`auth.store-roles-unmigrated`, a warning.** The database lacks the `0001_roles.sql` migration, so adding an editor with a role beyond `owner` and `editor` fails. Sign-in and publishing still work.
 
-**Ask a developer:** run `npx wrangler d1 migrations apply <db> --remote`. A site that keeps its own migration files copies `0001_roles.sql` in first. The migration rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand.
+**Ask a developer:** run `npm run migrate:remote`. A site that keeps its own migration files copies `0001_roles.sql` in first. The migration rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand.
 
-**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `wrangler` never applies it. The report names each missing file. The check reads file names only. A PASS means the files are present, not that `wrangler` applied them. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
+**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `npm run migrate:remote` never applies it. The report names each missing file. The check reads file names only. A PASS means the files are present, not that they were applied. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
 
 **Ask a developer:** when the site's migrations folder holds only the package's files under their shipped names, apply the package's folder in place:
 
-1. Run `npx wrangler d1 migrations list <db> --remote` to see what the database lacks.
-2. Point `AUTH_DB`'s `migrations_dir` at `node_modules/@glw907/cairn-cms/migrations`.
-3. Run `npx wrangler d1 migrations apply <db> --remote`.
+1. Run `npx cf d1 migrations list <id> --dir node_modules/@glw907/cairn-cms/migrations`, with the `id` of the `AUTH_DB` binding in `cloudflare.config.ts`, to see what the database lacks.
+2. Point the `--dir` of the `migrate` and `migrate:remote` scripts in `package.json` at `node_modules/@glw907/cairn-cms/migrations`.
+3. Run `npm run migrate:remote`.
 
 The switch applies every package migration the database lacks. `0001_roles.sql` rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand first. A site that keeps its own migrations in that folder copies each listed file into it instead.
 
@@ -293,10 +292,10 @@ An earlier doctor checked that the site had handed form protection from the fram
 
 ## Configure the Tidy API key
 
-An earlier doctor checked for the API key that the optional Tidy feature needs. That check is retired, and no command checks the key now. To test it, open `/admin/settings`: the editor settings show when Tidy is on and a key is bound that Anthropic hasn't rejected, and otherwise a setup or broken-key note shows. Then run one Tidy suggestion on a draft. The edit screen hides the Tidy button when no key is bound. A developer sets the key with `wrangler secret put ANTHROPIC_API_KEY`, as the [tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes.
+An earlier doctor checked for the API key that the optional Tidy feature needs. That check is retired, and no command checks the key now. To test it, open `/admin/settings`: the editor settings show when Tidy is on and a key is bound that Anthropic hasn't rejected, and otherwise a setup or broken-key note shows. Then run one Tidy suggestion on a draft. The edit screen hides the Tidy button when no key is bound. A developer sets the key on the Worker from a file with `npx cf workers secrets bulk-edit --worker <worker> --file <file>`, then uncomments the `ANTHROPIC_API_KEY` line in `cloudflare.config.ts`, as the [tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes.
 
 ## Probe the deployed admin
 
 An earlier version of `cairn doctor` probed the site's `workers.dev` address to see whether the admin answered without a gate. That check is retired, and it matters only to a site whose main address sits behind an access gate such as Cloudflare Access. A default site, which signs in by email link, has no such gate to bypass.
 
-**Ask a developer:** on a gated site, open the site's `workers.dev` address and its preview address with `/admin` added, in a private browser window. If either one loads the admin without asking you to sign in, it is reachable with nothing in front of it. Put the address behind the same access gate as your main address, or set `workers_dev: false` and `preview_urls: false` in `wrangler.jsonc`.
+**Ask a developer:** on a gated site, open the site's `workers.dev` address and its preview address with `/admin` added, in a private browser window. If either one loads the admin without asking you to sign in, it is reachable with nothing in front of it. Put the address behind the same access gate as your main address, or set `workersDev: false` and `previewUrls: false` under `worker` in `cloudflare.config.ts`.

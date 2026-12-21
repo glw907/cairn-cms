@@ -23,7 +23,7 @@ describe('condition registry', () => {
   it('resolves the two email conditions', () => {
     expect(condition('email.sender-not-onboarded').severity).toBe('blocker');
     expect(condition('email.sender-not-onboarded').remediation).toMatch(
-      /wrangler email sending enable/
+      /cf email-sending subdomains create/
     );
     expect(condition('email.sender-not-onboarded').logEvent).toBe('auth.link.send_failed');
     expect(condition('email.send-failed').severity).toBe('blocker');

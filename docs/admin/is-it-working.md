@@ -160,7 +160,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Scope a site-wide no-referrer policy
 
-**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts`, or `src/hooks.server.js`, and the `_headers` file at the site's root for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
+**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts`, or the same hooks file written in JavaScript, and the `_headers` file at the site's root for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
 
 A PASS covers only those two files. It says nothing about a policy set in a module the files import, in a layout, or in a Cloudflare response-header rule outside the repository. A SKIP means the check found neither file, and it doesn't mean the site is safe.
 

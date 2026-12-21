@@ -1,3 +1,4 @@
-/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance left out of the scan. */
+/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance and saved stock copies left out of the scan. */
 @import "@glw907/cairn-cms/themes/waymark/theme.css";
 @source not "../../.claude";
+@source not "../../.cairn-stock";

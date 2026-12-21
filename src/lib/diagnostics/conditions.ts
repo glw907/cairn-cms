@@ -96,8 +96,8 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'config.observability-off',
     severity: 'warning',
     title: 'Workers Logs has no sink',
-    why: 'observability.enabled is not true in the wrangler config, so the structured log records go nowhere and a runtime failure leaves nothing to read.',
-    remediation: 'Set observability.enabled to true in wrangler.jsonc, then re-deploy.',
+    why: 'observability.enabled is not true in cloudflare.config.ts, so the structured log records go nowhere and a runtime failure leaves nothing to read.',
+    remediation: 'Set worker.observability.enabled to true in cloudflare.config.ts, then re-deploy.',
     docsAnchor: 'is-it-working.md#turn-on-observability',
   },
   'config.csrf-trusted-origins-wildcard': {
@@ -139,6 +139,14 @@ const REGISTRY: Record<string, CairnCondition> = {
     why: 'PUBLIC_ORIGIN is unset, does not parse as a URL, or uses http on a non-local host. The magic-link confirmation links and the absolute feed URLs derive from it, config-only so a forged Host header cannot redirect a link, and sign-in cannot mint a usable link without it.',
     remediation: "Set PUBLIC_ORIGIN to the site's canonical https origin in the wrangler config vars (with .dev.vars carrying the local http override), then re-deploy; http passes only on localhost or 127.0.0.1.",
     docsAnchor: 'is-it-working.md#set-the-public-origin',
+  },
+  'config.site-record-invalid': {
+    id: 'config.site-record-invalid',
+    severity: 'blocker',
+    title: 'Site record does not match the Cloudflare config',
+    why: "cairn-site.json is missing or breaks its schema, or cloudflare.config.ts and the package.json migrate scripts disagree with what setup writes from it: a binding cairn reads is missing or of the wrong kind, PUBLIC_ORIGIN differs from deploy.publicOrigin, or AUTH_DB migrates from a folder outside the site. The site can't build, sign in, or send a usable sign-in link until they agree.",
+    remediation: 'Fix what the detail names: correct cairn-site.json against its schema, declare each named binding in cloudflare.config.ts with the kind the detail gives, set PUBLIC_ORIGIN to deploy.publicOrigin or a local address, and point the migrate scripts at a folder inside the site. Then re-deploy.',
+    docsAnchor: 'is-it-working.md#validate-the-site-record',
   },
   'config.site-config-invalid': {
     id: 'config.site-config-invalid',

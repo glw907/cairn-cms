@@ -36,8 +36,6 @@ export const RETIRED_TOOL_CHECK_IDS = [
   'admin.mount-shape', // dropped: made-site made the files it read into shells
   'auth.role-wiring', // dropped: the hook is a shell over createSiteHandle
   'ai.posture-effective', // dropped: the doctor runs local checks only
-  'config.site-record', // deferred to cf-doctor
-  'config.observability', // deferred to cf-doctor
 ];
 
 /** The check ids the `cairn doctor` command raises, in report order. */

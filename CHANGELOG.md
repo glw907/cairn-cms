@@ -30,6 +30,10 @@
 
   Consumers must: nothing.
 
+- **`cairn doctor` checks the site record and Workers Logs against `cloudflare.config.ts`.** `config.site-record` fails, as a blocker under `config.site-record-invalid`, when `cairn-site.json` is missing or breaks its schema, or when `cloudflare.config.ts` leaves out a binding setup writes or declares it with another kind. It also fails when `PUBLIC_ORIGIN` is neither a local address nor `deploy.publicOrigin`, and when the `migrate` or `migrate:remote` script applies the auth database's migrations from a folder outside the site. A media bucket the adapter renames is expected under the adapter's name, and a binding setup doesn't write passes. `config.observability` warns under `config.observability-off` when `observability.enabled` isn't `true`. Both read the config through Cloudflare's loader, and an unreadable config reports them as unknown.
+
+  Consumers must: nothing.
+
 - **A site's `check.yml` runs `cairn doctor`.** The generated `check.yml` and the showcase's copy gain `npx --no-install cairn doctor` after `npm run check:cairn`, and any nonzero exit fails the job, an `UNKNOWN` (exit 3) included.
 
   Consumers must: add `npx --no-install cairn doctor` after `npm run check:cairn` in your `check.yml`.

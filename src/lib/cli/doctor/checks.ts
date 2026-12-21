@@ -3,11 +3,20 @@
 import type { DoctorCheck } from './check.js';
 import { csrfTrustedOrigins } from './csrf.js';
 import { dependencyFloors } from './floors.js';
+import { observability } from './observability.js';
 import { noReferrerBlanket } from './referrer.js';
 import { siteConfig } from './site-config.js';
+import { siteRecord } from './site-record.js';
 
 /** The checks `cairn doctor` runs, in report order. */
-export const CHECKS: readonly DoctorCheck[] = [siteConfig, dependencyFloors, csrfTrustedOrigins, noReferrerBlanket];
+export const CHECKS: readonly DoctorCheck[] = [
+  siteRecord,
+  siteConfig,
+  observability,
+  dependencyFloors,
+  csrfTrustedOrigins,
+  noReferrerBlanket,
+];
 
 /**
  * The id of each check in {@link CHECKS}, in the same order. A repo check reads it from the built file,

@@ -15,6 +15,10 @@ export interface CloudflareBinding {
   kind: string;
   /** The Cloudflare resource's name, for a kind that names one, such as an R2 bucket or a D1 database. */
   resource?: string;
+  /** The resource's id, for a kind that carries one, such as a D1 database. */
+  id?: string;
+  /** The value of a `text` binding, which the config holds in plain text. */
+  value?: string;
 }
 
 /** What cairn reads from a site's Cloudflare config. */
@@ -25,6 +29,8 @@ export interface CloudflareConfig {
   compatibilityDate: string;
   /** Every binding the Worker declares, in the order the config lists them. */
   bindings: CloudflareBinding[];
+  /** Whether the config sets `observability.enabled` to `true`, so Workers Logs keeps the Worker's logs. */
+  observability: boolean;
 }
 
 /** The config file a cf project keeps at its root. */
@@ -35,7 +41,8 @@ interface ParsedConfig {
   worker?: {
     name?: unknown;
     compatibilityDate?: unknown;
-    env?: Record<string, { type?: unknown; name?: unknown }>;
+    observability?: { enabled?: unknown };
+    env?: Record<string, { type?: unknown; name?: unknown; id?: unknown; value?: unknown }>;
   };
 }
 
@@ -91,7 +98,10 @@ export async function readCloudflareConfig(root: string): Promise<CloudflareConf
   const bindings = Object.entries(worker.env ?? {}).map(([binding, value]): CloudflareBinding => {
     const entry: CloudflareBinding = { binding, kind: String(value.type) };
     if (typeof value.name === 'string') entry.resource = value.name;
+    if (typeof value.id === 'string') entry.id = value.id;
+    if (typeof value.value === 'string') entry.value = value.value;
     return entry;
   });
-  return { workerName: worker.name, compatibilityDate: worker.compatibilityDate, bindings };
+  const observability = worker.observability?.enabled === true;
+  return { workerName: worker.name, compatibilityDate: worker.compatibilityDate, bindings, observability };
 }

@@ -1,9 +1,10 @@
 Usage: cairn doctor [<dir>] [--json]
 
 Check that a site's folder is set up correctly. It reads cairn-site.json,
-wrangler.jsonc, src/site/site.config.yaml, src/hooks.server.ts,
-static/_headers, the installed packages, and the Vite config the site builds
-with. It needs no credential and makes no network request of its own.
+cloudflare.config.ts, package.json, src/site/site.config.yaml,
+src/hooks.server.ts, static/_headers, the installed packages, and the Vite
+config the site builds with. It needs no credential and makes no network
+request of its own.
 
 Arguments:
   <dir>        The folder that holds the site's package.json.

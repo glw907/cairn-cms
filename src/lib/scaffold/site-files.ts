@@ -7,7 +7,7 @@ import type { SiteRecord } from '../site/record.js';
 import { cloudflareConfig, type CloudflareResources } from './cloudflare.js';
 import { GENERATED_FILES } from './generated.js';
 import { ownerTexts } from './owner.js';
-import { shellFor, shellPaths } from './shell.js';
+import { shellFor, shellPaths, type ShellOptions } from './shell.js';
 
 /**
  * How cairn treats a file of a made site: `shell` and `generated` files are rewritten whenever the
@@ -59,6 +59,11 @@ export interface SiteFilesOptions {
    * `cairn-set.json` stays in the package.
    */
   readonly set?: readonly string[];
+  /**
+   * The views and parts the site took over, each by its file's stem, which each shell is written
+   * with as `shellFor` writes it. The copies themselves are the site's, so none is listed.
+   */
+  readonly takenOver?: ShellOptions['takenOver'];
 }
 
 /** The file that describes a starter set, which the set keeps and a site never holds. */
@@ -69,13 +74,13 @@ const SET_MANIFEST = 'cairn-set.json';
  * record's theme, the generated files every site shares, then the owner's files and the starter
  * set's files.
  * @param record - the site's record, whose `theme` key picks the shells and whose `kind` names the set
- * @param options - the Cloudflare resources and the starter set, when the site has them
+ * @param options - the Cloudflare resources, the starter set, and the names taken over, when the site has them
  * @returns the files, shells first, in a fixed order
  * @beta
  */
 export function siteFiles(record: SiteRecord, options: SiteFilesOptions = {}): SiteFile[] {
   const shells = shellPaths(record).map(
-    (path): SiteFile => ({ path, kind: 'shell', text: shellFor(path, record) }),
+    (path): SiteFile => ({ path, kind: 'shell', text: shellFor(path, record, { takenOver: options.takenOver }) }),
   );
   const generated = [...GENERATED_FILES].map(([path, text]): SiteFile => ({ path, kind: 'generated', text }));
   const owner = new Map<string, SiteFile>(

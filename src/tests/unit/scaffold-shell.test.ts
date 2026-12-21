@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
+import { SHELL_PARTS, SHELL_VIEWS, shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { readSiteRecord } from '../../lib/site/record.js';
 
 const ROOT = process.cwd();
@@ -14,6 +14,26 @@ const ARCHIVE = 'src/routes/(site)/archive/[page]/+page.svelte';
 const PREVIEW = 'src/routes/(site)/preview/[token]/+page.svelte';
 const PAGE_SHELLS = [HOME, LAYOUT, ERROR, ENTRY, ARCHIVE, PREVIEW];
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
+const THEMES = ['waymark', 'pennant'];
+const THEME_SHEET = 'src/theme/theme.css';
+
+/** Each shell's text as the writer wrote it before a site could take a view over, by theme and path. */
+const BEFORE = JSON.parse(
+  readFileSync(resolve(ROOT, 'src/tests/fixtures/scaffold/shells-without-take-overs.json'), 'utf8'),
+) as Record<string, Record<string, string>>;
+
+/** The routes whose view takes `part`, from the table. */
+function routesTaking(part: string): string[] {
+  return [...SHELL_VIEWS.values()].filter((view) => view.parts.includes(part)).flatMap((view) => view.routes);
+}
+
+/** The keys of the `parts` prop a theme's view file declares, in source order. */
+function partsProp(theme: string, view: string): string[] {
+  const source = readFileSync(resolve(ROOT, 'src/lib/themes', theme, `${view}.svelte`), 'utf8');
+  const body = /\bparts\?: \{([^}]*)\}/.exec(source)?.[1];
+  if (body === undefined) return [];
+  return [...body.matchAll(/(\w+)\?:/g)].map((match) => match[1]);
+}
 const ROUTE_PATHS = WAYMARK_PATHS.filter((path) => path.startsWith('src/routes/'));
 
 /** The package file a home shell's view import names. */
@@ -83,7 +103,96 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
         expect(existsSync(source), source).toBe(true);
       }
       expect(shellFor('src/theme/theme.css', { theme })).toContain('@source not "../../.claude";');
+      expect(shellFor('src/theme/theme.css', { theme })).toContain('@source not "../../.cairn-stock";');
     }
+  });
+
+  it('writes every shell as before when nothing is taken over', () => {
+    for (const theme of THEMES) {
+      const paths = shellPaths({ theme }).filter((path) => path !== THEME_SHEET);
+      expect(paths).toEqual(Object.keys(BEFORE[theme]).filter((path) => path !== THEME_SHEET));
+      for (const path of paths) {
+        expect(shellFor(path, { theme }), `${theme} ${path}`).toBe(BEFORE[theme][path]);
+        expect(shellFor(path, { theme }, {}), `${theme} ${path}`).toBe(BEFORE[theme][path]);
+        expect(shellFor(path, { theme }, { takenOver: [] }), `${theme} ${path}`).toBe(BEFORE[theme][path]);
+      }
+    }
+  });
+
+  it('points each route that draws a taken-over view at #theme', () => {
+    for (const theme of THEMES) {
+      for (const [name, view] of SHELL_VIEWS) {
+        for (const path of shellPaths({ theme })) {
+          const text = shellFor(path, { theme }, { takenOver: [name] });
+          if (view.routes.includes(path)) {
+            expect(text, `${theme} ${name} ${path}`).toContain(` from '#theme/${name}.svelte';`);
+            expect(text, `${theme} ${name} ${path}`).not.toContain('@glw907/cairn-cms/themes/');
+            expect(text.replace(`#theme/${name}.svelte`, `@glw907/cairn-cms/themes/${theme}/${name}.svelte`)).toBe(
+              shellFor(path, { theme }),
+            );
+          } else {
+            expect(text, `${theme} ${name} ${path}`).toBe(shellFor(path, { theme }));
+          }
+        }
+      }
+      expect(shellFor(PREVIEW, { theme }, { takenOver: ['ArticleView'] })).toContain(
+        "import ArticleView from '#theme/ArticleView.svelte';",
+      );
+    }
+  });
+
+  it('passes a taken-over part to each view that takes it', () => {
+    for (const theme of THEMES) {
+      for (const part of SHELL_PARTS) {
+        const routes = routesTaking(part);
+        expect(routes.length, part).toBeGreaterThan(0);
+        for (const path of shellPaths({ theme })) {
+          const text = shellFor(path, { theme }, { takenOver: [part] });
+          if (routes.includes(path)) {
+            expect(text, `${theme} ${part} ${path}`).toContain(`  import ${part} from '#theme/${part}.svelte';\n`);
+            expect(text, `${theme} ${part} ${path}`).toContain(` parts={{ ${part} }}`);
+          } else {
+            expect(text, `${theme} ${part} ${path}`).toBe(shellFor(path, { theme }));
+          }
+        }
+      }
+    }
+    expect(routesTaking('EntryRow')).toEqual([HOME, ENTRY, PREVIEW, ARCHIVE]);
+    expect(routesTaking('SiteHeader')).toEqual([LAYOUT, ERROR]);
+    expect(shellFor(HOME, { theme: 'waymark' }, { takenOver: ['EntryRow'] })).toContain('<Home {data} parts={{ EntryRow }} />');
+    const chrome = shellFor(LAYOUT, { theme: 'waymark' }, { takenOver: ['SiteFooter', 'SiteHeader', 'Layout'] });
+    expect(chrome).toContain("import Layout from '#theme/Layout.svelte';");
+    expect(chrome).toContain('<Layout sheets={[themeCss, siteCss, themeOptionsCss, overridesCss]} parts={{ SiteHeader, SiteFooter }}>');
+    expect(shellFor(PREVIEW, { theme: 'pennant' }, { takenOver: ['EntryRow'] })).toContain(
+      '<ArticleView {data} home={data.home} preview parts={{ EntryRow }} />',
+    );
+  });
+
+  it('throws for a name the theme has no view or part for', () => {
+    for (const name of ['Crest', 'Nope', 'theme.css', 'home']) {
+      expect(() => shellFor(HOME, { theme: 'pennant' }, { takenOver: [name] }), name).toThrow(
+        new RegExp(`no view or part ${name.replace('.', '\\.')} for theme pennant`),
+      );
+    }
+    expect(() => shellFor('src/hooks.server.ts', { theme: 'waymark' }, { takenOver: ['Nope'] })).toThrow(
+      /no view or part Nope for theme waymark/,
+    );
+    expect(() => shellFor(HOME, { theme: 'nope' }, { takenOver: ['Home'] })).toThrow(/no view or part Home for theme nope/);
+  });
+
+  it("the parts table equals each theme view's parts prop", () => {
+    for (const theme of THEMES) {
+      for (const [name, view] of SHELL_VIEWS) {
+        expect(existsSync(resolve(ROOT, 'src/lib/themes', theme, `${name}.svelte`)), `${theme} ${name}`).toBe(true);
+        expect(partsProp(theme, name), `${theme} ${name}`).toEqual(view.parts);
+      }
+      for (const part of SHELL_PARTS) {
+        expect(existsSync(resolve(ROOT, 'src/lib/themes', theme, `${part}.svelte`)), `${theme} ${part}`).toBe(true);
+      }
+    }
+    expect(new Set([...SHELL_VIEWS.values()].flatMap((view) => view.parts))).toEqual(new Set(SHELL_PARTS));
+    const routes = [...SHELL_VIEWS.values()].flatMap((view) => view.routes).sort();
+    expect(routes).toEqual([...PAGE_SHELLS].sort());
   });
 
   it('throws on a route with no shell, and on a theme with no views', () => {

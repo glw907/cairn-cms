@@ -37,9 +37,9 @@ const site = (): string => folder({ 'cairn-site.json': '{}' });
 function fixtureCheck(result: CheckResult, over: Partial<DoctorCheck> = {}): DoctorCheck {
   return {
     id: 'fixture.check',
-    condition: 'config.bindings-missing',
-    passTitle: 'Wrangler bindings are declared',
-    skipTitle: 'Wrangler bindings were not checked',
+    condition: 'config.site-record-invalid',
+    passTitle: 'Cloudflare bindings are declared',
+    skipTitle: 'Cloudflare bindings were not checked',
     needsSite: false,
     run: async () => result,
     ...over,
@@ -48,7 +48,7 @@ function fixtureCheck(result: CheckResult, over: Partial<DoctorCheck> = {}): Doc
 
 /** A fixture check that settles on `state`, raising a condition of `severity` when it fails. */
 function checkAt(state: CheckResult['state'], severity: 'blocker' | 'warning' = 'blocker'): DoctorCheck {
-  const conditionId = severity === 'blocker' ? 'config.bindings-missing' : 'config.observability-off';
+  const conditionId = severity === 'blocker' ? 'config.site-record-invalid' : 'config.observability-off';
   return fixtureCheck({ state, detail: state }, { condition: conditionId });
 }
 
@@ -93,13 +93,20 @@ describe('the doctor runner', () => {
   });
 
   it('settles a check that throws as unknown with its message', async () => {
-    const check = fixtureCheck({ state: 'pass' }, { run: async () => Promise.reject(new Error('wrangler.jsonc does not parse')) });
+    const check = fixtureCheck({ state: 'pass' }, { run: async () => Promise.reject(new Error('cloudflare.config.ts does not load')) });
     const run = await runDoctor(site(), [check]);
-    expect(run.settled[0].result).toEqual({ state: 'unknown', detail: 'wrangler.jsonc does not parse' });
+    expect(run.settled[0].result).toEqual({ state: 'unknown', detail: 'cloudflare.config.ts does not load' });
   });
 
   it('ships its checks in report order, with their ids in the same order', () => {
-    expect(CHECK_IDS).toEqual(['config.site-config', 'config.dependency-floors', 'config.csrf-trusted-origins', 'config.no-referrer-blanket']);
+    expect(CHECK_IDS).toEqual([
+      'config.site-record',
+      'config.site-config',
+      'config.observability',
+      'config.dependency-floors',
+      'config.csrf-trusted-origins',
+      'config.no-referrer-blanket',
+    ]);
     expect(CHECK_IDS).toEqual(CHECKS.map((check) => check.id));
   });
 });
@@ -108,21 +115,21 @@ describe('the doctor reports', () => {
   it('prints a passing check under its pass title', async () => {
     const run = await runDoctor(site(), [fixtureCheck({ state: 'pass', detail: 'EMAIL and AUTH_DB are declared' })]);
     expect(textReport(run)).toBe(
-      'PASS  Wrangler bindings are declared: EMAIL and AUTH_DB are declared\n\n1 passed, 0 failed, 0 skipped, 0 info, 0 unchecked\n',
+      'PASS  Cloudflare bindings are declared: EMAIL and AUTH_DB are declared\n\n1 passed, 0 failed, 0 skipped, 0 info, 0 unchecked\n',
     );
   });
 
   it("prints a failure under its condition's title, then its why, fix, and docs link", async () => {
     const run = await runDoctor(site(), [fixtureCheck({ state: 'fail', detail: 'EMAIL is not declared' })]);
-    const bindings = condition('config.bindings-missing');
+    const bindings = condition('config.site-record-invalid');
     expect(textReport(run)).toBe(
       [
-        'FAIL  Wrangler bindings are missing: EMAIL is not declared',
+        `FAIL  ${bindings.title}: EMAIL is not declared`,
         '',
-        'Wrangler bindings are missing failed.',
+        `${bindings.title} failed.`,
         `  Why: ${bindings.why}`,
         `  Fix: ${bindings.remediation}`,
-        '  Docs: https://cairn.pub/docs/admin/is-it-working#deploy-the-worker-with-its-bindings',
+        '  Docs: https://cairn.pub/docs/admin/is-it-working#validate-the-site-record',
         '',
         '0 passed, 1 failed, 0 skipped, 0 info, 0 unchecked',
         '',
@@ -132,15 +139,15 @@ describe('the doctor reports', () => {
 
   it('opens each line with its state word and counts each state', async () => {
     const run = await runDoctor(site(), [
-      fixtureCheck({ state: 'skip', detail: 'no wrangler.jsonc' }),
+      fixtureCheck({ state: 'skip', detail: 'no cloudflare.config.ts' }),
       fixtureCheck({ state: 'info', detail: 'an advisory' }),
       fixtureCheck({ state: 'unknown', detail: 'no node_modules' }),
     ]);
     expect(textReport(run)).toBe(
       [
-        'SKIP  Wrangler bindings were not checked: no wrangler.jsonc',
-        'INFO  Wrangler bindings are declared: an advisory',
-        'UNCHECKED  Wrangler bindings were not checked: no node_modules',
+        'SKIP  Cloudflare bindings were not checked: no cloudflare.config.ts',
+        'INFO  Cloudflare bindings are declared: an advisory',
+        'UNCHECKED  Cloudflare bindings were not checked: no node_modules',
         '',
         '0 passed, 0 failed, 1 skipped, 1 info, 1 unchecked',
         '',
@@ -160,8 +167,8 @@ describe('the doctor reports', () => {
     expect(validate(report), JSON.stringify(validate.errors)).toBe(true);
     expect(report.checks.map(({ state }) => state)).toEqual(['pass', 'fail', 'skip', 'pass', 'unknown']);
     expect(report.checks[1]).toMatchObject({
-      condition: 'config.bindings-missing',
-      fix: { url: 'https://cairn.pub/docs/admin/is-it-working#deploy-the-worker-with-its-bindings' },
+      condition: 'config.site-record-invalid',
+      fix: { url: 'https://cairn.pub/docs/admin/is-it-working#validate-the-site-record' },
     });
     expect(report.checks[3]).toEqual({ checkId: 'fixture.check', state: 'pass', note: 'an advisory' });
     expect(report).toMatchObject({ verdict: 'CRITICAL', exitCode: 2, checkedAt: '2026-12-17T00:00:00.000Z' });

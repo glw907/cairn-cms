@@ -41,13 +41,15 @@ describe('readCloudflareConfig', () => {
     expect(config.compatibilityDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(config.bindings).toEqual(
       expect.arrayContaining([
-        { binding: 'AUTH_DB', kind: 'd1', resource: 'cairn-showcase-auth' },
-        { binding: 'APP_DB', kind: 'd1', resource: 'cairn-showcase-app' },
+        { binding: 'PUBLIC_ORIGIN', kind: 'text', value: 'http://localhost:4173' },
+        { binding: 'AUTH_DB', kind: 'd1', resource: 'cairn-showcase-auth', id: '00000000-0000-4000-8000-000000000000' },
+        { binding: 'APP_DB', kind: 'd1', resource: 'cairn-showcase-app', id: '00000000-0000-4000-8000-000000000001' },
         { binding: 'MEDIA_BUCKET', kind: 'r2', resource: 'cairn-showcase-media' },
         { binding: 'EMAIL', kind: 'send-email' },
         { binding: 'GITHUB_APP_PRIVATE_KEY_B64', kind: 'secret' },
       ])
     );
+    expect(config.observability).toBe(true);
   });
 
   it('reads a config written as a function', async () => {
@@ -64,6 +66,7 @@ export default defineConfig(({ mode }) => ({
       workerName: 'fn-production',
       compatibilityDate: '2026-08-21',
       bindings: [{ binding: 'MEDIA_BUCKET', kind: 'r2', resource: 'fn-media' }],
+      observability: false,
     });
   });
 

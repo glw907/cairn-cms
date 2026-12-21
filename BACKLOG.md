@@ -190,6 +190,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#803** Exclude `.cloudflare` from `envVarInSourceTree`'s tree walk `#bug` `#cairn-cms` `#tooling` *(2026-12-21)*
   `scripts/checks/check-symbols.mjs:395` lists `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` in `GENERATED_TREE_EXCLUDES`, but the build and `vite preview` now write the Worker's output, types, and state under `examples/showcase/.cloudflare`. The walk reads that folder: it is slow, and a token found only in the built bundle or the generated types counts as a declared environment variable. Found by the review of `cf-evals`.
   Placement: on touch `scripts/checks/check-symbols.mjs`.
+- [ ] **#802** Keep `test:coverage` and `test:watch` from running the `site-copies` project `#improvement` `#cairn-cms` *(2026-12-21)*
+  Both scripts run every Vitest project, so they now include `site-copies`, which builds a 750 MB showcase copy under the default `TMPDIR`. Nothing in CI or the gate runs either script. Found in site-fixtures (#445). `vitest.config.ts`, `package.json`
+  Placement: on touch `vitest.config.ts`.
 - [ ] **#800** Keep `vite dev` from serving `.dev.vars` `#bug` `#cairn-cms` *(2026-12-20)*
   Vite 8's default `server.fs.deny` covers `.env` and keys but not `.dev.vars`, so a site's `vite dev` answers `/.dev.vars`, `/.dev.vars?raw`, and `/.svelte-kit/cloudflare/.dev.vars` with the file, a GitHub App key included (measured on the showcase by pull request 447). Only localhost reaches it unless the site runs `vite dev --host`. A plugin-set `server.fs.deny` replaces Vite's defaults rather than extending them, so a fix must keep `.env` and the key patterns denied without copying Vite's private list.
   Placement: on touch `src/lib/vite/internal.ts`.

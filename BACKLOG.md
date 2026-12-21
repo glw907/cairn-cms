@@ -104,6 +104,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### theme rounds
 
+- [ ] **#798** Make Pennant's `SiteHeader.svelte` a fixed point of a made site's Prettier `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-20)*
+  Prettier under a made site's `.prettierrc` rewrites six lines of `src/lib/themes/pennant/SiteHeader.svelte`; Waymark's `Home.svelte` stays stable. After `cairn take-over SiteHeader`, the site's `npm run format` (glob `src/**/*.svelte`) rewrites the copy, and `give-back` and `update` then read it as edited. A site's `check.yml` runs no format check, so nothing fails today. Found by the `site-cmds` spec writer's probe (#444).
+  Placement: milestone theme rounds.
 - [ ] **#388** Give the blog set's starter posts a tag vocabulary, or rule that it ships none `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-30)*
   A new site's first `site.config.yaml` now starts with no tag vocabulary (pull request 397), and the showcase keeps its trail tags in its own owner's file. What's left for round `basics`: when it writes `sets/blog`, give the starter posts tags and the set's `site.config.yaml` the vocabulary they use, or rule that the set ships none.
   Placement: milestone theme rounds.

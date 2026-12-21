@@ -86,7 +86,7 @@ Every build can read this token, so anyone who can push to the branch can read i
 8. Under **API token**, select the token you made.
 9. Save, and then push a commit to the default branch to start a build.
 
-The Worker's name in the dashboard must match `worker.name` in the repository's `cloudflare.config.ts`, or the build fails, as Cloudflare's [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker) page says. Setup deployed the Worker under that name, so they already match unless you edited one of them.
+Cloudflare's [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker) page says a build fails when the Worker's name in the dashboard differs from the name in the Wrangler configuration file. Its [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) page lists `cloudflare.config.ts` as the other place a Worker's name lives, so keep `worker.name` equal to the dashboard name. Setup deployed the Worker under that name, so they already match unless you edited one of them.
 
 ### Switch off the Actions workflow
 

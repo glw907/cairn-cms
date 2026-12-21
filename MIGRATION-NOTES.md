@@ -331,6 +331,8 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 
 `cairn-media-seed` now reads its bucket from `cloudflare.config.ts` and writes into `cf`'s local state under `.cloudflare/state`, so it runs once the site is a `cf` project. Objects seeded before the move sit in `.wrangler/state`, which nothing reads now: run the seeder again to fill the new state.
 
+`vite dev` now reads your site's root `.dev.vars`: the `cairnManifest()` plugin copies it to `.svelte-kit/cloudflare/.dev.vars` when the dev server starts. If you copied the file there by hand, stop, since the plugin's copy replaces yours and a start with no root file removes it. A site test that matched the dev backend's workerd error by its `Under wrangler dev` words matches its opening `cairn: ` words instead.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

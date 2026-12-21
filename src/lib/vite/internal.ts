@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveViteRoot } from './resolve-root.js';
+import { copyRootDevVars } from './dev-vars.js';
 import { parseManifest, formatManifest, diffManifests } from '../content/manifest.js';
 import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
@@ -329,6 +330,10 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * `vite dev` it also adds the engine's root to `server.fs.allow`, so the dev server can read an
  * engine linked from a checkout, which resolves outside the site's `node_modules`.
  *
+ * Under `vite dev` alone, the plugin copies the site's root `.dev.vars` to
+ * `.svelte-kit/cloudflare/.dev.vars`, where adapter-cloudflare's platform proxy reads local
+ * secrets, and removes that copy when the root file is gone. It logs nothing from the file.
+ *
  * Before the manifest check, `buildStart` validates the site's `cairn-site.json` against
  * `schema/cairn-site-1.schema.json` and fails with one line naming the first field at fault. A record
  * whose `theme` names a folder the installed package's `src/lib/themes` lacks fails the same way. A
@@ -346,6 +351,8 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
   let root = process.cwd();
   // Set only under `vite dev`: Vite calls configureServer for a dev server and never for a build.
   let devServer: ViteDevServer | undefined;
+  // Set by the config hook for `vite dev` alone: a build and `vite preview` copy no `.dev.vars`.
+  let devStart = false;
   // The build's one verify. SvelteKit shares this plugin instance across the build environments, and
   // buildStart fires once for each, so every environment after the first awaits the same result.
   let buildChecks: Promise<StartChecks> | undefined;
@@ -357,7 +364,8 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     // A define the site already set wins in either plugin order: Vite merges a hook's result over
     // the config so far, so the hook leaves the define out once the name is present. The hook starts no
     // nested server, only reads the flag through the site's `loadEnv`.
-    async config(config, { command, mode }) {
+    async config(config, { command, mode, isPreview }) {
+      devStart = command === 'serve' && isPreview !== true;
       const result: UserConfig = { ...CAIRN_SSR_CONFIG };
       if (command === 'serve') result.server = { fs: { allow: [engineRoot()] } };
       if (!(config.define && DEV_BUILD_DEFINE in config.define)) {
@@ -369,6 +377,9 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     configResolved(config) {
       // Capture the resolved app root so the nested server loads the same config the build did.
       root = config.root;
+      // Every configureServer hook runs after this one, the adapter's platform proxy start among
+      // them, so the copy is in place before the proxy reads its secrets file.
+      if (devStart) copyRootDevVars(root);
     },
     configureServer(server) {
       devServer = server;

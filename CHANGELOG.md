@@ -455,6 +455,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: run `cairn-media-seed` again where media was seeded locally before the move, since nothing reads `.wrangler/state` now.
 
+- **`vite dev` reads the site's root `.dev.vars`.** Under `vite dev` alone, the `cairnManifest()` plugin copies the root `.dev.vars` to `.svelte-kit/cloudflare/.dev.vars` before the server starts, since adapter-cloudflare's dev platform proxy reads local secrets only from there. A secret such as `GITHUB_APP_PRIVATE_KEY_B64` in the root file now reaches the dev Worker env. With no root file, the plugin removes an earlier copy. A build and `vite preview` copy nothing, and the plugin logs nothing from the file. The dev backend's error for the working-tree content mode under workerd now names `vite preview` and a declared `CAIRN_DEV_CONTENT` secret in place of `wrangler dev --var`.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

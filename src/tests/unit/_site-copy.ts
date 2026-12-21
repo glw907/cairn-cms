@@ -31,8 +31,6 @@ const INSTALL_FLAGS = ['--prefer-offline', '--no-audit', '--no-fund'] as const;
 export interface SiteCopy {
   /** The copy's root. */
   readonly dir: string;
-  /** The fixture the copy was made from and restores to. */
-  readonly base: Fixture;
   /** Runs a command in the copy with the registry's environment. */
   run(command: string, args: readonly string[], extra?: NodeJS.ProcessEnv): Promise<RunResult>;
   /** Installs both packages of a fixture, pinned exactly, over what is installed. */
@@ -64,24 +62,20 @@ export async function makeSiteCopy(repoRoot: string, registry: SiteRegistry, bas
   const dir = join(harnessRoot(), `cairn-site-copy-${process.pid}`);
   await rm(dir, { recursive: true, force: true });
   const source = join(repoRoot, 'examples/showcase');
-  for (const path of await trackedFiles(repoRoot)) {
-    await mkdir(dirname(join(dir, path)), { recursive: true });
-    await copyFile(join(source, path), join(dir, path));
+  const paths = await trackedFiles(repoRoot);
+  for (const folder of new Set(paths.map((path) => dirname(join(dir, path))))) {
+    await mkdir(folder, { recursive: true });
   }
+  await Promise.all(paths.map((path) => copyFile(join(source, path), join(dir, path))));
 
+  const env = registry.env(GIT_ENV);
   const run = (command: string, args: readonly string[], extra: NodeJS.ProcessEnv = {}): Promise<RunResult> =>
-    runCommand(command, args, { cwd: dir, env: registry.env({ ...GIT_ENV, ...extra }) });
-  const must = async (command: string, args: readonly string[]): Promise<string> => {
-    const result = await run(command, args);
-    if (result.code !== 0) {
-      throw new Error(`${command} ${args.join(' ')} exited ${result.code} in the site copy\n${result.stdout}\n${result.stderr}`);
-    }
-    return result.stdout;
-  };
+    runCommand(command, args, { cwd: dir, env: { ...env, ...extra } });
+  const must = (command: string, args: readonly string[]): Promise<string> =>
+    runOrThrow(command, args, { cwd: dir, env });
 
   const copy: SiteCopy = {
     dir,
-    base,
     run,
     install: (fixture) =>
       run('npm', ['install', '--save-exact', ...INSTALL_FLAGS, `${ENGINE}@${fixture.version}`, `${DEV}@${fixture.version}`]),

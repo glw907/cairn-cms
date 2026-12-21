@@ -77,15 +77,27 @@ export interface PackedPackage {
 export interface SitePack {
   /** The folder holding the tarballs and every fixture made from them. */
   readonly dir: string;
-  /**
-   * The npm cache every pack here writes to. `npm pack` stores the tarball it makes in its cache,
-   * so a pack into the shared cache would hand a later install the fixture without the registry.
-   */
+  /** The npm cache every pack of this pack's fixtures writes to, as {@link npmPack} explains. */
   readonly cache: string;
   readonly engine: PackedPackage;
   readonly dev: PackedPackage;
   /** Removes the folder and everything in it. */
   remove(): Promise<void>;
+}
+
+/**
+ * Packs the package in `cwd` into `dest` and returns the tarball's path. npm stores what it packs
+ * in its cache, so every pack writes to `cache`, a folder the harness owns, never the shared one:
+ * a fixture packed into the shared cache would install without a request to the registry.
+ */
+export async function npmPack(cwd: string, dest: string, cache: string): Promise<string> {
+  const stdout = await runOrThrow(
+    'npm',
+    ['pack', '--ignore-scripts', '--json', '--cache', cache, '--pack-destination', dest],
+    { cwd },
+  );
+  const [entry] = parsePackManifest(stdout) as [{ filename: string }];
+  return join(dest, entry.filename);
 }
 
 /** The two package folders, engine first, relative to the repository root. */
@@ -102,14 +114,9 @@ export async function packSite(repoRoot: string): Promise<SitePack> {
     const [engine, dev] = await Promise.all(
       PACKAGE_DIRS.map(async (packageDir): Promise<PackedPackage> => {
         const cwd = join(repoRoot, packageDir);
-        const stdout = await runOrThrow(
-          'npm',
-          ['pack', '--ignore-scripts', '--json', '--cache', cache, '--pack-destination', dir],
-          { cwd },
-        );
-        const [entry] = parsePackManifest(stdout) as [{ filename: string }];
+        const tarball = await npmPack(cwd, dir, cache);
         const manifest = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8')) as PackedPackage['manifest'];
-        return { tarball: join(dir, entry.filename), manifest };
+        return { tarball, manifest };
       }),
     );
     return { dir, cache, engine, dev, remove: () => rm(dir, { recursive: true, force: true }) };

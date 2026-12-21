@@ -14,7 +14,6 @@ import { harnessRoot, type PackedPackage } from './_site-pack.js';
 /** One version the registry serves. */
 interface ServedVersion {
   readonly manifest: PackedPackage['manifest'];
-  readonly tarball: string;
   readonly integrity: string;
   readonly shasum: string;
 }
@@ -130,7 +129,6 @@ export async function startSiteRegistry(): Promise<SiteRegistry> {
     packages.set(name, entry);
     entry.versions.set(version, {
       manifest: packed.manifest,
-      tarball: packed.tarball,
       integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}`,
       shasum: createHash('sha1').update(bytes).digest('hex'),
     });

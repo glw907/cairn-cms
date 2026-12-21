@@ -5,8 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { parsePackManifest } from './_pack-manifest.js';
-import { runOrThrow, type PackedPackage, type SitePack } from './_site-pack.js';
+import { npmPack, runOrThrow, type PackedPackage, type SitePack } from './_site-pack.js';
 
 /**
  * One edit to a packed file, by its path inside the package: a new text, `null` to remove the
@@ -51,7 +50,7 @@ async function fixtureVersion(pack: SitePack, spec: FixtureSpec): Promise<string
 
 /** Extracts one tarball, applies its edits and the version, and packs it again into `outDir`. */
 async function repack(
-  pack: SitePack,
+  cache: string,
   packed: PackedPackage,
   edits: Readonly<Record<string, FixtureEdit>>,
   version: string,
@@ -78,13 +77,7 @@ async function repack(
     const manifestPath = join(root, 'package.json');
     const manifest = { ...JSON.parse(await readFile(manifestPath, 'utf8')), version } as PackedPackage['manifest'];
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-    const stdout = await runOrThrow(
-      'npm',
-      ['pack', '--ignore-scripts', '--json', '--cache', pack.cache, '--pack-destination', outDir],
-      { cwd: root },
-    );
-    const [entry] = parsePackManifest(stdout) as [{ filename: string }];
-    return { tarball: join(outDir, entry.filename), manifest };
+    return { tarball: await npmPack(root, outDir, cache), manifest };
   } finally {
     await rm(work, { recursive: true, force: true });
   }
@@ -100,8 +93,8 @@ export async function makeFixture(pack: SitePack, spec: FixtureSpec = {}): Promi
   const outDir = join(pack.dir, `fixture-${version}`);
   await mkdir(outDir, { recursive: true });
   const [engine, dev] = await Promise.all([
-    repack(pack, pack.engine, spec.engine ?? {}, version, outDir),
-    repack(pack, pack.dev, spec.dev ?? {}, version, outDir),
+    repack(pack.cache, pack.engine, spec.engine ?? {}, version, outDir),
+    repack(pack.cache, pack.dev, spec.dev ?? {}, version, outDir),
   ]);
   return { version, engine, dev };
 }

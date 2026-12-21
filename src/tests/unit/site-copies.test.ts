@@ -31,8 +31,8 @@ describe('the site copies', () => {
     return;
   }
 
-  let pack: SitePack | undefined;
-  let registry: SiteRegistry | undefined;
+  let pack: SitePack;
+  let registry: SiteRegistry;
   let base: Fixture;
   let copy: SiteCopy;
 
@@ -74,21 +74,21 @@ describe('the site copies', () => {
       expect(await copy.installedVersion(name)).toBe(base.version);
       // A package installed from a registry is a folder; the showcase's own install is a link.
       expect((await lstat(join(copy.dir, 'node_modules', name))).isSymbolicLink()).toBe(false);
-      expect(registry!.requests).toContain(`GET /${name}`);
+      expect(registry.requests).toContain(`GET /${name}`);
     }
     expect(await copy.status()).toBe('');
   });
 
   it('a fixture version never installed by path is fetched as a tarball from the test registry', async () => {
-    const fresh = await makeFixture(pack!, { unique: true });
-    await registry!.publish(fresh);
-    const before = registry!.requests.length;
+    const fresh = await makeFixture(pack, { unique: true });
+    await registry.publish(fresh);
+    const before = registry.requests.length;
     try {
       const install = await copy.install(fresh);
       expect(install.code, install.stderr).toBe(0);
-      const served = registry!.requests.slice(before);
-      expect(served, served.join('\n')).toContain(`GET ${registry!.tarballPath(ENGINE, fresh.version)}`);
-      expect(served, served.join('\n')).toContain(`GET ${registry!.tarballPath(DEV, fresh.version)}`);
+      const served = registry.requests.slice(before);
+      expect(served, served.join('\n')).toContain(`GET ${registry.tarballPath(ENGINE, fresh.version)}`);
+      expect(served, served.join('\n')).toContain(`GET ${registry.tarballPath(DEV, fresh.version)}`);
       expect(await copy.installedVersion(ENGINE)).toBe(fresh.version);
       expect(await copy.installedVersion(DEV)).toBe(fresh.version);
     } finally {
@@ -97,7 +97,7 @@ describe('the site copies', () => {
   });
 
   it('a fixture version installs over it and restores', async () => {
-    const edited = await makeFixture(pack!, {
+    const edited = await makeFixture(pack, {
       engine: {
         'src/lib/themes/waymark/Home.svelte': (text) =>
           text.replace('TAG_FILTER_MIN_ENTRIES = 12;', 'TAG_FILTER_MIN_ENTRIES = 10;'),
@@ -105,7 +105,7 @@ describe('the site copies', () => {
           text.replace('TAG_FILTER_MIN_ENTRIES = 12;', 'TAG_FILTER_MIN_ENTRIES = 10;'),
       },
     });
-    await registry!.publish(edited);
+    await registry.publish(edited);
     const installedHome = join(copy.dir, 'node_modules', ENGINE, 'dist/themes/waymark/Home.svelte');
     try {
       const install = await copy.install(edited);
@@ -124,13 +124,13 @@ describe('the site copies', () => {
 
   it('a fixture edit to the built shell table reaches a child read', async () => {
     const marker = '// fixture: changed robots shell';
-    const edited = await makeFixture(pack!, {
+    const edited = await makeFixture(pack, {
       engine: {
         'dist/scaffold/shell.js': (text) =>
           text.replace('"export { robotsTxt as GET }', `"${marker}\\nexport { robotsTxt as GET }`),
       },
     });
-    await registry!.publish(edited);
+    await registry.publish(edited);
     expect(await childRobotsShell()).not.toContain(marker);
     try {
       const install = await copy.install(edited);
@@ -143,7 +143,7 @@ describe('the site copies', () => {
   });
 
   it('a fetch under the network preload throws', async () => {
-    const script = `fetch(${JSON.stringify(registry!.url + ENGINE)}).then((r) => console.log('reached', r.status), (e) => console.log(e.cause?.message))`;
+    const script = `fetch(${JSON.stringify(registry.url + ENGINE)}).then((r) => console.log('reached', r.status), (e) => console.log(e.cause?.message))`;
     const denied = await runCommand(process.execPath, ['--import', DENY_NETWORK, '-e', script], { cwd: copy.dir });
     expect(denied.code, denied.stderr).toBe(0);
     expect(denied.stdout.trim()).toBe('network denied: socket');
@@ -165,12 +165,12 @@ describe('the site copies', () => {
   it('puts every folder it makes under TMPDIR', async () => {
     const root = harnessRoot();
     if (process.env.TMPDIR) expect(root).toBe(resolve(process.env.TMPDIR));
-    for (const dir of [pack!.dir, registry!.dir, copy.dir]) {
+    for (const dir of [pack.dir, registry.dir, copy.dir]) {
       expect(inside(root, dir), `${dir} is outside ${root}`).toBe(true);
       expect(existsSync(dir)).toBe(true);
     }
     expect(copy.dir).toBe(join(root, `cairn-site-copy-${process.pid}`));
-    for (const packed of [base.engine, base.dev]) expect(inside(pack!.dir, packed.tarball)).toBe(true);
-    expect(inside(registry!.dir, registry!.npmrc)).toBe(true);
+    for (const packed of [base.engine, base.dev]) expect(inside(pack.dir, packed.tarball)).toBe(true);
+    expect(inside(registry.dir, registry.npmrc)).toBe(true);
   });
 });

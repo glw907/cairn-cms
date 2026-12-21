@@ -228,7 +228,7 @@ The switch applies every package migration the database lacks. `0001_roles.sql` 
 
 **Act:** set the person to a role your site declares, on the **Editors** screen. [Invite editors](./invite-editors.md) shows how.
 
-**`auth.role-wiring-missing`, a warning.** The site declares custom roles, but its guard was never passed the runtime, so the guard can't read those roles. At this engine version the site fails at startup with a `TypeError`. A SKIP on this check, as in the report above, means the site declares no custom roles.
+**`auth.role-wiring-missing`, a warning.** The site declares custom roles, but its guard was never passed the runtime, so the guard can't read those roles. At this engine version the site fails at startup with a `TypeError`. No command checks this condition now.
 
 **Ask a developer:** The [admin access guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/admin-access.md) describes the wiring.
 
@@ -292,7 +292,7 @@ An earlier doctor checked that the site had handed form protection from the fram
 
 ## Configure the Tidy API key
 
-An earlier doctor checked for the API key that the optional Tidy feature needs. That check is retired, and no command checks the key now. To test it, open `/admin/settings`: the editor settings show when Tidy is on and a key is bound that Anthropic hasn't rejected, and otherwise a setup or broken-key note shows. Then run one Tidy suggestion on a draft. The edit screen hides the Tidy button when no key is bound. A developer sets the key on the Worker from a file with `npx cf workers secrets bulk-edit --worker <worker> --file <file>`, then uncomments the `ANTHROPIC_API_KEY` line in `cloudflare.config.ts`, as the [tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes.
+An earlier doctor checked for the API key that the optional Tidy feature needs. That check is retired, and no command checks the key now. To test it, open `/admin/settings`: the editor settings show when Tidy is on and a key is bound that Anthropic hasn't rejected, and otherwise a setup or broken-key note shows. Then run one Tidy suggestion on a draft. The edit screen hides the Tidy button when no key is bound. A developer sets the key on the Worker from a file by the steps in [Push the new key to the Worker](./rotate-the-github-app-key.md#push-the-new-key-to-the-worker), with `ANTHROPIC_API_KEY` in place of `GITHUB_APP_PRIVATE_KEY_B64` and the key itself in place of the encoded PEM file. The file wraps the key in a `secrets` object, as that page shows, or `npx cf workers secrets bulk-edit --worker <worker> --file <file>` changes nothing. The developer then uncomments the `ANTHROPIC_API_KEY` line in `cloudflare.config.ts`. The [tidy guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) covers the rest of the feature's setup.
 
 ## Probe the deployed admin
 

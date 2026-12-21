@@ -54,7 +54,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Email sending domain is not onboarded',
     why: 'The from-address domain has no enabled Cloudflare sending subdomain, so env.EMAIL.send has no aligned sender and the magic-link send throws E_SENDER_NOT_VERIFIED. No editor can sign in.',
-    remediation: 'Onboard the sending domain with `npx cf email-sending subdomains create --zone <domain> --name <domain>`. The domain must match email.from.',
+    remediation: 'Onboard the sending domain with `npx cf email-sending subdomains create --zone <zone> --name <domain>`, where <zone> is the Cloudflare zone that holds the domain. The domain must match email.from.',
     docsAnchor: 'is-it-working.md#onboard-the-sending-domain',
     logEvent: 'auth.link.send_failed',
   },

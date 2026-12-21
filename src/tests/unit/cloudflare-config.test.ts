@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readCloudflareConfig } from '../../lib/vite/cloudflare-config.js';
@@ -33,7 +33,10 @@ afterEach(() => {
 
 describe('readCloudflareConfig', () => {
   it("reads the showcase's bindings by name and kind", async () => {
-    const config = await readCloudflareConfig(resolve(ROOT, 'examples/showcase'));
+    // The showcase's config file, read from a scratch site linked to the root install: another test
+    // file may be running `npm ci` in the showcase at the same moment.
+    const dir = site(readFileSync(resolve(ROOT, 'examples/showcase/cloudflare.config.ts'), 'utf8'));
+    const config = await readCloudflareConfig(dir);
     expect(config.workerName).toBe('cairn-showcase');
     expect(config.compatibilityDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(config.bindings).toEqual(

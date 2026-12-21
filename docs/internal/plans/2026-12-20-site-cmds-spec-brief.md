@@ -22,9 +22,11 @@ Re-cut them into tasks under the 90-minute cap, by
 `~/.claude/skills/building-from-specs/references/writing-a-spec.md`, which governs every part of the spec. The
 route's nine acceptance items are the round's goal; re-measure each.
 
-Geoff wants this round to run as one unattended chain after round `cf` closes, and he said: "The chain can be
-longer if it's organized and productive." So don't trim the round to fit a night. Order it so every merged task
-leaves `main` whole and useful, and so the chain stops for him as rarely as the files allow.
+Geoff asked for this round on 2026-12-20: "I'd like to continue the progress towards the cairn beta release with
+an 8-12 hour unattended run once cf-chain is complete." Then: "The chain can be longer if it's organized and
+productive." And on what the beta is: "The beta happens when we have a tool ready to take on my first production
+site." Quote those three in the spec's Intent. So don't trim the round to fit a night. Order it so every merged
+task leaves `main` whole and useful, and so the chain stops for him as rarely as the files allow.
 
 Write exactly two new files in this worktree (`.claude/worktrees/site-cmds-spec`), and touch nothing else:
 
@@ -51,11 +53,12 @@ So design against the state the cf spec promises at its close, and measure again
 - A "Today" figure that a cf task changes is written as that spec does it: "after `<task>`", re-measured at
   `<base>`, with both figures quoted.
 - Give the spec start conditions that the launching session checks against `origin/main`, in the form of the cf
-  spec's "Launch" section and its research section 8. Round `cf` has closed when `cf-final` has merged. Each
-  condition names its command, and a difference holds the launch for an amendment from Geoff.
+  spec's "Launch" section and its research section 8. Round `cf` has closed when `cf-final` and `cf-guard` have
+  both merged: `cf-final` holds for `cf-doctor`, but its row 1 lets `cf-guard` still be open. Each condition
+  names its command, and a difference holds the launch for an amendment from Geoff.
 - Read the merged cf pull requests' `## Planning misses` and `## Findings outside the task` as they land
-  (`gh pr list --repo glw907/cairn-cms --state merged --search "head:worktree-cf-"`), and round `command`'s (#410
-  to #422). Trace each `[file-list]` miss into this spec's file lists and `Parent:` lines.
+  (`gh pr list --repo glw907/cairn-cms --state merged --search "head:worktree-cf-"`), and round `command`'s
+  (`--search "head:worktree-command-"`). Trace each `[file-list]` miss into this spec's file lists and `Parent:` lines.
 - Give every row that names an export a launch check that imports it from the built package.
 
 ## Read first
@@ -64,8 +67,8 @@ So design against the state the cf spec promises at its close, and measure again
   `references/chains.md`, and `references/planning-a-system.md`.
 - The `cairn-build` skill (gate, risk classes, review checklists by path, close checklist), the
   `cairn-judging-scope` skill, and the `cairn-writing-engine-code` skill.
-- The route's "How the route runs", "Rulings", "Standing answers", "Shared assumptions", "Why this order", and
-  rounds 10, 11, 14, and 16. Round `features` reuses the shell writer `cairn update` builds for `cairn add`,
+- The route's "How the route runs", "Rulings", "Standing answers", "Shared assumptions", "Why this order",
+  "Leftovers", "Backlog", and rounds 10, 11, 14, and 16. Round `features` reuses the shell writer `cairn update` builds for `cairn add`,
   round `setup`'s `cairn new` keeps `.cairn-stock/index.json` current, and `release-2`'s guide walks these four
   commands, so leave each the seam it needs.
 - The route target, `~/Projects/initiatives/theme-garden/specs/2026-11-17-route-target.md`, sections "The update
@@ -85,6 +88,8 @@ So design against the state the cf spec promises at its close, and measure again
 
 ## Verify before designing
 
+Run `cairn-build`'s setup command at this worktree's root before any probe. Nothing has been installed here.
+
 The route is dated 2026-11-17, so its "Today" lines are stale, and it predates the cf move and round `command`'s
 re-cut. Re-measure each acceptance item against `main` and quote both figures. Seen on 2026-12-20 at `380a6d4f7`:
 
@@ -98,7 +103,9 @@ re-cut. Re-measure each acceptance item against `main` and quote both figures. S
   `generated` in `siteFiles` today, and restate the item if either isn't.
 - The target says take-over copies views and parts, never server code, and that a named part is passed to a stock
   view as a typed `parts` prop with a stock fallback. Find whether the stock views take `parts` today. If none
-  does, say which task adds it, and whether that is in this round's scope by the `cairn-judging-scope` skill.
+  does, named-part take-over pulls `src/lib/stock/**` and `src/lib/themes/**` into a round whose route file
+  lists hold neither. Then it is a question for Geoff with a drafted option (see "Questions for Geoff"), and not
+  your scope call. Draft the option the `cairn-judging-scope` skill and the target support, and name the other.
 - The target rests take-over's safety on a check that every relative import in a view or a part resolves to a
   published path. Find that check, or say which task adds it.
 - Items 3, 4, 5, 7, 8, and 9 need a second packed version of the package, and item 3 runs with the network denied.
@@ -106,6 +113,12 @@ re-cut. Re-measure each acceptance item against `main` and quote both figures. S
   way), label the mechanism per `writing-a-spec.md`, and probe it on a temporary copy of the showcase before a task
   rests on it. Work from a worktree set up by `cairn-build`'s setup command, since an unbuilt worktree's showcase
   resolves the main checkout's engine. This is likely the least-proven point, so its task goes first.
+- Record 0011 gives every file `siteFiles` returns one of three kinds, and a check holds the showcase equal to
+  `siteFiles` apart from `examples/showcase/scaffold-exceptions.json`. Say whether `.cairn-stock/index.json` and
+  the pristine copies are `siteFiles` rows, whether the showcase commits an index, and how that check treats the
+  folder.
+- Say whether a formatter run (the site's Prettier, or a save in an editor) over an untouched shell changes its
+  hash, so that `update` would then treat it as edited. Probe it on one shell and decide what is hashed.
 - `cairn update` runs an install and the site's type check. Measure how long each takes on a copy of the
   showcase, since that sets the tests' time and the tasks' minutes. Say where the command starts a child process,
   given the `CLI_ONLY` import rule in `eslint.config.js:68`, which keeps `node:child_process` inside `cli/`.
@@ -115,7 +128,7 @@ re-cut. Re-measure each acceptance item against `main` and quote both figures. S
 ## Backlog
 
 Run the `standards:backlog-sweep` scoped sweep for milestone `setup design` and the On touch items your file list
-matches. The route folds no item into this round by number. Check each `setup design` item against the live files
+matches. The route's "Backlog" section folds no item into `site-cmds` by number. Check each `setup design` item against the live files
 and say plainly which part this round takes and which waits for `features`, `access`, `setup`, or `release`.
 
 ## Settled, not to re-ask
@@ -158,7 +171,9 @@ gives the option the spec is drafted on, so his yes approves the spec as written
 Include whether he gives an advance "Merge" for the Ask tasks, as he did for rounds `themes`, `made-site`,
 `command`, and `cf`; quote his rulings from the command spec's `## Rulings` and the cf spec's Question 3. Draft on
 an advance "Merge" for every Ask task that touches no held file and no sign-in path, including a Show task whose
-diff passes 400 lines. Ask nothing the route, a ruling, or the code answers.
+diff passes 400 lines. If named-part take-over needs a `parts` prop the stock views don't take today, ask
+whether this round adds it, drafted on the option "Verify before designing" leads you to. Ask nothing the route, a
+ruling, or the code answers.
 
 ## Models and size
 

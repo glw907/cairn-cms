@@ -263,7 +263,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half (the `config.migrations-missing` title and `src/lib/diagnostics/conditions.ts:148`) folds into `cf-docs-admin` (cf spec, research section 14). Found by pull request 401.
   Placement: on touch `migrations/`.
 - [ ] **#759** Make the dev handle's local check survive a routed local server `#bug` `#cairn-cms` *(2026-12-16)*
-  Under a local server (`wrangler dev` today, `vite preview` after round `cf`), a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.
+  Under `vite preview`, a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.
   Placement: trigger a scaffold or site emits `domains` in `cloudflare.config.ts`.
 - [ ] **#760** Keep `CairnAdminError` from showing a raw 5xx message `#bug` `#cairn-cms` *(2026-12-16)*
   `CairnAdminError` shows `page.error.message` for a 5xx. That is safe with no `handleError`, and leaks detail under a site `handleError` that returns raw messages. Found by pull request 403.

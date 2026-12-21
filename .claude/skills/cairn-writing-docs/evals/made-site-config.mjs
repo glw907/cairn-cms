@@ -7,9 +7,9 @@ import { join } from 'node:path';
 
 /**
  * The config of a site with no Cloudflare resources yet.
- * WATCH: the text mirrors `cloudflareConfig` in `src/lib/scaffold/cloudflare.ts`; change both together.
+ * A test in `run-site.test.mjs` fails when the text drifts from `cloudflareConfig`.
  */
-const LOCAL_CONFIG = `import { bindings, defineConfig } from 'cf/config';
+export const LOCAL_CONFIG = `import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {

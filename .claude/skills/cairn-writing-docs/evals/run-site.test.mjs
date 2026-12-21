@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   appendRow, claudeArgs, controlFault, deniedFaults, faultRecord, finishedKeys, isUsageLimit, medianTable,
   parseArgs, readRows, sessionVerdict, skipReason, stripPaths, summarizeStream, tokensOf, trialKey,
@@ -194,7 +195,7 @@ test('buildEnv passes the allowed names and no credential', async () => {
     SUDO_ASKPASS: 's', AGE_KEY_FILE: 'k', NODE_OPTIONS: '--x', MISE_DATA_DIR: '/m', CAIRN_E2E_GH_TOKEN: 't',
   });
   assert.deepEqual(Object.keys(env).sort(), ['CAIRN_GATE_LANE', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS', 'HOME', 'LANG', 'MISE_DATA_DIR', 'NODE_OPTIONS', 'PATH']);
-  assert.ok(DENIED_TOOLS.some((t) => /cf\*--remote/.test(t)) && DENIED_TOOLS.some((t) => /cf workers secrets/.test(t)));
+  assert.ok(DENIED_TOOLS.some((t) => /cf \*--remote/.test(t)) && DENIED_TOOLS.some((t) => /cf workers secrets/.test(t)));
 });
 
 test('loginEnv hands a claude process the container login and nothing else', async () => {
@@ -286,4 +287,16 @@ test('loadEvals merges one case per file from casesDir, and validateEvals holds 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the local config the setups start from is the text cloudflareConfig writes', async () => {
+  const { LOCAL_CONFIG } = await import('./made-site-config.mjs');
+  const built = new URL('../../../../dist/scaffold/index.js', import.meta.url);
+  if (!existsSync(fileURLToPath(built))) return; // needs `npm run package`; the gate and CI build it first
+  const { cloudflareConfig } = await import(built.href);
+  const text = cloudflareConfig(
+    { deploy: { publicOrigin: 'http://localhost:4173' } },
+    { workerName: 'cairn-site', authDatabase: { name: 'cairn-site-auth', id: '00000000-0000-4000-8000-000000000000' }, mediaBucket: 'cairn-site-media' },
+  );
+  assert.equal(LOCAL_CONFIG, text);
 });

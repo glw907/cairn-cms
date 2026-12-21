@@ -76,7 +76,7 @@ The following table maps each report title to its section and to the command tha
 | --- | --- | --- |
 | Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | `cairn health` |
 | Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | `cairn health` |
-| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | `cairn doctor` |
+| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | `cairn doctor`, under its site record check |
 | Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
 | Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
 | Trusted origins | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) | `cairn doctor` |
@@ -86,8 +86,8 @@ The following table maps each report title to its section and to the command tha
 | Site record | [Validate the site record](#validate-the-site-record) | `cairn doctor` |
 | Framework dependencies | [Meet the dependency floors](#meet-the-dependency-floors) | `cairn doctor` |
 | AI posture | [Make the stated AI posture effective](#make-the-stated-ai-posture-effective) | `cairn doctor` |
-| Guard role vocabulary | [Provision the auth store](#provision-the-auth-store) | `cairn doctor` |
-| Auth store migrations | [Provision the auth store](#provision-the-auth-store) | `cairn doctor` |
+| Guard role vocabulary | [Provision the auth store](#provision-the-auth-store) | No command |
+| Auth store migrations | [Provision the auth store](#provision-the-auth-store) | No command |
 | Sign-in database | [Provision the auth store](#provision-the-auth-store) | No command |
 | Custom /admin mount | [Wire the admin mount](#wire-the-admin-mount) | `cairn doctor` |
 | GitHub App | [Install the GitHub App](#install-the-github-app) | No command |
@@ -142,7 +142,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Declare the media bucket binding
 
-**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `cloudflare.config.ts` declares no matching `bindings.r2` binding, so uploads have nowhere to go. A site without an image library sees this check as a SKIP.
+**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `cloudflare.config.ts` declares no matching `bindings.r2` binding, so uploads have nowhere to go. `cairn doctor` reports a missing bucket binding as a failure of its site record check.
 
 **Ask a developer:** declare a `bindings.r2` binding whose name matches the site's media bucket setting, then redeploy. The [media guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/media.md) shows the shape.
 
@@ -182,7 +182,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 **`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. This check raises no condition of its own, so it appears in a report under the title `Site record does not validate`.
 
-This check also fails when the `PUBLIC_ORIGIN` in `cloudflare.config.ts` differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
+This check also fails when `PUBLIC_ORIGIN` in `cloudflare.config.ts` is a text value naming an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
 
 **Ask a developer:** when the record breaks a rule, the error names the failing field. Correct `cairn-site.json` to match, or make the two origins agree, then redeploy.
 
@@ -200,7 +200,7 @@ This check also fails when the `PUBLIC_ORIGIN` in `cloudflare.config.ts` differs
 
 ## Provision the auth store
 
-Seven conditions concern the database that records who may sign in. `cairn doctor` reports two of them, `config.migrations-missing` and `auth.role-wiring-missing`. No command checks the other five.
+Seven conditions concern the database that records who may sign in. No command checks any of them now.
 
 **`auth.store-unreachable`, a blocker.** The `AUTH_DB` database is missing, lacks the sign-in tables, or holds no owner row, so nobody can sign in. No command checks this condition, and a real failure almost always means a site wired by hand.
 
@@ -214,7 +214,7 @@ Seven conditions concern the database that records who may sign in. `cairn docto
 
 **Ask a developer:** run `npm run migrate:remote`. A site that keeps its own migration files copies `0001_roles.sql` in first. The migration rebuilds the `editor` table with the engine's four columns, so carry any column the site added across by hand.
 
-**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `npm run migrate:remote` never applies it. The report names each missing file. The check reads file names only. A PASS means the files are present, not that they were applied. A SKIP means the site declares no `AUTH_DB` binding. The roles, audit, and preview migrations are optional, so their absence never fails the check.
+**`config.migrations-missing`, a warning.** The site's migrations folder lacks a file the installed package ships and the sign-in database needs, such as `0000_auth.sql` or `0004_login_nonce.sql`, so `npm run migrate:remote` never applies it. No command checks this condition now, so compare that folder with the package's `node_modules/@glw907/cairn-cms/migrations` folder by hand. A file that is present was copied, which doesn't prove it was applied. The roles, audit, and preview migrations are optional, so a site can go without them.
 
 **Ask a developer:** when the site's migrations folder holds only the package's files under their shipped names, apply the package's folder in place:
 

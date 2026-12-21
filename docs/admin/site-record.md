@@ -49,4 +49,4 @@ When you move the site to another domain, change both. A site that `cairn new` w
 
 ## Add a record to a site that has none
 
-A site that `cairn new` wrote before the record existed has no `cairn-site.json`. [Upgrade notes](https://github.com/glw907/cairn-cms/blob/main/MIGRATION-NOTES.md) give the steps. The site's developer copies the record's shape from this page and fills the `deploy` values from the site's existing configuration and `cloudflare.config.ts`.
+A site that `cairn new` wrote before the record existed has no `cairn-site.json`. [Upgrade notes](https://github.com/glw907/cairn-cms/blob/main/MIGRATION-NOTES.md) give the steps. The site's developer copies the record's shape from this page and fills the `deploy` values from the site's existing configuration and its Cloudflare config file.

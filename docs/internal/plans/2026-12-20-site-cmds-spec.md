@@ -1,6 +1,6 @@
 # Approve round `site-cmds`: list, take over, compare, give back, and update a site's pages
 
-Status: proposed
+Status: approved 2026-12-20 (Geoff: "approved", with the three questions as drafted)
 
 This spec builds route round 10, `site-cmds`, as ten tasks under the 90-minute cap: 725 planned minutes,
 eight Show and two Ask. A site gets `cairn pages`, `cairn take-over <page>`, `cairn changes <page>`,

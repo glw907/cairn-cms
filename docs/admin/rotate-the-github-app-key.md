@@ -28,7 +28,7 @@ Generating a new key changes nothing on your site. GitHub won't delete an App's 
 
 Your site reads `GITHUB_APP_PRIVATE_KEY_B64` as the PEM file encoded in base64 on one line. You write that line into a file, send the file to Cloudflare, and delete it. cf reads the value from the file, so the key never appears on a command line or in your shell's history.
 
-1. In the site's folder, run this command, replacing the path with the location of the new PEM file. It runs the same way on Linux, macOS, and Windows, gives the same encoding `cairn new` writes, and saves the result as `key.json`:
+1. In the site's folder, run this command, replacing the path with the location of the new PEM file. It encodes the PEM file in base64 on one line, the form your site reads, and saves the result as `key.json`:
 
    ```bash
    node -e "const fs = require('fs'); const key = fs.readFileSync('path/to/new-key.pem').toString('base64'); fs.writeFileSync('key.json', JSON.stringify({ secrets: { GITHUB_APP_PRIVATE_KEY_B64: { type: 'secret_text', text: key } } }))"

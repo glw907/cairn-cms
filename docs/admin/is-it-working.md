@@ -160,7 +160,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Scope a site-wide no-referrer policy
 
-**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts` and the `_headers` file at the site's root for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
+**`config.no-referrer-blanket`, a warning.** This check reads `src/hooks.server.ts`, or `src/hooks.server.js`, and the `_headers` file at the site's root for a `Referrer-Policy: no-referrer` header that the site serves on every route. A browser that sends that policy strips the `Origin` header from a same-origin form post, so the post arrives as `Origin: null`. SvelteKit's origin check refuses it, and the site's own forms fail with a 403.
 
 A PASS covers only those two files. It says nothing about a policy set in a module the files import, in a layout, or in a Cloudflare response-header rule outside the repository. A SKIP means the check found neither file, and it doesn't mean the site is safe.
 
@@ -180,7 +180,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 ## Validate the site record
 
-**`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. This check raises no condition of its own, so it appears in a report under the title `Site record does not validate`.
+**`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. A failure appears in a report under the title `Site record does not match the Cloudflare config`.
 
 This check also fails when `PUBLIC_ORIGIN` in `cloudflare.config.ts` is a text value naming an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
 

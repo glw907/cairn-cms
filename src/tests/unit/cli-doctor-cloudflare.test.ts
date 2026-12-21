@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { observability } from '../../lib/cli/doctor/observability.js';
+import { condition } from '../../lib/diagnostics/conditions.js';
 import { runDoctor } from '../../lib/cli/doctor/run.js';
 import { siteRecord } from '../../lib/cli/doctor/site-record.js';
 import { cloudflareConfig } from '../../lib/scaffold/cloudflare.js';
@@ -167,6 +168,7 @@ describe('config.observability', () => {
     const run = await runDoctor(site({ config: UNREADABLE }), [observability]);
     expect(run.settled[0].result.state).toBe('unknown');
     expect(run.settled[0].result.detail).toMatch(/^cairn: .*cloudflare\.config\.ts failed to load/);
+    expect(run.settled[0].result.detail).not.toContain(condition('config.cloudflare-config-unreadable').remediation);
     expect(run.verdict).toBe('UNKNOWN');
   });
 });

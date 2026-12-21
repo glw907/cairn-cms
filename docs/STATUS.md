@@ -37,9 +37,9 @@ docs/internal/plans/2026-12-17-cf-spec.md by building-from-specs "Chains": run t
 then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-17-cf-spec.md, by building-from-specs
 "Chains".` The spec's research section 14 rewords and the theme ports' direct change are landed, and the session
 named in the cf spec's Launch section starts the chain when `flakes-sidebar` merges. Round `site-cmds`
-(`docs/internal/plans/2026-12-20-site-cmds-spec.md`, #444), the page commands and `cairn update`, is approved. It
-launches once `cf-final` and `cf-guard` have merged and the eleven rows of its research section 8 hold, with this
-start prompt: `Start the chain for docs/internal/plans/2026-12-20-site-cmds-spec.md by building-from-specs
+(`docs/internal/plans/2026-12-20-site-cmds-spec.md`, #444), the page commands and `cairn update`, is approved and amended
+to launch beside round `cf`: `site-fixtures` and `site-shells` build now, and `site-index` holds until `cf-final`
+and `cf-guard` merge, with the chain's loop left armed. Its start prompt: `Start the chain for docs/internal/plans/2026-12-20-site-cmds-spec.md by building-from-specs
 "Chains", with a usage ceiling of 95 percent: run the launch checks and the usage read, then arm /loop 15m Run one
 chain tick for docs/internal/plans/2026-12-20-site-cmds-spec.md, by building-from-specs "Chains".` Geoff types
 its advance word in the chain's tab: `Merge by Question 2 in docs/internal/plans/2026-12-20-site-cmds-spec.md.` `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev

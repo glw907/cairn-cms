@@ -2,6 +2,10 @@
 
 Status: approved 2026-12-20 (Geoff: "approved", with the three questions as drafted)
 
+Amended 2026-12-20 (Geoff: "amend it so the first two launch now, and so that it continues when cf closes."):
+`site-fixtures` and `site-shells` launch beside round `cf`, and `site-index` holds for `cf-final` and `cf-guard`.
+No tier, file, or minute changes.
+
 This spec builds route round 10, `site-cmds`, as ten tasks under the 90-minute cap: 725 planned minutes,
 eight Show and two Ask. A site gets `cairn pages`, `cairn take-over <page>`, `cairn changes <page>`,
 `cairn give-back <page>`, and `cairn update`, with the hash index and saved copies under `.cairn-stock/`. It
@@ -142,7 +146,7 @@ Rows every table names by these words:
 
 Stops: `site-shells`, your merge, which `site-index` and every later task wait on, unless Question 2's advance
 "Merge" holds; then `site-ci`, your merge, last, which nothing waits on. With the advance word, `site-ci` is
-the one stop, at the round's end.
+the one stop, at the round's end. `site-index` also waits for round `cf` to close.
 
 `site-fixtures` and `site-shells` launch at the first tick. Then `site-index`, `take-over`, `take-over-part`,
 `give-back`, `changes`, `update-install`, `update-files`, and `site-ci` run in turn.
@@ -209,6 +213,7 @@ Tier: show
 Files: `src/lib/cli/**`, `src/lib/diagnostics/conditions.ts`, `schema/**`, `docs/decisions/0018-*.md`, `docs/admin/is-it-working.md`, `src/tests/**`
 Exempt: `src/tests/fixtures/**`
 Parent: site-shells
+Hold: cf-final, cf-guard
 Launch: Opus at medium
 
 Minutes: 85, time clause 170. Risk class `ordinary`. Item 6 and record 0018. `src/lib/cli/site/` gains the
@@ -420,13 +425,11 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 ## Launch
 
-The round launches when your session, from a main checkout level with `origin/main`, runs the 11 rows of
-research section 8 and each prints its "At launch" value:
-round `cf` has closed, the built `./scaffold` entry and its tables are as measured, nothing this round adds
-exists, `cf-doctor`'s two checks have landed, and usage is under 95 percent.
-
-A row that differs holds the launch until you approve an amendment, which screens the tiers again and
-rewrites `Stops:`. Then it opens the chain tab with the start prompt of `building-from-specs` "Chains", naming
+The round launches beside round `cf` when research section 8's rows 3 to 5, 7, 9, 10, and 11 print their
+"At launch" values; they held at `380a6d4f7`. Rows 1, 2, 6, and 8 belong to `site-index`, whose `Hold:` names
+round `cf`'s last two merges. A tick reads that `Hold:` by row 1's command. While `site-index` waits on it
+alone, step 7 of "A tick" leaves the loop armed, so the chain continues when `cf` closes. A row that differs
+holds the launch until you approve an amendment. Then it opens the chain tab with the start prompt of `building-from-specs` "Chains", naming
 a 95 percent ceiling:
 
 ```text
@@ -451,12 +454,10 @@ A full backlog sweep is due (`check-backlog --due` prints 13 lines); it runs in 
 
 ## Calls Claude made
 
-- Two tasks launch at the first tick, and the held file rides the last task, so it stops nothing.
+- `site-fixtures` and `site-shells` launch beside round `cf`; the rest wait for it to close.
 - The heavy tests get a Vitest project outside every task's fast lane, since one copy is 752 MB.
 - The hash is SHA-256 of the text with CRLF folded to LF; a formatter's rewrite reads as an edit, which is safe.
-- With no index, a shell or generated file that differs from the installed `siteFiles` text is edited.
 - The index writer and the write guard land with `take-over`, their first caller, and a part's take-over is a separate task.
-- Every writing command passes the write guard, so no command overwrites an edited file.
 - A clean tree is an empty `git status --porcelain`; the restore touches only what `update` changed.
 - `update` installs both packages in one install at the given spec, and fails when they resolve apart.
 - The child read fails with `site.view-dropped` when a taken-over view's file is gone from the new package.
@@ -466,4 +467,3 @@ A full backlog sweep is due (`check-backlog --due` prints 13 lines); it runs in 
   `SiteHeader`, `SiteFooter`.
 - `update` leaves `scaffold.engine` in `cairn-site.json` alone: the record is the owner's file.
 - `site-ci` sizes its caps from the whole round's measured run.
-- Opus at high wrote the spec; nobody spends Fable.

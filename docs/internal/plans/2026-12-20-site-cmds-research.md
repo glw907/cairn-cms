@@ -339,6 +339,9 @@ open as #443. The launch rows, run by your session from a main checkout level wi
 
 A row that differs holds the launch for an amendment, which screens the tiers again and rewrites `Stops:`.
 
+Amended 2026-12-20: the chain launches beside round `cf`. Rows 3 to 5, 7, 9, 10, and 11 were measured again at
+`380a6d4f7` before the launch and print the values above. Rows 1, 2, 6, and 8 hold for `site-index`.
+
 ## 9. Like tasks and minutes
 
 `task-report --since 2026-12-14 --repo cairn-cms` gives aggregates only: 37 scored tasks, planned median 80,

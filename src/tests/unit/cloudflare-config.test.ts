@@ -19,6 +19,14 @@ function site(config: string, withCf = true): string {
   return dir;
 }
 
+/** Assert that reading `dir` raises `config.cloudflare-config-unreadable` with a message matching `pattern`. */
+async function expectUnreadable(dir: string, pattern: RegExp): Promise<void> {
+  const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(CairnError);
+  expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
+  expect((err as CairnError).message).toMatch(pattern);
+}
+
 afterEach(() => {
   for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
@@ -58,34 +66,22 @@ export default defineConfig(({ mode }) => ({
 
   it('raises config.cloudflare-config-unreadable when the site has no cf installed', async () => {
     const dir = site("export default { worker: { name: 'w', compatibilityDate: '2026-08-21' } };\n", false);
-    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CairnError);
-    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
-    expect((err as CairnError).message).toMatch(/no cf installed/);
+    await expectUnreadable(dir, /no cf installed/);
   });
 
   it('raises it for a config that fails to load', async () => {
     const dir = site("export default { worker: { name: 42 } };\n");
-    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CairnError);
-    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
-    expect((err as CairnError).message).toMatch(/failed to load/);
+    await expectUnreadable(dir, /failed to load/);
   });
 
   it('raises it for a config that declares no worker', async () => {
     const dir = site('export default {};\n');
-    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CairnError);
-    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
-    expect((err as CairnError).message).toMatch(/declares no worker with a name and a compatibilityDate/);
+    await expectUnreadable(dir, /declares no worker with a name and a compatibilityDate/);
   });
 
   it("raises it when the site's package.json doesn't parse", async () => {
     const dir = site("export default { worker: { name: 'w', compatibilityDate: '2026-08-21' } };\n");
     writeFileSync(join(dir, 'package.json'), '{ "type": "module", ');
-    const err = await readCloudflareConfig(dir).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(CairnError);
-    expect((err as CairnError).conditionId).toBe('config.cloudflare-config-unreadable');
-    expect((err as CairnError).message).toMatch(/cf can't be resolved from/);
+    await expectUnreadable(dir, /cf can't be resolved from/);
   });
 });

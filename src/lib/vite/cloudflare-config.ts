@@ -57,6 +57,8 @@ export async function readCloudflareConfig(root: string): Promise<CloudflareConf
   const file = join(site, CLOUDFLARE_CONFIG_FILE);
   const unreadable = (message: string, cause?: unknown) =>
     new CairnError('config.cloudflare-config-unreadable', { message, cause });
+  const failed = (what: string, err: unknown) =>
+    unreadable(`${what}: ${err instanceof Error ? err.message : String(err)}`, err);
   if (!existsSync(file)) throw unreadable(`cairn: ${site} holds no ${CLOUDFLARE_CONFIG_FILE}`);
 
   // `findPackageJSON` throws for a package it can't resolve, though its type also allows undefined.
@@ -67,8 +69,7 @@ export async function readCloudflareConfig(root: string): Promise<CloudflareConf
     pkg = cf && findPackageJSON('@cloudflare/config', pathToFileURL(cf));
   } catch (err) {
     if ((err as { code?: unknown }).code !== 'ERR_MODULE_NOT_FOUND') {
-      const reason = err instanceof Error ? err.message : String(err);
-      throw unreadable(`cairn: cf can't be resolved from ${site}: ${reason}`, err);
+      throw failed(`cairn: cf can't be resolved from ${site}`, err);
     }
   }
   if (!pkg) throw unreadable(`cairn: ${site} has no cf installed, so ${CLOUDFLARE_CONFIG_FILE} can't be read`);
@@ -80,8 +81,7 @@ export async function readCloudflareConfig(root: string): Promise<CloudflareConf
     };
     parsed = (await loadAndParseConfig(file, { isPreview: false, mode: 'production' })).config;
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    throw unreadable(`cairn: ${file} failed to load: ${reason}`, err);
+    throw failed(`cairn: ${file} failed to load`, err);
   }
 
   const worker = parsed.worker;

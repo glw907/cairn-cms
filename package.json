@@ -84,6 +84,7 @@
     "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.include='src/lib/**/*.ts' --coverage.reportOnFailure --coverage.reportsDirectory=node_modules/.cache/coverage",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:site-copies": "vitest run --project site-copies",
     "test:component": "node scripts/test/contained.mjs vitest run --project component",
     "test:catalog": "node scripts/checks/run.mjs test:catalog",
     "test:theme": "node scripts/checks/run.mjs test:theme",

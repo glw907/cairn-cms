@@ -110,6 +110,8 @@ export default defineConfig({
             'src/tests/unit/media-seed-dist-spawn.test.ts',
             'src/tests/unit/packaging-boundary.test.ts',
             'src/tests/unit/reproductions-manifest-dist-spawn.test.ts',
+            // The site copies install a whole site per file; their project below runs them on demand.
+            'src/tests/unit/site-copies.test.ts',
           ],
           environment: 'node',
           // A few unit tests are CPU-bound (the admin CSS Tailwind+DaisyUI compile, the export
@@ -147,6 +149,25 @@ export default defineConfig({
           fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 60_000,
+        },
+      },
+      {
+        test: {
+          // Each file here copies the showcase outside the repository and installs packed fixture
+          // versions of the engine into it through a test registry: about 750 MB and a minute per
+          // copy. `test:node-projects`, `npm test`, and the fast lane leave the project out, and
+          // `npm run test:site-copies` runs it after `npm run package`. One fork runs one file at a
+          // time, so two copies never hold the disk at once.
+          name: 'site-copies',
+          unstubGlobals: true,
+          include: ['src/tests/unit/site-copies.test.ts'],
+          environment: 'node',
+          pool: 'forks',
+          maxWorkers: 1,
+          minWorkers: 1,
+          fileParallelism: false,
+          testTimeout: 300_000,
+          hookTimeout: 600_000,
         },
       },
       {

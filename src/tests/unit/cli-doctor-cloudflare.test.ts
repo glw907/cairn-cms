@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { observability } from '../../lib/cli/doctor/observability.js';
+import { runDoctor } from '../../lib/cli/doctor/run.js';
 import { siteRecord } from '../../lib/cli/doctor/site-record.js';
 import { cloudflareConfig } from '../../lib/scaffold/cloudflare.js';
 import type { SiteRecord } from '../../lib/site/record.js';
@@ -19,6 +20,9 @@ vi.mock('../../lib/scaffold/cloudflare.js', async (importOriginal) => {
 
 const ROOT = process.cwd();
 const AUTH_ID = '11111111-1111-4111-8111-111111111111';
+
+/** A config the loader refuses: its worker has no compatibility date. */
+const UNREADABLE = "export default { worker: { name: 'w' } };\n";
 
 const made: string[] = [];
 afterAll(() => {
@@ -101,30 +105,24 @@ describe('config.site-record', () => {
   });
 
   it('passes a binding the record does not fix', async () => {
-    const config = edited('      ASSETS:', `      APP_DB: bindings.d1({ name: "site-app", id: "${AUTH_ID.replace('1111', '2222')}" }),\n      ASSETS:`);
+    const config = edited('      ASSETS:', `      APP_DB: bindings.d1({ name: "site-app", id: "${'22222222-2222-4222-8222-222222222222'}" }),\n      ASSETS:`);
     expect((await recordCheck({ config })).state).toBe('pass');
   });
 
   it('fails a missing AUTH_DB', async () => {
     const config = WRITTEN.replace(/^ {6}AUTH_DB:.*\n/m, '');
     expect(config).not.toContain('AUTH_DB');
-    const result = await recordCheck({ config });
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe('cloudflare.config.ts declares no AUTH_DB binding, which setup writes with kind d1');
+    expect(await recordCheck({ config })).toEqual({ state: 'fail', detail: 'cloudflare.config.ts declares no AUTH_DB binding, which setup writes with kind d1' });
   });
 
   it('fails a missing ASSETS binding', async () => {
     const config = edited('      ASSETS: bindings.assets(),\n', '');
-    const result = await recordCheck({ config });
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe('cloudflare.config.ts declares no ASSETS binding, which setup writes with kind assets');
+    expect(await recordCheck({ config })).toEqual({ state: 'fail', detail: 'cloudflare.config.ts declares no ASSETS binding, which setup writes with kind assets' });
   });
 
   it('fails EMAIL declared as a D1 binding', async () => {
-    const config = edited('EMAIL: bindings.sendEmail({})', `EMAIL: bindings.d1({ name: "mail", id: "${AUTH_ID.replace('1111', '3333')}" })`);
-    const result = await recordCheck({ config });
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe('cloudflare.config.ts declares EMAIL with kind d1, where setup writes kind send-email');
+    const config = edited('EMAIL: bindings.sendEmail({})', `EMAIL: bindings.d1({ name: "mail", id: "${'33333333-3333-4333-8333-333333333333'}" })`);
+    expect(await recordCheck({ config })).toEqual({ state: 'fail', detail: 'cloudflare.config.ts declares EMAIL with kind d1, where setup writes kind send-email' });
   });
 
   it('passes a media binding renamed to IMAGES in both the adapter and cloudflare.config.ts', async () => {
@@ -133,30 +131,22 @@ describe('config.site-record', () => {
   });
 
   it('fails when the adapter names IMAGES and cloudflare.config.ts declares only MEDIA_BUCKET', async () => {
-    const result = await recordCheck({}, 'IMAGES');
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe('cloudflare.config.ts declares no IMAGES binding, which setup writes with kind r2');
+    expect(await recordCheck({}, 'IMAGES')).toEqual({ state: 'fail', detail: 'cloudflare.config.ts declares no IMAGES binding, which setup writes with kind r2' });
   });
 
   it('fails a migrate script whose folder is outside the package', async () => {
     const scripts = { ...SCRIPTS, migrate: `cf d1 migrations apply ${AUTH_ID} --local --dir ../shared/migrations` };
-    const result = await recordCheck({ scripts });
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe("the migrate script in package.json applies AUTH_DB's migrations from ../shared/migrations, which is outside the site");
+    expect(await recordCheck({ scripts })).toEqual({ state: 'fail', detail: "the migrate script in package.json applies AUTH_DB's migrations from ../shared/migrations, which is outside the site" });
   });
 
   it('fails a record that breaks its schema without calling cloudflareConfig', async () => {
     const { deploy: _deploy, ...rest } = RECORD;
-    const result = await recordCheck({ record: JSON.stringify(rest) });
-    expect(result.state).toBe('fail');
-    expect(result.detail).toBe("cairn-site.json: deploy must have required property 'deploy'");
+    expect(await recordCheck({ record: JSON.stringify(rest) })).toEqual({ state: 'fail', detail: "cairn-site.json: deploy must have required property 'deploy'" });
     expect(cloudflareConfig).not.toHaveBeenCalled();
   });
 
-  it("reports unknown when cloudflare.config.ts can't be read", async () => {
-    const result = await recordCheck({ config: "export default { worker: { name: 'w' } };\n" });
-    expect(result.state).toBe('unknown');
-    expect(result.detail).toMatch(/cloudflare\.config\.ts/);
+  it("throws when cloudflare.config.ts can't be read, which the runner reports as unknown", async () => {
+    await expect(recordCheck({ config: UNREADABLE })).rejects.toThrow(/cloudflare\.config\.ts failed to load/);
   });
 });
 
@@ -174,8 +164,9 @@ describe('config.observability', () => {
   });
 
   it("reports unknown when the config can't be read", async () => {
-    const result = await observability.run({ dir: site({ config: "export default { worker: { name: 'w' } };\n" }) });
-    expect(result.state).toBe('unknown');
-    expect(result.detail).toMatch(/cloudflare\.config\.ts failed to load/);
+    const run = await runDoctor(site({ config: UNREADABLE }), [observability]);
+    expect(run.settled[0].result.state).toBe('unknown');
+    expect(run.settled[0].result.detail).toMatch(/^cairn: .*cloudflare\.config\.ts failed to load/);
+    expect(run.verdict).toBe('UNKNOWN');
   });
 });

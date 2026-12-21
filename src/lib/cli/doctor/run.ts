@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { condition as lookupCondition, type CairnCondition } from '../../diagnostics/conditions.js';
+import { CairnError } from '../../diagnostics/error.js';
 import { loadSite, type LoadedSite } from '../../vite/site-loader.js';
 import type { CheckResult, DoctorCheck } from './check.js';
 
@@ -95,13 +96,17 @@ async function loadOrReason(dir: string): Promise<SiteLoad> {
   }
 }
 
-/** Runs one check, loading the site first when it needs it, and settles a failed load or a throw as `unknown` with its reason. */
+/**
+ * Runs one check, loading the site first when it needs it, and settles a failed load or a throw as
+ *  `unknown` with its reason.
+ */
 async function settle(check: DoctorCheck, dir: string, site: () => Promise<SiteLoad>): Promise<CheckResult> {
   const load = check.needsSite ? await site() : undefined;
   if (load && 'reason' in load) return { state: 'unknown', detail: load.reason };
   try {
     return await check.run(load ? { dir, site: load.site } : { dir });
   } catch (err) {
-    return { state: 'unknown', detail: err instanceof Error ? err.message : String(err) };
+    // A CairnError's `detail` leaves off the remedy, which an unchecked line has no place for.
+    return { state: 'unknown', detail: err instanceof CairnError ? err.detail : err instanceof Error ? err.message : String(err) };
   }
 }

@@ -6,16 +6,16 @@
 // parses them, by binding name and kind. A binding the writer doesn't write passes. The adapter
 // may name the media bucket, so the writer's `MEDIA_BUCKET` takes the adapter's name. The check
 // also holds `PUBLIC_ORIGIN` to `deploy.publicOrigin` or a local address, and holds each migrate
-// script that applies `AUTH_DB`'s migrations to a folder inside the site.
+// script that applies `AUTH_DB`'s migrations to a folder inside the site. A config that can't be
+// read throws, which the runner settles as `unknown`.
 import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isLocalHost } from '../../dev-flag.js';
 import { cloudflareConfig, type CloudflareResources } from '../../scaffold/cloudflare.js';
 import { readSiteRecord, SITE_RECORD_FILE, type SiteRecord } from '../../site/record.js';
-import type { CloudflareBinding } from '../../vite/cloudflare-config.js';
+import { readCloudflareConfig, type CloudflareBinding } from '../../vite/cloudflare-config.js';
 import type { CheckResult, DoctorCheck } from './check.js';
-import { readConfigOrReason } from './cloudflare.js';
 
 /** Placeholder resources for the writer: the check compares binding names and kinds, never these values. */
 const PLACEHOLDER: CloudflareResources = {
@@ -44,12 +44,11 @@ export const siteRecord: DoctorCheck = {
     const read = readSiteRecord(dir);
     if (read === undefined) return { state: 'fail', detail: `found no ${SITE_RECORD_FILE}` };
     if ('problem' in read) return { state: 'fail', detail: read.problem };
-    const actual = await readConfigOrReason(dir);
-    if ('reason' in actual) return { state: 'unknown', detail: actual.reason };
-    const written = await readWrittenBindings(read.record, dir);
-    if ('reason' in written) return { state: 'unknown', detail: written.reason };
-    const expected = expectedBindings(written.bindings, site?.mediaBucketBinding);
-    const bindings = actual.config.bindings;
+    const { bindings } = await readCloudflareConfig(dir);
+    if (!existsSync(join(dir, 'node_modules'))) {
+      return { state: 'unknown', detail: `${dir} has no node_modules, so cf can't read the config setup writes` };
+    }
+    const expected = expectedBindings(await readWrittenBindings(read.record, dir), site?.mediaBucketBinding);
     const problems = [
       ...bindingProblems(expected, bindings),
       ...originProblems(read.record, bindings),
@@ -65,17 +64,14 @@ export const siteRecord: DoctorCheck = {
  *  text is written to a scratch folder beside a link to the site's `node_modules`, since the loader
  *  resolves `cf/config` from the file's folder and Node won't strip types inside `node_modules`.
  */
-async function readWrittenBindings(record: SiteRecord, dir: string): Promise<{ bindings: CloudflareBinding[] } | { reason: string }> {
-  const modules = join(dir, 'node_modules');
-  if (!existsSync(modules)) return { reason: `${dir} has no node_modules, so cf can't read the config setup writes` };
+async function readWrittenBindings(record: SiteRecord, dir: string): Promise<CloudflareBinding[]> {
   const scratch = mkdtempSync(join(tmpdir(), 'cairn-doctor-'));
   try {
     writeFileSync(join(scratch, 'package.json'), '{ "type": "module" }\n');
     writeFileSync(join(scratch, 'cloudflare.config.ts'), cloudflareConfig(record, PLACEHOLDER));
     // A junction needs no privilege on Windows, and the type is ignored elsewhere.
-    symlinkSync(modules, join(scratch, 'node_modules'), 'junction');
-    const read = await readConfigOrReason(scratch);
-    return 'reason' in read ? read : { bindings: read.config.bindings };
+    symlinkSync(join(dir, 'node_modules'), join(scratch, 'node_modules'), 'junction');
+    return (await readCloudflareConfig(scratch)).bindings;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -86,11 +82,9 @@ async function readWrittenBindings(record: SiteRecord, dir: string): Promise<{ b
  *  the media bucket under the adapter's name, or left out when the adapter declares no media.
  */
 function expectedBindings(written: readonly CloudflareBinding[], mediaBinding: string | undefined): CloudflareBinding[] {
-  return written.flatMap((binding) => {
-    if (binding.binding === 'PUBLIC_ORIGIN') return [];
-    if (binding.binding !== WRITER_MEDIA_BINDING) return [binding];
-    return mediaBinding === undefined ? [] : [{ ...binding, binding: mediaBinding }];
-  });
+  return written
+    .filter(({ binding }) => binding !== 'PUBLIC_ORIGIN' && (binding !== WRITER_MEDIA_BINDING || mediaBinding !== undefined))
+    .map((entry) => (entry.binding === WRITER_MEDIA_BINDING && mediaBinding !== undefined ? { ...entry, binding: mediaBinding } : entry));
 }
 
 /** One line for each expected binding the config leaves out or declares as another kind. */
@@ -132,17 +126,22 @@ function migrateProblems(dir: string, actual: readonly CloudflareBinding[]): str
   if (id === undefined) return [];
   const scripts = readScripts(dir);
   const applies = MIGRATE_SCRIPTS.flatMap((name) =>
-    readApplies(scripts[name] ?? '').flatMap((apply) => (apply.id === id ? [{ name, folder: apply.folder }] : []))
+    readApplies(scripts[name] ?? '')
+      .filter((apply) => apply.id === id)
+      .map(({ folder }) => ({ name, folder }))
   );
   if (applies.length === 0) {
     return [`no migrate or migrate:remote script in package.json applies migrations to AUTH_DB's database ${id}`];
   }
-  return applies.flatMap(({ name, folder }) => {
-    if (folder === undefined) return [];
-    const path = relative(dir, resolve(dir, folder));
-    if (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path)) return [];
-    return [`the ${name} script in package.json applies AUTH_DB's migrations from ${folder}, which is outside the site`];
-  });
+  return applies
+    .filter(({ folder }) => folder !== undefined && isOutside(dir, folder))
+    .map(({ name, folder }) => `the ${name} script in package.json applies AUTH_DB's migrations from ${folder}, which is outside the site`);
+}
+
+/** Whether `folder`, resolved from `dir`, lies outside `dir`. */
+function isOutside(dir: string, folder: string): boolean {
+  const path = relative(dir, resolve(dir, folder));
+  return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path);
 }
 
 /** The `scripts` of the site's `package.json`, or none when the file or the field is missing. */
@@ -155,9 +154,9 @@ function readScripts(dir: string): Record<string, string> {
 }
 
 /** Each `cf d1 migrations apply <id>` in a script, with the folder its `--dir` names, if any. */
-function readApplies(script: string): Array<{ id: string; folder?: string }> {
-  return [...script.matchAll(/\bcf d1 migrations apply\s+(\S+)([^&|;]*)/g)].map((match) => {
-    const folder = /--dir(?:=|\s+)(\S+)/.exec(match[2])?.[1]?.replace(/^['"]|['"]$/g, '');
-    return folder === undefined ? { id: match[1] } : { id: match[1], folder };
-  });
+function readApplies(script: string): Array<{ id: string; folder: string | undefined }> {
+  return [...script.matchAll(/\bcf d1 migrations apply\s+(\S+)([^&|;]*)/g)].map((match) => ({
+    id: match[1],
+    folder: /--dir(?:=|\s+)(\S+)/.exec(match[2])?.[1]?.replace(/^['"]|['"]$/g, ''),
+  }));
 }

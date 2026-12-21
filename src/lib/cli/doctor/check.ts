@@ -38,6 +38,6 @@ export interface DoctorCheck {
   readonly skipTitle: string;
   /** Whether the check reads the site through its Vite config, which the runner loads once for every check that does. */
   readonly needsSite: boolean;
-  /** Runs the check. A throw settles it as `unknown`, with the message as its reason. */
+  /** Runs the check. A throw settles it as `unknown`, with a CairnError's detail or another error's message as its reason. */
   run(context: CheckContext): Promise<CheckResult>;
 }

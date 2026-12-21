@@ -187,6 +187,12 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#800** Keep `vite dev` from serving `.dev.vars` `#bug` `#cairn-cms` *(2026-12-20)*
+  Vite 8's default `server.fs.deny` covers `.env` and keys but not `.dev.vars`, so a site's `vite dev` answers `/.dev.vars`, `/.dev.vars?raw`, and `/.svelte-kit/cloudflare/.dev.vars` with the file, a GitHub App key included (measured on the showcase by pull request 447). Only localhost reaches it unless the site runs `vite dev --host`. A plugin-set `server.fs.deny` replaces Vite's defaults rather than extending them, so a fix must keep `.env` and the key patterns denied without copying Vite's private list.
+  Placement: on touch `src/lib/vite/internal.ts`.
+- [ ] **#801** Copy `.dev.vars` under SvelteKit's `outDir`, not `.svelte-kit` `#bug` `#cairn-cms` *(2026-12-20)*
+  Adapter 10's dev platform proxy reads `<kit.outDir>/cloudflare/.dev.vars`, and `src/lib/vite/dev-vars.ts` writes under a fixed `.svelte-kit`, so a site that sets `kit.outDir` gets no secrets under `vite dev` and a stray copy. Found by pull request 447.
+  Placement: on touch `src/lib/vite/dev-vars.ts`.
 - [ ] **#799** Silence the Vite warning on the Cloudflare config reader's dynamic import `#bug` `#cairn-cms` *(2026-12-20)*
   Every `vite dev` start in the showcase warns "The above dynamic import cannot be analyzed by Vite" for the `import(pathToFileURL(...))` at `src/lib/vite/cloudflare-config.ts:79`, since the SSR optimizer scans `dist/vite/cloudflare-config.js`. The warning buries real start output. A `/* @vite-ignore */` comment inside the `import()` silences it. Found by pull request 447.
   Placement: on touch `src/lib/vite/cloudflare-config.ts`.

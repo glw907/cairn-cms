@@ -180,7 +180,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 ## Validate the site record
 
-**`config.site-record`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. A failure appears in a report under the title `Site record does not match the Cloudflare config`.
+**`config.site-record-invalid`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. A failure appears in a report under the title `Site record does not match the Cloudflare config`.
 
 This check also fails when `PUBLIC_ORIGIN` in `cloudflare.config.ts` is a text value naming an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
 

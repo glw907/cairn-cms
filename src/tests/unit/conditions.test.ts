@@ -117,7 +117,7 @@ describe('condition registry', () => {
     // framework's own Origin check now covers every route, so neither has a cairn-side failure
     // to name), plus config.csrf-trusted-origins-wildcard for the doctor's trustedOrigins check,
     // plus auth.store-roles-unmigrated for the role write a pre-0001 AUTH_DB refuses,
-    // plus config.migrations-missing for the doctor's uncopied-migration check.
+    // plus config.migrations-missing for a migrate folder that lacks a package migration.
     // minus config.tidy-key-missing and admin.login-probe-failed, retired with the tidy-key
     // probe and the live login probe (their docs anchors stay in shipped-anchors.json).
     // plus the eight conditions a typed throw names: a site declaration, the content manifest,

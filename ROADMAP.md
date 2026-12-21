@@ -19,12 +19,14 @@ reserves `0.x` for exactly that. `1.0` is not a maturity badge; it is the commit
 seam becomes a major-version (`2.0`) event, which the charter already calls "a deliberate major-version
 event, not an everyday one." Cut it when the surface stops moving, not on a date.
 
-**Beta waits for the new ASC site and ecxc, deliberately (Geoff, 2026-08-26, the consultation
-sitting).** Their remaining work runs inside the pre-beta window specifically to maximize engine
-quality: every one of their passes consults the engine through the `engine-consult` protocol while
-reshaping is a cheap `0.x` event, and the "seams have held across an initiative or two" clock below
-starts only after those consultations stop producing accepts. The consultation runway is what the
-two-site condition buys; rulings accumulate in `docs/internal/engine-rulings.md`.
+**Beta comes when the tool can take the first production site (Geoff, 2026-12-20).** In his words: "The
+beta happens when we have a tool ready to take on my first production site." That site is 907.life,
+"since it's the least complex." Each site added after it brings refinements and bug fixes, and the engine
+is updated before the next site starts. "Once we've released cairn.pub, 907.life, and ecxc.ski, we'll
+release the final", and work on aksailingclub.org starts after `1.0.0`. This replaces the 2026-08-26
+ruling that beta waited for the new ASC site and ecxc. Each site's rebuild consults the engine through the
+`engine-consult` protocol, and rulings accumulate in `docs/internal/engine-rulings.md`. The "seams have
+held across an initiative or two" clock below runs across those three rebuilds.
 
 **Release mechanics per phase (Geoff, 2026-08-05, the harvest sitting).** The `0.94.0-rc.1`
 candidate **published 2026-08-05** to the `next` dist-tag (a candidate now waits on `gate` until the release gate passes), a one-time guard for the current window,
@@ -51,9 +53,8 @@ Readiness checklist:
   first post-1.0 major. The SvelteKit 3 move took the `checkOrigin` removal and the `event.platform` retirement
   ahead of 1.0; the standing candidate is SvelteKit's remote functions, which stay experimental in Kit 3, so
   decide at their stable release whether adopting them lands before 1.0 or becomes the first 2.0 driver.
-- [ ] **Both consumer sites run the latest published cairn on the v2 adapter**, with their URL policies
-  transcribed onto `defineConcept` (the per-site cutover watch items), so the real surface is exercised and
-  needs no engine break to serve them.
+- [ ] **cairn.pub, 907.life, and ecxc.ski run the latest beta**, each rebuilt on the engine, so the real
+  surface is exercised and needs no engine break to serve them.
 - [ ] **The enforced boundary is green and complete**: `check:surface`, `check:tiers` (every export
   carries a tier tag), `check:package`, and the packaging boundary test (`src/tests/unit/packaging-boundary.test.ts`, the
   deep-import lock) pass, and the surface they enumerate is the whole intended public API with
@@ -125,19 +126,16 @@ breaking change / patch = everything else" scale heuristic, and switch the numbe
 major = breaking). The scheme and cadence live in `CLAUDE.md` ("Releases") and the
 `cairn-release-process-and-versioning` memory.
 
-### The pre-beta pass series and the release (organized 2026-08-01; rewritten 2026-10-09)
+### The pre-beta pass series and the release (organized 2026-08-01; rewritten 2026-12-20)
 
-The 2026-08-01 series recommended two releases: release one carrying everything that impacts a
-current consumer site, then release two as `1.0.0-beta.1`. Geoff's 2026-10-07 rulings replace that
-shape. **The release follows docs stage 5, and it is a `0.x` minor, the old "release one".**
-`1.0.0-beta.1` cannot be that cut: beta waits for the new ASC site and ecxc by Geoff's 2026-08-26
-ruling ("Toward 1.0"), and no site rebuilds before the release, so the sites reach the release first
-and the beta follows their rebuilds. Engine passes land on `main` and never release. The sequence:
-run the whole pass sheet, and that release is the first; 907.life's rebuild drives the next release;
-each later site rebuild may drive its own. The sites rebuild in this order: 907.life, cairn.pub (a
-full redesign), ecxc.ski, then aksailingclub.org, with a cairn improvement round between each
-(Geoff, 2026-11-08). "The release" elsewhere in this file means that first
-release.
+The 2026-08-01 series recommended two releases, and Geoff's 2026-10-07 rulings made the first a `0.x`
+minor with the beta after the site rebuilds. His 2026-12-20 ruling replaces both. **The release is the
+beta.** The route's last round, `release`, prepares `1.0.0-beta.1`, and it is cut once the tool can make
+907.life, the first production site. Engine passes land on `main` and never release on their own. Each
+site rebuild after that finds refinements and bug fixes, and an engine update, `1.0.0-beta.N`, ships
+before the next site starts. The sites rebuild in this order: 907.life, cairn.pub (a full redesign),
+ecxc.ski, then aksailingclub.org (Geoff, 2026-11-08). `1.0.0` follows the first three, and
+aksailingclub.org is built on it. "The release" elsewhere in this file means `1.0.0-beta.1`.
 
 What the old series carried, as it stands:
 
@@ -166,17 +164,19 @@ What the old series carried, as it stands:
     close pulls forward whichever of these changes what they show.
   - **After the release:** P5, the `CairnMediaLibrary` split. It changes no page, and it needs its own
     designed pass against the `admin-visual` baseline and the e2e media suite.
-- **After the release and the site rebuilds:** the widened go-public pass, the dress rehearsal, and
-  `1.0.0-beta.1` itself, under the beta gate below.
+- **Before the beta cut:** the dress rehearsal, under the beta gate below.
+- **Before `1.0.0`:** the widened go-public pass. The repo and docs stay closely held through the betas and
+  go public at `1.0.0` (Geoff, 2026-12-20: "We're wait for 1.0").
 
 ### The beta gate — DECIDED (Geoff, 2026-07-02; step 10 is now mechanics)
 
-All four rulings, ratified in advance: **(1) Versioning** — compatibility-meaning SemVer from
+All four rulings, ratified in advance: **(1) Versioning** (reaffirmed 2026-12-20: "Once we make to beta,
+we should adopt a well-accepted version numbering scheme that is suited to cairn") — compatibility-meaning SemVer from
 beta day; the pre-beta cut is the last `0.x`; beta ships `1.0.0-beta.1` under an npm `beta`
 dist-tag, iterating `-beta.N` with `Consumers must:` on breaking bumps; `1.0.0` when the
-checklist holds; the `0.x` scale heuristic retires at beta. **(2) Posture** — public at beta:
-repo public, issues on with minimal triage, docs live on cairn.pub; the go-public pass is the
-gate. **(3) Support** — latest beta only; fixes land in the next `-beta.N`, no backports;
+checklist holds; the `0.x` scale heuristic retires at beta. **(2) Posture** — public at `1.0.0`, moved from
+beta on 2026-12-20 once beta became the 907.life cut: repo public, issues on with minimal triage, docs live
+on cairn.pub; the go-public pass is the gate. **(3) Support** — latest beta only; fixes land in the next `-beta.N`, no backports;
 SECURITY.md's wording updates to match at its go-public trim. **(4) Naming** — the package goes
 UNSCOPED `cairn-cms` at beta day (reserve the free npm name with a placeholder publish before
 then — an interactive act for Geoff, npm auth is passkey-bound); the repo stays

@@ -4,31 +4,77 @@
 // record's `theme` key and rewriting its shells, and no file an owner edits names a theme. The repo's
 // site writer writes the table into the showcase. A theme the package holds also gets one
 // shell per file a site imports through `#theme/*`, under `src/theme/`; a theme outside the package
-// is still laid in there.
+// is still laid in there. A site that takes over a view or a part keeps its copy beside these, under
+// `src/theme/`, and each shell that draws it imports the copy in place of the package's file.
 import type { SiteRecord } from '../site/record.js';
 
-/** A theme's views, each a path under the package's `themes/` export. */
-interface Views {
-  readonly home: string;
-  readonly article: string;
-  readonly archive: string;
-  readonly layout: string;
-  readonly error: string;
+/** The paths of the page shells that draw a theme's views, from the site's root. */
+const LAYOUT = 'src/routes/(site)/+layout.svelte';
+const HOME = 'src/routes/(site)/+page.svelte';
+const ENTRY = 'src/routes/(site)/[...path]/+page.svelte';
+const ARCHIVE = 'src/routes/(site)/archive/[page]/+page.svelte';
+const PREVIEW = 'src/routes/(site)/preview/[token]/+page.svelte';
+const ERROR = 'src/routes/+error.svelte';
+
+/** One view every theme the package holds ships: the page shells that draw it, and the parts its `parts` prop takes. */
+interface ShellView {
+  readonly routes: readonly string[];
+  readonly parts: readonly string[];
 }
 
-/** A theme's views, each named by the file the theme's folder holds. */
-function viewsOf(id: string): Views {
+/**
+ * Each view a theme ships, keyed by its file's stem, which is also the name a site takes it over by.
+ * A part is a smaller component a view draws, which a site takes over by the same kind of name.
+ */
+const SHELL_VIEWS: ReadonlyMap<string, ShellView> = new Map([
+  ['Home', { routes: [HOME], parts: ['EntryRow'] }],
+  ['ArticleView', { routes: [ENTRY, PREVIEW], parts: ['EntryRow'] }],
+  ['Archive', { routes: [ARCHIVE], parts: ['EntryRow'] }],
+  ['Layout', { routes: [LAYOUT], parts: ['SiteHeader', 'SiteFooter'] }],
+  ['Error', { routes: [ERROR], parts: ['SiteHeader', 'SiteFooter'] }],
+]);
+
+/** Each part a view takes, in the order a shell passes them. */
+const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
+
+/** The id of each theme the package holds, each with every view {@link SHELL_VIEWS} names. */
+const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
+
+/**
+ * What a shell is written with beyond the site's record.
+ * @beta
+ */
+export interface ShellOptions {
+  /**
+   * The views and parts the site took over, each by its file's stem, such as `Home` or `EntryRow`.
+   * A taken-over view's shell imports the site's copy from `#theme/<Name>.svelte`, and each shell
+   * whose view takes a taken-over part imports the copy and passes it in `parts`. With none, every
+   * shell draws the theme's own views.
+   */
+  readonly takenOver?: readonly string[];
+}
+
+/** How one page shell draws its view: the import it names, and the parts it passes. */
+interface Drawn {
+  /** The module the view is imported from. */
+  readonly view: string;
+  /** The import lines for the site's part copies, each ending in a newline, or empty. */
+  readonly partImports: string;
+  /** The view element's `parts` attribute with a leading space, or empty. */
+  readonly partsProp: string;
+}
+
+/** How a theme's view is drawn on a site that took over `takenOver`. */
+function drawn(theme: string, name: string, takenOver: readonly string[]): Drawn {
+  const view = takenOver.includes(name) ? `#theme/${name}.svelte` : `@glw907/cairn-cms/themes/${theme}/${name}.svelte`;
+  const takes = SHELL_VIEWS.get(name)?.parts ?? [];
+  const parts = SHELL_PARTS.filter((part) => takes.includes(part) && takenOver.includes(part));
   return {
-    home: `${id}/Home.svelte`,
-    article: `${id}/ArticleView.svelte`,
-    archive: `${id}/Archive.svelte`,
-    layout: `${id}/Layout.svelte`,
-    error: `${id}/Error.svelte`,
+    view,
+    partImports: parts.map((part) => `  import ${part} from '#theme/${part}.svelte';\n`).join(''),
+    partsProp: parts.length === 0 ? '' : ` parts={{ ${parts.join(', ')} }}`,
   };
 }
-
-/** The id of each theme the package holds, each with every view {@link viewsOf} names. */
-const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
 
 /** The four sheets a chrome view links, in cascade order: the theme's two, then the site's two. */
 const SHEET_IMPORTS = `  import themeCss from '#theme/theme.css?url';
@@ -39,45 +85,45 @@ const SHEET_IMPORTS = `  import themeCss from '#theme/theme.css?url';
 const SHEETS = '[themeCss, siteCss, themeOptionsCss, overridesCss]';
 
 /** The home page shell: the theme's home view over the stock home loader's data. */
-function buildHome(view: string): string {
+function buildHome({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component The home page: the site theme's home view over the stock home loader's data. -->
 <script lang="ts">
-  import Home from '@glw907/cairn-cms/themes/${view}';
-  import type { PageData } from './$types';
+  import Home from '${view}';
+${partImports}  import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 </script>
 
-<Home {data} />
+<Home {data}${partsProp} />
 `;
 }
 
 /** The entry page shell: the theme's article view over the stock entry loader's data. */
-function buildEntry(view: string): string {
+function buildEntry({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component An entry page: the site theme's article view over the stock entry loader's data. -->
 <script lang="ts">
   import { page } from '$app/state';
-  import ArticleView from '@glw907/cairn-cms/themes/${view}';
-  import type { PageData } from './$types';
+  import ArticleView from '${view}';
+${partImports}  import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 </script>
 
-<ArticleView {data} titleTemplate={(title) => \`\${title} · \${page.data.siteName}\`} />
+<ArticleView {data} titleTemplate={(title) => \`\${title} · \${page.data.siteName}\`}${partsProp} />
 `;
 }
 
 /** The archive page shell: the theme's archive view over the stock archive loader's data. */
-function buildArchive(view: string): string {
+function buildArchive({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component A deeper archive page: the site theme's archive view over the stock archive loader's data. -->
 <script lang="ts">
-  import Archive from '@glw907/cairn-cms/themes/${view}';
-  import type { PageData } from './$types';
+  import Archive from '${view}';
+${partImports}  import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 </script>
 
-<Archive {data} />
+<Archive {data}${partsProp} />
 `;
 }
 
@@ -86,18 +132,18 @@ function buildArchive(view: string): string {
  * engine's preview banner. `preview` drops the public page's canonical and twin links, and a preview
  * of the home page gets the news list its load attaches, so it reads as `/` does.
  */
-function buildPreview(view: string): string {
+function buildPreview({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component A preview page: the engine's preview banner over the site theme's article view, with the public page's canonical and twin links dropped. -->
 <script lang="ts">
   import { PreviewBanner } from '@glw907/cairn-cms/public';
-  import ArticleView from '@glw907/cairn-cms/themes/${view}';
-  import type { PageData } from './$types';
+  import ArticleView from '${view}';
+${partImports}  import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
 </script>
 
 <PreviewBanner preview={data.preview} />
-<ArticleView {data} home={data.home} preview />
+<ArticleView {data} home={data.home} preview${partsProp} />
 `;
 }
 
@@ -105,17 +151,17 @@ function buildPreview(view: string): string {
  * The (site) group's layout shell: the theme's chrome around every public page. The sheets link by
  * their `?url` hrefs, so the editor's preview frame can link the same assets.
  */
-function buildLayout(view: string): string {
+function buildLayout({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component The public pages' layout: the site theme's chrome, linking the theme's sheets, then the site's. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Layout from '@glw907/cairn-cms/themes/${view}';
-${SHEET_IMPORTS}
+  import Layout from '${view}';
+${partImports}${SHEET_IMPORTS}
 
   let { children }: { children: Snippet } = $props();
 </script>
 
-<Layout sheets={${SHEETS}}>
+<Layout sheets={${SHEETS}}${partsProp}>
   {@render children()}
 </Layout>
 `;
@@ -125,25 +171,25 @@ ${SHEET_IMPORTS}
  * The root error page shell. An unmatched path matches no prerendered route, so the (site) layout
  * never runs for it, and the theme's error view draws the chrome itself.
  */
-function buildError(view: string): string {
+function buildError({ view, partImports, partsProp }: Drawn): string {
   return `<!-- @component The error page, a 404 above all: the site theme's error view, linking the theme's sheets, then the site's. -->
 <script lang="ts">
-  import ErrorPage from '@glw907/cairn-cms/themes/${view}';
-${SHEET_IMPORTS}
+  import ErrorPage from '${view}';
+${partImports}${SHEET_IMPORTS}
 </script>
 
-<ErrorPage sheets={${SHEETS}} />
+<ErrorPage sheets={${SHEETS}}${partsProp} />
 `;
 }
 
-/** Each page shell, keyed by its path from the site's root: the text it writes from the theme's views. */
-const PAGE_SHELLS = new Map<string, (views: Views) => string>([
-  ['src/routes/(site)/+layout.svelte', (views) => buildLayout(views.layout)],
-  ['src/routes/(site)/+page.svelte', (views) => buildHome(views.home)],
-  ['src/routes/(site)/[...path]/+page.svelte', (views) => buildEntry(views.article)],
-  ['src/routes/(site)/archive/[page]/+page.svelte', (views) => buildArchive(views.archive)],
-  ['src/routes/(site)/preview/[token]/+page.svelte', (views) => buildPreview(views.article)],
-  ['src/routes/+error.svelte', (views) => buildError(views.error)],
+/** Each page shell, keyed by its path from the site's root: the view it draws, and its text's writer. */
+const PAGE_SHELLS = new Map<string, { readonly view: string; readonly build: (drawn: Drawn) => string }>([
+  [LAYOUT, { view: 'Layout', build: buildLayout }],
+  [HOME, { view: 'Home', build: buildHome }],
+  [ENTRY, { view: 'ArticleView', build: buildEntry }],
+  [ARCHIVE, { view: 'Archive', build: buildArchive }],
+  [PREVIEW, { view: 'ArticleView', build: buildPreview }],
+  [ERROR, { view: 'Error', build: buildError }],
 ]);
 
 /**
@@ -293,13 +339,16 @@ const THEME_DIR = 'src/theme/';
 
 /**
  * A shell under `src/theme/` for one of a theme's files. The Tailwind entry also leaves the site's
- * `.claude` out of the scan, a path only the site can name.
+ * `.claude` and `.cairn-stock` out of the scan, paths only the site can name. The second holds the
+ * saved stock copy of each view or part the site took over, so a class the site's copy dropped
+ * never reaches its sheet.
  */
 function buildThemeFile(id: string, file: string): string {
   if (file === 'theme.css') {
-    return `/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance left out of the scan. */
+    return `/* The site's Tailwind entry: the theme's packaged sheet, with the site's agent guidance and saved stock copies left out of the scan. */
 @import "@glw907/cairn-cms/themes/${id}/theme.css";
 @source not "../../.claude";
+@source not "../../.cairn-stock";
 `;
   }
   if (file.endsWith('.css')) {
@@ -327,10 +376,17 @@ export function shellPaths(record: Pick<SiteRecord, 'theme'>): string[] {
  * The text of one shell for a site.
  * @param route - the shell's path from the site's root, one of {@link shellPaths}
  * @param record - the site's record, whose `theme` key picks the view a page shell draws
+ * @param options - the views and parts the site took over
  * @returns the file's whole text
  * @beta
  */
-export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): string {
+export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>, options: ShellOptions = {}): string {
+  const takenOver = options.takenOver ?? [];
+  for (const name of takenOver) {
+    if (!THEMES.has(record.theme) || !(SHELL_VIEWS.has(name) || SHELL_PARTS.includes(name))) {
+      throw new Error(`cairn: shellFor has no view or part ${name} for theme ${record.theme}`);
+    }
+  }
   if (route.startsWith(THEME_DIR)) {
     const file = route.slice(THEME_DIR.length);
     if (!THEMES.has(record.theme) || !THEME_FILES.includes(file)) {
@@ -338,10 +394,10 @@ export function shellFor(route: string, record: Pick<SiteRecord, 'theme'>): stri
     }
     return buildThemeFile(record.theme, file);
   }
-  const build = PAGE_SHELLS.get(route);
-  if (build !== undefined) {
+  const shell = PAGE_SHELLS.get(route);
+  if (shell !== undefined) {
     if (!THEMES.has(record.theme)) throw new Error(`cairn: shellFor has no views for theme ${record.theme}`);
-    return build(viewsOf(record.theme));
+    return shell.build(drawn(record.theme, shell.view, takenOver));
   }
   const text = STOCK_SHELLS.get(route);
   if (text === undefined) throw new Error(`cairn: shellFor has no shell for ${route}`);

@@ -292,3 +292,24 @@ describe("siteFiles: a kind's starter set", () => {
     expect(() => siteFiles(recordFor('pennant', 'organization'), { set })).toThrow(/^cairn: /);
   });
 });
+
+describe('siteFiles: a site that took views and parts over', () => {
+  it('siteFiles writes its shells with the names taken over', () => {
+    const takenOver = ['Home', 'EntryRow'];
+    for (const theme of THEMES) {
+      const record = recordFor(theme);
+      const files = siteFiles(record, { takenOver });
+      const shells = files.filter((file) => file.kind === 'shell');
+      expect(shells.map((file) => file.path)).toEqual(shellPaths(record));
+      for (const file of shells) {
+        expect(file.text, `${theme} ${file.path}`).toBe(shellFor(file.path, record, { takenOver }));
+      }
+      expect(shells.find((file) => file.path === 'src/routes/(site)/+page.svelte')?.text).toContain(
+        "import Home from '#theme/Home.svelte';",
+      );
+      const plain = siteFiles(record);
+      expect(files.filter((file) => file.kind !== 'shell')).toEqual(plain.filter((file) => file.kind !== 'shell'));
+      expect(files.some((file) => file.path === 'src/theme/Home.svelte')).toBe(false);
+    }
+  });
+});

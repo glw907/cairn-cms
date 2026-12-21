@@ -228,11 +228,12 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `cloudflareConfig`: (record: Pick<SiteRecord, "deploy">, resources: CloudflareResources) => string
 - `CloudflareResources`: { workerName: string; authDatabase: { name: string; id: string }; mediaBucket: string; accountId?: string }
-- `shellFor`: (route: string, record: Pick<SiteRecord, "theme">) => string
+- `shellFor`: (route: string, record: Pick<SiteRecord, "theme">, options?: ShellOptions) => string
+- `ShellOptions`: { takenOver?: readonly string[] }
 - `SiteFile`: (SiteFileBase & { readonly kind: SiteFileKind; readonly text: string; readonly source?: undefined }) | (SiteFileBase & { readonly kind: "owner"; readonly source: string; readonly text?: undefined })
 - `SiteFileKind`: "owner" | "shell" | "generated"
 - `siteFiles`: (record: SiteRecord, options?: SiteFilesOptions) => SiteFile[]
-- `SiteFilesOptions`: { resources?: CloudflareResources; set?: readonly string[] }
+- `SiteFilesOptions`: { resources?: CloudflareResources; set?: readonly string[]; takenOver?: readonly string[] }
 
 ## `/stock/admin`
 

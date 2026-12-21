@@ -17,7 +17,7 @@ const PREVIEW = 'src/routes/(site)/preview/[token]/+page.svelte';
 const ERROR = 'src/routes/+error.svelte';
 
 /** One view every theme the package holds ships: the page shells that draw it, and the parts its `parts` prop takes. */
-export interface ShellView {
+interface ShellView {
   readonly routes: readonly string[];
   readonly parts: readonly string[];
 }
@@ -26,7 +26,7 @@ export interface ShellView {
  * Each view a theme ships, keyed by its file's stem, which is also the name a site takes it over by.
  * A part is a smaller component a view draws, which a site takes over by the same kind of name.
  */
-export const SHELL_VIEWS: ReadonlyMap<string, ShellView> = new Map([
+const SHELL_VIEWS: ReadonlyMap<string, ShellView> = new Map([
   ['Home', { routes: [HOME], parts: ['EntryRow'] }],
   ['ArticleView', { routes: [ENTRY, PREVIEW], parts: ['EntryRow'] }],
   ['Archive', { routes: [ARCHIVE], parts: ['EntryRow'] }],
@@ -35,7 +35,7 @@ export const SHELL_VIEWS: ReadonlyMap<string, ShellView> = new Map([
 ]);
 
 /** Each part a view takes, in the order a shell passes them. */
-export const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
+const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
 
 /** The id of each theme the package holds, each with every view {@link SHELL_VIEWS} names. */
 const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);

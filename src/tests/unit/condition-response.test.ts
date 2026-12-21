@@ -57,7 +57,7 @@ describe('renderConditionResponse', () => {
     expect(res.headers.get('content-type')).toMatch(/text\/html/);
     expect(res.headers.get('X-Frame-Options')).toBe('DENY');
     const body = await res.text();
-    expect(body).toContain('Worker bindings are missing');
+    expect(body).toContain(condition('config.bindings-missing').title);
     expect(body).toContain('AUTH_DB');
   });
 

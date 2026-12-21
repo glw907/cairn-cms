@@ -82,13 +82,11 @@ Every build can read this token, so anyone who can push to the branch can read i
 4. Select **Connect**, and follow the prompts to authorize Cloudflare's GitHub App and choose your site's repository.
 5. Set **Git branch** to the repository's default branch. Cloudflare fills in `main`, and your repository's default may differ.
 6. Set **Build command** to `npm run build`.
-7. Set **Deploy command** to `npm run migrate:remote && npx cf deploy --prebuilt`. The first half applies the database migrations, and the second deploys the build that the build command made.
+7. Set **Deploy command** to `npm run migrate:remote && npx cf deploy --prebuilt`. Like the Actions workflow, it applies the database migrations and then deploys the build that the build command made. Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#deploy-command) page documents the deploy command.
 8. Under **API token**, select the token you made.
 9. Save, and then push a commit to the default branch to start a build.
 
 The Worker's name in the dashboard must match `worker.name` in the repository's `cloudflare.config.ts`, or the build fails, as Cloudflare's [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/#connect-an-existing-worker) page says. Setup deployed the Worker under that name, so they already match unless you edited one of them.
-
-The deploy command runs the same two steps as the Actions workflow, in the same order. Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#deploy-command) page documents the deploy command.
 
 ### Switch off the Actions workflow
 

@@ -186,7 +186,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store is missing a login migration',
     why: 'Every sign-in writes and reads magic_token.nonce_hash, the column that binds a magic link to the browser that asked for it, so an AUTH_DB without migrations/0004_login_nonce.sql answers each login with a bare D1 "no such column" fault and nobody can sign in.',
     remediation:
-      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0004_login_nonce.sql is already there; a site that keeps its own copies copies the file into the folder its --dir names first.",
+      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0004_login_nonce.sql is already there; a site that keeps its own copies adds the file to the folder its --dir names first.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-roles-unmigrated': {
@@ -195,7 +195,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store still restricts roles to owner and editor',
     why: "An AUTH_DB without migrations/0001_roles.sql keeps the original CHECK on editor.role, so adding an editor or changing a role to any name beyond owner and editor fails with a bare D1 constraint fault. Sign-in and publishing still work; only a write that names a custom role is refused.",
     remediation:
-      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0001_roles.sql is already there; a site that keeps its own copies copies the file into the folder its --dir names first. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
+      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0001_roles.sql is already there; a site that keeps its own copies adds the file to the folder its --dir names first. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.unknown-role': {

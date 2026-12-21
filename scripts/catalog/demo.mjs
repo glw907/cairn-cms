@@ -8,6 +8,7 @@
 // The Wrangler file is written only into the output directory and never into the repository.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parse, parseDocument } from 'yaml';
 import { pruneMenus, DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
@@ -139,15 +140,15 @@ function copyAssets(from, to) {
 }
 
 /**
- * The compatibility date the site's own `cloudflare.config.ts` sets, so the demo runs on the same one.
+ * The compatibility date a site's `cloudflare.config.ts` sets, read through the built engine's
+ * reader, so the demo runs on the same date.
+ * @param {string} root the repository root, whose `dist/` holds the built engine
  * @param {string} siteDir
- * @returns {string}
+ * @returns {Promise<string>}
  */
-function compatibilityDate(siteDir) {
-  const text = readFileSync(path.join(siteDir, 'cloudflare.config.ts'), 'utf8');
-  const date = /\bcompatibilityDate\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/.exec(text)?.[1];
-  if (!date) throw new Error(`demo: ${siteDir}/cloudflare.config.ts sets no compatibilityDate`);
-  return date;
+async function compatibilityDate(root, siteDir) {
+  const { readCloudflareConfig } = await import(pathToFileURL(path.join(root, 'dist/internal.js')).href);
+  return (await readCloudflareConfig(siteDir)).compatibilityDate;
 }
 
 /**
@@ -164,9 +165,9 @@ function compatibilityDate(siteDir) {
  * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the demo content when omitted
  * @param {string} [options.release] the marker the pages carry; the theme's id and its folder's
  *   `source` digest when omitted, so a caller that already holds the digest passes it
- * @returns {{ release: string, assets: string, wrangler: string }}
+ * @returns {Promise<{ release: string, assets: string, wrangler: string }>}
  */
-export function buildDemo({ root, themeDir, out, worker, origin, set, release }) {
+export async function buildDemo({ root, themeDir, out, worker, origin, set, release }) {
   const manifest = readManifest(themeDir);
   release ??= demoMarker(manifest.id, sourceDigest(themeDir).source);
   const title = set === undefined ? undefined : homeTitle(set);
@@ -185,7 +186,7 @@ export function buildDemo({ root, themeDir, out, worker, origin, set, release })
     const wrangler = path.join(out, 'wrangler.json');
     const config = {
       name: worker.replaceAll('{id}', manifest.id),
-      compatibility_date: compatibilityDate(site.dir),
+      compatibility_date: await compatibilityDate(root, site.dir),
       assets: { directory: './assets' },
       workers_dev: false,
       preview_urls: false,
@@ -207,6 +208,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const themeDir = path.resolve(positionals[0]);
   const origin = new URL(demoOrigin.replaceAll('{id}', readManifest(themeDir).id)).origin;
-  const { release, assets } = buildDemo({ root: repoRoot(import.meta.url), themeDir, out: path.resolve(values.out), worker, origin });
+  const { release, assets } = await buildDemo({ root: repoRoot(import.meta.url), themeDir, out: path.resolve(values.out), worker, origin });
   console.log(`demo: built ${release} into ${assets}`);
 }

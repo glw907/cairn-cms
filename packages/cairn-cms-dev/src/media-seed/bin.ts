@@ -1,14 +1,20 @@
 #!/usr/bin/env node
-// cairn-media-seed: seeds wrangler's LOCAL R2 simulator with every media-library object from a
-// deployed cairn site, so `vite dev` serves real media with no deploy. A thin shell over run.ts
+// cairn-media-seed: seeds cf's LOCAL R2 simulation with every media-library object from a
+// deployed cairn site, so a local serve shows real media with no deploy. A thin shell over run.ts
 // and assemble.ts, where the unit tests reach the logic: parse the flags, resolve the bucket name
-// off the site's wrangler config, read the committed media manifest, run the sync, print the
+// off the site's cloudflare.config.ts, read the committed media manifest, run the sync, print the
 // summary. Bad flags or an unresolved bucket exit 2; a failed item exits 1; a clean run exits 0.
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { readR2Buckets } from './wrangler-config.js';
-import { normalizeManifest, parseArgs, resolveBucket, stripControlChars, USAGE } from './assemble.js';
-import { assertContained, realDeps, seedMedia } from './run.js';
+import { readCloudflareConfig } from '@glw907/cairn-cms/internal';
+import {
+  normalizeManifest,
+  parseArgs,
+  r2Buckets,
+  resolveBucket,
+  stripControlChars,
+  USAGE,
+  type R2BucketEntry,
+} from './assemble.js';
+import { readFileUnder, realDeps, seedMedia } from './run.js';
 
 /** Parse `text` as JSON, or null when it is absent or does not parse. */
 function parseJsonOrNull(text: string | null): unknown {
@@ -36,26 +42,25 @@ async function main(): Promise<void> {
   }
 
   const cwd = process.cwd();
-  const readFileUnderCwd = async (relPath: string): Promise<string | null> => {
-    const resolved = resolve(cwd, relPath);
-    assertContained(resolved, cwd, `read outside the project directory: ${relPath}`);
+  // An explicit --bucket needs no config, so the read happens only without one. A config that
+  // can't be read prints the reader's reason, then the bucket error that names --bucket.
+  let buckets: R2BucketEntry[] | null = null;
+  if (args.bucket === undefined) {
     try {
-      return await readFile(resolved, 'utf8');
+      buckets = r2Buckets(await readCloudflareConfig(cwd));
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw err;
+      if ((err as { conditionId?: unknown }).conditionId !== 'config.cloudflare-config-unreadable') throw err;
+      console.error(`cairn-media-seed: ${(err as Error).message}`);
     }
-  };
-
-  const r2Buckets = await readR2Buckets(readFileUnderCwd);
-  const bucket = resolveBucket(args.bucket, r2Buckets);
+  }
+  const bucket = resolveBucket(args.bucket, buckets);
   if ('error' in bucket) {
     console.error(`cairn-media-seed: ${bucket.error}`);
     process.exitCode = 2;
     return;
   }
 
-  const manifestText = await readFileUnderCwd('src/content/.cairn/media.json');
+  const manifestText = await readFileUnder(cwd, 'src/content/.cairn/media.json');
   const items = normalizeManifest(parseJsonOrNull(manifestText));
 
   const result = await seedMedia(items, args.from, args.headers, bucket.value, realDeps(cwd));

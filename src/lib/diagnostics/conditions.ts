@@ -124,6 +124,14 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: "Import `cairnManifest` from `@glw907/cairn-cms/vite` and add `cairnManifest({ configModule: '/src/site/cairn.config.ts' })` to the plugins in the Vite config, with `configModule` set to the module that exports the site's `cairn` adapter.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
+  'config.cloudflare-config-unreadable': {
+    id: 'config.cloudflare-config-unreadable',
+    severity: 'blocker',
+    title: "The site's Cloudflare config can't be read",
+    why: "cairn reads the site's bindings from cloudflare.config.ts through the loader that comes with cf. The file is missing, cf isn't installed in the site, or the config fails to load or validate.",
+    remediation: "Run the command in the folder that holds cloudflare.config.ts, run `npm install` there so cf is installed, and fix what the message names in the config.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
   'config.public-origin-invalid': {
     id: 'config.public-origin-invalid',
     severity: 'blocker',

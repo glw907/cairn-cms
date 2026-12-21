@@ -651,12 +651,13 @@ The original decision framing, for the record:
   build the same way. Trigger: a site or the scaffold wiring `--check` into a script that can run
   after a build.
 
-- **`cli-cairn-media-seed.md` says `vite dev` serves seeded media, but the scaffold's dev script
-  hides it (draft docs harvest, task 6b, 2026-09-30).** The reference page (lines 4, 8, and 23)
-  says `vite dev` or `wrangler dev` sees the seeded objects. The scaffold's `npm run dev` sets
-  `CAIRN_DEV_BACKEND=1` (the dev shim the template bake wrote, since deleted), which swaps `MEDIA_BUCKET` for an
-  in-memory fake (`packages/cairn-cms-dev/src/handle.ts`), so seeded objects show only under bare
-  `vite dev` or `wrangler dev`, not the command a scaffolded site runs. Doc bug or engine bug is
+- **The media seed's reference page said `vite dev` serves seeded media, but the scaffold's dev
+  script hides it (draft docs harvest, task 6b, 2026-09-30).** That page is gone with the technical
+  docs tracks. `cairn-media-seed` now writes cf's local R2 state under `.cloudflare/state`. The
+  scaffold's `npm run dev` sets `CAIRN_DEV_BACKEND=1` (the dev shim the template bake wrote, since
+  deleted), which swaps `MEDIA_BUCKET` for an in-memory fake (`packages/cairn-cms-dev/src/handle.ts`),
+  so seeded objects show only under a serve without the dev backend, not the command a scaffolded
+  site runs. Doc bug or engine bug is
   undecided, and the reading is from code only. Fix: say so on the page, or let the dev backend
   read through to a seeded bucket. Verdict (engine pass B, ruling 5): the in-memory R2 double stays, the
   dev package README states the limit, and reading local R2 through is batched, tagged add-cairn. Trigger: the next pass touching `media-seed` or

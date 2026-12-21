@@ -8,13 +8,13 @@ import {
   normalizeManifest,
   contentTypeForExt,
   downloadUrl,
+  r2Buckets,
   resolveBucket,
   stripControlChars,
   type MediaSeedArgs,
   type SeedItem,
 } from './assemble.js';
-import { realDeps, seedMedia, type SeedDeps } from './run.js';
-import { readR2Buckets } from './wrangler-config.js';
+import { readFileUnder, realDeps, seedMedia, type SeedDeps } from './run.js';
 
 /** Narrows `parseArgs`' union return, since the `--help` shape never carries `headers`/`from`. */
 function expectParsed(args: ReturnType<typeof parseArgs>): MediaSeedArgs {
@@ -224,7 +224,7 @@ describe('stripControlChars', () => {
 });
 
 describe('resolveBucket', () => {
-  it('lets an explicit --bucket win over the wrangler config', () => {
+  it('lets an explicit --bucket win over the Cloudflare config', () => {
     expect(resolveBucket('explicit-bucket', [{ binding: 'MEDIA_BUCKET', bucketName: 'other' }])).toEqual({
       value: 'explicit-bucket',
     });
@@ -236,7 +236,7 @@ describe('resolveBucket', () => {
     ).toEqual({ value: 'site-media' });
   });
 
-  it('errors when no wrangler config was found', () => {
+  it('errors when no Cloudflare config was found', () => {
     const result = resolveBucket(undefined, null);
     expect('error' in result).toBe(true);
     expect((result as { error: string }).error).toMatch(/--bucket/);
@@ -264,118 +264,54 @@ describe('resolveBucket', () => {
   });
 });
 
-describe('readR2Buckets', () => {
-  function readFileFrom(files: Record<string, string>) {
-    return async (relPath: string): Promise<string | null> => files[relPath] ?? null;
-  }
-
-  it('returns null when neither wrangler file exists', async () => {
-    expect(await readR2Buckets(readFileFrom({}))).toBeNull();
-  });
-
-  it('reads binding and bucket_name from jsonc', async () => {
-    const jsonc = `{
-      "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "site-media" }],
-    }`;
-    expect(await readR2Buckets(readFileFrom({ 'wrangler.jsonc': jsonc }))).toEqual([
-      { binding: 'MEDIA_BUCKET', bucketName: 'site-media' },
-    ]);
-  });
-
-  it('reads binding and bucket_name from toml', async () => {
-    const toml = `[[r2_buckets]]\nbinding = "MEDIA_BUCKET"\nbucket_name = "site-media"\n`;
-    expect(await readR2Buckets(readFileFrom({ 'wrangler.toml': toml }))).toEqual([
-      { binding: 'MEDIA_BUCKET', bucketName: 'site-media' },
-    ]);
-  });
-
+describe('r2Buckets', () => {
   it('reads several r2_buckets entries in order', async () => {
-    const jsonc = `{
-      "r2_buckets": [
-        { "binding": "MEDIA_BUCKET", "bucket_name": "site-media" },
-        { "binding": "OTHER" }
-      ]
-    }`;
-    expect(await readR2Buckets(readFileFrom({ 'wrangler.jsonc': jsonc }))).toEqual([
+    const config = {
+      workerName: 'site',
+      compatibilityDate: '2026-08-21',
+      bindings: [
+        { binding: 'AUTH_DB', kind: 'd1', resource: 'site-auth' },
+        { binding: 'MEDIA_BUCKET', kind: 'r2', resource: 'site-media' },
+        { binding: 'OTHER', kind: 'r2' },
+      ],
+    };
+    expect(r2Buckets(config)).toEqual([
       { binding: 'MEDIA_BUCKET', bucketName: 'site-media' },
       { binding: 'OTHER', bucketName: undefined },
     ]);
   });
+});
 
-  it('names the next step when a jsonc file does not parse', async () => {
-    await expect(readR2Buckets(readFileFrom({ 'wrangler.jsonc': '{ not json' }))).rejects.toThrow(
-      /did not parse.*Fix the file and run it again\./s
+// readFileUnder is defense in depth: the bin's one call site names a literal path, so no caller
+// today hands it a traversal-shaped relPath. Each test hands it one directly.
+describe('readFileUnder containment', () => {
+  it('refuses a relPath that resolves outside the project directory, naming it with the media-seed prefix', async () => {
+    await expect(readFileUnder(process.cwd(), '../outside.json')).rejects.toThrow(
+      'cairn-media-seed: refusing to read outside the project directory: ../outside.json'
     );
   });
 });
 
-// bin.ts's own readFileUnderCwd (:73-79), the internals-B docket item 5 WATCH discharge: its
-// three call sites (wrangler.jsonc, wrangler.toml, the media manifest) are all hardcoded
-// literals, so no caller today ever hands it a traversal-shaped relPath. The assert is defense
-// in depth "regardless of where relPath came from" (its own comment). bin.ts self-executes
-// main() via a top-level await on import, so the closure
-// is not independently importable; this forces a traversal-shaped relPath through the real
-// closure by mocking readR2Buckets, the one function bin.ts hands readFileUnderCwd to as a
-// callback, to call it with a hostile relPath instead of its own literal ones. The refusal
-// rejects the whole bin module's evaluation, since nothing in main() catches it.
-describe('bin.ts readFileUnderCwd containment', () => {
-  it('refuses a relPath that resolves outside the project directory, naming it with the media-seed prefix', async () => {
-    vi.resetModules();
-    const originalArgv = process.argv;
-    process.argv = [process.execPath, 'bin.js', '--from', 'https://example.com'];
-    vi.doMock('./wrangler-config.js', () => ({
-      readR2Buckets: async (readFile: (relPath: string) => Promise<string | null>) => {
-        await readFile('../outside.json');
-        return null;
-      },
-    }));
-    try {
-      await expect(import('./bin.js')).rejects.toThrow(
-        'cairn-media-seed: refusing to read outside the project directory: ../outside.json'
-      );
-    } finally {
-      process.argv = originalArgv;
-      vi.doUnmock('./wrangler-config.js');
-      vi.resetModules();
-    }
-  });
-});
-
-// The security lens's blocking find: a textual prefix compare alone is defeated by a symlink
-// planted between the nominal path and its real, on-disk location, both for a read under cwd and
-// a write under the run's own temp dir. Each closure gets its own escape here, proving the
-// realpath-based check that was added on top of the textual one.
-describe('bin.ts readFileUnderCwd symlink escape', () => {
+// A textual prefix compare alone is defeated by a symlink planted between the nominal path and
+// its real location, so the read checks the realpath too.
+describe('readFileUnder symlink escape', () => {
   it('refuses to read through a symlink under cwd that resolves outside it', async () => {
-    vi.resetModules();
-    const originalArgv = process.argv;
-    process.argv = [process.execPath, 'bin.js', '--from', 'https://example.com'];
-    const cwd = process.cwd();
+    const cwd = mkdtempSync(join(tmpdir(), 'cairn-media-seed-cwd-'));
     const outside = mkdtempSync(join(tmpdir(), 'cairn-media-seed-escape-'));
     writeFileSync(join(outside, 'secret.txt'), 'nope');
-    const linkName = `cairn-media-seed-symlink-escape-${process.pid}`;
-    const linkPath = join(cwd, linkName);
-    symlinkSync(outside, linkPath, 'dir');
-    vi.doMock('./wrangler-config.js', () => ({
-      readR2Buckets: async (readFile: (relPath: string) => Promise<string | null>) => {
-        await readFile(`${linkName}/secret.txt`);
-        return null;
-      },
-    }));
+    symlinkSync(outside, join(cwd, 'link'), 'dir');
     try {
-      await expect(import('./bin.js')).rejects.toThrow(
-        `cairn-media-seed: refusing to read outside the project directory: ${linkName}/secret.txt`
+      await expect(readFileUnder(cwd, 'link/secret.txt')).rejects.toThrow(
+        'cairn-media-seed: refusing to read outside the project directory: link/secret.txt'
       );
     } finally {
-      process.argv = originalArgv;
-      vi.doUnmock('./wrangler-config.js');
-      vi.resetModules();
-      rmSync(linkPath, { force: true });
+      rmSync(cwd, { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });
     }
   });
 });
 
+// The same realpath check guards a write under the run's temp directory.
 describe('realDeps.writeTempFile symlink escape', () => {
   it('refuses to write through a symlink planted inside the run temp dir that resolves outside it', () => {
     const deps = realDeps(process.cwd());
@@ -475,13 +411,13 @@ describe('seedMedia', () => {
   it('counts a putObject throw as a failure', async () => {
     const deps = makeDeps({
       putObject: vi.fn(() => {
-        throw new Error('wrangler exited with code 1');
+        throw new Error('cf exited with code 1');
       }),
     });
     const result = await seedMedia(items, 'https://example.com', {}, 'site-media', deps);
     expect(result.ok).toBe(0);
     expect(result.failed).toBe(2);
-    expect(result.failures[0].message).toBe('wrangler exited with code 1');
+    expect(result.failures[0].message).toBe('cf exited with code 1');
   });
 
   it('is idempotent: re-running the same items reports the same clean result', async () => {
@@ -573,7 +509,7 @@ describe('packaged bin (needs packages/cairn-cms-dev/dist/media-seed/bin.js; run
     expect(out.stderr).toContain('Usage: cairn-media-seed');
   });
 
-  it('exits 2 naming --bucket when no wrangler config is present', () => {
+  it('exits 2 naming --bucket when no Cloudflare config is present', () => {
     const dir = binScratch();
     const out = spawnSync(process.execPath, [BIN, '--from', 'https://example.com'], {
       cwd: dir,
@@ -595,12 +531,16 @@ describe('packaged bin (needs packages/cairn-cms-dev/dist/media-seed/bin.js; run
     expect(out.stdout).toContain('0 synced, 0 failed, of 0 manifest entries');
   });
 
-  it('resolves the sole r2_buckets entry from wrangler.jsonc with no --bucket flag', () => {
+  it('resolves the sole r2_buckets entry from cloudflare.config.ts with no --bucket flag', () => {
     const dir = binScratch();
+    writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n');
     writeFileSync(
-      join(dir, 'wrangler.jsonc'),
-      '{ "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "site-media" }] }'
+      join(dir, 'cloudflare.config.ts'),
+      "import { bindings, defineConfig } from 'cf/config';\n" +
+        "export default defineConfig({ worker: { name: 'site', compatibilityDate: '2026-08-21', env: { MEDIA_BUCKET: bindings.r2({ name: 'site-media' }) } } });\n"
     );
+    // The reader finds cf from the site's root, so the scratch site links the repository's install.
+    symlinkSync(resolve(process.cwd(), 'node_modules'), join(dir, 'node_modules'));
     mkdirSync(join(dir, 'src/content/.cairn'), { recursive: true });
     writeFileSync(join(dir, 'src/content/.cairn/media.json'), '{}');
     const out = spawnSync(process.execPath, [BIN, '--from', 'https://example.com'], {

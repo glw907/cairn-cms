@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Eight more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers seven, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Nine more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers eight, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -256,7 +256,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these seven conditions while it runs, so none appears in a report.
+A build, a command, or the admin raises each of these eight conditions while it runs, so none appears in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 
@@ -285,6 +285,10 @@ A build, a command, or the admin raises each of these seven conditions while it 
 **`admin.action-unaudited`, a warning.** An action on a custom admin screen succeeded without calling `ctx.audit`, so whatever it changed has no audit record. In development cairn raises an error after the action runs. In production cairn logs `admin.action.unaudited` and keeps the change.
 
 **Ask a developer:** in the action's handler, call `ctx.audit` on every success path before the handler returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
+
+**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which pages the site took over. The index isn't valid JSON or doesn't match its schema, so cairn can't tell an edited file from one it wrote. `cairn pages` stops before it lists anything.
+
+**Ask a developer:** restore the folder from the last commit with `git restore .cairn-stock`, then run the command again. Don't edit the index by hand.
 
 ## Wire cairn's CSRF guard
 

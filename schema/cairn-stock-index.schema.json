@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cairn.pub/schema/cairn-stock-index.schema.json",
+  "title": "cairn stock index",
+  "description": "A site's .cairn-stock/index.json: what cairn last wrote into the site, so a command can tell an untouched file from an edited one. A file's hash is the SHA-256 of its text with each CRLF folded to LF. An owner's file is never listed.",
+  "type": "object",
+  "required": ["engine", "files", "takenOver"],
+  "additionalProperties": false,
+  "properties": {
+    "engine": { "type": "string", "description": "The version of @glw907/cairn-cms that last wrote the index." },
+    "files": {
+      "type": "object",
+      "description": "Each shell and generated file cairn wrote, by its path from the site's root.",
+      "additionalProperties": { "$ref": "#/$defs/file" }
+    },
+    "takenOver": {
+      "type": "object",
+      "description": "Each view or part the site took over, by its file's stem.",
+      "additionalProperties": { "$ref": "#/$defs/takenOver" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "file": {
+      "type": "object",
+      "required": ["kind", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["shell", "generated"] },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "takenOver": {
+      "type": "object",
+      "required": ["copy", "module", "engine", "pristine"],
+      "additionalProperties": false,
+      "properties": {
+        "copy": { "type": "string", "description": "The site's copy, from the site's root, such as src/theme/Home.svelte." },
+        "module": { "type": "string", "description": "The stock file inside the package, such as themes/waymark/Home.svelte." },
+        "engine": { "type": "string", "description": "The version the copy was taken from." },
+        "pristine": { "type": "string", "description": "The saved stock text, from the site's root, under .cairn-stock/." }
+      }
+    }
+  }
+}

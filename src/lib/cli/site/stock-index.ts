@@ -1,0 +1,107 @@
+// cairn-cms: a site's stock index, `.cairn-stock/index.json`. It records, per shell and generated
+// file, the hash of the text cairn last wrote, so a command tells a file nobody touched from one
+// someone edited without a marker in the file. A site with no index gets a first one in memory from
+// the installed version's `siteFiles`: a file equal to that text reads as stock, and one that
+// differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
+// the index; reading one never writes.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
+import { CairnError } from '../../diagnostics/error.js';
+import { hashContent, resolveSourceRoot } from '../../guidance/install.js';
+import { siteFiles } from '../../scaffold/site-files.js';
+import type { SiteRecord } from '../../site/record.js';
+
+/** The index's path from the site's root. */
+const INDEX_PATH = '.cairn-stock/index.json';
+
+/** One file cairn wrote, and the hash of the text it wrote. */
+interface IndexedFile {
+  readonly kind: 'shell' | 'generated';
+  readonly sha256: string;
+}
+
+/** One view or part the site took over. */
+interface TakenOverEntry {
+  /** The site's copy, from the site's root. */
+  readonly copy: string;
+  /** The stock file inside the package. */
+  readonly module: string;
+  /** The version the copy was taken from. */
+  readonly engine: string;
+  /** The saved stock text, from the site's root. */
+  readonly pristine: string;
+}
+
+/** The index's whole content, as `schema/cairn-stock-index.schema.json` describes it. */
+export interface StockIndex {
+  /** The version that last wrote the index. */
+  readonly engine: string;
+  /** Each shell and generated file, by its path from the site's root. */
+  readonly files: Readonly<Record<string, IndexedFile>>;
+  /** Each view or part the site took over, by its file's stem. */
+  readonly takenOver: Readonly<Record<string, TakenOverEntry>>;
+}
+
+/** The SHA-256 of a file's text with each CRLF folded to LF, so a Windows checkout reads as unchanged. */
+export function hashText(text: string): string {
+  return hashContent(text.replace(/\r\n/g, '\n'));
+}
+
+let validator: ValidateFunction | undefined;
+
+/** The index schema's validator, compiled once per process from the installed package. */
+async function validateIndex(): Promise<ValidateFunction> {
+  if (validator === undefined) {
+    const schema = JSON.parse(await readFile(join(resolveSourceRoot('schema'), 'cairn-stock-index.schema.json'), 'utf8'));
+    validator = new Ajv2020({ strict: false }).compile(schema);
+  }
+  return validator;
+}
+
+/**
+ * Reads the site's index.
+ * @param root - the site's root folder
+ * @returns the index, or `undefined` when the site has none
+ * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
+ */
+export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+  let text: string;
+  try {
+    text = await readFile(join(root, INDEX_PATH), 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw new CairnError('site.index-unreadable', { cause: err, message: `${INDEX_PATH} can't be read` });
+  }
+  let index: unknown;
+  try {
+    index = JSON.parse(text);
+  } catch (err) {
+    throw new CairnError('site.index-unreadable', { cause: err, message: `${INDEX_PATH} isn't valid JSON` });
+  }
+  const validate = await validateIndex();
+  if (!validate(index)) {
+    const first = validate.errors?.[0];
+    const where = first === undefined || first.instancePath === '' ? 'its top level' : first.instancePath;
+    throw new CairnError('site.index-unreadable', {
+      message: `${INDEX_PATH} breaks its schema at ${where}: ${first?.message ?? 'it is invalid'}`,
+    });
+  }
+  return index as StockIndex;
+}
+
+/**
+ * The index a site with none starts from: every shell and generated file the installed version's
+ * `siteFiles` writes for the record, hashed as that version writes it, with nothing taken over.
+ * @param record - the site's record
+ * @param engine - the installed version
+ * @returns the index, which the caller saves only when it writes files
+ */
+export function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
+  const files: Record<string, IndexedFile> = {};
+  for (const file of siteFiles(record)) {
+    if (file.kind === 'owner') continue;
+    files[file.path] = { kind: file.kind, sha256: hashText(file.text) };
+  }
+  return { engine, files, takenOver: {} };
+}

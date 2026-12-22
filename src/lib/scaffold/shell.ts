@@ -40,6 +40,32 @@ const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
 /** The id of each theme the package holds, each with every view {@link SHELL_VIEWS} names. */
 const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
 
+/** One view or part a site can take over, with the page shells that draw it. */
+export interface ThemePage {
+  /** The file's stem, which is the name a site takes it over by. */
+  readonly name: string;
+  /** A view is drawn by a page shell; a part is drawn by the views that take it. */
+  readonly kind: 'view' | 'part';
+  /** The page shells that draw it, from the site's root, each once. */
+  readonly routes: readonly string[];
+}
+
+/**
+ * Every view, then every part, the record's theme offers, or none for a theme the package
+ * doesn't hold. A part's routes are the routes of each view that takes it.
+ * @param record - the site's record, whose `theme` key picks the theme
+ * @returns the views and parts, in a fixed order
+ */
+export function themePages(record: Pick<SiteRecord, 'theme'>): ThemePage[] {
+  if (!THEMES.has(record.theme)) return [];
+  const views = [...SHELL_VIEWS].map(([name, view]): ThemePage => ({ name, kind: 'view', routes: view.routes }));
+  const parts = SHELL_PARTS.map((name): ThemePage => {
+    const routes = [...SHELL_VIEWS.values()].filter((view) => view.parts.includes(name)).flatMap((view) => view.routes);
+    return { name, kind: 'part', routes: [...new Set(routes)] };
+  });
+  return [...views, ...parts];
+}
+
 /**
  * What a shell is written with beyond the site's record.
  * @beta

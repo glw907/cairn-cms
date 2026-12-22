@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cairn.pub/schema/cairn-pages.schema.json",
+  "title": "cairn pages payload",
+  "description": "What `cairn pages --json` writes: each view and part the site's theme offers, marked stock or taken over, and each shell and generated file cairn writes into the site, marked by whether it still holds what cairn wrote.",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "engine", "theme", "pages", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "kind": { "type": "string", "const": "pages" },
+    "engine": { "type": "string", "description": "The version of @glw907/cairn-cms the site has installed." },
+    "theme": { "type": "string", "description": "The theme id the site's cairn-site.json names." },
+    "pages": { "type": "array", "items": { "$ref": "#/$defs/page" } },
+    "files": { "type": "array", "items": { "$ref": "#/$defs/file" } }
+  },
+  "$defs": {
+    "page": {
+      "type": "object",
+      "description": "One view or part, by its file's stem, such as Home or EntryRow. A taken-over page carries the path of the site's copy.",
+      "required": ["name", "kind", "state", "routes"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "kind": { "type": "string", "enum": ["view", "part"] },
+        "state": { "type": "string", "enum": ["stock", "taken-over"] },
+        "routes": {
+          "type": "array",
+          "description": "The page shells that draw it, from the site's root.",
+          "items": { "type": "string" }
+        },
+        "copy": { "type": "string", "description": "The copy's path from the site's root." }
+      },
+      "if": { "properties": { "state": { "const": "taken-over" } }, "required": ["state"] },
+      "then": { "required": ["copy"] },
+      "else": { "not": { "required": ["copy"] } }
+    },
+    "file": {
+      "type": "object",
+      "description": "One shell or generated file. stock: it holds what cairn wrote. taken-over: it holds what cairn wrote, drawing a taken-over page. edited: it differs from what cairn wrote. missing: the site has no file at the path.",
+      "required": ["path", "kind", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "kind": { "type": "string", "enum": ["shell", "generated"] },
+        "state": { "type": "string", "enum": ["stock", "taken-over", "edited", "missing"] }
+      }
+    }
+  }
+}

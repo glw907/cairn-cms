@@ -76,7 +76,7 @@ The following table maps each report title to its section and to the command tha
 | --- | --- | --- |
 | Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | `cairn health` |
 | Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | `cairn health` |
-| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | `cairn doctor`, under its site record check |
+| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | No command. `cairn doctor` reports a missing binding under Site record |
 | Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
 | Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
 | Trusted origins | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) | `cairn doctor` |

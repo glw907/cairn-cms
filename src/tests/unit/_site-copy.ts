@@ -37,6 +37,8 @@ export interface SiteCopy {
   install(fixture: Fixture): Promise<RunResult>;
   /** Returns the copy to its committed install: the two npm files checked out, then installed. */
   restore(): Promise<void>;
+  /** Puts every tracked file back and deletes each untracked one, ignored files excepted. */
+  discard(): Promise<void>;
   /** The version of a package installed in the copy's `node_modules`. */
   installedVersion(name: string): Promise<string>;
   /** `git status --porcelain` in the copy. */
@@ -82,6 +84,10 @@ export async function makeSiteCopy(repoRoot: string, registry: SiteRegistry, bas
     async restore() {
       await must('git', ['checkout', '--', 'package.json', 'package-lock.json']);
       await must('npm', ['install', ...INSTALL_FLAGS]);
+    },
+    async discard() {
+      await must('git', ['reset', '--quiet', '--hard']);
+      await must('git', ['clean', '--quiet', '--force', '-d']);
     },
     async installedVersion(name) {
       const manifest = JSON.parse(await readFile(join(dir, 'node_modules', name, 'package.json'), 'utf8'));

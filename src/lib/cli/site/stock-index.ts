@@ -3,17 +3,22 @@
 // someone edited without a marker in the file. A site with no index gets a first one in memory from
 // the installed version's `siteFiles`: a file equal to that text reads as stock, and one that
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
-// the index; reading one never writes.
-import { readFile } from 'node:fs/promises';
+// the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
+// or generated file someone edited stops the command before it writes anything.
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
-import { hashContent, resolveSourceRoot } from '../../guidance/install.js';
+import { hashContent, readIfExists, resolveSourceRoot } from '../../guidance/install.js';
+import { themePages } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 
+/** The folder that holds the index and each saved stock copy, from the site's root. */
+export const STOCK_DIR = '.cairn-stock';
+
 /** The index's path from the site's root. */
-const INDEX_PATH = '.cairn-stock/index.json';
+const INDEX_PATH = `${STOCK_DIR}/index.json`;
 
 /** One file cairn wrote, and the hash of the text it wrote. */
 interface IndexedFile {
@@ -103,4 +108,66 @@ export function firstStockIndex(record: SiteRecord, engine: string): StockIndex 
     files[file.path] = { kind: file.kind, sha256: hashText(file.text) };
   }
   return { engine, files, takenOver: {} };
+}
+
+/**
+ * The index a command works from: the site's, or the first index built in memory when it has none.
+ * @param root - the site's root folder
+ * @param record - the site's record
+ * @param engine - the installed version
+ * @returns the index, whose every taken-over name the record's theme offers
+ * @throws CairnError `site.index-unreadable` when the index can't be read or names another page
+ */
+export async function loadStockIndex(root: string, record: SiteRecord, engine: string): Promise<StockIndex> {
+  const index = (await readStockIndex(root)) ?? firstStockIndex(record, engine);
+  const offered = themePages(record);
+  const unknown = Object.keys(index.takenOver).find((name) => !offered.some((page) => page.name === name));
+  if (unknown !== undefined) {
+    throw new CairnError('site.index-unreadable', {
+      message: `${INDEX_PATH} records ${unknown} as taken over, which the ${record.theme} theme doesn't offer`,
+    });
+  }
+  return index;
+}
+
+/** A shell or generated file, with the text the installed version writes for it. */
+interface StockFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+/** The hash an untouched file has: the index's, or the installed text's for a path not indexed yet. */
+export function stockHash(index: StockIndex, file: StockFile): string {
+  return index.files[file.path]?.sha256 ?? hashText(file.text);
+}
+
+/**
+ * Stops a command that would rewrite a shell or generated file someone edited or deleted. A command
+ * calls it with every such file it will write, before its first write.
+ * @param root - the site's root folder
+ * @param index - the index the command works from
+ * @param files - the files the command will rewrite, each with the text it should hold now
+ * @throws CairnError `site.shell-edited`, naming each file that no longer holds what cairn wrote
+ */
+export async function guardStockFiles(root: string, index: StockIndex, files: readonly StockFile[]): Promise<void> {
+  const texts = await Promise.all(files.map((file) => readIfExists(join(root, file.path))));
+  const changed = files.flatMap((file, at) => {
+    const text = texts[at] ?? null;
+    if (text === null) return [`${file.path} is missing`];
+    return hashText(text) === stockHash(index, file) ? [] : [`${file.path} was edited`];
+  });
+  if (changed.length > 0) throw new CairnError('site.shell-edited', { message: changed.join(', and ') });
+}
+
+/**
+ * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
+ * old index whole.
+ * @param root - the site's root folder
+ * @param index - the index's whole content
+ */
+export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
+  const path = join(root, INDEX_PATH);
+  await mkdir(join(root, STOCK_DIR), { recursive: true });
+  await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+  await rename(`${path}.tmp`, path);
 }

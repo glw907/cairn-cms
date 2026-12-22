@@ -20,6 +20,7 @@ const COMMANDS: CommandTable = {
   guidance: () => import('./commands/guidance.js'),
   manifest: () => import('./commands/manifest.js'),
   pages: () => import('./commands/pages.js'),
+  'take-over': () => import('./commands/take-over.js'),
   help: () => import('./commands/help.js'),
 };
 

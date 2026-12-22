@@ -342,6 +342,46 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: "Restore the folder from your last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete .cairn-stock/index.json instead: cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
+  'site.unknown-page': {
+    id: 'site.unknown-page',
+    severity: 'blocker',
+    title: "The site's theme has no page or part by that name",
+    why: "A command was given a page or part that the site's theme doesn't offer. Names are case-sensitive, so home doesn't match Home. The command stops before it writes anything.",
+    remediation: 'Run `npx cairn pages` to list the pages and parts, then run the command again with a name from the list.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.page-taken-over': {
+    id: 'site.page-taken-over',
+    severity: 'blocker',
+    title: 'The page or part is already taken over',
+    why: "cairn take-over was given a page or part the site already holds a copy of. Copying it again would replace the site's copy, so the command stops before it writes anything.",
+    remediation: 'Edit the copy the message names.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.import-unpublished': {
+    id: 'site.import-unpublished',
+    severity: 'blocker',
+    title: "A page's import has no published path",
+    why: "cairn take-over copies a page or part out of the package and points each of its imports at a path the package publishes. One import names a file with no published path, so the copy couldn't build. The command stops before it writes anything.",
+    remediation: 'This is a fault in the installed cairn release, not in the site. Report it at https://github.com/glw907/cairn-cms/issues with the message.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.shell-edited': {
+    id: 'site.shell-edited',
+    severity: 'blocker',
+    title: 'A file cairn would rewrite was edited',
+    why: 'A command needs to rewrite a shell or generated file, and the file no longer holds the text cairn last wrote. Rewriting it would lose the edit, so the command stops before it writes anything.',
+    remediation: "Restore each file the message names to the text cairn wrote, then run the command again. The site's Git history holds that text. If you still need an edit, make it again after the command finishes.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.path-taken': {
+    id: 'site.path-taken',
+    severity: 'blocker',
+    title: "A file already sits at the copy's path",
+    why: "cairn take-over copies a page or part to src/theme/, and a file cairn didn't put there already has that name. The command stops before it writes anything.",
+    remediation: 'Move or rename the file the message names, update whatever imports it, then run the command again.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
 };
 
 // The registry is shared identity, never working state; freeze every entry and the map itself.

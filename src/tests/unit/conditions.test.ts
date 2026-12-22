@@ -128,8 +128,10 @@ describe('condition registry', () => {
     // plus config.cloudflare-config-unreadable, the failure of the Cloudflare config reader.
     // plus config.site-record-invalid for the doctor's check of the record against the config.
     // plus site.index-unreadable, the failure of the stock index reader the site commands share.
+    // plus the five refusals of cairn take-over: an unknown page, one taken over already, an import
+    // no export publishes, an edited shell, and a file at the copy's path.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(37);
+    expect(allConditions()).toHaveLength(42);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

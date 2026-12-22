@@ -6,7 +6,6 @@ name: cf-canary
 on:
   schedule:
     - cron: '0 17 * * 1' # Monday 17:00 UTC
-  pull_request:
   workflow_dispatch:
 
 jobs:

@@ -9,7 +9,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
 import { listPages } from '../../lib/cli/site/pages.js';
-import { firstStockIndex, hashText, readStockIndex } from '../../lib/cli/site/stock-index.js';
+import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
@@ -55,7 +55,7 @@ async function stateOf(path: string): Promise<string | undefined> {
 
 describe('the stock index', () => {
   it('builds the first index from the installed siteFiles', async () => {
-    const index = firstStockIndex(RECORD, ENGINE);
+    const index = await loadStockIndex(site, RECORD, ENGINE);
     expect(index.engine).toBe(ENGINE);
     expect(index.takenOver).toEqual({});
     expect(Object.keys(index.files)).toEqual(WRITTEN.map((file) => file.path));
@@ -75,7 +75,7 @@ describe('the stock index', () => {
   });
 
   it('reads a file whose hash differs from its index entry as edited', async () => {
-    const first = firstStockIndex(RECORD, ENGINE);
+    const first = await loadStockIndex(site, RECORD, ENGINE);
     // The index says cairn wrote other text at the robots shell than the site holds, as after an
     // update that cairn wrote and the owner then edited back.
     const files = { ...first.files, [ROBOTS_SHELL]: { kind: 'shell', sha256: hashText('// another text\n') } };
@@ -93,10 +93,10 @@ describe('the stock index', () => {
   });
 
   it('refuses an index its schema rejects with site.index-unreadable', async () => {
-    const first = firstStockIndex(RECORD, ENGINE);
+    const first = await loadStockIndex(site, RECORD, ENGINE);
     for (const text of ['{ not json', JSON.stringify({ engine: ENGINE, files: first.files }), JSON.stringify({ ...first, extra: 1 })]) {
       put('.cairn-stock/index.json', text);
-      const failure = await readStockIndex(site).catch((err: unknown) => err);
+      const failure = await loadStockIndex(site, RECORD, ENGINE).catch((err: unknown) => err);
       expect(failure, text).toBeInstanceOf(CairnError);
       expect((failure as CairnError).conditionId).toBe('site.index-unreadable');
     }

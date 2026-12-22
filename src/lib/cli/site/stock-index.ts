@@ -70,7 +70,7 @@ async function validateIndex(): Promise<ValidateFunction> {
  * @returns the index, or `undefined` when the site has none
  * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
  */
-export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+async function readStockIndex(root: string): Promise<StockIndex | undefined> {
   let text: string;
   try {
     text = await readFile(join(root, INDEX_PATH), 'utf8');
@@ -101,7 +101,7 @@ export async function readStockIndex(root: string): Promise<StockIndex | undefin
  * @param engine - the installed version
  * @returns the index, which the caller saves only when it writes files
  */
-export function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
+function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
   const files: Record<string, IndexedFile> = {};
   for (const file of siteFiles(record)) {
     if (file.kind === 'owner') continue;

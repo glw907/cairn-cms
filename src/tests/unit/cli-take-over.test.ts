@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
 import { listPages } from '../../lib/cli/site/pages.js';
-import { firstStockIndex, hashText, readStockIndex } from '../../lib/cli/site/stock-index.js';
+import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
 import { readStockSource } from '../../lib/cli/site/stock-source.js';
 import { takeOverPage } from '../../lib/cli/site/take-over.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
@@ -101,7 +101,7 @@ describe('the refusals of cairn take-over', () => {
       `\n  ${ENTRY_SHELL} (missing)\n  ${PREVIEW_SHELL} (edited)\n`,
     );
     // The index decides what an edit is: here it says cairn wrote other text than the site holds.
-    const first = firstStockIndex(RECORD, INSTALLED.version);
+    const first = await loadStockIndex(site, RECORD, INSTALLED.version);
     const files = { ...first.files, [HOME_SHELL]: { kind: 'shell', sha256: hashText('another text\n') } };
     put('.cairn-stock/index.json', JSON.stringify({ ...first, files }));
     await refusal('Home', 'site.shell-edited');
@@ -161,11 +161,11 @@ describe('cairn take-over', () => {
     expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stdout).toMatch(/^Took over Home\. Edit the site's copy at src\/theme\/Home\.svelte\.\n/);
     await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
-    const index = await readStockIndex(site);
-    expect(Object.keys(index?.takenOver ?? {})).toEqual(['Home', 'ArticleView']);
+    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
+    expect(Object.keys(index.takenOver)).toEqual(['Home', 'ArticleView']);
     for (const path of [HOME_SHELL, ENTRY_SHELL, PREVIEW_SHELL]) {
       expect(read(path), path).toBe(shellFor(path, RECORD, { takenOver: ['Home', 'ArticleView'] }));
-      expect(index?.files[path]?.sha256, path).toBe(hashText(read(path)));
+      expect(index.files[path]?.sha256, path).toBe(hashText(read(path)));
     }
     expect(read('.cairn-stock/src/theme/ArticleView.svelte')).toBe(read('src/theme/ArticleView.svelte'));
     expect(readdirSync(join(site, '.cairn-stock')).sort()).toEqual(['index.json', 'src']);

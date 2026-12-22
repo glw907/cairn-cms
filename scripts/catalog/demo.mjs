@@ -1,11 +1,11 @@
 // The demo build: a theme's public pages over a content set, built as a site and left as a static
-// assets directory with the Wrangler file that deploys it. The Worker has no script, so only the
+// assets directory with the `cloudflare.config.ts` that deploys it. The Worker has no script, so only the
 // prerendered pages are served and an unmatched path answers 404. Nothing here reaches a Cloudflare
 // API; the publish step deploys what this leaves.
 //
 //   DEMO_WORKER=cairn-demo-{id} DEMO_ORIGIN=https://{id}.example node scripts/catalog/demo.mjs <themeDir> --out <dir>
 //
-// The Wrangler file is written only into the output directory and never into the repository.
+// The config is written only into the output directory and never into the repository.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -152,20 +152,20 @@ async function compatibilityDate(root, siteDir) {
 }
 
 /**
- * Build a theme's demo into `out`: `assets/`, the public pages, and `wrangler.json`, a static-assets
- * Worker with no script, no route, and no `workers.dev` or preview address. A deploy with a
- * per-Worker Editor token is refused when the file names a route, so the custom domain is attached
- * once by hand and every deploy leaves it in place.
+ * Build a theme's demo into `out`: `assets/`, the public pages, and `cloudflare.config.ts`, a
+ * static-assets Worker with no script, no route, and no `workers.dev` or preview address. A deploy
+ * with a per-Worker Editor token is refused when the config names a route or a domain, so the
+ * custom domain is attached once by hand and every deploy leaves it in place.
  * @param {object} options
  * @param {string} options.root the repository root
  * @param {string} options.themeDir the theme directory
- * @param {string} options.out the output directory; its `assets/` and `wrangler.json` are replaced
+ * @param {string} options.out the output directory; its `assets/` and `cloudflare.config.ts` are replaced
  * @param {string} options.worker the Worker's name, with `{id}` standing for the theme id
  * @param {string} options.origin the demo's public origin, which its canonical links, feeds, and sitemap name
  * @param {string} [options.set] a set directory, absolute, whose content and config the pages show; the demo content when omitted
  * @param {string} [options.release] the marker the pages carry; the theme's id and its folder's
  *   `source` digest when omitted, so a caller that already holds the digest passes it
- * @returns {Promise<{ release: string, assets: string, wrangler: string }>}
+ * @returns {Promise<{ release: string, assets: string, config: string }>}
  */
 export async function buildDemo({ root, themeDir, out, worker, origin, set, release }) {
   const manifest = readManifest(themeDir);
@@ -183,16 +183,17 @@ export async function buildDemo({ root, themeDir, out, worker, origin, set, rele
     // Adapter-cloudflare 10 writes the static files to the Build Output's `assets/` and the Worker to
     // its `bundle/`.
     copyAssets(path.join(site.dir, '.cloudflare/output/v1/workers/default/assets'), assets);
-    const wrangler = path.join(out, 'wrangler.json');
-    const config = {
+    const config = path.join(out, 'cloudflare.config.ts');
+    // A plain object, with no import of `cf/config`: the output directory has no `node_modules`, and
+    // `cf deploy ./assets` takes the folder from its argument, so the config names no assets.
+    const workerConfig = {
       name: worker.replaceAll('{id}', manifest.id),
-      compatibility_date: await compatibilityDate(root, site.dir),
-      assets: { directory: './assets' },
-      workers_dev: false,
-      preview_urls: false,
+      compatibilityDate: await compatibilityDate(root, site.dir),
+      workersDev: false,
+      previewUrls: false,
     };
-    writeFileSync(wrangler, `${JSON.stringify(config, null, 2)}\n`);
-    return { release, assets, wrangler };
+    writeFileSync(config, `export default ${JSON.stringify({ worker: workerConfig }, null, 2)};\n`);
+    return { release, assets, config };
   } finally {
     site.remove();
   }

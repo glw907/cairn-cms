@@ -1,12 +1,14 @@
 // The demo build: Waymark over the demo content, built once, then read as the deployed assets
 // would be. The pages carry the demo marker, hold no admin link and no conformance page, every
-// internal address in them lands on a file, and the Wrangler file deploys assets with no script.
+// internal address in them lands on a file, and the config deploys assets with no script.
 // A second build runs over a fixture set, and `writeOrigin` is read on a scratch directory.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { findPackageJSON } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
 import { themeDir } from '../theme/roots.mjs';
 import { buildDemo, writeOrigin } from './demo.mjs';
@@ -19,6 +21,13 @@ const WAYMARK_RELEASE = `waymark@${sourceDigest(WAYMARK).source}`;
 const CONFORMANCE_INDEX = path.join(ROOT, 'scripts/theme/conformance/src/content/.cairn/index.json');
 
 const ORIGIN = 'https://demo-test.example';
+
+/** Cloudflare's config loader, found through the checkout's cf as `cf deploy` finds it. */
+async function cloudflareLoader() {
+  const cf = /** @type {string} */ (findPackageJSON('cf', import.meta.url));
+  const pkg = /** @type {string} */ (findPackageJSON('@cloudflare/config', pathToFileURL(cf)));
+  return import(pathToFileURL(path.join(path.dirname(pkg), 'dist/index.mjs')).href);
+}
 
 /** @type {string} */
 let out;
@@ -134,16 +143,18 @@ test('every internal href and src in every page resolves to a file', () => {
   assert.deepEqual(missing, []);
 });
 
-test('the Wrangler file deploys the assets with no script, no route, and no workers.dev address', () => {
-  const config = JSON.parse(readFileSync(path.join(out, 'wrangler.json'), 'utf8'));
-  assert.equal(config.name, 'cairn-demo-waymark');
-  assert.match(config.compatibility_date, /^\d{4}-\d{2}-\d{2}$/);
-  assert.deepEqual(config.assets, { directory: './assets' });
-  assert.equal(config.workers_dev, false);
-  assert.equal(config.preview_urls, false);
-  assert.equal('main' in config, false);
-  assert.equal('routes' in config, false);
-  assert.equal('route' in config, false);
+test('the config deploys the assets with no script, no route, and no workers.dev address', async () => {
+  const { loadAndParseConfig } = await cloudflareLoader();
+  const { config } = await loadAndParseConfig(path.join(out, 'cloudflare.config.ts'), { isPreview: false, mode: 'production' });
+  const { worker } = config;
+  assert.equal(worker.name, 'cairn-demo-waymark');
+  assert.match(worker.compatibilityDate, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(worker.workersDev, false);
+  assert.equal(worker.previewUrls, false);
+  assert.equal(worker.entrypoint, undefined);
+  assert.deepEqual(worker.triggers ?? [], []);
+  assert.deepEqual(worker.domains ?? [], []);
+  assert.deepEqual(readdirSync(out).sort(), ['assets', 'cloudflare.config.ts']);
 });
 
 test('the origin is named in the canonical link, og:url, feed, sitemap, and robots.txt, and showcase.test in none', () => {

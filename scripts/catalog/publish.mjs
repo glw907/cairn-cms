@@ -379,23 +379,29 @@ export async function run({
 }
 
 /**
- * Deploy a demo output directory with `wrangler deploy`, which reads its `wrangler.json` and the
- * environment's CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+ * Deploy a demo output directory with `cf deploy ./assets`, which deploys the folder as an
+ * assets-only Worker named by the directory's `cloudflare.config.ts`, with the environment's
+ * CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
  * @param {{ dir: string, worker: string }} args
+ * @param {object} [io] the process seams a test replaces
+ * @param {typeof spawn} [io.spawnChild]
+ * @param {NodeJS.ProcessEnv} [io.env]
+ * @param {(line: string) => void} [io.log]
  * @returns {Promise<void>}
  */
-function wranglerDeploy({ dir, worker }) {
+export function cfDeploy({ dir, worker }, { spawnChild = spawn, env = process.env, log = console.log } = {}) {
   return new Promise((resolve, reject) => {
-    // The checkout's locked Wrangler, by path: `dir` is a scratch directory where npx would fetch the newest release.
-    const wrangler = path.join(REPO, 'node_modules', '.bin', 'wrangler');
-    // Wrangler gets the deploy token and nothing else: the bucket keys are not its to hold.
-    const { PATH, HOME, CI, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID } = process.env;
-    const env = { PATH, HOME, CI, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, WRANGLER_SEND_METRICS: 'false' };
-    const child = spawn(wrangler, ['deploy'], { cwd: dir, stdio: 'inherit', env });
+    // The checkout's locked cf, by path: `dir` is a scratch directory where npx would fetch the newest release.
+    const cf = path.join(REPO, 'node_modules', '.bin', 'cf');
+    // cf gets the deploy token and nothing else: the bucket keys are not its to hold.
+    const { PATH, HOME, CI, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID } = env;
+    const childEnv = { PATH, HOME, CI, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CF_SEND_TELEMETRY: 'false', DO_NOT_TRACK: '1' };
+    log(`catalog: cf deploy ./assets to ${worker}`);
+    const child = spawnChild(cf, ['deploy', './assets'], { cwd: dir, stdio: 'inherit', env: childEnv });
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       if (code === 0) resolve();
-      else reject(new Error(`wrangler deploy of ${worker} exited ${code ?? signal}`));
+      else reject(new Error(`cf deploy of ${worker} exited ${code ?? signal}`));
     });
   });
 }
@@ -415,7 +421,7 @@ async function main() {
     console.error(`catalog: ${failure instanceof Error ? failure.message : String(failure)}`);
     return 2;
   }
-  return run({ argv: process.argv.slice(2), env, s3, deploy: wranglerDeploy, fetch: globalThis.fetch });
+  return run({ argv: process.argv.slice(2), env, s3, deploy: cfDeploy, fetch: globalThis.fetch });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

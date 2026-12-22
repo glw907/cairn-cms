@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import { AwsClient } from 'aws4fetch';
 import { parse as parseYaml } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
 import { REPLIES, fakeBucket } from './fixtures/r2/fake-bucket.mjs';
-import { run } from './publish.mjs';
+import { cfDeploy, run } from './publish.mjs';
 import { createR2 } from './r2.mjs';
 import { demoMarker, sourceDigest } from './source.mjs';
 import { themeDir } from '../theme/roots.mjs';
@@ -144,11 +145,11 @@ function world(options = {}) {
         w.demos.push({ ...args, release });
         w.events.push(`build ${release}`);
         mkdirSync(path.join(args.out, 'assets'), { recursive: true });
-        return { release, assets: path.join(args.out, 'assets'), wrangler: path.join(args.out, 'wrangler.json') };
+        return { release, assets: path.join(args.out, 'assets'), config: path.join(args.out, 'cloudflare.config.ts') };
       },
       deploy: async (args) => {
         w.deploys.push({ ...args, writesBefore: w.bucket.writes.length });
-        if (w.deployFails) throw new Error('wrangler deploy exited 1');
+        if (w.deployFails) throw new Error('cf deploy of cairn-demo-proving exited 1');
         w.live = w.demos.at(-1).release;
         w.events.push(`deploy ${w.live}`);
         polls = 0;
@@ -498,7 +499,7 @@ test('a failed deploy leaves the index unwritten', async () => {
   assert.equal(await w.publish(), 1);
   assert.equal(w.bucket.store.has('index.json'), false);
   assert.deepEqual(w.putKeys(), WAYMARK_KEYS);
-  assert.match(w.output(), /wrangler deploy exited 1/);
+  assert.match(w.output(), /cf deploy of cairn-demo-proving exited 1/);
 });
 
 test('a demo marker that never appears fails the run after two minutes, with the index unwritten', async () => {
@@ -711,4 +712,61 @@ test('a run missing one of its variables makes no request', async () => {
   assert.notEqual(await w.publish(), 0);
   assert.match(w.output(), /RELEASE_CACHE_CONTROL/);
   assert.deepEqual(w.bucket.requests, []);
+});
+
+/**
+ * Run {@link cfDeploy} against a fake child process that exits with `code`, and return what it was
+ * spawned with and the lines it logged.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {number} [code]
+ */
+async function spawnedDeploy(env, code = 0) {
+  /** @type {{ command: string, args: string[], options: any }[]} */
+  const calls = [];
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {any} */
+  const spawnChild = (command, args, options) => {
+    calls.push({ command, args, options });
+    const child = new EventEmitter();
+    setImmediate(() => child.emit('exit', code, null));
+    return child;
+  };
+  const result = cfDeploy({ dir: '/scratch/demo', worker: 'cairn-demo-waymark' }, { spawnChild, env, log: (line) => lines.push(line) });
+  return { calls, lines, result };
+}
+
+test("the deploy runs the checkout's cf with deploy and the assets folder", async () => {
+  const { calls, lines, result } = await spawnedDeploy({ PATH: '/bin' });
+  await result;
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].command, path.join(REPO, 'node_modules', '.bin', 'cf'));
+  assert.deepEqual(calls[0].args, ['deploy', './assets']);
+  assert.equal(calls[0].options.cwd, '/scratch/demo');
+  assert.deepEqual(lines, ['catalog: cf deploy ./assets to cairn-demo-waymark']);
+  const failed = await spawnedDeploy({ PATH: '/bin' }, 1);
+  await assert.rejects(failed.result, /cf deploy of cairn-demo-waymark exited 1/);
+});
+
+test('the deploy gets the token and nothing else', async () => {
+  const { calls, result } = await spawnedDeploy({
+    PATH: '/bin',
+    HOME: '/home/ci',
+    CI: 'true',
+    CLOUDFLARE_API_TOKEN: 'deploy-token',
+    CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+    R2_ACCESS_KEY_ID: 'bucket-key',
+    R2_SECRET_ACCESS_KEY: 'bucket-secret',
+    CATALOG_BUCKET: 'cairn-catalog-proving',
+  });
+  await result;
+  assert.deepEqual(calls[0].options.env, {
+    PATH: '/bin',
+    HOME: '/home/ci',
+    CI: 'true',
+    CLOUDFLARE_API_TOKEN: 'deploy-token',
+    CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+    CF_SEND_TELEMETRY: 'false',
+    DO_NOT_TRACK: '1',
+  });
 });

@@ -100,6 +100,12 @@ describe('the stock index', () => {
       expect(failure, text).toBeInstanceOf(CairnError);
       expect((failure as CairnError).conditionId).toBe('site.index-unreadable');
     }
+    const entry = { copy: 'src/theme/Nope.svelte', module: 'themes/waymark/Nope.svelte', engine: ENGINE, pristine: '.cairn-stock/src/theme/Nope.svelte' };
+    put('.cairn-stock/index.json', JSON.stringify({ ...first, takenOver: { Nope: entry } }));
+    const unknown = await listPages(site, RECORD, ENGINE).catch((err: unknown) => err);
+    expect((unknown as CairnError).conditionId).toBe('site.index-unreadable');
+    expect((unknown as CairnError).message).toMatch(/records Nope as taken over, which the waymark theme doesn't offer/);
+    put('.cairn-stock/index.json', JSON.stringify({ engine: ENGINE, files: first.files }));
     vi.spyOn(process, 'cwd').mockReturnValue(site);
     const run = await runCli(['pages']);
     expect(run.exitCode).toBe(1);

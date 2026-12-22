@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { readIfExists } from '../../guidance/install.js';
 import { shellFor, themePages } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
+import { CairnError } from '../../diagnostics/error.js';
 import type { SiteRecord } from '../../site/record.js';
 import { firstStockIndex, hashText, readStockIndex } from './stock-index.js';
 
@@ -48,7 +49,14 @@ export interface PagesReport {
 export async function listPages(root: string, record: SiteRecord, engine: string): Promise<PagesReport> {
   const index = (await readStockIndex(root)) ?? firstStockIndex(record, engine);
   const takenOver = Object.keys(index.takenOver);
-  const pages = themePages(record).map((page): PageRow => {
+  const offered = themePages(record);
+  const unknown = takenOver.find((name) => !offered.some((page) => page.name === name));
+  if (unknown !== undefined) {
+    throw new CairnError('site.index-unreadable', {
+      message: `.cairn-stock/index.json records ${unknown} as taken over, which the ${record.theme} theme doesn't offer`,
+    });
+  }
+  const pages = offered.map((page): PageRow => {
     const entry = index.takenOver[page.name];
     const { name, kind, routes } = page;
     return { name, kind, state: entry === undefined ? 'stock' : 'taken-over', routes, ...(entry && { copy: entry.copy }) };
@@ -76,7 +84,7 @@ function words(state: string): string {
 
 /** The list as the lines a person reads: the pages first, then the files, each with its state. */
 export function formatPages(report: PagesReport): string {
-  const width = Math.max(...report.pages.map((page) => page.name.length));
+  const width = Math.max(0, ...report.pages.map((page) => page.name.length));
   const lines = [`Pages and parts of the ${report.theme} theme, cairn ${report.engine}:`];
   for (const page of report.pages) {
     const where = page.copy === undefined ? '' : `, copy at ${page.copy}`;

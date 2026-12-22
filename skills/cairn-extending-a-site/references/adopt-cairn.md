@@ -120,7 +120,8 @@ Production needs the Workers Paid plan. Every binding below goes under `worker.e
    `AUTH_DB: bindings.d1({ name: '<site>-auth', id: '<id>' })`. The config has no migrations key, so
    add the two scripts a scaffolded site carries to `package.json`:
 
-   ```json
+   ```jsonc
+   // package.json, under "scripts"
    "migrate": "cf d1 migrations apply <id> --local --dir node_modules/@glw907/cairn-cms/migrations",
    "migrate:remote": "cf d1 migrations apply <id> --dir node_modules/@glw907/cairn-cms/migrations"
    ```

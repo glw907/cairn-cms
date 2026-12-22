@@ -165,8 +165,6 @@ export const handle = createSiteHandle({ before: [theme] });
 import '@glw907/cairn-cms/ambient';
 ```
 
-`vite build`, `vite dev`, `svelte-kit sync`, and `npx cf workers types` write that file from
-`cloudflare.config.ts`, so a binding edit needs no regeneration step.
 
 Write `({}) as Env satisfies CairnPlatformBindings;` in any server module to catch a missing
 binding at compile time; a media-enabled site adds `CairnMediaBindings`.

@@ -7,6 +7,7 @@
   "judgedWhenPresent": [".github/workflows/catalog.yml"],
   "neverOnPullRequest": [
     ".github/workflows/catalog-check.yml",
+    ".github/workflows/cf-canary.yml",
     ".github/workflows/publish.yml",
     ".github/workflows/tsgo.yml"
   ],

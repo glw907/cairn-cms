@@ -1,0 +1,42 @@
+name: cf-canary
+
+# Advisory: cairn builds on a pairing cf doesn't yet support in `cf migrate`. Each week this installs the
+# newest cf, adapter, and Vite plugin over the showcase's lockfile, builds, and dry-run deploys. A red run
+# means a release broke a made site before a site owner met it.
+on:
+  schedule:
+    - cron: '0 17 * * 1' # Monday 17:00 UTC
+  workflow_dispatch:
+
+jobs:
+  canary:
+    name: "cf canary (weekly; red means a new cf, adapter, or plugin breaks the showcase)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci
+          clean: node_modules
+      - uses: ./.github/actions/bounded-install
+        timeout-minutes: 22
+        with:
+          command: npm ci --prefix examples/showcase
+          clean: examples/showcase/node_modules
+      - run: npm install --prefix examples/showcase --no-save --no-package-lock cf@latest @sveltejs/adapter-cloudflare@latest @cloudflare/vite-plugin@latest
+      - run: npm --prefix examples/showcase ls cf @sveltejs/adapter-cloudflare @cloudflare/vite-plugin @cloudflare/config
+      - run: npm --prefix examples/showcase run check
+      - run: npm --prefix examples/showcase run build
+      - working-directory: examples/showcase
+        run: npx cf deploy --prebuilt --dry-run
+      - run: npx vitest run src/tests/unit/cloudflare-config.test.ts
+      - if: failure() || cancelled()
+        uses: ./.github/actions/install-diagnostics

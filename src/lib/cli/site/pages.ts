@@ -4,8 +4,8 @@
 // wrote; one that doesn't was edited. A path the index doesn't list yet, such as a route a newer
 // version added, is held to the text the installed version writes for it. The module reads files
 // and writes none.
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { readIfExists } from '../../guidance/install.js';
 import { shellFor, themePages } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
@@ -38,16 +38,6 @@ export interface PagesReport {
   readonly files: readonly FileRow[];
 }
 
-/** A file's text, or `undefined` when the site has no file at the path. */
-async function readIfPresent(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, 'utf8');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw err;
-  }
-}
-
 /**
  * Lists a site's pages and the files cairn writes into it.
  * @param root - the site's root folder
@@ -60,22 +50,22 @@ export async function listPages(root: string, record: SiteRecord, engine: string
   const takenOver = Object.keys(index.takenOver);
   const pages = themePages(record).map((page): PageRow => {
     const entry = index.takenOver[page.name];
-    return entry === undefined
-      ? { name: page.name, kind: page.kind, state: 'stock', routes: page.routes }
-      : { name: page.name, kind: page.kind, state: 'taken-over', routes: page.routes, copy: entry.copy };
+    const { name, kind, routes } = page;
+    return { name, kind, state: entry === undefined ? 'stock' : 'taken-over', routes, ...(entry && { copy: entry.copy }) };
   });
-  const files: FileRow[] = [];
-  for (const file of siteFiles(record, { takenOver })) {
-    if (file.kind === 'owner') continue;
-    const text = await readIfPresent(join(root, file.path));
-    const expected = index.files[file.path]?.sha256 ?? hashText(file.text);
-    let state: FileRow['state'];
-    if (text === undefined) state = 'missing';
-    else if (hashText(text) !== expected) state = 'edited';
-    else if (file.kind === 'shell' && takenOver.length > 0 && file.text !== shellFor(file.path, record)) state = 'taken-over';
-    else state = 'stock';
-    files.push({ path: file.path, kind: file.kind, state });
-  }
+  const written = siteFiles(record, { takenOver }).flatMap((file) => (file.kind === 'owner' ? [] : [file]));
+  const files = await Promise.all(
+    written.map(async (file): Promise<FileRow> => {
+      const text = await readIfExists(join(root, file.path));
+      const expected = index.files[file.path]?.sha256 ?? hashText(file.text);
+      let state: FileRow['state'];
+      if (text === null) state = 'missing';
+      else if (hashText(text) !== expected) state = 'edited';
+      else if (file.kind === 'shell' && takenOver.length > 0 && file.text !== shellFor(file.path, record)) state = 'taken-over';
+      else state = 'stock';
+      return { path: file.path, kind: file.kind as FileRow['kind'], state };
+    }),
+  );
   return { schemaVersion: 1, kind: 'pages', engine, theme: record.theme, pages, files };
 }
 

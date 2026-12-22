@@ -371,7 +371,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'A file cairn would rewrite was edited or is missing',
     why: "A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.",
-    remediation: "Restore each file to the text cairn last wrote, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.",
+    remediation: "Restore each file to the text cairn last wrote, or to the installed version's text if .cairn-stock/index.json doesn't list the file, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'site.path-taken': {

@@ -304,7 +304,7 @@ A build, a command, or the admin raises each of these 13 conditions while it run
 
 **`site.shell-edited`, a blocker.** A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.
 
-**Ask a developer:** restore each file that the message names to the text cairn last wrote, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
+**Ask a developer:** restore each file that the message names to the text cairn last wrote, or to the installed version's text if the stock index doesn't list the file. Then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
 
 **`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
 

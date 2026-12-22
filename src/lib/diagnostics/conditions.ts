@@ -369,8 +369,8 @@ const REGISTRY: Record<string, CairnCondition> = {
   'site.shell-edited': {
     id: 'site.shell-edited',
     severity: 'blocker',
-    title: 'A file cairn would rewrite was edited',
-    why: 'A command needs to rewrite a shell or generated file, and the file no longer holds the text cairn last wrote. Rewriting it would lose the edit, so the command stops before it writes anything.',
+    title: 'A file cairn would rewrite was edited or deleted',
+    why: 'A command needs to rewrite a shell or generated file, and the file was edited or deleted since cairn wrote it. Rewriting it would lose that change, so the command stops before it writes anything.',
     remediation: "Restore each file the message names to the text cairn wrote, then run the command again. The site's Git history holds that text. If you still need an edit, make it again after the command finishes.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },

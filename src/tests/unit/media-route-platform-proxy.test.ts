@@ -56,8 +56,11 @@ beforeAll(async () => {
     isPreview: false,
     mode: 'test',
   });
-  const bucket = config.worker.env?.MEDIA_BUCKET;
-  if (bucket?.type !== 'r2') throw new Error('cloudflare.test.config.ts declares no MEDIA_BUCKET R2 binding');
+  const worker = config.worker;
+  const bucket = worker?.env?.MEDIA_BUCKET;
+  if (worker === undefined || bucket?.type !== 'r2' || bucket.name === undefined) {
+    throw new Error('cloudflare.test.config.ts declares no named MEDIA_BUCKET R2 binding');
+  }
   // With no persist option Miniflare keeps the seeded object in memory for this process only, so
   // the smoke needs no on-disk fixture and cannot collide with the workerd-pool integration
   // project's own bucket. The script is a stub: the smoke reads the bindings, never the Worker.
@@ -66,7 +69,7 @@ beforeAll(async () => {
     convertV4MiniflareOptions({
       modules: true,
       script: 'export default { fetch() { return new Response(null, { status: 404 }); } };',
-      compatibilityDate: config.worker.compatibilityDate,
+      compatibilityDate: worker.compatibilityDate,
       r2Buckets: { MEDIA_BUCKET: bucket.name },
     }),
   );

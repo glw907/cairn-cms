@@ -1,0 +1,17 @@
+Usage: cairn pages [--json]
+
+List the pages and parts the site's theme offers, and every shell and
+generated file cairn writes. A page or part is marked stock or taken over. A
+shell or generated file is marked stock, if it matches what cairn wrote,
+taken over, edited, or missing. Run it in the folder that holds the site's
+package.json. It writes no file.
+
+Options:
+  --json       Print the list as JSON that follows the package's
+               schema/cairn-pages.schema.json.
+  -h, --help   Print this help.
+
+Exit codes:
+  0  Listed.
+  1  The run failed.
+  2  An extra argument or an unknown option.

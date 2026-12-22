@@ -7,7 +7,8 @@
 // unknown command or option at the root prints the root help on stderr and exits 2. An unknown
 // option or an extra argument inside a command prints that command's help on stderr and exits with
 // its usage code. A throw `run` didn't handle prints its message, never a stack, and exits with the
-// command's failure code. No usage error throws.
+// command's failure code. A command module that throws while it loads prints its message the same
+// way and exits 1. No usage error throws.
 import { parseArgs } from 'node:util';
 import { USAGE_CODE, usageError, type Command, type CommandInput, type CommandTable, type Outcome } from './command.js';
 import { ROOT_HELP } from './root-help.js';
@@ -18,8 +19,12 @@ const COMMANDS: CommandTable = {
   audit: () => import('./commands/audit.js'),
   guidance: () => import('./commands/guidance.js'),
   manifest: () => import('./commands/manifest.js'),
+  pages: () => import('./commands/pages.js'),
   help: () => import('./commands/help.js'),
 };
+
+/** The exit code of a command whose module fails to load, before its own failure code is known. */
+const LOAD_FAILURE_CODE = 1;
 
 /** Options for {@link runCli}. Tests pass their own table. */
 export interface RunOptions {
@@ -37,7 +42,12 @@ export async function runCli(argv: readonly string[], options: RunOptions = {}):
     const kind = name.startsWith('-') ? 'option' : 'command';
     return usageError(`cairn: unknown ${kind} '${name}'`, ROOT_HELP);
   }
-  const command = await commands[name]();
+  let command: Command;
+  try {
+    command = await commands[name]();
+  } catch (err) {
+    return { exitCode: LOAD_FAILURE_CODE, stderr: err instanceof Error ? err.message : String(err) };
+  }
   if (asksForHelp(rest)) return { exitCode: 0, stdout: command.help };
   return runCommand(name, command, rest, { commands });
 }

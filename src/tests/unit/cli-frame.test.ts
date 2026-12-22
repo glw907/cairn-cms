@@ -91,6 +91,18 @@ describe('the cairn frame', () => {
       stderr: 'cairn: the folder is not readable',
     });
   });
+
+  it('a command that fails to load prints its message and no stack', async () => {
+    const commands: CommandTable = {
+      broken: async () => {
+        throw new Error('cairn: the broken command failed to load');
+      },
+    };
+    expect(await runCli(['broken'], { commands })).toEqual({
+      exitCode: 1,
+      stderr: 'cairn: the broken command failed to load',
+    });
+  });
 });
 
 describe('cairn help', () => {

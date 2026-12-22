@@ -40,7 +40,7 @@ export default defineConfig({
       // engine upgrade brings its migrations with it. Never add a migration for it here.
       AUTH_DB: bindings.d1({
         name: 'cairn-showcase-auth',
-        id: 'not-a-uuid',
+        id: '00000000-0000-4000-8000-000000000000',
       }),
       // The developer's database, holding the signups table /admin/signups reads. It migrates from
       // its own folder, never AUTH_DB's.

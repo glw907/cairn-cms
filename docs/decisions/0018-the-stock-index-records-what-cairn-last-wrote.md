@@ -7,9 +7,9 @@ Accepted
 ## Context
 
 A made site's shells and generated files are cairn's until someone edits one, and no marker in a file
-says so. The site commands need to tell the two apart. `cairn update` rewrites a file nobody edited and
-names one somebody did, `cairn take-over` refuses to rewrite an edited shell, and `cairn pages` reports
-each file's state.
+says so. The site commands need to tell a file cairn wrote from one someone edited. `cairn pages` reports
+each file's state. The planned `cairn take-over` refuses to rewrite an edited shell, and the planned
+`cairn update` rewrites a file nobody edited and names one somebody did.
 
 ## Decision
 
@@ -26,17 +26,19 @@ under `.cairn-stock/`. `schema/cairn-stock-index.schema.json` describes the file
 index that breaks it with `site.index-unreadable`.
 
 A file whose hash matches its entry is untouched. With no index, a command builds one in memory: each
-shell or generated file equal to the installed version's `siteFiles` text is stock, and each that differs
-is edited, so it is kept, named, and never overwritten. An owner's file is never indexed. Only a command
-that writes files saves the index, so `cairn pages` and `cairn changes` leave no file behind.
+shell or generated file equal to the installed version's `siteFiles` text is stock, and each file that
+differs is edited. No command overwrites an edited file. An owner's file is never indexed. Only a command
+that writes files saves the index, so `cairn pages` leaves no file behind.
 
-Option 1 reads a stock text that a new version changed as an edit, so `update` could never tell its own
-old text from an owner's change. Option 2 needs a comment form for each of three file languages, and the
-marker sits in the file the owner edits.
+Option 1 fails when a new version changes a shell's stock text. `update` would compare the file with the
+new text, see a difference, and have no way to tell cairn's old text from an owner's edit. Option 2 needs
+a separate comment syntax for each file language, and it puts cairn's marker in a file the owner edits.
 
 ## Consequences
 
-`cairn new` and `cairn add` write the index too. A formatter that rewrites a file makes it read as edited,
-which is the safe direction: `update` names it and never overwrites it. A site that loses its index
-loses its record of what it took over, so the index belongs in the site's commit, and the condition's
-remedy restores it from there.
+When `cairn new` and `cairn add` land, they write the index too. A formatter that rewrites a file makes
+it read as edited, which is the safe direction: `update` names it and never overwrites it.
+
+A site with no index gets a first one in memory with nothing taken over, so a lost index loses the record
+of every take-over. The index belongs in the site's commit. When the index is corrupt,
+`site.index-unreadable` names the fix, which restores it from that commit.

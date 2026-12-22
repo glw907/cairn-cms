@@ -79,15 +79,20 @@ export async function listPages(root: string, record: SiteRecord, engine: string
   return { schemaVersion: 1, kind: 'pages', engine, theme: record.theme, pages, files };
 }
 
+/** A state as the help text words it: `taken-over` reads as "taken over". */
+function words(state: string): string {
+  return state.replace('-', ' ');
+}
+
 /** The list as the lines a person reads: the pages first, then the files, each with its state. */
 export function formatPages(report: PagesReport): string {
   const width = Math.max(...report.pages.map((page) => page.name.length));
   const lines = [`Pages and parts of the ${report.theme} theme, cairn ${report.engine}:`];
   for (const page of report.pages) {
     const where = page.copy === undefined ? '' : `, copy at ${page.copy}`;
-    lines.push(`  ${page.name.padEnd(width)}  ${page.kind.padEnd(4)}  ${page.state}${where}`);
+    lines.push(`  ${page.name.padEnd(width)}  ${page.kind.padEnd(4)}  ${words(page.state)}${where}`);
   }
-  lines.push('', "cairn's files:");
-  for (const file of report.files) lines.push(`  ${file.state.padEnd(10)}  ${file.kind.padEnd(9)}  ${file.path}`);
+  lines.push('', 'Shells and generated files cairn writes:');
+  for (const file of report.files) lines.push(`  ${words(file.state).padEnd(10)}  ${file.kind.padEnd(9)}  ${file.path}`);
   return `${lines.join('\n')}\n`;
 }

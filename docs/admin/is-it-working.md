@@ -286,9 +286,9 @@ A build, a command, or the admin raises each of these eight conditions while it 
 
 **Ask a developer:** in the action's handler, call `ctx.audit` on every success path before the handler returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
 
-**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which pages the site took over. The index isn't valid JSON or doesn't match its schema, so cairn can't tell an edited file from one it wrote. `cairn pages` stops before it lists anything.
+**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which views and parts the site took over. The index can't be read, isn't valid JSON, or doesn't match its schema, so cairn can't tell an edited file from one it wrote. `cairn pages` stops before it lists anything.
 
-**Ask a developer:** restore the folder from the last commit with `git restore .cairn-stock`, then run the command again. Don't edit the index by hand.
+**Ask a developer:** restore the folder from the last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete the index instead. cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.
 
 ## Wire cairn's CSRF guard
 

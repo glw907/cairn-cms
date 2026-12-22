@@ -82,10 +82,9 @@ export async function readStockIndex(root: string): Promise<StockIndex | undefin
   const validate = await validateIndex();
   if (!validate(index)) {
     const first = validate.errors?.[0];
-    const where = first === undefined || first.instancePath === '' ? 'its top level' : first.instancePath;
-    throw new CairnError('site.index-unreadable', {
-      message: `${INDEX_PATH} breaks its schema at ${where}: ${first?.message ?? 'it is invalid'}`,
-    });
+    const where = first === undefined || first.instancePath === '' ? 'the top level' : first.instancePath;
+    const why = first?.message === undefined ? '' : `: ${first.message}`;
+    throw new CairnError('site.index-unreadable', { message: `${INDEX_PATH} doesn't match its schema at ${where}${why}` });
   }
   return index as StockIndex;
 }

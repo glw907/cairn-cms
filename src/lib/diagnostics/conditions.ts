@@ -338,8 +338,8 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'site.index-unreadable',
     severity: 'blocker',
     title: "The site's stock index can't be read",
-    why: ".cairn-stock/index.json records what cairn last wrote into the site and which pages it took over. The file isn't valid JSON or breaks its schema, so cairn can't tell an edited file from its own, and it stops before it reads or writes a page.",
-    remediation: 'Restore the folder from your last commit with `git restore .cairn-stock`, then run the command again. Never edit the index by hand.',
+    why: ".cairn-stock/index.json records what cairn last wrote into the site and which views and parts the site took over. The file can't be read, isn't valid JSON, or doesn't match its schema, so cairn can't tell an edited file from one it wrote. The command stops before it reads or writes a page.",
+    remediation: "Restore the folder from your last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete .cairn-stock/index.json instead: cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
 };

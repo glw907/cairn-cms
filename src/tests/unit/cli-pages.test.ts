@@ -103,7 +103,7 @@ describe('the stock index', () => {
     vi.spyOn(process, 'cwd').mockReturnValue(site);
     const run = await runCli(['pages']);
     expect(run.exitCode).toBe(1);
-    expect(run.stderr).toMatch(/^\.cairn-stock\/index\.json breaks its schema at its top level: .*git restore \.cairn-stock`/);
+    expect(run.stderr).toMatch(/^\.cairn-stock\/index\.json doesn't match its schema at the top level: .*git restore --source=HEAD --staged --worktree \.cairn-stock`/);
   });
 });
 

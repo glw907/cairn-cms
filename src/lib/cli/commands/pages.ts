@@ -44,7 +44,7 @@ export async function run({ values }: CommandInput): Promise<Outcome> {
   const root = process.cwd();
   const read = readSiteRecord(root);
   if (read === undefined) {
-    throw new CairnError('config.site-record-invalid', { message: `No ${SITE_RECORD_FILE} in ${root}` });
+    throw new CairnError('config.site-record-invalid', { message: `No ${SITE_RECORD_FILE} in ${root}. Run cairn pages in the site's root folder` });
   }
   if ('problem' in read) throw new CairnError('config.site-record-invalid', { message: read.problem });
   const report = await listPages(root, read.record, resolveInstalledVersion());

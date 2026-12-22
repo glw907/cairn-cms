@@ -23,15 +23,15 @@ function snippetText(): string {
   return readFileSync(join(CLAUDE_ROOT, 'snippets/settings-hook.json'), 'utf8').trim();
 }
 
-/** The first fenced json block of adopt-cairn.md, which owns the Stop hook text. */
+/** The fenced json block of adopt-cairn.md that holds the Stop hook, found by its content. */
 function adoptHookBlock(): string {
   const adopt = readFileSync(
     resolve(ROOT, 'skills/cairn-extending-a-site/references/adopt-cairn.md'),
     'utf8'
   );
-  const fenced = adopt.match(/```json\n([\s\S]*?)\n```/);
-  if (!fenced) throw new Error('adopt-cairn.md carries no fenced json hook block');
-  return fenced[1];
+  const block = [...adopt.matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => m[1]).find((b) => b.includes('"Stop"'));
+  if (block === undefined) throw new Error('adopt-cairn.md carries no fenced json hook block');
+  return block;
 }
 
 describe('packed tarball (needs dist/index.js; run npm run package to unskip)', () => {

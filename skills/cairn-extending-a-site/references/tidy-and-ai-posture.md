@@ -58,8 +58,9 @@ The call deadline is fixed at 30 seconds. Neither the site config nor `createCai
    Keep the `secrets` object around the key: without it the command succeeds and changes nothing.
    Then declare the key: uncomment `ANTHROPIC_API_KEY: bindings.secret()` under `worker.env` in
    `cloudflare.config.ts`, the line setup writes as a comment, or add it. A deploy refuses a declared
-   secret that was never set, so set the key first. On a Worker not yet deployed, put the key in a
-   file for the first deploy instead, with `npx cf deploy --prebuilt --secrets-file <file>`.
+   secret that was never set, so set the key first. On a Worker not yet deployed, pass the key to
+   the first deploy's `--secrets-file` instead, as `references/adopt-cairn.md` does for the GitHub
+   App key.
 
 5. Commit and deploy. The runtime takes the site config at build, so a change to `tidy` (including
    an editor's save of the conventions on `/admin/settings`, which commits to the default branch)

@@ -56,9 +56,8 @@ the Worker env. Do not add a database first. Check in this order:
 4. Only if no binding exists for that data, declare one in `cloudflare.config.ts`, then create and
    migrate it. The `Env` types follow the config with no regeneration step.
 
-A hand-written `Env` member in a site's own `.d.ts` can keep a wrong binding name type-checking.
-Neither it nor the generated `.cloudflare/types/index.d.ts` proves the binding exists: the config
-does.
+A hand-written `Env` member in a site's own `.d.ts` can keep a wrong binding name type-checking, so
+a clean type-check proves nothing about the binding.
 
 **`access_map_not_attached`.** A site hook set `locals.cairnEditor` without
 `locals.cairnAccess = runtime.access ?? {}`. `createAuthGuard` and `devBackendHandle` always attach

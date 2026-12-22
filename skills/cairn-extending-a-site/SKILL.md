@@ -53,10 +53,11 @@ Read only the reference for the job at hand.
   build. A build is the content check.
 - An action with more than two outcomes returns a discriminated `outcome`, never a boolean.
 - Site logging goes through `createLogger` from `@glw907/cairn-cms/log`, never a bare `console` call.
-- A setting that ships in the build (site config, adapter, `wrangler.jsonc`) takes effect only after
+- A setting that ships in the build (site config, adapter, `cloudflare.config.ts`) takes effect only after
   a deploy. Say so when you stop.
-- Never write a secret into the repo. Name the `npx wrangler secret put <NAME>` command for the
-  developer to run.
+- Never write a secret into the repo or onto a command line. Name the commands for the developer to
+  run, which set it from a file with `npx cf workers secrets bulk-edit --worker <worker> --file <file>`
+  (`references/tidy-and-ai-posture.md` shows the file's shape).
 
 `cairn guidance install` overwrites this skill on upgrade; record a site's own patterns in its own
 docs, not here.

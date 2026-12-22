@@ -38,9 +38,9 @@ capability and an access map (`references/admin-access.md`).
    its page's `load`.
 4. Optional sidebar link: a `navLayout` site entry for `home` on the adapter's `editor` group, plus
    an access-map rule for that `href` naming `staff`, so the link shows only to staff and owners.
-5. Deploy: apply `0001_roles.sql` with `npx wrangler d1 migrations apply <auth-db> --remote`. A
-   `migrations_dir` that names `node_modules/@glw907/cairn-cms/migrations` already holds it; a site
-   that keeps its own migration files copies it in if absent. It rebuilds `editor` with four columns, so a
+5. Deploy: apply `0001_roles.sql` with `npm run migrate:remote`. A `migrate:remote` script whose
+   `--dir` names `node_modules/@glw907/cairn-cms/migrations`, as a scaffold's does, already applies
+   it; a site that keeps its own migration files copies it in if absent. It rebuilds `editor` with four columns, so a
    site that added a column keeps its own copy and adds the column there. Then run
    `npx cairn manifest`, run `cairn doctor` (no `auth.role-wiring-missing`), and deploy.
 6. An owner adds each person on `/admin/editors` with role `staff`; adding sends no email.
@@ -55,8 +55,8 @@ with `auth.store-roles-unmigrated` means `0001_roles.sql` is not applied.
 keeping that store separate from the engine's stay site-owned. A flow built on them follows this
 discipline:
 
-- Give the store its own D1 binding with its own `migrations_dir`, never `AUTH_DB`'s. A shared
-  `migrations_dir` applies each schema to the other database on first migrate.
+- Give the store its own D1 binding with its own migrations folder, never `AUTH_DB`'s. A shared
+  folder applies each schema to the other database on first migrate.
 - Store only `hashToken`'s digest for a token or session lookup, never the raw value.
 - Consume a one-time token in one atomic statement with the expiry and the nonce in the same
   `WHERE`, so two concurrent requests cannot both consume it:

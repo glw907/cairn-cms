@@ -467,6 +467,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **The packaged skills and the dev package's README name `cf`.** The skills under `skills/` teach a site's Cloudflare setup through `cloudflare.config.ts` and `cf`, where they named `wrangler.jsonc` and Wrangler commands. A hand-built site declares its bindings under `worker.env`, creates its auth database with `cf d1 create`, migrates it through the `migrate` and `migrate:remote` scripts, seeds the first owner with `cf d1 query`, and passes the GitHub App key to its first `cf deploy --prebuilt` in a `--secrets-file`. An agent sets a secret from a file with `cf workers secrets bulk-edit --file`, never with the value on a command line. The README of `@glw907/cairn-cms-dev` runs the dev admin under `vite preview` by copying the showcase's end-to-end branch of `cloudflare.config.ts`, and finds the deployable bundle under `.cloudflare/output`. Run `npx cairn guidance install` to update a site's copy of the skills.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

@@ -44,12 +44,22 @@ The call deadline is fixed at 30 seconds. Neither the site config nor `createCai
    ```ts
    const admin = createCairnAdmin({ runtime, tidyClient });
    ```
-4. Tell the developer to bind the key themselves; never write a key into the repo, `vars`, or a
-   committed `.dev.vars`:
+4. Tell the developer to set the key themselves, from a file. Never write a key into the repo, a
+   `bindings.text` value, or a committed `.dev.vars`, and never put it on a command line. With the
+   key saved in `anthropic-key.txt`, these commands write it into `key.json`, send the file to the
+   Worker named by `worker.name` in `cloudflare.config.ts`, and delete both files:
 
    ```sh
-   npx wrangler secret put ANTHROPIC_API_KEY
+   node -e "const fs = require('fs'); fs.writeFileSync('key.json', JSON.stringify({ secrets: { ANTHROPIC_API_KEY: { type: 'secret_text', text: fs.readFileSync('anthropic-key.txt', 'utf8').trim() } } }))"
+   npx cf workers secrets bulk-edit --worker <worker> --file key.json
+   node -e "['key.json', 'anthropic-key.txt'].forEach((f) => require('fs').rmSync(f))"
    ```
+
+   Keep the `secrets` object around the key: without it the command succeeds and changes nothing.
+   Then declare the key: uncomment `ANTHROPIC_API_KEY: bindings.secret()` under `worker.env` in
+   `cloudflare.config.ts`, the line setup writes as a comment, or add it. A deploy refuses a declared
+   secret that was never set, so set the key first. On a Worker not yet deployed, put the key in a
+   file for the first deploy instead, with `npx cf deploy --prebuilt --secrets-file <file>`.
 
 5. Commit and deploy. The runtime takes the site config at build, so a change to `tidy` (including
    an editor's save of the conventions on `/admin/settings`, which commits to the default branch)
@@ -69,7 +79,7 @@ so a draft that shows no button on a site with `enabled: true` points at the key
 | Refusal message | Cause | Fix |
 |---|---|---|
 | `Tidy is not enabled for this site.` | Deployed config lacks `enabled: true` | Set it, deploy |
-| `...the Anthropic API key is missing.` | No secret bound (the edit screen hides the button when the key is absent, so this shows only on a screen loaded before the key was removed, or on a direct request) | `wrangler secret put` |
+| `...the Anthropic API key is missing.` | No secret bound (the edit screen hides the button when the key is absent, so this shows only on a screen loaded before the key was removed, or on a direct request) | Set the secret from a file (step 4) |
 | `This is too long to tidy at once...` | Over about 24,000 characters, or a proofread that hit the output cap | Editor tidies a selection |
 | Mentions `npm install @anthropic-ai/sdk` | SDK not installed | Install, deploy |
 | Tells the editor to contact the developer | Key rejected (`auth`); Tidy hides for 10 minutes | Bind a working key |

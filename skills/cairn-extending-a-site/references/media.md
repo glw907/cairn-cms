@@ -91,7 +91,7 @@ a custom screen reaches it with no cast.
 
 ## Hand-built wiring
 
-A site with media needs three pieces: an `r2_buckets` binding plus the `media` block; a resolver
+A site with media needs three pieces: a `bindings.r2` binding in `cloudflare.config.ts` plus the `media` block; a resolver
 from `createMediaResolver(media, manifest)` passed to `createPublicRoutes` as `resolveMedia` (`null`
 for a site with no media, which derives no hero image); and a `createMediaRoute` handler
 at `/media/[...path]`.

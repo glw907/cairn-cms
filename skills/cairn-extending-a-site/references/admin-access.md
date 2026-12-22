@@ -42,7 +42,8 @@ export const actions = admin.actions;
 renders `CairnAdminShell` (`@glw907/cairn-cms/admin`) over `data.shell`. The root layout above
 `/admin` must carry no chrome (header, footer, width cap).
 
-To rate limit sign-in link requests, bind a Workers `RateLimit` in `wrangler.jsonc` and pass
+To rate limit sign-in link requests, declare a Workers rate limiter under `worker.env` in `cloudflare.config.ts`, such as
+`LOGIN_LIMITER: bindings.rateLimit({ namespace: '<id>', simple: { limit: 20, period: 60 } })`, and pass
 `auth: { rateLimit: (env) => env.LOGIN_LIMITER as RateLimitLike | undefined }`. The limit keys on
 the requester's `CF-Connecting-IP` address, so everyone behind one shared address draws on one
 budget; set it generously, and pick a `simple.period` the binding allows (10 or 60 seconds,
@@ -100,7 +101,7 @@ function, and puts none behind an `/admin`-scoped Cloudflare Access app.
    no rule (`reason: shadowed`); declare `target`.
 5. Sidebar entries follow the same check. A `navLayout` site entry is gated only when a key matches
    its href.
-6. Apply `0001_roles.sql` to `AUTH_DB` `--remote` before redeploying, then assign the role on
+6. Apply `0001_roles.sql` to `AUTH_DB` with `npm run migrate:remote` before redeploying, then assign the role on
    `/admin/editors`. A role change applies on the editor's next request.
 
 `defineAccess` throws `defineAccess:` on an empty map, an empty list, an unknown role, or a bad key;
@@ -135,20 +136,31 @@ An action with more than two outcomes returns a discriminated `outcome`, never a
 ## Audit database
 
 `createD1AuditSink(db, waitUntil)` persists `ctx.audit` records (and direct domain-event calls) to
-`audit_log`. Put it on its own database with its own `migrations_dir`; an entry that shares
-`AUTH_DB`'s `migrations_dir` cross-applies the auth migrations. An `AUTH_DB` that applies the
+`audit_log`. Put it on its own database with its own migrations folder; applying `AUTH_DB`'s
+folder to it cross-applies the auth migrations. An `AUTH_DB` that applies the
 package's folder holds an `audit_log` table too. The engine never points a sink at it; leave it
 empty, so audit writes stay off the database every sign-in reads.
 
-```jsonc
-{ "binding": "AUDIT_DB", "database_name": "your-site-audit", "database_id": "<id>", "migrations_dir": "migrations/audit" }
+```ts
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'your-site',
+    compatibilityDate: '2026-08-21',
+    env: {
+      // The site's other bindings stay as they are.
+      AUDIT_DB: bindings.d1({ name: 'your-site-audit', id: '<id>' }),
+    },
+  },
+});
 ```
 
 ```sh
 mkdir -p migrations/audit
 cp node_modules/@glw907/cairn-cms/migrations/0002_audit.sql migrations/audit/
-npx wrangler d1 migrations apply your-site-audit --local
-npx wrangler d1 migrations apply your-site-audit --remote
+npx cf d1 migrations apply <id> --local --dir migrations/audit
+npx cf d1 migrations apply <id> --dir migrations/audit
 ```
 
 Only the file's order within `migrations/audit/` matters, not the `0002` name. The sink attaches in

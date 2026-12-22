@@ -163,7 +163,8 @@ record. Set `rateLimit` once a persisted sink is wired, since every refusal writ
 none, and the dev backend never does.
 
 1. Copy `node_modules/@glw907/cairn-cms/migrations/0002_audit.sql` into the migrations directory
-   of the D1 database the sink writes to, and apply it with `npx wrangler d1 migrations apply`.
+   of the D1 database the sink writes to, and apply it with
+   `npx cf d1 migrations apply <id> --dir <folder>`.
 2. Replace the `src/hooks.server.ts` shell with a file that imports `createSiteHandle` from
    `@glw907/cairn-cms/stock/hooks` and runs the sink handle ahead of the guard:
    `export const handle = createSiteHandle({ before: [wireAuditSink] })`. The guard runs last and never reads

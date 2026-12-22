@@ -56,7 +56,7 @@ Run all of them before you call a theme finished.
 
 `npm run theme:view` renders the standard content and the conformance set under any theme, option,
 color mode, and width. It needs no Cloudflare account. It builds a scratch copy of the showcase, runs
-its D1, R2, and email bindings locally, and never calls a Cloudflare API or reads a wrangler login. It
+its D1, R2, and email bindings locally, and never calls a Cloudflare API or uses a Cloudflare sign-in. It
 finds the themes the package holds under `src/lib/themes/`, and a directory passed to `--theme`. Without `--theme`, it renders the first theme
 by id, which is Waymark.
 

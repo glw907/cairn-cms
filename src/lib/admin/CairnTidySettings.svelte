@@ -619,7 +619,7 @@ bespoke: a single-use control, not a repeated device.
       </div>
       <div class="w-full max-w-md text-left">
         <span class="inline-flex items-center gap-1.5 type-chip font-semibold uppercase tracking-wide text-muted"><CodeIcon class="size-3" aria-hidden="true" />For your developer</span>
-        <div class="mt-1 type-meta leading-relaxed text-muted">Verify or rotate the secret with <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">wrangler secret put ANTHROPIC_API_KEY</code>, then reload this page.</div>
+        <div class="mt-1 type-meta leading-relaxed text-muted">Replace the <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">ANTHROPIC_API_KEY</code> secret with <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">cf workers secrets bulk-edit --file</code>, from a file that wraps the key in a <code class="rounded-selector bg-[var(--cairn-code-chip)] px-1 font-mono">secrets</code> object, then reload this page.</div>
       </div>
     </div>
   {:else}

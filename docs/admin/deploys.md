@@ -64,7 +64,6 @@ You need the following:
 
 - Owner access to the site's Cloudflare account, and administrator access to the repository on GitHub.
 - A moment when no deploy is running, so the two services don't deploy together.
-- A developer's help if you want the database migrations to keep running on each deploy. The Actions workflow applies them before it deploys, and the Workers Builds deploy command doesn't unless you change it.
 
 ### Create a deploy token
 
@@ -78,23 +77,16 @@ Every build can read this token, so anyone who can push to the branch can read i
 ### Connect the repository
 
 1. In the Cloudflare dashboard, go to **Workers & Pages**.
-2. Select your site's Worker. Its name is in the site's `wrangler.jsonc`.
+2. Select your site's Worker. Its name is `worker.name` in the site's `cloudflare.config.ts`.
 3. Select **Settings**, and then **Builds**.
 4. Select **Connect**, and follow the prompts to authorize Cloudflare's GitHub App and choose your site's repository.
 5. Set **Git branch** to the repository's default branch. Cloudflare fills in `main`, and your repository's default may differ.
 6. Set **Build command** to `npm run build`.
-7. Leave **Deploy command** at `npx wrangler deploy`, or see the following note about migrations.
+7. Set **Deploy command** to `npm run migrate:remote && npx cf deploy --prebuilt`. Like the Actions workflow, it applies the database migrations and then deploys the build that the build command made. Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#deploy-command) page documents the deploy command.
 8. Under **API token**, select the token you made.
 9. Save, and then push a commit to the default branch to start a build.
 
-The Worker's name in the dashboard must match `name` in the repository's `wrangler.jsonc`, or the build fails. Setup deployed the Worker under that name, so they already match unless you edited one of them.
-
-To keep applying the database migrations, a developer does two things:
-
-1. Add a script to the site's `package.json` that runs `npx wrangler d1 migrations apply AUTH_DB --remote` and then `npx wrangler deploy`.
-2. Set the deploy command to run that script with `npm run`.
-
-Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#deploy-command) page documents an `npm run` script as a deploy command.
+Keep the Worker's name in the dashboard equal to `worker.name` in `cloudflare.config.ts`, which Cloudflare's [build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) page lists as a place a Worker's name lives. Setup deployed the Worker under that name, so they already match unless you edited one of them.
 
 ### Switch off the Actions workflow
 

@@ -155,6 +155,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### release
 
+- [ ] **#805** Retire the dropped `cairn doctor` checks from the report page `#improvement` `#cairn-cms` *(2026-12-21)*
+  `docs/admin/is-it-working.md` still credits `cairn doctor` with checks the rebuilt doctor folded or dropped (`src/lib/cli/doctor/checks.ts:12-19` runs six). The "Find a check by its title" table says it checks Media bucket binding and PUBLIC_ORIGIN, which now fail under its site record check, and AI posture and Custom /admin mount, which rulings `doctor-drop-ai-posture-effective` and `doctor-drop-admin-mount-shape` dropped. Line 67 says it fetches `robots.txt`, and the `auth.role-wiring-missing` section describes a SKIP on a dropped check. A reader follows a table row to a check no report prints. The page is bannered and waits for round `release-1`. Found by `cf-docs-admin`'s fact-check.
+  Placement: milestone release.
 - [ ] **#558** `ROADMAP.md:79` cites a `cairn-releasing` section that no longer exists `#bug` `#cairn-cms` *(2026-11-17)* *(swept 2026-11-30)*
   The line points at "The launcher and its platform packages" in `cairn-releasing`, which the Go tool deletion (PR #260) removed with the tool's release. A reader following it lands on nothing. `ROADMAP.md` is outside that pass, so the route design repoints or drops the line when it rewrites the roadmap's tool paragraph.
   Placement: milestone release.
@@ -272,7 +275,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Nothing checks the names and hashes of the files in `migrations/`, and Wrangler records applied migrations by file name, so a renamed or edited file would re-run or diverge on every site. All three reviewers of pull request 401 suggested a names-and-hashes check in the gate.
   Placement: on touch `migrations/`.
 - [ ] **#758** Reword the copy-model text left in the migrations comments `#improvement` `#cairn-cms` *(2026-12-16)*
-  `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half (the `config.migrations-missing` title and `src/lib/diagnostics/conditions.ts:148`) folds into `cf-docs-admin` (cf spec, research section 14). Found by pull request 401.
+  `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half, the `config.migrations-missing` title and reason, was reworded by `cf-docs-admin` (pull request 450). Found by pull request 401.
   Placement: on touch `migrations/`.
 - [ ] **#759** Make the dev handle's local check survive a routed local server `#bug` `#cairn-cms` *(2026-12-16)*
   Under `vite preview`, a site that declares a route or a custom domain sees its routed host, so the dev handle refuses a local session with the deployed-environment message. Not new, and the scaffold emits no routes today. Found by pull request 402; reworded by the cf spec's research section 14.

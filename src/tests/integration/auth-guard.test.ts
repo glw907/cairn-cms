@@ -8,6 +8,7 @@ import { defineRoles } from '../../lib/auth/roles.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
 import type { AccessMap } from '../../lib/auth/access.js';
+import { condition } from '../../lib/diagnostics/conditions.js';
 
 const db = env.AUTH_DB;
 
@@ -537,7 +538,7 @@ describe('missing AUTH_DB binding (operator fault)', () => {
     expect(res.status).toBe(500);
     expect(res.headers.get('content-type')).toMatch(/text\/html/);
     const body = await res.text();
-    expect(body).toContain('Wrangler bindings are missing');
+    expect(body).toContain(condition('config.bindings-missing').title);
     expect(body).toContain('AUTH_DB');
     vi.restoreAllMocks();
   });
@@ -575,7 +576,7 @@ describe('missing AUTH_DB binding (operator fault)', () => {
     expect(resolved).toBe(false);
     expect(res.status).toBe(500);
     const body = await res.text();
-    expect(body).toContain('Wrangler bindings are missing');
+    expect(body).toContain(condition('config.bindings-missing').title);
     expect(body).toContain('AUTH_DB');
     vi.restoreAllMocks();
   });

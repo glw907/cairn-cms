@@ -19,7 +19,7 @@ describe('CairnError', () => {
 
   it('appends the remediation to a condition with no explicit message', () => {
     const err = new CairnError('config.bindings-missing');
-    expect(err.message).toContain('Wrangler bindings are missing');
+    expect(err.message).toContain(err.condition.title);
     expect(err.message).toContain(err.condition.remediation);
   });
 

@@ -29,7 +29,7 @@ export function normalizeMedia(media: MediaConfig | undefined): ResolvedMediaCon
 
   if (!media.bucketBinding) {
     throw new CairnError('config.declaration-invalid', {
-      message: "cairn: media needs bucketBinding, the R2 binding's name from wrangler.jsonc, such as 'MEDIA_BUCKET'.",
+      message: "cairn: media needs bucketBinding, the R2 binding's name from cloudflare.config.ts, such as 'MEDIA_BUCKET'.",
     });
   }
 

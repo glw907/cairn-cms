@@ -54,7 +54,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Email sending domain is not onboarded',
     why: 'The from-address domain has no enabled Cloudflare sending subdomain, so env.EMAIL.send has no aligned sender and the magic-link send throws E_SENDER_NOT_VERIFIED. No editor can sign in.',
-    remediation: 'Onboard the sending domain with `wrangler email sending enable <domain>`, then re-deploy. The domain must match email.from.',
+    remediation: 'Onboard the sending domain with `npx cf email-sending subdomains create --zone <zone> --name <domain>`, where <zone> is the Cloudflare zone that holds the domain. The domain must match email.from.',
     docsAnchor: 'is-it-working.md#onboard-the-sending-domain',
     logEvent: 'auth.link.send_failed',
   },
@@ -70,26 +70,26 @@ const REGISTRY: Record<string, CairnCondition> = {
   'config.bindings-missing': {
     id: 'config.bindings-missing',
     severity: 'blocker',
-    title: 'Wrangler bindings are missing',
-    why: 'The wrangler config declares no send_email binding named EMAIL or no D1 binding named AUTH_DB, so the magic-link send or the session store has nothing to call and no editor can sign in.',
-    remediation: 'Declare the send_email binding as EMAIL and the d1_databases binding as AUTH_DB in wrangler.jsonc (or wrangler.toml), then re-deploy.',
+    title: 'Worker bindings are missing',
+    why: 'cloudflare.config.ts declares no bindings.sendEmail binding named EMAIL or no bindings.d1 binding named AUTH_DB, so the magic-link send or the session store has nothing to call and no editor can sign in.',
+    remediation: 'Declare EMAIL as a bindings.sendEmail binding and AUTH_DB as a bindings.d1 binding under worker.env in cloudflare.config.ts, then re-deploy.',
     docsAnchor: 'is-it-working.md#deploy-the-worker-with-its-bindings',
   },
   'config.media-bucket-missing': {
     id: 'config.media-bucket-missing',
     severity: 'warning',
     title: 'Media bucket binding is missing',
-    why: 'The adapter declares a media bucket binding, but wrangler declares no matching r2_buckets binding, so uploaded media has no bucket to write to. A site with no media assets configured never raises this.',
-    remediation: 'Declare an r2_buckets binding in wrangler.jsonc (or wrangler.toml) matching the name the adapter configures as its bucketBinding, then re-deploy.',
+    why: 'The adapter declares a media bucket binding, but cloudflare.config.ts declares no matching bindings.r2 binding, so uploaded media has no bucket to write to. A site with no media assets configured never raises this.',
+    remediation: 'Declare a bindings.r2 binding under worker.env in cloudflare.config.ts, named as the adapter configures its bucketBinding, then re-deploy.',
     docsAnchor: 'is-it-working.md#declare-the-media-bucket-binding',
   },
   'config.migrations-missing': {
     id: 'config.migrations-missing',
     severity: 'warning',
-    title: 'Package migrations are not copied into the site',
-    why: "The site's migrations directory lacks a migration the installed package ships and the auth store needs, so wrangler never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. This check reads file names only: a file that is present was copied, which does not prove wrangler applied it.",
+    title: 'Auth store migrations are missing from the migrate folder',
+    why: "The folder the site's migrate scripts apply lacks a migration the installed package ships and the auth store needs, so `npm run migrate:remote` never applies it. A missing 0004_login_nonce.sql, for one, fails every sign-in. A file in the folder can still be unapplied, and `npx cf d1 migrations list` names what the database lacks.",
     remediation:
-      "Point AUTH_DB's migrations_dir at node_modules/@glw907/cairn-cms/migrations when the site's folder holds only the package's files under their shipped names, and run `wrangler d1 migrations list <auth-db> --remote` first: the switch applies every package migration the database lacks, and 0001_roles.sql rebuilds the editor table with the engine's four columns, so carry any added column across by hand. Then run `wrangler d1 migrations apply <auth-db> --remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.",
+      "Point the --dir of the migrate and migrate:remote scripts in package.json at node_modules/@glw907/cairn-cms/migrations when the site's folder holds only the package's files under their shipped names, and run `npx cf d1 migrations list <auth-db-id> --dir node_modules/@glw907/cairn-cms/migrations` first: the switch applies every package migration the database lacks, and 0001_roles.sql rebuilds the editor table with the engine's four columns, so carry any added column across by hand. Then run `npm run migrate:remote`. A site that keeps its own migrations in that folder copies each listed file into it instead.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'config.observability-off': {
@@ -137,7 +137,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'PUBLIC_ORIGIN is missing or invalid',
     why: 'PUBLIC_ORIGIN is unset, does not parse as a URL, or uses http on a non-local host. The magic-link confirmation links and the absolute feed URLs derive from it, config-only so a forged Host header cannot redirect a link, and sign-in cannot mint a usable link without it.',
-    remediation: "Set PUBLIC_ORIGIN to the site's canonical https origin in the wrangler config vars (with .dev.vars carrying the local http override), then re-deploy; http passes only on localhost or 127.0.0.1.",
+    remediation: "Set PUBLIC_ORIGIN to the site's canonical https origin as a bindings.text binding under worker.env in cloudflare.config.ts, then re-deploy; http passes only on localhost or 127.0.0.1.",
     docsAnchor: 'is-it-working.md#set-the-public-origin',
   },
   'config.site-record-invalid': {
@@ -177,7 +177,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     severity: 'blocker',
     title: 'Auth store is unreachable',
     why: 'The AUTH_DB D1 database is missing, lacks the auth schema, or holds no owner row, so no magic-link token can be minted and nobody can sign in.',
-    remediation: "Create the database, apply the auth schema with `wrangler d1 migrations apply <db> --remote` from AUTH_DB's migrations_dir (the package's folder, node_modules/@glw907/cairn-cms/migrations, by default), seed the owner row, and check the AUTH_DB binding id in wrangler.jsonc.",
+    remediation: "Create the database, apply the auth schema with `npm run migrate:remote`, which applies the folder its --dir names (the package's folder, node_modules/@glw907/cairn-cms/migrations, by default), seed the owner row, and check the id of the AUTH_DB binding in cloudflare.config.ts.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-unmigrated': {
@@ -186,7 +186,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store is missing a login migration',
     why: 'Every sign-in writes and reads magic_token.nonce_hash, the column that binds a magic link to the browser that asked for it, so an AUTH_DB without migrations/0004_login_nonce.sql answers each login with a bare D1 "no such column" fault and nobody can sign in.',
     remediation:
-      "Run `wrangler d1 migrations apply <auth-db> --remote`. When AUTH_DB's migrations_dir names node_modules/@glw907/cairn-cms/migrations, 0004_login_nonce.sql is already there; a site that keeps its own copies copies the file into its migrations_dir first.",
+      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0004_login_nonce.sql is already there; a site that keeps its own copies adds the file to the folder its --dir names first.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.store-roles-unmigrated': {
@@ -195,7 +195,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     title: 'Auth store still restricts roles to owner and editor',
     why: "An AUTH_DB without migrations/0001_roles.sql keeps the original CHECK on editor.role, so adding an editor or changing a role to any name beyond owner and editor fails with a bare D1 constraint fault. Sign-in and publishing still work; only a write that names a custom role is refused.",
     remediation:
-      "Run `wrangler d1 migrations apply <auth-db> --remote`. When AUTH_DB's migrations_dir names node_modules/@glw907/cairn-cms/migrations, 0001_roles.sql is already there; a site that keeps its own copies copies the file into its migrations_dir first. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
+      "Run `npm run migrate:remote`. When its --dir names node_modules/@glw907/cairn-cms/migrations, 0001_roles.sql is already there; a site that keeps its own copies adds the file to the folder its --dir names first. The migration rebuilds the editor table with the engine's four columns only, so a site that added a column to editor carries it across by hand.",
     docsAnchor: 'is-it-working.md#provision-the-auth-store',
   },
   'auth.unknown-role': {

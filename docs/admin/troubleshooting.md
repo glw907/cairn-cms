@@ -21,7 +21,7 @@ Once logging is on, the site writes one structured record for each meaningful ev
 You can read the records in either of two places:
 
 - The Workers Logs tab for your Worker in the Cloudflare dashboard.
-- From the site's folder, `npx wrangler tail`, which streams records live while you reproduce the problem.
+- From the site's folder, `npx cf observability tail --worker <worker>`, which streams records live while you reproduce the problem. Replace `<worker>` with `worker.name` from the site's `cloudflare.config.ts`.
 
 Filter by the event name that a section below gives you. The [log events table](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/log-events.md) lists every event and its fields. A record carries the signed-in editor's email address when one is involved. A record never carries a sign-in token or a session id. Because it can carry an email address, check a record before you paste it anywhere public.
 

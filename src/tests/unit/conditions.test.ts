@@ -23,7 +23,7 @@ describe('condition registry', () => {
   it('resolves the two email conditions', () => {
     expect(condition('email.sender-not-onboarded').severity).toBe('blocker');
     expect(condition('email.sender-not-onboarded').remediation).toMatch(
-      /wrangler email sending enable/
+      /cf email-sending subdomains create/
     );
     expect(condition('email.sender-not-onboarded').logEvent).toBe('auth.link.send_failed');
     expect(condition('email.send-failed').severity).toBe('blocker');
@@ -117,7 +117,7 @@ describe('condition registry', () => {
     // framework's own Origin check now covers every route, so neither has a cairn-side failure
     // to name), plus config.csrf-trusted-origins-wildcard for the doctor's trustedOrigins check,
     // plus auth.store-roles-unmigrated for the role write a pre-0001 AUTH_DB refuses,
-    // plus config.migrations-missing for the doctor's uncopied-migration check.
+    // plus config.migrations-missing for a migrate folder that lacks a package migration.
     // minus config.tidy-key-missing and admin.login-probe-failed, retired with the tidy-key
     // probe and the live login probe (their docs anchors stay in shipped-anchors.json).
     // plus the eight conditions a typed throw names: a site declaration, the content manifest,
@@ -179,7 +179,7 @@ describe('condition registry', () => {
     const c = condition('config.media-bucket-missing');
     expect(c.severity).toBe('warning');
     expect(c.why).toMatch(/media bucket/i);
-    expect(c.remediation).toMatch(/r2_buckets/);
+    expect(c.remediation).toMatch(/bindings\.r2/);
     expect(c.docsAnchor).toBe('is-it-working.md#declare-the-media-bucket-binding');
     expect(c.logEvent).toBeUndefined();
   });

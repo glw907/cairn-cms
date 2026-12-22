@@ -37,16 +37,16 @@ The following table lists every field. A dotted name such as `deploy.github.owne
 
 The record holds none of the following.
 
-- The Cloudflare names, such as the Worker, the database, and the bucket. `wrangler.jsonc` holds those.
+- The Cloudflare names, such as the Worker, the database, and the bucket. `cloudflare.config.ts` holds those.
 - The site name. `site.config.yaml` holds it.
 - Any secret. The GitHub App's private key and the deploy key live in Cloudflare and GitHub. The record carries only the App's ids.
 
 ## The public address is stated twice
 
-The public origin appears in two files. `deploy.publicOrigin` in the record is what the build reads for the feed, the sitemap, and canonical links. `PUBLIC_ORIGIN` in the `vars` of `wrangler.jsonc` is the value the Worker reads while it runs. `cairn new` writes both with the same value.
+The public origin appears in two files. `deploy.publicOrigin` in the record is what the build reads for the feed, the sitemap, and canonical links. `PUBLIC_ORIGIN` in the `worker.env` of `cloudflare.config.ts` is the value the Worker reads while it runs. `cairn new` writes both with the same value.
 
-When you move the site to another domain, change both. A site that `cairn new` wrote carries a unit test that fails when the two differ, which you run with `npm run test:unit`, and `cairn doctor` reports the mismatch under the `config.public-origin` check, naming both values. A record that is missing or invalid fails the `config.site-record` check instead.
+When you move the site to another domain, change both. A site that `cairn new` wrote carries a unit test that fails when the two differ, which you run with `npm run test:unit`, and the `config.site-record` check of `cairn doctor` reports the mismatch, naming both values, when `PUBLIC_ORIGIN` is a text value naming an address that isn't local. The same check fails on a record that is missing or invalid.
 
 ## Add a record to a site that has none
 
-A site that `cairn new` wrote before the record existed has no `cairn-site.json`. [Upgrade notes](https://github.com/glw907/cairn-cms/blob/main/MIGRATION-NOTES.md) give the steps. The site's developer copies the record's shape from this page and fills the `deploy` values from the site's existing configuration and `wrangler.jsonc`.
+A site that `cairn new` wrote before the record existed has no `cairn-site.json`. [Upgrade notes](https://github.com/glw907/cairn-cms/blob/main/MIGRATION-NOTES.md) give the steps. The site's developer copies the record's shape from this page and fills the `deploy` values from the site's existing configuration and its Cloudflare config file.

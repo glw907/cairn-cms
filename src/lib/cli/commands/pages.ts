@@ -2,11 +2,10 @@
 // generated file cairn writes, each with its state, from the site's record and its stock index. The
 // list is `listPages`; this module reads the record and turns the list into an outcome. It writes
 // no file, not even a first index.
-import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion } from '../../guidance/install.js';
-import { readSiteRecord, SITE_RECORD_FILE } from '../../site/record.js';
 import type { CommandInput, Outcome } from '../command.js';
 import { formatPages, listPages } from '../site/pages.js';
+import { requireSiteRecord } from '../site/site-record.js';
 
 /** `--json` prints the list as JSON, beside the frame's `--help`. */
 export const options = {
@@ -42,11 +41,6 @@ export const failureCode = 1;
 /** Lists the pages of the site in the current folder. */
 export async function run({ values }: CommandInput): Promise<Outcome> {
   const root = process.cwd();
-  const read = readSiteRecord(root);
-  if (read === undefined) {
-    throw new CairnError('config.site-record-invalid', { message: `No ${SITE_RECORD_FILE} in ${root}. Run cairn pages in the site's root folder` });
-  }
-  if ('problem' in read) throw new CairnError('config.site-record-invalid', { message: read.problem });
-  const report = await listPages(root, read.record, resolveInstalledVersion());
+  const report = await listPages(root, requireSiteRecord(root, 'pages'), resolveInstalledVersion());
   return values.json === true ? { exitCode: 0, json: report } : { exitCode: 0, stdout: formatPages(report) };
 }

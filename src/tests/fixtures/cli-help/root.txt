@@ -8,6 +8,7 @@ Commands:
   guidance <action>   Install or check the Claude Code guidance cairn ships.
   manifest            Write the site's content manifest.
   pages               List pages, parts, and cairn's files, and their state.
+  take-over <page>    Copy a page or part into the site to edit it.
   help [<topic>]      Print help for a command, or for agents.
 
 Options:

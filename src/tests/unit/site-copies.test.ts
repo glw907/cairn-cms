@@ -4,6 +4,7 @@
 // `site-copies`, which `npm test` and the fast lane leave out: run it with `npm run test:site-copies`
 // after `npm run package`, and with `TMPDIR` on a disk-backed folder. The file fails, never skips,
 // when the build is missing.
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { lstat, readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -16,6 +17,22 @@ import { startSiteRegistry, type SiteRegistry } from './_site-registry.js';
 const ROOT = process.cwd();
 const DENY_NETWORK = resolve(ROOT, 'src/tests/fixtures/deny-network.mjs');
 const ROBOTS = 'src/routes/robots.txt/+server.ts';
+const HOME_SHELL = 'src/routes/(site)/+page.svelte';
+const HOME_HTML = '.svelte-kit/output/prerendered/pages/index.html';
+
+/**
+ * A built page with what changes between two builds of one site replaced by fixed text: Svelte's
+ * scoped class and head marker, which follow a component's file path, the hashed asset names, and
+ * SvelteKit's version stamp.
+ */
+function normalizeHtml(html: string): string {
+  return html
+    .replace(/svelte-[a-z0-9]+/g, 'svelte-H')
+    .replace(/<!--[a-z0-9]{6,8}-->/g, '<!--H-->')
+    .replace(/(_app\/immutable\/[a-z]+\/[A-Za-z0-9_.-]*\.)[A-Za-z0-9_-]{8}\.(js|css)/g, '$1H.$2')
+    .replace(/__sveltekit_[a-z0-9]+/g, '__sveltekit_H')
+    .replace(/version: "[0-9]+"/, 'version: "V"');
+}
 
 /** True when `path` sits inside `root`. */
 function inside(root: string, path: string): boolean {
@@ -61,10 +78,28 @@ describe('the site copies', () => {
       "const record = JSON.parse(readFileSync('cairn-site.json', 'utf8'));",
       `process.stdout.write(shellFor(${JSON.stringify(ROBOTS)}, record));`,
     ].join('\n');
-    const result = await copy.run(process.execPath, ['--input-type=module', '-e', script]);
-    expect(result.code, result.stderr).toBe(0);
+    return must(process.execPath, ['--input-type=module', '-e', script]);
+  }
+
+  /** A file of the copy, as text. */
+  const read = (path: string): Promise<string> => readFile(join(copy.dir, path), 'utf8');
+
+  /** Runs a command in the copy that must exit 0, and returns its stdout. */
+  async function must(command: string, args: readonly string[]): Promise<string> {
+    const result = await copy.run(command, args);
+    expect(result.code, `${command} ${args.join(' ')}\n${result.stdout}\n${result.stderr}`).toBe(0);
     return result.stdout;
   }
+
+  /** Builds the copy and returns its home page's HTML. */
+  async function buildHome(): Promise<string> {
+    await must('npm', ['run', 'build']);
+    return read(HOME_HTML);
+  }
+
+  let stockHome: Promise<string> | undefined;
+  /** The home page of the untouched copy, built once, by the first title that compares with it. */
+  const stockHomeHtml = (): Promise<string> => (stockHome ??= buildHome());
 
   it('a copy installs the packed engine from the test registry', async () => {
     const manifest = JSON.parse(await readFile(join(copy.dir, 'package.json'), 'utf8'));
@@ -157,9 +192,63 @@ describe('the site copies', () => {
     const check = await copy.run('npm', ['run', 'check']);
     expect(check.code, `${check.stdout}\n${check.stderr}`).toBe(0);
     expect(check.stdout).toMatch(/0 ERRORS/);
-    const build = await copy.run('npm', ['run', 'build']);
-    expect(build.code, `${build.stdout}\n${build.stderr}`).toBe(0);
-    expect(existsSync(join(copy.dir, '.svelte-kit/output/prerendered/pages/index.html'))).toBe(true);
+    await stockHomeHtml();
+    expect(existsSync(join(copy.dir, HOME_HTML))).toBe(true);
+  });
+
+  it('take-over: Item 1', async () => {
+    const before = await stockHomeHtml();
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+      const text = await read('src/theme/Home.svelte');
+      expect(text).not.toMatch(/from '\.\.?\//);
+      expect((await read(HOME_SHELL)).split('#theme/Home.svelte')).toHaveLength(2);
+      expect(JSON.parse(await read('.cairn-stock/index.json')).takenOver.Home).toEqual({
+        copy: 'src/theme/Home.svelte',
+        module: 'themes/waymark/Home.svelte',
+        engine: base.version,
+        pristine: '.cairn-stock/src/theme/Home.svelte',
+      });
+      expect(await read('.cairn-stock/src/theme/Home.svelte')).toBe(text);
+      await must('npm', ['run', 'check']);
+      await must('npm', ['run', 'check:cairn']);
+      const after = await buildHome();
+      expect(normalizeHtml(after)).toBe(normalizeHtml(before));
+    } finally {
+      await copy.discard();
+    }
+  });
+
+  it('take-over: Layout', async () => {
+    const before = await stockHomeHtml();
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'Layout']);
+      const after = await buildHome();
+      expect(normalizeHtml(after)).toBe(normalizeHtml(before));
+      // The count is of lines that link a sheet, as `grep -c` counts them: the layout view's four
+      // links share one line, and each component sheet SvelteKit links has a line of its own.
+      const lines = after.split('\n').filter((line) => line.includes('rel="stylesheet"'));
+      expect(lines).toHaveLength(6);
+      expect(lines[0]).toMatch(/assets\/theme\.[^"]*\.css".*assets\/site\.[^"]*\.css"/);
+    } finally {
+      await copy.discard();
+    }
+  });
+
+  it('take-over: Listed', async () => {
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+      const list = JSON.parse(await must('npx', ['--no-install', 'cairn', 'pages', '--json']));
+      const home = list.pages.find((page: { name: string }) => page.name === 'Home');
+      expect(home).toMatchObject({ state: 'taken-over', copy: 'src/theme/Home.svelte' });
+      const route = list.files.find((file: { path: string }) => file.path === HOME_SHELL);
+      expect(route.state).toBe('taken-over');
+      const folded = (await read(HOME_SHELL)).replace(/\r\n/g, '\n');
+      const index = JSON.parse(await read('.cairn-stock/index.json'));
+      expect(index.files[HOME_SHELL].sha256).toBe(createHash('sha256').update(folded).digest('hex'));
+    } finally {
+      await copy.discard();
+    }
   });
 
   it('puts every folder it makes under TMPDIR', async () => {

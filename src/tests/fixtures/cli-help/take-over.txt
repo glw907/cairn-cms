@@ -1,0 +1,24 @@
+Usage: cairn take-over <page>
+
+Copy a page or part into the site so you can edit it. The copy goes to
+src/theme/<page>.svelte, with its imports pointing at the package, and each
+shell that uses the page or part imports the copy instead. It saves the stock
+text under .cairn-stock/ and records the copy in .cairn-stock/index.json, for
+the changes, give-back, and update commands to compare with. Commit
+.cairn-stock/ with the copy. The update command never edits the copy. It
+refuses, and writes nothing, when a shell it would rewrite was edited or a
+file already sits at the copy's path. Run it in the folder that holds the
+site's package.json.
+
+Arguments:
+  <page>       A page or part that cairn pages lists, such as Home or
+               EntryRow, in the same case.
+
+Options:
+  -h, --help   Print this help.
+
+Exit codes:
+  0  Taken over.
+  1  The page is unknown or already taken over, a shell was edited, the
+     copy's path is taken, or the run failed.
+  2  No page named, an extra argument, or an unknown option.

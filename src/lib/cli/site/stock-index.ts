@@ -3,17 +3,22 @@
 // someone edited without a marker in the file. A site with no index gets a first one in memory from
 // the installed version's `siteFiles`: a file equal to that text reads as stock, and one that
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
-// the index; reading one never writes.
-import { readFile } from 'node:fs/promises';
+// the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
+// or generated file someone edited stops the command before it writes anything.
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
-import { hashContent, resolveSourceRoot } from '../../guidance/install.js';
+import { hashContent, readIfExists, resolveSourceRoot } from '../../guidance/install.js';
+import { themePages } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 
+/** The folder that holds the index and each saved stock copy, from the site's root. */
+export const STOCK_DIR = '.cairn-stock';
+
 /** The index's path from the site's root. */
-const INDEX_PATH = '.cairn-stock/index.json';
+const INDEX_PATH = `${STOCK_DIR}/index.json`;
 
 /** One file cairn wrote, and the hash of the text it wrote. */
 interface IndexedFile {
@@ -65,7 +70,7 @@ async function validateIndex(): Promise<ValidateFunction> {
  * @returns the index, or `undefined` when the site has none
  * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
  */
-export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+async function readStockIndex(root: string): Promise<StockIndex | undefined> {
   let text: string;
   try {
     text = await readFile(join(root, INDEX_PATH), 'utf8');
@@ -96,11 +101,83 @@ export async function readStockIndex(root: string): Promise<StockIndex | undefin
  * @param engine - the installed version
  * @returns the index, which the caller saves only when it writes files
  */
-export function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
+function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
   const files: Record<string, IndexedFile> = {};
   for (const file of siteFiles(record)) {
     if (file.kind === 'owner') continue;
     files[file.path] = { kind: file.kind, sha256: hashText(file.text) };
   }
   return { engine, files, takenOver: {} };
+}
+
+/**
+ * The index a command works from: the site's, or the first index built in memory when it has none.
+ * @param root - the site's root folder
+ * @param record - the site's record
+ * @param engine - the installed version
+ * @returns the index, whose every taken-over name the record's theme offers
+ * @throws CairnError `site.index-unreadable` when the index can't be read or names another page
+ */
+export async function loadStockIndex(root: string, record: SiteRecord, engine: string): Promise<StockIndex> {
+  const index = (await readStockIndex(root)) ?? firstStockIndex(record, engine);
+  const offered = themePages(record);
+  const unknown = Object.keys(index.takenOver).find((name) => !offered.some((page) => page.name === name));
+  if (unknown !== undefined) {
+    throw new CairnError('site.index-unreadable', {
+      message: `${INDEX_PATH} records ${unknown} as taken over, which the ${record.theme} theme doesn't offer`,
+    });
+  }
+  return index;
+}
+
+/** A shell or generated file, with the text the installed version writes for it. */
+interface StockFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+/** What a site did with a file cairn wrote: nothing, an edit, or a deletion. */
+type StockState = 'untouched' | 'edited' | 'missing';
+
+/**
+ * Compares one file of the site with what cairn last wrote there: the index's hash, or the installed
+ * version's text for a path the index doesn't list yet.
+ * @param root - the site's root folder
+ * @param index - the index the command works from
+ * @param file - the file, with the text the installed version writes for it
+ */
+export async function readStockState(root: string, index: StockIndex, file: StockFile): Promise<StockState> {
+  const text = await readIfExists(join(root, file.path));
+  if (text === null) return 'missing';
+  const written = index.files[file.path]?.sha256 ?? hashText(file.text);
+  return hashText(text) === written ? 'untouched' : 'edited';
+}
+
+/**
+ * Stops a command that would rewrite a shell or generated file someone edited or deleted. A command
+ * calls it with every such file it will write, before its first write.
+ * @param root - the site's root folder
+ * @param index - the index the command works from
+ * @param files - the files the command will rewrite, each with the text it should hold now
+ * @throws CairnError `site.shell-edited`, naming each file that no longer holds what cairn wrote
+ */
+export async function guardStockFiles(root: string, index: StockIndex, files: readonly StockFile[]): Promise<void> {
+  const states = await Promise.all(files.map((file) => readStockState(root, index, file)));
+  const changed = files.flatMap((file, at) => (states[at] === 'untouched' ? [] : [`  ${file.path} (${states[at]})`]));
+  if (changed.length > 0) {
+    throw new CairnError('site.shell-edited', { message: ["Files that don't hold the text cairn expects:", ...changed].join('\n') });
+  }
+}
+
+/**
+ * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
+ * old index whole.
+ * @param root - the site's root folder
+ * @param index - the index's whole content
+ */
+export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
+  const path = join(root, INDEX_PATH);
+  await mkdir(join(root, STOCK_DIR), { recursive: true });
+  await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+  await rename(`${path}.tmp`, path);
 }

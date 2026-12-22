@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Nine more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers eight, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Fourteen more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 13, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -256,7 +256,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these eight conditions while it runs, so none appears in a report.
+A build, a command, or the admin raises each of these 13 conditions while it runs, so none appears in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 
@@ -286,9 +286,29 @@ A build, a command, or the admin raises each of these eight conditions while it 
 
 **Ask a developer:** in the action's handler, call `ctx.audit` on every success path before the handler returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
 
-**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which views and parts the site took over. The index can't be read, isn't valid JSON, doesn't match its schema, or records a view or part the site's theme doesn't offer, so cairn can't tell an edited file from one it wrote. `cairn pages` stops before it lists anything.
+**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which pages and parts the site took over. The index can't be read, isn't valid JSON, doesn't match its schema, or records a page or part the site's theme doesn't offer, so cairn can't tell an edited file from one it wrote. The command stops before it lists or changes anything.
 
 **Ask a developer:** restore the folder from the last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete the index instead. cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.
+
+**`site.unknown-page`, a blocker.** The name typed after the command isn't a page or part that the site's theme offers. Names are case-sensitive, so `home` doesn't match `Home`. The command stops before it writes anything.
+
+**Ask a developer:** run the command again with a name that the theme offers. `npx cairn pages` lists them.
+
+**`site.page-taken-over`, a blocker.** The stock index already records a copy of the page or part named in the `cairn take-over` command. Copying it again would replace the site's copy, so the command stops before it writes anything.
+
+**Ask a developer:** edit the copy that the message names. If it's gone, restore it from the site's Git history.
+
+**`site.import-unpublished`, a blocker.** cairn reads a page or part from the installed package and points each import of a cairn file at a path the package publishes. One import names a file with no published path, so a copy couldn't build. The command stops before it writes anything. The fault is in the installed cairn release, not in the site.
+
+**Act, or ask a developer:** [open an issue in cairn's repository](https://github.com/glw907/cairn-cms/issues) and include the message.
+
+**`site.shell-edited`, a blocker.** A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.
+
+**Ask a developer:** restore each file that the message names to the text cairn last wrote, or to the installed version's text if the stock index doesn't list the file. Then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
+
+**`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
+
+**Ask a developer:** move or rename the file that the message names, update whatever imports it, then run the command again.
 
 ## Wire cairn's CSRF guard
 

@@ -78,9 +78,7 @@ describe('the site copies', () => {
       "const record = JSON.parse(readFileSync('cairn-site.json', 'utf8'));",
       `process.stdout.write(shellFor(${JSON.stringify(ROBOTS)}, record));`,
     ].join('\n');
-    const result = await copy.run(process.execPath, ['--input-type=module', '-e', script]);
-    expect(result.code, result.stderr).toBe(0);
-    return result.stdout;
+    return must(process.execPath, ['--input-type=module', '-e', script]);
   }
 
   /** A file of the copy, as text. */
@@ -194,9 +192,8 @@ describe('the site copies', () => {
     const check = await copy.run('npm', ['run', 'check']);
     expect(check.code, `${check.stdout}\n${check.stderr}`).toBe(0);
     expect(check.stdout).toMatch(/0 ERRORS/);
-    const build = await copy.run('npm', ['run', 'build']);
-    expect(build.code, `${build.stdout}\n${build.stderr}`).toBe(0);
-    expect(existsSync(join(copy.dir, '.svelte-kit/output/prerendered/pages/index.html'))).toBe(true);
+    await stockHomeHtml();
+    expect(existsSync(join(copy.dir, HOME_HTML))).toBe(true);
   });
 
   it('take-over: Item 1', async () => {

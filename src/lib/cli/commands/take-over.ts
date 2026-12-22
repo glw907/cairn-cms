@@ -45,7 +45,7 @@ export const failureCode = 1;
 /** Takes over the page the first argument names, in the current folder. */
 export async function run({ positionals }: CommandInput): Promise<Outcome> {
   const [name] = positionals;
-  if (name === undefined) return usageError('cairn take-over: no page named', help);
+  if (name === undefined) return usageError('cairn take-over: no page or part given', help);
   const root = process.cwd();
   const record = requireSiteRecord(root, 'take-over');
   const installed = { root: resolveSourceRoot('.'), version: resolveInstalledVersion() };

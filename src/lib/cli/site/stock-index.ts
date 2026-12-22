@@ -136,9 +136,21 @@ interface StockFile {
   readonly text: string;
 }
 
-/** The hash an untouched file has: the index's, or the installed text's for a path not indexed yet. */
-export function stockHash(index: StockIndex, file: StockFile): string {
-  return index.files[file.path]?.sha256 ?? hashText(file.text);
+/** What a site did with a file cairn wrote: nothing, an edit, or a deletion. */
+type StockState = 'untouched' | 'edited' | 'missing';
+
+/**
+ * Compares one file of the site with what cairn last wrote there: the index's hash, or the installed
+ * version's text for a path the index doesn't list yet.
+ * @param root - the site's root folder
+ * @param index - the index the command works from
+ * @param file - the file, with the text the installed version writes for it
+ */
+export async function readStockState(root: string, index: StockIndex, file: StockFile): Promise<StockState> {
+  const text = await readIfExists(join(root, file.path));
+  if (text === null) return 'missing';
+  const written = index.files[file.path]?.sha256 ?? hashText(file.text);
+  return hashText(text) === written ? 'untouched' : 'edited';
 }
 
 /**
@@ -150,13 +162,11 @@ export function stockHash(index: StockIndex, file: StockFile): string {
  * @throws CairnError `site.shell-edited`, naming each file that no longer holds what cairn wrote
  */
 export async function guardStockFiles(root: string, index: StockIndex, files: readonly StockFile[]): Promise<void> {
-  const texts = await Promise.all(files.map((file) => readIfExists(join(root, file.path))));
-  const changed = files.flatMap((file, at) => {
-    const text = texts[at] ?? null;
-    if (text === null) return [`${file.path} is missing`];
-    return hashText(text) === stockHash(index, file) ? [] : [`${file.path} was edited`];
-  });
-  if (changed.length > 0) throw new CairnError('site.shell-edited', { message: changed.join(', and ') });
+  const states = await Promise.all(files.map((file) => readStockState(root, index, file)));
+  const changed = files.flatMap((file, at) => (states[at] === 'untouched' ? [] : [`  ${file.path} (${states[at]})`]));
+  if (changed.length > 0) {
+    throw new CairnError('site.shell-edited', { message: ["Files that don't hold the text cairn expects:", ...changed].join('\n') });
+  }
 }
 
 /**

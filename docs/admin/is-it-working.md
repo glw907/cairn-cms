@@ -286,27 +286,27 @@ A build, a command, or the admin raises each of these 13 conditions while it run
 
 **Ask a developer:** in the action's handler, call `ctx.audit` on every success path before the handler returns, as the [custom admin screen guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/custom-screen.md#build-it) shows.
 
-**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which views and parts the site took over. The index can't be read, isn't valid JSON, doesn't match its schema, or records a view or part the site's theme doesn't offer, so cairn can't tell an edited file from one it wrote. The command stops before it lists or changes anything.
+**`site.index-unreadable`, a blocker.** The stock index, `index.json` in the site's `.cairn-stock` folder, records what cairn last wrote into the site and which pages and parts the site took over. The index can't be read, isn't valid JSON, doesn't match its schema, or records a page or part the site's theme doesn't offer, so cairn can't tell an edited file from one it wrote. The command stops before it lists or changes anything.
 
 **Ask a developer:** restore the folder from the last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete the index instead. cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.
 
-**`site.unknown-page`, a blocker.** A command was given a page or part that the site's theme doesn't offer. Names are case-sensitive, so `home` doesn't match `Home`. The command stops before it writes anything.
+**`site.unknown-page`, a blocker.** The name typed after the command isn't a page or part that the site's theme offers. Names are case-sensitive, so `home` doesn't match `Home`. The command stops before it writes anything.
 
-**Ask a developer:** run `npx cairn pages` to list the pages and parts, then run the command again with a name from the list.
+**Ask a developer:** run the command again with a name that the theme offers. `npx cairn pages` lists them.
 
-**`site.page-taken-over`, a blocker.** `cairn take-over` was given a page or part that the site already holds a copy of. Copying it again would replace the site's copy, so the command stops before it writes anything.
+**`site.page-taken-over`, a blocker.** The stock index already records a copy of the page or part named in the `cairn take-over` command. Copying it again would replace the site's copy, so the command stops before it writes anything.
 
-**Ask a developer:** edit the copy that the message names.
+**Ask a developer:** edit the copy that the message names. If it's gone, restore it from the site's Git history.
 
-**`site.import-unpublished`, a blocker.** `cairn take-over` copies a page or part out of the package and points each of its imports at a path the package publishes. One import names a file with no published path, so the copy couldn't build. The command stops before it writes anything.
+**`site.import-unpublished`, a blocker.** cairn reads a page or part from the installed package and points each import of a cairn file at a path the package publishes. One import names a file with no published path, so a copy couldn't build. The command stops before it writes anything. The fault is in the installed cairn release, not in the site.
 
-**Ask a developer:** this is a fault in the installed cairn release, not in the site. [Report it](https://github.com/glw907/cairn-cms/issues) with the message.
+**Act, or ask a developer:** [open an issue in cairn's repository](https://github.com/glw907/cairn-cms/issues) and include the message.
 
-**`site.shell-edited`, a blocker.** `cairn take-over` needs to rewrite a file that cairn wrote, and the file was edited or deleted since. Rewriting it would lose that change, so the command stops before it writes anything.
+**`site.shell-edited`, a blocker.** A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.
 
-**Ask a developer:** restore each file that the message names to the text cairn wrote, which the site's Git history holds, then run the command again. If you still need an edit, make it again after the command finishes.
+**Ask a developer:** restore each file that the message names to the text cairn last wrote, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
 
-**`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that cairn didn't put there already has that name. The command stops before it writes anything.
+**`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
 
 **Ask a developer:** move or rename the file that the message names, update whatever imports it, then run the command again.
 

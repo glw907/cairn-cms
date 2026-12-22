@@ -70,7 +70,7 @@ afterEach(() => {
 describe('the refusals of cairn take-over', () => {
   it('refuses a name cairn pages does not list with site.unknown-page', async () => {
     expect((await refusal('home', 'site.unknown-page')).message).toMatch(
-      /^The waymark theme has no page or part named home\. It has Home, ArticleView, .*SiteFooter\. Run `npx cairn pages`/,
+      /^The waymark theme has no page or part named home\. It has Home, ArticleView, .*SiteFooter\. Run the command again with a name the theme offers\./,
     );
     await refusal('constructor', 'site.unknown-page');
     await refusal('../Home', 'site.unknown-page');
@@ -95,10 +95,10 @@ describe('the refusals of cairn take-over', () => {
 
   it('refuses an edited shell with site.shell-edited and writes nothing', async () => {
     put(PREVIEW_SHELL, `${read(PREVIEW_SHELL)}<!-- the owner's line -->\n`);
-    expect((await refusal('ArticleView', 'site.shell-edited')).message).toContain(`${PREVIEW_SHELL} was edited`);
+    expect((await refusal('ArticleView', 'site.shell-edited')).message).toContain(`\n  ${PREVIEW_SHELL} (edited)\nRestore each file`);
     rmSync(join(site, ENTRY_SHELL));
     expect((await refusal('ArticleView', 'site.shell-edited')).message).toContain(
-      `${ENTRY_SHELL} is missing, and ${PREVIEW_SHELL} was edited`,
+      `\n  ${ENTRY_SHELL} (missing)\n  ${PREVIEW_SHELL} (edited)\n`,
     );
     // The index decides what an edit is: here it says cairn wrote other text than the site holds.
     const first = firstStockIndex(RECORD, INSTALLED.version);
@@ -187,6 +187,6 @@ describe('cairn take-over', () => {
   it('exits 2 with the help on stderr when no page is named', async () => {
     const run = await runCli(['take-over']);
     expect(run.exitCode).toBe(2);
-    expect(run.stderr).toMatch(/^cairn take-over: no page named\n\nUsage: cairn take-over <page>/);
+    expect(run.stderr).toMatch(/^cairn take-over: no page or part given\n\nUsage: cairn take-over <page>/);
   });
 });

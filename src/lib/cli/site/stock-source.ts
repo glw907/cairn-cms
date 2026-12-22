@@ -6,7 +6,6 @@
 // changes.
 import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
-import { parse } from 'svelte/compiler';
 import { CairnError } from '../../diagnostics/error.js';
 
 /** The syntax nodes that name a module, each with the key that holds the module's path. */
@@ -25,20 +24,14 @@ interface ImportPath {
   readonly end: number;
 }
 
-/** Collects every module path under a syntax node, in the order the parser holds them. */
-function collectImportPaths(node: unknown, found: ImportPath[]): void {
-  if (Array.isArray(node)) {
-    for (const child of node) collectImportPaths(child, found);
-    return;
-  }
-  if (node === null || typeof node !== 'object') return;
+/** Every module path under a syntax node, in the order the parser holds them. */
+function importPaths(node: unknown): ImportPath[] {
+  if (node === null || typeof node !== 'object') return [];
   const fields = node as Record<string, unknown>;
   const key = IMPORT_KEYS[String(fields.type)];
   const named = key === undefined ? undefined : (fields[key] as { value?: unknown; start: number; end: number } | null);
-  if (typeof named?.value === 'string') {
-    found.push({ path: named.value, start: named.start + 1, end: named.end - 1 });
-  }
-  for (const child of Object.values(fields)) collectImportPaths(child, found);
+  const own = typeof named?.value === 'string' ? [{ path: named.value, start: named.start + 1, end: named.end - 1 }] : [];
+  return [...own, ...Object.values(fields).flatMap(importPaths)];
 }
 
 /** Every string an `exports` value holds, however deeply its conditions nest. */
@@ -88,13 +81,14 @@ interface PackageManifest {
  * @throws CairnError `site.import-unpublished` when no `exports` key publishes an imported file
  */
 export async function readStockSource(packageRoot: string, module: string): Promise<string> {
+  // Loaded here, since the compiler would slow the command's help and every earlier refusal.
+  const { parse } = await import('svelte/compiler');
   const [source, manifestText] = await Promise.all([
     readFile(join(packageRoot, 'src/lib', module), 'utf8'),
     readFile(join(packageRoot, 'package.json'), 'utf8'),
   ]);
   const manifest = JSON.parse(manifestText) as PackageManifest;
-  const found: ImportPath[] = [];
-  collectImportPaths(parse(source, { modern: true }), found);
+  const found = importPaths(parse(source, { modern: true }));
   let text = '';
   let at = 0;
   for (const { path, start, end } of found.sort((a, b) => a.start - b.start)) {

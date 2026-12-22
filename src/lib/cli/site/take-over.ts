@@ -76,22 +76,19 @@ export async function takeOverPage(
   const pristine = `${STOCK_DIR}/${copy}`;
   const text = await readStockSource(installed.root, module);
   if (await isOccupied(join(root, copy))) {
-    throw new CairnError('site.path-taken', { message: `${copy} already exists, and the copy of ${name} goes there` });
+    throw new CairnError('site.path-taken', { message: `The copy of ${name} belongs at ${copy}, but that file already exists` });
   }
   const before = Object.keys(index.takenOver);
-  await guardStockFiles(
-    root,
-    index,
-    page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver: before }) })),
-  );
+  const shellsWith = (takenOver: readonly string[]) =>
+    page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
+  await guardStockFiles(root, index, shellsWith(before));
 
-  const takenOver = [...before, name];
-  const shells = page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
-  await mkdir(dirname(join(root, pristine)), { recursive: true });
+  const shells = shellsWith([...before, name]);
+  // The copy goes first, and its exclusive flag stops the run at a file that appeared since the check.
   await mkdir(dirname(join(root, copy)), { recursive: true });
-  await writeFile(join(root, pristine), text);
-  // The exclusive flag keeps a file that appeared since the check above.
   await writeFile(join(root, copy), text, { flag: 'wx' });
+  await mkdir(dirname(join(root, pristine)), { recursive: true });
+  await writeFile(join(root, pristine), text);
   for (const shell of shells) await writeFile(join(root, shell.path), shell.text);
   const files: Record<string, StockIndex['files'][string]> = { ...index.files };
   for (const shell of shells) files[shell.path] = { kind: 'shell', sha256: hashText(shell.text) };
@@ -102,7 +99,7 @@ export async function takeOverPage(
 
 /** The report as the lines a person reads: the copy, the shells that import it, and what to commit. */
 export function formatTakeOver(report: TakeOverReport): string {
-  const lines = [`Took over ${report.name}. Edit the site's copy at ${report.copy}.`, '', 'These shells now import the copy:'];
+  const lines = [`Took over ${report.name}. Edit the site's copy at ${report.copy}.`, '', 'Now importing the copy:'];
   for (const path of report.shells) lines.push(`  ${path}`);
   lines.push('', `The stock text is saved at ${report.pristine}. Commit ${STOCK_DIR}/ with the copy and the shells.`);
   return `${lines.join('\n')}\n`;

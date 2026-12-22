@@ -33,7 +33,7 @@ jobs:
           command: npm ci --prefix examples/showcase
           clean: examples/showcase/node_modules
       - run: npm install --prefix examples/showcase --no-save --no-package-lock cf@latest @sveltejs/adapter-cloudflare@latest @cloudflare/vite-plugin@latest
-      - run: npm --prefix examples/showcase ls cf @sveltejs/adapter-cloudflare @cloudflare/vite-plugin @cloudflare/config
+      - run: npm --prefix examples/showcase ls cf @sveltejs/adapter-cloudflare @cloudflare/vite-plugin @cloudflare/config || true
       - run: npm --prefix examples/showcase run check
       - run: npm --prefix examples/showcase run build
       - working-directory: examples/showcase

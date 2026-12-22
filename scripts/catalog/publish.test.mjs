@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -727,9 +728,9 @@ async function spawnedDeploy(env, code = 0) {
   /** @type {any} */
   const spawnChild = (command, args, options) => {
     calls.push({ command, args, options });
-    const handlers = new Map();
-    queueMicrotask(() => handlers.get('exit')?.(code, null));
-    return { on: (event, handler) => handlers.set(event, handler) };
+    const child = new EventEmitter();
+    setImmediate(() => child.emit('exit', code, null));
+    return child;
   };
   const result = cfDeploy({ dir: '/scratch/demo', worker: 'cairn-demo-waymark' }, { spawnChild, env, log: (line) => lines.push(line) });
   return { calls, lines, result };

@@ -183,7 +183,7 @@ export async function buildDemo({ root, themeDir, out, worker, origin, set, rele
     // Adapter-cloudflare 10 writes the static files to the Build Output's `assets/` and the Worker to
     // its `bundle/`.
     copyAssets(path.join(site.dir, '.cloudflare/output/v1/workers/default/assets'), assets);
-    const config = path.join(out, 'cloudflare.config.ts');
+    const configFile = path.join(out, 'cloudflare.config.ts');
     // A plain object, with no import of `cf/config`: the output directory has no `node_modules`, and
     // `cf deploy ./assets` takes the folder from its argument, so the config names no assets.
     const workerConfig = {
@@ -192,8 +192,8 @@ export async function buildDemo({ root, themeDir, out, worker, origin, set, rele
       workersDev: false,
       previewUrls: false,
     };
-    writeFileSync(config, `export default ${JSON.stringify({ worker: workerConfig }, null, 2)};\n`);
-    return { release, assets, config };
+    writeFileSync(configFile, `export default ${JSON.stringify({ worker: workerConfig }, null, 2)};\n`);
+    return { release, assets, config: configFile };
   } finally {
     site.remove();
   }

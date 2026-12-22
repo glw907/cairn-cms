@@ -2,16 +2,16 @@
 // the aksailingclub-org 0.95.0 adoption finding (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/docs-friction-log.md). A site can
 // bundle a single barrel export (for example `createD1AuditSink`, wired into a Cloudflare Cron
 // handler outside SvelteKit's own build, per scripts/wire-scheduled-handler.mjs's own pattern)
-// with Wrangler's own plain esbuild pass, which has no SvelteKit Vite plugin to resolve a virtual
+// with a plain esbuild pass of its own, which has no SvelteKit Vite plugin to resolve a virtual
 // module. Importing one name from a barrel pulls in every other export's own top-level imports
 // too, so a module reachable from the barrel's entry that names `$app/*` or `$env/*` anywhere in
 // its build graph breaks that consumer's build, even though `npm run check`, `npm test`, and
-// `npm run build` never invoke Wrangler's own bundler and so never see it. A syntax-level walk of
+// `npm run build` never invoke such a bundler and so never see it. A syntax-level walk of
 // the static import graph is not the right test for this: esbuild resolves a bare, uncaught
 // dynamic `import()` literal the same way it resolves a static import at bundle time (its own
 // documented behavior), so a regression can reappear as a dynamic import that a static-import
 // grep would miss entirely. This test instead reproduces the real consumer failure mode directly:
-// it runs esbuild's own bundler over the built barrel, the same way Wrangler's build does, and
+// it runs esbuild's own bundler over the built barrel, the same way a raw Workers build does, and
 // asserts the bundle succeeds. It needs `dist/sveltekit/index.js`; unlike the older
 // static-import-graph version of this test (and packaging-boundary.test.ts, which still uses the
 // skip precedent), it fails hard rather than skipping when the package has not been built, so a
@@ -34,7 +34,7 @@ interface ExportsTarget {
 
 /**
  * Bundle `dist/sveltekit/index.js` with esbuild, `platform: 'neutral'` (no built-in externals of
- * its own, so nothing is excused by a platform default), the same way Wrangler's own plain esbuild
+ * its own, so nothing is excused by a platform default), the same way a plain esbuild
  * pass bundles a Worker. `$app/*` and `$env/*` are deliberately never in the external list: they
  * are the exact specifiers a raw esbuild pass cannot resolve (no SvelteKit Vite plugin to supply
  * the virtual module), so marking them external would hide the very regression this test exists to
@@ -42,8 +42,8 @@ interface ExportsTarget {
  * workers-only npm package the barrel's dependency graph reaches for reasons unrelated to
  * `$app`/`$env` (`@anthropic-ai/sdk`'s `node:*` credential-chain probes
  * and its `standardwebhooks` dependency, the engine's own `cloudflare:workers` read), each one
- * resolvable in a real Wrangler/workerd bundle (`node:*` through `nodejs_compat`, `cloudflare:*` as
- * a runtime built-in Wrangler's bundler leaves external, `standardwebhooks` through
+ * resolvable in a real workerd bundle (`node:*` through `nodejs_compat`, `cloudflare:*` as
+ * a runtime built-in a Workers bundler leaves external, `standardwebhooks` through
  * `node_modules`) but irrelevant to the question this test asks.
  */
 const BUNDLE_OPTIONS = { bundle: true, platform: 'neutral', write: false, logLevel: 'silent' } as const;

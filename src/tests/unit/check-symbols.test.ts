@@ -132,10 +132,10 @@ describe('pathExists', () => {
 describe('extractFilePaths', () => {
   it('keeps a leading dot-directory whole and still drops a parent-relative bare name', () => {
     const tokens = extractFilePaths(
-      codeVoiceSegments('see `.cairn/index.json` and `../worker-configuration.d.ts`'),
+      codeVoiceSegments('see `.cairn/index.json` and `../ambient.d.ts`'),
     ).map((c) => c.token);
     expect(tokens).toContain('.cairn/index.json');
-    expect(tokens).not.toContain('worker-configuration.d.ts');
+    expect(tokens).not.toContain('ambient.d.ts');
   });
 
   it('extracts a real and a fake repository path, both halves', () => {

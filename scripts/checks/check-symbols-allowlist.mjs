@@ -50,9 +50,8 @@ export const ALLOWLIST = new Set([
   // `src/site/cairn.config.ts` above already carries).
   'file-path:src/params/md.ts', // examples/showcase/src/params/md.ts's convention path
   'file-path:src/routes/robots.txt', // examples/showcase/src/routes/robots.txt/+server.ts; the `+server.ts` filename splits the extractor's run at the `+`, leaving this bare directory-shaped remainder as its candidate
-  // The literal `main` value from a Cloudflare `wrangler.jsonc`, a build output rather than a
-  // tracked file.
-  'file-path:.svelte-kit/cloudflare/_worker.js', // MIGRATION-NOTES.md's wrangler dev command for a built site
+  // The Worker entry that adapters before 10 wrote, a build output rather than a tracked file.
+  'file-path:.svelte-kit/cloudflare/_worker.js', // named by MIGRATION-NOTES.md's adapter 9 upgrade steps
 
   // The path of the migration notes inside the v0.98.0 tag, where the file had another name; the
   // notes' 0.98.0 stub links to it.

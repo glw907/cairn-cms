@@ -83,7 +83,7 @@ describe('Node globals under the type environment', () => {
 });
 
 // What a site declares and a snippet cannot import: the dev-build flag and the Worker bindings
-// types that `wrangler types` generates. These typecheck with no skip comment.
+// types a site's generated Worker types declare. These typecheck with no skip comment.
 describe('the ambient site declarations', () => {
   it('typechecks a cloudflare:workers import, an Env binding, and the dev-build flag', () => {
     const code = [

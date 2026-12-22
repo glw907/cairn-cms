@@ -217,8 +217,8 @@ export function checkClaudeTreePacked(filePaths) {
   return { ok: true };
 }
 
-// The Workers-runtime resolver defect that shipped in 0.94.0-rc.1. Wrangler re-bundles the
-// adapter's output with esbuild for workerd, and that pass activates the "browser" condition on
+// The Workers-runtime resolver defect that shipped in 0.94.0-rc.1. The deploy step re-bundles
+// the adapter's output with esbuild for workerd, and that pass activates the "browser" condition on
 // the SERVER bundle, so a subpath whose "browser" target is a client-only stub ships that stub
 // into the Worker and the Worker never starts. A "worker" condition declared ahead of "browser",
 // pointing where "default" points, is what wins the resolution back.

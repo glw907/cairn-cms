@@ -1,12 +1,12 @@
 // cairn-cms: the `vite dev` step that hands a site's local secrets to the platform proxy. Under
-// `vite dev`, adapter-cloudflare 10 starts Wrangler's platform proxy from a config it writes to
-// `.svelte-kit/cloudflare/wrangler.json`, and Wrangler reads a `.dev.vars` file only beside that
-// config, so the site's root `.dev.vars` never reaches the dev Worker env. `vite preview` reads the
-// root file itself and needs no copy. The step moves bytes and never parses or logs them: the file
+// `vite dev`, adapter-cloudflare 10 starts its platform proxy from a config file it writes into
+// `.svelte-kit/cloudflare`, and the proxy reads a `.dev.vars` file only beside that config, so
+// the site's root `.dev.vars` never reaches the dev Worker env. `vite preview` reads the root file
+// itself and needs no copy. The step moves bytes and never parses or logs them: the file
 // holds secrets such as the GitHub App's private key.
 //
 // The copy runs only for adapter 10 or later. Adapter 8 builds its static assets into
-// `.svelte-kit/cloudflare`, which `wrangler deploy` uploads with every dotfile in it, so a copy there
+// `.svelte-kit/cloudflare`, which its deploy uploads with every dotfile in it, so a copy there
 // would publish the secrets at `/.dev.vars`. Adapters before 10 read the root file anyway.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 /** The local secrets file, at a site's root and where the adapter's platform proxy reads it. */
 const DEV_VARS = '.dev.vars';
 
-/** Where adapter-cloudflare writes the Wrangler config its `vite dev` platform proxy starts from. */
+/** Where adapter-cloudflare writes the config its `vite dev` platform proxy starts from. */
 const ADAPTER_DIR = join('.svelte-kit', 'cloudflare');
 
 /** The first adapter-cloudflare major whose `vite dev` proxy reads secrets only from {@link ADAPTER_DIR}. */

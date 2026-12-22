@@ -400,7 +400,7 @@ const GENERATED_TREE_EXCLUDES = ['node_modules', '.wrangler', '.svelte-kit', 'te
  * Whether a SCREAMING_SNAKE_CASE token appears anywhere in the source tree (excluding docs and
  * generated output), the ground truth for the environment-variable class.
  *
- * The walk skips `node_modules` (installed dependencies), `.wrangler` (the bundles `wrangler dev`
+ * The walk skips `node_modules` (installed dependencies), `.wrangler` (the bundles a local Worker run
  * leaves behind), `.svelte-kit` (build output), and `test-results` (Playwright artifacts). None of
  * them is source, so a token found only there is not a declared environment variable. Excluding at
  * the walk, rather than filtering afterward, keeps the scan from reading those trees at all, and a

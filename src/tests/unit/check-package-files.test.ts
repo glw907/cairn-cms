@@ -221,7 +221,7 @@ describe('checkSkillPacked', () => {
   });
 });
 
-// The Workers-runtime resolver defect (2026-08-05 RC1 filing): Wrangler re-bundles the adapter
+// The Workers-runtime resolver defect (2026-08-05 RC1 filing): the deploy step re-bundles the adapter
 // output with esbuild for workerd and applies the "browser" condition to the SERVER bundle, so a
 // subpath that ships a "browser" stub without a preceding "worker" condition sends the throwing
 // browser-only stub into the Worker. "worker" must be present, declared before "browser", and

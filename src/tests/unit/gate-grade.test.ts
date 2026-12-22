@@ -431,8 +431,8 @@ describe('timing gaps', () => {
     const jobs = [
       { name: 'Run npm install', started: 0, ended: 1 },
       { name: 'Run npm run build', started: 1, ended: 2 },
-      { name: 'Run npx wrangler d1 migrations apply AUTH_DB --remote --force', started: 2, ended: 2.5 },
-      { name: 'Run npx wrangler deploy', started: 2.5, ended: 3 },
+      { name: 'Run ./scripts/apply-migrations.sh AUTH_DB', started: 2, ended: 2.5 },
+      { name: 'Run ./scripts/publish.sh', started: 2.5, ended: 3 },
     ];
     const run = await makeRun({ jobs });
     const record = await grade({ runDir: run.runDir, deps: run.deps });

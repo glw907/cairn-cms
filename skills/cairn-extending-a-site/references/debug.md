@@ -23,12 +23,13 @@ Contents:
 
 ## Where records live
 
-- Deployed: Workers Logs, only when `wrangler.jsonc` sets `"observability": { "enabled": true }`.
+- Deployed: Workers Logs, only when `cloudflare.config.ts` sets `observability: { enabled: true }`
+  under `worker`.
   Without it the records go nowhere and `cairn logs` returns zero entries with no error, so an empty
   result proves nothing. `cairn doctor` reports it as `config.observability-off`.
-- Live: `npx wrangler tail`. CLI: `cairn logs <site>`; `cairn health` fails its `errors` check above
+- Live: `npx cf observability tail --worker <worker>`, with the Worker's `name`. CLI: `cairn logs <site>`; `cairn health` fails its `errors` check above
   `--error-threshold` (5) error records in `--since` (24h).
-- `vite dev` or `wrangler dev`: records print to the server terminal by level.
+- `vite dev` or `vite preview`: records print to the server terminal by level.
 - A file of exported records (`.jsonl`): read it first, filter on `level: error` and on the path of
   the failing screen.
 
@@ -49,14 +50,14 @@ places the failure:
 the Worker env. Do not add a database first. Check in this order:
 
 1. Read the binding name the screen's `resolveDb` reads (`env?.SOME_DB`).
-2. Read the `d1_databases[].binding` names in `wrangler.jsonc`.
+2. Read the `bindings.d1` names under `worker.env` in `cloudflare.config.ts`.
 3. If the database is bound under another name, change `resolveDb` to read that name. Adding a
    binding under the name the code reads creates a second, empty database.
-4. Only if no binding exists for that data, declare one in `wrangler.jsonc`, create and migrate it,
-   and regenerate the `Env` types with `npm run cf-typegen`.
+4. Only if no binding exists for that data, declare one in `cloudflare.config.ts`, then create and
+   migrate it. The `Env` types follow the config with no regeneration step.
 
-A stale line in `worker-configuration.d.ts` can keep a wrong binding name type-checking; the
-generated types are not proof the binding exists.
+A hand-written `Env` member in a site's own `.d.ts` can keep a wrong binding name type-checking, so
+a clean type-check proves nothing about the binding.
 
 **`access_map_not_attached`.** A site hook set `locals.cairnEditor` without
 `locals.cairnAccess = runtime.access ?? {}`. `createAuthGuard` and `devBackendHandle` always attach
@@ -118,8 +119,8 @@ log.warn('signup.reminder.send_failed', { signupId: 'abc', error: 'timeout' });
 
 ## Failures that leave no record
 
-- `event.platform` is undefined in every environment under `@sveltejs/adapter-cloudflare` 9, as it
-  was under 8. Read bindings with `import { env } from 'cloudflare:workers'`; local-only values go
+- `event.platform` is undefined in every environment under `@sveltejs/adapter-cloudflare` 10, as it
+  was under 8 and 9. Read bindings with `import { env } from 'cloudflare:workers'`; local-only values go
   in `.dev.vars`.
 - Any `cloudflare:workers` `env` read throws while the build prerenders. Guard it with `building`
   from `$app/env`: `if (!building && env.AUDIT_DB)`.
@@ -127,6 +128,6 @@ log.warn('signup.reminder.send_failed', { signupId: 'abc', error: 'timeout' });
   in UTC or one fixed zone, and pin test dates as explicit instants (`2026-08-29T00:00:00Z`).
 - `new Date(malformed)` yields `Invalid Date` without throwing.
 - A visual baseline that changes daily reads `Date.now()`. Read today through a site reader that
-  takes a pin (such as `CAIRN_FIXED_TODAY`) from `.dev.vars`, never from deployed `vars`.
+  takes a pin (such as `CAIRN_FIXED_TODAY`) from `.dev.vars`, never from a deployed `bindings.text` value.
 - A cross-site form POST refused by SvelteKit's origin check leaves only the Workers invocation
   record; see the last section of `references/log-events.md`.

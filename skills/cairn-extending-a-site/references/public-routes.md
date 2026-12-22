@@ -27,7 +27,7 @@ Contents:
   It is the `publicOrigin` export in `src/site/cairn.config.ts`, which reads
   `deploy.publicOrigin` from `cairn-site.json`. The scaffold's record ships
   `https://showcase.test`. The build writes the origin into canonicals, `og:url`, feeds, and
-  the sitemap. `PUBLIC_ORIGIN` in `wrangler.jsonc` is the Worker's runtime value for the same
+  the sitemap. `PUBLIC_ORIGIN` in `cloudflare.config.ts` is the Worker's runtime value for the same
   host. To change the domain by hand, edit both values, rebuild, and redeploy.
 - One exported `PublicRoutesConfig` (`site`, `render`, `origin`, `siteName`, `description`,
   the required `resolveMedia` with `null` for a site with no media, plus `defaultImage` and
@@ -296,4 +296,4 @@ because the default `assets.html_handling` is `auto-trailing-slash`
 ([HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)).
 A Worker-rendered route answers SvelteKit's 308 instead.
 
-Serve the build with `npm run preview`, which runs `wrangler dev`, and check that sitemap `loc`s, feed URLs, and canonicals carry the deployed origin.
+Serve the build with `npm run preview`, which runs `vite preview` on the built Worker, and check that sitemap `loc`s, feed URLs, and canonicals carry the deployed origin.

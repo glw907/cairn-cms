@@ -33,10 +33,21 @@ CAIRN_DEV_BACKEND=1 npm run dev
 ```
 
 Open `/admin`. The dev backend resolves an owner session and layers the binding doubles over
-the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1. Under `wrangler dev`,
-build with `VITE_CAIRN_E2E=1` and pass the opt-in and the content as Worker vars:
-`--var CAIRN_DEV_BACKEND:1 --var CAIRN_DEV_CONTENT:fixtures`. The default content reads the working
-tree, which `wrangler dev` can't.
+the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1.
+
+`vite preview` serves the built Worker in workerd, and it passes the Worker only the names
+`cloudflare.config.ts` declares. To run the dev admin there, as an end-to-end suite does, copy the
+showcase's end-to-end branch of `cloudflare.config.ts`: when `VITE_CAIRN_E2E` is `1`, it declares
+`CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` as secrets. A default build declares
+neither switch, and `PUBLIC_ORIGIN` stays a text binding. Then build with the flag and set the
+values in the preview's environment, which fills each declared secret:
+
+```
+VITE_CAIRN_E2E=1 npm run build
+CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=http://localhost:4173 npx vite preview
+```
+
+The default content reads the working tree, which workerd can't.
 
 ## Choose the content
 
@@ -47,7 +58,7 @@ opt-in, from the Worker env and then the shell, and passes it to `devBackendHand
 | --- | --- |
 | unset, or any other value (`'repository'`) | Your site's files. Each branch is an in-memory overlay over the working tree. |
 | `fixtures` | The package's seeded in-memory repo: sample posts, media, fragments, and a tag vocabulary. |
-| `empty` | The same in-memory repo holding only a `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs under `wrangler dev`, and it shows the first-run state. |
+| `empty` | The same in-memory repo holding only a `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs under `vite preview`, and it shows the first-run state. |
 
 In `'repository'` mode a read answers the overlay first and the disk second, so the admin lists the
 entries in your `src/content`, your manifest, your site config, and your media record. A save,
@@ -59,9 +70,9 @@ the admin's copy wins until the dev server restarts.
 
 The limits:
 
-- The mode reads the filesystem, so it throws under `wrangler dev`, whose workerd has none. Pass
-  `--var CAIRN_DEV_CONTENT:fixtures` for a `wrangler dev` session, which is also what a site's
-  end-to-end suite that asserts seeded content wants.
+- The mode reads the filesystem, so it throws under `vite preview`, whose workerd has none. Set
+  `CAIRN_DEV_CONTENT=fixtures` for a `vite preview` session, which is also what a site's end-to-end
+  suite that asserts seeded content wants.
 - Uploaded media bytes land in the in-memory R2 double, not your local R2, so a thumbnail for a file
   you uploaded before the restart is gone after it.
 - Paths resolve against `process.cwd()`, so start the dev server from the site's root.
@@ -78,8 +89,10 @@ Three independent layers keep the bypass out of production. The bypass ships onl
    consuming chunk keeps the branch and this package rides into the deployed Worker. Gate every
    import from this package the same way: the package re-exports its whole surface from one module,
    so a single static `import` pulls the bypass into the build. Verify a release by grepping the
-   artifact Cloudflare actually receives, which `wrangler deploy --dry-run --outdir=<dir>` writes,
-   for a bypass string such as `createDevBackend` or `devBackendHandle`.
+   artifact Cloudflare actually receives for a bypass string such as `createDevBackend` or
+   `devBackendHandle`. A default `npm run build` writes it to
+   `.cloudflare/output/v1/workers/default/bundle`, the folder `cf deploy --prebuilt` uploads. Leave
+   out the `.map` files, whose embedded source still names the imports the fold removed.
 2. The `devDependency` boundary. The engine names this package as an optional peer, so installing
    the engine never installs it. A production install with `npm ci --omit=dev` skips it, so a forced
    import throws at runtime instead of bypassing.

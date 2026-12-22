@@ -23,11 +23,12 @@ Contents:
    `App.Locals` and declares `__CAIRN_DEV_BUILD__`.
 3. Imports: SvelteKit 3 throws on `$lib`. Use the `package.json` `imports` map
    (`"#lib/*": "./src/lib/*"`), and import site modules as `#lib/<file>.js`. Add the map if absent.
-4. A custom route that needs a binding reads it from `cloudflare:workers` (adapters 8 and 9 declare no
-   `App.Platform`), typed by `wrangler types --include-runtime=false`. The scaffold wraps the command
-as `npm run cf-typegen` (`wrangler types --env-file=.dev.vars.example --include-runtime=false`) and
-commits `worker-configuration.d.ts`; rerun it after adding or renaming a binding in
-`wrangler.jsonc` or a variable in `.dev.vars.example`.
+4. A custom route that needs a binding reads it from `cloudflare:workers` (adapters 8 to 10 declare
+   no `App.Platform`). Its `env` is typed by `.cloudflare/types/index.d.ts`, which `vite build`,
+   `vite dev`, `svelte-kit sync`, and `npx cf workers types` write from `cloudflare.config.ts`.
+   Reference it from `src/app.d.ts` with `/// <reference path="../.cloudflare/types/index.d.ts" />`
+   and keep `.cloudflare` out of git. The types follow the config, so a binding edit needs no
+   regeneration step.
 5. A test that imports code reaching the engine's server modules needs
    `test.server.deps.inline: ['@glw907/cairn-cms']` in `vitest.config.ts`, so
    `vi.mock('cloudflare:workers')` applies to the engine's import. Without it Node's loader
@@ -92,50 +93,73 @@ Done when `npm run check` and `npm run build` pass. A build failure table is in
    - `empty`: only `site.config.yaml` with a `siteName`, so every concept lists nothing. It runs
      under workerd.
 
-   Under `wrangler dev`, the build must set `VITE_CAIRN_E2E=1`, and the opt-in is a Worker var:
-   `--var CAIRN_DEV_BACKEND:1`, with `--var CAIRN_DEV_CONTENT:fixtures` or
-   `--var CAIRN_DEV_CONTENT:empty`. While the dev backend holds content in memory (all three modes
+   Under `vite preview`, the build must set `VITE_CAIRN_E2E=1`, and `cloudflare.config.ts` must
+   declare `CAIRN_DEV_BACKEND` and `CAIRN_DEV_CONTENT` as `bindings.secret()` in that build only, as
+   the showcase's end-to-end branch does. The preview fills each declared secret from its
+   environment: `CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures npx vite preview`. While the dev backend holds content in memory (all three modes
    do), the admin shows **Edits are held in memory.** The edits are discarded when the dev server
    stops.
 
 ## Production
 
-Production needs the Workers Paid plan. Until bindings exist, `/admin` shows **Wrangler bindings are
-missing** (`config.bindings-missing`).
+Production needs the Workers Paid plan. Every binding below goes under `worker.env` in
+`cloudflare.config.ts`, from `bindings` in `cf/config`. Until they exist, `/admin` shows
+**Worker bindings are missing** (`config.bindings-missing`).
 
 1. GitHub App: one repository permission, **Contents: Read and write**, no webhook, installed on the
-   site's repo only. Put App ID and installation ID in `createGithubApp`. The key goes in a secret:
-   `base64 < key.pem | tr -d '\n' | npx wrangler secret put GITHUB_APP_PRIVATE_KEY_B64`. Keep the
-   `.pem` outside every repository.
-2. Auth database: `npx wrangler d1 create <site>-auth`; bind it as `AUTH_DB` with
-   `migrations_dir: "node_modules/@glw907/cairn-cms/migrations"`, so the site keeps no copies and an
-   engine upgrade brings its new migrations; `npx wrangler d1 migrations apply <db> --remote` (and
-   `--local` for `wrangler dev`). That applies every migration the package ships, `0001_roles`,
-   `0002_audit`, and `0003_preview` among them. cairn writes the `audit_log` table that
-   `0002_audit` creates only through an audit sink the site wires, and that sink still goes on a
-   database of its own ([Audit database](admin-access.md#audit-database)). Never run `wrangler d1 migrations create`
-   against `AUTH_DB`: the file would land in `node_modules` and vanish at the next install. Then
-   seed the first owner row, since no sign-in creates one:
+   site's repo only. Put App ID and installation ID in `createGithubApp`. Declare the key as
+   `GITHUB_APP_PRIVATE_KEY_B64: bindings.secret()`, and write its value to a file outside the
+   repository, so it never reaches a command line:
 
    ```sh
-   npx wrangler d1 execute <auth-db> --remote --command "INSERT INTO editor (email, display_name, role, created_at) VALUES (lower(trim('you@example.com')), 'Your Name', 'owner', unixepoch() * 1000)"
+   { printf 'GITHUB_APP_PRIVATE_KEY_B64='; base64 < key.pem | tr -d '\n'; echo; } > ../key.env
    ```
 
-   Double any `'` in the email or name, and use `--local` in place of `--remote` for `wrangler dev`.
-3. Email: `npx wrangler email sending enable <domain>`; `send_email: [{ name: "EMAIL" }]`; a custom
-   domain route; `vars.PUBLIC_ORIGIN` (the https origin, also the content module's `origin`);
-   `observability.enabled: true`; `email.from` on the domain.
-4. `cairn doctor` (passes `config.bindings`), commit, push, `npm run build`, `npx wrangler deploy`.
+   Keep the `.pem` outside every repository too. The first deploy (step 4) uploads the file.
+2. Auth database: `npx cf d1 create --name <site>-auth` prints its id. Declare
+   `AUTH_DB: bindings.d1({ name: '<site>-auth', id: '<id>' })`. The config has no migrations key, so
+   add the two scripts a scaffolded site carries to `package.json`:
+
+   ```jsonc
+   // package.json, under "scripts"
+   "migrate": "cf d1 migrations apply <id> --local --dir node_modules/@glw907/cairn-cms/migrations",
+   "migrate:remote": "cf d1 migrations apply <id> --dir node_modules/@glw907/cairn-cms/migrations"
+   ```
+
+   The site keeps no copies, and an engine upgrade brings its new migrations. Run
+   `npm run migrate:remote`, and `npm run migrate` for `vite preview`. That applies every migration
+   the package ships, `0001_roles`, `0002_audit`, and `0003_preview` among them. cairn writes the
+   `audit_log` table that `0002_audit` creates only through an audit sink the site wires, and that
+   sink still goes on a database of its own ([Audit database](admin-access.md#audit-database)).
+   Never add a migration file for `AUTH_DB`: the folder is in `node_modules`, so the file would
+   vanish at the next install. Then seed the first owner row, since no sign-in creates one:
+
+   ```sh
+   npx cf d1 query <id> --sql "INSERT INTO editor (email, display_name, role, created_at) VALUES (lower(trim('you@example.com')), 'Your Name', 'owner', unixepoch() * 1000)"
+   ```
+
+   Double any `'` in the email or name, and add `--local` for `vite preview`.
+3. Email: `npx cf email-sending subdomains create --zone <zone> --name <domain>`, where `<zone>` is
+   the Cloudflare zone that holds the domain; `EMAIL: bindings.sendEmail({})`; a custom domain,
+   `domains: ['<host>']` under `worker`; `PUBLIC_ORIGIN: bindings.text('<https origin>')`, equal to
+   `deploy.publicOrigin` in `cairn-site.json` and the content module's `origin`;
+   `observability: { enabled: true }` under `worker`; `email.from` on the domain. Also declare
+   `ASSETS: bindings.assets()`, which setup writes and `cairn doctor` expects.
+4. `cairn doctor` (passes `config.site-record`), commit, push, `npm run build`,
+   `npx cf deploy --prebuilt --secrets-file ../key.env`, then delete `../key.env`. Run the deploy in a
+   shell that doesn't export `GITHUB_APP_PRIVATE_KEY_B64`: a declared secret in the environment wins
+   over the file. A first deploy with a declared secret unset fails. Later deploys keep the secret
+   and need no file.
 5. Sign in with the seeded owner email, publish an edit, confirm the
    commit on `main`, pull, rebuild, redeploy.
 
 | Symptom | Fix |
 |---|---|
-| **Wrangler bindings are missing** | Declare `AUTH_DB` and `EMAIL`, redeploy |
+| **Worker bindings are missing** | Declare `AUTH_DB` and `EMAIL` in `cloudflare.config.ts`, redeploy |
 | `config.public-origin-invalid` | Set `PUBLIC_ORIGIN` to the https origin |
 | No sign-in email, with an `auth.link.send_failed` record | Onboard the domain for Email Sending |
 | No sign-in email, with no `auth.link.send_failed` record | Run `SELECT email FROM editor`: if the address is missing, seed the owner; if it is there, delivery can lag on a new sending domain, so wait and retry |
-| Store error naming `0004_login_nonce.sql` | `npx wrangler d1 migrations apply <db> --remote`; a site that keeps its own migration files copies it from `node_modules/@glw907/cairn-cms/migrations` first |
+| Store error naming `0004_login_nonce.sql` | `npm run migrate:remote`; a site that keeps its own migration files copies it from `node_modules/@glw907/cairn-cms/migrations` first |
 | Publish fails, `github.app-unreachable` | Check App permission, installation, and the key secret |
 
 Sign-in email: the site name and sender come from the runtime, and the message goes out

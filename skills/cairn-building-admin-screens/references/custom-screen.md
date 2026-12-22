@@ -162,8 +162,8 @@ record. Set `rateLimit` once a persisted sink is wired, since every refusal writ
 `ctx.audit` persists only when a handle sets `event.locals.cairnAuditSink`. The scaffold wires
 none, and the dev backend never does.
 
-1. Copy `node_modules/@glw907/cairn-cms/migrations/0002_audit.sql` into the migrations directory
-   of the D1 database the sink writes to, and apply it with `npx wrangler d1 migrations apply`.
+1. Give the sink a D1 database of its own and apply `0002_audit.sql` to it, by the steps in
+   `cairn-extending-a-site`'s `admin-access.md` under "Audit database".
 2. Replace the `src/hooks.server.ts` shell with a file that imports `createSiteHandle` from
    `@glw907/cairn-cms/stock/hooks` and runs the sink handle ahead of the guard:
    `export const handle = createSiteHandle({ before: [wireAuditSink] })`. The guard runs last and never reads

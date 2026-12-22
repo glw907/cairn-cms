@@ -68,9 +68,9 @@ export const access = defineAccess(roles, {
   key as `requireAccess`'s second argument and as `target` on each section action.
 - An unmapped engine screen stays open to every editor-capability role.
 - A deployed site needs `0001_roles.sql` in the auth database before a role beyond owner and
-  editor can be assigned. An `AUTH_DB` whose `migrations_dir` names
+  editor can be assigned. A `migrate:remote` script whose `--dir` names
   `node_modules/@glw907/cairn-cms/migrations`, as a scaffold's does, applies it with
-  `npx wrangler d1 migrations apply`; a site that keeps its own migration files copies it in first.
+  `npm run migrate:remote`; a site that keeps its own migration files copies it in first.
   An owner then assigns the role on `/admin/editors`.
 
 ## Declare the sidebar

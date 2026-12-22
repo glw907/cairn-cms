@@ -85,10 +85,11 @@ const CONSUMER_DEFINED_CLASSES = new Set([
   'scroll-mt-14',
 ]);
 
-// An inline span whose first word is the cairn binary name is a command example
-// (`` `npx cairn audit` ``, `` `cairn audit --rule list-role` ``), never a class list; every
-// word in both is otherwise class-shaped and would false-positive without this exclusion.
-const CLI_INVOCATION_PREFIXES = new Set(['npx', 'npm', 'cairn']);
+// An inline span whose first word names a command-line tool is a command example
+// (`` `npx cairn audit` ``, `` `cairn audit --rule list-role` ``, `` `vite build` ``,
+// `` `svelte-kit sync` ``), never a class list; every word in each is otherwise class-shaped and
+// would false-positive without this exclusion.
+const CLI_INVOCATION_PREFIXES = new Set(['npx', 'npm', 'cairn', 'cf', 'vite', 'svelte-kit']);
 
 function lineAt(text: string, offset: number): number {
   let line = 1;

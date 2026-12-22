@@ -17,7 +17,7 @@ Contents:
 ## Prepare
 
 - The first owner row must already exist in `AUTH_DB`: no sign-in creates one, and identity mode
-  never reaches the magic-link path. Seed it with the `wrangler d1 execute` INSERT in
+  never reaches the magic-link path. Seed it with the `cf d1 query` INSERT in
   `references/adopt-cairn.md`.
 - Each roster email must equal the primary address the provider asserts (the guard trims and
   lowercases and does no alias matching).
@@ -30,14 +30,24 @@ Contents:
 ## Close the exposures outside Access
 
 The guard makes no hostname check, so any hostname that bypasses Access serves the admin to a token
-that verifies. In `wrangler.jsonc`:
+that verifies. Set two keys under `worker` in `cloudflare.config.ts`:
 
-```jsonc
-"workers_dev": false,
-"preview_urls": false
+```ts
+import { defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'your-site',
+    compatibilityDate: '2026-08-21',
+    // The site's other settings and bindings stay as they are.
+    workersDev: false,
+    previewUrls: false,
+  },
+});
 ```
 
-Set both explicitly: an omitted `preview_urls` leaves an existing setting on. Also confirm no zone
+Set both explicitly: an omitted `workersDev` is on for a Worker with no `domains`, and an omitted
+`previewUrls` follows `workersDev`. Also confirm no zone
 cache rule matches `/admin` (a cache rule can override the engine's `private, no-store`).
 
 ## Write the verifier
@@ -117,7 +127,7 @@ import { accessIdentity } from '#lib/access-identity.js';
 export const handle = createSiteHandle({ guard: { identity: accessIdentity } });
 ```
 
-Build and deploy; the hooks change and the `workers_dev`/`preview_urls` settings go live together.
+Build and deploy; the hooks change and the `workersDev` and `previewUrls` settings go live together.
 After that: the guard awaits `resolve` on every guarded request (no caching), the Access session
 duration replaces cairn's 30-day session, sign-out clears cairn cookies and redirects to
 `logoutUrl`, and a revocation takes effect only where Access sits in the request path.

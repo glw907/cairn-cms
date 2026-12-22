@@ -10,6 +10,7 @@ import { afterAll, describe, it, expect } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import ts from 'typescript';
 
 const ROOT = resolve(process.cwd());
 const DIST = resolve(ROOT, 'dist');
@@ -60,14 +61,29 @@ function resolveSpecifier(pkg: Pkg, file: string, specifier: string): string {
   return exportTarget(pkg, `.${specifier.slice(SELF.length)}`);
 }
 
+/** Whether a specifier is relative or names this package, the two kinds the walk follows. */
+const FOLLOWED = new RegExp(`^${SPECIFIER}$`);
+
+/** The folder whose modules hold a site's file texts, which a setup tool writes and never loads. */
+const SCAFFOLD = resolve(DIST, 'scaffold');
+
+/**
+ * The specifiers `file` loads. The patterns also match an import line inside a string, which is
+ * right for a source a module builds and evaluates, such as the Vite plugin's virtual module. A
+ * scaffold module's strings are a site's files, never run by the process that holds them, so its
+ * real imports are read by TypeScript's import scanner, which skips strings.
+ */
+function specifiers(file: string, source: string): string[] {
+  if (file.startsWith(`${SCAFFOLD}/`)) {
+    return ts.preProcessFile(source, true, true).importedFiles.map((imported) => imported.fileName).filter((name) => FOLLOWED.test(name));
+  }
+  return SPECIFIERS.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1]));
+}
+
 /** Every module `file` loads, resolved to an absolute path. */
 function edges(pkg: Pkg, file: string): string[] {
   const source = readFileSync(file, 'utf8');
-  const out = new Set<string>();
-  for (const pattern of SPECIFIERS) {
-    for (const match of source.matchAll(pattern)) out.add(resolveSpecifier(pkg, file, match[1]));
-  }
-  return [...out];
+  return [...new Set(specifiers(file, source).map((specifier) => resolveSpecifier(pkg, file, specifier)))];
 }
 
 /** Every module reachable from `entry`, `entry` included. */

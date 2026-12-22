@@ -23,6 +23,7 @@ const INSTALLED = { root: ROOT, version: '9.9.9-test' };
 const HOME_SHELL = 'src/routes/(site)/+page.svelte';
 const ENTRY_SHELL = 'src/routes/(site)/[...path]/+page.svelte';
 const PREVIEW_SHELL = 'src/routes/(site)/preview/[token]/+page.svelte';
+const LAYOUT_SHELL = 'src/routes/(site)/+layout.svelte';
 const HOME_COPY = 'src/theme/Home.svelte';
 
 let scratch: string;
@@ -175,6 +176,26 @@ describe('cairn take-over', () => {
       `${ENTRY_SHELL} taken-over`,
       `${PREVIEW_SHELL} taken-over`,
     ]);
+  });
+
+  it("a page and a part taken over together wire the part into the page's shell", async () => {
+    // Each order: the page before its part, and the part before its page.
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    await takeOverPage(site, RECORD, 'EntryRow', INSTALLED);
+    await takeOverPage(site, RECORD, 'SiteHeader', INSTALLED);
+    await takeOverPage(site, RECORD, 'Layout', INSTALLED);
+    for (const [path, view, part] of [
+      [HOME_SHELL, 'Home', 'EntryRow'],
+      [LAYOUT_SHELL, 'Layout', 'SiteHeader'],
+    ]) {
+      const text = read(path);
+      expect(text, path).toContain(`import ${view} from '#theme/${view}.svelte';`);
+      expect(text, path).toContain(`import ${part} from '#theme/${part}.svelte';`);
+      expect(text, path).toContain(`parts={{ ${part} }}`);
+    }
+    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
+    expect(index.files[HOME_SHELL]?.sha256).toBe(hashText(read(HOME_SHELL)));
+    expect(index.files[LAYOUT_SHELL]?.sha256).toBe(hashText(read(LAYOUT_SHELL)));
   });
 
   it("keeps another shell's edit readable as an edit after it saves the first index", async () => {

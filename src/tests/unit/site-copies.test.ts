@@ -6,7 +6,7 @@
 // when the build is missing.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV, ENGINE, makeSiteCopy, type SiteCopy } from './_site-copy.js';
@@ -32,6 +32,15 @@ function normalizeHtml(html: string): string {
     .replace(/(_app\/immutable\/[a-z]+\/[A-Za-z0-9_.-]*\.)[A-Za-z0-9_-]{8}\.(js|css)/g, '$1H.$2')
     .replace(/__sveltekit_[a-z0-9]+/g, '__sveltekit_H')
     .replace(/version: "[0-9]+"/, 'version: "V"');
+}
+
+/**
+ * A normalized page with each bundle file's name folded too. The bundler names a shared chunk after
+ * the modules in it, so a site's copy of a chrome part can rename the sheet and the script chunk that
+ * hold it. The links keep their number and order.
+ */
+function foldBundleNames(html: string): string {
+  return normalizeHtml(html).replace(/(_app\/immutable\/(?:assets|chunks)\/)[A-Za-z0-9_.-]+\.(js|css)/g, '$1N.$2');
 }
 
 /** True when `path` sits inside `root`. */
@@ -95,6 +104,14 @@ describe('the site copies', () => {
   async function buildHome(): Promise<string> {
     await must('npm', ['run', 'build']);
     return read(HOME_HTML);
+  }
+
+  /** The route files of the copy that hold `needle`, from the site's root, sorted. */
+  async function routesWith(needle: string): Promise<string[]> {
+    const entries = await readdir(join(copy.dir, 'src/routes'), { recursive: true, withFileTypes: true });
+    const paths = entries.filter((entry) => entry.isFile()).map((entry) => relative(copy.dir, join(entry.parentPath, entry.name)));
+    const texts = await Promise.all(paths.map(read));
+    return paths.filter((_, at) => texts[at].includes(needle)).sort();
   }
 
   let stockHome: Promise<string> | undefined;
@@ -246,6 +263,38 @@ describe('the site copies', () => {
       const folded = (await read(HOME_SHELL)).replace(/\r\n/g, '\n');
       const index = JSON.parse(await read('.cairn-stock/index.json'));
       expect(index.files[HOME_SHELL].sha256).toBe(createHash('sha256').update(folded).digest('hex'));
+    } finally {
+      await copy.discard();
+    }
+  });
+
+  it('take-over-part: Part', async () => {
+    const shells = [
+      'src/routes/(site)/+page.svelte',
+      'src/routes/(site)/[...path]/+page.svelte',
+      'src/routes/(site)/archive/[page]/+page.svelte',
+      'src/routes/(site)/preview/[token]/+page.svelte',
+    ].sort();
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'EntryRow']);
+      expect(await routesWith('#theme/EntryRow.svelte')).toEqual(shells);
+      expect(await routesWith('parts={{ EntryRow }}')).toEqual(shells);
+      await must('npm', ['run', 'check']);
+      await must('npm', ['run', 'build']);
+    } finally {
+      await copy.discard();
+    }
+  });
+
+  it('take-over-part: Chrome', async () => {
+    const before = await stockHomeHtml();
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'SiteHeader']);
+      expect(await routesWith('parts={{ SiteHeader }}')).toEqual(
+        ['src/routes/(site)/+layout.svelte', 'src/routes/+error.svelte'].sort(),
+      );
+      const after = await buildHome();
+      expect(foldBundleNames(after)).toBe(foldBundleNames(before));
     } finally {
       await copy.discard();
     }

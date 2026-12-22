@@ -184,6 +184,7 @@ describe('cairn take-over', () => {
     await takeOverPage(site, RECORD, 'EntryRow', INSTALLED);
     await takeOverPage(site, RECORD, 'SiteHeader', INSTALLED);
     await takeOverPage(site, RECORD, 'Layout', INSTALLED);
+    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
     for (const [path, view, part] of [
       [HOME_SHELL, 'Home', 'EntryRow'],
       [LAYOUT_SHELL, 'Layout', 'SiteHeader'],
@@ -192,10 +193,8 @@ describe('cairn take-over', () => {
       expect(text, path).toContain(`import ${view} from '#theme/${view}.svelte';`);
       expect(text, path).toContain(`import ${part} from '#theme/${part}.svelte';`);
       expect(text, path).toContain(`parts={{ ${part} }}`);
+      expect(index.files[path]?.sha256, path).toBe(hashText(text));
     }
-    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
-    expect(index.files[HOME_SHELL]?.sha256).toBe(hashText(read(HOME_SHELL)));
-    expect(index.files[LAYOUT_SHELL]?.sha256).toBe(hashText(read(LAYOUT_SHELL)));
   });
 
   it("keeps another shell's edit readable as an edit after it saves the first index", async () => {

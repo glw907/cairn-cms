@@ -46,7 +46,8 @@ export default defineConfig({
 });
 ```
 
-Set both explicitly: when either key is omitted, `cf deploy` turns that address on. Also confirm no zone
+Set both explicitly: an omitted `workersDev` is on for a Worker with no `domains`, and an omitted
+`previewUrls` follows `workersDev`. Also confirm no zone
 cache rule matches `/admin` (a cache rule can override the engine's `private, no-store`).
 
 ## Write the verifier

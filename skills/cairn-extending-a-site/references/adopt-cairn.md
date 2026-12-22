@@ -144,7 +144,7 @@ Production needs the Workers Paid plan. Every binding below goes under `worker.e
    `domains: ['<host>']` under `worker`; `PUBLIC_ORIGIN: bindings.text('<https origin>')`, also the
    content module's `origin`; `observability: { enabled: true }` under `worker`; `email.from` on the
    domain.
-4. `cairn doctor` (passes `config.bindings`), commit, push, `npm run build`,
+4. `cairn doctor` (passes `config.site-record`), commit, push, `npm run build`,
    `npx cf deploy --prebuilt --secrets-file ../key.env`, then delete `../key.env`. Run the deploy in a
    shell that doesn't export `GITHUB_APP_PRIVATE_KEY_B64`: a declared secret in the environment wins
    over the file. A first deploy with a declared secret unset fails. Later deploys keep the secret

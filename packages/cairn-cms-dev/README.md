@@ -38,9 +38,9 @@ the Worker env with `withEnv`, so the admin runs with no GitHub App and no D1.
 `vite preview` serves the built Worker in workerd, and it passes the Worker only the names
 `cloudflare.config.ts` declares. To run the dev admin there, as an end-to-end suite does, copy the
 showcase's end-to-end branch of `cloudflare.config.ts`: when `VITE_CAIRN_E2E` is `1`, it declares
-`CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` as secrets, and a default build declares
-none of them. Then build with the flag and set the values in the preview's environment, which fills
-each declared secret:
+`CAIRN_DEV_BACKEND`, `CAIRN_DEV_CONTENT`, and `PUBLIC_ORIGIN` as secrets. A default build declares
+neither switch, and `PUBLIC_ORIGIN` stays a text binding. Then build with the flag and set the
+values in the preview's environment, which fills each declared secret:
 
 ```
 VITE_CAIRN_E2E=1 npm run build

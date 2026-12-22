@@ -35,12 +35,14 @@ function normalizeHtml(html: string): string {
 }
 
 /**
- * A normalized page with each bundle file's name folded too. The bundler names a shared chunk after
- * the modules in it, so a site's copy of a chrome part can rename the sheet and the script chunk that
- * hold it. The links keep their number and order.
+ * A normalized page with the two names a site's copy of a chrome part changes folded too. The bundler
+ * names a shared chunk after the modules in it, so the copy renames the chrome's sheet and one script
+ * chunk whose name is only a hash. Every other sheet keeps its name, and every link its place.
  */
-function foldBundleNames(html: string): string {
-  return normalizeHtml(html).replace(/(_app\/immutable\/(?:assets|chunks)\/)[A-Za-z0-9_.-]+\.(js|css)/g, '$1N.$2');
+function foldChromeNames(html: string): string {
+  return normalizeHtml(html)
+    .replace(/(_app\/immutable\/chunks\/)[A-Za-z0-9_-]{8}\.js/g, '$1H.js')
+    .replace(/(_app\/immutable\/assets\/)Site(?:Header|Footer)\.H\.css/g, '$1Chrome.H.css');
 }
 
 /** True when `path` sits inside `root`. */
@@ -294,7 +296,7 @@ describe('the site copies', () => {
         ['src/routes/(site)/+layout.svelte', 'src/routes/+error.svelte'].sort(),
       );
       const after = await buildHome();
-      expect(foldBundleNames(after)).toBe(foldBundleNames(before));
+      expect(foldChromeNames(after)).toBe(foldChromeNames(before));
     } finally {
       await copy.discard();
     }

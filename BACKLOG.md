@@ -190,6 +190,9 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#806** Repoint the S04 and S12 site eval cases at the stock hook and robots route `#bug` `#cairn-cms` *(2026-12-21)*
+  Since site-shells (#446) made `src/hooks.server.ts` and `src/routes/robots.txt/+server.ts` stock re-exports, two site cases can't pass. `site-cases/s04-cloudflare-access.json`'s first check wants `createAuthGuard({ ... identity` in `src/hooks.server.ts`, but `cloudflare-access.md` teaches `createSiteHandle({ guard: { identity } })`; run `20261222-001249-093a` followed the skill, passed every other check and judge items 1 and 2, and failed that check, with judge item 3 unknown for the same reason. `setups/site/s12-tidy-and-posture.mjs` faults before any session, because its anchor `posture: cairn.aiPosture,` no longer exists in the stock robots route. Fix: S04 checks for `identity` passed to `createSiteHandle`'s `guard` (or to `createAuthGuard`), and its judge item 3 reads against the stock hook; S12's setup writes a robots route that calls `buildRobotsResponse` without `posture`. Left alone, both cases fail on any branch. Found by cf-docs-skills.
+  Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-cases/`.
 - [ ] **#803** Exclude `.cloudflare` from `envVarInSourceTree`'s tree walk `#bug` `#cairn-cms` `#tooling` *(2026-12-21)*
   `scripts/checks/check-symbols.mjs:395` lists `node_modules`, `.wrangler`, `.svelte-kit`, and `test-results` in `GENERATED_TREE_EXCLUDES`, but the build and `vite preview` now write the Worker's output, types, and state under `examples/showcase/.cloudflare`. The walk reads that folder: it is slow, and a token found only in the built bundle or the generated types counts as a declared environment variable. Found by the review of `cf-evals`.
   Placement: on touch `scripts/checks/check-symbols.mjs`.

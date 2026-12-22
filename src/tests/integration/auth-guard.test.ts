@@ -271,7 +271,7 @@ describe('https requirement on a deployed host', () => {
     expect(res.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
-  it('exempts local http development (wrangler dev)', async () => {
+  it('exempts local http development (vite dev)', async () => {
     const res = await handle({ event: httpEvent('/admin/login', 'localhost'), resolve: async () => OK });
     expect(res).toBe(OK);
   });

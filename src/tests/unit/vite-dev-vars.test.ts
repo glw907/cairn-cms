@@ -1,5 +1,5 @@
 // Under `vite dev`, adapter-cloudflare's platform proxy reads a site's local secrets from
-// `.svelte-kit/cloudflare/.dev.vars`, beside the Wrangler config it writes there, and never from the
+// `.svelte-kit/cloudflare/.dev.vars`, beside the config it writes there, and never from the
 // site's root `.dev.vars`. The cairnManifest plugin copies the root file across before any server
 // starts its proxy. Each case drives the real plugin object's `config` and `configResolved` hooks
 // against a throwaway site folder, the order Vite calls them in. Adapter 8 builds its deployable

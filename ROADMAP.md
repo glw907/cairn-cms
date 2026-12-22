@@ -455,16 +455,18 @@ The original decision framing, for the record:
   already owes: a chip-bearing admin screen (a list with status rows, or a dedicated probe route)
   joins `admin-visual.spec.ts` in both themes.
 
-- **Exercise a server-only subpath under real Wrangler in cairn's own CI.** The `0.94.0-rc.1`
-  Workers blocker (a `browser` condition with no `worker` ahead of it, so the server bundle got the
-  client stub and the Worker never started) shipped past every gate this repo runs, and the two
-  gates added with its fix are both Node `--conditions` proxies for Wrangler's esbuild. If Wrangler
-  changes its condition set, both stay green while every consumer breaks the same way. Nothing in
-  `examples/showcase/src` imports `/auth-crypto` or `/cloudflare`. The showcase e2e now starts a
-  real workerd through `wrangler dev`, but it exercises the showcase's own bindings, not these
-  subpaths, so closing this needs a server-only subpath exercised under that host, not one more
-  import. The cheapest shape is a small fixture Worker that imports one subpath, built and
-  started with `wrangler dev --local`, asserting it answers rather than refusing the connection.
+- **Exercise a server-only subpath under a real Workers build in cairn's own CI.** The
+  `0.94.0-rc.1` Workers blocker (a `browser` condition with no `worker` ahead of it, so the server
+  bundle got the client stub and the Worker never started) shipped past every gate this repo runs,
+  and the two gates added with its fix are both Node `--conditions` proxies for the Workers
+  bundler's condition set. A site's Worker is now bundled by `@cloudflare/vite-plugin`, through
+  adapter-cloudflare 10. If that bundler changes its condition set, both stay green while every
+  consumer breaks the same way. Nothing in `examples/showcase/src` imports `/auth-crypto` or
+  `/cloudflare`. The showcase e2e runs a real workerd through `vite preview`, but it exercises the
+  showcase's own bindings, not these subpaths, so closing this needs a server-only subpath
+  exercised under that host, not one more import. The cheapest shape is a small fixture site that
+  imports one subpath, built with `vite build` and served with `vite preview`, asserting it answers
+  rather than refusing the connection.
   Filed 2026-08-06 from the fix's own review; the defect filing is
   [`https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/feedback/2026-08-05-rc1-worker-condition-defect.md`](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/feedback/2026-08-05-rc1-worker-condition-defect.md).
 
@@ -600,11 +602,6 @@ The original decision framing, for the record:
     unrecorded closure leaks (`scripts/checks/check-surface-leaks.mjs:480-486`), and the message
     offers only the registry entry as the remedy; exporting the named types also clears it, which
     pass A's Task 5 chose (`ChannelSessionLike`, `ChannelStatementLike`).
-  - The regeneration command on line 2 of `examples/showcase/worker-configuration.d.ts` (`wrangler
-    types --env-file=... --include-runtime=false`) was not reproducible by hand on pass A's Task 7:
-    a local run with `.svelte-kit` present added a `GlobalProps { mainModule }` block the committed
-    file does not carry. No workflow or package script regenerates the file to say which output CI
-    expects.
   - The `GithubDouble` ref PATCH handler (`src/tests/unit/_github-double.ts:222-231`) lands any staged
     commit without comparing its parent to the branch head, so it can never answer the real 422
     non-fast-forward; a head-guard race test wraps `fetch` instead (`_inject-after-read.ts`). A
@@ -641,15 +638,6 @@ The original decision framing, for the record:
   Node 26 reaches Active LTS (the engine floor decision in `docs/STATUS.md`). Go: `xo/terminfo`
   `v1.x` (it also holds `charmbracelet/ultraviolet`), `x/exp/golden`, and `check.v1` move when
   Geoff accepts the tagged-release scheme or an upstream we require pulls them in.
-
-- **`wrangler types --check` agrees with a committed `worker-configuration.d.ts` only on a tree with
-  no build output (2026-10-05, SvelteKit 3 pass, S4; record
-  https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/research/2026-10-05-sveltekit-3-bump-survey.md).** wrangler adds
-  `GlobalProps.mainModule` (an import of `.svelte-kit/cloudflare/_worker.js`) to the generated file
-  when that build output exists, so a regeneration after a build differs from the committed file.
-  The `sv` adapter-cloudflare scaffold's `build: wrangler types --check && vite build` fails a second
-  build the same way. Trigger: a site or the scaffold wiring `--check` into a script that can run
-  after a build.
 
 - **The media seed's reference page said `vite dev` serves seeded media, but the scaffold's dev
   script hides it (draft docs harvest, task 6b, 2026-09-30).** That page is gone with the technical
@@ -1125,28 +1113,18 @@ The original decision framing, for the record:
   and the component test project runs no Tailwind step, so an `@apply` there is dropped in the
   browser; the source sheet stays plain CSS until the component project runs the Tailwind step.
 
-- **Declare required Worker secrets without breaking local dev.** A pass on newest-toolchain
-  tried declaring `wrangler.jsonc`'s `secrets.required` for `GITHUB_APP_PRIVATE_KEY_B64` and
-  withdrew it after the Workers reviewer found three problems. (1) wrangler 4.125 filters
-  `.dev.vars` down to only the names already listed in `vars` or `secrets.required` once a
-  `secrets` block exists at all, so `wrangler dev` silently stopped seeing `ANTHROPIC_API_KEY`
-  and the GitHub App id pair, which the showcase's `.dev.vars` also carries; the same change
-  turns on `includeProcessEnv`, so a required secret with no `.dev.vars` entry reads from the
-  ambient shell instead of refusing to start. (2) A first `wrangler deploy` of a Worker that
-  does not exist yet throws when a required secret is unset (`addRequiredSecretsInheritBindings`),
-  which is exactly the order `create-cairn-site`'s automated chapter deploys in, before the App's
-  key has anywhere to go. (3) A scaffolded site would never get the guard at all unless the
-  scaffolder itself appended the `secrets` block after `wrangler secret put`, since the baked
-  template stripped every block marked for exclusion. The next `create-cairn-site` pass
-  should design: declare every runtime secret a site actually uses (or add the optional ones,
-  like `ANTHROPIC_API_KEY`, to `vars` instead so they survive the `.dev.vars` filter), append the
-  `secrets` block in `packages/create-cairn-site/src/cloudflare/chapter.mjs` only after the key is
-  pushed rather than baking it into the template, and keep a `.dev.vars` present in every
-  generated site so the filtered read still resolves locally. That same pass should also
-  re-record every transcript fixture under `packages/create-cairn-site/test/fixtures/transcripts/`:
-  the `01-*` fixtures still print "Node 22 or later" and `03-doctor-credentialed` predates the
-  `@sveltejs/kit` 2.70 and `svelte` 5.56.10 floors. Size: small-to-medium. Trigger: after the
-  release, since the design needs a live first deploy to see the order the secrets arrive in.
+- **Give a made site's first deploy its GitHub key.** A made site declares
+  `GITHUB_APP_PRIVATE_KEY_B64` as a secret in `cloudflare.config.ts`, and `ANTHROPIC_API_KEY` as a
+  comment to uncomment once it is set (secret branch B of `docs/internal/plans/2026-12-17-cf-account-proof.md`).
+  The order is now measured. A first `cf deploy --prebuilt` of a Worker that doesn't exist refuses
+  while a declared secret is unset (fact (a)), and `cf workers secrets update` refuses with
+  `[10007] This Worker does not exist on your account` (`cf-final`'s made-site deploy). The one
+  form that creates the Worker with its key is `cf deploy --prebuilt --secrets-file <file>`, and a
+  later plain `cf deploy --prebuilt` keeps the key. A key set after the first deploy is live with
+  no redeploy (fact (f)). The generated deploy workflow runs the plain form, so a site's first
+  push fails until the key arrives some other way. Round `setup` designs where the first deploy
+  runs and how it gets the key, beside #792, which keeps a shell's exported key out of that
+  deploy. Trigger: round `setup`'s spec.
 
 - **`.toolkit-toolbar-select`'s and `.toolkit-toolbar-facet`'s edges fall under the WCAG 1.4.11
   3:1 non-text contrast floor** (shipped deferral, measured 2026-08-27, toolkit-seams pass;
@@ -2151,8 +2129,8 @@ status change in here, and an item whose trigger fires moves up to Now or Next.
   `GITHUB_APP_PRIVATE_KEY_B64` value as separate per-Worker secrets. Why not adopted: where a
   secret lives is the operator's domain, not the engine's; `create-cairn-site`'s scaffolder, not
   the runtime library, is where cairn would offer a Secrets Store option. Trigger: general
-  availability plus a wrangler binding shape the scaffolder can write into a generated
-  `wrangler.jsonc`.
+  availability plus a `cf/config` binding the scaffolder can write into a generated
+  `cloudflare.config.ts`.
 
 - **Email Sending event subscriptions (bounce, deferred, failed, complained), via Queues.**
   Status as of 2026-08-21: shipped 2026-07-15

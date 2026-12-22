@@ -49,7 +49,7 @@
 // Two things a site declares that no snippet can import get ambient stand-ins instead of a skip
 // (AMBIENT_DECLARATIONS below): the `__CAIRN_DEV_BUILD__` global a site's Vite `define` sets, and
 // the `cloudflare:workers` module with the `Env` and `Cloudflare.Env` bindings types that
-// `wrangler types` generates. Each binding reads as `any`, since the binding names are the site's.
+// a site's generated Worker types declare. Each binding reads as `any`, since the binding names are the site's.
 //
 // Per-block excerpt stub: an excerpt that uses a name its elided surroundings declare (the
 // scaffold's `runtime`, or the `handle` a hooks file opened above) names it in a comment on the
@@ -76,7 +76,7 @@ const STUB_RE = /^<!--\s*snippet-check-stub:\s*(.+?)\s*-->$/;
 /**
  * The ambient stand-ins every unit typechecks against, for what a site declares and a snippet
  * cannot import: the dev-build flag a site's Vite `define` sets, and the Worker bindings types and
- * `cloudflare:workers` module that `wrangler types` generates. The binding names are the site's,
+ * `cloudflare:workers` module that a site's generated Worker types declare. The binding names are the site's,
  * so each one reads as `any`.
  */
 export const AMBIENT_DECLARATIONS = [

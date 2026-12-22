@@ -28,11 +28,14 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### setup design
 
+- [ ] **#807** Make a site that `siteFiles` writes build with no step of its own `#bug` `#cairn-cms` *(2026-12-21)*
+  `vite build` verifies a committed `src/content/.cairn/index.json` (`src/lib/vite/internal.ts:67`, `:251`), and `siteFiles` writes none, so a fresh site's first `npm run build` exits 1 with `ENOENT: no such file or directory, open '/src/content/.cairn/index.json'`. After `npx cairn manifest`, a blog site, whose starter set holds no content, still fails prerendering: `prerender_unseen_routes` names `/(site)/[...path=md]`, which the generated `handleUnseenRoutes` (`src/lib/scaffold/generated.ts:124`) excuses only for `/(site)/archive/[page]`. An organization site, whose set carries posts and pages, builds after `cairn manifest`. Either `siteFiles` writes the manifest and setup writes nothing after it, or setup runs `cairn manifest`; and an empty blog either builds or gets a first post. Found by `cf-final`'s made-site deploy.
+  Placement: milestone setup design.
+- [ ] **#808** Give the generated deploy workflow's first run the GitHub key `#bug` `#cairn-cms` *(2026-12-21)*
+  The generated `deploy.yml` runs `npx cf deploy --prebuilt` (`src/lib/scaffold/generated.ts:298`). On a Worker that doesn't exist yet, cf refuses while the declared `GITHUB_APP_PRIVATE_KEY_B64` is unset (`cf-account` fact (a)), and `cf workers secrets update` refuses too (`[10007] This Worker does not exist on your account`, `cf-final`'s made-site deploy), so a made site's first push fails unless something has deployed the Worker first. `cf deploy --prebuilt --secrets-file <file>` creates it with the key, and a later plain deploy keeps the key. ROADMAP's "Give a made site's first deploy its GitHub key" holds the measured order. Found by `cf-final`.
+  Placement: milestone setup design.
 - [ ] **#792** Keep the shell from overriding the GitHub key on a made site's first deploy `#bug` `#cairn-cms` *(2026-12-19)*
   `cf deploy --prebuilt --secrets-file <file>` uploads a declared secret's value from the process environment when the environment holds the name, and the file's value is dropped ("What else the runs showed", item 1, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). A first deploy run where `GITHUB_APP_PRIVATE_KEY_B64` is already exported, as `cf-account` met with `~/.local/secrets`, ships the wrong key with no warning. Setup's first deploy should run with the name unset, and the deploy docs should say so. Found by `cf-account`.
-  Placement: milestone setup design.
-- [ ] **#770** Write `.dev.vars.example` into a new site `#bug` `#cairn-cms` *(2026-12-17)*
-  The generated `.prettierignore` and `app.d.ts` name `.dev.vars.example` (`src/lib/scaffold/generated.ts:37,169,216`), and `siteFiles` writes none, so a new site's `wrangler types --env-file=.dev.vars.example` has no file to read and the site has no list of its secret names. `cairn new` should write it as an owner's file. Found by pull request 404.
   Placement: milestone setup design.
 - [ ] **#560** The gate harness still drives the deleted `create-cairn-site` launcher for `naive` and `scripted` `#improvement` `#cairn-cms` *(2026-11-17)* *(swept 2026-11-30)*
   `scripts/gate/run-gate.sh:270` requires `create-cairn-site@gate`, and `grade.mjs:427,581` read and run the published launcher, which nothing in this repo builds now. `scripts/gate/README.md:40-41` says both runs wait for the rebuilt command, and :16 lists `--cairn-bin`, but nothing enforces the wait. A `naive` or `scripted` row recorded now would pass for a tool that no longer matches the repo. Make `run-gate.sh` refuse those two legs with one line until `cairn new` ships, since a `cairn` bin without `new` exists after round `command`, and say in the README what `--cairn-bin` hands the driver (`run-gate.sh:339-346`, `scripted.mjs:33`). Found by the closing reads of PR #260.
@@ -67,9 +70,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone setup design.
 - [ ] **#349** Run a scripted leg on the current `gate` snapshot when a pass changes the gate harness `#improvement` `#cairn-cms` *(2026-11-03)* *(swept 2026-11-13)*
   The first three live gate runs on `0.99.0-rc.3` each met a new harness surprise (a stale npx cache, then a GitHub button label), and each cost a fix and a rerun while the release waited. Dev snapshots on `gate` now give a throwaway candidate (`cairn-releasing` SKILL.md:168-174). Nothing yet runs the gate when `scripts/gate/**` changes, because it is not a rerun path (`scripts/gate/record.mjs:31-44`), so a harness break still surfaces at the release's own scripted leg. Add the standing trigger: a pass that changes `scripts/gate/**` runs `run-gate.sh scripted` on the current snapshot before it merges.
-  Placement: milestone setup design.
-- [ ] **#302** Add a `precheck` that runs `wrangler types --check` once the rebuilt `cairn new` regenerates types after writing `wrangler.jsonc` `#improvement` `#cairn-cms` *(2026-11-02)* *(swept 2026-11-30)*
-  `examples/showcase/worker-configuration.d.ts` is generated from the showcase's `wrangler.jsonc`. It carries the config's hash and pins `PUBLIC_ORIGIN` as the literal type `"http://localhost:4173"`. A setup that rewrites the Worker name, database, bucket, or `PUBLIC_ORIGIN` (`examples/showcase/wrangler.jsonc:4,36,47,54,60`) leaves those types stale unless it then runs `cf-typegen`, the script a baked site gets (`scripts/build/emit-template.mjs:208`). The Go setup that did the rewrite is deleted (a96deb40b). Have the rebuilt command regenerate the types after its rewrite, beside #551's serialized write. Then add `wrangler types --check` to the site's `precheck` (`examples/showcase/package.json`).
   Placement: milestone setup design.
 - [ ] **#400** Setup's failure sentences come from one table `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-17)*
   Setup fills each failure's what happened, what it did, what to do, and the prerequisite link from the table entry for its reason, never from strings at the call site, so the two can't drift. The before-you-start page also needs the two headings the anchors name (`#what-you-need-on-your-computer`, `#what-you-need-on-cloudflare`). Found by P3.
@@ -275,7 +275,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `skills/cairn-extending-a-site/references/adopt-cairn.md` has no step that writes `cairn-site.json`, though the stock hook and `siteFiles` read it. An adopting developer follows the page and has no record file. Found by pull request 398.
   Placement: on touch `skills/cairn-extending-a-site/references/adopt-cairn.md`.
 - [ ] **#757** Pin the package's shipped migrations as append-only `#improvement` `#cairn-cms` *(2026-12-16)*
-  Nothing checks the names and hashes of the files in `migrations/`, and Wrangler records applied migrations by file name, so a renamed or edited file would re-run or diverge on every site. All three reviewers of pull request 401 suggested a names-and-hashes check in the gate.
+  Nothing checks the names and hashes of the files in `migrations/`, and `cf d1 migrations apply` records each applied migration by file name in the database's `d1_migrations` table (fact (d) of `docs/internal/plans/2026-12-17-cf-account-proof.md`), so a renamed file would re-run and an edited one would diverge on every site. All three reviewers of pull request 401 suggested a names-and-hashes check in the gate.
   Placement: on touch `migrations/`.
 - [ ] **#758** Reword the copy-model text left in the migrations comments `#improvement` `#cairn-cms` *(2026-12-16)*
   `migrations/0001_roles.sql:1` still opens "Once copied into a site migrations directory", though sites now read the package's folder. The diagnostic half, the `config.migrations-missing` title and reason, was reworded by `cf-docs-admin` (pull request 450). Found by pull request 401.
@@ -399,9 +399,6 @@ Each item fires when a task changes the path it names, or when the event it name
   `CairnError.detail` can now carry that raw body too, and its doc comment invites showing it to an
   editor. No screen does today (review L2).
   Placement: on touch `src/lib/github/`.
-- [ ] **#635** Drop the showcase's second copy of wrangler `#improvement` `#cairn-cms` `#tooling` *(2026-12-03)*
-  The showcase pins wrangler 4.171.0, but `@cloudflare/vite-plugin` 1.70.2 pins 4.168.0, so its lockfile carries both and the two can behave differently. No plugin release pinned 4.171.0 when pull request 294 looked.
-  Placement: trigger an `@cloudflare/vite-plugin` release that pins the showcase's wrangler.
 - [ ] **#627** Warn when a site still passes the removed `auth.send` option `#improvement` `#cairn-cms` *(2026-12-03)*
   Pull request 294 removed `auth.send`. A JavaScript site that still passes it gets no error, and its mail goes through the `EMAIL` binding instead. Fix: log a warning once when the admin is built with the option present, with an event in the log vocabulary. Geoff approved filing it at the `layers` sitting.
   Placement: on touch `src/lib/sveltekit/cairn-admin.ts`.
@@ -429,9 +426,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#606** Fix the stale `ContentRoutes` citation at `engine-rulings.md:84` `#bug` `#cairn-cms` *(2026-12-01)*
   `docs/internal/engine-rulings.md:84` cites the foundations-B `ContentRoutes` precedent, a symbol pull request 275 unexported. Left as written because the file was outside that task's Files line.
   Placement: on touch `docs/internal/engine-rulings.md`.
-- [ ] **#605** Add `--force` to the `d1 migrations apply` step in the Workers Builds recipe `#bug` `#cairn-cms` *(2026-12-01)*
-  `docs/admin/deploys.md:94` runs `npx wrangler d1 migrations apply AUTH_DB --remote` without `--force`, the flag #582 adds to the starter deploy workflow. A site that copies this recipe stops at the prompt in a non-interactive build. Found out of scope by pull request 276.
-  Placement: on touch `docs/admin/deploys.md`.
 - [ ] **#604** Require a nonce hash in `issueToken` `#improvement` `#cairn-cms` *(2026-12-01)*
   `issueToken` in `src/lib/auth/store.ts` still types its nonce as `string | null`, and a `null` writes an unbound row that `consumeToken` confirms from any browser holding the link (`nonce_hash IS NULL OR nonce_hash = ?`). The one engine caller, `src/lib/sveltekit/auth-routes.ts:296`, always passes a hash, so nothing writes such a row today. Narrow the parameter to `string`, update the test call sites that pass `null`, and consider dropping the `IS NULL` arm once no row can carry it. Pre-existing; found by the security review of the `delete-signin` task (pull request 277).
   Placement: on touch `src/lib/auth/store.ts`.

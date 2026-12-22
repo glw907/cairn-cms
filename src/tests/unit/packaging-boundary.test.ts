@@ -100,13 +100,13 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
 
   // The worker-condition regression that shipped in 0.94.0-rc.1. Both `./auth-crypto` and
   // `./cloudflare` declare a `browser` condition pointing at a stub that throws `is server-only`,
-  // and Wrangler's own esbuild bundler resolves that condition for the deployed Worker too: its
-  // build conditions are `["workerd", "worker", "browser"]` (`getBuildConditions()` in
-  // `node_modules/wrangler/wrangler-dist/cli.js`). The server bundle got the throwing stub and the
+  // and the Workers CLI's esbuild bundler of that release resolved that condition for the deployed
+  // Worker too: its build conditions were `["workerd", "worker", "browser"]` (its
+  // `getBuildConditions()`). The server bundle got the throwing stub and the
   // Worker never started.
   //
   // A shape check on the exports map can look right and still resolve wrong, so these probes ask
-  // Node's own resolver under the conditions Wrangler applies. Both conditions have to be active
+  // Node's own resolver under the conditions a Workers build applies. Both conditions have to be active
   // together: Node never activates `browser` unless it is explicitly requested, so a `worker`-only
   // probe falls through to `default` even on the broken map and cannot reproduce the regression.
   // The fix is a `worker` condition declared ahead of `browser`, pointing at the same target as
@@ -117,7 +117,7 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
       { specifier: '@glw907/cairn-cms/cloudflare', realExport: 'verifyTurnstile' },
     ];
     const allSpecifiers = subpaths.map((s) => s.specifier);
-    const wranglerConditions = ['workerd', 'worker', 'browser'];
+    const workersConditions = ['workerd', 'worker', 'browser'];
 
     /** Import each specifier in a throwaway consumer, under the given active conditions. */
     function resolveInProbeDir(specifiers: string[], conditions: string[]): string {
@@ -166,9 +166,9 @@ describe('packaging boundary (needs dist/index.js; run npm run package to unskip
     }
 
     it.skipIf(!built)(
-      `a Workers build (Wrangler's ${wranglerConditions.join(', ')} conditions) resolves the real module, not the throwing stub`,
+      `a Workers build (the ${workersConditions.join(', ')} conditions) resolves the real module, not the throwing stub`,
       () => {
-        const stdout = resolveInProbeDir(allSpecifiers, wranglerConditions);
+        const stdout = resolveInProbeDir(allSpecifiers, workersConditions);
         for (const { specifier, realExport } of subpaths) {
           expect(stdout).toContain(`RESOLVED:${specifier}:`);
           expect(stdout).not.toContain(`REJECTED:${specifier}`);

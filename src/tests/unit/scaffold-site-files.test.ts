@@ -205,10 +205,14 @@ describe("siteFiles: the owner's files, written once", () => {
     expect(config).not.toContain('migrations-app');
   });
 
-  it('writes no secrets declaration in wrangler.jsonc', () => {
-    // A made site holds no Wrangler file at all: its secrets are declared in cloudflare.config.ts.
+  it('declares its secrets in cloudflare.config.ts, the one Worker config it writes', () => {
+    // cloudflare.config.ts is the site's whole Worker config: no JSONC or TOML config, no root type
+    // declarations generated from one, and no secrets example file beside it.
     const paths = siteFiles(recordFor('waymark'), { resources }).map((file) => file.path);
-    expect(paths.filter((path) => /(^|\/)wrangler\.|worker-configuration|\.dev\.vars\.example$/.test(path))).toEqual([]);
+    expect(paths.filter((path) => /\.(jsonc|toml)$|^[^/]+\.d\.ts$|(^|\/)\.dev\.vars/.test(path))).toEqual([]);
+    expect(paths.filter((path) => /^[^/]+\.json$/.test(path)).sort()).toEqual(
+      ['.mcp.json', 'cairn-audit.config.json', 'cairn-site.json', 'package.json', 'tsconfig.json'],
+    );
     expect(cloudflareText()).toContain('GITHUB_APP_PRIVATE_KEY_B64: bindings.secret()');
   });
 

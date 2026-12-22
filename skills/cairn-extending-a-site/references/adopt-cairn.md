@@ -141,9 +141,10 @@ Production needs the Workers Paid plan. Every binding below goes under `worker.e
    Double any `'` in the email or name, and add `--local` for `vite preview`.
 3. Email: `npx cf email-sending subdomains create --zone <zone> --name <domain>`, where `<zone>` is
    the Cloudflare zone that holds the domain; `EMAIL: bindings.sendEmail({})`; a custom domain,
-   `domains: ['<host>']` under `worker`; `PUBLIC_ORIGIN: bindings.text('<https origin>')`, also the
-   content module's `origin`; `observability: { enabled: true }` under `worker`; `email.from` on the
-   domain.
+   `domains: ['<host>']` under `worker`; `PUBLIC_ORIGIN: bindings.text('<https origin>')`, equal to
+   `deploy.publicOrigin` in `cairn-site.json` and the content module's `origin`;
+   `observability: { enabled: true }` under `worker`; `email.from` on the domain. Also declare
+   `ASSETS: bindings.assets()`, which setup writes and `cairn doctor` expects.
 4. `cairn doctor` (passes `config.site-record`), commit, push, `npm run build`,
    `npx cf deploy --prebuilt --secrets-file ../key.env`, then delete `../key.env`. Run the deploy in a
    shell that doesn't export `GITHUB_APP_PRIVATE_KEY_B64`: a declared secret in the environment wins

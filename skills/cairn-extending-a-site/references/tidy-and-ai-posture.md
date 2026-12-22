@@ -46,13 +46,14 @@ The call deadline is fixed at 30 seconds. Neither the site config nor `createCai
    ```
 4. Tell the developer to set the key themselves, from a file. Never write a key into the repo, a
    `bindings.text` value, or a committed `.dev.vars`, and never put it on a command line. With the
-   key saved in `anthropic-key.txt`, these commands write it into `key.json`, send the file to the
-   Worker named by `worker.name` in `cloudflare.config.ts`, and delete both files:
+   key saved in `../anthropic-key.txt`, outside the repository, these commands write it into
+   `../key.json`, send the file to the Worker named by `worker.name` in `cloudflare.config.ts`, and
+   delete both files:
 
    ```sh
-   node -e "const fs = require('fs'); fs.writeFileSync('key.json', JSON.stringify({ secrets: { ANTHROPIC_API_KEY: { type: 'secret_text', text: fs.readFileSync('anthropic-key.txt', 'utf8').trim() } } }))"
-   npx cf workers secrets bulk-edit --worker <worker> --file key.json
-   node -e "['key.json', 'anthropic-key.txt'].forEach((f) => require('fs').rmSync(f))"
+   node -e "const fs = require('fs'); fs.writeFileSync('../key.json', JSON.stringify({ secrets: { ANTHROPIC_API_KEY: { type: 'secret_text', text: fs.readFileSync('../anthropic-key.txt', 'utf8').trim() } } }))"
+   npx cf workers secrets bulk-edit --worker <worker> --file ../key.json
+   node -e "['../key.json', '../anthropic-key.txt'].forEach((f) => require('fs').rmSync(f))"
    ```
 
    Keep the `secrets` object around the key: without it the command succeeds and changes nothing.

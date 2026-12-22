@@ -10,7 +10,6 @@
 // It runs in this file's own Node process, never inside workerd, so it belongs in the `unit`
 // project (environment: 'node'), not `integration` (which itself already runs inside workerd).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAndParseConfig } from '@cloudflare/config';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import type { RequestHandler } from '@sveltejs/kit';
 import { createMediaRoute } from '../../lib/sveltekit/media-route.js';
@@ -19,6 +18,7 @@ import { r2Key } from '../../lib/media/naming.js';
 import type { ResolvedMediaConfig } from '../../lib/media/config.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
+import { cloudflareConfigLoader } from './_cloudflare-config.js';
 
 const HASH = 'f1e2d3c4b5a69788';
 const EXT = 'png';
@@ -52,19 +52,18 @@ let platformEnv: Record<string, unknown>;
 let mf: Miniflare | undefined;
 
 beforeAll(async () => {
-  const { config } = await loadAndParseConfig('./cloudflare.test.config.ts', {
-    isPreview: false,
-    mode: 'test',
-  });
-  const worker = config.worker;
-  const bucket = worker?.env?.MEDIA_BUCKET;
-  if (worker === undefined || bucket?.type !== 'r2' || bucket.name === undefined) {
+  const loader = await cloudflareConfigLoader();
+  const { worker } = await loader.loadFile('./cloudflare.test.config.ts').finally(loader.dispose);
+  const bucket = worker.env.MEDIA_BUCKET;
+  if (bucket?.type !== 'r2' || bucket.name === undefined) {
     throw new Error('cloudflare.test.config.ts declares no named MEDIA_BUCKET R2 binding');
   }
   // With no persist option Miniflare keeps the seeded object in memory for this process only, so
   // the smoke needs no on-disk fixture and cannot collide with the workerd-pool integration
   // project's own bucket. The script is a stub: the smoke reads the bindings, never the Worker.
   // The platform proxy builds its options in this same v4 shape and converts them the same way.
+  // WATCH: this mirrors `getPlatformProxy` as adapter-cloudflare 10 calls it (`platform.js`); when
+  // the adapter's `vite dev` proxy stops starting Miniflare this way, follow it here.
   mf = new Miniflare(
     convertV4MiniflareOptions({
       modules: true,

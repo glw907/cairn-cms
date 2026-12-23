@@ -693,6 +693,22 @@ describe('the site copies', () => {
     }
   });
 
+  it('update-files: a new index schema does not stop a site with no index', async () => {
+    // The command that runs is the old version's, so it holds the index it wrote to its own schema.
+    const stricter = await publishFixture({
+      'schema/cairn-stock-index.schema.json': (text) => text.replace('"required": ["engine", "files"', '"required": ["later", "engine", "files"'),
+    });
+    expect(existsSync(join(copy.dir, '.cairn-stock/index.json'))).toBe(false);
+    await onUpdated(
+      () => appendFile(join(copy.dir, SITEMAP), '// site edit\n'),
+      async () => {
+        const result = await runUpdate(stricter.version);
+        expect(result.code, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(JSON.parse(await read('.cairn-stock/index.json')).engine).toBe(stricter.version);
+      },
+    );
+  });
+
   it('update-files: Dropped view', async () => {
     const files = ['src/lib/themes/waymark/Archive.svelte', 'dist/themes/waymark/Archive.svelte', 'dist/themes/waymark/Archive.svelte.d.ts'];
     const dropped = await publishFixture(Object.fromEntries(files.map((path) => [path, null])));

@@ -4,11 +4,10 @@
 // the new text, or goes with a route the new version dropped, and any other is kept and named. The
 // decision for every file is made before the first write, so the caller can save what a write
 // changes and put it back.
-import { mkdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { GENERATED_FILES } from '../../scaffold/generated.js';
-import { themePages } from '../../scaffold/shell.js';
 import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
@@ -73,6 +72,9 @@ export type FileChange =
   | { readonly kind: 'rewritten' | 'added'; readonly path: string; readonly text: string }
   | { readonly kind: 'deleted'; readonly path: string };
 
+/** Why a file someone changed is kept. */
+const EDITED = 'edited';
+
 /** A file the update left as it was, and why. */
 interface KeptFile {
   readonly path: string;
@@ -100,7 +102,6 @@ export interface FilesReport {
 interface PlanInput {
   /** The site's root folder. */
   readonly root: string;
-  readonly record: SiteRecord;
   /** The index the update works from. */
   readonly index: StockIndex;
   /** Every file the version just installed writes for the site. */
@@ -146,7 +147,7 @@ async function planWritten(draft: PlanDraft, input: PlanInput, file: SiteFile): 
   }
   // A file that already holds the new text is cairn's from here on, whoever wrote it there.
   if (state === 'edited' && (await readFileState(root, path, entry.sha256)) !== 'untouched') {
-    draft.kept.push({ path, why: written === undefined ? 'the new version writes a file here, but the site already has one' : 'edited' });
+    draft.kept.push({ path, why: written === undefined ? 'the new version writes a file here, but the site already has one' : EDITED });
     if (written !== undefined) await planDiff(draft, input, path, text);
     return;
   }
@@ -156,7 +157,7 @@ async function planWritten(draft: PlanDraft, input: PlanInput, file: SiteFile): 
 }
 
 /**
- * Why a dropped file stays because of a file beside it in its route. A page and its load type-check
+ * Why a dropped file stays because of a kept file beside it in its route. A page and its load type-check
  * only as a pair, so one that stays keeps every file cairn wrote in the route.
  */
 function besideKept(path: string, reasons: ReadonlyMap<string, string>): string | undefined {
@@ -165,13 +166,23 @@ function besideKept(path: string, reasons: ReadonlyMap<string, string>): string 
   return beside && `${posix.basename(beside[0])} beside it ${beside[1]}`;
 }
 
+/**
+ * The site's copies a file imports. The file's own text says so, since the running version may no
+ * longer write the route itself.
+ */
+async function importedCopies(root: string, index: StockIndex, path: string): Promise<string[]> {
+  const names = Object.keys(index.takenOver);
+  if (names.length === 0) return [];
+  const text = await readFile(join(root, path), 'utf8').catch(() => '');
+  return names.filter((name) => text.includes(`#theme/${name}.svelte`)).map((name) => copyPaths(name).copy);
+}
+
 /** Decides every file the new version no longer writes: deleted, or left as it is. */
-async function planDropped(draft: PlanDraft, { root, record, index, next }: PlanInput): Promise<void> {
+async function planDropped(draft: PlanDraft, { root, index, next }: PlanInput): Promise<void> {
   const listed = new Set(next.map((file) => file.path));
-  const copied = themePages(record).filter((page) => index.takenOver[page.name] !== undefined);
   const present: string[] = [];
   // Why a file stays on its own account, worded to follow `it`.
-  const reasons = new Map<string, string>();
+  const reasons = new Map(draft.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
   for (const [path, { sha256 }] of Object.entries(index.files)) {
     // A path that climbs out of the site can only come from a hand-edited index.
     if (listed.has(path) || posix.normalize(path).startsWith('..')) continue;
@@ -181,7 +192,7 @@ async function planDropped(draft: PlanDraft, { root, record, index, next }: Plan
       continue;
     }
     present.push(path);
-    const copies = copied.filter((page) => page.routes.includes(path)).map((page) => copyPaths(page.name).copy);
+    const copies = await importedCopies(root, index, path);
     if (copies.length > 0) reasons.set(path, `uses ${copies.join(' and ')}`);
     else if (state === 'edited') reasons.set(path, 'was edited');
   }

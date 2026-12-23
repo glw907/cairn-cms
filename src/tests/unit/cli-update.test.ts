@@ -389,4 +389,62 @@ describe('cairn update', () => {
     expect(outcome.stdout).toContain(`  ${security} (the new version writes a file here, but the site already has one)\n`);
     expect(readlinkSync(join(site, security))).toBe('gone.ts');
   });
+
+  it('keeps a link where cairn writes a file, even one whose target holds the text', async () => {
+    put('shared/robots.ts', stock(ROBOTS));
+    mkdirSync(join(site, dirname(ROBOTS)), { recursive: true });
+    symlinkSync('../../../shared/robots.ts', join(site, ROBOTS));
+    commit('A linked shell');
+    const outcome = await update();
+    expect(outcome.stdout).toContain(`  ${ROBOTS} (cairn no longer writes it; kept because it was edited)\n`);
+    expect(readlinkSync(join(site, ROBOTS))).toBe('../../../shared/robots.ts');
+  });
+
+  it('keeps a file that sits where a new route needs a folder', async () => {
+    put('src/routes/humans.txt', 'mine\n');
+    commit('A file, not a folder');
+    newVersionWrites(['src/routes/humans.txt/+server.ts', '// new\n']);
+    const outcome = await update();
+    expect(outcome.exitCode, outcome.stderr).toBe(0);
+    expect(outcome.stdout).toContain('  src/routes/humans.txt/+server.ts (the new version writes a file here');
+    expect(read('src/routes/humans.txt')).toBe('mine\n');
+  });
+
+  it('puts a deleted file back with its mode', async () => {
+    putStock(ROBOTS);
+    chmodSync(join(site, ROBOTS), 0o755);
+    commit('An executable shell');
+    const outcome = await update(['2.0.0'], 'run');
+    expect(outcome.stderr).toContain('Every file is as it was');
+    expectRestored();
+  });
+
+  it('keeps a dropped route that uses a copy on every later update, when no version lists it', async () => {
+    const page = 'src/routes/old/+page.svelte';
+    const load = 'src/routes/old/+page.server.ts';
+    put(page, "<script>import Archive from '#theme/Archive.svelte';</script>\n");
+    put(load, '// the load\n');
+    const files = Object.fromEntries([page, load].map((path) => [path, { kind: 'shell', sha256: hashText(read(path)) }]));
+    const copy = 'src/theme/Archive.svelte';
+    const entry = { copy, module: 'themes/waymark/Archive.svelte', engine: '1.0.0', pristine: `.cairn-stock/${copy}` };
+    put('.cairn-stock/index.json', JSON.stringify({ engine: '1.0.0', files, takenOver: { Archive: entry } }));
+    commit('A route an earlier update kept');
+    // The stand-in clears nothing in the package, so the stock file it needs can be laid in first.
+    put(`node_modules/${ENGINE}/src/lib/themes/waymark/Archive.svelte`, '');
+    const outcome = await update();
+    expect(outcome.exitCode, outcome.stderr).toBe(0);
+    expect(outcome.stdout).toContain(`  ${page} (cairn no longer writes it; kept because it uses ${copy})\n`);
+    expect(outcome.stdout).toContain(`  ${load} (cairn no longer writes it; kept because +page.svelte beside it uses ${copy})\n`);
+    expect(existsSync(join(site, load))).toBe(true);
+  });
+
+  it('keeps a dropped load beside a page someone edited and the new version still writes', async () => {
+    put(ARCHIVE_PAGE, `<!-- mine -->\n${stock(ARCHIVE_PAGE)}`);
+    putStock(ARCHIVE_LOAD);
+    commit('An edited page');
+    newVersionWrites([ARCHIVE_PAGE, '<!-- new -->\n']);
+    const outcome = await update();
+    expect(outcome.stdout).toContain(`  ${ARCHIVE_LOAD} (cairn no longer writes it; kept because +page.svelte beside it was edited)\n`);
+    expect(read(ARCHIVE_LOAD)).toBe(stock(ARCHIVE_LOAD));
+  });
 });

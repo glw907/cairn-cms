@@ -9,7 +9,7 @@
 // file it wrote or deleted, from the bytes it read first, then a reinstall. It never runs
 // `git clean` or a checkout of the whole tree, so an ignored file such as `.dev.vars` is out of its
 // reach.
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
@@ -132,14 +132,15 @@ async function runSiteCheck(root: string, index: StockIndex, version: string, na
   throw new CairnError('site.update-check-failed', { message: lines.join('\n') });
 }
 
-/** Each file's bytes before the update, or `null` for a file that wasn't there. */
-type SavedFiles = ReadonlyMap<string, Buffer | null>;
+/** Each file's bytes and mode at one moment, or `null` for a file that wasn't there. */
+type SavedFiles = ReadonlyMap<string, { readonly bytes: Buffer; readonly mode: number } | null>;
 
 async function saveFiles(root: string, paths: Iterable<string>): Promise<SavedFiles> {
-  const saved = new Map<string, Buffer | null>();
+  const saved: Map<string, { bytes: Buffer; mode: number } | null> = new Map();
   for (const path of paths) {
+    const file = join(root, path);
     try {
-      saved.set(path, await readFile(join(root, path)));
+      saved.set(path, { bytes: await readFile(file), mode: (await stat(file)).mode });
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
       saved.set(path, null);
@@ -149,14 +150,15 @@ async function saveFiles(root: string, paths: Iterable<string>): Promise<SavedFi
 }
 
 async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
-  for (const [path, bytes] of saved) {
+  for (const [path, was] of saved) {
     const file = join(root, path);
-    if (bytes === null) {
+    if (was === null) {
       await rm(file, { force: true });
       await removeEmptyFolders(root, path);
     } else {
       await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, bytes);
+      // The mode counts only for a file that was deleted, which this write creates again.
+      await writeFile(file, was.bytes, { mode: was.mode });
     }
   }
 }
@@ -167,11 +169,11 @@ async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
  */
 async function keepEdits(root: string, installed: SavedFiles): Promise<Map<string, string>> {
   const edits = new Map<string, string>();
-  for (const [path, bytes] of await saveFiles(root, installed.keys())) {
+  for (const [path, now] of await saveFiles(root, installed.keys())) {
     const written = installed.get(path) ?? null;
-    if (bytes === null || (written !== null && bytes.equals(written))) continue;
+    if (now === null || (written !== null && now.bytes.equals(written.bytes))) continue;
     const kept = join(await mkdtemp(join(tmpdir(), 'cairn-update-')), basename(path));
-    await writeFile(kept, bytes);
+    await writeFile(kept, now.bytes);
     edits.set(path, kept);
   }
   return edits;
@@ -247,8 +249,8 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
     installed = await saveFiles(root, CHANGED_FILES);
     stop.signal.throwIfAborted();
     const next = await readNewSiteFiles(root, record, index, version);
-    plan = await planSiteFiles({ root, record, index, next, from: engine, to: version });
-    for (const [path, bytes] of await saveFiles(root, plan.changes.map((change) => change.path))) saved.set(path, bytes);
+    plan = await planSiteFiles({ root, index, next, from: engine, to: version });
+    for (const [path, was] of await saveFiles(root, plan.changes.map((change) => change.path))) saved.set(path, was);
     stop.signal.throwIfAborted();
     await applyFileChanges(root, plan.changes, changed);
     const written = { ...index, files: plan.files };

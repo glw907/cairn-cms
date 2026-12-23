@@ -58,7 +58,7 @@ to `@glw907/cairn-cms/...` and nothing else.
 
   {#if lead}
     <article class="lead" data-cairn-post>
-      <p class="label survey-label eyebrow-case">Latest</p>
+      <p class="latest survey-label eyebrow-case">Latest</p>
       {#if lead.date}
         <time class="date" datetime={lead.date}>{formatLongDate(lead.date)}</time>
       {/if}
@@ -74,7 +74,7 @@ to `@glw907/cairn-cms/...` and nothing else.
     </article>
   {/if}
 
-  <div class="list">
+  <div class="entries">
     <ArchiveIndex archive={data.archive} vocabulary={data.vocabulary} {EntryRow} bind:tag />
   </div>
 {/if}
@@ -96,16 +96,16 @@ to `@glw907/cairn-cms/...` and nothing else.
   }
 
   .lead,
-  .list {
+  .entries {
     border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
   }
-  .list {
+  .entries {
     padding-top: 1.375rem;
   }
   .lead {
     padding: 1.125rem 0 1.375rem;
   }
-  .label {
+  .latest {
     margin-bottom: 0.625rem;
     line-height: var(--leading-snug);
   }

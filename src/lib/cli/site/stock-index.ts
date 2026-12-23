@@ -170,6 +170,23 @@ export async function guardStockFiles(root: string, index: StockIndex, files: re
 }
 
 /**
+ * Rewrites shells and records what it wrote, so a shell's text and its index hash change together.
+ * The caller has passed `guardStockFiles` for them, and saves the returned entries.
+ * @param root - the site's root folder
+ * @param index - the index the command works from
+ * @param shells - each shell, with the text to write
+ * @returns the index's file entries, the written shells' hashes among them
+ */
+export async function writeShells(root: string, index: StockIndex, shells: readonly StockFile[]): Promise<StockIndex['files']> {
+  const files: Record<string, IndexedFile> = { ...index.files };
+  for (const shell of shells) {
+    await writeFile(join(root, shell.path), shell.text);
+    files[shell.path] = { kind: 'shell', sha256: hashText(shell.text) };
+  }
+  return files;
+}
+
+/**
  * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
  * old index whole.
  * @param root - the site's root folder

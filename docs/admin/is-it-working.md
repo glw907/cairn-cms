@@ -314,7 +314,7 @@ A build, a command, or the admin raises each of these 15 conditions while it run
 
 **Ask a developer:** to keep the edits, leave the copy as it is. To delete them, run the command again with `--force`. Git can bring back only the edits that were committed.
 
-**`site.page-not-taken-over`, a blocker.** The command names a page or part that the site hasn't taken over, so there's no copy to work on. The command stops before it writes anything.
+**`site.page-not-taken-over`, a blocker.** The command names a page or part that the stock index records no copy of, so there's no recorded copy to work on. The command stops before it writes anything.
 
 **Ask a developer:** run `npx cairn pages` to see which pages and parts the site took over.
 

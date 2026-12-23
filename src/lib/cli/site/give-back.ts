@@ -2,12 +2,12 @@
 // page back at the package, drops the page from the stock index, and deletes the site's copy and the
 // saved stock text. Every refusal comes before the first write. The copy is deleted after the shells
 // and the index, so no shell or index ever names a file that is gone.
-import { rm, writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
-import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeStockIndex, type StockIndex } from './stock-index.js';
+import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex } from './stock-index.js';
 import { copyPaths, pageShells, requirePage } from './take-over.js';
 
 /** What a give-back wrote and deleted, each path from the site's root. */
@@ -61,11 +61,8 @@ export async function giveBackPage(
   const before = Object.keys(index.takenOver);
   await guardStockFiles(root, index, pageShells(page, record, before));
 
-  const shells = pageShells(page, record, before.filter((taken) => taken !== name));
-  for (const shell of shells) await writeFile(join(root, shell.path), shell.text);
-  const files: Record<string, StockIndex['files'][string]> = { ...index.files };
-  for (const shell of shells) files[shell.path] = { kind: 'shell', sha256: hashText(shell.text) };
   const takenOver = Object.fromEntries(Object.entries(index.takenOver).filter(([taken]) => taken !== name));
+  const files = await writeShells(root, index, pageShells(page, record, Object.keys(takenOver)));
   await writeStockIndex(root, { engine, files, takenOver });
   // The paths come from the name, as take-over made them, never from the index's strings: a
   // hand-edited index can't point a delete at another file.

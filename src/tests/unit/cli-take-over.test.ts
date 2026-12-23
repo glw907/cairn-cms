@@ -47,14 +47,19 @@ function snapshot(): Record<string, string> {
   return Object.fromEntries(files.map((entry) => [join(entry.parentPath, entry.name), readFileSync(join(entry.parentPath, entry.name), 'utf8')]));
 }
 
-/** Runs a take-over that must refuse, and checks its condition and that it wrote nothing. */
-async function refusal(name: string, conditionId: string, installed = INSTALLED): Promise<CairnError> {
+/** Runs a command that must refuse, and checks its condition and that it wrote nothing. */
+async function refuses(run: () => Promise<unknown>, conditionId: string): Promise<CairnError> {
   const before = snapshot();
-  const failure = await takeOverPage(site, RECORD, name, installed).catch((err: unknown) => err);
+  const failure = await run().catch((err: unknown) => err);
   expect(failure).toBeInstanceOf(CairnError);
   expect((failure as CairnError).conditionId).toBe(conditionId);
   expect(snapshot()).toEqual(before);
   return failure as CairnError;
+}
+
+/** A take-over that must refuse. */
+function refusal(name: string, conditionId: string, installed = INSTALLED): Promise<CairnError> {
+  return refuses(() => takeOverPage(site, RECORD, name, installed), conditionId);
 }
 
 beforeEach(() => {
@@ -212,14 +217,9 @@ describe('cairn take-over', () => {
   });
 });
 
-/** Runs a give-back that must refuse, and checks its condition and that it wrote nothing. */
-async function keeps(name: string, conditionId: string, force = false): Promise<CairnError> {
-  const before = snapshot();
-  const failure = await giveBackPage(site, RECORD, name, INSTALLED.version, { force }).catch((err: unknown) => err);
-  expect(failure).toBeInstanceOf(CairnError);
-  expect((failure as CairnError).conditionId).toBe(conditionId);
-  expect(snapshot()).toEqual(before);
-  return failure as CairnError;
+/** A give-back that must refuse. */
+function keeps(name: string, conditionId: string, force = false): Promise<CairnError> {
+  return refuses(() => giveBackPage(site, RECORD, name, INSTALLED.version, { force }), conditionId);
 }
 
 describe('cairn give-back', () => {

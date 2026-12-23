@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
-import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeStockIndex, type StockIndex } from './stock-index.js';
+import { guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
 
 /** The installed package a page is copied from. */
@@ -107,9 +107,7 @@ export async function takeOverPage(
   await writeFile(join(root, copy), text, { flag: 'wx' });
   await mkdir(dirname(join(root, pristine)), { recursive: true });
   await writeFile(join(root, pristine), text);
-  for (const shell of shells) await writeFile(join(root, shell.path), shell.text);
-  const files: Record<string, StockIndex['files'][string]> = { ...index.files };
-  for (const shell of shells) files[shell.path] = { kind: 'shell', sha256: hashText(shell.text) };
+  const files = await writeShells(root, index, shells);
   const entry = { copy, module, engine: installed.version, pristine };
   await writeStockIndex(root, { engine: installed.version, files, takenOver: { ...index.takenOver, [name]: entry } });
   return { name, copy, pristine, shells: page.routes };

@@ -81,13 +81,13 @@ describe('the site copies', () => {
     await removeRunCompileCache();
   });
 
-  /** Prints the robots shell as the installed engine's published `./scaffold` entry writes it. */
-  async function childRobotsShell(): Promise<string> {
+  /** Prints a shell as the installed engine's published `./scaffold` entry writes it. */
+  async function childShell(path: string): Promise<string> {
     const script = [
       "import { readFileSync } from 'node:fs';",
       "import { shellFor } from '@glw907/cairn-cms/scaffold';",
       "const record = JSON.parse(readFileSync('cairn-site.json', 'utf8'));",
-      `process.stdout.write(shellFor(${JSON.stringify(ROBOTS)}, record));`,
+      `process.stdout.write(shellFor(${JSON.stringify(path)}, record));`,
     ].join('\n');
     return must(process.execPath, ['--input-type=module', '-e', script]);
   }
@@ -185,15 +185,15 @@ describe('the site copies', () => {
       },
     });
     await registry.publish(edited);
-    expect(await childRobotsShell()).not.toContain(marker);
+    expect(await childShell(ROBOTS)).not.toContain(marker);
     try {
       const install = await copy.install(edited);
       expect(install.code, install.stderr).toBe(0);
-      expect(await childRobotsShell()).toMatch(new RegExp(`^${marker}\\nexport \\{ robotsTxt as GET \\}`));
+      expect(await childShell(ROBOTS)).toMatch(new RegExp(`^${marker}\\nexport \\{ robotsTxt as GET \\}`));
     } finally {
       await copy.restore();
     }
-    expect(await childRobotsShell()).not.toContain(marker);
+    expect(await childShell(ROBOTS)).not.toContain(marker);
   });
 
   it('a fetch under the network preload throws', async () => {
@@ -318,13 +318,7 @@ describe('the site copies', () => {
 
   /** The copy is back on the stock `Home`: its shell, its files, its list, and its index. */
   async function expectStockHome(): Promise<void> {
-    const script = [
-      "import { readFileSync } from 'node:fs';",
-      "import { shellFor } from '@glw907/cairn-cms/scaffold';",
-      "const record = JSON.parse(readFileSync('cairn-site.json', 'utf8'));",
-      `process.stdout.write(shellFor(${JSON.stringify(HOME_SHELL)}, record));`,
-    ].join('\n');
-    expect(await read(HOME_SHELL)).toBe(await must(process.execPath, ['--input-type=module', '-e', script]));
+    expect(await read(HOME_SHELL)).toBe(await childShell(HOME_SHELL));
     expect(existsSync(join(copy.dir, 'src/theme/Home.svelte'))).toBe(false);
     expect(existsSync(join(copy.dir, '.cairn-stock/src/theme/Home.svelte'))).toBe(false);
     expect(await must('git', ['diff', '--stat', 'HEAD~1', '--', 'src/routes'])).toBe('');

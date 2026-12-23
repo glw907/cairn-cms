@@ -297,14 +297,9 @@ to `@glw907/cairn-cms/...` and nothing else.
     border-top: 0;
   }
 
-  /* The size-gated tag filter: a row of pill toggles over the index, reading the showcase tokens.
-     The pressed option carries the primary ink so the active narrowing is visible without color
-     alone (the aria-pressed state backs assistive tech). The pill is a shape, not a step on the
-     corner ladder: it reads --tag-filter-radius, which a theme sets at its root, and falls back to
-     999px. The theme's `--radius-selector` is a separate, smaller geometry knob (0.28rem), so reading
-     it here would change the shape, not just unlock it. Each pill reaches the 44px
-     touch-target floor through its vertical padding rather than a fixed height, so the visible
-     pill grows with its content instead of clipping a longer label. */
+  /* The size-gated tag filter: a row of toggles over the index. The pressed option is filled in the
+     ink color, and `aria-pressed` carries the state for assistive tech. Each one reaches the 44px
+     touch-target floor by a minimum height, so a longer label grows it instead of clipping. */
   .tag-filter {
     display: flex;
     flex-wrap: wrap;
@@ -319,8 +314,7 @@ to `@glw907/cairn-cms/...` and nothing else.
     line-height: var(--leading-snug);
     padding: 0.6rem 0.9rem;
     border: var(--border) solid var(--color-card-border);
-    /* A shape, not a step on the corner ladder: the pill reads its token. */
-    border-radius: var(--tag-filter-radius, 999px);
+    border-radius: var(--radius-field);
     background: transparent;
     color: var(--color-muted);
     cursor: pointer;

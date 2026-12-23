@@ -43,11 +43,10 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
 
   /** One menu node, as the root layout's data carries it. */
   type NavNode = LayoutData['nav'][number];
+  type NavLink = NavNode & { url: string };
 
-  const nav = $derived(
-    (page.data.nav ?? []).filter(
-      (item: NavNode): item is NavNode & { url: string } => item.url !== undefined,
-    ),
+  const nav: NavLink[] = $derived(
+    (page.data.nav ?? []).filter((item: NavNode): item is NavLink => item.url !== undefined),
   );
 
   const siteName = $derived(page.data.siteName ?? '');

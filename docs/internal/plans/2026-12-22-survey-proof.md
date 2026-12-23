@@ -64,3 +64,34 @@ Devices and values:
   "A cairn site." first (`src/lib/stock/site.ts`), and the `tagged` frames show that sentence.
 - `ArticleView` still prints the short date. It is `survey-post`'s.
 - No contrast value was tuned.
+
+## survey-post
+
+Scratch 3: e9163f2ef83699075ffdfdf04cabc13bce926882
+
+The post page, the news list on a site with a `home` page, and the error page are Survey's. The prose rules sit in `theme.css`, in the
+`components` layer after the stock sheet, since the theme contract allows no extra CSS file.
+
+What still differs beside each crop. The builder wrote these after looking at both images, and they are no grade. The header and the
+collar are `survey-chrome`'s.
+
+| Crop | What still differs |
+| --- | --- |
+| `post-light-1440` | The column is 632px where the crop's is 600px, so the hero is 19px taller and lines break later. A line that holds a note's number keeps the paragraph's line height, where the crop's grows by 3px. The code's variable name and quote marks are ink, since the highlighter gives them no color class of their own. Each note ends in a link back to the text |
+| `post-dark-1440` | As in light mode. The hero stays light, because the frame's picture is a fixed image where the crop's was drawn in the theme's colors |
+| `post-light-390` | The frame carries the full post, where the crop's is a short one with no hero. The title, the meta line, the quotation, and the code block match in size and spacing. A code block that scrolls shows a soft shadow at its cut edge |
+| `error404-dark-390` | matches, but for a curly apostrophe and the frame's 40px of extra height |
+| `error404-light-1440` | The triangle and the number are centered over the sentence. The crop sets them 60px to the left, because its desktop rule caps the number's box without centering it, and its own phone crop centers them |
+
+Devices and values:
+
+- `cairn-code-punct` is now a Survey token, set to the body ink, as the mockup's code has it.
+- An ordered list uses the browser's numbers in brown. A list that starts past one now counts from its own number.
+- The notes sit under a dashed rule when the author drew none above them.
+- Under `trace`, the 404 page drops its contour lines with the triangle, since that option's label keeps contour lines in the header only.
+- The 404 page's button draws 36px tall, as the mockup does, inside a 44px target.
+- `site.css` gains `.survey-more`, `.survey-title-link`, and `--survey-row-rule-ink`, which the home page and the entry row now share. The home
+  frames are the same pixel for pixel at 390 and 1440 in light mode.
+- The directives inherit Spectral from the article until `survey-directives` styles them.
+- No contrast value was tuned. The twelve fast rules of `check:theme` pass, with eight `audit` notes at 0 unmeasured.
+- The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.

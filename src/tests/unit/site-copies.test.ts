@@ -4,13 +4,14 @@
 // `site-copies`, which `npm test` and the fast lane leave out: run it with `npm run test:site-copies`
 // after `npm run package`, and with `TMPDIR` on a disk-backed folder. The file fails, never skips,
 // when the build is missing.
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { appendFile, lstat, readdir, readFile } from 'node:fs/promises';
+import { appendFile, lstat, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV, ENGINE, makeSiteCopy, type SiteCopy } from './_site-copy.js';
-import { makeFixture, type Fixture } from './_site-fixture.js';
+import { makeFixture, type Fixture, type FixtureSpec } from './_site-fixture.js';
 import { harnessRoot, packSite, removeRunCompileCache, runCommand, type SitePack } from './_site-pack.js';
 import { startSiteRegistry, type SiteRegistry } from './_site-registry.js';
 
@@ -390,6 +391,141 @@ describe('the site copies', () => {
     await onEditedHome(async () => {
       expect(await changedLines()).toEqual([]);
     });
+  });
+
+  /** A version whose `ArticleView` no longer takes `home`, which the stock `Home` passes it. */
+  const brokenHome = (): Promise<Fixture> =>
+    publishFixture({ 'dist/themes/waymark/ArticleView.svelte.d.ts': (text) => text.replace(/^\s*home\?: HomeData;\n/m, '') });
+
+  /** A version a site updates to with no failure: one shell's text gains a comment. */
+  const goodUpdate = (): Promise<Fixture> =>
+    publishFixture({
+      'dist/scaffold/shell.js': (text) =>
+        text.replace('"export { robotsTxt as GET }', '"// fixture: a later robots shell\\nexport { robotsTxt as GET }'),
+    });
+
+  /** Makes a fixture from edits to the engine and serves it. */
+  async function publishFixture(engine: FixtureSpec['engine']): Promise<Fixture> {
+    const fixture = await makeFixture(pack, { engine });
+    await registry.publish(fixture);
+    return fixture;
+  }
+
+  /** The version of each package installed in the copy, the engine's first. */
+  const installedPair = (): Promise<string[]> => Promise.all([ENGINE, DEV].map((name) => copy.installedVersion(name)));
+
+  /** The copy has no uncommitted change, and the base version is installed. */
+  async function expectAtBase(): Promise<void> {
+    expect(await copy.status()).toBe('');
+    expect(await installedPair()).toEqual([base.version, base.version]);
+  }
+
+  /** Runs `body` on a copy that took over `Home`, then puts the base version back. */
+  async function onUpdatedHome(body: () => Promise<void>): Promise<void> {
+    try {
+      await onTakenOverHome(body);
+    } finally {
+      await copy.restore();
+    }
+  }
+
+  /** Runs `cairn update` in the copy as a person types it. */
+  const runUpdate = (...args: string[]) => copy.run('npx', ['--no-install', 'cairn', 'update', ...args]);
+
+  /** An update that must exit 0 with `version` installed, saved exactly, and recorded. */
+  async function expectUpdated(version: string, ...args: string[]): Promise<void> {
+    const result = await runUpdate(...args);
+    expect(result.code, `${result.stdout}\n${result.stderr}`).toBe(0);
+    const manifest = JSON.parse(await read('package.json'));
+    expect([manifest.dependencies[ENGINE], manifest.devDependencies[DEV]]).toEqual([version, version]);
+    expect(await installedPair()).toEqual([version, version]);
+    const index = JSON.parse(await read('.cairn-stock/index.json'));
+    expect(index.engine).toBe(version);
+    expect(index.takenOver.Home.engine).toBe(base.version);
+  }
+
+  it('update-install: Item 4', async () => {
+    const broken = await brokenHome();
+    await onUpdatedHome(async () => {
+      const result = await runUpdate(broken.version);
+      expect(result.code, result.stdout).toBe(1);
+      expect(result.stderr).toContain('  Home, at src/theme/Home.svelte');
+      expect(result.stderr).toMatch(/src\/theme\/Home\.svelte.*\n?.*'\\*"home\\*"' does not exist in type 'Props'/);
+      expect(result.stderr).toContain(`cairn ${base.version} is installed again`);
+      await expectAtBase();
+    });
+  });
+
+  it('update-install: Updated', async () => {
+    const good = await goodUpdate();
+    await onUpdatedHome(async () => {
+      // The control: the doctor passes on the version the update starts from.
+      await must('npx', ['--no-install', 'cairn', 'doctor']);
+      await expectUpdated(good.version, good.version);
+    });
+  });
+
+  it('update-install: Tags', async () => {
+    const good = await goodUpdate();
+    try {
+      for (const name of [ENGINE, DEV]) registry.tag(name, 'next', good.version);
+      await onUpdatedHome(() => expectUpdated(good.version, 'next'));
+      registry.tag(ENGINE, 'latest', good.version);
+      await onUpdatedHome(async () => {
+        const split = await runUpdate();
+        expect(split.code, split.stdout).toBe(1);
+        expect(split.stderr).toContain('site.update-versions-differ');
+        await expectAtBase();
+      });
+      registry.tag(DEV, 'latest', good.version);
+      await onUpdatedHome(() => expectUpdated(good.version));
+    } finally {
+      for (const name of [ENGINE, DEV]) registry.tag(name, 'latest', base.version);
+    }
+  });
+
+  it('update-install: Ignored', async () => {
+    const broken = await brokenHome();
+    const ignored = { '.dev.vars': 'SITE_TEST=one\r\n', '.env': 'SITE_TEST=two' };
+    try {
+      for (const [path, text] of Object.entries(ignored)) await writeFile(join(copy.dir, path), text);
+      expect(await copy.status()).toBe('');
+      const result = await runUpdate(broken.version);
+      expect(result.code, result.stdout).toBe(1);
+      for (const [path, text] of Object.entries(ignored)) expect(await read(path)).toBe(text);
+      await expectAtBase();
+    } finally {
+      for (const path of Object.keys(ignored)) await rm(join(copy.dir, path), { force: true });
+      await copy.restore();
+    }
+  });
+
+  it('update-install: Ctrl+C during the checks restores the site', async () => {
+    const good = await goodUpdate();
+    try {
+      // Its own process group, so the signal reaches the command and its children, as a terminal's does.
+      const child = spawn(process.execPath, [`node_modules/${ENGINE}/dist/cli/bin.js`, 'update', good.version], {
+        cwd: copy.dir,
+        env: registry.env(),
+        detached: true,
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      let stderr = '';
+      child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+      const exit = new Promise<number | null>((settle) => child.on('close', settle));
+      const manifest = join(copy.dir, `node_modules/${ENGINE}/package.json`);
+      await expect.poll(async () => JSON.parse(await readFile(manifest, 'utf8')).version, { timeout: 60_000 }).toBe(good.version);
+      // Once npm has saved the lockfile the type check is next, and it runs for longer than the wait.
+      await expect.poll(() => read('package-lock.json'), { timeout: 60_000 }).toContain(good.version);
+      await new Promise((settle) => setTimeout(settle, 1500));
+      process.kill(-child.pid!, 'SIGINT');
+      expect(await exit, stderr).toBe(1);
+      expect(stderr).toContain(`cairn ${base.version} is installed again`);
+      await expectAtBase();
+    } finally {
+      await copy.discard();
+      await copy.restore();
+    }
   });
 
   it('puts every folder it makes under TMPDIR', async () => {

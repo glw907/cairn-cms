@@ -5,7 +5,7 @@
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
 // the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
 // or generated file someone edited stops the command before it writes anything.
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
@@ -18,7 +18,7 @@ import type { SiteRecord } from '../../site/record.js';
 export const STOCK_DIR = '.cairn-stock';
 
 /** The index's path from the site's root. */
-const INDEX_PATH = `${STOCK_DIR}/index.json`;
+export const INDEX_PATH = `${STOCK_DIR}/index.json`;
 
 /** One file cairn wrote, and the hash of the text it wrote. */
 interface IndexedFile {
@@ -70,7 +70,7 @@ async function validateIndex(): Promise<ValidateFunction> {
  * @returns the index, or `undefined` when the site has none
  * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
  */
-async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
   let text: string;
   try {
     text = await readFile(join(root, INDEX_PATH), 'utf8');
@@ -195,6 +195,11 @@ export async function writeShells(root: string, index: StockIndex, shells: reado
 export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
   const path = join(root, INDEX_PATH);
   await mkdir(join(root, STOCK_DIR), { recursive: true });
-  await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
-  await rename(`${path}.tmp`, path);
+  try {
+    await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+    await rename(`${path}.tmp`, path);
+  } catch (err) {
+    await rm(`${path}.tmp`, { force: true });
+    throw err;
+  }
 }

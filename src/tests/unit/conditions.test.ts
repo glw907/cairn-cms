@@ -131,8 +131,10 @@ describe('condition registry', () => {
     // plus the five refusals of cairn take-over: an unknown page, one taken over already, an import
     // no export publishes, an edited shell, and a file at the copy's path.
     // plus the two refusals of cairn give-back: an edited copy, and a page not taken over.
+    // plus the four failures of cairn update: a tree that isn't clean, a failed install, two packages
+    // at different versions, and a failed check.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(44);
+    expect(allConditions()).toHaveLength(48);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

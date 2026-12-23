@@ -34,6 +34,7 @@
   --cairn-code-comment: oklch(52.46% 0.0305 74.4);
   --cairn-code-function: var(--color-accent);
   --cairn-code-number: var(--cairn-error-ink);
+  --cairn-code-punct: var(--color-base-content);
   --radius-selector: 2rem;
   --radius-field: 3px;
   --radius-box: 4px;
@@ -84,6 +85,7 @@
   --cairn-code-comment: oklch(63.28% 0.0239 83.2);
   --cairn-code-function: var(--color-accent);
   --cairn-code-number: var(--cairn-error-ink);
+  --cairn-code-punct: var(--color-base-content);
   --radius-selector: 2rem;
   --radius-field: 3px;
   --radius-box: 4px;

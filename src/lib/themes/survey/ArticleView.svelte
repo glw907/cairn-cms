@@ -16,7 +16,7 @@ not for the `.md` twin link, which this component derives itself. It changes no 
 minted preview and its eventual public page render identically.
 
 The optional `home` prop marks the page as the site's home page. With it, the body renders as the
-`before` HTML, then a "Latest news" list of `posts` with a link to `archiveUrl`, then the `after`
+`before` HTML, then a "Latest news" label over the `posts` with a link to `archiveUrl`, then the `after`
 HTML, and no markdown-twin link is advertised, since the home page has no `.md` twin. An empty
 `posts` renders neither the heading nor the link. Without `home`, the body renders whole. Each news
 row is the theme's `EntryRow` unless `parts` names another.
@@ -29,8 +29,8 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
   import type { Component } from 'svelte';
   import type { ContentSummary, EntryData, EntryRef } from '../../delivery/index.js';
   import { CairnHead } from '../../public/index.js';
-  import { formatDate } from '../../stock/date.js';
   import type { HomeData } from '../../stock/home.js';
+  import { formatLongDate } from './date.js';
   import ThemeEntryRow from './EntryRow.svelte';
 
   interface Props {
@@ -133,7 +133,7 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 <!-- The bespoke reading surface. The `.prose` container caps the column at the measure and binds every
      element to the theme tokens (prose.css, @import-ed into theme.css). The hero figure leads the
      article on the same surface; the engine's rendered markdown follows the title. -->
-<article class="prose">
+<article class="article prose">
   {#if hero}
     <!-- The site template owns the hero layout: the engine ships the resolved data (or, for a raw
          external URL the engine's projection does not resolve, the fallback above), this renders
@@ -147,12 +147,12 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
   {/if}
   <h1>{data.entry.title}</h1>
   {#if data.entry.date || author}
-    <!-- The one meta line every article carries: the date in the site's shared vocabulary, and the
-         resolved author edge when the entry sets one. The author link's text is the target page's
+    <!-- The one meta line every article carries: the date as every list prints it, and the resolved
+         author edge when the entry sets one. The author link's text is the target page's
          title, read from the resolved reference, so it matches that page's heading. -->
     <p class="meta">
       {#if data.entry.date}
-        <time datetime={data.entry.date}>{formatDate(data.entry.date)}</time>
+        <time datetime={data.entry.date}>{formatLongDate(data.entry.date)}</time>
       {/if}
       {#if data.entry.date && author}
         <span aria-hidden="true"> &middot; </span>
@@ -166,13 +166,15 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     {@html home.before}
     {#if home.posts.length}
       <section class="news" aria-labelledby={newsId}>
-        <h2 id={newsId}>Latest news</h2>
-        <ul class="news__list" role="list">
+        <h2 id={newsId} class="survey-label eyebrow-case">Latest news</h2>
+        <ul role="list">
           {#each home.posts as post (post.id)}
             <li><EntryRow {post} /></li>
           {/each}
         </ul>
-        <p><a href={home.archiveUrl}>All news</a></p>
+        <a href={home.archiveUrl} class="survey-link survey-more cairn-focus-ring">
+          All news<span aria-hidden="true">&nbsp;&rarr;</span>
+        </a>
       </section>
     {/if}
     {@html home.after}
@@ -182,10 +184,13 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
   {#if related.length}
     <!-- The resolved related-post edges, each a link to its target permalink. -->
     <nav class="related" aria-label="Related posts" data-testid="post-related">
-      <h2>Related posts</h2>
-      <ul>
+      <h2 class="survey-label eyebrow-case">Related posts</h2>
+      <ul role="list">
         {#each related as ref (ref.concept + '/' + ref.id)}
-          <li><a href={ref.permalink}>{ref.title}</a></li>
+          <li>
+            <span class="survey-mark" aria-hidden="true"></span>
+            <a href={ref.permalink} class="cairn-focus-ring">{ref.title}</a>
+          </li>
         {/each}
       </ul>
     </nav>
@@ -193,44 +198,92 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 </article>
 
 <style>
-  /* The news section is a peer of the body's h2 sections, so it takes the h2's space above it
-     (prose.css sets `--flow-space` on an h2 itself, which a wrapping section does not inherit). */
-  .news {
-    --flow-space: var(--spacing-xl);
+  /* An article ends closer to the footer than a list page does, so it gives back most of the
+     column's bottom padding. */
+  .article {
+    margin-bottom: calc(var(--spacing-xs) - var(--spacing-xl));
   }
-  .news > p {
-    margin-top: var(--spacing-s);
+
+  .hero {
+    margin-top: 0;
   }
-  /* The news rows are a list for assistive tech only: no bullets, indent, or prose list spacing. */
-  .news__list {
+  .hero img {
+    border: var(--border) solid var(--color-base-300);
+  }
+
+  .meta {
+    margin: 0.5rem 0 1.25rem;
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Both lists open on the section rule, as the home page's sections do. */
+  .news,
+  .related {
+    --flow-space: 2.125rem;
+    border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+    font-family: var(--font-body);
+  }
+  .news ul,
+  .related ul {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .news__list > li {
+  .news li {
     margin: 0;
-    padding: 0;
   }
-  /* The article's one meta line: the archive index's date/muted register (step--1, tabular
-     figures) so the two surfaces read as one shared vocabulary rather than two independent
-     treatments. `.prose > h1 + *`'s spacing rule (prose.css) already gives this its air below the
-     title; this only sets its typography and color. */
-  .meta {
-    font-size: var(--text-step--1);
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+  .news {
+    margin-bottom: 2.125rem;
+    padding-top: 1.375rem;
   }
-  .meta a {
-    color: var(--color-primary);
+  .news :global(.survey-more) {
+    margin-top: 0.5rem;
+  }
+
+  .related {
+    padding-top: 1rem;
+  }
+  .related h2 {
+    margin-bottom: 0.5rem;
+  }
+  .related ul {
+    font-family: var(--font-display);
+    font-size: var(--text-step-1);
+  }
+  .related li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .related li + li {
+    margin-top: 0.25rem;
+  }
+  /* An empty box sits on the baseline, and the offset lifts it to the middle of the letters. */
+  .related .survey-mark {
+    position: relative;
+    top: -0.125rem;
+    width: 0.5rem;
+    height: 0.4375rem;
+  }
+  .related a {
+    min-width: 0;
+    color: inherit;
     text-decoration: none;
   }
-  .meta a:hover {
-    text-decoration: underline;
+  .related a:hover {
+    color: var(--color-primary);
   }
-  .meta a:focus-visible {
-    outline: var(--cairn-focus-ring-outline);
-    outline-offset: var(--cairn-focus-ring-offset);
-    border-radius: var(--cairn-focus-ring-radius);
+
+  @media (min-width: 48rem) {
+    .article {
+      padding-top: var(--spacing-xs);
+    }
+    .meta {
+      margin: 0.625rem 0 1.625rem;
+    }
   }
 </style>

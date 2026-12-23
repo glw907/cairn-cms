@@ -1,7 +1,6 @@
 /* Survey's layout sheet: the reading column, the benchmark mark, the shared label and link, and the
    figure-placement classes, on the tokens in tokens/tokens.css. The header and the footer are the
-   theme's own components, and the stock prose.css, which theme.css imports, draws every element of an
-   article.
+   theme's own components, and theme.css draws every element of an article.
 
    A site links this sheet and theme.css by their Vite `?url` hrefs, and the adapter's preview hands
    the editor's preview frame the same two, so the reader and the author see one surface. The
@@ -36,10 +35,12 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-/* The small label over a list or the lead, and the link that leads on from one. A link that needs the
-   44px target sizes its own box. */
+/* The small label over a list or the lead, and the link that leads on from one. `survey-more` sets a
+   link on a line of its own as a 44px target around one line of text, and the place that uses it gives
+   the extra height back in its margins. */
 .survey-label {
   margin: 0;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--color-muted);
@@ -50,6 +51,14 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+.survey-more {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 2.75rem;
+  font-size: var(--text-step--1);
+  font-weight: 600;
 }
 
 /* Every layout dimension here is in rem, so growing the root font size on a wide screen grows the
@@ -81,6 +90,10 @@ html {
 /* The centered reading column. The header and the footer cap their rows at the same measure and take
    the same gutter, so their edges line up with the text. */
 .site-main {
+  /* A row's rule, in a list or a table, is fainter than the section rule it derives from: a 70 percent
+     ink reads at 55 percent here, and the opaque hairline the `trace` map detail sets stays opaque. */
+  --survey-row-rule-ink: oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.676));
+
   /* `margin-inline`, since the `margin` shorthand would also zero the block margins, and an unlayered
      rule beats a Tailwind `mt-*` utility on the same element. */
   max-width: var(--container-measure);
@@ -115,8 +128,9 @@ body {
 .site-main figure figcaption,
 .site-main figure > * + * {
   margin-top: var(--spacing-2xs);
+  font-family: var(--font-body);
   font-size: var(--text-step--1);
-  line-height: 1.5;
+  line-height: var(--leading-body);
   color: var(--color-muted);
 }
 

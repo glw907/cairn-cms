@@ -9,6 +9,7 @@ import WaymarkLayout from '../../lib/themes/waymark/Layout.svelte';
 import WaymarkError from '../../lib/themes/waymark/Error.svelte';
 import PennantLayout from '../../lib/themes/pennant/Layout.svelte';
 import PennantError from '../../lib/themes/pennant/Error.svelte';
+import SurveyError from '../../lib/themes/survey/Error.svelte';
 import SurveyFooter from '../../lib/themes/survey/SiteFooter.svelte';
 import SurveyHeader from '../../lib/themes/survey/SiteHeader.svelte';
 import SuppliedHeader from './_SuppliedHeader.svelte';
@@ -105,7 +106,26 @@ describe("Survey's chrome", () => {
 
   afterEach(() => {
     appPage.url = new URL('http://localhost/');
-    appPage.data = {};
+    Object.assign(appPage, { status: 200, error: null, data: {} });
+  });
+
+  it("survey's error page shows the status and a way home", async () => {
+    Object.assign(appPage, { status: 404, error: { message: 'Not Found' }, data: { siteName: 'Woodpile' } });
+    const missing = await render(SurveyError, { sheets: [] });
+    const main = missing.container.querySelector('main')!;
+    expect(main.querySelector('h1')?.textContent).toBe('404');
+    expect(main.querySelector('h1 .survey-mark')?.getAttribute('aria-hidden')).toBe('true');
+    expect(main.textContent).toContain('This page doesn’t exist.');
+    expect(main.textContent).not.toContain('Not Found');
+    expect(main.querySelector('a')?.getAttribute('href')).toBe('/');
+    expect(document.title).toBe('404 · Woodpile');
+    missing.unmount();
+
+    Object.assign(appPage, { status: 403, error: { message: 'Only members can read this page.' } });
+    const refused = await render(SurveyError, { sheets: [] });
+    const text = refused.container.querySelector('main')?.textContent;
+    expect(text).toContain('403');
+    expect(text).toContain('Only members can read this page.');
   });
 
   // The theme's sheets don't load here, so the header gets the values that size its row.

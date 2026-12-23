@@ -28,14 +28,11 @@ this component's concern.
 </article>
 
 <style>
-  /* The row's rule is fainter than the section rule it derives from: a 70 percent ink reads at 55
-     percent here, and the opaque hairline the `trace` map detail sets stays opaque. */
   .row {
     display: grid;
     gap: 0.125rem;
     padding: 0.6875rem 0;
-    border-bottom: var(--border) var(--survey-rule-style)
-      oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.676));
+    border-bottom: var(--border) var(--survey-rule-style) var(--survey-row-rule-ink);
   }
   .date {
     font-size: var(--text-step--1);
@@ -51,6 +48,7 @@ this component's concern.
     font-size: var(--text-step-1);
     font-weight: 400;
     line-height: 1.35;
+    text-wrap: wrap;
   }
   .title a {
     color: inherit;

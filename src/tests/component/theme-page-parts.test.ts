@@ -145,6 +145,24 @@ describe('the survey lists', () => {
     expect(undated.container.querySelector('time')).toBeNull();
   });
 
+  it("survey's article draws the news list in the archive's rows on a home page", async () => {
+    const after = '<p>Write any time.</p>';
+    const { container } = await render(SurveyArticle, { data: homeEntry, home: { ...home, after } });
+    const news = container.querySelector('section')!;
+    expect(news.getAttribute('aria-labelledby')).toBe(news.querySelector('h2')!.id);
+    expect(news.querySelector('h2')?.className).toContain('survey-label');
+    expect(news.previousElementSibling?.textContent).toBe('Welcome.');
+    expect(news.nextElementSibling?.textContent).toBe('Write any time.');
+
+    // The archive draws the same post, so the two rows must be the same markup.
+    const listed = await render(SurveyArchive, { data: { archive: archive(1) } });
+    const archiveRow = listed.container.querySelector('[data-cairn-post]')!;
+    const rows = [...news.querySelectorAll('li > [data-cairn-post]')];
+    expect(rows.map((row) => row.querySelector('time')?.textContent)).toEqual(['March 1, 2026', 'March 2, 2025']);
+    expect(rows[1].outerHTML).toBe(archiveRow.outerHTML);
+    expect(news.querySelector('a[href="/archive/1"]')?.textContent).toContain('All news');
+  });
+
   it("survey's tag filter narrows the page to a tag's rows and brings the lead back on All", async () => {
     const entries = Array.from({ length: 13 }, (_, i) => ({
       ...post(1, '2025'),

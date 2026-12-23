@@ -68,7 +68,7 @@ to `@glw907/cairn-cms/...` and nothing else.
       {#if lead.summaryFields.description}
         <p class="excerpt">{lead.summaryFields.description}</p>
       {/if}
-      <a href={lead.permalink} class="more survey-link cairn-focus-ring">
+      <a href={lead.permalink} class="survey-link survey-more cairn-focus-ring">
         Read the post<span aria-hidden="true">&nbsp;&rarr;</span>
       </a>
     </article>
@@ -138,16 +138,8 @@ to `@glw907/cairn-cms/...` and nothing else.
     font-size: var(--text-step-0);
     line-height: 1.6;
   }
-  /* A 44px target around one line of text. The negative margins give the extra height back to the
-     space above and below it. */
-  .more {
-    display: flex;
-    align-items: center;
-    width: fit-content;
-    min-height: 2.75rem;
+  .lead :global(.survey-more) {
     margin-block: calc((1.75rem - 2.75rem) / 2);
-    font-size: var(--text-step--1);
-    font-weight: 600;
   }
 
   @media (min-width: 48rem) {
@@ -164,7 +156,7 @@ to `@glw907/cairn-cms/...` and nothing else.
     .title {
       font-size: var(--text-step-4);
     }
-    .more {
+    .lead :global(.survey-more) {
       margin-block: calc((1.1875rem - 2.75rem) / 2);
     }
   }

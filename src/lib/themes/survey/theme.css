@@ -37,6 +37,167 @@
    out of the scan. */
 @import "./views.css";
 
+/* ----------------------------------------------------------------------------
+   The article: Survey's values over the stock reading surface (`stock/prose.css`), whose structure and
+   directive styles stay. It joins the same `components` layer after the stock sheet, so an equal
+   selector here wins and a stock component class still outranks a bare element. Reading text is
+   Spectral, and a table, a caption, and the meta line are Karla.
+   ---------------------------------------------------------------------------- */
+@layer components {
+  .prose {
+    --flow-space: var(--text-step-0);
+    font-family: var(--font-display);
+    font-size: var(--text-step-0);
+    line-height: var(--leading-body);
+  }
+  /* A quotation or a list item can hold several blocks, which the stock flow rule never reaches. */
+  .prose :is(blockquote, li) > * + :is(p, ul, ol, blockquote, pre, figure, .table-scroll) {
+    margin-top: 0.6em;
+  }
+
+  .prose > h1 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    text-wrap: wrap;
+  }
+  .prose h2 {
+    line-height: 1.2;
+    --flow-space: 1.6em;
+  }
+  .prose h2 + * {
+    margin-top: 0.64rem;
+  }
+  .prose h3 {
+    font-size: var(--text-step-1);
+    line-height: var(--leading-body);
+    --flow-space: 1.4em;
+  }
+  .prose h3 + * {
+    margin-top: 0.36rem;
+  }
+  .prose :is(h4, h5, h6) {
+    font-weight: 600;
+    --flow-space: 1.4em;
+  }
+  @media (min-width: 48rem) {
+    .prose > h1 {
+      font-size: var(--text-step-4);
+      line-height: var(--leading-tight);
+    }
+  }
+
+  .prose a {
+    font-weight: inherit;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose a:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+  }
+
+  .prose blockquote {
+    --flow-space: 1.275rem;
+    padding: 0.125rem 0 0.125rem 0.875rem;
+    border-left: 2px solid var(--color-secondary);
+    color: var(--color-muted);
+  }
+  .prose blockquote p {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .prose > blockquote + p {
+    margin-top: 1.275rem;
+  }
+
+  /* An ordered list takes the browser's own numbers, so a list that starts past one counts right. */
+  .prose :is(ul, ol) {
+    padding-left: 1.3em;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose ol > li::before {
+    content: none;
+  }
+  .prose li::marker {
+    color: var(--color-secondary);
+  }
+  .prose li + li,
+  .prose li > :is(ul, ol) {
+    margin-top: 0.2em;
+  }
+
+  .prose :not(pre) > code {
+    padding: 1px 5px;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: var(--cairn-code-bg);
+    font-size: 0.86em;
+  }
+  .prose pre {
+    --flow-space: var(--text-step-0);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .cairn-tok-comment {
+    font-style: italic;
+  }
+
+  .prose .table-scroll {
+    --flow-space: 1rem;
+  }
+  .prose table {
+    font-family: var(--font-body);
+  }
+  .prose :is(thead th, tbody td) {
+    padding: 0.375rem 0.5rem 0.375rem 0;
+  }
+  .prose thead th {
+    border-bottom: var(--border) solid var(--color-base-300);
+    color: var(--color-muted);
+  }
+  .prose tbody td {
+    border-bottom: var(--border) var(--survey-rule-style) var(--survey-row-rule-ink);
+  }
+  .prose tbody tr:nth-child(even) {
+    background: none;
+  }
+
+  .prose hr {
+    border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+    --flow-space: 2.125rem;
+  }
+  .prose hr + * {
+    margin-top: 2.125rem;
+  }
+
+  /* The notes. A rule sets them off from the text unless the author already drew one. */
+  .prose sup a {
+    font-family: var(--font-body);
+    font-size: 0.83em;
+    text-decoration: none;
+  }
+  .prose .footnotes {
+    --flow-space: 2.125rem;
+    font-size: var(--text-step--1);
+    color: var(--color-muted);
+  }
+  .prose :not(hr) + .footnotes {
+    padding-top: 1rem;
+    border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+  }
+  .prose .footnotes > ol {
+    margin-top: 0;
+  }
+  .prose .data-footnote-backref {
+    font-family: var(--font-body);
+    text-decoration: none;
+  }
+}
+
 /* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
    outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule
    compiles into a sublayer declared after `daisyui`, so it outranks every state DaisyUI's button

@@ -45,11 +45,11 @@ TSDoc carries its stability tier: `@public` is the Extension API, `@scaffold` th
 4. **Refresh the engine's guidance:**
 
    ```bash
-   npx cairn-guidance install
+   npx cairn guidance install
    ```
 
    Writes `.orig` beside any local edit the new version's guidance tree diverges from, so you keep
-   what you changed. `npx cairn-guidance --help` lists its commands.
+   what you changed. `npx cairn guidance --help` lists its commands.
 
 5. **Run the doctor:**
 
@@ -332,6 +332,10 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 `cairn-media-seed` now reads its bucket from `cloudflare.config.ts` and writes into `cf`'s local state under `.cloudflare/state`, so it runs once the site is a `cf` project. Objects seeded before the move sit in `.wrangler/state`, which nothing reads now: run the seeder again to fill the new state.
 
 `vite dev` on adapter 10 now reads your site's root `.dev.vars`: the `cairnManifest()` plugin copies it to `.svelte-kit/cloudflare/.dev.vars` when the dev server starts. If you copied the file there by hand, stop, since the plugin's copy replaces yours and a start with no root file removes it. A declared secret you exported only in the shell stops reaching the dev Worker once a root `.dev.vars` exists, so add it to that file. A site test that matched the dev backend's workerd error by its `Under wrangler dev` words matches its opening `cairn: ` words instead.
+
+Five commands now manage a site's pages and its version. `cairn pages` lists the pages and parts your theme offers and the files cairn wrote. `cairn take-over <page>` copies one into `src/theme/` for you to edit, `cairn changes <page>` shows what the installed version changed in it since, and `cairn give-back <page>` returns to the stock one. `cairn update [<version>]` installs a version, updates the files cairn wrote that nobody edited, checks the site, and restores it if a step fails. No existing site has to change. The commands record what cairn wrote in `.cairn-stock/`, so commit that folder. Until a command writes its index, cairn compares your files with the ones the installed version writes, and a shell that an earlier version wrote can read as edited. `cairn update` keeps an edited file and names it.
+
+The package no longer ships the `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used.
 
 Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:
 

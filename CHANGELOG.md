@@ -471,6 +471,30 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **`cairn pages` lists what a site draws and what cairn wrote.** `cairn pages [--json]` lists the pages and parts the site's theme offers, each stock or taken over, and every shell and generated file, each stock, taken over, edited, or missing. It compares the files with the stock index, `.cairn-stock/index.json`. A site with no index is compared with the files the installed version writes. The JSON follows `schema/cairn-pages.schema.json`, and the index follows `schema/cairn-stock-index.schema.json`. An index that can't be read stops the command under the new condition `site.index-unreadable`. The `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used, are gone from the package.
+
+  Consumers must: nothing.
+
+- **`shellFor` and `siteFiles` write the shells of a site that took pages over.** `shellFor` from `@glw907/cairn-cms/scaffold` takes an optional third argument, `ShellOptions`, whose `takenOver` names views and parts, and `siteFiles` takes the same `takenOver` option. A shell then imports each named view or part from `#theme/<Name>.svelte`. The theme sheet's shell leaves `.cairn-stock` out of Tailwind's scan.
+
+  Consumers must: nothing.
+
+- **`cairn take-over` copies a theme's page or part into the site.** `cairn take-over <page>` writes the copy to `src/theme/<page>.svelte`, points each shell that uses it at the copy, and saves the stock text under `.cairn-stock/`. It refuses, and writes nothing, when a shell it would rewrite was edited or a file already sits at the copy's path.
+
+  Consumers must: nothing.
+
+- **`cairn changes` shows what the installed version changed in a page the site took over.** `cairn changes <page>` prints the difference between the stock text saved at take-over and the installed version's text. Your own edits to the copy aren't in it. It writes no file.
+
+  Consumers must: nothing.
+
+- **`cairn give-back` uses the stock page or part again.** `cairn give-back <page> [--force]` points the shells back at the package, then deletes the site's copy and its saved stock text. It refuses when the copy was edited, unless you pass `--force`, which deletes the edits.
+
+  Consumers must: nothing.
+
+- **`cairn update` moves a site to another version of cairn, and restores it on failure.** `cairn update [<version>]` starts from a clean Git working tree and installs `@glw907/cairn-cms` and `@glw907/cairn-cms-dev` at one exact version, `latest` by default. It rewrites each shell and generated file nobody edited, and adds and deletes shells with the new version. It names each file it keeps, with the change to make by hand for an edited generated file. Then it runs the site's type check and `cairn doctor`, where a warning counts as a failure. If a step fails, it puts back the site's files and the version it started with.
+
+  Consumers must: nothing.
+
 - **Survey is the third house theme.** It is a reading theme for a blog, drawn from topographic quad sheets, and it ships at `@glw907/cairn-cms/themes/survey/` with the views and parts the other house themes have. A site names it as `"theme": "survey"` in `cairn-site.json`. On a site with no `home` page, the front page opens on the site's description, sets the newest post apart, and lists the archive's first page by year, with a tag filter once that list passes 12 posts. Survey has two options. `map-detail` is `survey-sheet` (the default, with map details throughout) or `trace` (contour lines in the header only), and `ink` is `water-blue` (the default) or `revision-purple`. Its fonts, Spectral, Karla, and Monaspace Neon, are served from the package, and all three cover basic Latin. Only Spectral covers Cyrillic, so Cyrillic in menus, captions, tables, and code falls back to a system face, as Vietnamese and extended Cyrillic do everywhere. `cairn new` doesn't offer Survey yet, and Waymark and Pennant are unchanged.
 
   Consumers must: nothing.

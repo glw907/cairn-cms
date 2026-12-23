@@ -220,10 +220,7 @@ LICENSE
   [
     'cairn-audit.config.json',
     `{
-  "sheet": [
-    "node_modules/@glw907/cairn-cms/dist/admin/cairn-admin.css",
-    ".cairn/admin.css"
-  ]
+  "sheet": ["node_modules/@glw907/cairn-cms/dist/admin/cairn-admin.css", ".cairn/admin.css"]
 }
 `,
   ],
@@ -279,7 +276,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      CF_SEND_TELEMETRY: "false"
+      CF_SEND_TELEMETRY: 'false'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

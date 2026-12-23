@@ -32,7 +32,7 @@ export interface TakeOverReport {
 }
 
 /** Whether anything sits at a path, a link that points nowhere included. */
-async function isOccupied(path: string): Promise<boolean> {
+export async function isOccupied(path: string): Promise<boolean> {
   try {
     await lstat(path);
     return true;

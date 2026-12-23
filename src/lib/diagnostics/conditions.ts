@@ -426,8 +426,16 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'site.update-check-failed',
     severity: 'blocker',
     title: "A check failed after the install",
-    why: "After the install, cairn update runs the site's type check, npm run check, and the new version's cairn doctor, and a doctor warning counts as a failure. The command then restores the site's files and the version it started with.",
+    why: "After the install, cairn update asks the new version which files it writes into the site, updates them, then runs the site's type check, npm run check, and the new version's cairn doctor. One of these steps failed, and a doctor warning counts as a failure. The command then restores the site's files and the version it started with.",
     remediation: "On the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the output names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit your changes, then run the command again.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.view-dropped': {
+    id: 'site.view-dropped',
+    severity: 'blocker',
+    title: "The new version no longer has a taken-over page or part",
+    why: "The site took over a page or part, and the version cairn update installed no longer ships the stock file it came from, so cairn can't tell which files should use the site's copy. The command restores the site's files and the version it started with.",
+    remediation: "Return each page or part the message names to the stock one with `npx cairn give-back <page>`, and commit the change. If you edited the copy, save it outside src/theme first, because giving it back takes --force and deletes the edits. Then run the update again. To keep the page or part as it is, stay on the version you have.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
 };

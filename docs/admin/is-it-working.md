@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Twenty more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 19, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Twenty-one more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 20, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -256,7 +256,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these 19 conditions while it runs, so none appears in a report.
+A build, a command, or the admin raises each of these 20 conditions while it runs, so none appears in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 
@@ -330,9 +330,13 @@ A build, a command, or the admin raises each of these 19 conditions while it run
 
 **Ask a developer:** name one exact version that both packages have, as in `npx cairn update 1.0.0`. During a release, waiting a few minutes can be enough.
 
-**`site.update-check-failed`, a blocker.** After the install, `cairn update` runs the site's type check, `npm run check`, and then the new version's `cairn doctor`. One of them failed, and a doctor warning counts as a failure. The message shows what the check printed, then lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
+**`site.update-check-failed`, a blocker.** After the install, `cairn update` asks the new version which files it writes into the site and updates them. It then runs the site's type check, `npm run check`, and the new version's `cairn doctor`. One of these steps failed, and a doctor warning counts as a failure. The message shows what the failed step printed, then lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
 
 **Ask a developer:** on the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the message names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit the changes, then run the command again.
+
+**`site.view-dropped`, a blocker.** The site took over a page or part, and the version that `cairn update` installed no longer ships the stock file it came from. cairn then can't tell which files should use the site's copy. The message names each page or part and its copy. The command restores the site's files and the version it started with.
+
+**Ask a developer:** return each page or part that the message names to the stock one with `npx cairn give-back <page>`, and commit the change. If the copy was edited, save it outside `src/theme/` first, because giving it back takes `--force` and deletes the edits. Then run the update again. To keep the page or part as it is, stay on the installed version.
 
 ## Wire cairn's CSRF guard
 

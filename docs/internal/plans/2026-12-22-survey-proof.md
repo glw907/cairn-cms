@@ -32,3 +32,35 @@ Devices and values:
 - The gate ran with `TMPDIR=/var/tmp/cairn-survey`. With the round's `$HOME/.cache/cairn-tmp`, `test:emit` fails in
   `.claude/skills/cairn-writing-docs/evals/run.test.mjs`, whose fake home then sits under the real `~/.claude`. Every other run used the
   round's folder.
+
+## survey-home
+
+Scratch 2: 0869af3456fd04cb62948c656969a1835a74c926
+
+The home page, the archive, and the entry row are Survey's. `Home` and `Archive` draw one list, `ArchiveIndex.svelte`, which holds the
+label, the tag filter, the years, and the pager. `date.ts` prints the long date.
+
+What still differs beside each crop. The builder wrote these after looking at both images, and they are no grade. The header and the
+collar are `survey-chrome`'s.
+
+| Crop | What still differs |
+| --- | --- |
+| `home-light-1440` | The second line under the headline is gone, as ruled, so everything below sits 69px higher. The list has the frame's 13 entries. `Latest` and the date sit 1px closer. The rest lines up within 1px |
+| `home-light-390` | The second line is gone, as ruled, and the frame's excerpt runs a line longer. `Read the post` sits 1px closer to the excerpt and 2px further from the rule below |
+| `archive2-light-1440` | The column is `home`'s 632px where the crop's is 600px, so the rules and the pager run wider. The rules and rows line up within 1px |
+| `trace-light-1440` | The headline is 2.6rem where the crop's half-width panel set 2.2rem, the column is wider, and the second line is gone. Every rule is a solid hairline, the years are ink, and no triangle shows |
+
+Devices and values:
+
+- No fifth token was needed. The year rule takes `--survey-rule-ink` at full strength, and a row rule takes `pow(alpha, 1.676)` of it, through
+  CSS relative color. That turns the 70 percent mix into the mockup's 55, and leaves the opaque `trace` hairline opaque.
+- `site.css` gains `.survey-label` and `.survey-link`, the label over a list and the underlined link. `survey-post` can use both for
+  `Related posts`, the news label, and `All news`.
+- `.site-main` opens with 28px of air where it had 40px, which is the post crop's. The home page and the archive add their own. The post and
+  error pages moved up 12px with it, and `survey-post` replaces both.
+- `Read the post` and the pager's links are 44px targets, and negative margins keep the mockup's spacing around them.
+- Choosing a tag hides the lead, the years, and the pager, as Waymark does.
+- An empty description opens on the site's name. A site whose config has no `description` key doesn't get that far: the engine fills in
+  "A cairn site." first (`src/lib/stock/site.ts`), and the `tagged` frames show that sentence.
+- `ArticleView` still prints the short date. It is `survey-post`'s.
+- No contrast value was tuned.

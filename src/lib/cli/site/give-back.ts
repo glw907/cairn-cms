@@ -8,7 +8,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex } from './stock-index.js';
-import { copyPaths, pageShells, requirePage } from './take-over.js';
+import { copyPaths, pageShells, requirePage, requireTakenOver } from './take-over.js';
 
 /** What a give-back wrote and deleted, each path from the site's root. */
 export interface GiveBackReport {
@@ -54,9 +54,7 @@ export async function giveBackPage(
 ): Promise<GiveBackReport> {
   const page = requirePage(record, name);
   const index = await loadStockIndex(root, record, engine);
-  if (index.takenOver[name] === undefined) {
-    throw new CairnError('site.page-not-taken-over', { message: `${name} isn't taken over, so the site has no copy of it` });
-  }
+  requireTakenOver(index, name);
   if (!force) await guardCopy(root, name);
   const before = Object.keys(index.takenOver);
   await guardStockFiles(root, index, pageShells(page, record, before));

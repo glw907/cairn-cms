@@ -157,9 +157,16 @@ describe('the site copies', () => {
     }
   });
 
+  let published: Promise<Fixture> | undefined;
+  /** The `HOME_EDIT` fixture, made and published once. */
+  const homeEdit = (): Promise<Fixture> =>
+    (published ??= makeFixture(pack, { engine: HOME_EDIT }).then(async (fixture) => {
+      await registry.publish(fixture);
+      return fixture;
+    }));
+
   it('a fixture version installs over it and restores', async () => {
-    const edited = await makeFixture(pack, { engine: HOME_EDIT });
-    await registry.publish(edited);
+    const edited = await homeEdit();
     const installedHome = join(copy.dir, 'node_modules', ENGINE, 'dist/themes/waymark/Home.svelte');
     try {
       const install = await copy.install(edited);
@@ -354,20 +361,16 @@ describe('the site copies', () => {
     return stdout.split('\n').filter((line) => /^[-+][^-+]/.test(line));
   }
 
-  /** Takes over `Home` and gives its copy a line of the site's, runs `body`, then discards both. */
+  /** Takes over `Home`, gives its copy a line of the site's, and runs `body`. */
   async function onEditedHome(body: () => Promise<void>): Promise<void> {
-    try {
-      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+    await onTakenOverHome(async () => {
       await appendFile(join(copy.dir, 'src/theme/Home.svelte'), '<!-- site edit -->\n');
       await body();
-    } finally {
-      await copy.discard();
-    }
+    });
   }
 
   it('changes: Item 3', async () => {
-    const edited = await makeFixture(pack, { engine: HOME_EDIT });
-    await registry.publish(edited);
+    const edited = await homeEdit();
     await onEditedHome(async () => {
       try {
         const install = await copy.install(edited);

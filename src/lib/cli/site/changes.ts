@@ -4,12 +4,11 @@
 // the saved file against the installed text on its standard input, and nothing is written.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CairnError } from '../../diagnostics/error.js';
 import type { SiteRecord } from '../../site/record.js';
 import { runChild } from './child.js';
 import { loadStockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
-import { copyPaths, requirePage, stockModule, type InstalledPackage } from './take-over.js';
+import { copyPaths, requirePage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
 
 /** A comparison: the diff to print, empty when the installed version didn't change the page. */
 export type ChangesReport =
@@ -33,9 +32,7 @@ export async function pageChanges(
 ): Promise<ChangesReport> {
   requirePage(record, name);
   const index = await loadStockIndex(root, record, installed.version);
-  if (index.takenOver[name] === undefined) {
-    throw new CairnError('site.page-not-taken-over', { message: `${name} isn't taken over, so the site has no copy of it` });
-  }
+  requireTakenOver(index, name);
   // The paths come from the name, as take-over made them, never from the index's strings.
   const { pristine } = copyPaths(name);
   const module = stockModule(record, name);

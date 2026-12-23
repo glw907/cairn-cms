@@ -1,10 +1,10 @@
 // cairn-cms: `cairn changes`. It prints what the installed version changed in a page or part the
 // site took over. The refusal and the comparison are `pageChanges`; this module reads the page's
 // name and the site's record and turns the report into an outcome.
-import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
 import { usageError, type CommandInput, type Outcome } from '../command.js';
 import { pageChanges } from '../site/changes.js';
 import { requireSiteRecord } from '../site/site-record.js';
+import { installedPackage } from '../site/take-over.js';
 
 /** `changes` takes no option beside the frame's `--help`. */
 export const options = {} as const;
@@ -43,8 +43,7 @@ export async function run({ positionals }: CommandInput): Promise<Outcome> {
   if (name === undefined) return usageError('cairn changes: no page or part given', help);
   const root = process.cwd();
   const record = requireSiteRecord(root, 'changes');
-  const installed = { root: resolveSourceRoot('.'), version: resolveInstalledVersion() };
-  const report = await pageChanges(root, record, name, installed);
+  const report = await pageChanges(root, record, name, installedPackage());
   if (!report.ok) return { exitCode: failureCode, stderr: `cairn changes: git couldn't compare the texts.\n${report.problem}` };
   return { exitCode: 0, stdout: report.diff === '' ? undefined : report.diff };
 }

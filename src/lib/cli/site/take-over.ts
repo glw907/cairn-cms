@@ -5,9 +5,10 @@
 import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
+import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
 import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
-import { guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex } from './stock-index.js';
+import { guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
 
 /** The installed package a page is copied from. */
@@ -56,6 +57,22 @@ export function requirePage(record: SiteRecord, name: string): ThemePage {
   throw new CairnError('site.unknown-page', {
     message: `The ${record.theme} theme has no page or part named ${name}${names === '' ? '' : `. It has ${names}`}`,
   });
+}
+
+/**
+ * Refuses a view or part the site hasn't taken over, which leaves no copy to work on.
+ * @param index - the index the command works from
+ * @param name - the view or part
+ * @throws CairnError `site.page-not-taken-over`
+ */
+export function requireTakenOver(index: StockIndex, name: string): void {
+  if (index.takenOver[name] !== undefined) return;
+  throw new CairnError('site.page-not-taken-over', { message: `${name} isn't taken over, so the site has no copy of it` });
+}
+
+/** The installed package a command copies and compares from. */
+export function installedPackage(): InstalledPackage {
+  return { root: resolveSourceRoot('.'), version: resolveInstalledVersion() };
 }
 
 /** Where a page's copy and its saved stock text sit, each from the site's root. */

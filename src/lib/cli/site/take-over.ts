@@ -5,7 +5,7 @@
 import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
-import { shellFor, themePages } from '../../scaffold/shell.js';
+import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
 import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeStockIndex, type StockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
@@ -42,6 +42,34 @@ async function isOccupied(path: string): Promise<boolean> {
 }
 
 /**
+ * The view or part a command was given, as the record's theme offers it.
+ * @param record - the site's record
+ * @param name - the name typed after the command
+ * @returns the view or part
+ * @throws CairnError `site.unknown-page` when the theme offers none by that name
+ */
+export function requirePage(record: SiteRecord, name: string): ThemePage {
+  const offered = themePages(record);
+  const page = offered.find((candidate) => candidate.name === name);
+  if (page !== undefined) return page;
+  const names = offered.map((candidate) => candidate.name).join(', ');
+  throw new CairnError('site.unknown-page', {
+    message: `The ${record.theme} theme has no page or part named ${name}${names === '' ? '' : `. It has ${names}`}`,
+  });
+}
+
+/** Where a page's copy and its saved stock text sit, each from the site's root. */
+export function copyPaths(name: string): { readonly copy: string; readonly pristine: string } {
+  const copy = `src/theme/${name}.svelte`;
+  return { copy, pristine: `${STOCK_DIR}/${copy}` };
+}
+
+/** Each shell that draws a page, with the text it holds when the site has taken over `takenOver`. */
+export function pageShells(page: ThemePage, record: SiteRecord, takenOver: readonly string[]) {
+  return page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
+}
+
+/**
  * Takes over a view or a part of the site's theme.
  * @param root - the site's root folder
  * @param record - the site's valid record
@@ -57,14 +85,7 @@ export async function takeOverPage(
   name: string,
   installed: InstalledPackage,
 ): Promise<TakeOverReport> {
-  const offered = themePages(record);
-  const page = offered.find((candidate) => candidate.name === name);
-  if (page === undefined) {
-    const names = offered.map((candidate) => candidate.name).join(', ');
-    throw new CairnError('site.unknown-page', {
-      message: `The ${record.theme} theme has no page or part named ${name}${names === '' ? '' : `. It has ${names}`}`,
-    });
-  }
+  const page = requirePage(record, name);
   const index = await loadStockIndex(root, record, installed.version);
   const existing = index.takenOver[name];
   if (existing !== undefined) {
@@ -72,18 +93,15 @@ export async function takeOverPage(
   }
 
   const module = `themes/${record.theme}/${name}.svelte`;
-  const copy = `src/theme/${name}.svelte`;
-  const pristine = `${STOCK_DIR}/${copy}`;
+  const { copy, pristine } = copyPaths(name);
   const text = await readStockSource(installed.root, module);
   if (await isOccupied(join(root, copy))) {
     throw new CairnError('site.path-taken', { message: `The copy of ${name} belongs at ${copy}, but that file already exists` });
   }
   const before = Object.keys(index.takenOver);
-  const shellsWith = (takenOver: readonly string[]) =>
-    page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
-  await guardStockFiles(root, index, shellsWith(before));
+  await guardStockFiles(root, index, pageShells(page, record, before));
 
-  const shells = shellsWith([...before, name]);
+  const shells = pageShells(page, record, [...before, name]);
   // The copy goes first, and its exclusive flag stops the run at a file that appeared since the check.
   await mkdir(dirname(join(root, copy)), { recursive: true });
   await writeFile(join(root, copy), text, { flag: 'wx' });

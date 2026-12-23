@@ -6,7 +6,7 @@
 // when the build is missing.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, readdir, readFile } from 'node:fs/promises';
+import { appendFile, lstat, readdir, readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV, ENGINE, makeSiteCopy, type SiteCopy } from './_site-copy.js';
@@ -300,6 +300,57 @@ describe('the site copies', () => {
     } finally {
       await copy.discard();
     }
+  });
+
+  /** Takes over `Home` and commits, runs `body`, then returns the copy to the commit it began on. */
+  async function onTakenOverHome(body: () => Promise<void>): Promise<void> {
+    const start = (await must('git', ['rev-parse', 'HEAD'])).trim();
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+      await must('git', ['add', '--all']);
+      await must('git', ['commit', '--quiet', '--no-gpg-sign', '--message', 'Take over Home']);
+      await body();
+    } finally {
+      await must('git', ['reset', '--quiet', '--hard', start]);
+      await copy.discard();
+    }
+  }
+
+  /** The copy is back on the stock `Home`: its shell, its files, its list, and its index. */
+  async function expectStockHome(): Promise<void> {
+    const script = [
+      "import { readFileSync } from 'node:fs';",
+      "import { shellFor } from '@glw907/cairn-cms/scaffold';",
+      "const record = JSON.parse(readFileSync('cairn-site.json', 'utf8'));",
+      `process.stdout.write(shellFor(${JSON.stringify(HOME_SHELL)}, record));`,
+    ].join('\n');
+    expect(await read(HOME_SHELL)).toBe(await must(process.execPath, ['--input-type=module', '-e', script]));
+    expect(existsSync(join(copy.dir, 'src/theme/Home.svelte'))).toBe(false);
+    expect(existsSync(join(copy.dir, '.cairn-stock/src/theme/Home.svelte'))).toBe(false);
+    expect(await must('git', ['diff', '--stat', 'HEAD~1', '--', 'src/routes'])).toBe('');
+    const list = JSON.parse(await must('npx', ['--no-install', 'cairn', 'pages', '--json']));
+    expect(list.pages.find((page: { name: string }) => page.name === 'Home').state).toBe('stock');
+    expect(list.files.find((file: { path: string }) => file.path === HOME_SHELL).state).toBe('stock');
+    expect(JSON.parse(await read('.cairn-stock/index.json')).takenOver).not.toHaveProperty('Home');
+  }
+
+  it('give-back: Item 2', async () => {
+    await onTakenOverHome(async () => {
+      await must('npx', ['--no-install', 'cairn', 'give-back', 'Home']);
+      await expectStockHome();
+    });
+  });
+
+  it('give-back: Edited', async () => {
+    await onTakenOverHome(async () => {
+      await appendFile(join(copy.dir, 'src/theme/Home.svelte'), '<!-- site edit -->\n');
+      const refused = await copy.run('npx', ['--no-install', 'cairn', 'give-back', 'Home']);
+      expect(refused.code, refused.stderr).toBe(1);
+      expect(refused.stderr).toContain('site.copy-edited');
+      expect(await copy.status()).toBe(' M src/theme/Home.svelte\n');
+      await must('npx', ['--no-install', 'cairn', 'give-back', 'Home', '--force']);
+      await expectStockHome();
+    });
   });
 
   it('puts every folder it makes under TMPDIR', async () => {

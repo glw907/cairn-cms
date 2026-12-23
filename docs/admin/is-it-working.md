@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Fourteen more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 13, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Sixteen more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 15, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -256,7 +256,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these 13 conditions while it runs, so none appears in a report.
+A build, a command, or the admin raises each of these 15 conditions while it runs, so none appears in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 
@@ -309,6 +309,14 @@ A build, a command, or the admin raises each of these 13 conditions while it run
 **`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
 
 **Ask a developer:** move or rename the file that the message names, update whatever imports it, then run the command again.
+
+**`site.copy-edited`, a blocker.** `cairn give-back` deletes the site's copy of a page or part. The copy differs from the stock text saved when the site took it over, formatting included, or that saved text is gone. Deleting the copy could lose an edit, so the command stops before it writes anything.
+
+**Ask a developer:** to keep the edits, leave the copy as it is. To delete them, run the command again with `--force`. Git can bring back only the edits that were committed.
+
+**`site.page-not-taken-over`, a blocker.** The command names a page or part that the site hasn't taken over, so there's no copy to work on. The command stops before it writes anything.
+
+**Ask a developer:** run `npx cairn pages` to see which pages and parts the site took over.
 
 ## Wire cairn's CSRF guard
 

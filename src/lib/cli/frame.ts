@@ -21,6 +21,7 @@ const COMMANDS: CommandTable = {
   manifest: () => import('./commands/manifest.js'),
   pages: () => import('./commands/pages.js'),
   'take-over': () => import('./commands/take-over.js'),
+  'give-back': () => import('./commands/give-back.js'),
   help: () => import('./commands/help.js'),
 };
 

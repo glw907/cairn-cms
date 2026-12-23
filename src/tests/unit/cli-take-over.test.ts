@@ -1,12 +1,13 @@
-// cairn-cms: `cairn take-over`, run in process against a site folder the test writes from the
-// installed `siteFiles`. These cover the refusals, each with the site left byte for byte as it was,
-// the import rewrite over both themes, and the index the command saves. An installed site that
+// cairn-cms: `cairn take-over` and `cairn give-back`, run in process against a site folder the test
+// writes from the installed `siteFiles`. These cover the refusals, each with the site left byte for
+// byte as it was, the import rewrite over both themes, and the index each command saves. An installed site that
 // type-checks and builds with its copy is `site-copies.test.ts`.
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
+import { giveBackPage } from '../../lib/cli/site/give-back.js';
 import { listPages } from '../../lib/cli/site/pages.js';
 import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
 import { readStockSource } from '../../lib/cli/site/stock-source.js';
@@ -208,5 +209,76 @@ describe('cairn take-over', () => {
     const run = await runCli(['take-over']);
     expect(run.exitCode).toBe(2);
     expect(run.stderr).toMatch(/^cairn take-over: no page or part given\n\nUsage: cairn take-over <page>/);
+  });
+});
+
+/** Runs a give-back that must refuse, and checks its condition and that it wrote nothing. */
+async function keeps(name: string, conditionId: string, force = false): Promise<CairnError> {
+  const before = snapshot();
+  const failure = await giveBackPage(site, RECORD, name, INSTALLED.version, { force }).catch((err: unknown) => err);
+  expect(failure).toBeInstanceOf(CairnError);
+  expect((failure as CairnError).conditionId).toBe(conditionId);
+  expect(snapshot()).toEqual(before);
+  return failure as CairnError;
+}
+
+describe('cairn give-back', () => {
+  it('gives back a part and restores each shell that passed it', async () => {
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    await takeOverPage(site, RECORD, 'EntryRow', INSTALLED);
+    const report = await giveBackPage(site, RECORD, 'EntryRow', INSTALLED.version);
+    expect(report.shells).toHaveLength(4);
+    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
+    for (const path of report.shells) {
+      expect(read(path), path).toBe(shellFor(path, RECORD, { takenOver: ['Home'] }));
+      expect(index.files[path]?.sha256, path).toBe(hashText(read(path)));
+    }
+    expect(Object.keys(index.takenOver)).toEqual(['Home']);
+    expect(existsSync(join(site, 'src/theme/EntryRow.svelte'))).toBe(false);
+    expect(existsSync(join(site, '.cairn-stock/src/theme/EntryRow.svelte'))).toBe(false);
+    expect(existsSync(join(site, HOME_COPY))).toBe(true);
+  });
+
+  it('give-back refuses a page not taken over with site.page-not-taken-over', async () => {
+    await keeps('Home', 'site.page-not-taken-over');
+    await keeps('Home', 'site.page-not-taken-over', true);
+    await keeps('home', 'site.unknown-page');
+  });
+
+  it('give-back refuses when a shell it would rewrite was edited, and writes nothing', async () => {
+    await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    put(PREVIEW_SHELL, `${read(PREVIEW_SHELL)}<!-- the owner's line -->\n`);
+    expect((await keeps('ArticleView', 'site.shell-edited')).message).toContain(PREVIEW_SHELL);
+    await keeps('ArticleView', 'site.shell-edited', true);
+  });
+
+  it('refuses a copy whose saved text is gone, and reads a CRLF checkout as unedited', async () => {
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    const saved = read('.cairn-stock/src/theme/Home.svelte');
+    rmSync(join(site, '.cairn-stock/src/theme/Home.svelte'));
+    expect((await keeps('Home', 'site.copy-edited')).message).toContain('is gone');
+    put('.cairn-stock/src/theme/Home.svelte', saved);
+    put(HOME_COPY, saved.replaceAll('\n', '\r\n'));
+    await giveBackPage(site, RECORD, 'Home', INSTALLED.version);
+    expect(existsSync(join(site, HOME_COPY))).toBe(false);
+  });
+
+  it('exits 1 on an edited copy, and 0 with --force', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(site);
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    put(HOME_COPY, `${read(HOME_COPY)}<!-- the owner's line -->\n`);
+    const refused = await runCli(['give-back', 'Home']);
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain('site.copy-edited');
+    const forced = await runCli(['give-back', 'Home', '--force']);
+    expect(forced.exitCode, forced.stderr).toBe(0);
+    expect(forced.stdout).toMatch(/^Gave back Home\./);
+    expect(existsSync(join(site, HOME_COPY))).toBe(false);
+  });
+
+  it('exits 2 with the help on stderr when no page is named', async () => {
+    const run = await runCli(['give-back']);
+    expect(run.exitCode).toBe(2);
+    expect(run.stderr).toMatch(/^cairn give-back: no page or part given\n\nUsage: cairn give-back <page>/);
   });
 });

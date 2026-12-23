@@ -3,13 +3,14 @@
 // someone edited without a marker in the file. A site with no index gets a first one in memory from
 // the installed version's `siteFiles`: a file equal to that text reads as stock, and one that
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
-// the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
-// or generated file someone edited stops the command before it writes anything.
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+// the index; reading one never writes. A command that rewrites a page's shells calls
+// `guardStockFiles` first, so a file someone edited stops it before it writes anything.
+// `cairn update` reads the same states, and leaves such a file as it is.
+import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
-import { hashContent, readIfExists, resolveSourceRoot } from '../../guidance/install.js';
+import { hashContent, resolveSourceRoot } from '../../guidance/install.js';
 import { themePages } from '../../scaffold/shell.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
@@ -71,6 +72,9 @@ async function validateIndex(): Promise<ValidateFunction> {
  * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
  */
 export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+  // Compiled even for a site with no index: `cairn update` reads the index again after its install
+  // replaced the package, and must hold it to the schema of the version that runs.
+  const validate = await validateIndex();
   let text: string;
   try {
     text = await readFile(join(root, INDEX_PATH), 'utf8');
@@ -84,7 +88,6 @@ export async function readStockIndex(root: string): Promise<StockIndex | undefin
   } catch (err) {
     throw new CairnError('site.index-unreadable', { cause: err, message: `${INDEX_PATH} isn't valid JSON` });
   }
-  const validate = await validateIndex();
   if (!validate(index)) {
     const first = validate.errors?.[0];
     const where = first === undefined || first.instancePath === '' ? 'the top level' : first.instancePath;
@@ -140,6 +143,28 @@ interface StockFile {
 type StockState = 'untouched' | 'edited' | 'missing';
 
 /**
+ * Compares one file of the site with the text that belongs there.
+ * @param root - the site's root folder
+ * @param path - the file, from the root
+ * @param sha256 - the hash of the text it should hold
+ * @returns `missing` only when a file could be written at the path. Anything there that cairn never
+ *  writes, such as a link or a folder, reads as edited, even a link to a file that holds the text.
+ */
+export async function readFileState(root: string, path: string, sha256: string): Promise<StockState> {
+  const file = join(root, path);
+  try {
+    if (!(await lstat(file)).isFile()) return 'edited';
+  } catch (err) {
+    const { code } = err as NodeJS.ErrnoException;
+    if (code === 'ENOENT') return 'missing';
+    // A file sits where the path needs a folder.
+    if (code === 'ENOTDIR') return 'edited';
+    throw err;
+  }
+  return hashText(await readFile(file, 'utf8')) === sha256 ? 'untouched' : 'edited';
+}
+
+/**
  * Compares one file of the site with what cairn last wrote there: the index's hash, or the installed
  * version's text for a path the index doesn't list yet.
  * @param root - the site's root folder
@@ -147,10 +172,7 @@ type StockState = 'untouched' | 'edited' | 'missing';
  * @param file - the file, with the text the installed version writes for it
  */
 export async function readStockState(root: string, index: StockIndex, file: StockFile): Promise<StockState> {
-  const text = await readIfExists(join(root, file.path));
-  if (text === null) return 'missing';
-  const written = index.files[file.path]?.sha256 ?? hashText(file.text);
-  return hashText(text) === written ? 'untouched' : 'edited';
+  return readFileState(root, file.path, index.files[file.path]?.sha256 ?? hashText(file.text));
 }
 
 /**
@@ -188,13 +210,14 @@ export async function writeShells(root: string, index: StockIndex, shells: reado
 
 /**
  * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
- * old index whole.
+ * old index whole. An index that is a link keeps the link, and its target takes the new text.
  * @param root - the site's root folder
  * @param index - the index's whole content
  */
 export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
-  const path = join(root, INDEX_PATH);
   await mkdir(join(root, STOCK_DIR), { recursive: true });
+  const linked = join(root, INDEX_PATH);
+  const path = await realpath(linked).catch(() => linked);
   try {
     await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
     await rename(`${path}.tmp`, path);

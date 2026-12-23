@@ -1,19 +1,13 @@
 // cairn-cms: what `cairn changes` shows a site about a taken-over page: how the installed version's
 // stock text differs from the text saved when the site took the page over. The site's own copy takes
-// no part, so the site's edits never read as the package's changes. `git` compares the two texts,
-// the saved file against the installed text on its standard input, and nothing is written.
+// no part, so the site's edits never read as the package's changes, and nothing in the site changes.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SiteRecord } from '../../site/record.js';
-import { runChild } from './child.js';
+import { diffStockText, type StockDiff } from './stock-diff.js';
 import { loadStockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
 import { copyPaths, requirePage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
-
-/** A comparison: the diff to print, empty when the installed version didn't change the page. */
-export type ChangesReport =
-  | { readonly ok: true; readonly diff: string }
-  | { readonly ok: false; readonly problem: string };
 
 /**
  * Compares a taken-over page's saved stock text with the installed version's text.
@@ -29,24 +23,14 @@ export async function pageChanges(
   record: SiteRecord,
   name: string,
   installed: InstalledPackage,
-): Promise<ChangesReport> {
+): Promise<StockDiff> {
   requirePage(record, name);
   const index = await loadStockIndex(root, record, installed.version);
   requireTakenOver(index, name);
   // The paths come from the name, as take-over made them, never from the index's strings.
   const { pristine } = copyPaths(name);
   const module = stockModule(record, name);
-  // `git` exits 1 both for a difference and for a file it can't read, so a missing one fails here.
-  await readFile(join(root, pristine));
+  const saved = await readFile(join(root, pristine), 'utf8');
   const current = await readStockSource(installed.root, module);
-  // The flags keep a site's color and diff drivers out of the output, a `-diff` attribute from
-  // hiding a change, and a CRLF checkout from reading as one.
-  const flags = ['--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--ignore-cr-at-eol'];
-  const result = await runChild('git', ['diff', ...flags, '--', pristine, '-'], { cwd: root, input: current });
-  if (result.code > 1 || (result.code === 1 && result.stdout === '')) return { ok: false, problem: result.stderr.trim() };
-  // Git's header names standard input `-`, so the two sides are named here instead.
-  const hunks = result.stdout.indexOf('\n@@ ');
-  if (hunks === -1) return { ok: true, diff: '' };
-  const header = `--- ${pristine}\n+++ ${module}, cairn ${installed.version}`;
-  return { ok: true, diff: header + result.stdout.slice(hunks) };
+  return diffStockText(saved, current, { from: pristine, to: `${module}, cairn ${installed.version}` });
 }

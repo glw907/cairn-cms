@@ -426,8 +426,16 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'site.update-check-failed',
     severity: 'blocker',
     title: "A check failed after the install",
-    why: "After the install, cairn update runs the site's type check, npm run check, and the new version's cairn doctor, and a doctor warning counts as a failure. The command then restores the site's files and the version it started with.",
+    why: "After the install, cairn update asks the new version which files it writes into the site, and updates the ones that nobody edited. It then runs the site's type check (npm run check) and the new version's cairn doctor. One of these steps failed, and a doctor warning counts as a failure. The command then restores the site's files and the version it started with.",
     remediation: "On the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the output names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit your changes, then run the command again.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.view-dropped': {
+    id: 'site.view-dropped',
+    severity: 'blocker',
+    title: "The new version dropped a page or part that the site took over",
+    why: "The site took over a page or part, and the version that cairn update installed no longer ships the stock file it came from. Without that file, cairn can't tell which files should use the site's copy. The command restores the site's files and the version it started with.",
+    remediation: "If you edited a copy, save it outside the site's folder, because giving it back deletes the edits. Return each page or part named above to the stock one with `npx cairn give-back <page>`, adding --force for an edited copy. Commit the change, then run the update again. To keep the page or part as it is, stay on a version that still has it.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
 };

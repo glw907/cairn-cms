@@ -133,8 +133,9 @@ describe('condition registry', () => {
     // plus the two refusals of cairn give-back: an edited copy, and a page not taken over.
     // plus the four failures of cairn update: a tree that isn't clean, a failed install, two packages
     // at different versions, and a failed check.
+    // plus site.view-dropped, an update to a version that dropped a taken-over view or part.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(48);
+    expect(allConditions()).toHaveLength(49);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

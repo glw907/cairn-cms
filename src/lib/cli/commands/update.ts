@@ -4,7 +4,7 @@
 import { resolveInstalledVersion } from '../../guidance/install.js';
 import type { CommandInput, Outcome } from '../command.js';
 import { requireSiteRecord } from '../site/site-record.js';
-import { formatRestore, formatUpdate, updateSite } from '../site/update.js';
+import { formatFailure, formatUpdate, updateSite } from '../site/update.js';
 
 /** `update` takes no option beside the frame's `--help`. */
 export const options = {} as const;
@@ -15,12 +15,19 @@ export const maxPositionals = 1;
 /** The text `cairn update --help` prints. */
 export const help = `Usage: cairn update [<version>]
 
-Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version. Run
-it in the folder that holds the site's package.json, in a Git working tree
-with no uncommitted change. After the install, it runs the site's type check
-and cairn doctor, and a doctor warning counts as a failure. If anything fails,
-it restores every file and the version it started with, and prints what
-failed.
+Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version, and
+update the files cairn wrote. Run it in the folder that holds the site's
+package.json, in a Git working tree with no uncommitted change. For each shell
+and generated file that still matches what cairn last wrote, it writes the new
+version's text. It writes the shells the new version adds, and keeps and names
+a file already at one of their paths. It deletes the shells of routes the new
+version drops, and a dropped route that imports a taken-over copy keeps its
+files, each named. A file that differs from what cairn last wrote is kept and
+named, and for a generated file the report prints the change to make by hand.
+After the install, it runs the site's type check and cairn doctor, and a
+doctor warning counts as a failure. If anything fails, including a taken-over
+page the new version no longer has, it restores every file and the version it
+started with, and prints what failed.
 
 Arguments:
   <version>    The version or npm tag to install. Default: latest.
@@ -47,6 +54,6 @@ export async function run({ positionals }: CommandInput): Promise<Outcome> {
   const root = process.cwd();
   const record = requireSiteRecord(root, 'update');
   const report = await updateSite(root, record, spec, resolveInstalledVersion());
-  if (report.ok) return { exitCode: 0, stdout: formatUpdate(report.from, report.to) };
-  return { exitCode: failureCode, stderr: `${report.problem}\n\n${formatRestore(report.restored)}` };
+  if (report.ok) return { exitCode: 0, stdout: formatUpdate(report.from, report.to, report.files) };
+  return { exitCode: failureCode, stderr: formatFailure(report.problem, report.files, report.restored) };
 }

@@ -41,3 +41,8 @@ export function runChild(command: string, args: readonly string[], options: Chil
     child.on('close', (code) => resolve({ code: code ?? 128, stdout, stderr }));
   });
 }
+
+/** What a child printed, for a message: both streams, stdout first. */
+export function childOutput(result: ChildResult): string {
+  return [result.stdout, result.stderr].map((text) => text.trim()).filter((text) => text !== '').join('\n');
+}

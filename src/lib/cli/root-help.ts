@@ -16,7 +16,7 @@ Commands:
   take-over <page>    Copy a page or part into the site to edit it.
   changes <page>      Show what the installed cairn changed in a page or part.
   give-back <page>    Use the stock page or part again, deleting the copy.
-  update [<version>]  Install a version of cairn.
+  update [<version>]  Install a version of cairn and update its files.
   help [<topic>]      Print help for a command, or for agents.
 
 Options:

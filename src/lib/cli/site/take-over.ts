@@ -81,6 +81,11 @@ export function copyPaths(name: string): { readonly copy: string; readonly prist
   return { copy, pristine: `${STOCK_DIR}/${copy}` };
 }
 
+/** Each page with its copy, as the indented lines of a message. */
+export function copyLines(names: readonly string[]): string[] {
+  return names.map((name) => `  ${name}, at ${copyPaths(name).copy}`);
+}
+
 /** A view or part's stock file inside the package's library, in the record's theme. */
 export function stockModule(record: SiteRecord, name: string): string {
   return `themes/${record.theme}/${name}.svelte`;

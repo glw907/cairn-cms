@@ -662,6 +662,8 @@ const CI_NOT_LOCAL: Record<string, string> = {
   'npm ci --prefix examples/showcase': 'installs the showcase dependencies; the showcase gates need them installed',
   'npx playwright install --with-deps chromium': 'installs browsers on the CI runner',
   'npm run package': 'builds dist; every check script that needs dist builds it itself',
+  'npm run test:site-copies':
+    'copies the showcase at 752 MB a copy under TMPDIR, which exhausts a tmpfs /tmp; run by hand with TMPDIR on disk',
   'node scripts/ci/retries-notice.mjs "$RUNNER_TEMP/vitest-node-retries.json" "$RUNNER_TEMP/vitest-component-retries.json"':
     'annotates the CI run with the retried tests; the reports it reads exist only after a CI run',
   'name:Install Vale 3.23.0': 'installs Vale on the CI runner; the docs gate runs the workstation Vale',

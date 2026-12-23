@@ -4,7 +4,7 @@
 //
 // The engine fills a glyph and never strokes it, so each outline here is a closed shape: a 1.5px line
 // on a 24px box, traced around both of its edges and scaled to the engine's 256 box. The snowflake is
-// Survey's. The other shapes follow Lucide's icons (https://lucide.dev, ISC License).
+// Survey's. The other shapes follow Lucide's icons (ISC License).
 import type { makeIconRenderer } from '../../stock/render.js';
 
 /** The glyph set the stock icon renderer takes. */

@@ -98,7 +98,7 @@ Devices and values:
 
 ## survey-directives
 
-Scratch 4: 86bafe8040fa649dd561871d08784f364edf6bd7
+Scratch 4: 84c6a78c408b68bb2fb6d4e28ae0d59e03bf92be
 
 The ten directives are Survey's. Two renderers call the stock build and rearrange what it returns: a callout opens on a glyph, and a video
 names its platform in the caption row. The rest is CSS. `icons.ts` holds outlines that read when filled, with every name Waymark's has.
@@ -120,7 +120,9 @@ Devices and values:
 - Under `trace`, the video panel loses its contour lines with the triangles, as the 404 page does. A callout's points keep their
   indent with no triangle.
 - daisyUI's `.alert` sits in the utilities layer, which outranks the components layer whatever the selector. So the alert's box is styled in
-  the utilities layer.
+  the utilities layer, where it also undoes daisyUI's `place-items`, which had narrowed the body to its content.
+- A block nested in an alert keeps its glyphs in its own colors. No page here nests one, so a probe page outside the repository showed it,
+  at 320 and 1440 in light mode.
 - `site.css` gains `--survey-block-rule-ink`, the 60 percent rule inside a callout and around a question. The 1.4em around a pull quote
   and the 17px around a video replace the figure's 28px.
 - The conformance page showed three faults the mockups' content hides, and each is fixed: a glyph nested in a callout filled the column, a

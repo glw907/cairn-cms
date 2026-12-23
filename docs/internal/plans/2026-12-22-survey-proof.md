@@ -95,3 +95,38 @@ Devices and values:
 - The directives inherit Spectral from the article until `survey-directives` styles them.
 - No contrast value was tuned. The twelve fast rules of `check:theme` pass, with eight `audit` notes at 0 unmeasured.
 - The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.
+
+## survey-directives
+
+Scratch 4: 86bafe8040fa649dd561871d08784f364edf6bd7
+
+The ten directives are Survey's. Two renderers call the stock build and rearrange what it returns: a callout opens on a glyph, and a video
+names its platform in the caption row. The rest is CSS. `icons.ts` holds outlines that read when filled, with every name Waymark's has.
+
+What still differs beside each crop. The builder wrote these after looking at both images, and they are no grade. The header and the
+collar are `survey-chrome`'s.
+
+| Crop | What still differs |
+| --- | --- |
+| `directives-light-1440` | The column is 632px where the crop's is 600px, so the video panel is 18px taller. The flag stands on a line of its own, because the icon directive is a block, where the crop sets it inside a sentence. Both questions start closed, where the crop opens the first. The buttons are 44px tall, for the target size, where the crop's are 42px |
+| `directives-dark-1440` | As in light mode |
+
+Devices and values:
+
+- `cards` follows research 4.4: a 1px edge, no fill, the title in Spectral 500, and the text in Karla, muted.
+- An alert's title is still a heading, run into the first paragraph. Its icon is hidden, one the author names included.
+- An icon name outside Survey's set gives a callout its tone's glyph, since a renderer sees only the theme's icons.
+- Buttons written one after another share a row while they fit, and stack below that.
+- Under `trace`, the video panel loses its contour lines with the triangles, as the 404 page does. A callout's points keep their
+  indent with no triangle.
+- daisyUI's `.alert` sits in the utilities layer, which outranks the components layer whatever the selector. So the alert's box is styled in
+  the utilities layer.
+- `site.css` gains `--survey-block-rule-ink`, the 60 percent rule inside a callout and around a question. The 1.4em around a pull quote
+  and the 17px around a video replace the figure's 28px.
+- The conformance page showed three faults the mockups' content hides, and each is fixed: a glyph nested in a callout filled the column, a
+  boxed block touched the callout's title, and a long point didn't hang. The 320px frame showed a fourth, a pointer's arrow alone on a line.
+- Lucide's shapes (ISC License) are behind ten of the eleven icons. The snowflake is Survey's.
+- No contrast value was tuned. The alert's inks and links on its ground measure 5.71 or more in both modes. `check:theme`'s twelve fast
+  rules pass, with eight `audit` notes at 0 unmeasured.
+- The post and home frames at 1440 in light mode are the same pixel for pixel as before this task.
+- The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.

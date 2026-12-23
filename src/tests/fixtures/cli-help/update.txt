@@ -1,0 +1,20 @@
+Usage: cairn update [<version>]
+
+Install @glw907/cairn-cms and @glw907/cairn-cms-dev at one exact version. Run
+it in the folder that holds the site's package.json, in a Git working tree
+with no uncommitted change. After the install, it runs the site's type check
+and cairn doctor, and a doctor warning counts as a failure. If anything fails,
+it restores every file and the version it started with, and prints what
+failed.
+
+Arguments:
+  <version>    The version or npm tag to install. Default: latest.
+
+Options:
+  -h, --help   Print this help.
+
+Exit codes:
+  0  Updated.
+  1  The tree had uncommitted changes, the install failed, a check failed or
+     warned, or the run failed. No file is left changed.
+  2  An extra argument or an unknown option.

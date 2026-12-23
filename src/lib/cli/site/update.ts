@@ -1,0 +1,220 @@
+// cairn-cms: what `cairn update` does to a site. It installs the engine and the dev package at one
+// exact version, runs the site's type check and the new version's `cairn doctor`, and records the
+// version in the stock index. The install replaces the package this process runs from, and Node
+// keeps the modules it already loaded, so everything `update` calls after the install is imported
+// before it, and the new version's code runs only in a child process.
+//
+// A run that fails puts back what it changed and nothing else: the npm files and the index, from
+// the bytes read before the install, then a reinstall. It never runs `git clean` or a checkout of
+// the whole tree, so an ignored file such as `.dev.vars` is out of its reach.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { CairnError } from '../../diagnostics/error.js';
+import type { SiteRecord } from '../../site/record.js';
+import { runChild, type ChildResult } from './child.js';
+import { INDEX_PATH, loadStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
+import { copyPaths } from './take-over.js';
+
+/** The engine's package name. */
+const ENGINE_PACKAGE = '@glw907/cairn-cms';
+
+/** The two packages a site installs at one version. */
+const PACKAGES = [ENGINE_PACKAGE, '@glw907/cairn-cms-dev'] as const;
+
+/** Every file `update` changes: the ones npm writes for an install, and the stock index. */
+const CHANGED_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', INDEX_PATH] as const;
+
+/**
+ * The flags of both installs. The checks need the site's dev packages, so a shell that sets
+ * `NODE_ENV=production` must not leave them out.
+ */
+const INSTALL_FLAGS = ['--include=dev', '--no-audit', '--no-fund'] as const;
+
+/** What a failed update restored. */
+interface RestoreReport {
+  /** The engine version the site started with. */
+  readonly version: string | undefined;
+  /** What is still not as it was, one line each; empty when the site is back where it started. */
+  readonly problems: readonly string[];
+}
+
+/** How an update ended, once its install began. */
+export type UpdateReport =
+  | { readonly ok: true; readonly from: string | undefined; readonly to: string }
+  | { readonly ok: false; readonly problem: string; readonly restored: RestoreReport };
+
+/** The installed version of each package in {@link PACKAGES}, `undefined` for one that isn't there. */
+async function readInstalledVersions(root: string): Promise<(string | undefined)[]> {
+  // Read from the disk each time, since `require` would keep the manifest it read first.
+  return Promise.all(
+    PACKAGES.map(async (name) => {
+      try {
+        const manifest = await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8');
+        return (JSON.parse(manifest) as { version: string }).version;
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+        throw err;
+      }
+    }),
+  );
+}
+
+/** What a child printed, for a message: both streams, stdout first. */
+function childOutput(result: ChildResult): string {
+  return [result.stdout, result.stderr].map((text) => text.trim()).filter((text) => text !== '').join('\n');
+}
+
+/** Lists the site's uncommitted changes, as `git status --porcelain` prints them. */
+function runGitStatus(root: string): Promise<ChildResult> {
+  // The flag overrides a site's `status.showUntrackedFiles`, which can hide an untracked file.
+  return runChild('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: root });
+}
+
+/** Refuses a site whose working tree has a change, or isn't in Git, before anything is written. */
+async function requireCleanTree(root: string): Promise<void> {
+  const status = await runGitStatus(root);
+  if (status.code !== 0) {
+    throw new CairnError('site.tree-not-clean', {
+      message: `site.tree-not-clean: Git can't read the site's working tree:\n${childOutput(status)}`,
+    });
+  }
+  if (status.stdout === '') return;
+  throw new CairnError('site.tree-not-clean', {
+    message: `site.tree-not-clean: the site's Git working tree has uncommitted changes:\n${status.stdout}`,
+  });
+}
+
+/** Installs both packages at the version or tag given, and returns the one version they resolved to. */
+async function installVersion(root: string, spec: string): Promise<string> {
+  const wanted = PACKAGES.map((name) => `${name}@${spec}`);
+  const result = await runChild('npm', ['install', '--save', '--save-exact', ...INSTALL_FLAGS, ...wanted], { cwd: root });
+  if (result.code !== 0) {
+    throw new CairnError('site.update-install-failed', {
+      message: `site.update-install-failed: npm couldn't install cairn ${spec}:\n${childOutput(result)}`,
+    });
+  }
+  const versions = await readInstalledVersions(root);
+  const [engine] = versions;
+  if (engine === undefined || versions.some((version) => version !== engine)) {
+    const found = PACKAGES.map((name, at) => `  ${name} ${versions[at] ?? '(not installed)'}`);
+    throw new CairnError('site.update-versions-differ', {
+      message: [`site.update-versions-differ: ${spec} installed two different versions:`, ...found].join('\n'),
+    });
+  }
+  return engine;
+}
+
+/** Runs one of the site's checks through npm, and fails with what it printed. */
+async function runSiteCheck(root: string, index: StockIndex, version: string, name: string, args: readonly string[]): Promise<void> {
+  const result = await runChild('npm', args, { cwd: root });
+  if (result.code === 0) return;
+  const output = childOutput(result);
+  const lines = [`site.update-check-failed: ${name} failed with cairn ${version} installed:`, output];
+  // A copy taken from an older version is the likeliest thing a new one breaks, so it is named.
+  const copies = Object.keys(index.takenOver).filter((page) => output.includes(copyPaths(page).copy));
+  if (copies.length > 0) lines.push('', 'The output names these taken-over copies:', ...copies.map((page) => `  ${page}, at ${copyPaths(page).copy}`));
+  throw new CairnError('site.update-check-failed', { message: lines.join('\n') });
+}
+
+/** Each file's bytes before the update, or `null` for a file that wasn't there. */
+type SavedFiles = ReadonlyMap<string, Buffer | null>;
+
+async function saveFiles(root: string): Promise<SavedFiles> {
+  const saved = new Map<string, Buffer | null>();
+  for (const path of CHANGED_FILES) {
+    try {
+      saved.set(path, await readFile(join(root, path)));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+      saved.set(path, null);
+    }
+  }
+  return saved;
+}
+
+async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
+  for (const [path, bytes] of saved) {
+    const file = join(root, path);
+    if (bytes === null) {
+      await rm(file, { force: true });
+    } else {
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+    }
+  }
+}
+
+/** Returns a site to where it was before the install, and reports anything that isn't. Never throws. */
+async function restoreSite(root: string, saved: SavedFiles, before: readonly (string | undefined)[]): Promise<RestoreReport> {
+  const problems: string[] = [];
+  try {
+    await putBackFiles(root, saved);
+    const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
+    // npm can write the lockfile again, or a first one, so the files go back a second time.
+    await putBackFiles(root, saved);
+    const versions = await readInstalledVersions(root);
+    if (install.code !== 0) problems.push(`npm install failed: ${childOutput(install)}`);
+    PACKAGES.forEach((name, at) => {
+      if (versions[at] !== before[at]) problems.push(`${name} is ${versions[at] ?? 'not installed'}, and was ${before[at] ?? 'not installed'}`);
+    });
+    const status = await runGitStatus(root);
+    if (status.code !== 0 || status.stdout !== '') problems.push(`git status prints:\n${childOutput(status)}`);
+  } catch (err) {
+    problems.push(err instanceof Error ? err.message : String(err));
+  }
+  return { version: before[0], problems };
+}
+
+/**
+ * Updates a site to another version of cairn, or leaves it as it was.
+ * @param root - the site's root folder
+ * @param record - the site's valid record
+ * @param spec - the version or npm tag to install
+ * @param engine - the version this process runs
+ * @returns the version installed, or what failed and what was restored
+ * @throws CairnError `site.update-install-failed`, `site.tree-not-clean`, or `site.index-unreadable`,
+ *  each before anything is installed or written
+ */
+export async function updateSite(root: string, record: SiteRecord, spec: string, engine: string): Promise<UpdateReport> {
+  // A colon or a slash makes npm read a path, a URL, or another package's name.
+  if (/[:/\\]/.test(spec)) {
+    throw new CairnError('site.update-install-failed', {
+      message: `site.update-install-failed: ${spec} isn't a version or an npm tag`,
+    });
+  }
+  await requireCleanTree(root);
+  const index = await loadStockIndex(root, record, engine);
+  const before = await readInstalledVersions(root);
+  const saved = await saveFiles(root);
+
+  // Ctrl+C reaches the child too, which stops. This process stays to restore what the child changed.
+  const stay = (): void => {};
+  process.on('SIGINT', stay);
+  try {
+    const version = await installVersion(root, spec);
+    await runSiteCheck(root, index, version, 'npm run check', ['run', 'check']);
+    await runSiteCheck(root, index, version, 'cairn doctor', ['exec', '--no', '--', 'cairn', 'doctor']);
+    await writeStockIndex(root, { ...index, engine: version });
+    return { ok: true, from: before[0], to: version };
+  } catch (err) {
+    const problem = err instanceof Error ? err.message : String(err);
+    return { ok: false, problem, restored: await restoreSite(root, saved, before) };
+  } finally {
+    process.off('SIGINT', stay);
+  }
+}
+
+/** A finished update as the lines a person reads: the versions, and what to commit. */
+export function formatUpdate(from: string | undefined, to: string): string {
+  const first = from === to ? `The site already had cairn ${to}.` : `Updated cairn${from === undefined ? '' : ` from ${from}`} to ${to}.`;
+  return `${first} The type check and cairn doctor passed.\n\nCommit package.json, package-lock.json, and ${INDEX_PATH}.\n`;
+}
+
+/** What a failed update restored, as the lines that follow its problem. */
+export function formatRestore({ version, problems }: RestoreReport): string {
+  if (problems.length === 0) {
+    return version === undefined ? 'Every file is as it was.\n' : `Every file is as it was, and cairn ${version} is installed again.\n`;
+  }
+  const lines = problems.map((problem) => `  ${problem.replace(/\n/g, '\n  ')}`);
+  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see what changed, then npm ci to reinstall.\n`;
+}

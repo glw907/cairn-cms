@@ -18,7 +18,7 @@ import type { SiteRecord } from '../../site/record.js';
 export const STOCK_DIR = '.cairn-stock';
 
 /** The index's path from the site's root. */
-const INDEX_PATH = `${STOCK_DIR}/index.json`;
+export const INDEX_PATH = `${STOCK_DIR}/index.json`;
 
 /** One file cairn wrote, and the hash of the text it wrote. */
 interface IndexedFile {

@@ -23,6 +23,7 @@ const COMMANDS: CommandTable = {
   'take-over': () => import('./commands/take-over.js'),
   changes: () => import('./commands/changes.js'),
   'give-back': () => import('./commands/give-back.js'),
+  update: () => import('./commands/update.js'),
   help: () => import('./commands/help.js'),
 };
 

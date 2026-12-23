@@ -300,25 +300,32 @@ function daisyBlock({ name, mode, tokens }) {
 /** Whether a mode token must be written unlayered rather than in its daisyUI block. */
 const unlayered = (token) => valueCss(token).includes(',') || token.$extensions?.['pub.cairn']?.unlayered === true;
 
+/** The entries of a token map whose names are in the set (`keep`), or are not. */
+const pick = (map, names, keep) => Object.fromEntries(Object.entries(map).filter(([name]) => names.has(name) === keep));
+
+/** The names any option value sets in any of the given modes. */
+const optionedNames = (options, modes) =>
+  new Set(
+    Object.values(options).flatMap((values) =>
+      Object.values(values).flatMap((group) => modes.flatMap((mode) => Object.keys(group[mode]))),
+    ),
+  );
+
+const cssRule = (selector, map, indent = '') => `${indent}${selector} {\n${declarations(map, `${indent}  `)}\n${indent}}\n`;
+
 /** Splits the two modes into the tokens their daisyUI blocks carry and the ones written unlayered. */
 function splitModes(modes) {
   const names = new Set(
     ['light', 'dark'].flatMap((m) => Object.entries(modes[m]).filter(([, token]) => unlayered(token)).map(([name]) => name)),
   );
-  const pick = (map, keep) => Object.fromEntries(Object.entries(map).filter(([name]) => names.has(name) === keep));
   return {
-    blocks: { light: pick(modes.light, false), dark: pick(modes.dark, false) },
-    loose: { light: pick(modes.light, true), dark: pick(modes.dark, true) },
+    blocks: { light: pick(modes.light, names, false), dark: pick(modes.dark, names, false) },
+    loose: { light: pick(modes.light, names, true), dark: pick(modes.dark, names, true) },
   };
 }
 
 function tokensCss({ base, modes, options }) {
-  const optioned = new Set(
-    Object.values(options).flatMap((values) =>
-      Object.values(values).flatMap(({ light, dark }) => [...Object.keys(light), ...Object.keys(dark)]),
-    ),
-  );
-  const only = (map, keep) => Object.fromEntries(Object.entries(map).filter(([name]) => optioned.has(name) === keep));
+  const optioned = optionedNames(options, ['light', 'dark']);
   const themed = Object.fromEntries(Object.entries(base).filter(([name]) => THEME_NAMESPACES.test(name)));
   const plain = Object.fromEntries(Object.entries(base).filter(([name]) => !THEME_NAMESPACES.test(name)));
   const { blocks, loose } = splitModes(modes);
@@ -328,18 +335,18 @@ function tokensCss({ base, modes, options }) {
     daisyBlock({ name: COLOR_MODES.light, mode: 'light', tokens: blocks.light }),
     daisyBlock({ name: COLOR_MODES.dark, mode: 'dark', tokens: blocks.dark }),
   ];
-  if (Object.keys(themed).length) parts.push(`@theme {\n${declarations(themed, '  ')}\n}\n`);
-  const rule = (selector, map) => {
-    if (Object.keys(map).length) parts.push(`${selector} {\n${declarations(map, '  ')}\n}\n`);
+  const add = (selector, map) => {
+    if (Object.keys(map).length) parts.push(cssRule(selector, map));
   };
-  rule(':root', only(root, false));
-  rule(':where(:root)', only(root, true));
+  add('@theme', themed);
+  add(':root', pick(root, optioned, false));
+  add(':where(:root)', pick(root, optioned, true));
   if (Object.keys(loose.dark).length) {
     parts.push(
       `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${declarations(loose.dark, '    ')}\n  }\n}\n`,
     );
-    rule(`:root[data-theme="${COLOR_MODES.dark}"]`, only(loose.dark, false));
-    rule(`[data-theme="${COLOR_MODES.dark}"]`, only(loose.dark, true));
+    add(`:root[data-theme="${COLOR_MODES.dark}"]`, pick(loose.dark, optioned, false));
+    add(`[data-theme="${COLOR_MODES.dark}"]`, pick(loose.dark, optioned, true));
   }
   return parts.join('\n');
 }
@@ -361,26 +368,21 @@ const SELECTORS = {
 };
 
 function optionCss(key, value, { light, dark }) {
-  const rule = (selector, map, indent = '') =>
-    `${indent}${selector} {\n${declarations(map, `${indent}  `)}\n${indent}}\n`;
   const published = [
     ...Object.entries(light).map(([name, token]) => `  ${privateName(name, 'light')}: ${valueCss(token)};`),
     ...Object.entries(dark).map(([name, token]) => `  ${privateName(name, 'dark')}: ${valueCss(token)};`),
   ].join('\n');
   const body = [
-    Object.keys(light).length ? rule(SELECTORS.light, light) : '',
-    Object.keys(dark).length ? `@media (prefers-color-scheme: dark) {\n${rule(SELECTORS.systemDark, dark, '  ')}}\n` : '',
-    Object.keys(dark).length ? rule(SELECTORS.explicitDark, dark) : '',
+    Object.keys(light).length ? cssRule(SELECTORS.light, light) : '',
+    Object.keys(dark).length ? `@media (prefers-color-scheme: dark) {\n${cssRule(SELECTORS.systemDark, dark, '  ')}}\n` : '',
+    Object.keys(dark).length ? cssRule(SELECTORS.explicitDark, dark) : '',
     published ? `:root {\n${published}\n}\n` : '',
   ].filter(Boolean);
   return header(`The "${value}" value of the "${key}" option.`) + body.join('');
 }
 
 function modeCss(mode, { base: shared, modes, options }) {
-  const optioned = new Set();
-  for (const values of Object.values(options)) {
-    for (const group of Object.values(values)) for (const name of Object.keys(group[mode])) optioned.add(name);
-  }
+  const optioned = optionedNames(options, [mode]);
   // A shared token the other mode overrides unlayered (such as a card border that only the dark
   // mode restates) is pinned back to its shared value, or the other mode's system-preference rule
   // would show through the pin.

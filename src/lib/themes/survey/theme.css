@@ -402,6 +402,10 @@
     font-family: var(--font-body);
     font-size: var(--text-step--1);
   }
+  /* Its edge comes out of its padding, so the outlined button is as tall as the filled one. */
+  .prose .cta-secondary {
+    padding-block: calc(0.5625rem - var(--border));
+  }
   .prose .cta-link::after {
     content: "";
     position: absolute;

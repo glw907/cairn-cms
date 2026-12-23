@@ -64,6 +64,11 @@ export function copyPaths(name: string): { readonly copy: string; readonly prist
   return { copy, pristine: `${STOCK_DIR}/${copy}` };
 }
 
+/** A view or part's stock file inside the package's library, in the record's theme. */
+export function stockModule(record: SiteRecord, name: string): string {
+  return `themes/${record.theme}/${name}.svelte`;
+}
+
 /** Each shell that draws a page, with the text it holds when the site has taken over `takenOver`. */
 export function pageShells(page: ThemePage, record: SiteRecord, takenOver: readonly string[]) {
   return page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
@@ -92,7 +97,7 @@ export async function takeOverPage(
     throw new CairnError('site.page-taken-over', { message: `${name} is already taken over. The site's copy is ${existing.copy}` });
   }
 
-  const module = `themes/${record.theme}/${name}.svelte`;
+  const module = stockModule(record, name);
   const { copy, pristine } = copyPaths(name);
   const text = await readStockSource(installed.root, module);
   if (await isOccupied(join(root, copy))) {

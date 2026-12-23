@@ -19,6 +19,13 @@ const DENY_NETWORK = resolve(ROOT, 'src/tests/fixtures/deny-network.mjs');
 const ROBOTS = 'src/routes/robots.txt/+server.ts';
 const HOME_SHELL = 'src/routes/(site)/+page.svelte';
 const HOME_HTML = '.svelte-kit/output/prerendered/pages/index.html';
+/** A version that changes one line of the `waymark` home view, in its source and its build. */
+const HOME_EDIT = Object.fromEntries(
+  ['src/lib/themes/waymark/Home.svelte', 'dist/themes/waymark/Home.svelte'].map((path) => [
+    path,
+    (text: string) => text.replace('TAG_FILTER_MIN_ENTRIES = 12;', 'TAG_FILTER_MIN_ENTRIES = 10;'),
+  ]),
+);
 
 /**
  * A built page with what changes between two builds of one site replaced by fixed text: Svelte's
@@ -151,14 +158,7 @@ describe('the site copies', () => {
   });
 
   it('a fixture version installs over it and restores', async () => {
-    const edited = await makeFixture(pack, {
-      engine: {
-        'src/lib/themes/waymark/Home.svelte': (text) =>
-          text.replace('TAG_FILTER_MIN_ENTRIES = 12;', 'TAG_FILTER_MIN_ENTRIES = 10;'),
-        'dist/themes/waymark/Home.svelte': (text) =>
-          text.replace('TAG_FILTER_MIN_ENTRIES = 12;', 'TAG_FILTER_MIN_ENTRIES = 10;'),
-      },
-    });
+    const edited = await makeFixture(pack, { engine: HOME_EDIT });
     await registry.publish(edited);
     const installedHome = join(copy.dir, 'node_modules', ENGINE, 'dist/themes/waymark/Home.svelte');
     try {
@@ -344,6 +344,48 @@ describe('the site copies', () => {
       expect(await copy.status()).toBe(' M src/theme/Home.svelte\n');
       await must('npx', ['--no-install', 'cairn', 'give-back', 'Home', '--force']);
       await expectStockHome();
+    });
+  });
+
+  /** Runs `cairn changes Home` with the network denied, and returns the lines its diff changes. */
+  async function changedLines(): Promise<string[]> {
+    const bin = `node_modules/${ENGINE}/dist/cli/bin.js`;
+    const stdout = await must('env', [`NODE_OPTIONS=--import=${DENY_NETWORK}`, process.execPath, bin, 'changes', 'Home']);
+    return stdout.split('\n').filter((line) => /^[-+][^-+]/.test(line));
+  }
+
+  /** Takes over `Home` and gives its copy a line of the site's, runs `body`, then discards both. */
+  async function onEditedHome(body: () => Promise<void>): Promise<void> {
+    try {
+      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+      await appendFile(join(copy.dir, 'src/theme/Home.svelte'), '<!-- site edit -->\n');
+      await body();
+    } finally {
+      await copy.discard();
+    }
+  }
+
+  it('changes: Item 3', async () => {
+    const edited = await makeFixture(pack, { engine: HOME_EDIT });
+    await registry.publish(edited);
+    await onEditedHome(async () => {
+      try {
+        const install = await copy.install(edited);
+        expect(install.code, install.stderr).toBe(0);
+        const lines = await changedLines();
+        expect(lines.map((line) => line.replace(/\s+/, ' '))).toEqual([
+          expect.stringMatching(/^-.*TAG_FILTER_MIN_ENTRIES = 12;$/),
+          expect.stringMatching(/^\+.*TAG_FILTER_MIN_ENTRIES = 10;$/),
+        ]);
+      } finally {
+        await copy.restore();
+      }
+    });
+  });
+
+  it('changes: Unchanged', async () => {
+    await onEditedHome(async () => {
+      expect(await changedLines()).toEqual([]);
     });
   });
 

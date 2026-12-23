@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { allConditions } from '../../lib/diagnostics/conditions.js';
 
 const ROOT = resolve(__dirname, '../../..');
 
@@ -48,5 +49,10 @@ describe('scripts/checks/dev-fold-markers.txt', () => {
       'lastRecordedCommit',
       'committedFile',
     ]);
+  });
+
+  it('has no marker in a condition, since every deployed Worker carries the registry', () => {
+    const registry = JSON.stringify(allConditions());
+    expect(markerLines().filter((marker) => registry.includes(marker))).toEqual([]);
   });
 });

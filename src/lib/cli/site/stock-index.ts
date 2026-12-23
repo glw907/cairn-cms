@@ -70,7 +70,7 @@ async function validateIndex(): Promise<ValidateFunction> {
  * @returns the index, or `undefined` when the site has none
  * @throws CairnError `site.index-unreadable` when the file isn't JSON or breaks its schema
  */
-async function readStockIndex(root: string): Promise<StockIndex | undefined> {
+export async function readStockIndex(root: string): Promise<StockIndex | undefined> {
   let text: string;
   try {
     text = await readFile(join(root, INDEX_PATH), 'utf8');

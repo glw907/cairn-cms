@@ -14,7 +14,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { runChild, type ChildResult } from './child.js';
-import { INDEX_PATH, loadStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
+import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyPaths } from './take-over.js';
 
 /** The engine's package name. */
@@ -23,8 +23,11 @@ const ENGINE_PACKAGE = '@glw907/cairn-cms';
 /** The two packages a site installs at one version. */
 const PACKAGES = [ENGINE_PACKAGE, '@glw907/cairn-cms-dev'] as const;
 
+/** The lockfiles npm reads and writes. */
+const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json'];
+
 /** Every file `update` changes: the ones npm writes for an install, and the stock index. */
-const CHANGED_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json', INDEX_PATH] as const;
+const CHANGED_FILES = ['package.json', ...LOCKFILES, INDEX_PATH];
 
 /**
  * The flags of both installs. The checks need the site's dev packages, so a shell that sets
@@ -181,8 +184,8 @@ async function restoreSite({ root, saved, installed, before }: RestoreInput): Pr
     if (installed !== undefined) edits = await keepEdits(root, installed);
     await putBackFiles(root, saved);
     const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
-    // npm can write the lockfile again, or a first one, so the files go back a second time.
-    await putBackFiles(root, saved);
+    // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.
+    await putBackFiles(root, new Map([...saved].filter(([path]) => LOCKFILES.includes(path))));
     const versions = await readInstalledVersions(root);
     if (install.code !== 0) problems.push(`npm install failed: ${childOutput(install)}`);
     PACKAGES.forEach((name, at) => {
@@ -232,7 +235,8 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
     stop.signal.throwIfAborted();
     await runSiteCheck(root, index, version, 'cairn doctor', ['exec', '--no', '--', 'cairn', 'doctor']);
     stop.signal.throwIfAborted();
-    await writeStockIndex(root, { ...index, engine: version });
+    // Read again, since another command can have saved the index while the checks ran.
+    await writeStockIndex(root, { ...((await readStockIndex(root)) ?? index), engine: version });
     return { ok: true, from: before[0], to: version };
   } catch (err) {
     // A child that a signal ended reads as a failed check, so the signal is the problem to report.

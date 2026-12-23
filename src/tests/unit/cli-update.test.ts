@@ -19,7 +19,7 @@ const DEV = '@glw907/cairn-cms-dev';
  * The stand-in `npm`. It logs each call. An install that names packages writes both at the version
  * given, one that names none puts back the versions `package.json` holds, and `run` and `exec`
  * exit 0. `NPM_FAILS` names the call that exits 1 instead, after it wrote what it writes. `run` also
- * sends its parent the signal `NPM_SIGNAL` names, and adds `NPM_EDIT` to `package.json`.
+ * sends its parent the signal `NPM_SIGNAL` names, and writes the files `NPM_WRITES` holds.
  */
 const FAKE_NPM = `#!${process.execPath}
 const fs = require('node:fs');
@@ -44,7 +44,7 @@ if (args[0] === 'install') {
 }
 const call = args[0] === 'install' ? (named.length > 0 ? 'install' : 'reinstall') : args[0];
 if (call === 'run' && process.env.NPM_SIGNAL) process.kill(process.ppid, process.env.NPM_SIGNAL);
-if (call === 'run' && process.env.NPM_EDIT) fs.appendFileSync('package.json', process.env.NPM_EDIT);
+if (call === 'run') for (const [path, text] of Object.entries(JSON.parse(process.env.NPM_WRITES ?? '{}'))) fs.writeFileSync(path, text);
 if ((process.env.NPM_FAILS ?? '').split(',').includes(call)) {
   console.error('the stand-in npm failed at ' + call);
   process.exit(1);
@@ -208,12 +208,22 @@ describe('cairn update', () => {
 
   it('keeps an edit someone made during the checks, outside the restored site', async () => {
     vi.stubEnv('TMPDIR', scratch);
-    vi.stubEnv('NPM_EDIT', '\n\n');
+    vi.stubEnv('NPM_WRITES', JSON.stringify({ 'package.json': '{"mine":true}' }));
     const outcome = await update(['2.0.0'], 'exec');
     expectRestored();
     const kept = /package\.json was edited during the update\. The edited text is at (.*)\.$/m.exec(outcome.stderr ?? '')?.[1];
-    expect(readFileSync(kept!, 'utf8')).toMatch(/2\.0\.0.*\n\n$/s);
+    expect(readFileSync(kept!, 'utf8')).toBe('{"mine":true}');
     expect(outcome.stderr).not.toContain('package-lock.json was edited');
+  });
+
+  it('keeps what another command saved in the index during the checks', async () => {
+    await update();
+    commit('Updated');
+    const index = JSON.parse(read('.cairn-stock/index.json'));
+    const home = { copy: 'src/theme/Home.svelte', module: 'themes/waymark/Home.svelte', engine: '2.0.0', pristine: '.cairn-stock/src/theme/Home.svelte' };
+    vi.stubEnv('NPM_WRITES', JSON.stringify({ '.cairn-stock/index.json': JSON.stringify({ ...index, takenOver: { Home: home } }) }));
+    expect((await update(['3.0.0'])).exitCode).toBe(0);
+    expect(JSON.parse(read('.cairn-stock/index.json'))).toMatchObject({ engine: '3.0.0', takenOver: { Home: home } });
   });
 
   it('says what is not restored when the reinstall fails', async () => {

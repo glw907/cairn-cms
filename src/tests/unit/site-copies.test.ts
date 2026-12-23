@@ -7,8 +7,8 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { appendFile, lstat, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { appendFile, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV, ENGINE, makeSiteCopy, type SiteCopy } from './_site-copy.js';
 import { makeFixture, type Fixture, type FixtureSpec } from './_site-fixture.js';
@@ -223,6 +223,9 @@ describe('the site copies', () => {
     expect(existsSync(join(copy.dir, HOME_HTML))).toBe(true);
   });
 
+  /** What `cairn pages --json` prints for the copy. */
+  const sitePages = async () => JSON.parse(await must('npx', ['--no-install', 'cairn', 'pages', '--json']));
+
   it('take-over: Item 1', async () => {
     const before = await stockHomeHtml();
     try {
@@ -265,7 +268,7 @@ describe('the site copies', () => {
   it('take-over: Listed', async () => {
     try {
       await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
-      const list = JSON.parse(await must('npx', ['--no-install', 'cairn', 'pages', '--json']));
+      const list = await sitePages();
       const home = list.pages.find((page: { name: string }) => page.name === 'Home');
       expect(home).toMatchObject({ state: 'taken-over', copy: 'src/theme/Home.svelte' });
       const route = list.files.find((file: { path: string }) => file.path === HOME_SHELL);
@@ -310,13 +313,13 @@ describe('the site copies', () => {
     }
   });
 
-  /** Takes over `Home` and commits, runs `body`, then returns the copy to the commit it began on. */
-  async function onTakenOverHome(body: () => Promise<void>): Promise<void> {
+  /** Commits what `prepare` did to the copy, runs `body`, then returns the copy to the commit it began on. */
+  async function onPrepared(prepare: () => Promise<unknown>, body: () => Promise<void>): Promise<void> {
     const start = (await must('git', ['rev-parse', 'HEAD'])).trim();
     try {
-      await must('npx', ['--no-install', 'cairn', 'take-over', 'Home']);
+      await prepare();
       await must('git', ['add', '--all']);
-      await must('git', ['commit', '--quiet', '--no-gpg-sign', '--message', 'Take over Home']);
+      await must('git', ['commit', '--quiet', '--no-gpg-sign', '--message', 'Prepare the copy']);
       await body();
     } finally {
       await must('git', ['reset', '--quiet', '--hard', start]);
@@ -324,13 +327,19 @@ describe('the site copies', () => {
     }
   }
 
+  /** Takes over one page of the copy. */
+  const takeOver = (page: string): Promise<string> => must('npx', ['--no-install', 'cairn', 'take-over', page]);
+
+  /** Runs `body` on a copy that took over `Home`. */
+  const onTakenOverHome = (body: () => Promise<void>): Promise<void> => onPrepared(() => takeOver('Home'), body);
+
   /** The copy is back on the stock `Home`: its shell, its files, its list, and its index. */
   async function expectStockHome(): Promise<void> {
     expect(await read(HOME_SHELL)).toBe(await childShell(HOME_SHELL));
     expect(existsSync(join(copy.dir, 'src/theme/Home.svelte'))).toBe(false);
     expect(existsSync(join(copy.dir, '.cairn-stock/src/theme/Home.svelte'))).toBe(false);
     expect(await must('git', ['diff', '--stat', 'HEAD~1', '--', 'src/routes'])).toBe('');
-    const list = JSON.parse(await must('npx', ['--no-install', 'cairn', 'pages', '--json']));
+    const list = await sitePages();
     expect(list.pages.find((page: { name: string }) => page.name === 'Home').state).toBe('stock');
     expect(list.files.find((file: { path: string }) => file.path === HOME_SHELL).state).toBe('stock');
     expect(JSON.parse(await read('.cairn-stock/index.json')).takenOver).not.toHaveProperty('Home');
@@ -393,9 +402,13 @@ describe('the site copies', () => {
     });
   });
 
-  /** A version whose `ArticleView` no longer takes `home`, which the stock `Home` passes it. */
-  const brokenHome = (): Promise<Fixture> =>
-    publishFixture({ 'dist/themes/waymark/ArticleView.svelte.d.ts': (text) => text.replace(/^\s*home\?: HomeData;\n/m, '') });
+  /** The declaration edit that takes `home` from `ArticleView`, which `Home` and the preview shell pass it. */
+  const NO_HOME_PROP = {
+    'dist/themes/waymark/ArticleView.svelte.d.ts': (text: string) => text.replace(/^\s*home\?: HomeData;\n/m, ''),
+  };
+
+  /** A version whose `ArticleView` no longer takes `home`. */
+  const brokenHome = (): Promise<Fixture> => publishFixture(NO_HOME_PROP);
 
   /** A version a site updates to with no failure: one shell's text gains a comment. */
   const goodUpdate = (): Promise<Fixture> =>
@@ -420,14 +433,17 @@ describe('the site copies', () => {
     expect(await installedPair()).toEqual([base.version, base.version]);
   }
 
-  /** Runs `body` on a copy that took over `Home`, then puts the base version back. */
-  async function onUpdatedHome(body: () => Promise<void>): Promise<void> {
+  /** Runs an update's `body` on a prepared copy, then puts the base version back. */
+  async function onUpdated(prepare: () => Promise<unknown>, body: () => Promise<void>): Promise<void> {
     try {
-      await onTakenOverHome(body);
+      await onPrepared(prepare, body);
     } finally {
       await copy.restore();
     }
   }
+
+  /** Runs an update's `body` on a copy that took over `Home`. */
+  const onUpdatedHome = (body: () => Promise<void>): Promise<void> => onUpdated(() => takeOver('Home'), body);
 
   /** Runs `cairn update` in the copy as a person types it. */
   const runUpdate = (...args: string[]) => copy.run('npx', ['--no-install', 'cairn', 'update', ...args]);
@@ -526,6 +542,186 @@ describe('the site copies', () => {
       await copy.discard();
       await copy.restore();
     }
+  });
+
+  /**
+   * The edits that make a version with new files. It adds the `humans.txt` and `security.txt` routes,
+   * changes the robots shell, `vite.config.ts`, and `check.yml`, and drops `feed.json`. A fixture's
+   * version hashes the text of each edit, so these call no helper a change could hide in.
+   */
+  const NEW_FILES = {
+    'dist/scaffold/shell.js': (text: string) =>
+      text
+        .replace(/ {4}\[\n {8}'src\/routes\/feed\.json\/\+server\.ts',\n.*\n {4}\],\n/, '')
+        .replace('"export { robotsTxt as GET }', '"// fixture: a later robots shell\\nexport { robotsTxt as GET }')
+        .replace(
+          'const STOCK_SHELLS = new Map([\n',
+          `const STOCK_SHELLS = new Map([
+    ['src/routes/humans.txt/+server.ts', "export const GET = () => new Response('cairn');\\n"],
+    ['src/routes/security.txt/+server.ts', "export const GET = () => new Response('Contact: cairn');\\n"],
+`,
+        ),
+    'dist/scaffold/generated.js': (text: string) =>
+      text
+        .replace('export default defineConfig({', '// fixture: a later Vite config\nexport default defineConfig({')
+        .replace('name: check\n', 'name: check # fixture: a later workflow\n'),
+  };
+
+  const SITEMAP = 'src/routes/sitemap.xml/+server.ts';
+  const CHECK_YML = '.github/workflows/check.yml';
+  const HUMANS = 'src/routes/humans.txt/+server.ts';
+  const SECURITY = 'src/routes/security.txt/+server.ts';
+  const FEED = 'src/routes/feed.json/+server.ts';
+  const ARCHIVE_PAGE = 'src/routes/(site)/archive/[page]/+page.svelte';
+  const ARCHIVE_LOAD = 'src/routes/(site)/archive/[page]/+page.server.ts';
+  const ARCHIVE_COPY = 'src/theme/Archive.svelte';
+
+  /** The state `cairn pages` gives the robots shell. */
+  async function robotsState(): Promise<string> {
+    const list = await sitePages();
+    return list.files.find((file: { path: string }) => file.path === ROBOTS).state;
+  }
+
+  /** Whether each path is unchanged since the last commit. */
+  const unchanged = async (...paths: string[]): Promise<boolean> =>
+    (await must('git', ['status', '--porcelain', '--', ...paths])) === '';
+
+  it('update-files: Items 5, 7, 8 and a dropped shell', async () => {
+    const next = await publishFixture(NEW_FILES);
+    const prepare = async (): Promise<void> => {
+      await appendFile(join(copy.dir, SITEMAP), '// site edit\n');
+      await appendFile(join(copy.dir, CHECK_YML), '# site edit\n');
+      await mkdir(join(copy.dir, dirname(HUMANS)));
+      await writeFile(join(copy.dir, HUMANS), "export const GET = () => new Response('mine');\n");
+    };
+    await onUpdated(prepare, async () => {
+      expect(await robotsState()).toBe('stock');
+      const config = await read('vite.config.ts');
+      const robots = await read(ROBOTS);
+      const result = await runUpdate(next.version);
+      expect(result.code, `${result.stdout}\n${result.stderr}`).toBe(0);
+
+      expect(await read(ROBOTS)).toBe(`// fixture: a later robots shell\n${robots}`);
+      expect(await read('vite.config.ts')).toBe(
+        config.replace('export default defineConfig({', '// fixture: a later Vite config\nexport default defineConfig({'),
+      );
+      expect(await read(SECURITY)).toBe("export const GET = () => new Response('Contact: cairn');\n");
+      expect(await unchanged(SITEMAP, CHECK_YML, HUMANS)).toBe(true);
+      expect(existsSync(join(copy.dir, FEED))).toBe(false);
+      expect(await robotsState()).toBe('stock');
+
+      expect(result.stdout).toContain(`Rewritten with the new version's text:\n  ${ROBOTS}\n  vite.config.ts\n\n`);
+      expect(result.stdout).toContain(`Added:\n  ${SECURITY}\n\n`);
+      expect(result.stdout).toContain(`Deleted, because the new version no longer writes them:\n  ${FEED}\n\n`);
+      expect(result.stdout).toContain(`  ${SITEMAP} (edited)\n`);
+      expect(result.stdout).toContain(`  ${CHECK_YML} (edited)\n`);
+      expect(result.stdout).toContain(`  ${HUMANS} (the new version writes a file here, but the site already has one)\n`);
+      expect(result.stdout.split('\n').filter((line) => /^[-+][^-+]/.test(line))).toEqual([
+        '-name: check',
+        '+name: check # fixture: a later workflow',
+      ]);
+    });
+  });
+
+  it('update-files: Item 9', async () => {
+    const dropped = await publishFixture({
+      'dist/scaffold/shell.js': (text) =>
+        text
+          .replace(/ {4}\[\n {8}'src\/routes\/\(site\)\/archive\/\[page\]\/\+page\.server\.ts',\n.*\n {4}\],\n/, '')
+          .replace(/ {4}\[ARCHIVE, \{.*\}\],\n/, ''),
+    });
+    await onUpdated(
+      () => takeOver('Archive'),
+      async () => {
+        const result = await runUpdate(dropped.version);
+        expect(result.code, `${result.stdout}\n${result.stderr}`).toBe(0);
+        // The control: the installed version writes neither shell.
+        await expect(childShell(ARCHIVE_PAGE)).rejects.toThrow('shellFor has no shell for');
+        await expect(childShell(ARCHIVE_LOAD)).rejects.toThrow('shellFor has no shell for');
+        expect(await unchanged(ARCHIVE_PAGE, ARCHIVE_LOAD, ARCHIVE_COPY)).toBe(true);
+        const why = 'cairn no longer writes it; kept because';
+        expect(result.stdout).toContain(`  ${ARCHIVE_PAGE} (${why} it uses ${ARCHIVE_COPY})\n`);
+        expect(result.stdout).toContain(`  ${ARCHIVE_LOAD} (${why} +page.svelte beside it uses ${ARCHIVE_COPY})\n`);
+        expect(result.stdout).not.toContain('Deleted');
+      },
+    );
+  });
+
+  it("every shell and generated file is a fixed point of the site's Prettier", async () => {
+    const list = await sitePages();
+    const files = list.files as { path: string; state: string }[];
+    expect(files).toHaveLength(43);
+    expect(files.filter((file) => file.state !== 'stock')).toEqual([]);
+    const paths = files.map((file) => file.path);
+    const changed = await copy.run('npx', ['--no-install', 'prettier', '--ignore-unknown', '--list-different', ...paths]);
+    expect(changed).toMatchObject({ code: 0, stdout: '', stderr: '' });
+  });
+
+  /** An update to a version that breaks the preview shell, which must put every file back. */
+  async function expectFilesRestored(): Promise<void> {
+    const broken = await publishFixture({ ...NEW_FILES, ...NO_HOME_PROP });
+    const result = await runUpdate(broken.version);
+    expect(result.code, result.stdout).toBe(1);
+    const [before, after] = result.stderr.split('site.update-check-failed');
+    expect(before).toContain(`Added:\n  ${HUMANS}\n  ${SECURITY}\n`);
+    expect(before).toContain(`Deleted, because the new version no longer writes them:\n  ${FEED}\n`);
+    expect(after).toMatch(/preview\/\[token\]\/\+page\.svelte.*\n?.*'\\*"home\\*"' does not exist in type 'Props'/);
+    expect(after).toContain(`cairn ${base.version} is installed again`);
+    expect(await must('git', ['status', '--short', '--untracked-files=all'])).toBe('');
+    expect(await installedPair()).toEqual([base.version, base.version]);
+  }
+
+  it('update-files: Restore, with an index', async () => {
+    const prepare = async (): Promise<void> => {
+      await takeOver('Archive');
+      await must('npx', ['--no-install', 'cairn', 'give-back', 'Archive']);
+    };
+    await onUpdated(prepare, async () => {
+      expect(existsSync(join(copy.dir, '.cairn-stock/index.json'))).toBe(true);
+      await expectFilesRestored();
+    });
+  });
+
+  it('update-files: Restore, with no index', async () => {
+    expect(existsSync(join(copy.dir, '.cairn-stock/index.json'))).toBe(false);
+    try {
+      await expectFilesRestored();
+      expect(existsSync(join(copy.dir, '.cairn-stock/index.json'))).toBe(false);
+    } finally {
+      await copy.discard();
+      await copy.restore();
+    }
+  });
+
+  it('update-files: a new index schema does not stop a site with no index', async () => {
+    // The command that runs is the old version's, so it holds the index it wrote to its own schema.
+    const stricter = await publishFixture({
+      'schema/cairn-stock-index.schema.json': (text) => text.replace('"required": ["engine", "files"', '"required": ["later", "engine", "files"'),
+    });
+    expect(existsSync(join(copy.dir, '.cairn-stock/index.json'))).toBe(false);
+    await onUpdated(
+      () => appendFile(join(copy.dir, SITEMAP), '// site edit\n'),
+      async () => {
+        const result = await runUpdate(stricter.version);
+        expect(result.code, `${result.stdout}\n${result.stderr}`).toBe(0);
+        expect(JSON.parse(await read('.cairn-stock/index.json')).engine).toBe(stricter.version);
+      },
+    );
+  });
+
+  it('update-files: Dropped view', async () => {
+    const files = ['src/lib/themes/waymark/Archive.svelte', 'dist/themes/waymark/Archive.svelte', 'dist/themes/waymark/Archive.svelte.d.ts'];
+    const dropped = await publishFixture(Object.fromEntries(files.map((path) => [path, null])));
+    await onUpdated(
+      () => takeOver('Archive'),
+      async () => {
+        const result = await runUpdate(dropped.version);
+        expect(result.code, result.stdout).toBe(1);
+        expect(result.stderr).toContain('site.view-dropped');
+        expect(result.stderr).toContain(`  Archive, at ${ARCHIVE_COPY}\n`);
+        await expectAtBase();
+      },
+    );
   });
 
   it('puts every folder it makes under TMPDIR', async () => {

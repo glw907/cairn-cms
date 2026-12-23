@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Twenty more conditions never appear in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 19, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Two sections cover 24 more conditions that have no line of their own in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 23, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 
@@ -256,11 +256,23 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Fix what the error message names
 
-A build, a command, or the admin raises each of these 19 conditions while it runs, so none appears in a report.
+A build, a command, or the admin raises each of these 23 conditions while it runs, so none has a line of its own in a report.
 
 **`config.declaration-invalid`, a blocker.** A declaration in the site's code, such as a field, a role, or an access rule, fails cairn's validation. The site fails wherever it uses the declaration, usually when it builds or starts.
 
 **Ask a developer:** correct the declaration that the message names, then build again.
+
+**`config.vite-config-missing`, a blocker.** A command reads the site through its Vite config, and the folder the command ran in holds none.
+
+**Ask a developer:** run the command in the folder that holds the site's `package.json` and its Vite config.
+
+**`config.manifest-plugin-missing`, a blocker.** The site's Vite config doesn't use the `cairnManifest()` plugin, which tells a command where the site's settings are. Without the plugin, the build doesn't check the content manifest either.
+
+**Ask a developer:** import `cairnManifest` from `@glw907/cairn-cms/vite`, and add `cairnManifest({ configModule: '/src/site/cairn.config.ts' })` to the plugins in the Vite config. Set `configModule` to the module that exports the site's `cairn` adapter.
+
+**`config.cloudflare-config-unreadable`, a blocker.** cairn can't read the site's bindings from `cloudflare.config.ts`. The file is missing, Cloudflare's `cf` tool isn't installed in the site, or the file fails to load or validate.
+
+**Ask a developer:** run the command in the folder that holds `cloudflare.config.ts`. Run `npm install` there so that `cf` is installed, and fix what the message names in the file.
 
 **`content.manifest-invalid`, a blocker.** The committed content manifest doesn't match the site's content, doesn't parse, or carries a version this engine can't read. The build stops. A manifest that doesn't parse or carries an unknown version also stops the admin from listing or opening entries.
 
@@ -330,9 +342,23 @@ A build, a command, or the admin raises each of these 19 conditions while it run
 
 **Ask a developer:** name one exact version that both packages have, as in `npx cairn update 1.0.0`. During a release, waiting a few minutes can be enough.
 
-**`site.update-check-failed`, a blocker.** After the install, `cairn update` runs the site's type check, `npm run check`, and then the new version's `cairn doctor`. One of them failed, and a doctor warning counts as a failure. The message shows what the check printed, then lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
+**`site.update-check-failed`, a blocker.** After the install, `cairn update` asks the new version which files it writes into the site, and updates the ones that nobody edited. It then runs the site's type check (`npm run check`) and the new version's `cairn doctor`. One of these steps failed, and a doctor warning counts as a failure. The message shows what the failed step printed. When the type check or the doctor failed, it also lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
 
-**Ask a developer:** on the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the message names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit the changes, then run the command again.
+**Ask a developer:** work on the restored version:
+
+1. Run `npm run check` and `npx cairn doctor`, and fix what they report.
+2. If both pass, the new version is the likely cause. Change the code that the message names so that it works with the new version. For a taken-over page or part, you can return to the stock one instead with `npx cairn give-back <page>`. An edited copy needs `--force`, which deletes the edits.
+3. Commit the changes, then run `npx cairn update` again.
+
+**`site.view-dropped`, a blocker.** The site took over a page or part, and the version that `cairn update` installed no longer ships the stock file it came from. Without that file, cairn can't tell which files should use the site's copy. The message names each page or part and its copy. The command restores the site's files and the version it started with.
+
+**Ask a developer:** to update, return each page or part that the message names to the stock one:
+
+1. If the copy holds edits, save it outside the site's folder. Giving it back deletes them.
+2. Run `npx cairn give-back <page>`. Add `--force` if the copy holds edits.
+3. Commit the change, then run `npx cairn update` again.
+
+To keep the page or part as it is, stay on a version that still has it.
 
 ## Wire cairn's CSRF guard
 

@@ -2,15 +2,16 @@
 // texts come from a child process, since this process still holds the modules of the version it
 // replaced. The stock index then decides each file: one that still holds what cairn last wrote takes
 // the new text, or goes with a route the new version dropped, and any other is kept and named. The
-// decision for every file is made before the first write, so the caller can save what a write
-// changes and put it back.
-import { mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+// decision for every file is made before the first write, and checked again at the write, so an edit
+// saved in between is kept too.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { GENERATED_FILES } from '../../scaffold/generated.js';
 import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
+import { removeEmptyFolders, saveFile, type FileLedger } from './saved-files.js';
 import { diffStockText } from './stock-diff.js';
 import { hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
 import { copyLines, copyPaths, stockModule } from './take-over.js';
@@ -67,13 +68,23 @@ export async function readNewSiteFiles(
   return files;
 }
 
-/** One write or deletion an update makes. */
+/** What the index records for a file. */
+type IndexEntry = StockIndex['files'][string];
+
+/**
+ * One write or deletion an update makes. `entry` is what the index then records, and `was` the hash
+ * the file must still have for the change to be made.
+ */
 export type FileChange =
-  | { readonly kind: 'rewritten' | 'added'; readonly path: string; readonly text: string }
-  | { readonly kind: 'deleted'; readonly path: string };
+  | { readonly kind: 'added'; readonly path: string; readonly text: string; readonly entry: IndexEntry }
+  | { readonly kind: 'rewritten'; readonly path: string; readonly text: string; readonly entry: IndexEntry; readonly was: string }
+  | { readonly kind: 'deleted'; readonly path: string; readonly was: string };
 
 /** Why a file someone changed is kept. */
 const EDITED = 'edited';
+
+/** Why a file at a path the new version adds is kept. */
+const OCCUPIED = 'the new version writes a file here, but the site already has one';
 
 /** A file the update left as it was, and why. */
 interface KeptFile {
@@ -81,14 +92,14 @@ interface KeptFile {
   readonly why: string;
 }
 
-/** What an update will do to the site's shells and generated files. */
+/** What an update will do to the site's shells and generated files. Making the changes completes it. */
 export interface FilesPlan {
-  readonly changes: readonly FileChange[];
-  readonly kept: readonly KeptFile[];
+  readonly changes: FileChange[];
+  readonly kept: KeptFile[];
   /** For each kept generated file whose stock text changed, that change as a diff. */
-  readonly diffs: readonly string[];
-  /** The index's file entries once every change is made. */
-  readonly files: StockIndex['files'];
+  readonly diffs: string[];
+  /** The index's file entries, which each change updates as it is made. */
+  readonly files: Record<string, IndexEntry>;
 }
 
 /** What an update did to the site's files so far, or left for a person to do. */
@@ -112,48 +123,41 @@ interface PlanInput {
   readonly to: string;
 }
 
-/** A plan while it is made. */
-interface PlanDraft {
-  readonly changes: FileChange[];
-  readonly kept: KeptFile[];
-  readonly diffs: string[];
-  readonly files: Record<string, StockIndex['files'][string]>;
-}
-
 /** Adds the change between the two versions' texts of a generated file someone edited. */
-async function planDiff(draft: PlanDraft, { from, to }: PlanInput, path: string, text: string): Promise<void> {
+async function planDiff(plan: FilesPlan, { from, to }: PlanInput, path: string, text: string): Promise<void> {
   const before = GENERATED_FILES.get(path);
   if (before === undefined) return;
   const result = await diffStockText(before, text, { from: `${path}, cairn ${from}`, to: `${path}, cairn ${to}` });
-  if (!result.ok) draft.diffs.push(`git couldn't compare the two versions of ${path}: ${result.problem}\n`);
-  else if (result.diff !== '') draft.diffs.push(result.diff);
+  if (!result.ok) plan.diffs.push(`git couldn't compare the two versions of ${path}: ${result.problem}\n`);
+  else if (result.diff !== '') plan.diffs.push(result.diff);
 }
 
 /** Decides one file the new version writes: added, rewritten, or left as it is. */
-async function planWritten(draft: PlanDraft, input: PlanInput, file: SiteFile): Promise<void> {
+async function planWritten(plan: FilesPlan, input: PlanInput, file: SiteFile): Promise<void> {
   const { root, index } = input;
   const { path, kind, text } = file;
   if (kind === 'owner') {
     // The new version leaves this file to the site, whatever the old one did with it.
-    delete draft.files[path];
+    delete plan.files[path];
     return;
   }
   const entry = { kind, sha256: hashText(text) };
   const written = index.files[path]?.sha256;
   const state = await readStockState(root, index, { path, text });
   if (state === 'missing' && written !== undefined) {
-    draft.kept.push({ path, why: 'deleted from the site, so not written again' });
+    plan.kept.push({ path, why: 'deleted from the site, so not written again' });
     return;
   }
   // A file that already holds the new text is cairn's from here on, whoever wrote it there.
   if (state === 'edited' && (await readFileState(root, path, entry.sha256)) !== 'untouched') {
-    draft.kept.push({ path, why: written === undefined ? 'the new version writes a file here, but the site already has one' : EDITED });
-    if (written !== undefined) await planDiff(draft, input, path, text);
+    plan.kept.push({ path, why: written === undefined ? OCCUPIED : EDITED });
+    if (written !== undefined) await planDiff(plan, input, path, text);
     return;
   }
-  if (state === 'missing') draft.changes.push({ kind: 'added', path, text });
-  else if (state === 'untouched' && written !== undefined && written !== entry.sha256) draft.changes.push({ kind: 'rewritten', path, text });
-  draft.files[path] = entry;
+  if (state === 'missing') plan.changes.push({ kind: 'added', path, text, entry });
+  else if (state === 'untouched' && written !== undefined && written !== entry.sha256) {
+    plan.changes.push({ kind: 'rewritten', path, text, entry, was: written });
+  } else plan.files[path] = entry;
 }
 
 /**
@@ -178,17 +182,17 @@ async function importedCopies(root: string, index: StockIndex, path: string): Pr
 }
 
 /** Decides every file the new version no longer writes: deleted, or left as it is. */
-async function planDropped(draft: PlanDraft, { root, index, next }: PlanInput): Promise<void> {
+async function planDropped(plan: FilesPlan, { root, index, next }: PlanInput): Promise<void> {
   const listed = new Set(next.map((file) => file.path));
   const present: string[] = [];
   // Why a file stays on its own account, worded to follow `it`.
-  const reasons = new Map(draft.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
+  const reasons = new Map(plan.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
   for (const [path, { sha256 }] of Object.entries(index.files)) {
     // A path that climbs out of the site can only come from a hand-edited index.
     if (listed.has(path) || posix.normalize(path).startsWith('..')) continue;
     const state = await readFileState(root, path, sha256);
     if (state === 'missing') {
-      delete draft.files[path];
+      delete plan.files[path];
       continue;
     }
     present.push(path);
@@ -200,49 +204,61 @@ async function planDropped(draft: PlanDraft, { root, index, next }: PlanInput): 
     const own = reasons.get(path);
     const why = own === undefined ? besideKept(path, reasons) : `it ${own}`;
     if (why === undefined) {
-      draft.changes.push({ kind: 'deleted', path });
-      delete draft.files[path];
+      plan.changes.push({ kind: 'deleted', path, was: index.files[path].sha256 });
     } else {
-      draft.kept.push({ path, why: `cairn no longer writes it; kept because ${why}` });
+      plan.kept.push({ path, why: `cairn no longer writes it; kept because ${why}` });
     }
   }
 }
 
 /** Decides what an update does with every shell and generated file. It writes nothing in the site. */
 export async function planSiteFiles(input: PlanInput): Promise<FilesPlan> {
-  const draft: PlanDraft = { changes: [], kept: [], diffs: [], files: { ...input.index.files } };
-  for (const file of input.next) await planWritten(draft, input, file);
-  await planDropped(draft, input);
-  return draft;
+  const plan: FilesPlan = { changes: [], kept: [], diffs: [], files: { ...input.index.files } };
+  for (const file of input.next) await planWritten(plan, input, file);
+  await planDropped(plan, input);
+  return plan;
 }
 
-/** Deletes each folder above a deleted file that is now empty, up to the site's root. */
-export async function removeEmptyFolders(root: string, path: string): Promise<void> {
-  try {
-    for (let folder = posix.dirname(path); folder !== '.'; folder = posix.dirname(folder)) await rmdir(join(root, folder));
-  } catch {
-    // The first folder that still holds something ends the climb.
+/** Makes one change, or returns `false` when someone changed the file since the plan was made. */
+async function makeChange(root: string, change: FileChange, { saved, written }: FileLedger): Promise<boolean> {
+  const { path } = change;
+  const file = join(root, path);
+  if (change.kind !== 'added' && (await readFileState(root, path, change.was)) !== 'untouched') return false;
+  saved.set(path, change.kind === 'added' ? null : await saveFile(root, path));
+  if (change.kind === 'deleted') {
+    await rm(file);
+    await removeEmptyFolders(root, path);
+    written.set(path, null);
+    return true;
   }
+  await mkdir(dirname(file), { recursive: true });
+  try {
+    await writeFile(file, change.text, { flag: change.kind === 'added' ? 'wx' : 'w' });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    saved.delete(path);
+    return false;
+  }
+  written.set(path, Buffer.from(change.text));
+  return true;
 }
 
 /**
  * Makes a plan's changes, and records each as it is made, so a run that stops partway can say what
- * it had done.
+ * it had done and put it back. A file someone changed since the plan was made joins the kept ones.
  * @param root - the site's root folder
- * @param changes - the changes to make
+ * @param plan - the plan, whose index entries and kept files this completes
  * @param done - the list each change joins once it is made
+ * @param ledger - where each file is saved before its change
  */
-export async function applyFileChanges(root: string, changes: readonly FileChange[], done: FileChange[]): Promise<void> {
-  for (const change of changes) {
-    const file = join(root, change.path);
-    if (change.kind === 'deleted') {
-      await rm(file);
-      await removeEmptyFolders(root, change.path);
-    } else {
-      await mkdir(dirname(file), { recursive: true });
-      // The exclusive flag stops the run at a file that appeared since the plan was made.
-      await writeFile(file, change.text, { flag: change.kind === 'added' ? 'wx' : 'w' });
+export async function applyFileChanges(root: string, plan: FilesPlan, done: FileChange[], ledger: FileLedger): Promise<void> {
+  for (const change of plan.changes) {
+    if (!(await makeChange(root, change, ledger))) {
+      plan.kept.push({ path: change.path, why: change.kind === 'added' ? OCCUPIED : EDITED });
+      continue;
     }
+    if (change.kind === 'deleted') delete plan.files[change.path];
+    else plan.files[change.path] = change.entry;
     done.push(change);
   }
 }

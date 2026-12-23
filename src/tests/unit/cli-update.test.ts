@@ -9,7 +9,9 @@ import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Outcome } from '../../lib/cli/command.js';
 import { runCli } from '../../lib/cli/frame.js';
+import type { FileLedger } from '../../lib/cli/site/saved-files.js';
 import { hashText } from '../../lib/cli/site/stock-index.js';
+import { applyFileChanges, planSiteFiles, type FileChange } from '../../lib/cli/site/update-files.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 
 const ROOT = process.cwd();
@@ -17,8 +19,13 @@ const RECORD_TEXT = readFileSync(join(ROOT, 'examples/showcase/cairn-site.json')
 const ENGINE = '@glw907/cairn-cms';
 const DEV = '@glw907/cairn-cms-dev';
 
-/** The published entry of the engine the stand-in installs: it writes the files `NEW_FILES` holds. */
-const FAKE_SCAFFOLD = `export function siteFiles() {
+/**
+ * The published entry of the engine the stand-in installs. It lists the files `NEW_FILES` holds, and
+ * first writes the ones `READ_WRITES` holds, as a person saving a file at that moment would.
+ */
+const FAKE_SCAFFOLD = `import { writeFileSync } from 'node:fs';
+export function siteFiles() {
+  for (const [path, text] of Object.entries(JSON.parse(process.env.READ_WRITES ?? '{}'))) writeFileSync(path, text);
   if (process.env.NEW_FILES === 'broken') throw new Error('the new table is broken');
   return JSON.parse(process.env.NEW_FILES ?? '[]');
 }
@@ -28,7 +35,8 @@ const FAKE_SCAFFOLD = `export function siteFiles() {
  * The stand-in `npm`. It logs each call. An install that names packages writes both at the version
  * given, one that names none puts back the versions `package.json` holds, and `run` and `exec`
  * exit 0. `NPM_FAILS` names the call that exits 1 instead, after it wrote what it writes. `run` also
- * sends its parent the signal `NPM_SIGNAL` names, and writes the files `NPM_WRITES` holds.
+ * sends its parent the signal `NPM_SIGNAL` names, writes the files `NPM_WRITES` holds, and makes a
+ * folder at the path `NPM_BLOCKS` names.
  */
 const FAKE_NPM = `#!${process.execPath}
 const fs = require('node:fs');
@@ -56,6 +64,7 @@ if (args[0] === 'install') {
 const call = args[0] === 'install' ? (named.length > 0 ? 'install' : 'reinstall') : args[0];
 if (call === 'run' && process.env.NPM_SIGNAL) process.kill(process.ppid, process.env.NPM_SIGNAL);
 if (call === 'run') for (const [path, text] of Object.entries(JSON.parse(process.env.NPM_WRITES ?? '{}'))) fs.writeFileSync(path, text);
+if (call === 'run' && process.env.NPM_BLOCKS) fs.mkdirSync(process.env.NPM_BLOCKS, { recursive: true });
 if ((process.env.NPM_FAILS ?? '').split(',').includes(call)) {
   console.error('the stand-in npm failed at ' + call);
   process.exit(1);
@@ -460,5 +469,58 @@ describe('cairn update', () => {
     commit('A linked index');
     expect((await update(['2.0.0'], 'run')).stderr).toContain('Every file is as it was');
     expectRestored();
+  });
+
+  it('reinstalls the old version when a file it was to rewrite is read-only', async () => {
+    putStock(SITEMAP);
+    chmodSync(join(site, SITEMAP), 0o444);
+    commit('A read-only shell');
+    newVersionWrites([SITEMAP, '// new\n']);
+    const outcome = await update();
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toContain('EACCES');
+    expect(outcome.stderr).toContain('Every file is as it was, and cairn 1.0.0 is installed again.');
+    expectRestored();
+  });
+
+  it('puts back every other file, and reinstalls, when one cannot be put back', async () => {
+    putStock(ROBOTS, SITEMAP);
+    commit('Two shells');
+    // A folder at the deleted shell's path stops that one file from coming back.
+    vi.stubEnv('NPM_BLOCKS', ROBOTS);
+    newVersionWrites([SITEMAP, '// new\n']);
+    const outcome = await update(['2.0.0'], 'run');
+    expect(outcome.stderr).toContain(`the site isn't fully restored:\n  ${ROBOTS} couldn't be put back: `);
+    expect(read(SITEMAP)).toBe(stock(SITEMAP));
+    expect(installed()).toEqual(['1.0.0', '1.0.0']);
+  });
+
+  it('keeps an edit to package.json made while it reads the new version', async () => {
+    vi.stubEnv('TMPDIR', scratch);
+    vi.stubEnv('READ_WRITES', JSON.stringify({ 'package.json': '{"mine":true}' }));
+    const outcome = await update(['2.0.0'], 'run');
+    expectRestored();
+    const kept = /package\.json was edited during the update\. The edited text is at (.*)\.$/m.exec(outcome.stderr ?? '')?.[1];
+    expect(readFileSync(kept!, 'utf8')).toBe('{"mine":true}');
+  });
+});
+
+describe('applyFileChanges', () => {
+  it('leaves a file someone changed after the plan was made, and names it', async () => {
+    putStock(ROBOTS, SITEMAP);
+    const files = Object.fromEntries([ROBOTS, SITEMAP].map((path) => [path, { kind: 'shell' as const, sha256: hashText(stock(path)) }]));
+    const added = 'src/routes/security.txt/+server.ts';
+    const next = [SITEMAP, added].map((path) => ({ path, kind: 'shell' as const, text: '// new\n' }));
+    const plan = await planSiteFiles({ root: site, index: { engine: '1.0.0', files, takenOver: {} }, next, from: '1.0.0', to: '2.0.0' });
+    expect(plan.changes.map((change) => change.kind).sort()).toEqual(['added', 'deleted', 'rewritten']);
+    for (const path of [ROBOTS, SITEMAP, added]) put(path, '// typed just now\n');
+    const ledger: FileLedger = { saved: new Map(), written: new Map() };
+    const done: FileChange[] = [];
+    await applyFileChanges(site, plan, done, ledger);
+    expect(done).toEqual([]);
+    expect(ledger.saved.size).toBe(0);
+    for (const path of [ROBOTS, SITEMAP, added]) expect(read(path)).toBe('// typed just now\n');
+    expect(plan.kept.map((file) => file.path).sort()).toEqual([ROBOTS, SITEMAP, added].sort());
+    expect(plan.files).toEqual(files);
   });
 });

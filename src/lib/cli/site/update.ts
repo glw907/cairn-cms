@@ -9,13 +9,14 @@
 // file it wrote or deleted, from the bytes it read first, then a reinstall. It never runs
 // `git clean` or a checkout of the whole tree, so an ignored file such as `.dev.vars` is out of its
 // reach.
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild, type ChildResult } from './child.js';
+import { putBackFile, saveFile, type FileLedger } from './saved-files.js';
 import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyLines, copyPaths } from './take-over.js';
 import {
@@ -23,7 +24,6 @@ import {
   formatFiles,
   planSiteFiles,
   readNewSiteFiles,
-  removeEmptyFolders,
   type FileChange,
   type FilesPlan,
   type FilesReport,
@@ -132,75 +132,48 @@ async function runSiteCheck(root: string, index: StockIndex, version: string, na
   throw new CairnError('site.update-check-failed', { message: lines.join('\n') });
 }
 
-/** Each file's bytes and mode at one moment, or `null` for a file that wasn't there. */
-type SavedFiles = ReadonlyMap<string, { readonly bytes: Buffer; readonly mode: number } | null>;
-
-async function saveFiles(root: string, paths: Iterable<string>): Promise<SavedFiles> {
-  const saved: Map<string, { bytes: Buffer; mode: number } | null> = new Map();
-  for (const path of paths) {
-    const file = join(root, path);
-    try {
-      saved.set(path, { bytes: await readFile(file), mode: (await stat(file)).mode });
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-      saved.set(path, null);
-    }
-  }
-  return saved;
+/**
+ * Copies a file someone changed since the update last wrote it to a new temporary folder, so putting
+ * the old text back never loses what they typed. Returns the copy's path, or `undefined` for a file
+ * that holds what the update wrote.
+ */
+async function keepEdit(root: string, path: string, written: Buffer | null): Promise<string | undefined> {
+  const now = await saveFile(root, path);
+  if (now === null || (written !== null && now.bytes.equals(written))) return undefined;
+  const kept = join(await mkdtemp(join(tmpdir(), 'cairn-update-')), basename(path));
+  await writeFile(kept, now.bytes);
+  return kept;
 }
 
-async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
-  for (const [path, was] of saved) {
-    const file = join(root, path);
-    if (was === null) {
-      await rm(file, { force: true });
-      await removeEmptyFolders(root, path);
-    } else {
-      await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, was.bytes);
-      // A file that was deleted, or replaced by a rename as the index is, comes back with a new mode.
-      await chmod(file, was.mode);
-    }
-  }
+/** What a failure says, for a message. */
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /**
- * Copies each file that changed since the update last wrote it to a new temporary folder, so putting
- * the old text back never loses what someone typed while the checks ran.
+ * Returns a site to where it was before the install, and reports anything that isn't. One file that
+ * can't be put back never stops the others or the reinstall. Never throws.
+ * @param root - the site's root folder
+ * @param ledger - what the update changed
+ * @param before - the versions installed before it
  */
-async function keepEdits(root: string, installed: SavedFiles): Promise<Map<string, string>> {
-  const edits = new Map<string, string>();
-  for (const [path, now] of await saveFiles(root, installed.keys())) {
-    const written = installed.get(path) ?? null;
-    if (now === null || (written !== null && now.bytes.equals(written.bytes))) continue;
-    const kept = join(await mkdtemp(join(tmpdir(), 'cairn-update-')), basename(path));
-    await writeFile(kept, now.bytes);
-    edits.set(path, kept);
-  }
-  return edits;
-}
-
-/** What a restore needs to know about the site before and after the install. */
-interface RestoreInput {
-  readonly root: string;
-  /** The bytes from before the update of each file it can have changed. */
-  readonly saved: SavedFiles;
-  /** The bytes the update left in the files it finished with, or `undefined` when the install failed. */
-  readonly installed: SavedFiles | undefined;
-  /** The installed versions before it. */
-  readonly before: readonly (string | undefined)[];
-}
-
-/** Returns a site to where it was before the install, and reports anything that isn't. Never throws. */
-async function restoreSite({ root, saved, installed, before }: RestoreInput): Promise<RestoreReport> {
+async function restoreSite(root: string, { saved, written }: FileLedger, before: readonly (string | undefined)[]): Promise<RestoreReport> {
   const problems: string[] = [];
-  let edits = new Map<string, string>();
+  const edits = new Map<string, string>();
+  for (const [path, was] of saved) {
+    try {
+      const left = written.get(path);
+      const kept = left === undefined ? undefined : await keepEdit(root, path, left);
+      if (kept !== undefined) edits.set(path, kept);
+      await putBackFile(root, path, was);
+    } catch (err) {
+      problems.push(`${path} couldn't be put back: ${messageOf(err)}`);
+    }
+  }
   try {
-    if (installed !== undefined) edits = await keepEdits(root, installed);
-    await putBackFiles(root, saved);
     const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.
-    await putBackFiles(root, new Map([...saved].filter(([path]) => LOCKFILES.includes(path))));
+    for (const path of LOCKFILES) await putBackFile(root, path, saved.get(path) ?? null);
     const versions = await readInstalledVersions(root);
     if (install.code !== 0) problems.push(`npm install failed: ${childOutput(install)}`);
     PACKAGES.forEach((name, at) => {
@@ -209,7 +182,7 @@ async function restoreSite({ root, saved, installed, before }: RestoreInput): Pr
     const status = await runGitStatus(root);
     if (status.code !== 0 || status.stdout !== '') problems.push(`git status prints:\n${childOutput(status)}`);
   } catch (err) {
-    problems.push(err instanceof Error ? err.message : String(err));
+    problems.push(messageOf(err));
   }
   return { version: before[0], problems, edits };
 }
@@ -234,7 +207,8 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
   await requireCleanTree(root);
   const index = await loadStockIndex(root, record, engine);
   const before = await readInstalledVersions(root);
-  const saved = new Map(await saveFiles(root, CHANGED_FILES));
+  const ledger: FileLedger = { saved: new Map(), written: new Map() };
+  for (const path of CHANGED_FILES) ledger.saved.set(path, await saveFile(root, path));
   let plan: FilesPlan | undefined;
   const changed: FileChange[] = [];
   const report = (): FilesReport => ({ changed, kept: plan?.kept ?? [], diffs: plan?.diffs ?? [] });
@@ -244,35 +218,29 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
   const stop = new AbortController();
   const onSignal = (signal: NodeJS.Signals): void => stop.abort(`cairn update was stopped by ${signal}.`);
   for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
-  let installed: SavedFiles | undefined;
   try {
     const version = await installVersion(root, spec);
-    installed = await saveFiles(root, CHANGED_FILES);
+    for (const path of CHANGED_FILES) ledger.written.set(path, (await saveFile(root, path))?.bytes ?? null);
     stop.signal.throwIfAborted();
     const next = await readNewSiteFiles(root, record, index, version);
     plan = await planSiteFiles({ root, index, next, from: engine, to: version });
-    for (const [path, was] of await saveFiles(root, plan.changes.map((change) => change.path))) saved.set(path, was);
     stop.signal.throwIfAborted();
-    await applyFileChanges(root, plan.changes, changed);
-    const written = { ...index, files: plan.files };
-    await writeStockIndex(root, written);
-    installed = await saveFiles(root, saved.keys());
+    await applyFileChanges(root, plan, changed, ledger);
+    const updated = { ...index, files: plan.files };
+    await writeStockIndex(root, updated);
+    ledger.written.set(INDEX_PATH, (await saveFile(root, INDEX_PATH))?.bytes ?? null);
     stop.signal.throwIfAborted();
     await runSiteCheck(root, index, version, 'npm run check', ['run', 'check']);
     stop.signal.throwIfAborted();
     await runSiteCheck(root, index, version, 'cairn doctor', ['exec', '--no', '--', 'cairn', 'doctor']);
     stop.signal.throwIfAborted();
     // Read again, since another command can have saved the index while the checks ran.
-    await writeStockIndex(root, { ...((await readStockIndex(root)) ?? written), engine: version });
+    await writeStockIndex(root, { ...((await readStockIndex(root)) ?? updated), engine: version });
     return { ok: true, from: before[0], to: version, files: report() };
   } catch (err) {
-    // A file that appeared where the update was about to add one is someone's, so it stays.
-    const { code, path } = err as NodeJS.ErrnoException;
-    if (code === 'EEXIST' && path !== undefined) saved.delete(relative(root, path));
     // A child that a signal ended reads as a failed check, so the signal is the problem to report.
     const cause: unknown = stop.signal.aborted ? stop.signal.reason : err;
-    const problem = cause instanceof Error ? cause.message : String(cause);
-    return { ok: false, problem, files: report(), restored: await restoreSite({ root, saved, installed, before }) };
+    return { ok: false, problem: messageOf(cause), files: report(), restored: await restoreSite(root, ledger, before) };
   } finally {
     for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
   }

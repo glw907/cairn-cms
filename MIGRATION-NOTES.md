@@ -336,8 +336,8 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:
 
 1. Set `theme` to `survey` in `cairn-site.json`, and rewrite each shell that names the old theme, under `src/theme/` and `src/routes/`, with `shellFor` from `@glw907/cairn-cms/scaffold`. Pass a page or part the site took over in `shellFor`'s `takenOver` option.
-2. Remove the old theme's choices: its keys from `themeOptions`, and its option sheets from `src/site/theme-options.css`, which otherwise recolor Survey. Replace a color-mode sheet copied there from the old theme with Survey's, from `@glw907/cairn-cms/themes/survey/modes/`.
-3. Choose Survey's options, if the defaults don't suit. Record the choice under `themeOptions`, such as `"map-detail": "trace"` or `"ink": "revision-purple"`, and copy that value's sheet, such as `@glw907/cairn-cms/themes/survey/options/map-detail/trace.css`, into `src/site/theme-options.css`. The record alone doesn't change the page. An empty file gives you the defaults.
+2. Remove the old theme's choices: its keys from `themeOptions`, and its option sheets from `src/site/theme-options.css`, which otherwise recolor Survey. Replace a color-mode sheet copied there from the old theme with Survey's, from `src/lib/themes/survey/modes/` in the package.
+3. Choose Survey's options, if the defaults don't suit. Record the choice under `themeOptions`, such as `"map-detail": "trace"` or `"ink": "revision-purple"`, and copy that value's sheet, such as `src/lib/themes/survey/options/map-detail/trace.css` in the package, into `src/site/theme-options.css`. The record alone doesn't change the page. An empty file gives you the defaults.
 4. Check `src/site/overrides.css`. The house themes share most token names, so a value set there for the old theme, such as `--color-primary`, still wins over Survey's. Remove each one you tuned for the old theme. A token or class that only the old theme defines has no effect.
 
 Consumers must: nothing.

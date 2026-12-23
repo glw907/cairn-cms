@@ -77,7 +77,7 @@ collar are `survey-chrome`'s.
 
 | Crop | What still differs |
 | --- | --- |
-| `post-light-1440` | The column is 632px where the crop's is 600px, so the hero is 19px taller and lines break later. A line that holds a note's number keeps the paragraph's line height, where the crop's grows by 3px. The code's variable name and quote marks are ink, since the highlighter gives them no color class of their own. Each note ends in a link back to the text |
+| `post-light-1440` | The column is 632px where the crop's is 600px, so the hero is 19px taller and lines break later. A line that holds a note's number keeps the paragraph's line height, where the crop's grows by 3px. In the code, the variable name is ink because the highlighter gives it no color class, and the quote marks take the punctuation color, which is ink. Each note ends in a link back to the text |
 | `post-dark-1440` | As in light mode. The hero stays light, because the frame's picture is a fixed image where the crop's was drawn in the theme's colors |
 | `post-light-390` | The frame carries the full post, where the crop's is a short one with no hero. The title, the meta line, the quotation, and the code block match in size and spacing. A code block that scrolls shows a soft shadow at its cut edge |
 | `error404-dark-390` | matches, but for a curly apostrophe and the frame's 40px of extra height |

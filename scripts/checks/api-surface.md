@@ -532,9 +532,17 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `default`: Component<Props, {}, "">
 
+## `/themes/survey/ArchiveIndex.svelte`
+
+- `default`: Component<Props, {}, "tag">
+
 ## `/themes/survey/ArticleView.svelte`
 
 - `default`: Component<Props, {}, "">
+
+## `/themes/survey/date`
+
+- `formatLongDate`: (iso: string) => string
 
 ## `/themes/survey/directives/islands/Banner.svelte`
 

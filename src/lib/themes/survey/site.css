@@ -68,7 +68,9 @@ html {
      rule beats a Tailwind `mt-*` utility on the same element. */
   max-width: var(--container-measure);
   margin-inline: auto;
-  padding: var(--spacing-xl) var(--survey-gutter);
+
+  /* The least air any page opens with. A view that wants more adds its own. */
+  padding: var(--spacing-l) var(--survey-gutter) var(--spacing-xl);
 }
 
 /* cairn figure placement: the default reader CSS for the :::figure role classes. cairn

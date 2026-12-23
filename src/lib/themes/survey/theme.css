@@ -1,0 +1,124 @@
+/* Survey, a cairn reading theme drawn from USGS topographic quad sheets: paper grounds, ink text,
+   water blue, and contour brown, with Spectral for reading and Karla for the interface.
+
+   This sheet imports Tailwind, then the engine's stock token system (`stock/tokens.css`: the role
+   defaults, the daisyUI activation, prose.css, and composition.css), then the faces, then the built
+   `tokens/tokens.css`, which sets every design-scale key and both daisyUI theme blocks again with
+   Survey's values. A property declared again later in the build wins, so nothing here repeats stock
+   machinery.
+
+   To change a value, edit `tokens/tokens.json` and run
+   `node scripts/theme/build-tokens.mjs src/lib/themes/survey`. The colors come from the design system
+   that `cairn-theme.json` names under `derivedFrom`.
+
+   The theme's two options are tokens alone, and the views read them. `map-detail` sets
+   `--survey-mark-display`, `--survey-rule-style`, `--survey-rule-ink`, and `--survey-year-ink`. A mark
+   takes the first as its `display`, and a rule takes the next two as its style and color. `ink` sets
+   the primary pair and the call-to-action button's pair.
+
+   The `(site)` layout and the editor's preview both link this sheet, so the reader and the author see
+   the same surface. */
+@import "tailwindcss";
+@import "../../stock/tokens.css";
+
+/* The faces, self-hosted from the woff2 files in `fonts/`, so no page asks a third-party font origin.
+   An `@import` must precede every other rule, so it sits directly under the stock import. */
+@import "./fonts/fonts.css";
+
+/* The token values: the two daisyUI theme blocks, the `@theme` scale, and the unlayered root and
+   dark rules, built from `tokens/tokens.json` by scripts/theme/build-tokens.mjs. Imported here,
+   after the stock sheet and the faces, so a value still lands later in the build than the stock
+   default it overrides. */
+@import "./tokens/tokens.css";
+
+/* The theme ships in the package, which the site's own scan never reaches, since it skips
+   `node_modules`. This sheet names the theme's folder, so its components' utilities compile here.
+   The site's entry sheet, `src/theme/theme.css`, imports this one and leaves the site's `.claude`
+   out of the scan. */
+@import "./views.css";
+
+/* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
+   outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule
+   compiles into a sublayer declared after `daisyui`, so it outranks every state DaisyUI's button
+   and badge rules restate regardless of selector specificity). Everything a re-skin needs to touch
+   lives in `tokens/tokens.json`; this is the one rule this file declares outright rather than a
+   token value.
+
+   The button half only overrides `--btn-border`, never `--btn-bg`, so the fallback chain does the
+   work across every state DaisyUI restates that variable (rest, hover, focus-visible, active): a
+   color variant (`btn-outline btn-primary`) sets `--btn-color` itself, so the fallback here never
+   runs and the colored edge is untouched.
+
+   The badge half sets `border-color` directly, because DaisyUI's `.badge-outline` rule reads
+   `border-color: currentColor` rather than a variable, leaving no fallback slot to join. The
+   `:not()` list excludes every DaisyUI badge color modifier, so a colored outline badge keeps its
+   `currentColor` edge. */
+@layer utilities {
+  @layer site-theme {
+    .btn-outline {
+      --btn-border: var(
+        --btn-color,
+        color-mix(in oklab, var(--color-base-content) 22%, transparent)
+      );
+    }
+
+    .badge-outline:not(
+      .badge-primary,
+      .badge-secondary,
+      .badge-accent,
+      .badge-neutral,
+      .badge-info,
+      .badge-success,
+      .badge-warning,
+      .badge-error
+    ) {
+      border-color: color-mix(in oklab, var(--color-base-content) 22%, transparent);
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Motion: a token-level cross-fade on an explicit scheme change, and a plain root
+   cross-fade on internal navigation. Neither runs always-on: the toggle transition is scoped
+   behind a class `theme-toggle.ts` adds only for the duration of one flip (SiteHeader.svelte), and
+   the navigation transition only fires inside the View Transitions API's transient pseudo-
+   element tree, which the (site) layout's `onNavigate` hook opts into per navigation. Nothing here
+   animates a first paint or a `prefers-color-scheme` media change.
+   ---------------------------------------------------------------------------- */
+
+/* The toggle flip: `.theme-flip-transition` lands on `<html>` for one flip only (theme-toggle.ts),
+   so a scheme switch that came from the OS (the media-query rule in tokens/tokens.css) or from first paint never
+   animates, only an explicit click does. Scoped to the token-consuming chrome surfaces (the shell,
+   header, main, footer) rather than the whole document, so an `<img>` or embed never cross-fades
+   its paint alongside the surrounding color change. */
+:root.theme-flip-transition .site-shell,
+:root.theme-flip-transition .site-header,
+:root.theme-flip-transition .site-main,
+:root.theme-flip-transition .site-footer {
+  transition:
+    background-color 0.2s ease-out,
+    color 0.2s ease-out,
+    border-color 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-flip-transition .site-shell,
+  :root.theme-flip-transition .site-header,
+  :root.theme-flip-transition .site-main,
+  :root.theme-flip-transition .site-footer {
+    transition: none;
+  }
+}
+
+/* Internal navigation: a plain root cross-fade only (no slide, no shared-element morph), scoped to
+   the document's view-transition pseudo-elements. `startViewTransition` only ever runs from the
+   (site) group's `onNavigate` hook, so this never fires for the admin, which loads no theme.css. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

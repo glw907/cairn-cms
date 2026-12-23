@@ -6,7 +6,7 @@ import { siteFiles, type SiteFile } from '../../lib/scaffold/site-files.js';
 import type { CloudflareResources } from '../../lib/scaffold/cloudflare.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
-const THEMES = ['waymark', 'pennant'] as const;
+const THEMES = ['waymark', 'pennant', 'survey'] as const;
 
 /** A whole site record for a theme and a kind, the shape the setup command writes. */
 function recordFor(theme: string, kind = 'blog'): SiteRecord {

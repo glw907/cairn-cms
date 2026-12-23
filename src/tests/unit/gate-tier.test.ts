@@ -429,6 +429,11 @@ describe('the e2e leg', () => {
     expect(specs(['src/lib/media/upload.ts']).specs).not.toContain('csrf-origin.spec.ts');
   });
 
+  it("selects a theme's own visual spec for a change in its folder", () => {
+    expect(specs(['src/lib/themes/survey/theme.css']).specs).toEqual(['survey-visual.spec.ts']);
+    expect(specs(['src/lib/themes/pennant/theme.css']).specs).toEqual(['pennant-visual.spec.ts']);
+  });
+
   it('selects a changed spec itself, its snapshots included, and the whole suite for a helper or fixture', () => {
     expect(specs(['examples/showcase/e2e/tidy.spec.ts']).specs).toEqual(['tidy.spec.ts']);
     expect(specs(['examples/showcase/e2e/admin-visual.spec.ts-snapshots/x.png']).specs).toEqual(['admin-visual.spec.ts']);

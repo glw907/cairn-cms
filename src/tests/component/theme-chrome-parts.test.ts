@@ -9,6 +9,7 @@ import WaymarkLayout from '../../lib/themes/waymark/Layout.svelte';
 import WaymarkError from '../../lib/themes/waymark/Error.svelte';
 import PennantLayout from '../../lib/themes/pennant/Layout.svelte';
 import PennantError from '../../lib/themes/pennant/Error.svelte';
+import SurveyLayout from '../../lib/themes/survey/Layout.svelte';
 import SurveyError from '../../lib/themes/survey/Error.svelte';
 import SurveyFooter from '../../lib/themes/survey/SiteFooter.svelte';
 import SurveyHeader from '../../lib/themes/survey/SiteHeader.svelte';
@@ -24,6 +25,8 @@ const VIEWS: Array<[string, Component<any>]> = [
   ['waymark error', WaymarkError],
   ['pennant layout', PennantLayout],
   ['pennant error', PennantError],
+  ['survey layout', SurveyLayout],
+  ['survey error', SurveyError],
 ];
 
 describe('the chrome views', () => {

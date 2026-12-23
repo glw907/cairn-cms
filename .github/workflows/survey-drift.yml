@@ -1,0 +1,31 @@
+name: survey-drift
+
+# Advisory: the Survey theme's tokens derive from the public design repository's `tokens.json` at the
+# commit its manifest names. Each week this compares that commit's file with the one on `main`. A red
+# run means the source changed after the theme was built, not that anything in this repository broke.
+on:
+  schedule:
+    - cron: '0 18 * * 1' # Monday 18:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: "survey drift (weekly; red means Survey's source tokens changed)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the source tokens with the commit the theme was built from
+        run: |
+          commit=$(jq -er .derivedFrom.commit src/lib/themes/survey/cairn-theme.json)
+          source=https://raw.githubusercontent.com/glw907/survey
+          curl -sSfL "$source/$commit/tokens.json" -o "$RUNNER_TEMP/built-from.json"
+          curl -sSfL "$source/main/tokens.json" -o "$RUNNER_TEMP/now.json"
+          if ! diff -u "$RUNNER_TEMP/built-from.json" "$RUNNER_TEMP/now.json"; then
+            echo "::error::Survey's tokens.json changed after $commit. Review the diff, then update the theme's tokens and derivedFrom."
+            exit 1
+          fi
+          echo "Survey's tokens.json is unchanged since $commit"

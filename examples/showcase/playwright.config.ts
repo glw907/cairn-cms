@@ -22,6 +22,15 @@ export const PENNANT_ORIGIN = `http://localhost:${PENNANT_PORT}`;
 /** Where `e2e/pennant-copy.mjs` writes that copy, keyed by port so two local runs never share it. */
 const PENNANT_COPY = path.join(tmpdir(), `cairn-pennant-showcase-${PENNANT_PORT}`);
 
+/** The port of the showcase copy that wears Survey, six above the first. */
+const SURVEY_PORT = Number(E2E_PORT) + 6;
+
+/** The origin `survey-visual.spec.ts` reads its pages from. */
+export const SURVEY_ORIGIN = `http://localhost:${SURVEY_PORT}`;
+
+/** Where `e2e/pennant-copy.mjs` writes that copy, keyed by port as the Pennant copy is. */
+const SURVEY_COPY = path.join(tmpdir(), `cairn-survey-showcase-${SURVEY_PORT}`);
+
 export default defineConfig({
   // CI's renderer produces run-to-run anti-aliasing jitter of a few dozen pixels;
   // baselines are CI-canonical (the regen dispatch), and a much lower allowance would go
@@ -110,6 +119,20 @@ export default defineConfig({
         `CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=${PENNANT_ORIGIN} npx vite preview --port ${PENNANT_PORT} --strictPort --host 127.0.0.1`,
       ].join(' && '),
       port: PENNANT_PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    // The fourth entry is the third with Survey in Pennant's place, for `survey-visual.spec.ts`.
+    {
+      command: [
+        `node e2e/pennant-copy.mjs ${SURVEY_COPY}`,
+        `node ../../scripts/build/write-site.mjs ${SURVEY_COPY} --theme survey`,
+        `cd ${SURVEY_COPY}`,
+        'npm run build:admin-css',
+        'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
+        `CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=${SURVEY_ORIGIN} npx vite preview --port ${SURVEY_PORT} --strictPort --host 127.0.0.1`,
+      ].join(' && '),
+      port: SURVEY_PORT,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },

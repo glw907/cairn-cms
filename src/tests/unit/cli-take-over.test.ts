@@ -126,8 +126,8 @@ describe('the refusals of cairn take-over', () => {
 });
 
 describe('cairn take-over', () => {
-  it('rewrites every relative import of each view and part of both themes, and nothing else', async () => {
-    for (const theme of ['waymark', 'pennant']) {
+  it('rewrites every relative import of each view and part of every house theme, and nothing else', async () => {
+    for (const theme of ['waymark', 'pennant', 'survey']) {
       for (const { name } of themePages({ theme })) {
         const module = `themes/${theme}/${name}.svelte`;
         const source = readFileSync(join(ROOT, 'src/lib', module), 'utf8').split('\n');

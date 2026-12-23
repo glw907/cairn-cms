@@ -186,7 +186,7 @@ describe('the survey lists', () => {
     expect(screen.container.querySelector('nav')).toBeNull();
 
     await screen.getByRole('button', { name: 'All' }).click();
-    await expect.element(screen.getByText('13 entries')).toBeInTheDocument();
+    await expect.element(screen.getByText('14 entries')).toBeInTheDocument();
     expect(rows()).toBe(14);
   });
 

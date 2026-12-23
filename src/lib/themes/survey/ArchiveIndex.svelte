@@ -1,5 +1,5 @@
 <!-- @component
-Survey's archive list: a label with the entry count, the page's entries grouped under their years,
+Survey's archive list: a label with the count of the page's posts, the `lead` included, the page's entries grouped under their years,
 and the pager. The home page sets it under the lead, and each `/archive/[page]` page is this list
 alone, so both read the same.
 
@@ -61,7 +61,7 @@ draws no pager.
   // Undefined while no tag is chosen.
   const filtered = $derived(tag ? posts.filter((post) => post.tags?.includes(tag)) : undefined);
   const tagLabel = $derived(vocabulary.find((entry) => entry.value === tag)?.label ?? tag);
-  const count = $derived((filtered ?? entries).length);
+  const count = $derived((filtered ?? posts).length);
 
   const newerUrl = $derived(archive.page === 2 && !home ? '/' : `/archive/${archive.page - 1}`);
 </script>
@@ -186,6 +186,9 @@ draws no pager.
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+    .tags button[aria-pressed='true']:focus-visible {
+      outline-color: Highlight;
     }
   }
 

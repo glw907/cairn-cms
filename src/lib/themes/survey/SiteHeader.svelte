@@ -60,29 +60,33 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
 
   const path = $derived(trimmed(page.url.pathname));
 
-  // The page data's `home` is set on a site with a `home` page, on that page and on its archive.
-  const archiveAtHome = $derived(!page.data.home);
+  // The link the archive's pages belong under. The page data's `home` is set beside a site's `home`
+  // page, and an error page has no data to tell by.
+  const archiveLink = $derived.by(() => {
+    if (page.error) return undefined;
+    return page.data.home ? '/archive/1' : '/';
+  });
 
   /** Whether a link's page, or the section it opens, holds the page being viewed. */
   function covers(href: string): boolean {
-    if (href === '/') return path === '/' || (archiveAtHome && isUnder(path, '/archive'));
-    if (href === '/archive/1' && !archiveAtHome) return isUnder(path, '/archive');
-    return isUnder(path, href);
+    return isUnder(path, href) || (href === archiveLink && isUnder(path, '/archive'));
   }
+
+  const urls = $derived(nav.map((item) => trimmed(item.url)));
 
   // The longest covering url is the most specific one, so the home link gives way to a link that
   // names the archive itself. The first of two equal links wins.
   const current = $derived(
-    nav.reduce((best, item, i) => {
-      const url = trimmed(item.url);
-      return covers(url) && url.length > trimmed(nav[best]?.url ?? '').length ? i : best;
-    }, -1),
+    urls.reduce(
+      (best, url, i) => (covers(url) && url.length > (urls[best]?.length ?? 0) ? i : best),
+      -1,
+    ),
   );
 
   /** The `aria-current` value of the nav link at an index, or undefined when it isn't the current one. */
   function ariaCurrent(i: number): 'page' | 'true' | undefined {
     if (i !== current) return undefined;
-    return trimmed(nav[i].url) === path ? 'page' : 'true';
+    return urls[i] === path ? 'page' : 'true';
   }
 
   // The icon is correct on first paint even before any explicit choice exists (resolveTheme reads

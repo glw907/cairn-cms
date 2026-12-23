@@ -13,17 +13,15 @@ const kit: DirectiveKit = { icons, makeIcon: makeIconRenderer(icons) };
 const stockCallout = vocabulary.callout();
 const stockVideo = vocabulary.video(kit);
 
-/** The glyph a callout opens on when its author names none. A note, the stock default tone, takes `info`. */
-const TONE_GLYPHS = new Map([
-  ['tip', 'lightbulb'],
-  ['warning', 'alert'],
+/**
+ * What a callout's tone puts before its title: the glyph, unless the author names one, and the word a
+ * reader hears who can't see the glyph or its color. A note, the stock default tone, says nothing.
+ */
+const TONES = new Map([
+  ['tip', { glyph: 'lightbulb', spoken: 'Tip: ' }],
+  ['warning', { glyph: 'alert', spoken: 'Warning: ' }],
 ]);
-
-/** A tone's name, for a reader who can't see its glyph or its color. A plain note has none. */
-const SPOKEN_TONES = new Map([
-  ['tip', 'Tip: '],
-  ['warning', 'Warning: '],
-]);
+const NOTE = { glyph: 'info', spoken: '' };
 
 /**
  * The stock callout, its title opening on a glyph and on its tone's name, which is read and never
@@ -33,17 +31,15 @@ const callout: DirectiveRenderer = (ctx) => {
   const aside = stockCallout.build(ctx);
   const [title, , points] = aside.children as Element[];
   const authored = ctx.attr('icon');
-  const tone = ctx.attr('tone') ?? '';
-  const glyph =
-    authored && Object.hasOwn(icons, authored) ? authored : (TONE_GLYPHS.get(tone) ?? 'info');
-  const spoken = SPOKEN_TONES.get(tone);
+  const tone = TONES.get(ctx.attr('tone') ?? '') ?? NOTE;
+  const glyph = authored && Object.hasOwn(icons, authored) ? authored : tone.glyph;
   title.children = [
     kit.makeIcon(glyph),
-    ...(spoken ? [h('span', { className: ['sr-only'] }, spoken)] : []),
+    ...(tone.spoken ? [h('span', { className: ['sr-only'] }, tone.spoken)] : []),
     h('span', title.children),
   ];
   // Safari drops the list role from a list with no markers.
-  points.properties.role = 'list';
+  if (points.children.length > 0) points.properties.role = 'list';
   return aside;
 };
 

@@ -8,7 +8,9 @@ import { icons as waymarkIcons } from '../../../lib/themes/waymark/icons.js';
 const renderer = createRenderer({ blocks: composeBlocks(icons, renderers) });
 
 /** A callout's title row, from the glyph's path to the end of the title. */
-async function calloutTitle(attrs: string): Promise<{ path?: string; spoken?: string; text?: string }> {
+async function calloutTitle(
+  attrs: string,
+): Promise<{ path?: string; spoken?: string; text?: string }> {
   const html = await renderer.render({
     body: `:::callout[Read *this* first]{${attrs}}\nBody.\n:::`,
   });
@@ -42,6 +44,15 @@ describe("survey's callout", () => {
       spoken: 'Warning: ',
       text,
     });
+  });
+
+  it('gives a callout its points as a list, and no list role without them', async () => {
+    const render = (points: string) =>
+      renderer.render({ body: `::::callout[Read this]{tone="note"}\nBody.\n${points}\n::::` });
+    expect(await render('\n:::points\n- One\n:::')).toContain(
+      '<ul class="callout-points" role="list">',
+    );
+    expect(await render('')).not.toContain('role="list"');
   });
 
   it("takes the tone's glyph for an icon the theme has no drawing of", async () => {

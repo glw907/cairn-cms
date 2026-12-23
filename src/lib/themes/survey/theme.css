@@ -149,7 +149,12 @@
       calc(100% + 1px) 0,
       100% 0;
   }
+  .cairn-tok-comment {
+    font-style: italic;
+  }
+
   .prose .table-scroll {
+    --flow-space: 1rem;
     background-image:
       linear-gradient(to right, transparent, var(--color-base-100) 50%),
       radial-gradient(
@@ -157,13 +162,6 @@
         color-mix(in oklab, var(--color-base-content) 22%, transparent),
         transparent
       );
-  }
-  .cairn-tok-comment {
-    font-style: italic;
-  }
-
-  .prose .table-scroll {
-    --flow-space: 1rem;
   }
   .prose table {
     font-family: var(--font-body);

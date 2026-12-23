@@ -182,6 +182,9 @@ describe("Survey's chrome", () => {
     expect(await currentAt('/archive/1', news, true)).toEqual(['News page']);
     expect(await currentAt('/archive/2', news, true)).toEqual(['News true']);
     expect(await currentAt('/archive/2', NAV, true)).toEqual([]);
+    // The page past the last answers an error, whose data can't say where the archive starts.
+    appPage.error = { message: 'Not found' };
+    expect(await currentAt('/archive/99', news)).toEqual([]);
   });
 
   it("survey's error page has a skip link to a main that takes focus", async () => {

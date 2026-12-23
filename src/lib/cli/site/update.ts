@@ -157,12 +157,12 @@ function messageOf(err: unknown): string {
  * @param ledger - what the update changed
  * @param before - the versions installed before it
  */
-async function restoreSite(root: string, { saved, written }: FileLedger, before: readonly (string | undefined)[]): Promise<RestoreReport> {
+async function restoreSite(root: string, ledger: FileLedger, before: readonly (string | undefined)[]): Promise<RestoreReport> {
   const problems: string[] = [];
   const edits = new Map<string, string>();
-  for (const [path, was] of saved) {
+  for (const [path, was] of ledger.saved) {
     try {
-      const left = written.get(path);
+      const left = ledger.written.get(path);
       const kept = left === undefined ? undefined : await keepEdit(root, path, left);
       if (kept !== undefined) edits.set(path, kept);
       await putBackFile(root, path, was);
@@ -173,7 +173,7 @@ async function restoreSite(root: string, { saved, written }: FileLedger, before:
   try {
     const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.
-    for (const path of LOCKFILES) await putBackFile(root, path, saved.get(path) ?? null);
+    for (const path of LOCKFILES) await putBackFile(root, path, ledger.saved.get(path) ?? null);
     const versions = await readInstalledVersions(root);
     if (install.code !== 0) problems.push(`npm install failed: ${childOutput(install)}`);
     PACKAGES.forEach((name, at) => {

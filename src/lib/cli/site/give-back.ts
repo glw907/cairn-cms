@@ -40,7 +40,8 @@ async function guardCopy(root: string, name: string): Promise<void> {
  * @param record - the site's valid record
  * @param name - the view or part, by the name `cairn pages` lists
  * @param engine - the installed version
- * @param options - `force` deletes a copy that was edited
+ * @param options - what the command line asked for
+ * @param options.force - delete a copy that was edited
  * @returns what it wrote and deleted
  * @throws CairnError `site.unknown-page`, `site.page-not-taken-over`, `site.copy-edited`, or
  *  `site.shell-edited`, each before anything is written

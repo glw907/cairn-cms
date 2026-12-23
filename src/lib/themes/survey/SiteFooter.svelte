@@ -39,7 +39,11 @@ router, which suits a full navigation into the admin.
       <nav class="links" aria-label="Footer">
         {#each nav as item, i}
           {#if i > 0}<span aria-hidden="true">·</span>{/if}
-          <a href={item.url} rel={isAdminHref(item.url) ? 'external' : undefined}>{item.label}</a>
+          <a
+            href={item.url}
+            rel={isAdminHref(item.url) ? 'external' : undefined}
+            class="cairn-focus-ring">{item.label}</a
+          >
         {/each}
       </nav>
     {/if}
@@ -77,16 +81,13 @@ router, which suits a full navigation into the admin.
     display: inline-flex;
     align-items: center;
     min-height: 1.5rem;
+    border-radius: var(--cairn-focus-ring-radius);
     color: inherit;
     text-decoration: underline;
     transition: color 0.15s;
   }
   .links a:hover {
     color: var(--color-base-content);
-  }
-  .links a:focus-visible {
-    outline: var(--cairn-focus-ring-outline);
-    border-radius: var(--cairn-focus-ring-radius);
   }
 
   @media (min-width: 48rem) {

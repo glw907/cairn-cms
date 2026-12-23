@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { formatHex } from 'culori';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
@@ -420,7 +421,7 @@ async function compile(name, sheets, theme = FIXTURE) {
   ].join('\n');
   const from = path.join(dir, 'entry.css');
   await writeFile(from, entry);
-  const result = await postcss([tailwind({ base: ROOT })]).process(entry, { from });
+  const result = await postcss([tailwind({ base: dir })]).process(entry, { from });
   return result.css;
 }
 
@@ -478,12 +479,15 @@ async function* everyState(browser, pages, name, theme, options, props) {
     const css = await compile(`${name}-${pin.name}`, pin.sheets(options), theme);
     const page = await serve(css, COLOR_MODES);
     pages.push(page);
-    for (const scheme of ['light', 'dark']) {
-      for (const cookie of [undefined, 'light', 'dark']) {
-        const got = await computed(browser, page, { scheme, cookie: cookie && COLOR_MODES[cookie] }, props);
-        yield { state: `pin ${pin.name}, ${scheme} system, cookie ${cookie}`, mode: cookie ?? pin.pinned ?? scheme, got };
-      }
-    }
+    const states = ['light', 'dark'].flatMap((scheme) => [undefined, 'light', 'dark'].map((cookie) => ({ scheme, cookie })));
+    // Each state reads in its own browser context, so the six run together.
+    yield* await Promise.all(
+      states.map(async ({ scheme, cookie }) => ({
+        state: `pin ${pin.name}, ${scheme} system, cookie ${cookie}`,
+        mode: cookie ?? pin.pinned ?? scheme,
+        got: await computed(browser, page, { scheme, cookie: cookie && COLOR_MODES[cookie] }, props),
+      })),
+    );
   }
 }
 
@@ -612,24 +616,8 @@ const MAP_DETAIL = {
   },
 };
 
-/** Converts CSS color texts to the hex a browser paints; each oklch() inside a longer value converts in place. */
-async function toHex(browser) {
-  const tab = await browser.newPage();
-  const names = new Map();
-  return async (text) => {
-    for (const color of text.match(/oklch\([^)]*\)/g) ?? []) {
-      if (names.has(color)) continue;
-      const bytes = await tab.evaluate((value) => {
-        const context = document.createElement('canvas').getContext('2d');
-        context.fillStyle = value;
-        context.fillRect(0, 0, 1, 1);
-        return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-      }, color);
-      names.set(color, `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`);
-    }
-    return text.replace(/oklch\([^)]*\)/g, (color) => names.get(color));
-  };
-}
+/** A computed value with each color in it as the hex a browser paints. */
+const withHexes = (text) => text.replace(/oklch\([^)]*\)/g, (color) => formatHex(color));
 
 test('survey shows both options in every color mode and cookie state', async (t) => {
   const browser = await chromium.launch();
@@ -638,7 +626,6 @@ test('survey shows both options in every color mode and cookie state', async (t)
     await browser.close();
     for (const p of pages) p.server.close();
   });
-  const hex = await toHex(browser);
   const wrong = [];
   let states = 0;
   for (const [detail, map] of Object.entries(MAP_DETAIL)) {
@@ -658,7 +645,7 @@ test('survey shows both options in every color mode and cookie state', async (t)
       for await (const { state, mode, got } of read) {
         states += 1;
         for (const [name, want] of Object.entries(wanted(mode))) {
-          const value = await hex(got[name]);
+          const value = withHexes(got[name]);
           if (value !== want) wrong.push(`${detail}, ${ink}, ${state}: ${name} is ${value}, not ${want}`);
         }
       }
@@ -668,23 +655,18 @@ test('survey shows both options in every color mode and cookie state', async (t)
   assert.equal(states, 96);
 });
 
-test("survey's inks are the approved water blue and revision purple", async (t) => {
-  const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const hex = await toHex(browser);
+test("survey's inks are the approved water blue and revision purple", async () => {
   const tokens = await readJson(path.join(themeDir('survey'), 'tokens/tokens.json'));
   const manifest = await readJson(path.join(themeDir('survey'), 'cairn-theme.json'));
   const option = manifest.options.find((entry) => entry.key === 'ink');
   assert.equal(option.default, 'water-blue');
   assert.deepEqual(option.values.map((entry) => entry.value), Object.keys(INKS));
 
-  const css = ({ $value: { colorSpace, components } }) => `${colorSpace}(${components.join(' ')})`;
-  const pairs = async (group) => [await hex(css(group['color-primary'])), await hex(css(group['color-primary-content']))];
+  const hex = ({ $value: { colorSpace, components } }) => formatHex(`${colorSpace}(${components.join(' ')})`);
+  const pair = (group) => [hex(group['color-primary']), hex(group['color-primary-content'])];
   for (const [value, want] of Object.entries(INKS)) {
-    for (const mode of ['light', 'dark']) {
-      assert.deepEqual(await pairs(tokens.options.ink[value][mode]), want[mode], `${value} ${mode}`);
-    }
+    for (const mode of ['light', 'dark']) assert.deepEqual(pair(tokens.options.ink[value][mode]), want[mode], `${value} ${mode}`);
   }
   // A page with no option sheet shows the default ink.
-  for (const mode of ['light', 'dark']) assert.deepEqual(await pairs(tokens.color[mode]), INKS['water-blue'][mode], mode);
+  for (const mode of ['light', 'dark']) assert.deepEqual(pair(tokens.color[mode]), INKS['water-blue'][mode], mode);
 });

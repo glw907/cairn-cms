@@ -225,7 +225,6 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
   .links [aria-current] {
     text-decoration: underline;
     text-decoration-color: var(--survey-contour);
-    text-underline-offset: 6px;
   }
 
   /* The glyph is 16px inside a 44px target. The negative margins let the target reach into the gap

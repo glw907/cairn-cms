@@ -41,8 +41,8 @@ html:root:not([data-theme]) {
   --cairn-cta-bg: var(--color-base-200);
   --cairn-cta-content: var(--color-base-content);
   --cairn-cta-border: var(--color-base-300);
-  --cairn-cta-btn-bg: var(--cairn-opt-cairn-cta-btn-bg-dark, oklch(75.32% 0.0886 245.6));
-  --cairn-cta-btn-content: var(--cairn-opt-cairn-cta-btn-content-dark, oklch(24.49% 0.048 247.5));
+  --cairn-cta-btn-bg: var(--color-primary);
+  --cairn-cta-btn-content: var(--color-primary-content);
   --survey-contour: oklch(71.73% 0.0835 67.7);
   --survey-contour-opacity: 0.25;
   --survey-mark-display: var(--cairn-opt-survey-mark-display-dark, inline-block);

@@ -14,7 +14,7 @@
    The theme's two options are tokens alone, and the views read them. `map-detail` sets
    `--survey-mark-display`, `--survey-rule-style`, `--survey-rule-ink`, and `--survey-year-ink`. A mark
    takes the first as its `display`, and a rule takes the next two as its style and color. `ink` sets
-   the primary pair and the call-to-action button's pair.
+   the primary pair, which every link, filled button, and focus ring reads.
 
    The `(site)` layout and the editor's preview both link this sheet, so the reader and the author see
    the same surface. */
@@ -40,9 +40,7 @@
 /* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
    outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule
    compiles into a sublayer declared after `daisyui`, so it outranks every state DaisyUI's button
-   and badge rules restate regardless of selector specificity). Everything a re-skin needs to touch
-   lives in `tokens/tokens.json`; this is the one rule this file declares outright rather than a
-   token value.
+   and badge rules restate regardless of selector specificity).
 
    The button half only overrides `--btn-border`, never `--btn-bg`, so the fallback chain does the
    work across every state DaisyUI restates that variable (rest, hover, focus-visible, active): a

@@ -216,7 +216,8 @@ describe('the site copies', () => {
   });
 
   it('the copy type-checks and builds', async () => {
-    const check = await copy.run('npm', ['run', 'check']);
+    // svelte-check picks its output format from the environment, so ask for the one asserted below.
+    const check = await copy.run('npm', ['run', 'check', '--', '--output', 'machine']);
     expect(check.code, `${check.stdout}\n${check.stderr}`).toBe(0);
     expect(check.stdout).toMatch(/0 ERRORS/);
     await stockHomeHtml();

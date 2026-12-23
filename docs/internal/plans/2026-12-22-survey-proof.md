@@ -194,3 +194,18 @@ blue-tinted label on a filled button is the `ink` option's color from research 5
 Two more come from the engine's highlighter, which gives a variable no color class and gives quote marks the punctuation class.
 
 The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.
+
+## survey-baselines
+
+Scratch 7: 2dd343bb28fa824a2cc69e8ee8b8a3dfa8a81531
+
+The manifest has Survey's three catalog screenshots, taken by the headless viewer under the default options. The regenerate
+dispatch (run 51364926447) committed 40 Survey images and no others, so nothing went back to `origin/main`'s copy.
+`scaffold-exceptions.json` names each of the 40, as `survey-suite` asked. The plain `e2e` dispatch (run 51367447976) passed on the
+`Scratch 7` commit with no retries. No view, style, or token changed, so `findings.txt` is as `survey-grade` left it.
+
+Notes for `survey-look`:
+
+- The screenshots' header reads "Waymark", the showcase's site name, because the viewer renders its standard content. Pennant's show
+  a demo society's name.
+- The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.

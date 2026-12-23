@@ -125,21 +125,28 @@ describe('the refusals of cairn take-over', () => {
   });
 });
 
+/** Checks that a copy of each view and part of `theme` differs from its source in relative imports alone. */
+async function expectOnlyImportsRewritten(theme: string): Promise<void> {
+  for (const { name } of themePages({ theme })) {
+    const module = `themes/${theme}/${name}.svelte`;
+    const source = readFileSync(join(ROOT, 'src/lib', module), 'utf8').split('\n');
+    const copied = (await readStockSource(ROOT, module)).split('\n');
+    expect(copied, module).toHaveLength(source.length);
+    copied.forEach((line, at) => {
+      if (!/from '\.\.?\//.test(source[at])) return expect(line, module).toBe(source[at]);
+      expect(line, module).toMatch(/from '@glw907\/cairn-cms\//);
+      return expect(line.replace(/'.*'/, ''), module).toBe(source[at].replace(/'.*'/, ''));
+    });
+  }
+}
+
 describe('cairn take-over', () => {
   it('rewrites every relative import of each view and part of both themes, and nothing else', async () => {
-    for (const theme of ['waymark', 'pennant']) {
-      for (const { name } of themePages({ theme })) {
-        const module = `themes/${theme}/${name}.svelte`;
-        const source = readFileSync(join(ROOT, 'src/lib', module), 'utf8').split('\n');
-        const copied = (await readStockSource(ROOT, module)).split('\n');
-        expect(copied, module).toHaveLength(source.length);
-        copied.forEach((line, at) => {
-          if (!/from '\.\.?\//.test(source[at])) return expect(line, module).toBe(source[at]);
-          expect(line, module).toMatch(/from '@glw907\/cairn-cms\//);
-          return expect(line.replace(/'.*'/, ''), module).toBe(source[at].replace(/'.*'/, ''));
-        });
-      }
-    }
+    for (const theme of ['waymark', 'pennant']) await expectOnlyImportsRewritten(theme);
+  });
+
+  it("rewrites every relative import of each of Survey's views and parts, and nothing else", async () => {
+    await expectOnlyImportsRewritten('survey');
   });
 
   it('rewrites a re-export, a call, and a type import, and leaves a comment and a string alone', async () => {

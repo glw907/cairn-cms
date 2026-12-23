@@ -1,0 +1,232 @@
+/* Survey's layout sheet: the reading column, the benchmark mark, the shared label and link, and the
+   figure-placement classes, on the tokens in tokens/tokens.css. The header and the footer are the
+   theme's own components, and theme.css draws every element of an article but the benchmark mark and the
+   announcement banner.
+
+   A site links this sheet and theme.css by their Vite `?url` hrefs, and the adapter's preview hands
+   the editor's preview frame the same two, so the reader and the author see one surface. The
+   preview's one wrapper carries `site-main prose`, which is why the figure rules below are scoped to
+   `.site-main`. Import neither sheet statically: a static import folds it into a CSS chunk whose name
+   differs between the client and server builds, and the server's href would 404 in the browser. */
+
+/* The figure image height cap, named so an edit has one place. */
+:root {
+  --site-figure-max-height: 32rem;
+
+  /* The side padding the header, the reading column, and the footer share. */
+  --survey-gutter: var(--spacing-s);
+}
+@media (min-width: 48rem) {
+  :root {
+    --survey-gutter: var(--spacing-m);
+  }
+}
+
+/* The benchmark triangle, the mark a quad sheet sets beside a surveyed point. It is decorative, so
+   an element that carries it is hidden from assistive technology, and the map-detail option hides it
+   on the page by its display token. The banner and a callout's points draw it from CSS, since their
+   markup is the engine's. */
+.survey-mark,
+.banner-message::before,
+.site-main .callout-points > li::before {
+  content: "";
+  display: var(--survey-mark-display);
+  flex: none;
+  width: 0.625rem;
+  height: 0.5625rem;
+  background: var(--survey-contour);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.site-main .callout-points > li::before {
+  width: 0.5rem;
+  height: 0.4375rem;
+  margin: 0 0.5rem 0 -1rem;
+  vertical-align: 0.0625rem;
+}
+
+/* The small label over a list or the lead, and the link that leads on from one. `survey-more` sets a
+   link on a line of its own as a 44px target around one line of text. */
+.survey-label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.survey-link {
+  border-radius: var(--cairn-focus-ring-radius);
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.survey-more {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 2.75rem;
+  font-size: var(--text-step--1);
+  font-weight: 600;
+}
+
+/* A post's title as its own link, in the lead, a row, or the related list. */
+.survey-title-link {
+  border-radius: var(--cairn-focus-ring-radius);
+  color: inherit;
+  text-decoration: none;
+}
+.survey-title-link:hover {
+  color: var(--color-primary);
+}
+.survey-title-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Every layout dimension here is in rem, so growing the root font size on a wide screen grows the
+   whole surface in proportion. It stays 1rem up to 1440px, rises smoothly to 1.125rem at about 2200px,
+   and holds there. */
+html {
+  font-size: clamp(1rem, 0.7631rem + 0.2631vw, 1.125rem);
+
+  /* The header scrolls away, so a jumped-to heading only needs air above it. */
+  scroll-padding-top: var(--spacing-m);
+
+  /* An in-page anchor jump glides, unless the reader asked for less motion (below). */
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* A smooth `scroll-behavior` animates every scroll, SvelteKit's own reset to the top after a
+   navigation included. `Layout.svelte` holds this class for exactly that scroll, so a new page opens
+   at once while an in-page jump still glides. */
+.cairn-router-scrolling {
+  scroll-behavior: auto;
+}
+
+/* The centered reading column. The header and the footer cap their rows at the same measure and take
+   the same gutter, so their edges line up with the text. */
+.site-main {
+  /* A row's rule, in a list or a table, is fainter than the section rule it derives from: a 70 percent
+     ink reads at 55 percent here, and the opaque hairline the `trace` map detail sets stays opaque. */
+  --survey-row-rule-ink: oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.676));
+
+  /* A rule inside a directive sits between the two, at 60 percent. */
+  --survey-block-rule-ink: oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.432));
+
+  /* `margin-inline`, since the `margin` shorthand would also zero the block margins, and an unlayered
+     rule beats a Tailwind `mt-*` utility on the same element. */
+  max-width: var(--container-measure);
+  margin-inline: auto;
+
+  /* The least air any page opens with. A view that wants more adds its own. */
+  padding: var(--spacing-l) var(--survey-gutter) var(--spacing-xl);
+}
+
+/* cairn figure placement: the default reader CSS for the :::figure role classes. cairn
+   defines the class contract; a site owns the pixels by overriding these. The breakout centers a
+   figure on the viewport from inside the centered, max-width .site-main column. overflow-x: clip on
+   the body keeps the full-bleed figure from adding a horizontal scrollbar. */
+body {
+  overflow-x: clip;
+}
+.site-main figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-box);
+}
+/* A caption is normally a real <figcaption> (the figure render step promotes the trailing text when
+   the image is a managed `media:` reference). A raw external image URL, the other supported
+   authoring path, never matches that promotion's media-reference check, so its trailing text stays a
+   plain sibling <p> with no figcaption tag; `> * + *` catches that fallback (the image is always the
+   figure's first child, whichever form it took) so the caption reads the same whichever path the
+   author used. The video and the pull quote are figures too, and theme.css draws those. */
+.site-main figure:where(:not(.video-facade, .pull-quote)) {
+  margin: var(--spacing-l) 0;
+
+  & figcaption,
+  & > * + * {
+    margin-top: var(--spacing-2xs);
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    line-height: var(--leading-body);
+    color: var(--color-muted);
+  }
+}
+
+/* Hero, wide, and full figures run at the column or the viewport width with no height limit, so an
+   extreme-ratio photo (a tall portrait crop, a rare panorama) can blow the column height out. Cap the
+   box and let object-fit: cover crop only what the cap cannot hold, so a normal-ratio photo (like every
+   image in this site's content) renders at its proportions, well under the cap, completely
+   unaffected; cover never stretches, so even a capped image keeps its true aspect. The centered figure
+   (below) is exempt: it is already bounded to a small width for a portrait or a detail shot, and
+   forcing a landscape crop there would defeat that shape. */
+.site-main figure:not(.cairn-place-center) img {
+  max-height: var(--site-figure-max-height);
+  object-fit: cover;
+}
+
+/* center: a below-measure image, centered in the column. for a portrait or a detail shot. */
+.site-main .cairn-place-center {
+  text-align: center;
+}
+.site-main .cairn-place-center img {
+  max-width: min(100%, 22rem);
+  margin-inline: auto;
+}
+
+/* wide: break past the measure to a wider band, centered on the viewport. always at most
+   100vw - 3rem, so it never adds a scrollbar. */
+.site-main .cairn-place-wide {
+  width: min(var(--container-measure-wide), 100vw - 3rem);
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* full: full-bleed across the viewport, corners squared to read as a deliberate bleed. the caption
+   returns to the measure so it reads as a line of text, not a banner. */
+.site-main .cairn-place-full {
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.site-main .cairn-place-full img {
+  border-radius: 0;
+}
+/* The gutter the caption returns to (see the figcaption comment above for why the selector also
+   catches the plain-<p> fallback): without it, a full-bleed figure's caption inherited the figure's
+   100vw breakout with no inset, so its text ran to the literal viewport edge (x=0)
+   instead of reading as a line under the image. */
+.site-main .cairn-place-full figcaption,
+.site-main .cairn-place-full > * + * {
+  max-width: var(--container-measure);
+  margin-inline: auto;
+  padding: 0 var(--survey-gutter);
+  box-sizing: border-box;
+}
+
+/* The announcement banner. Its static fallback and the live island share these classes, so the swap
+   on hydration never shifts the layout. */
+.banner {
+  padding: 0.5625rem 0.875rem;
+  border: var(--border) solid color-mix(in oklab, var(--color-secondary) 45%, transparent);
+  border-radius: var(--radius-box);
+  background: color-mix(in oklab, var(--color-secondary) 9%, var(--color-base-100));
+  font-family: var(--font-body);
+  font-size: var(--text-step--1);
+}
+.banner-message {
+  display: flex;
+  align-items: center;
+  gap: 1.0625rem;
+  margin: 0;
+}

@@ -50,6 +50,7 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
     expect(written.sort()).toEqual([...WAYMARK_PATHS].sort());
     expect(written.filter((path) => path.startsWith('src/theme/')).length).toBeGreaterThanOrEqual(5);
     expect(shellPaths({ theme: 'pennant' })).toEqual(WAYMARK_PATHS);
+    expect(shellPaths({ theme: 'survey' })).toEqual(WAYMARK_PATHS);
     expect(shellPaths({ theme: 'nope' }).some((path) => path.startsWith('src/theme/'))).toBe(false);
   });
 

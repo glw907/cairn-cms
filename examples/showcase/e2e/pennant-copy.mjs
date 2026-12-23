@@ -1,7 +1,7 @@
 // Makes a copy of the showcase's source outside the repository, for the Playwright web servers that
-// serve something other than the showcase itself. The third server switches its copy to Pennant
-// with `write-site.mjs --theme pennant`, so the showcase never changes theme; the second serves its
-// copy as an empty site. Each copy builds and serves in its own folder, so it keeps its own local
+// serve something other than the showcase itself. The third and fourth servers switch their copies to
+// Pennant and Survey with `write-site.mjs --theme`, so the showcase never changes theme; the second
+// serves its copy as an empty site. Each copy builds and serves in its own folder, so it keeps its own local
 // state and Vite lock.
 //
 //   node e2e/pennant-copy.mjs <dir>

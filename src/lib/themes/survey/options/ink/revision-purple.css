@@ -1,0 +1,21 @@
+/* The "revision-purple" value of the "ink" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
+  --color-primary: oklch(44.97% 0.1282 309.1);
+  --color-primary-content: oklch(96.76% 0.013 310.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-primary: oklch(76.3% 0.0937 308.5);
+    --color-primary-content: oklch(20.61% 0.051 308.4);
+  }
+}
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
+  --color-primary: oklch(76.3% 0.0937 308.5);
+  --color-primary-content: oklch(20.61% 0.051 308.4);
+}
+:root {
+  --cairn-opt-color-primary-light: oklch(44.97% 0.1282 309.1);
+  --cairn-opt-color-primary-content-light: oklch(96.76% 0.013 310.5);
+  --cairn-opt-color-primary-dark: oklch(76.3% 0.0937 308.5);
+  --cairn-opt-color-primary-content-dark: oklch(20.61% 0.051 308.4);
+}

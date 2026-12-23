@@ -1304,6 +1304,10 @@
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },
   {
+    "path": "e2e/theme-visual.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
     "path": "e2e/tidy.spec.ts",
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },

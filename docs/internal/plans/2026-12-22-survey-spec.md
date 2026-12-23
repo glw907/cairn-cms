@@ -1,7 +1,7 @@
 # Approve round `survey`: Survey becomes cairn's third house theme
 
 Initiative: theme-garden
-Status: approved 2026-12-22 (Geoff, on the design as shown to him and before this text was written: "No, you can write it up and start the chain. The goal is an uninterupted overnight run.")
+Status: done 2026-12-23, approved 2026-12-22 (Geoff, on the design as shown to him and before this text was written: "No, you can write it up and start the chain. The goal is an uninterupted overnight run.")
 
 This round builds Survey, the look 907.life waits for, in ten tasks: 675 planned minutes, eight Show and two Ask. Eight tasks run
 overnight on branches that never get a pull request, so no page reaches a public address. The branches themselves sit in this public repository,

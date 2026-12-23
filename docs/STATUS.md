@@ -11,13 +11,12 @@ old Go tool and `create-cairn-site` launcher are deleted from `main`.
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
 - The chain of `docs/internal/plans/2026-12-20-site-cmds-spec.md` is done: all 10 tasks merged by 2026-12-23.
+- The chain of `docs/internal/plans/2026-12-22-survey-spec.md` is done: all 10 tasks merged by 2026-12-23.
 
 ## Immediate next action
 
-Round `survey` (`docs/internal/plans/2026-12-22-survey-spec.md`), the third house theme, is merged, its last task
-in #471. Its closeout belongs to `survey-chain`, which files the findings in the sitting note,
-`~/.local/state/claude-chains/survey-sitting.md`. The `survey-scratch-<k>` branches must never get a pull request,
-since one would deploy Survey to a public address.
+Survey is the third house theme, with its demo at https://demo-survey.cairn.pub/ (#471). `cairn new` doesn't
+offer it yet.
 
 Every route round through `site-cmds` is merged. Round `features`, which builds events first, is next and waits for its
 spec (#573). Milestone `setup design` stays open for rounds `access` and `setup`. The records plan stays paused.
@@ -29,8 +28,8 @@ hardening (#539).
 
 Dev snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
-1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): round `survey`,
-   then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
+1. Geoff's 907.life live setup waited for Survey (his ruling, 2026-11-14), which has landed.
+   Next is an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
    installs Survey with the wide All-repositories grant accepted (#473), and starts with `npm_config_tag=gate npm create cairn-site`.
 2. At the start of that sitting, in order: Claude rehearses the tokenless path as Geoff's account (his step is the
    passkey), refreshes the walk-through at `~/.local/state/cairn-rehearsal/907-walkthrough/`, and deletes the App and
@@ -41,7 +40,7 @@ What a session needs to know:
   `scripts/release/**`, `.claude/settings*`, the sweep's name matcher, and `cleanroom`'s secret, environment, user,
   and stop code.
 - No release is cut until the gates in `~/Projects/initiatives/cairn-setup/research/handoff-tooling.md` exist.
-- Nothing reads the catalog index, https://catalog.cairn.pub/index.json, yet. It lists Waymark and Pennant.
+- Nothing reads the catalog index, https://catalog.cairn.pub/index.json, yet. It lists Waymark, Pennant, and Survey.
 - The old `events` round built only `feed`; site basics retires its held steps 2 and 3 for a feature layer.
 
 ## Open decisions and watches

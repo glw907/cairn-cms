@@ -116,9 +116,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#388** Give the blog set's starter posts a tag vocabulary, or rule that it ships none `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-11-30)*
   A new site's first `site.config.yaml` now starts with no tag vocabulary (pull request 397), and the showcase keeps its trail tags in its own owner's file. What's left for round `basics`: when it writes `sets/blog`, give the starter posts tags and the set's `site.config.yaml` the vocabulary they use, or rule that the set ships none.
   Placement: milestone theme rounds.
-- [ ] **#574** Write the round `survey` spec (theme-garden G3) `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-22)* *(swept 2026-11-30)*
-  The approved route makes G3 its round 15, `survey` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:1084-1116`). That round puts Survey at `src/lib/themes/survey` and makes it a `cairn new` choice. The G3 design (`specs/2026-11-09-theme-garden-3-survey-design.md`) and its never-launched plan (`plans/2026-11-09-theme-garden-3-plan.md`) are sources, not the spec. Write the spec under `building-from-specs` against `main` and the route, and repoint `docs/STATUS.md:21,40`.
-  Placement: milestone theme rounds.
 - [ ] **#573** Write the round `features` spec, which builds events as the first feature `#improvement` `#cairn-cms` `#initiative:theme-garden` `#milestone:events` *(2026-11-22)* *(swept 2026-11-30)*
   Round `site-events` and the round-two design are replaced (`specs/2026-11-15-round-two-design.md:3`). Events now lives in the route's round 11, `features` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:876-921`), which covers `features-1` (the feature form and `cairn add`) and `features-2` (Waymark and Pennant views). The merged `feed` step (#250, `buildICalendarResponse`) stays. Write the spec under `building-from-specs` from that round, and repoint `docs/STATUS.md:21,44-46`.
   Placement: milestone theme rounds.
@@ -127,9 +124,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone theme rounds.
 - [ ] **#481** No blog set exists `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
   Waymark's `kinds` is `["blog"]` and `sets/blog/` doesn't exist, so a blog site gets no starter set from `siteFiles`, and the publish job builds Waymark's demo over `scripts/catalog/demo-content/`. Round `made-site` shipped `sets/` and lays a set's files as owner's files (pull request 397, proven on `sets/organization`). What's left for round `basics` is writing `sets/blog` and its starter posts. Found in theme-catalog-1 ("Calls settled here").
-  Placement: milestone theme rounds.
-- [ ] **#412** An option sheet that changes an unlayered token's light value loses to `tokens.css` with no color-mode cookie `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
-  `scripts/theme/build-tokens.mjs` writes an option's light rule on `:where(:root)` and the unlayered token on `:root`, so `tokens.css` wins when no cookie pins a mode. Waymark (`src/lib/themes/waymark/`) and the options fixture (`scripts/theme/fixtures/options-theme/`) do not hit it, but a theme option that changes a CTA, shadow, or card-border value would. Found by G1's whole-branch review (PR #207, "Known and not done").
   Placement: milestone theme rounds.
 - [ ] **#416** Retire the showcase's `/styleguide` route once the viewer's directives page carries its checks `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The viewer's conformance pages show every directive under any theme, so `/styleguide` is a second home for the same job. It still holds the baselines in `site-visual.spec.ts`, the equivalence spec's focus pages, the only axe run over every directive (`e2e/styleguide.spec.ts`, run by `design.yml`), and a primary-menu entry in `site.config.yaml`. Retire it in this order: port the axe run to the viewer's directives page, move the 10 baselines, then delete the route. Found in theme-garden pass G2 (plan "Calls settled here").
@@ -198,6 +192,43 @@ In the order they run. A milestone's spec sweeps its items at design.
 ## On touch
 
 Each item fires when a task changes the path it names, or when the event it names happens.
+
+- [ ] **#818** Give Waymark's home page a headline that is the site's own `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `src/lib/themes/waymark/Home.svelte` shows the fixed line "Notes, stacked one stone at a time." on every site. Found in the round `survey` research.
+  Placement: on touch `src/lib/themes/waymark/Home.svelte`.
+- [ ] **#819** Write a fallback for an option token that lives only in `base` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `modeCss` in `scripts/theme/build-tokens.mjs` writes none, so a theme that declares an option's default only in `base` gets no value. Found by `survey-option-rule` (#462).
+  Placement: on touch `scripts/theme/build-tokens.mjs`.
+- [ ] **#820** Say in the retheme reference where an option token's light value goes `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `retheme-by-tokens.md` says an unlayered token's light value goes in `:root`, which is wrong for a token an option also sets. Found by `survey-option-rule` (#462).
+  Placement: on touch `skills/cairn-styling-public-pages/references/retheme-by-tokens.md`.
+- [ ] **#821** Loosen Pennant's option-token test `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `scripts/theme/check.test.mjs` also rejects the lower-specificity rules the build now writes. Found by `survey-option-rule` (#462).
+  Placement: on touch `scripts/theme/check.test.mjs`.
+- [ ] **#822** Let a theme see that a site has no description `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `src/lib/stock/site.ts` fills in "A cairn site." before a theme sees the gap, so Survey's home opens on that sentence and not on the site's name. Found by `survey-home` (#464).
+  Placement: on touch `src/lib/stock/site.ts`.
+- [ ] **#823** Keep the stock alert box from losing to daisyUI's `.alert` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  daisyUI's rule sits in a later cascade layer than `.prose .alert` (`src/lib/stock/prose.css`), so Waymark's alert shows no colored bar or tint and gets extra padding. Found by `survey-directives` (#466).
+  Placement: on touch `src/lib/stock/prose.css`.
+- [ ] **#824** Size an icon that sits inside a callout `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `src/lib/stock/prose.css` sizes an icon only as a direct child of the article, so a nested one fills the column. Survey sizes its own. Found by `survey-directives` (#466).
+  Placement: on touch `src/lib/stock/prose.css`.
+- [ ] **#825** Keep a pressed call-to-action button's label readable `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  In `src/lib/stock/prose.css` the label takes the link color, about 1.05 contrast. Survey overrides it; Waymark and Pennant don't. Found by `survey-grade` (#468).
+  Placement: on touch `src/lib/stock/prose.css`.
+- [ ] **#826** Include the newest post in Waymark's tag filter and announce the count `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `src/lib/themes/waymark/Home.svelte` leaves the newest post out of a filtered list. Found by `survey-grade` (#468).
+  Placement: on touch `src/lib/themes/waymark/Home.svelte`.
+- [ ] **#827** Add the skip link to Waymark's error page `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `src/lib/themes/waymark/Error.svelte` has none, though #737 says each theme's does. Found by `survey-grade` (#468).
+  Placement: on touch `src/lib/themes/waymark/Error.svelte`.
+- [ ] **#828** Stop building every test server for one admin spec `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  `examples/showcase/playwright.config.ts` builds them all, Survey's copy included, whichever spec runs. Found by `survey-suite` (#467).
+  Placement: on touch `examples/showcase/playwright.config.ts`.
+- [ ] **#829** Handle a hand theme switch in `cairn changes`, `take-over`, and `update` `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  The stock index keeps the old theme's hashes, so `take-over` refuses with `site.shell-edited`, `update` can list shells as edited, and `cairn changes <page>` (`src/lib/cli/site/changes.ts`) compares the old theme's saved page with the new one's. Read in the code, not run. Found by `survey-land` (#471).
+  Placement: on touch `src/lib/cli/site/changes.ts`.
 
 - [ ] **#813** Refuse a stock index whose `copy` or `pristine` path doesn't match its page `#bug` `#cairn-cms` *(2026-12-23)*
   The schema types both paths as free strings (`schema/cairn-stock-index.schema.json`), and `loadStockIndex` checks only the page names. `cairn pages` then prints whatever path a hand-edited index holds, as does the `site.page-taken-over` message. Writes and deletes are safe, since they build paths from the name. Found by `site-index` (#455) and `give-back` (#458).
@@ -349,7 +380,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `src/lib/audit/rules/static/theme-conformance.ts`.
 
 - [ ] **#746** The local e2e gate skips the wrong Pennant test and checks one port `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
-  `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The `examples/showcase/e2e/pennant-copy.mjs` prefix in the Pennant row of `scripts/checks/gate-table.json` never matches, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so any map prefix under that folder is dead. Found by `themes-shots` (#376).
+  `scripts/checks/gate-tier.mjs:130`'s `--grep-invert "site home|archive page 2"` skips Pennant's "archive page 2" test by accident and keeps "pennant home", whose workstation render may differ from the CI baselines. The local e2e guard checks port 4392 only, not the Pennant port. The `examples/showcase/e2e/pennant-copy.mjs` prefix in the Pennant row of `scripts/checks/gate-table.json` never matches, because `scripts/checks/gate-tier.mjs:482-485` sets `all = true` for every path under `examples/showcase/e2e/` before it reads the map, so any map prefix under that folder is dead. Found by `themes-shots` (#376). The gate skips no Survey test by name either (round `survey`).
   Placement: on touch `scripts/checks/gate-tier.mjs`.
 
 - [ ] **#747** No test proves a broken package view fails the theme check's `render` rule `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-15)*
@@ -705,6 +736,15 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#830** Nest a block inside an alert on a conformance page `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  No page does, so no frame would catch an unsized nested icon again. Found by `survey-directives` (#466).
+  Placement: unplaced.
+- [ ] **#831** Fix two contrast and color-alone faults in the Survey design system `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  In `glw907/survey`, muted text over a light contour line reads 4.46, under 4.5, and `DESIGN.md` relies on an alert's heading color to carry meaning. Found by `survey-grade` (#468).
+  Placement: unplaced.
+- [ ] **#832** Work through the open findings of Survey's grading `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
+  Caution and note alerts differ only by color (WCAG 1.4.1; the approved look keeps it); alert titles are always `h2`; related links read as plain text until hover; the error title gives only the status; a static banner has `role="status"`; a site's replaced glyph is ignored in callouts and video; "Archive" counts only the page in view; `/archive/1` beside a `home` page lacks description and canonical link; a reference to a kind with no public pages links to a 404. Several hold for Waymark too. Found by `survey-grade` (#468).
+  Placement: unplaced.
 - [ ] **#817** Drop the theme header's unused styles from a site that takes over `SiteHeader` `#improvement` `#cairn-cms` *(2026-12-23)*
   Each theme's `Layout.svelte` and `Error.svelte` import the theme's own header statically, so a site that takes over `SiteHeader` ships both headers' styles. On the showcase, 1,303 bytes of chrome CSS become 2,100. Found by `take-over-part` (#457).
   Placement: unplaced.
@@ -738,7 +778,7 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#618** Have the leak check skip a type that a `Pick` or `Omit` filters out `#improvement` `#cairn-cms` `#tooling` *(2026-12-02)*
   The `aliasTypeArguments` walk (`scripts/checks/check-surface-leaks.mjs:160`) visits every type argument of an alias, so the source of a `Pick` or `Omit` is walked whole, including members the result drops. All 19 entries pull request 287 added to `check-surface-leaks.json` are of this kind: `CairnAdminRoutes.actions` is a `Pick` that leaves the nine media actions out, so no published type carries their shapes. Left alone, the registry grows with leaks no site can see, and each needs a hand-written verdict. Fix: for those utility types, walk the resulting type and not the source, keep the `Omit<Hidden, 'k'>` case from #311 caught, then drop the entries the check no longer reports. Found by pull request 287's diff review.
   Placement: unplaced.
-- [ ] **#610** Measure a faster `test:theme` and `check:theme` `#improvement` `#cairn-cms` `#tooling` *(2026-12-01)*
+- [ ] **#610** Measure a faster `test:theme` and `check:theme` `#improvement` `#cairn-cms` `#tooling` *(2026-12-01)* *(swept 2026-12-23)*
   On the slowest CI runner measured, `npm run test:theme` took 18.6 minutes and `npm run check:theme -- --catalog` projects 17.7 (`docs/internal/plans/2026-12-01-ci-split-research.md`). The CI split gave each its own job, so neither is near a cap today, but each job's time grows with the theme catalog. Profile both scripts on a slow runner and measure a faster form, such as one shared showcase build per run or checking only the themes a change touched. Filed by the CI split spec (`docs/internal/plans/2026-12-01-ci-split-spec.md`).
   Placement: unplaced.
 - [ ] **#599** Move the baseline entries the audit ruled a keep to `knip.jsonc` rules `#improvement` `#cairn-cms` `#tooling` *(2026-11-30)*

@@ -2,6 +2,13 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#574** Write the round `survey` spec (theme-garden G3) `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-22 → 2026-12-23)* *(swept 2026-11-30)*
+  The approved route makes G3 its round 15, `survey` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:1084-1116`). That round puts Survey at `src/lib/themes/survey` and makes it a `cairn new` choice. The G3 design (`specs/2026-11-09-theme-garden-3-survey-design.md`) and its never-launched plan (`plans/2026-11-09-theme-garden-3-plan.md`) are sources, not the spec. Write the spec under `building-from-specs` against `main` and the route, and repoint `docs/STATUS.md:21,40`.
+  Done: `docs/internal/plans/2026-12-22-survey-spec.md`, and the round it describes landed in pull request 471.
+- [x] **#412** An option sheet that changes an unlayered token's light value loses to `tokens.css` with no color-mode cookie `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09 → 2026-12-23)* *(swept 2026-11-15)*
+  `scripts/theme/build-tokens.mjs` writes an option's light rule on `:where(:root)` and the unlayered token on `:root`, so `tokens.css` wins when no cookie pins a mode. Waymark (`src/lib/themes/waymark/`) and the options fixture (`scripts/theme/fixtures/options-theme/`) do not hit it, but a theme option that changes a CTA, shadow, or card-border value would. Found by G1's whole-branch review (PR #207, "Known and not done").
+  Done: pull request 462 writes the token so an option's sheet wins (decision record 0021).
+
 - [x] **#776** Catch a command module that fails to import in `runCli` `#improvement` `#cairn-cms` *(2026-12-18 → 2026-12-23)*
   `runCli` awaits `commands[name]()` outside the `try` that `runCommand` holds (`src/lib/cli/frame.ts:40`), so a command module that throws on import prints a Node stack where every other failure prints a `cairn: ` line. Wrap the load and turn it into an outcome. Found by `command-frame` (#410).
   Done: pull request 455 loads the command inside a `try` in `runCli` (`src/lib/cli/frame.ts`), so a module that throws on import prints its message and exits 1.

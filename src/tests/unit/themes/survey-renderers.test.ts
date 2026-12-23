@@ -1,31 +1,27 @@
-import { describe, expect, it } from "vitest";
-import { createRenderer } from "../../../lib/index.js";
-import { composeBlocks } from "../../../lib/stock/directives/compose.js";
-import { icons } from "../../../lib/themes/survey/icons.js";
-import { renderers } from "../../../lib/themes/survey/directives/renderers.js";
-import { icons as waymarkIcons } from "../../../lib/themes/waymark/icons.js";
+import { describe, expect, it } from 'vitest';
+import { createRenderer } from '../../../lib/index.js';
+import { composeBlocks } from '../../../lib/stock/directives/compose.js';
+import { icons } from '../../../lib/themes/survey/icons.js';
+import { renderers } from '../../../lib/themes/survey/directives/renderers.js';
+import { icons as waymarkIcons } from '../../../lib/themes/waymark/icons.js';
 
 const renderer = createRenderer({ blocks: composeBlocks(icons, renderers) });
 
 /** A callout's title row, from the glyph's path to the end of the title. */
-async function calloutTitle(
-  attrs: string,
-): Promise<{ path?: string; text?: string }> {
+async function calloutTitle(attrs: string): Promise<{ path?: string; text?: string }> {
   const html = await renderer.render({
     body: `:::callout[Read *this* first]{${attrs}}\nBody.\n:::`,
   });
-  const title = html.match(/<p class="callout-title">(.*?)<\/p>/s)?.[1] ?? "";
+  const title = html.match(/<p class="callout-title">(.*?)<\/p>/s)?.[1] ?? '';
   return {
-    path: title.match(
-      /^<span class="cairn-icon"><svg [^>]*><path d="([^"]+)">/,
-    )?.[1],
+    path: title.match(/^<span class="cairn-icon"><svg [^>]*><path d="([^"]+)">/)?.[1],
     text: title.match(/<\/svg><\/span><span>(.*)<\/span>$/)?.[1],
   };
 }
 
 describe("survey's callout", () => {
   it("opens a callout on its tone's glyph, or on the icon its author named", async () => {
-    const text = "Read <em>this</em> first";
+    const text = 'Read <em>this</em> first';
     expect(await calloutTitle('tone="note"')).toEqual({
       path: icons.info,
       text,
@@ -45,9 +41,7 @@ describe("survey's callout", () => {
   });
 
   it("takes the tone's glyph for an icon the theme has no drawing of", async () => {
-    expect((await calloutTitle('tone="tip" icon="no-such-icon"')).path).toBe(
-      icons.lightbulb,
-    );
+    expect((await calloutTitle('tone="tip" icon="no-such-icon"')).path).toBe(icons.lightbulb);
   });
 });
 
@@ -57,8 +51,8 @@ describe("survey's video", () => {
       body: `:::video{url="${url}" title="Splitting a round"}\n:::`,
     });
 
-  it("names the platform in the caption row of a video", async () => {
-    const html = await video("https://vimeo.com/76979871");
+  it('names the platform in the caption row of a video', async () => {
+    const html = await video('https://vimeo.com/76979871');
     expect(html).toContain(
       '<figcaption class="video-facade-caption"><span class="video-facade-title">Splitting a round</span>' +
         '<span class="video-facade-platform">Plays from Vimeo</span></figcaption>',
@@ -69,11 +63,11 @@ describe("survey's video", () => {
       'aria-label="Watch &#x22;Splitting a round&#x22; on Vimeo (opens in a new tab)"',
     );
     expect(link).toContain(icons.play);
-    expect(link).not.toContain("video-facade-platform");
+    expect(link).not.toContain('video-facade-platform');
   });
 
-  it("still refuses a video from another host", async () => {
-    await expect(video("https://video.example.com/1")).rejects.toThrow(
+  it('still refuses a video from another host', async () => {
+    await expect(video('https://video.example.com/1')).rejects.toThrow(
       /not a supported YouTube or Vimeo link/,
     );
   });
@@ -81,13 +75,11 @@ describe("survey's video", () => {
 
 describe("survey's icons", () => {
   it("survey's icons keep every name Waymark's have", () => {
-    expect(Object.keys(icons)).toEqual(
-      expect.arrayContaining(Object.keys(waymarkIcons)),
-    );
+    expect(Object.keys(icons)).toEqual(expect.arrayContaining(Object.keys(waymarkIcons)));
     // The engine fills a glyph and never strokes it, so every shape in one has to close.
     for (const [name, path] of Object.entries(icons)) {
       const count = (command: string) => path.split(command).length - 1;
-      expect(count("Z"), name).toBe(count("M"));
+      expect(count('Z'), name).toBe(count('M'));
     }
   });
 });

@@ -2,18 +2,12 @@
 // replaces the stock default. Each one calls the stock build and rearranges what it returns, so the
 // class names, the accessible name, and the video's check on its address stay the engine's. Every
 // other directive reaches its look through theme.css alone.
-import type { Element } from "hast";
-import { h } from "hastscript";
-import type {
-  DirectiveRenderer,
-  DirectiveRenderers,
-} from "../../../stock/directives/compose.js";
-import {
-  vocabulary,
-  type DirectiveKit,
-} from "../../../stock/directives/vocabulary.js";
-import { makeIconRenderer } from "../../../stock/render.js";
-import { icons } from "../icons.js";
+import type { Element } from 'hast';
+import { h } from 'hastscript';
+import type { DirectiveRenderer, DirectiveRenderers } from '../../../stock/directives/compose.js';
+import { vocabulary, type DirectiveKit } from '../../../stock/directives/vocabulary.js';
+import { makeIconRenderer } from '../../../stock/render.js';
+import { icons } from '../icons.js';
 
 const kit: DirectiveKit = { icons, makeIcon: makeIconRenderer(icons) };
 const stockCallout = vocabulary.callout();
@@ -21,20 +15,20 @@ const stockVideo = vocabulary.video(kit);
 
 /** The glyph a callout opens on when its author names none. A note, the stock default tone, takes `info`. */
 const TONE_GLYPHS = new Map([
-  ["tip", "lightbulb"],
-  ["warning", "alert"],
+  ['tip', 'lightbulb'],
+  ['warning', 'alert'],
 ]);
 
 /** The stock callout, its title opening on a glyph. A name outside Survey's set takes the tone's glyph. */
 const callout: DirectiveRenderer = (ctx) => {
   const aside = stockCallout.build(ctx);
   const [title] = aside.children as Element[];
-  const authored = ctx.attr("icon");
+  const authored = ctx.attr('icon');
   const glyph =
     authored && Object.hasOwn(icons, authored)
       ? authored
-      : (TONE_GLYPHS.get(ctx.attr("tone") ?? "") ?? "info");
-  title.children = [kit.makeIcon(glyph), h("span", title.children)];
+      : (TONE_GLYPHS.get(ctx.attr('tone') ?? '') ?? 'info');
+  title.children = [kit.makeIcon(glyph), h('span', title.children)];
   return aside;
 };
 
@@ -45,8 +39,8 @@ const video: DirectiveRenderer = (ctx) => {
   const [panel, platform] = link.children as Element[];
   link.children = [panel];
   caption.children = [
-    h("span", { className: ["video-facade-title"] }, caption.children),
-    h("span", platform.properties, ["Plays from ", ...platform.children]),
+    h('span', { className: ['video-facade-title'] }, caption.children),
+    h('span', platform.properties, ['Plays from ', ...platform.children]),
   ];
   return figure;
 };

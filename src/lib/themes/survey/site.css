@@ -1,6 +1,7 @@
 /* Survey's layout sheet: the reading column, the benchmark mark, the shared label and link, and the
    figure-placement classes, on the tokens in tokens/tokens.css. The header and the footer are the
-   theme's own components, and theme.css draws every element of an article.
+   theme's own components, and theme.css draws every element of an article but the benchmark mark and the
+   announcement banner.
 
    A site links this sheet and theme.css by their Vite `?url` hrefs, and the adapter's preview hands
    the editor's preview frame the same two, so the reader and the author see one surface. The
@@ -130,10 +131,6 @@ html {
 body {
   overflow-x: clip;
 }
-/* The video and the pull quote are figures too, and theme.css spaces those with the text. */
-.site-main figure:where(:not(.video-facade, .pull-quote)) {
-  margin: var(--spacing-l) 0;
-}
 .site-main figure img {
   display: block;
   width: 100%;
@@ -145,14 +142,18 @@ body {
    authoring path, never matches that promotion's media-reference check, so its trailing text stays a
    plain sibling <p> with no figcaption tag; `> * + *` catches that fallback (the image is always the
    figure's first child, whichever form it took) so the caption reads the same whichever path the
-   author used. */
-.site-main figure:where(:not(.video-facade, .pull-quote)) figcaption,
-.site-main figure:where(:not(.video-facade, .pull-quote)) > * + * {
-  margin-top: var(--spacing-2xs);
-  font-family: var(--font-body);
-  font-size: var(--text-step--1);
-  line-height: var(--leading-body);
-  color: var(--color-muted);
+   author used. The video and the pull quote are figures too, and theme.css draws those. */
+.site-main figure:where(:not(.video-facade, .pull-quote)) {
+  margin: var(--spacing-l) 0;
+
+  & figcaption,
+  & > * + * {
+    margin-top: var(--spacing-2xs);
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    line-height: var(--leading-body);
+    color: var(--color-muted);
+  }
 }
 
 /* Hero, wide, and full figures run at the column or the viewport width with no height limit, so an

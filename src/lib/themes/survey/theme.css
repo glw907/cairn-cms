@@ -204,9 +204,12 @@
    which site.css draws. Two directives rearrange their markup first (directives/renderers.ts).
    ---------------------------------------------------------------------------- */
 @layer components {
+  .prose :is(.callout, .alert, .video-facade, .cta, .faq, .cards) {
+    --flow-space: var(--text-step-0);
+  }
+
   /* Callout: an outlined box with no fill, whose title and glyph carry the tone. */
   .prose .callout {
-    --flow-space: var(--text-step-0);
     padding: 0.875rem 1rem;
     border: var(--border) solid var(--color-base-300);
     background: none;
@@ -245,9 +248,6 @@
   /* Alert: the title runs into the first paragraph, on the paper shade behind a bar in the tone. The
      title stays a heading, so the page's outline keeps it. The box itself is styled in the utilities
      layer, below. */
-  .prose .alert {
-    --flow-space: var(--text-step-0);
-  }
   .prose .alert + .alert {
     --flow-space: 0.5rem;
   }
@@ -308,9 +308,6 @@
 
   /* Video: a still panel under contour lines, and a caption row that names the platform. The lines are
      a map mark, so the map-detail option hides them with the triangles. */
-  .prose .video-facade {
-    --flow-space: var(--text-step-0);
-  }
   .prose .video-facade-link {
     position: relative;
     overflow: hidden;
@@ -355,9 +352,6 @@
 
   /* Call to action: a filled or an outlined button. Buttons written one after another share a row
      while they fit. */
-  .prose .cta {
-    --flow-space: var(--text-step-0);
-  }
   .prose .cta:has(+ .cta),
   .prose .cta + .cta {
     display: inline-block;
@@ -368,7 +362,6 @@
     padding: 0.5625rem 0.875rem;
     font-family: var(--font-body);
     font-size: var(--text-step--1);
-    font-weight: 600;
   }
   .prose .cta-link .cairn-glyph {
     width: 1rem;
@@ -380,7 +373,6 @@
   .prose .micro-cta {
     --flow-space: 0.5rem;
     margin-bottom: -0.5625rem;
-    font-size: var(--text-step--1);
   }
   .prose .micro-cta-link {
     flex-wrap: wrap;
@@ -406,7 +398,6 @@
   /* FAQ: rows between rules. A question on its own takes the same two rules and no box. */
   .prose .faq,
   .prose .faq:only-of-type {
-    --flow-space: var(--text-step-0);
     padding: 0;
     border: 0;
     border-bottom: var(--border) var(--survey-rule-style) var(--survey-block-rule-ink);
@@ -436,7 +427,6 @@
 
   /* Cards: outlined like a callout, the title in Spectral and the text in Karla. */
   .prose .cards {
-    --flow-space: var(--text-step-0);
     gap: 1rem;
   }
   .prose .cards-item {

@@ -132,3 +132,24 @@ Devices and values:
   rules pass, with eight `audit` notes at 0 unmeasured.
 - The post and home frames at 1440 in light mode are the same pixel for pixel as before this task.
 - The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.
+
+## survey-suite
+
+Scratch 5: e94cfd974782675c96830d2ace4265252bb0f069
+
+The showcase's end-to-end suite serves Survey on a fourth server, at `E2E_PORT + 6`, and `survey-visual.spec.ts` captures four pages in it
+at 320, 390, 768, 1440, and 2560, light and dark. The gate map, the regenerate dispatch in `e2e.yml`, and the theme lists in the tests name
+Survey. `survey-drift.yml` compares its source colors with the design repository each Monday. No theme file changed.
+
+For the tasks after this one:
+
+- **`survey-baselines` must list its images.** `scaffold-showcase-equal.test.ts` fails on any showcase file that
+  `examples/showcase/scaffold-exceptions.json` doesn't name, and the regenerate bot commits only images. So each of the 40 baselines needs a
+  row there, with the reason Pennant's rows give, and the gate stays red until they have one. Research 2.1 dismissed that file from a check
+  that doesn't read it for strays.
+- Pennant's and Survey's specs share their widths, color schemes, and four pages through `e2e/theme-visual.ts`, and one helper in
+  `playwright.config.ts` writes both servers. Pennant's test titles and image names are the same. On this machine 28 of its 40 images differ
+  from CI's, by the same pixel counts before and after the change.
+- `survey-visual.spec.ts` passed 40 of 40 on the scratch commit. An earlier run against its own images, before the sharing, also passed 40.
+  Those images were deleted, since CI's are the canon.
+- The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.

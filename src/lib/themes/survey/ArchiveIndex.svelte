@@ -59,9 +59,9 @@ draws no pager.
   const newerUrl = $derived(archive.page === 2 && !home ? '/' : `/archive/${archive.page - 1}`);
 </script>
 
-<section class="index" aria-label="Archive">
+<section aria-label="Archive">
   <div class="head">
-    <svelte:element this={label} class="label eyebrow-case">Archive</svelte:element>
+    <svelte:element this={label} class="survey-label eyebrow-case">Archive</svelte:element>
     <span class="count">{count} {count === 1 ? 'entry' : 'entries'}</span>
   </div>
 
@@ -94,13 +94,13 @@ draws no pager.
   {#if !filtered && archive.totalPages > 1}
     <nav class="pager" aria-label="Archive pages">
       {#if archive.page > 1}
-        <a href={newerUrl} class="cairn-focus-ring">
+        <a href={newerUrl} class="survey-link cairn-focus-ring">
           <span aria-hidden="true">&larr;&nbsp;</span>Newer
         </a>
       {/if}
       <span>Page {archive.page} of {archive.totalPages}</span>
       {#if archive.page < archive.totalPages}
-        <a href={`/archive/${archive.page + 1}`} class="cairn-focus-ring">
+        <a href={`/archive/${archive.page + 1}`} class="survey-link cairn-focus-ring">
           Older<span aria-hidden="true">&nbsp;&rarr;</span>
         </a>
       {:else}
@@ -119,11 +119,6 @@ draws no pager.
     padding-bottom: 0.625rem;
     line-height: 1.17;
     color: var(--color-muted);
-  }
-  .label {
-    margin: 0;
-    font-size: 0.82rem;
-    font-weight: 600;
   }
   .count {
     font-size: var(--text-step--1);
@@ -187,13 +182,6 @@ draws no pager.
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-  }
-  .pager a {
-    border-radius: var(--cairn-focus-ring-radius);
-    color: var(--color-primary);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {

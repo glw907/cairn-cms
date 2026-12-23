@@ -1,6 +1,7 @@
-/* Survey's layout sheet: the reading column, the benchmark mark, and the figure-placement classes, on
-   the tokens in tokens/tokens.css. The header and the footer are the theme's own components, and the
-   stock prose.css, which theme.css imports, draws every element of an article.
+/* Survey's layout sheet: the reading column, the benchmark mark, the shared label and link, and the
+   figure-placement classes, on the tokens in tokens/tokens.css. The header and the footer are the
+   theme's own components, and the stock prose.css, which theme.css imports, draws every element of an
+   article.
 
    A site links this sheet and theme.css by their Vite `?url` hrefs, and the adapter's preview hands
    the editor's preview frame the same two, so the reader and the author see one surface. The
@@ -33,6 +34,22 @@
   height: 0.5625rem;
   background: var(--survey-contour);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* The small label over a list or the lead, and the link that leads on from one. A link that needs the
+   44px target sizes its own box. */
+.survey-label {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.survey-link {
+  border-radius: var(--cairn-focus-ring-radius);
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 /* Every layout dimension here is in rem, so growing the root font size on a wide screen grows the

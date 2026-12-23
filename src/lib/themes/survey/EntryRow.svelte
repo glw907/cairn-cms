@@ -18,7 +18,7 @@ this component's concern.
   let { post }: Props = $props();
 </script>
 
-<article class="row" class:undated={!post.date} data-cairn-post>
+<article class="row" data-cairn-post>
   {#if post.date}
     <time class="date" datetime={post.date}>{formatLongDate(post.date)}</time>
   {/if}
@@ -35,7 +35,7 @@ this component's concern.
     gap: 0.125rem;
     padding: 0.6875rem 0;
     border-bottom: var(--border) var(--survey-rule-style)
-      oklch(from var(--survey-rule-ink) l c h / calc(1.5 * alpha - 0.5));
+      oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.676));
   }
   .date {
     font-size: var(--text-step--1);
@@ -62,13 +62,10 @@ this component's concern.
   }
 
   @media (min-width: 48rem) {
-    .row {
+    .row:has(.date) {
       grid-template-columns: 9.5rem 1fr;
       gap: var(--spacing-s);
       align-items: baseline;
-    }
-    .undated {
-      grid-template-columns: 1fr;
     }
   }
 </style>

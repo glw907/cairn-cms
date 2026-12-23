@@ -58,7 +58,7 @@ to `@glw907/cairn-cms/...` and nothing else.
 
   {#if lead}
     <article class="lead" data-cairn-post>
-      <p class="label eyebrow-case">Latest</p>
+      <p class="label survey-label eyebrow-case">Latest</p>
       {#if lead.date}
         <time class="date" datetime={lead.date}>{formatLongDate(lead.date)}</time>
       {/if}
@@ -68,7 +68,7 @@ to `@glw907/cairn-cms/...` and nothing else.
       {#if lead.summaryFields.description}
         <p class="excerpt">{lead.summaryFields.description}</p>
       {/if}
-      <a href={lead.permalink} class="more cairn-focus-ring">
+      <a href={lead.permalink} class="more survey-link cairn-focus-ring">
         Read the post<span aria-hidden="true">&nbsp;&rarr;</span>
       </a>
     </article>
@@ -106,11 +106,8 @@ to `@glw907/cairn-cms/...` and nothing else.
     padding: 1.125rem 0 1.375rem;
   }
   .label {
-    margin: 0 0 0.625rem;
-    font-size: 0.82rem;
-    font-weight: 600;
+    margin-bottom: 0.625rem;
     line-height: var(--leading-snug);
-    color: var(--color-muted);
   }
   .date {
     display: block;
@@ -148,14 +145,9 @@ to `@glw907/cairn-cms/...` and nothing else.
     align-items: center;
     width: fit-content;
     min-height: 2.75rem;
-    margin-block: -0.5rem;
-    border-radius: var(--cairn-focus-ring-radius);
+    margin-block: calc((1.75rem - 2.75rem) / 2);
     font-size: var(--text-step--1);
     font-weight: 600;
-    color: var(--color-primary);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
   }
 
   @media (min-width: 48rem) {
@@ -173,7 +165,7 @@ to `@glw907/cairn-cms/...` and nothing else.
       font-size: var(--text-step-4);
     }
     .more {
-      margin-block: -0.78125rem;
+      margin-block: calc((1.1875rem - 2.75rem) / 2);
     }
   }
 </style>

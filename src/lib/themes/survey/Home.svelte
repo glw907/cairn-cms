@@ -1,8 +1,8 @@
 <!-- @component
 Survey's home view: the site's description as the headline, the newest post set apart as the lead,
-then the archive's first page. An empty description opens on the site's name, and one over 80
+then the archive's first page, left out while no other post exists. An empty description opens on the site's name, and one over 80
 characters is set smaller, across the whole column. Choosing a tag in the archive's filter hides
-the lead, so the page shows only what matched.
+the lead and lists every match, the newest post included.
 
 When the site has a page whose id is `home`, the data is that page instead, and `ArticleView` renders
 it with the newest posts under the site's name as its `<title>`. None of the markup below renders
@@ -74,9 +74,17 @@ to `@glw907/cairn-cms/...` and nothing else.
     </article>
   {/if}
 
-  <div class="entries">
-    <ArchiveIndex archive={data.archive} vocabulary={data.vocabulary} {EntryRow} bind:tag />
-  </div>
+  {#if data.archive.years.length > 0}
+    <div class="entries">
+      <ArchiveIndex
+        archive={data.archive}
+        lead={data.featured}
+        vocabulary={data.vocabulary}
+        {EntryRow}
+        bind:tag
+      />
+    </div>
+  {/if}
 {/if}
 
 <style>

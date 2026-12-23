@@ -8,14 +8,15 @@ import { icons as waymarkIcons } from '../../../lib/themes/waymark/icons.js';
 const renderer = createRenderer({ blocks: composeBlocks(icons, renderers) });
 
 /** A callout's title row, from the glyph's path to the end of the title. */
-async function calloutTitle(attrs: string): Promise<{ path?: string; text?: string }> {
+async function calloutTitle(attrs: string): Promise<{ path?: string; spoken?: string; text?: string }> {
   const html = await renderer.render({
     body: `:::callout[Read *this* first]{${attrs}}\nBody.\n:::`,
   });
   const title = html.match(/<p class="callout-title">(.*?)<\/p>/s)?.[1] ?? '';
   return {
     path: title.match(/^<span class="cairn-icon"><svg [^>]*><path d="([^"]+)">/)?.[1],
-    text: title.match(/<\/svg><\/span><span>(.*)<\/span>$/)?.[1],
+    spoken: title.match(/<\/svg><\/span><span class="sr-only">([^<]*)<\/span><span>/)?.[1],
+    text: title.match(/<\/span><span>(.*)<\/span>$/)?.[1],
   };
 }
 
@@ -28,14 +29,17 @@ describe("survey's callout", () => {
     });
     expect(await calloutTitle('tone="tip"')).toEqual({
       path: icons.lightbulb,
+      spoken: 'Tip: ',
       text,
     });
     expect(await calloutTitle('tone="warning"')).toEqual({
       path: icons.alert,
+      spoken: 'Warning: ',
       text,
     });
     expect(await calloutTitle('tone="warning" icon="leaf"')).toEqual({
       path: icons.leaf,
+      spoken: 'Warning: ',
       text,
     });
   });

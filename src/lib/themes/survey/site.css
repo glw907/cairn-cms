@@ -78,6 +78,11 @@
 .survey-title-link:hover {
   color: var(--color-primary);
 }
+.survey-title-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 
 /* Every layout dimension here is in rem, so growing the root font size on a wide screen grows the
    whole surface in proportion. It stays 1rem up to 1440px, rises smoothly to 1.125rem at about 2200px,

@@ -12,8 +12,9 @@ brand link falls back to an `aria-label` of "Home" rather than shipping with no 
 
 The nav links come from `page.data.nav`, the site's `menus.primary` (`site.config.yaml`), and only
 top-level links with a url render. One link at most is current: the most specific one that covers
-the page. The home link also covers the archive's deeper pages, which continue the home page's list,
-unless another link covers them. `aria-current` is `page` on the page itself and `true` on a page
+the page. The archive's deeper pages continue the home page's list, so the home link covers them
+unless another link does. Beside a site's `home` page the archive starts at `/archive/1` instead, and a
+link there covers every archive page. `aria-current` is `page` on the page itself and `true` on a page
 under it. A link into `/admin` renders `rel="external"` (the shared `isAdminHref` predicate, also
 used by `SiteFooter`) so SvelteKit's prerender crawler skips a target that answers every crawl-time
 request with a 400 by design.
@@ -54,32 +55,48 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
   /** Whether a path is a page or anything nested under it. */
   const isUnder = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 
+  /** A path with no trailing slash, the root aside, so `/about/` in a menu matches `/about`. */
+  const trimmed = (path: string) => path.replace(/(.)\/+$/, '$1');
+
+  const path = $derived(trimmed(page.url.pathname));
+
+  // The page data's `home` is set on a site with a `home` page, on that page and on its archive.
+  const archiveAtHome = $derived(!page.data.home);
+
   /** Whether a link's page, or the section it opens, holds the page being viewed. */
   function covers(href: string): boolean {
-    const path = page.url.pathname;
-    if (href === '/') return path === '/' || isUnder(path, '/archive');
+    if (href === '/') return path === '/' || (archiveAtHome && isUnder(path, '/archive'));
+    if (href === '/archive/1' && !archiveAtHome) return isUnder(path, '/archive');
     return isUnder(path, href);
   }
 
   // The longest covering url is the most specific one, so the home link gives way to a link that
-  // names the archive itself.
-  const currentUrl = $derived(
-    nav
-      .map((item) => item.url)
-      .filter(covers)
-      .reduce((longest, url) => (url.length > longest.length ? url : longest), ''),
+  // names the archive itself. The first of two equal links wins.
+  const current = $derived(
+    nav.reduce((best, item, i) => {
+      const url = trimmed(item.url);
+      return covers(url) && url.length > trimmed(nav[best]?.url ?? '').length ? i : best;
+    }, -1),
   );
 
-  /** The `aria-current` value of a link, or undefined when it isn't the current one. */
-  function ariaCurrent(href: string): 'page' | 'true' | undefined {
-    if (href !== currentUrl) return undefined;
-    return href === page.url.pathname ? 'page' : 'true';
+  /** The `aria-current` value of the nav link at an index, or undefined when it isn't the current one. */
+  function ariaCurrent(i: number): 'page' | 'true' | undefined {
+    if (i !== current) return undefined;
+    return trimmed(nav[i].url) === path ? 'page' : 'true';
   }
 
   // The icon is correct on first paint even before any explicit choice exists (resolveTheme reads
   // `<html>`'s live data-theme, set by the head script, or the scheme the root renders in). Never
   // called during SSR (`browser` guards every call site), so `document`/`window` are always safe.
   let theme = $state<ColorMode>(browser ? resolveTheme(colorModeToggle) : colorModeToggle.light);
+
+  // With no explicit choice the page follows the system scheme live, so the button follows it too.
+  $effect(() => {
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    const follow = () => (theme = resolveTheme(colorModeToggle));
+    system.addEventListener('change', follow);
+    return () => system.removeEventListener('change', follow);
+  });
 
   /**
    * Flips the explicit theme via the chassis mechanism, which also persists the choice and gates
@@ -107,10 +124,10 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
     <div class="tools">
       {#if nav.length > 0}
         <nav class="links" aria-label="Primary">
-          {#each nav as item}
+          {#each nav as item, i}
             <a
               href={item.url}
-              aria-current={ariaCurrent(item.url)}
+              aria-current={ariaCurrent(i)}
               rel={isAdminHref(item.url) ? 'external' : undefined}>{item.label}</a
             >
           {/each}
@@ -186,7 +203,10 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
     color: var(--color-base-content);
     text-decoration: none;
   }
+  /* The letters sit high in their line box, so the offset sets them level with the mark. */
   .name {
+    position: relative;
+    top: 0.0625rem;
     min-width: 0;
     overflow-wrap: anywhere;
     font-size: var(--text-step-1);
@@ -251,8 +271,12 @@ toggle is a standing override from the first explicit choice on, never a tri-sta
   }
   .site-header :is(a, button):focus-visible {
     outline: var(--cairn-focus-ring-outline);
-    outline-offset: -2px;
+    outline-offset: var(--cairn-focus-ring-offset);
     border-radius: var(--cairn-focus-ring-radius);
+  }
+  /* The toggle's target reaches over its neighbors, so its ring sits inside. */
+  .site-header .mode-toggle:focus-visible {
+    outline-offset: -2px;
   }
 
   @media (min-width: 48rem) {

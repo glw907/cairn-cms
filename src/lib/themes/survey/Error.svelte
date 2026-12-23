@@ -35,9 +35,20 @@ names others.
 </svelte:head>
 
 <div class="cairn-site-shell site-shell bg-base-100 font-body text-base-content">
+  <!-- The skip link relies on `focus:absolute` sorting after `focus:not-sr-only` in the generated
+       CSS, so the focused link is positioned, not left as `sr-only`'s static box. -->
+  <a
+    href="#main"
+    class="skip-link sr-only z-50 rounded-field bg-primary font-semibold text-primary-content no-underline focus:not-sr-only focus:absolute focus:top-s focus:left-s focus:px-xs focus:py-2xs"
+  >
+    Skip to content
+  </a>
+
   <SiteHeader />
 
-  <main id="main" class="cairn-site-main site-main">
+  <!-- `tabindex="-1"` makes the skip-link target programmatically focusable, so activating "Skip to
+       content" moves keyboard focus here, not only the scroll position (WCAG 2.4.1). -->
+  <main id="main" tabindex="-1" class="cairn-site-main site-main">
     <div class="error">
       <svg class="contours" viewBox="0 0 220 60" aria-hidden="true">
         <path d="M0 50c40-18 70-6 110-20s70-18 110-6" />
@@ -50,7 +61,7 @@ names others.
           ? 'This page doesn’t exist. It may have moved, or the link took a wrong turn.'
           : (page.error?.message ?? 'Something went wrong.')}
       </p>
-      <a href="/" class="cairn-focus-ring">Return to homepage</a>
+      <a href="/" class="home cairn-focus-ring">Return to homepage</a>
     </div>
   </main>
 
@@ -58,6 +69,11 @@ names others.
 </div>
 
 <style>
+  /* The skip-link target is focused programmatically, never tabbed to, so it shows no focus ring. */
+  main:focus {
+    outline: none;
+  }
+
   .error {
     padding: var(--spacing-xs) 0;
     text-align: center;
@@ -98,7 +114,7 @@ names others.
     color: var(--color-muted);
   }
   /* The button draws 36px tall, and the pseudo-element grows its target to 44px. */
-  a {
+  .home {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -112,12 +128,12 @@ names others.
     text-decoration: none;
     transition: background-color 0.15s;
   }
-  a::after {
+  .home::after {
     content: '';
     position: absolute;
     inset: -0.25rem 0;
   }
-  a:hover {
+  .home:hover {
     background: color-mix(in oklab, var(--color-primary) 88%, var(--color-base-content));
   }
 
@@ -129,8 +145,14 @@ names others.
       font-size: 4.5rem;
     }
   }
+  /* Forced colors drop the fill, so the button keeps its shape by an edge. */
+  @media (forced-colors: active) {
+    .home {
+      border: var(--border) solid;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    a {
+    .home {
       transition: none;
     }
   }

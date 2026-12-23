@@ -152,9 +152,9 @@ describe("Survey's chrome", () => {
   });
 
   /** The labels of the links the header marks as current at a path, each with its value. */
-  async function currentAt(path: string, nav = NAV): Promise<string[]> {
+  async function currentAt(path: string, nav = NAV, home?: true): Promise<string[]> {
     appPage.url = new URL(path, 'http://localhost');
-    appPage.data = { siteName: 'Woodpile', nav };
+    appPage.data = { siteName: 'Woodpile', nav, home };
     const screen = await render(SurveyHeader);
     const links = [...screen.container.querySelectorAll('[aria-current]')];
     const marked = links.map((link) => `${link.textContent} ${link.getAttribute('aria-current')}`);
@@ -168,6 +168,27 @@ describe("Survey's chrome", () => {
     expect(await currentAt('/posts/first-ice')).toEqual([]);
     expect(await currentAt('/about')).toEqual(['About page']);
     expect(await currentAt('/archive/2', [...NAV, { label: 'Archive', url: '/archive/1' }, { label: 'All', url: '/archive' }])).toEqual(['All true']);
+  });
+
+  it("survey's header marks one link at most, whatever slash its address ends in", async () => {
+    const slashed = [{ label: 'About', url: '/about/' }, { label: 'Us', url: '/about' }];
+    expect(await currentAt('/about', slashed)).toEqual(['About page']);
+    expect(await currentAt('/about/house', slashed)).toEqual(['About true']);
+  });
+
+  it("survey's header marks the archive's link, not the home link, beside a home page", async () => {
+    const news = [{ label: 'Home', url: '/' }, { label: 'News', url: '/archive/1' }];
+    expect(await currentAt('/', news, true)).toEqual(['Home page']);
+    expect(await currentAt('/archive/1', news, true)).toEqual(['News page']);
+    expect(await currentAt('/archive/2', news, true)).toEqual(['News true']);
+    expect(await currentAt('/archive/2', NAV, true)).toEqual([]);
+  });
+
+  it("survey's error page has a skip link to a main that takes focus", async () => {
+    Object.assign(appPage, { status: 404, error: { message: 'Not Found' }, data: { siteName: 'Woodpile' } });
+    const { container } = await render(SurveyError, { sheets: [] });
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('#main');
+    expect(container.querySelector('#main')?.getAttribute('tabindex')).toBe('-1');
   });
 
   it("survey's footer puts a dot between its links and draws no nav without them", async () => {

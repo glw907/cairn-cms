@@ -19,16 +19,31 @@ const TONE_GLYPHS = new Map([
   ['warning', 'alert'],
 ]);
 
-/** The stock callout, its title opening on a glyph. A name outside Survey's set takes the tone's glyph. */
+/** A tone's name, for a reader who can't see its glyph or its color. A plain note has none. */
+const SPOKEN_TONES = new Map([
+  ['tip', 'Tip: '],
+  ['warning', 'Warning: '],
+]);
+
+/**
+ * The stock callout, its title opening on a glyph and on its tone's name, which is read and never
+ * shown. An icon name outside Survey's set takes the tone's glyph.
+ */
 const callout: DirectiveRenderer = (ctx) => {
   const aside = stockCallout.build(ctx);
-  const [title] = aside.children as Element[];
+  const [title, , points] = aside.children as Element[];
   const authored = ctx.attr('icon');
+  const tone = ctx.attr('tone') ?? '';
   const glyph =
-    authored && Object.hasOwn(icons, authored)
-      ? authored
-      : (TONE_GLYPHS.get(ctx.attr('tone') ?? '') ?? 'info');
-  title.children = [kit.makeIcon(glyph), h('span', title.children)];
+    authored && Object.hasOwn(icons, authored) ? authored : (TONE_GLYPHS.get(tone) ?? 'info');
+  const spoken = SPOKEN_TONES.get(tone);
+  title.children = [
+    kit.makeIcon(glyph),
+    ...(spoken ? [h('span', { className: ['sr-only'] }, spoken)] : []),
+    h('span', title.children),
+  ];
+  // Safari drops the list role from a list with no markers.
+  points.properties.role = 'list';
   return aside;
 };
 

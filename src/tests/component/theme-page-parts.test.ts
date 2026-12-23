@@ -181,10 +181,31 @@ describe('the survey lists', () => {
     await screen.getByRole('button', { name: 'WOOD' }).click();
     await expect.element(screen.getByText('3 entries')).toBeInTheDocument();
     expect(rows()).toBe(3);
+    expect(screen.container.querySelector('[role="status"]')?.textContent).toBe('3 entries');
+    expect(screen.container.querySelector('h2')?.textContent).toBe('Posts tagged WOOD');
     expect(screen.container.querySelector('nav')).toBeNull();
 
     await screen.getByRole('button', { name: 'All' }).click();
     await expect.element(screen.getByText('13 entries')).toBeInTheDocument();
     expect(rows()).toBe(14);
+  });
+
+  it("survey's tag filter counts the lead among a tag's rows", async () => {
+    const entries = Array.from({ length: 13 }, (_, i) => ({ ...post(1, '2025'), id: `post-${i}`, tags: ['wood'] }));
+    const featured = { ...post(1, '2026'), id: 'lead', title: 'The lead', tags: ['ice', 'wood'] };
+    const vocabulary = ['wood', 'ice'].map((value) => ({ value, label: value }));
+    const data = { ...frontData, featured, vocabulary, archive: { page: 1, totalPages: 1, years: [{ year: '2025', entries }] } };
+    const screen = await render(SurveyHome, { data });
+    await screen.getByRole('button', { name: 'ice' }).click();
+    await expect.element(screen.getByText('1 entry')).toBeInTheDocument();
+    expect(screen.container.querySelector('[data-cairn-post] a')?.textContent).toBe('The lead');
+    await screen.getByRole('button', { name: 'wood' }).click();
+    await expect.element(screen.getByText('14 entries')).toBeInTheDocument();
+  });
+
+  it("survey's home leaves the archive out while the lead is the only post", async () => {
+    const { container } = await render(SurveyHome, { data: { ...frontData, archive: { page: 1, totalPages: 1, years: [] } } });
+    expect(container.querySelector('.lead')).not.toBeNull();
+    expect(container.querySelector('section')).toBeNull();
   });
 });

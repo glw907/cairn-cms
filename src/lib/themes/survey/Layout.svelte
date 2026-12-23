@@ -53,7 +53,10 @@ its failure condition; the comments above `onNavigate` and `beforeNavigate` say 
   // run, so the class is present for that scroll and gone for a reader's later in-page jump. A
   // navigation cancelled before it commits never reaches `afterNavigate`, and its rejected
   // `navigation.complete` removes the class instead.
+  // Leaving the site does neither, and the browser may restore this page as it was, so that keeps clear
+  // of the class.
   beforeNavigate((navigation) => {
+    if (navigation.willUnload) return;
     document.documentElement.classList.add('cairn-router-scrolling');
     navigation.complete.catch(() => {
       document.documentElement.classList.remove('cairn-router-scrolling');

@@ -4,8 +4,8 @@ and the pager. The home page sets it under the lead, and each `/archive/[page]` 
 alone, so both read the same.
 
 Given a `vocabulary`, the list offers a tag filter once it is long enough to be worth narrowing. The
-filter works within the page in view. While a tag is chosen, the matching rows drop their year
-headings and the pager is hidden, since the pages count the whole archive. An archive of one page
+filter works within the page in view, the `lead` above the list included. While a tag is chosen, the
+matching rows drop their year headings and the pager is hidden, since the pages count the whole archive. An archive of one page
 draws no pager.
 @beta
 -->
@@ -18,6 +18,8 @@ draws no pager.
   interface Props {
     /** The archive page to list. */
     archive: ArchivePage;
+    /** The newest post, where the page sets it apart above the list. The tag filter covers it too. */
+    lead?: ContentSummary;
     /** The component that draws each row. */
     EntryRow: Component<{ post: ContentSummary }>;
     /** The label's element: `h1` where the list is the whole page. Default `p`. */
@@ -32,6 +34,7 @@ draws no pager.
 
   let {
     archive,
+    lead,
     EntryRow,
     label = 'p',
     home = false,
@@ -44,8 +47,11 @@ draws no pager.
 
   const entries = $derived(archive.years.flatMap((group) => group.entries));
 
-  // Only the tags an entry on this page carries, so no button leads to an empty list.
-  const inUse = $derived(new Set(entries.flatMap((post) => post.tags ?? [])));
+  // Every post on the page, which is what a tag narrows.
+  const posts = $derived(lead ? [lead, ...entries] : entries);
+
+  // Only the tags a post on this page carries, so no button leads to an empty list.
+  const inUse = $derived(new Set(posts.flatMap((post) => post.tags ?? [])));
   const tagOptions = $derived(
     entries.length > TAG_FILTER_MIN_ENTRIES
       ? vocabulary.filter((entry) => inUse.has(entry.value))
@@ -53,7 +59,8 @@ draws no pager.
   );
 
   // Undefined while no tag is chosen.
-  const filtered = $derived(tag ? entries.filter((post) => post.tags?.includes(tag)) : undefined);
+  const filtered = $derived(tag ? posts.filter((post) => post.tags?.includes(tag)) : undefined);
+  const tagLabel = $derived(vocabulary.find((entry) => entry.value === tag)?.label ?? tag);
   const count = $derived((filtered ?? entries).length);
 
   const newerUrl = $derived(archive.page === 2 && !home ? '/' : `/archive/${archive.page - 1}`);
@@ -62,7 +69,10 @@ draws no pager.
 <section aria-label="Archive">
   <div class="head">
     <svelte:element this={label} class="survey-label eyebrow-case">Archive</svelte:element>
-    <span class="count">{count} {count === 1 ? 'entry' : 'entries'}</span>
+    <!-- A status, so choosing a tag announces how many matched. -->
+    <span class="count" role="status" aria-atomic="true"
+      >{count} {count === 1 ? 'entry' : 'entries'}</span
+    >
   </div>
 
   {#if tagOptions.length > 0}
@@ -79,6 +89,8 @@ draws no pager.
   {/if}
 
   {#if filtered}
+    <!-- Stands in for the year headings, so the rows' level still follows from one above. -->
+    <h2 class="sr-only">Posts tagged {tagLabel}</h2>
     {#each filtered as post (post.id)}
       <EntryRow {post} />
     {/each}
@@ -165,6 +177,16 @@ draws no pager.
     border-color: var(--color-primary);
     background: var(--color-primary);
     color: var(--color-primary-content);
+  }
+
+  /* Forced colors paint every button alike, so the pressed one takes the system's selection pair. */
+  @media (forced-colors: active) {
+    .tags button[aria-pressed='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   /* Each link is a 44px target around one line of text. The small padding and the negative margin

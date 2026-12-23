@@ -30,7 +30,7 @@ view to change it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
 </script>
 
 <svelte:head>
-  <title>Archive, page {data.archive.page} · {page.data.siteName}</title>
+  <title>Archive, page {data.archive.page} · {page.data.siteName ?? 'Site'}</title>
   <!-- Page one exists only beside a home page, as the archive's front, so it is indexed. -->
   {#if data.archive.page > 1}
     <meta name="robots" content="noindex" />

@@ -142,6 +142,22 @@
     font-size: 0.82rem;
     line-height: 1.55;
   }
+  /* The scroll cue's cover hides its shadow until a block overflows. It reaches a pixel past the edge,
+     since a column of fractional width would let the shadow's last pixel through. */
+  .prose :is(pre, .table-scroll) {
+    background-position:
+      calc(100% + 1px) 0,
+      100% 0;
+  }
+  .prose .table-scroll {
+    background-image:
+      linear-gradient(to right, transparent, var(--color-base-100) 50%),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in oklab, var(--color-base-content) 22%, transparent),
+        transparent
+      );
+  }
   .cairn-tok-comment {
     font-style: italic;
   }
@@ -380,10 +396,31 @@
     margin-inline-end: 0.375rem;
     vertical-align: top;
   }
+  /* The button draws 42px tall, and the pseudo-element grows its target to 44px. */
   .prose .cta-link {
+    position: relative;
+    min-height: 2.625rem;
     padding: 0.5625rem 0.875rem;
     font-family: var(--font-body);
     font-size: var(--text-step--1);
+  }
+  .prose .cta-link::after {
+    content: "";
+    position: absolute;
+    inset: -0.0625rem 0;
+  }
+  /* A pressed text link's ink would vanish on the button's fill. */
+  .prose .cta-primary:active {
+    color: var(--color-primary-content);
+  }
+  .prose .cta-secondary:active {
+    color: var(--color-base-content);
+  }
+  /* Forced colors drop the fill, so the button keeps its shape by an edge. */
+  @media (forced-colors: active) {
+    .prose .cta-primary {
+      border: var(--border) solid;
+    }
   }
   .prose .cta-link .cairn-glyph {
     width: 1rem;

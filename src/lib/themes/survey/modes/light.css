@@ -45,7 +45,7 @@ html:root:not([data-theme]) {
   --cairn-cta-btn-bg: var(--color-primary);
   --cairn-cta-btn-content: var(--color-primary-content);
   --survey-contour: oklch(61.8% 0.0778 65.5);
-  --survey-contour-opacity: 0.28;
+  --survey-contour-opacity: 0.26;
   --survey-mark-display: var(--cairn-opt-survey-mark-display-light, inline-block);
   --survey-rule-style: var(--cairn-opt-survey-rule-style-light, dashed);
   --survey-rule-ink: var(--cairn-opt-survey-rule-ink-light, color-mix(in oklab, var(--survey-contour) 70%, transparent));

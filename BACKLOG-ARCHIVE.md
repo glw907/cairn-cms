@@ -2,6 +2,12 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#776** Catch a command module that fails to import in `runCli` `#improvement` `#cairn-cms` *(2026-12-18 → 2026-12-23)*
+  `runCli` awaits `commands[name]()` outside the `try` that `runCommand` holds (`src/lib/cli/frame.ts:40`), so a command module that throws on import prints a Node stack where every other failure prints a `cairn: ` line. Wrap the load and turn it into an outcome. Found by `command-frame` (#410).
+  Done: pull request 455 loads the command inside a `try` in `runCli` (`src/lib/cli/frame.ts`), so a module that throws on import prints its message and exits 1.
+- [x] **#783** List the two doctor conditions the report page leaves out `#improvement` `#cairn-cms` *(2026-12-18 → 2026-12-23)*
+  `docs/admin/is-it-working.md`'s "Fix what the error message names" lists neither `config.vite-config-missing` nor `config.manifest-plugin-missing`, which `cairn manifest` and `cairn doctor` now raise. The page is bannered and waits for round `release-1`. Found by `command-doctor` (#417).
+  Done: pull request 461 (bf27e1f1a) added entries for both conditions, and for `config.cloudflare-config-unreadable`, to `docs/admin/is-it-working.md`.
 - [x] **#770** Write `.dev.vars.example` into a new site `#bug` `#cairn-cms` *(2026-12-17 → 2026-12-21)*
   The generated `.prettierignore` and `app.d.ts` name `.dev.vars.example` (`src/lib/scaffold/generated.ts:37,169,216`), and `siteFiles` writes none, so a new site's `wrangler types --env-file=.dev.vars.example` has no file to read and the site has no list of its secret names. `cairn new` should write it as an owner's file. Found by pull request 404.
   Dropped: the cf spec (approved 2026-12-17) drops it. A made site's `cloudflare.config.ts` declares its secret names, and no written file names `.dev.vars.example` since `cf-switch` (pull request 442).

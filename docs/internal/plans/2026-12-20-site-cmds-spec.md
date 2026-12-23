@@ -1,6 +1,6 @@
 # Approve round `site-cmds`: list, take over, compare, give back, and update a site's pages
 
-Status: approved 2026-12-20 (Geoff: "approved", with the three questions as drafted)
+Status: done 2026-12-23, approved 2026-12-20 (Geoff: "approved", with the three questions as drafted)
 
 Amended 2026-12-20 (Geoff: "amend it so the first two launch now, and so that it continues when cf closes."):
 `site-fixtures` and `site-shells` launch beside round `cf`, and `site-index` holds for `cf-final` and `cf-guard`.

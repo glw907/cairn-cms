@@ -49,9 +49,6 @@ A signal that would end the process (Ctrl+C, a closed terminal, or `kill`) count
 after the current child and restores the site. A saved file that someone edits while the checks run is copied to a
 temporary folder before the restore, and the report names the copy.
 
-Steps 5 and 6 land in a second change. Until then, `cairn update` installs, checks,
-and restores, and leaves the shells and generated files alone.
-
 ## Consequences
 
 `siteFiles`, its `takenOver` option, and the shape it returns must work across versions: an older `cairn update`

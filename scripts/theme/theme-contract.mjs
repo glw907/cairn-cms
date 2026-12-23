@@ -103,23 +103,24 @@ const both = (a = new Set(), b = new Set()) => new Set([...a].filter((x) => b.ha
 
 /**
  * The names a theme's built sheets declare in each mode, for one option value per option: the
- * daisyUI block of that mode, the `@theme` scale and the root rule in both, and a dark value
- * declared under both the system-preference and the explicit-choice selectors.
+ * daisyUI block of that mode, the `@theme` scale and the root rules in both, and a dark value
+ * declared under both the system-preference and the explicit-choice selectors. The build writes a
+ * token that an option also sets on the lower-specificity `:where(:root)` and `[data-theme]` rules.
  * @param {string} dir the theme directory
  * @param {Record<string, string>} picks one value per option key
  * @returns {{ light: Set<string>, dark: Set<string> }}
  */
 export function declaredByMode(dir, picks) {
   const { light, dark } = COLOR_MODES;
-  const explicitDark = `:root[data-theme="${dark}"]`;
   const tokens = contexts(readFileSync(path.join(dir, 'tokens/tokens.css'), 'utf8'));
-  const shared = union(tokens.get('@theme'), tokens.get(':root'));
+  const shared = union(tokens.get('@theme'), tokens.get(':root'), tokens.get(':where(:root)'));
+  const explicitDark = union(tokens.get(`:root[data-theme="${dark}"]`), tokens.get(`[data-theme="${dark}"]`));
   const modes = {
     light: union(tokens.get(`block ${light}`), shared),
     dark: union(
       tokens.get(`block ${dark}`),
       shared,
-      both(tokens.get('dark-os :root:not([data-theme])'), tokens.get(explicitDark)),
+      both(tokens.get('dark-os :root:not([data-theme])'), explicitDark),
     ),
   };
   for (const [key, value] of Object.entries(picks)) {

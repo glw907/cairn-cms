@@ -39,6 +39,6 @@ html:root:not([data-theme]) {
   --cairn-cta-bg: var(--color-base-200);
   --cairn-cta-content: var(--color-base-content);
   --cairn-cta-border: var(--color-base-300);
-  --cairn-cta-btn-bg: var(--color-primary);
-  --cairn-cta-btn-content: var(--color-primary-content);
+  --cairn-cta-btn-bg: var(--cairn-opt-cairn-cta-btn-bg-dark, var(--color-primary));
+  --cairn-cta-btn-content: var(--cairn-opt-cairn-cta-btn-content-dark, var(--color-primary-content));
 }

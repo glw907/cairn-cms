@@ -31,6 +31,11 @@
 // its dark block: the system preference, guarded by `:root:not([data-theme])` so a visitor's choice
 // wins, and the explicit `:root[data-theme="<dark name>"]`.
 //
+// An unlayered token that some option also sets is written at a lower specificity, so the option's
+// sheet wins: its light value on `:where(:root)` and its explicit dark value on
+// `[data-theme="<dark name>"]`. The system dark rule keeps its selector, which ties the option
+// sheet's and comes earlier.
+//
 // How an option sheet composes with a mode sheet. A mode sheet pins what a visitor with no cookie
 // sees: its rule sits on `:root:not([data-theme])`, which the page shell leaves bare until a cookie
 // names a theme, so a cookie still wins. An option sheet is chosen apart from the mode, so it cannot
@@ -307,7 +312,13 @@ function splitModes(modes) {
   };
 }
 
-function tokensCss({ base, modes }) {
+function tokensCss({ base, modes, options }) {
+  const optioned = new Set(
+    Object.values(options).flatMap((values) =>
+      Object.values(values).flatMap(({ light, dark }) => [...Object.keys(light), ...Object.keys(dark)]),
+    ),
+  );
+  const only = (map, keep) => Object.fromEntries(Object.entries(map).filter(([name]) => optioned.has(name) === keep));
   const themed = Object.fromEntries(Object.entries(base).filter(([name]) => THEME_NAMESPACES.test(name)));
   const plain = Object.fromEntries(Object.entries(base).filter(([name]) => !THEME_NAMESPACES.test(name)));
   const { blocks, loose } = splitModes(modes);
@@ -318,12 +329,17 @@ function tokensCss({ base, modes }) {
     daisyBlock({ name: COLOR_MODES.dark, mode: 'dark', tokens: blocks.dark }),
   ];
   if (Object.keys(themed).length) parts.push(`@theme {\n${declarations(themed, '  ')}\n}\n`);
-  if (Object.keys(root).length) parts.push(`:root {\n${declarations(root, '  ')}\n}\n`);
+  const rule = (selector, map) => {
+    if (Object.keys(map).length) parts.push(`${selector} {\n${declarations(map, '  ')}\n}\n`);
+  };
+  rule(':root', only(root, false));
+  rule(':where(:root)', only(root, true));
   if (Object.keys(loose.dark).length) {
     parts.push(
       `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${declarations(loose.dark, '    ')}\n  }\n}\n`,
-      `:root[data-theme="${COLOR_MODES.dark}"] {\n${declarations(loose.dark, '  ')}\n}\n`,
     );
+    rule(`:root[data-theme="${COLOR_MODES.dark}"]`, only(loose.dark, false));
+    rule(`[data-theme="${COLOR_MODES.dark}"]`, only(loose.dark, true));
   }
   return parts.join('\n');
 }

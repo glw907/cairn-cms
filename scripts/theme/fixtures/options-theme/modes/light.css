@@ -38,7 +38,7 @@ html:root:not([data-theme]) {
   --cairn-cta-bg: var(--color-neutral);
   --cairn-cta-content: var(--color-neutral-content);
   --cairn-cta-border: transparent;
-  --cairn-cta-btn-bg: var(--color-base-100);
-  --cairn-cta-btn-content: var(--color-base-content);
+  --cairn-cta-btn-bg: var(--cairn-opt-cairn-cta-btn-bg-light, var(--color-base-100));
+  --cairn-cta-btn-content: var(--cairn-opt-cairn-cta-btn-content-light, var(--color-base-content));
   --color-card-border: color-mix(in oklab, var(--color-base-content) 9%, transparent);
 }

@@ -38,7 +38,7 @@ then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-17-cf-spec
 "Chains".` The spec's research section 14 rewords and the theme ports' direct change are landed, and the session
 named in the cf spec's Launch section starts the chain when `flakes-sidebar` merges. Round `site-cmds`
 (`docs/internal/plans/2026-12-20-site-cmds-spec.md`, #444), the page commands and `cairn update`, is building as a chain from the tab `site-cmds-chain`, under a 95 percent
-usage ceiling. `site-fixtures`, `site-shells`, `site-index` (#455), and `take-over` (#456) are merged; `take-over-part`,
+usage ceiling. `site-fixtures`, `site-shells`, `site-index` (#455), `take-over` (#456), and `take-over-part` (#457) are merged;
 `give-back`, `changes`, `update-install`, `update-files`, and `site-ci` follow in order, and `site-ci` is the one stop
 at the end. Resume with: `Start the chain for docs/internal/plans/2026-12-20-site-cmds-spec.md by
 building-from-specs "Chains", with a usage ceiling of 95 percent`, ticking at minutes 13, 28, 43, and 58 as

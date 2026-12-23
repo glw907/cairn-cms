@@ -37,8 +37,8 @@ process.stdout.write(JSON.stringify({ dropped, files }));
 /**
  * Reads every file the version just installed writes for the site.
  * @param root - the site's root folder
+ * @param record - the site's record
  * @param index - what the site has taken over, among the rest
- * @param index - the index the update works from
  * @param version - what a message calls the installed version
  * @returns the files, as that version's `siteFiles` lists them
  * @throws CairnError `site.view-dropped` when the version has no stock file for a taken-over page, or

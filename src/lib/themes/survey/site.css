@@ -8,11 +8,9 @@
    `.site-main`. Import neither sheet statically: a static import folds it into a CSS chunk whose name
    differs between the client and server builds, and the server's href would 404 in the browser. */
 
-/* The figure image height cap and the banner's accent rule and corner, named so an edit has one place. */
+/* The figure image height cap, named so an edit has one place. */
 :root {
   --site-figure-max-height: 32rem;
-  --site-banner-border-width: 3px;
-  --site-banner-radius: 0.25rem;
 
   /* The side padding the header, the reading column, and the footer share. */
   --survey-gutter: var(--spacing-s);
@@ -25,14 +23,24 @@
 
 /* The benchmark triangle, the mark a quad sheet sets beside a surveyed point. It is decorative, so
    an element that carries it is hidden from assistive technology, and the map-detail option hides it
-   on the page by its display token. */
-.survey-mark {
+   on the page by its display token. The banner and a callout's points draw it from CSS, since their
+   markup is the engine's. */
+.survey-mark,
+.banner-message::before,
+.site-main .callout-points > li::before {
+  content: "";
   display: var(--survey-mark-display);
   flex: none;
   width: 0.625rem;
   height: 0.5625rem;
   background: var(--survey-contour);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.site-main .callout-points > li::before {
+  width: 0.5rem;
+  height: 0.4375rem;
+  margin-right: 0.5rem;
+  vertical-align: 0.0625rem;
 }
 
 /* The small label over a list or the lead, and the link that leads on from one. `survey-more` sets a
@@ -103,6 +111,9 @@ html {
      ink reads at 55 percent here, and the opaque hairline the `trace` map detail sets stays opaque. */
   --survey-row-rule-ink: oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.676));
 
+  /* A rule inside a directive sits between the two, at 60 percent. */
+  --survey-block-rule-ink: oklch(from var(--survey-rule-ink) l c h / pow(alpha, 1.432));
+
   /* `margin-inline`, since the `margin` shorthand would also zero the block margins, and an unlayered
      rule beats a Tailwind `mt-*` utility on the same element. */
   max-width: var(--container-measure);
@@ -119,7 +130,8 @@ html {
 body {
   overflow-x: clip;
 }
-.site-main figure {
+/* The video and the pull quote are figures too, and theme.css spaces those with the text. */
+.site-main figure:where(:not(.video-facade, .pull-quote)) {
   margin: var(--spacing-l) 0;
 }
 .site-main figure img {
@@ -134,8 +146,8 @@ body {
    plain sibling <p> with no figcaption tag; `> * + *` catches that fallback (the image is always the
    figure's first child, whichever form it took) so the caption reads the same whichever path the
    author used. */
-.site-main figure figcaption,
-.site-main figure > * + * {
+.site-main figure:where(:not(.video-facade, .pull-quote)) figcaption,
+.site-main figure:where(:not(.video-facade, .pull-quote)) > * + * {
   margin-top: var(--spacing-2xs);
   font-family: var(--font-body);
   font-size: var(--text-step--1);
@@ -196,18 +208,19 @@ body {
   box-sizing: border-box;
 }
 
-/* Island demo: the expiring-announcement banner and its no-JS fallback share these classes, so the
-   swap on hydration never shifts the layout. Minimal styling, reading the theme info tokens the way
-   the alert directive does. */
+/* The announcement banner. Its static fallback and the live island share these classes, so the swap
+   on hydration never shifts the layout. */
 .banner {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-s);
-  padding: var(--spacing-s) var(--spacing-m);
-  border-left: var(--site-banner-border-width) solid var(--cairn-info-ink);
-  border-radius: var(--site-banner-radius);
-  background: color-mix(in oklab, var(--color-info) 10%, var(--color-base-100));
+  padding: 0.5625rem 0.875rem;
+  border: var(--border) solid color-mix(in oklab, var(--color-secondary) 45%, transparent);
+  border-radius: var(--radius-box);
+  background: color-mix(in oklab, var(--color-secondary) 9%, var(--color-base-100));
+  font-family: var(--font-body);
+  font-size: var(--text-step--1);
 }
 .banner-message {
+  display: flex;
+  align-items: center;
+  gap: 1.0625rem;
   margin: 0;
 }

@@ -9,7 +9,7 @@
 // file it wrote or deleted, from the bytes it read first, then a reinstall. It never runs
 // `git clean` or a checkout of the whole tree, so an ignored file such as `.dev.vars` is out of its
 // reach.
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
@@ -157,8 +157,9 @@ async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
       await removeEmptyFolders(root, path);
     } else {
       await mkdir(dirname(file), { recursive: true });
-      // The mode counts only for a file that was deleted, which this write creates again.
-      await writeFile(file, was.bytes, { mode: was.mode });
+      await writeFile(file, was.bytes);
+      // A file that was deleted, or replaced by a rename as the index is, comes back with a new mode.
+      await chmod(file, was.mode);
     }
   }
 }

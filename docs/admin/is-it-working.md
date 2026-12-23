@@ -94,7 +94,7 @@ The following table maps each report title to its section and to the command tha
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
 
-Twenty-four more conditions have no line of their own in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 23, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
+Two sections cover 24 more conditions that have no line of their own in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 23, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
 ## Force HTTPS at the edge
 

@@ -6,7 +6,7 @@
 // the index; reading one never writes. A command that rewrites a page's shells calls
 // `guardStockFiles` first, so a file someone edited stops it before it writes anything.
 // `cairn update` reads the same states, and leaves such a file as it is.
-import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
@@ -210,13 +210,14 @@ export async function writeShells(root: string, index: StockIndex, shells: reado
 
 /**
  * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
- * old index whole.
+ * old index whole. An index that is a link keeps the link, and its target takes the new text.
  * @param root - the site's root folder
  * @param index - the index's whole content
  */
 export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
-  const path = join(root, INDEX_PATH);
   await mkdir(join(root, STOCK_DIR), { recursive: true });
+  const linked = join(root, INDEX_PATH);
+  const path = await realpath(linked).catch(() => linked);
   try {
     await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
     await rename(`${path}.tmp`, path);

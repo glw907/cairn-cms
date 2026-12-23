@@ -3,7 +3,7 @@
 // each refusal and each restore without a network. The real npm, type check, and doctor run in
 // `site-copies.test.ts`.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -446,5 +446,19 @@ describe('cairn update', () => {
     const outcome = await update();
     expect(outcome.stdout).toContain(`  ${ARCHIVE_LOAD} (cairn no longer writes it; kept because +page.svelte beside it was edited)\n`);
     expect(read(ARCHIVE_LOAD)).toBe(stock(ARCHIVE_LOAD));
+  });
+
+  it('puts the index back with its mode, or as the link it was', async () => {
+    put('.cairn-stock/index.json', JSON.stringify({ engine: '1.0.0', files: {}, takenOver: {} }));
+    chmodSync(join(site, '.cairn-stock/index.json'), 0o755);
+    commit('An executable index');
+    expect((await update(['2.0.0'], 'run')).stderr).toContain('Every file is as it was');
+    expectRestored();
+
+    renameSync(join(site, '.cairn-stock/index.json'), join(site, 'index-elsewhere.json'));
+    symlinkSync('../index-elsewhere.json', join(site, '.cairn-stock/index.json'));
+    commit('A linked index');
+    expect((await update(['2.0.0'], 'run')).stderr).toContain('Every file is as it was');
+    expectRestored();
   });
 });

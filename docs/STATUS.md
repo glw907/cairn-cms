@@ -43,13 +43,18 @@ usage ceiling. `site-fixtures`, `site-shells`, `site-index` (#455), `take-over` 
 at the end. Resume with: `Start the chain for docs/internal/plans/2026-12-20-site-cmds-spec.md by
 building-from-specs "Chains", with a usage ceiling of 95 percent`, ticking at minutes 13, 28, 43, and 58 as
 `~/.local/state/claude-chains/shared-capacity.md` says. That file also holds the slots shared with the dubplate
-chains. `cf-final` and `cf-guard` of round `cf` are merged. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573), and theme-garden G3 for #574. Dev
+chains. `cf-final` and `cf-guard` of round `cf` are merged. `BACKLOG.md` lists milestone `setup design` first, and the records plan stays paused. Round `features`, which builds events first, waits for its spec (#573). Dev
 snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
+
+Round `survey` (`docs/internal/plans/2026-12-22-survey-spec.md`), Survey as the third house theme, is building as a chain from the tab
+`survey-chain`. It builds on `survey-scratch-<k>` branches, which must never get a pull request, since one would deploy Survey to a public address.
+It stops at `survey-look`, where Geoff judges the pages, then at `survey-land`, whose `## Before merge` needs an interactive session with the
+`ws-admin` credential. Resume with: `Start the chain for docs/internal/plans/2026-12-22-survey-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm /loop 15m Run one chain tick for docs/internal/plans/2026-12-22-survey-spec.md, by building-from-specs "Chains".`
 
 https://demo-pennant.cairn.pub/ serves the Pennant demo; #539 holds Pennant 1.0.2's banner-split hardening.
 
-1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): theme-garden G3 in the theme round he
-   starts, then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
+1. Geoff's 907.life live setup waits for Survey (his ruling, 2026-11-14): round `survey`,
+   then an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
    installs Survey with the wide All-repositories grant accepted (#473), and starts with `npm_config_tag=gate npm create cairn-site`.
 2. At the start of that sitting, in order: Claude rehearses the tokenless path as Geoff's account (his step is the
    passkey), refreshes the walk-through at `~/.local/state/cairn-rehearsal/907-walkthrough/`, and deletes the App and
@@ -60,8 +65,6 @@ What a session needs to know:
   `scripts/release/**`, `.claude/settings*`, the sweep's name matcher, and `cleanroom`'s secret, environment, user,
   and stop code.
 - No release is cut until the gates in `~/Projects/initiatives/cairn-setup/research/handoff-tooling.md` exist.
-- theme-garden G3's design is approved; its plan (`initiatives/theme-garden/plans/2026-11-09-theme-garden-3-plan.md`)
-  has never launched and re-checks against `main` first. Geoff's theme round takes it up.
 - theme-catalog-1 is merged (#246). The catalog index, https://catalog.cairn.pub/index.json, lists Waymark and Pennant as
   gallery entries, each with a live demo. Nothing reads the catalog yet.
 - Round `events`: its first step, `feed`, is merged (#250, `buildICalendarResponse` in `/delivery`; no engine

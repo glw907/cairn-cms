@@ -147,7 +147,9 @@ describe('the survey lists', () => {
 
   it("survey's article draws the news list in the archive's rows on a home page", async () => {
     const after = '<p>Write any time.</p>';
-    const { container } = await render(SurveyArticle, { data: homeEntry, home: { ...home, after } });
+    // `homeEntry` holds only the fields the view reads, as in VIEWS.
+    const Article: Component<any> = SurveyArticle;
+    const { container } = await render(Article, { data: homeEntry, home: { ...home, after } });
     const news = container.querySelector('section')!;
     expect(news.getAttribute('aria-labelledby')).toBe(news.querySelector('h2')!.id);
     expect(news.querySelector('h2')?.className).toContain('survey-label');

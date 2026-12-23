@@ -138,7 +138,7 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     <!-- The site template owns the hero layout: the engine ships the resolved data (or, for a raw
          external URL the engine's projection does not resolve, the fallback above), this renders
          it. The root-relative url feeds the img; the absolute form is the og:image (in the head above). -->
-    <figure class="hero">
+    <figure class="photo">
       <img src={hero.url} alt={hero.alt} />
       {#if hero.caption}
         <figcaption>{hero.caption}</figcaption>
@@ -204,10 +204,10 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     margin-bottom: calc(var(--spacing-xs) - var(--spacing-xl));
   }
 
-  .hero {
+  .photo {
     margin-top: 0;
   }
-  .hero img {
+  .photo img {
     border: var(--border) solid var(--color-base-300);
   }
 

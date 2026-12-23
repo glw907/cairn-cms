@@ -7,8 +7,9 @@
 // A run that fails puts back what it changed and nothing else: the npm files and the index, from
 // the bytes read before the install, then a reinstall. It never runs `git clean` or a checkout of
 // the whole tree, so an ignored file such as `.dev.vars` is out of its reach.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
@@ -31,12 +32,17 @@ const CHANGED_FILES = ['package.json', 'package-lock.json', 'npm-shrinkwrap.json
  */
 const INSTALL_FLAGS = ['--include=dev', '--no-audit', '--no-fund'] as const;
 
+/** The signals that ask a running update to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
+const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
+
 /** What a failed update restored. */
 interface RestoreReport {
   /** The engine version the site started with. */
   readonly version: string | undefined;
   /** What is still not as it was, one line each; empty when the site is back where it started. */
   readonly problems: readonly string[];
+  /** Where each file someone edited during the update went, by the file's path in the site. */
+  readonly edits: ReadonlyMap<string, string>;
 }
 
 /** How an update ended, once its install began. */
@@ -140,10 +146,39 @@ async function putBackFiles(root: string, saved: SavedFiles): Promise<void> {
   }
 }
 
+/**
+ * Copies each file that changed since the install finished to a new temporary folder, so putting the
+ * old text back never loses what someone typed while the checks ran.
+ */
+async function keepEdits(root: string, installed: SavedFiles): Promise<Map<string, string>> {
+  const edits = new Map<string, string>();
+  for (const [path, bytes] of await saveFiles(root)) {
+    const written = installed.get(path) ?? null;
+    if (bytes === null || (written !== null && bytes.equals(written))) continue;
+    const kept = join(await mkdtemp(join(tmpdir(), 'cairn-update-')), basename(path));
+    await writeFile(kept, bytes);
+    edits.set(path, kept);
+  }
+  return edits;
+}
+
+/** What a restore needs to know about the site before and after the install. */
+interface RestoreInput {
+  readonly root: string;
+  /** Each file's bytes before the install. */
+  readonly saved: SavedFiles;
+  /** Each file's bytes after it, or `undefined` when the install didn't finish. */
+  readonly installed: SavedFiles | undefined;
+  /** The installed versions before it. */
+  readonly before: readonly (string | undefined)[];
+}
+
 /** Returns a site to where it was before the install, and reports anything that isn't. Never throws. */
-async function restoreSite(root: string, saved: SavedFiles, before: readonly (string | undefined)[]): Promise<RestoreReport> {
+async function restoreSite({ root, saved, installed, before }: RestoreInput): Promise<RestoreReport> {
   const problems: string[] = [];
+  let edits = new Map<string, string>();
   try {
+    if (installed !== undefined) edits = await keepEdits(root, installed);
     await putBackFiles(root, saved);
     const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the files go back a second time.
@@ -158,7 +193,7 @@ async function restoreSite(root: string, saved: SavedFiles, before: readonly (st
   } catch (err) {
     problems.push(err instanceof Error ? err.message : String(err));
   }
-  return { version: before[0], problems };
+  return { version: before[0], problems, edits };
 }
 
 /**
@@ -183,20 +218,29 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
   const before = await readInstalledVersions(root);
   const saved = await saveFiles(root);
 
-  // Ctrl+C reaches the child too, which stops. This process stays to restore what the child changed.
-  const stay = (): void => {};
-  process.on('SIGINT', stay);
+  // A signal's default is to end this process with the site half updated. Instead the run stops after
+  // the current child, which a terminal's signal reaches too, and restores the site.
+  const stop = new AbortController();
+  const onSignal = (signal: NodeJS.Signals): void => stop.abort(`cairn update was stopped by ${signal}.`);
+  for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
+  let installed: SavedFiles | undefined;
   try {
     const version = await installVersion(root, spec);
+    installed = await saveFiles(root);
+    stop.signal.throwIfAborted();
     await runSiteCheck(root, index, version, 'npm run check', ['run', 'check']);
+    stop.signal.throwIfAborted();
     await runSiteCheck(root, index, version, 'cairn doctor', ['exec', '--no', '--', 'cairn', 'doctor']);
+    stop.signal.throwIfAborted();
     await writeStockIndex(root, { ...index, engine: version });
     return { ok: true, from: before[0], to: version };
   } catch (err) {
-    const problem = err instanceof Error ? err.message : String(err);
-    return { ok: false, problem, restored: await restoreSite(root, saved, before) };
+    // A child that a signal ended reads as a failed check, so the signal is the problem to report.
+    const cause: unknown = stop.signal.aborted ? stop.signal.reason : err;
+    const problem = cause instanceof Error ? cause.message : String(cause);
+    return { ok: false, problem, restored: await restoreSite({ root, saved, installed, before }) };
   } finally {
-    process.off('SIGINT', stay);
+    for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
   }
 }
 
@@ -207,10 +251,12 @@ export function formatUpdate(from: string | undefined, to: string): string {
 }
 
 /** What a failed update restored, as the lines that follow its problem. */
-export function formatRestore({ version, problems }: RestoreReport): string {
+export function formatRestore({ version, problems, edits }: RestoreReport): string {
+  const kept = [...edits].map(([path, copy]) => `${path} was edited during the update. The edited text is at ${copy}.\n`).join('');
   if (problems.length === 0) {
-    return version === undefined ? 'Every file is as it was.\n' : `Every file is as it was, and cairn ${version} is installed again.\n`;
+    const first = version === undefined ? 'Every file is as it was.' : `Every file is as it was, and cairn ${version} is installed again.`;
+    return `${first}\n${kept}`;
   }
   const lines = problems.map((problem) => `  ${problem.replace(/\n/g, '\n  ')}`);
-  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci to reinstall.\n`;
+  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci to reinstall.\n${kept}`;
 }

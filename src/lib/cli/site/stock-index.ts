@@ -5,7 +5,7 @@
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
 // the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
 // or generated file someone edited stops the command before it writes anything.
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
@@ -195,6 +195,11 @@ export async function writeShells(root: string, index: StockIndex, shells: reado
 export async function writeStockIndex(root: string, index: StockIndex): Promise<void> {
   const path = join(root, INDEX_PATH);
   await mkdir(join(root, STOCK_DIR), { recursive: true });
-  await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
-  await rename(`${path}.tmp`, path);
+  try {
+    await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+    await rename(`${path}.tmp`, path);
+  } catch (err) {
+    await rm(`${path}.tmp`, { force: true });
+    throw err;
+  }
 }

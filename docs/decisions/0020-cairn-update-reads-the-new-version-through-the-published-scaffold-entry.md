@@ -45,6 +45,10 @@ A failure after step 3 puts back the saved files and each path the run wrote or 
 never runs `git clean` or a checkout of the whole tree. Afterward it compares the installed versions and
 `git status` with the start, and names anything that differs.
 
+A signal that would end the process (Ctrl+C, a closed terminal, or `kill`) counts as a failure: the run stops
+after the current child and restores the site. A saved file that someone edits while the checks run is copied to a
+temporary folder before the restore, and the report names the copy.
+
 Steps 5 and 6 land in a second change. Until then, `cairn update` installs, checks,
 and restores, and leaves the shells and generated files alone.
 

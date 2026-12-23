@@ -18,7 +18,8 @@ const DEV = '@glw907/cairn-cms-dev';
 /**
  * The stand-in `npm`. It logs each call. An install that names packages writes both at the version
  * given, one that names none puts back the versions `package.json` holds, and `run` and `exec`
- * exit 0. `NPM_FAILS` names the call that exits 1 instead, after it wrote what it writes.
+ * exit 0. `NPM_FAILS` names the call that exits 1 instead, after it wrote what it writes. `run` also
+ * sends its parent the signal `NPM_SIGNAL` names, and adds `NPM_EDIT` to `package.json`.
  */
 const FAKE_NPM = `#!${process.execPath}
 const fs = require('node:fs');
@@ -42,6 +43,8 @@ if (args[0] === 'install') {
   }
 }
 const call = args[0] === 'install' ? (named.length > 0 ? 'install' : 'reinstall') : args[0];
+if (call === 'run' && process.env.NPM_SIGNAL) process.kill(process.ppid, process.env.NPM_SIGNAL);
+if (call === 'run' && process.env.NPM_EDIT) fs.appendFileSync('package.json', process.env.NPM_EDIT);
 if ((process.env.NPM_FAILS ?? '').split(',').includes(call)) {
   console.error('the stand-in npm failed at ' + call);
   process.exit(1);
@@ -189,6 +192,28 @@ describe('cairn update', () => {
     expect((await update(['2.0.0'], 'run')).exitCode).toBe(1);
     expect(existsSync(join(site, 'package-lock.json'))).toBe(false);
     expectRestored();
+  });
+
+  // The stand-in exits 0 after it signals, as a child does when only this process gets the signal.
+  it.each(['SIGINT', 'SIGHUP', 'SIGTERM'])('restores when %s stops it during the checks', async (signal) => {
+    const listeners = process.listenerCount(signal);
+    vi.stubEnv('NPM_SIGNAL', signal);
+    const outcome = await update();
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toContain(`cairn update was stopped by ${signal}.\n\nEvery file is as it was`);
+    expect(npmCalls()).toEqual(['install', 'run', 'install']);
+    expectRestored();
+    expect(process.listenerCount(signal)).toBe(listeners);
+  });
+
+  it('keeps an edit someone made during the checks, outside the restored site', async () => {
+    vi.stubEnv('TMPDIR', scratch);
+    vi.stubEnv('NPM_EDIT', '\n\n');
+    const outcome = await update(['2.0.0'], 'exec');
+    expectRestored();
+    const kept = /package\.json was edited during the update\. The edited text is at (.*)\.$/m.exec(outcome.stderr ?? '')?.[1];
+    expect(readFileSync(kept!, 'utf8')).toMatch(/2\.0\.0.*\n\n$/s);
+    expect(outcome.stderr).not.toContain('package-lock.json was edited');
   });
 
   it('says what is not restored when the reinstall fails', async () => {

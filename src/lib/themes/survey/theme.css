@@ -252,7 +252,9 @@
     padding-left: 1rem;
   }
   /* Text has air above it in its line height. A nested block that opens on an edge has none. */
-  .prose .callout-body > :first-child:is(.cta, :not(p, ul, ol, h2, h3, h4, h5, h6)) {
+  .prose
+    :is(.callout-body, .alert-body)
+    > :first-child:is(.cta, :not(p, ul, ol, h2, h3, h4, h5, h6)) {
     margin-top: 0.5rem;
   }
 
@@ -267,7 +269,7 @@
   }
   .prose .alert :is(.cairn-head, .cairn-head-title),
   .prose .alert-body,
-  .prose .alert-body > p:first-child {
+  .prose .alert-body > p:first-child:not(.cta, .micro-cta) {
     display: inline;
   }
   .prose .alert .cairn-head::after {
@@ -278,8 +280,12 @@
     font-weight: 600;
     line-height: inherit;
   }
-  .prose .alert .cairn-icon {
+  .prose .alert .cairn-head > .cairn-icon {
     display: none;
+  }
+  /* The stock sheet tints every glyph in an alert, one in a nested block's button included. */
+  .prose .alert .cairn-icon {
+    color: inherit;
   }
 
   /* Icon: a small muted glyph on a line of its own. Survey's glyphs read when filled, so this drops
@@ -289,7 +295,8 @@
     display: flex;
     color: var(--color-muted);
   }
-  .prose > .cairn-icon > .cairn-glyph {
+  .prose > .cairn-icon > .cairn-glyph,
+  .prose :is(.callout-body, .alert-body, .faq-answer) > .cairn-icon > .cairn-glyph {
     width: 1em;
     height: 1em;
     stroke: none;
@@ -412,6 +419,7 @@
     word-spacing: 0.3rem;
   }
   .prose .micro-cta-link .cairn-icon {
+    display: inline;
     white-space: nowrap;
   }
   .prose .micro-cta-link .cairn-icon::before {
@@ -478,6 +486,8 @@
 @layer utilities {
   .prose .alert {
     display: block;
+    /* daisyUI starts its items at one edge, which narrows the body to its content in a block too. */
+    place-items: normal;
     padding: 0.5rem 0.875rem;
     border: 0;
     border-left: 0.25rem solid var(--color-info);

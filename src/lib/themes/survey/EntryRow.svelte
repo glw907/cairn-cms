@@ -23,7 +23,7 @@ this component's concern.
     <time class="date" datetime={post.date}>{formatLongDate(post.date)}</time>
   {/if}
   <h3 class="title heading-case">
-    <a href={post.permalink} class="cairn-focus-ring">{post.title}</a>
+    <a href={post.permalink} class="survey-title-link cairn-focus-ring">{post.title}</a>
   </h3>
 </article>
 
@@ -49,14 +49,6 @@ this component's concern.
     font-weight: 400;
     line-height: 1.35;
     text-wrap: wrap;
-  }
-  .title a {
-    color: inherit;
-    text-decoration: none;
-    border-radius: var(--cairn-focus-ring-radius);
-  }
-  .title a:hover {
-    color: var(--color-primary);
   }
 
   @media (min-width: 48rem) {

@@ -36,8 +36,7 @@
 }
 
 /* The small label over a list or the lead, and the link that leads on from one. `survey-more` sets a
-   link on a line of its own as a 44px target around one line of text, and the place that uses it gives
-   the extra height back in its margins. */
+   link on a line of its own as a 44px target around one line of text. */
 .survey-label {
   margin: 0;
   font-family: var(--font-body);
@@ -59,6 +58,16 @@
   min-height: 2.75rem;
   font-size: var(--text-step--1);
   font-weight: 600;
+}
+
+/* A post's title as its own link, in the lead, a row, or the related list. */
+.survey-title-link {
+  border-radius: var(--cairn-focus-ring-radius);
+  color: inherit;
+  text-decoration: none;
+}
+.survey-title-link:hover {
+  color: var(--color-primary);
 }
 
 /* Every layout dimension here is in rem, so growing the root font size on a wide screen grows the

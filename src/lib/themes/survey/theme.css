@@ -46,6 +46,8 @@
 @layer components {
   .prose {
     --flow-space: var(--text-step-0);
+    /* The space on each side of a rule across the column: an `hr`, the notes, and the view's lists. */
+    --survey-section-gap: 2.125rem;
     font-family: var(--font-display);
     font-size: var(--text-step-0);
     line-height: var(--leading-body);
@@ -93,7 +95,6 @@
     text-underline-offset: 3px;
   }
   .prose a:hover {
-    text-decoration-color: currentColor;
     text-decoration-thickness: 2px;
   }
 
@@ -133,7 +134,6 @@
     padding: 1px 5px;
     border: 0;
     border-radius: var(--radius-field);
-    background: var(--cairn-code-bg);
     font-size: 0.86em;
   }
   .prose pre {
@@ -168,10 +168,10 @@
 
   .prose hr {
     border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
-    --flow-space: 2.125rem;
+    --flow-space: var(--survey-section-gap);
   }
   .prose hr + * {
-    margin-top: 2.125rem;
+    margin-top: var(--survey-section-gap);
   }
 
   /* The notes. A rule sets them off from the text unless the author already drew one. */
@@ -181,7 +181,7 @@
     text-decoration: none;
   }
   .prose .footnotes {
-    --flow-space: 2.125rem;
+    --flow-space: var(--survey-section-gap);
     font-size: var(--text-step--1);
     color: var(--color-muted);
   }

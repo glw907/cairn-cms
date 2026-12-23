@@ -63,7 +63,7 @@ to `@glw907/cairn-cms/...` and nothing else.
         <time class="date" datetime={lead.date}>{formatLongDate(lead.date)}</time>
       {/if}
       <h2 class="title heading-case">
-        <a href={lead.permalink} class="cairn-focus-ring">{lead.title}</a>
+        <a href={lead.permalink} class="survey-title-link cairn-focus-ring">{lead.title}</a>
       </h2>
       {#if lead.summaryFields.description}
         <p class="excerpt">{lead.summaryFields.description}</p>
@@ -124,21 +124,14 @@ to `@glw907/cairn-cms/...` and nothing else.
     font-weight: var(--font-weight-heading);
     line-height: 1.15;
   }
-  .title a {
-    color: inherit;
-    text-decoration: none;
-    border-radius: var(--cairn-focus-ring-radius);
-  }
-  .title a:hover {
-    color: var(--color-primary);
-  }
   .excerpt {
     margin: 0 0 0.75rem;
     font-family: var(--font-display);
     font-size: var(--text-step-0);
     line-height: 1.6;
   }
-  .lead :global(.survey-more) {
+  /* The negative margins give the target's extra height back to the space above and below it. */
+  .lead .survey-more {
     margin-block: calc((1.75rem - 2.75rem) / 2);
   }
 
@@ -156,7 +149,7 @@ to `@glw907/cairn-cms/...` and nothing else.
     .title {
       font-size: var(--text-step-4);
     }
-    .lead :global(.survey-more) {
+    .lead .survey-more {
       margin-block: calc((1.1875rem - 2.75rem) / 2);
     }
   }

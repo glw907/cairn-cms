@@ -172,7 +172,7 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
             <li><EntryRow {post} /></li>
           {/each}
         </ul>
-        <a href={home.archiveUrl} class="survey-link survey-more cairn-focus-ring">
+        <a href={home.archiveUrl} class="survey-link survey-more">
           All news<span aria-hidden="true">&nbsp;&rarr;</span>
         </a>
       </section>
@@ -189,7 +189,7 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
         {#each related as ref (ref.concept + '/' + ref.id)}
           <li>
             <span class="survey-mark" aria-hidden="true"></span>
-            <a href={ref.permalink} class="cairn-focus-ring">{ref.title}</a>
+            <a href={ref.permalink} class="survey-title-link">{ref.title}</a>
           </li>
         {/each}
       </ul>
@@ -222,9 +222,8 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
   /* Both lists open on the section rule, as the home page's sections do. */
   .news,
   .related {
-    --flow-space: 2.125rem;
+    --flow-space: var(--survey-section-gap);
     border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
-    font-family: var(--font-body);
   }
   .news ul,
   .related ul {
@@ -236,10 +235,11 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     margin: 0;
   }
   .news {
-    margin-bottom: 2.125rem;
+    font-family: var(--font-body);
+    margin-bottom: var(--survey-section-gap);
     padding-top: 1.375rem;
   }
-  .news :global(.survey-more) {
+  .news .survey-more {
     margin-top: 0.5rem;
   }
 
@@ -250,14 +250,12 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     margin-bottom: 0.5rem;
   }
   .related ul {
-    font-family: var(--font-display);
     font-size: var(--text-step-1);
   }
   .related li {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
-    margin: 0;
   }
   .related li + li {
     margin-top: 0.25rem;
@@ -268,14 +266,6 @@ it rewrites each one to `@glw907/cairn-cms/...` and nothing else.
     top: -0.125rem;
     width: 0.5rem;
     height: 0.4375rem;
-  }
-  .related a {
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-  }
-  .related a:hover {
-    color: var(--color-primary);
   }
 
   @media (min-width: 48rem) {

@@ -14,12 +14,10 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-Round `survey` (`docs/internal/plans/2026-12-22-survey-spec.md`), the third house theme, has one task left: #471,
-`survey-land`. Its `## Before merge` needs an interactive session with the `ws-admin` credential, then Geoff's merge.
-The sitting note, `~/.local/state/claude-chains/survey-sitting.md`, holds the steps done so far and the findings its
-closeout files. The `survey-scratch-<k>` branches must never get a pull request, since one would deploy Survey to a
-public address. To resume, check the usage is under 85 percent of the week, then run
-`/loop 15m Run one chain tick for docs/internal/plans/2026-12-22-survey-spec.md, by building-from-specs "Chains".`
+Round `survey` (`docs/internal/plans/2026-12-22-survey-spec.md`), the third house theme, is merged, its last task
+in #471. Its closeout belongs to `survey-chain`, which files the findings in the sitting note,
+`~/.local/state/claude-chains/survey-sitting.md`. The `survey-scratch-<k>` branches must never get a pull request,
+since one would deploy Survey to a public address.
 
 Every route round through `site-cmds` is merged. Round `features`, which builds events first, is next and waits for its
 spec (#573). Milestone `setup design` stays open for rounds `access` and `setup`. The records plan stays paused.

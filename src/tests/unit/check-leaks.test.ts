@@ -49,6 +49,12 @@ describe('profileFor', () => {
     expect(profileFor('src/lib/themes/waymark/SiteHeader.svelte')).toEqual({ tier: 'T2', classes: ['C1', 'C2'], mode: 'tsdoc' });
   });
 
+  it("scans Survey's manifest without the repository class, and the rest of its folder with every class", () => {
+    expect(profileFor('src/lib/themes/survey/cairn-theme.json')).toEqual({ tier: 'T2', classes: ['C2', 'C3', 'C4'], mode: 'whole' });
+    expect(profileFor('src/lib/themes/survey/theme.css')).toEqual({ tier: 'T2', classes: ['C1', 'C2', 'C3', 'C4'], mode: 'whole' });
+    expect(profileFor('src/lib/themes/survey/SiteHeader.svelte')).toEqual({ tier: 'T2', classes: ['C1', 'C2'], mode: 'tsdoc' });
+  });
+
   it('puts shipped files in T2 and agent inputs in T3 without process vocabulary', () => {
     for (const path of [
       'skills/cairn-building-admin-screens/references/exemplar-list.md',

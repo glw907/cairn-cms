@@ -201,8 +201,8 @@ already exists makes these changes, in order:
 Fonts are self-hosted from woff2 files in the theme, so a site can drop the three
 `@fontsource-variable` devDependencies.
 
-A theme is a directory with a contract, and the two house themes ship in the package. Waymark is
-`src/lib/themes/waymark/` and Pennant is `src/lib/themes/pennant/`. Each holds a manifest
+A theme is a directory with a contract, and the three house themes ship in the package. Waymark is
+`src/lib/themes/waymark/`, Pennant is `src/lib/themes/pennant/`, and Survey is `src/lib/themes/survey/`. Each holds a manifest
 (`cairn-theme.json`), its values as DTCG tokens in `tokens/`, the sheets `scripts/theme/build-tokens.mjs`
 builds from them, and its views. In this repository, the showcase draws a theme through shells that `shellFor` writes into its
 `src/theme/` and routes, choosing the theme from the `theme` key in `cairn-site.json`, which reads as
@@ -336,6 +336,15 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 Five commands now manage a site's pages and its version. `cairn pages` lists the pages and parts your theme offers and the files cairn wrote. `cairn take-over <page>` copies one into `src/theme/` for you to edit, `cairn changes <page>` shows what the installed version changed in it since, and `cairn give-back <page>` returns to the stock one. `cairn update [<version>]` installs a version, updates the files cairn wrote that nobody edited, checks the site, and restores it if a step fails. No existing site has to change. The commands record what cairn wrote in `.cairn-stock/`, so commit that folder. Until a command writes its index, cairn compares your files with the ones the installed version writes, and a shell that an earlier version wrote can read as edited. `cairn update` keeps an edited file and names it.
 
 The package no longer ships the `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used.
+
+Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:
+
+1. Set `theme` to `survey` in `cairn-site.json`, and rewrite each shell that names the old theme, under `src/theme/` and `src/routes/`, with `shellFor` from `@glw907/cairn-cms/scaffold`. Pass a page or part the site took over in `shellFor`'s `takenOver` option.
+2. Remove the old theme's choices: its keys from `themeOptions`, and its option sheets from `src/site/theme-options.css`, which otherwise recolor Survey. Replace a color-mode sheet copied there from the old theme with Survey's, from `src/lib/themes/survey/modes/` in the package.
+3. Choose Survey's options, if the defaults don't suit. Record the choice under `themeOptions`, such as `"map-detail": "trace"` or `"ink": "revision-purple"`, and copy that value's sheet, such as `src/lib/themes/survey/options/map-detail/trace.css` in the package, into `src/site/theme-options.css`. The record alone doesn't change the page. An empty file gives you the defaults.
+4. Check `src/site/overrides.css`. The house themes share most token names, so a value set there for the old theme, such as `--color-primary`, still wins over Survey's. Remove each one you tuned for the old theme. A token or class that only the old theme defines has no effect.
+
+Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

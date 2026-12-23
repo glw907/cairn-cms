@@ -14,13 +14,26 @@ const ARCHIVE = 'src/routes/(site)/archive/[page]/+page.svelte';
 const PREVIEW = 'src/routes/(site)/preview/[token]/+page.svelte';
 const PAGE_SHELLS = [HOME, LAYOUT, ERROR, ENTRY, ARCHIVE, PREVIEW];
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
-const THEMES = ['waymark', 'pennant'];
+const THEMES = ['waymark', 'pennant', 'survey'];
 const THEME_SHEET = 'src/theme/theme.css';
 
 /** Each shell's text as the writer wrote it before a site could take a view over, by theme and path. */
 const BEFORE = JSON.parse(
   readFileSync(resolve(ROOT, 'src/tests/fixtures/scaffold/shells-without-take-overs.json'), 'utf8'),
 ) as Record<string, Record<string, string>>;
+
+/**
+ * The `BEFORE` shells of a theme. One newer than the file gets Waymark's, with its own folder in the
+ * imports, since a shell names its theme nowhere else.
+ */
+function shellsBefore(theme: string): Record<string, string> {
+  return (
+    BEFORE[theme] ??
+    Object.fromEntries(
+      Object.entries(BEFORE.waymark).map(([path, text]) => [path, text.replaceAll('/themes/waymark/', `/themes/${theme}/`)]),
+    )
+  );
+}
 
 /** The views a site can take over, each by its file's stem. */
 const VIEWS = ['Home', 'ArticleView', 'Archive', 'Layout', 'Error'];
@@ -62,7 +75,7 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   });
 
   it("draws each theme's own views into the page shells", () => {
-    for (const theme of ['waymark', 'pennant']) {
+    for (const theme of THEMES) {
       for (const [path, view] of [
         [HOME, 'Home'],
         [ENTRY, 'ArticleView'],
@@ -79,7 +92,7 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   });
 
   it("draws the preview page as the theme's article view in preview mode, under the preview banner", () => {
-    for (const theme of ['waymark', 'pennant']) {
+    for (const theme of THEMES) {
       const text = shellFor(PREVIEW, { theme });
       expect(text).toContain('<PreviewBanner preview={data.preview} />');
       expect(text).toContain('<ArticleView {data} home={data.home} preview />');
@@ -102,7 +115,7 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
   });
 
   it("draws each of a packaged theme's src/theme files from the theme's package folder", () => {
-    for (const theme of ['waymark', 'pennant']) {
+    for (const theme of THEMES) {
       const files = shellPaths({ theme }).filter((path) => path.startsWith('src/theme/'));
       expect(files).toContain('src/theme/theme.css');
       expect(files.filter((path) => path.startsWith('src/theme/components/'))).toEqual([]);
@@ -120,12 +133,13 @@ describe('shellFor: the text of each route file a site keeps as a shell', () => 
 
   it('writes every shell as before when nothing is taken over', () => {
     for (const theme of THEMES) {
+      const before = shellsBefore(theme);
       const paths = shellPaths({ theme }).filter((path) => path !== THEME_SHEET);
-      expect(paths).toEqual(Object.keys(BEFORE[theme]).filter((path) => path !== THEME_SHEET));
+      expect(paths).toEqual(Object.keys(before).filter((path) => path !== THEME_SHEET));
       for (const path of paths) {
-        expect(shellFor(path, { theme }), `${theme} ${path}`).toBe(BEFORE[theme][path]);
-        expect(shellFor(path, { theme }, {}), `${theme} ${path}`).toBe(BEFORE[theme][path]);
-        expect(shellFor(path, { theme }, { takenOver: [] }), `${theme} ${path}`).toBe(BEFORE[theme][path]);
+        expect(shellFor(path, { theme }), `${theme} ${path}`).toBe(before[path]);
+        expect(shellFor(path, { theme }, {}), `${theme} ${path}`).toBe(before[path]);
+        expect(shellFor(path, { theme }, { takenOver: [] }), `${theme} ${path}`).toBe(before[path]);
       }
     }
   });

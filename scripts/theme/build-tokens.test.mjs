@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { formatHex } from 'culori';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { chromium } from 'playwright';
@@ -402,14 +403,14 @@ const ACCENT = {
 };
 
 /**
- * Compiles the fixture's tokens sheet, the given option and mode sheets concatenated as
- * `theme-options.css` holds them, and `site.css`.
+ * Compiles a theme's tokens sheet, the given option and mode sheets concatenated as
+ * `theme-options.css` holds them, and `site.css`. The theme is the fixture unless one is given.
  */
-async function compile(name, sheets) {
+async function compile(name, sheets, theme = FIXTURE) {
   const dir = path.join(work, name);
-  await cp(FIXTURE, dir, { recursive: true });
+  await cp(theme, dir, { recursive: true });
   const parts = [];
-  for (const sheet of sheets) parts.push(await readFile(path.join(FIXTURE, sheet), 'utf8'));
+  for (const sheet of sheets) parts.push(await readFile(path.join(theme, sheet), 'utf8'));
   await writeFile(path.join(dir, 'theme-options.css'), parts.join('\n'));
   const entry = [
     '@import "tailwindcss";',
@@ -420,7 +421,7 @@ async function compile(name, sheets) {
   ].join('\n');
   const from = path.join(dir, 'entry.css');
   await writeFile(from, entry);
-  const result = await postcss([tailwind({ base: ROOT })]).process(entry, { from });
+  const result = await postcss([tailwind({ base: dir })]).process(entry, { from });
   return result.css;
 }
 
@@ -454,6 +455,39 @@ async function computed(browser, page, { scheme, cookie }, props) {
     }, props);
   } finally {
     await context.close();
+  }
+}
+
+/**
+ * Each way a site's `theme-options.css` holds a mode sheet beside its option sheets, with the mode it
+ * pins. The last puts the mode sheet first in the concatenation.
+ */
+const PINS = [
+  { name: 'none', sheets: (options) => options },
+  { name: 'light', sheets: (options) => [...options, 'modes/light.css'], pinned: 'light' },
+  { name: 'dark', sheets: (options) => [...options, 'modes/dark.css'], pinned: 'dark' },
+  { name: 'light-first', sheets: (options) => ['modes/light.css', ...options], pinned: 'light' },
+];
+
+/**
+ * Reads custom properties off a theme's compiled page under the given option sheets, once for each
+ * mode pin, system scheme, and cookie, and yields each state with the mode it should show. Every
+ * page it serves is added to `pages`, for the test to close.
+ */
+async function* everyState(browser, pages, name, theme, options, props) {
+  for (const pin of PINS) {
+    const css = await compile(`${name}-${pin.name}`, pin.sheets(options), theme);
+    const page = await serve(css, COLOR_MODES);
+    pages.push(page);
+    const states = ['light', 'dark'].flatMap((scheme) => [undefined, 'light', 'dark'].map((cookie) => ({ scheme, cookie })));
+    // Each state reads in its own browser context, so the six run together.
+    yield* await Promise.all(
+      states.map(async ({ scheme, cookie }) => ({
+        state: `pin ${pin.name}, ${scheme} system, cookie ${cookie}`,
+        mode: cookie ?? pin.pinned ?? scheme,
+        got: await computed(browser, page, { scheme, cookie: cookie && COLOR_MODES[cookie] }, props),
+      })),
+    );
   }
 }
 
@@ -550,28 +584,89 @@ test('an option sheet wins over an unlayered token in every mode pin, system sch
     for (const p of pages) p.server.close();
   });
 
-  // The last entry puts the mode sheet before the option sheet in the concatenation.
-  const pins = [
-    { name: 'none', sheets: (option) => [option] },
-    { name: 'light', sheets: (option) => [option, 'modes/light.css'], pinned: 'light' },
-    { name: 'dark', sheets: (option) => [option, 'modes/dark.css'], pinned: 'dark' },
-    { name: 'light-first', sheets: (option) => ['modes/light.css', option], pinned: 'light' },
-  ];
   const wrong = [];
   for (const [value, want] of Object.entries(ACCENT)) {
-    for (const pin of pins) {
-      const css = await compile(`cta-${value}-${pin.name}`, pin.sheets(`options/accent/${value}.css`));
-      const page = await serve(css, COLOR_MODES);
-      pages.push(page);
-      for (const scheme of ['light', 'dark']) {
-        for (const cookie of [undefined, 'light', 'dark']) {
-          const mode = cookie ?? pin.pinned ?? scheme;
-          const state = { scheme, cookie: cookie && COLOR_MODES[cookie] };
-          const got = (await computed(browser, page, state, ['--cairn-cta-btn-bg']))['--cairn-cta-btn-bg'];
-          if (got !== want[mode]) wrong.push(`${value}, pin ${pin.name}, ${scheme} system, cookie ${cookie}: ${got}`);
+    const read = everyState(browser, pages, `cta-${value}`, FIXTURE, [`options/accent/${value}.css`], ['--cairn-cta-btn-bg']);
+    for await (const { state, mode, got } of read) {
+      if (got['--cairn-cta-btn-bg'] !== want[mode]) wrong.push(`${value}, ${state}: ${got['--cairn-cta-btn-bg']}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+/** Survey's published ink pairs, the ink and the text on it, by `ink` value and mode. */
+const INKS = {
+  'water-blue': { light: ['#1c5a8c', '#f1f7fc'], dark: ['#7fb5e4', '#0b2236'] },
+  'revision-purple': { light: ['#6a3d8a', '#f7f2fb'], dark: ['#c3a2e0', '#1e1029'] },
+};
+
+/** What each `map-detail` value draws: the four tokens every mark and rule reads. */
+const MAP_DETAIL = {
+  'survey-sheet': {
+    mark: 'inline-block',
+    style: 'dashed',
+    ink: { light: 'color-mix(in oklab, #a67c52 70%, transparent)', dark: 'color-mix(in oklab, #c79a6a 70%, transparent)' },
+    year: { light: '#8a5f36', dark: '#c79a6a' },
+  },
+  trace: {
+    mark: 'none',
+    style: 'solid',
+    ink: { light: '#d9d6c9', dark: '#2a3542' },
+    year: { light: '#22262b', dark: '#e6e8ea' },
+  },
+};
+
+/** A computed value with each color in it as the hex a browser paints. */
+const withHexes = (text) => text.replace(/oklch\([^)]*\)/g, (color) => formatHex(color));
+
+test('survey shows both options in every color mode and cookie state', async (t) => {
+  const browser = await chromium.launch();
+  const pages = [];
+  t.after(async () => {
+    await browser.close();
+    for (const p of pages) p.server.close();
+  });
+  const wrong = [];
+  let states = 0;
+  for (const [detail, map] of Object.entries(MAP_DETAIL)) {
+    for (const [ink, pair] of Object.entries(INKS)) {
+      const wanted = (mode) => ({
+        '--survey-mark-display': map.mark,
+        '--survey-rule-style': map.style,
+        '--survey-rule-ink': map.ink[mode],
+        '--survey-year-ink': map.year[mode],
+        '--color-primary': pair[mode][0],
+        '--color-primary-content': pair[mode][1],
+        '--cairn-cta-btn-bg': pair[mode][0],
+        '--cairn-cta-btn-content': pair[mode][1],
+      });
+      const sheets = [`options/map-detail/${detail}.css`, `options/ink/${ink}.css`];
+      const read = everyState(browser, pages, `survey-${detail}-${ink}`, themeDir('survey'), sheets, Object.keys(wanted('light')));
+      for await (const { state, mode, got } of read) {
+        states += 1;
+        for (const [name, want] of Object.entries(wanted(mode))) {
+          const value = withHexes(got[name]);
+          if (value !== want) wrong.push(`${detail}, ${ink}, ${state}: ${name} is ${value}, not ${want}`);
         }
       }
     }
   }
   assert.deepEqual(wrong, []);
+  assert.equal(states, 96);
+});
+
+test("survey's inks are the approved water blue and revision purple", async () => {
+  const tokens = await readJson(path.join(themeDir('survey'), 'tokens/tokens.json'));
+  const manifest = await readJson(path.join(themeDir('survey'), 'cairn-theme.json'));
+  const option = manifest.options.find((entry) => entry.key === 'ink');
+  assert.equal(option.default, 'water-blue');
+  assert.deepEqual(option.values.map((entry) => entry.value), Object.keys(INKS));
+
+  const hex = ({ $value: { colorSpace, components } }) => formatHex(`${colorSpace}(${components.join(' ')})`);
+  const pair = (group) => [hex(group['color-primary']), hex(group['color-primary-content'])];
+  for (const [value, want] of Object.entries(INKS)) {
+    for (const mode of ['light', 'dark']) assert.deepEqual(pair(tokens.options.ink[value][mode]), want[mode], `${value} ${mode}`);
+  }
+  // A page with no option sheet shows the default ink.
+  for (const mode of ['light', 'dark']) assert.deepEqual(pair(tokens.color[mode]), INKS['water-blue'][mode], mode);
 });

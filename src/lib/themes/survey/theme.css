@@ -1,0 +1,625 @@
+/* Survey, a cairn reading theme drawn from USGS topographic quad sheets: paper grounds, ink text,
+   water blue, and contour brown, with Spectral for reading and Karla for the interface.
+
+   This sheet imports Tailwind, then the engine's stock token system (`stock/tokens.css`: the role
+   defaults, the daisyUI activation, prose.css, and composition.css), then the faces, then the built
+   `tokens/tokens.css`, which sets every design-scale key and both daisyUI theme blocks again with
+   Survey's values. A property declared again later in the build wins, so nothing here repeats stock
+   machinery.
+
+   To change a value, edit `tokens/tokens.json` and run
+   `node scripts/theme/build-tokens.mjs src/lib/themes/survey`. The colors come from the design system
+   that `cairn-theme.json` names under `derivedFrom`.
+
+   The theme's two options are tokens alone, and the views read them. `map-detail` sets
+   `--survey-mark-display`, `--survey-rule-style`, `--survey-rule-ink`, and `--survey-year-ink`. A mark
+   takes the first as its `display`, and a rule takes the next two as its style and color. `ink` sets
+   the primary pair, which every link, filled button, and focus ring reads.
+
+   The `(site)` layout and the editor's preview both link this sheet, so the reader and the author see
+   the same surface. */
+@import "tailwindcss";
+@import "../../stock/tokens.css";
+
+/* The faces, self-hosted from the woff2 files in `fonts/`, so no page asks a third-party font origin.
+   An `@import` must precede every other rule, so it sits directly under the stock import. */
+@import "./fonts/fonts.css";
+
+/* The token values: the two daisyUI theme blocks, the `@theme` scale, and the unlayered root and
+   dark rules, built from `tokens/tokens.json` by scripts/theme/build-tokens.mjs. Imported here,
+   after the stock sheet and the faces, so a value still lands later in the build than the stock
+   default it overrides. */
+@import "./tokens/tokens.css";
+
+/* The theme ships in the package, which the site's own scan never reaches, since it skips
+   `node_modules`. This sheet names the theme's folder, so its components' utilities compile here.
+   The site's entry sheet, `src/theme/theme.css`, imports this one and leaves the site's `.claude`
+   out of the scan. */
+@import "./views.css";
+
+/* ----------------------------------------------------------------------------
+   The article: Survey's values over the stock reading surface (`stock/prose.css`), whose structure and
+   directive styles stay. It joins the same `components` layer after the stock sheet, so an equal
+   selector here wins and a stock component class still outranks a bare element. Reading text is
+   Spectral, and a table, a caption, and the meta line are Karla.
+   ---------------------------------------------------------------------------- */
+@layer components {
+  .prose {
+    --flow-space: var(--text-step-0);
+    /* The space on each side of a rule across the column: an `hr`, the notes, and the view's lists. */
+    --survey-section-gap: 2.125rem;
+    font-family: var(--font-display);
+    font-size: var(--text-step-0);
+    line-height: var(--leading-body);
+  }
+  /* A quotation or a list item can hold several blocks, which the stock flow rule never reaches. */
+  .prose :is(blockquote, li) > * + :is(p, ul, ol, blockquote, pre, figure, .table-scroll) {
+    margin-top: 0.6em;
+  }
+
+  .prose > h1 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    text-wrap: wrap;
+  }
+  .prose h2 {
+    line-height: 1.2;
+    --flow-space: 1.6em;
+  }
+  .prose h2 + * {
+    margin-top: 0.64rem;
+  }
+  .prose h3 {
+    font-size: var(--text-step-1);
+    line-height: var(--leading-body);
+    --flow-space: 1.4em;
+  }
+  .prose h3 + * {
+    margin-top: 0.36rem;
+  }
+  .prose :is(h4, h5, h6) {
+    font-weight: 600;
+    --flow-space: 1.4em;
+  }
+  @media (min-width: 48rem) {
+    .prose > h1 {
+      font-size: var(--text-step-4);
+      line-height: var(--leading-tight);
+    }
+  }
+
+  .prose a {
+    font-weight: inherit;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .prose blockquote {
+    --flow-space: 1.275rem;
+    padding: 0.125rem 0 0.125rem 0.875rem;
+    border-left: 2px solid var(--color-secondary);
+    color: var(--color-muted);
+  }
+  .prose blockquote p {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .prose > blockquote + p {
+    margin-top: 1.275rem;
+  }
+
+  /* An ordered list takes the browser's own numbers, so a list that starts past one counts right. */
+  .prose :is(ul, ol) {
+    padding-left: 1.3em;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose ol > li::before {
+    content: none;
+  }
+  .prose li::marker {
+    color: var(--color-secondary);
+  }
+  .prose li + li,
+  .prose li > :is(ul, ol) {
+    margin-top: 0.2em;
+  }
+
+  .prose :not(pre) > code {
+    padding: 1px 5px;
+    border: 0;
+    border-radius: var(--radius-field);
+    font-size: 0.86em;
+  }
+  .prose pre {
+    --flow-space: var(--text-step-0);
+    padding: 0.625rem 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  /* The scroll cue's cover hides its shadow until a block overflows. It reaches a pixel past the edge,
+     since a column of fractional width would let the shadow's last pixel through. */
+  .prose :is(pre, .table-scroll) {
+    background-position:
+      calc(100% + 1px) 0,
+      100% 0;
+  }
+  .cairn-tok-comment {
+    font-style: italic;
+  }
+
+  .prose .table-scroll {
+    --flow-space: 1rem;
+    background-image:
+      linear-gradient(to right, transparent, var(--color-base-100) 50%),
+      radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in oklab, var(--color-base-content) 22%, transparent),
+        transparent
+      );
+  }
+  .prose table {
+    font-family: var(--font-body);
+  }
+  .prose :is(thead th, tbody td) {
+    padding: 0.375rem 0.5rem 0.375rem 0;
+  }
+  .prose thead th {
+    border-bottom: var(--border) solid var(--color-base-300);
+    color: var(--color-muted);
+  }
+  .prose tbody td {
+    border-bottom: var(--border) var(--survey-rule-style) var(--survey-row-rule-ink);
+  }
+  .prose tbody tr:nth-child(even) {
+    background: none;
+  }
+
+  .prose hr {
+    border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+    --flow-space: var(--survey-section-gap);
+  }
+  .prose hr + * {
+    margin-top: var(--survey-section-gap);
+  }
+
+  /* The notes. A rule sets them off from the text unless the author already drew one. */
+  .prose sup a {
+    font-family: var(--font-body);
+    font-size: 0.83em;
+    text-decoration: none;
+  }
+  .prose .footnotes {
+    --flow-space: var(--survey-section-gap);
+    font-size: var(--text-step--1);
+    color: var(--color-muted);
+  }
+  .prose :not(hr) + .footnotes {
+    padding-top: 1rem;
+    border-top: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+  }
+  .prose .footnotes > ol {
+    margin-top: 0;
+  }
+  .prose .data-footnote-backref {
+    font-family: var(--font-body);
+    text-decoration: none;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   The directives, over the stock sheet's rules for the same class names. They're drawn from four
+   parts: the paper-shade ground, the 1px edge, the dashed contour rule, and the benchmark triangle,
+   which site.css draws. Two directives rearrange their markup first (directives/renderers.ts).
+   ---------------------------------------------------------------------------- */
+@layer components {
+  .prose :is(.callout, .alert, .video-facade, .cta, .faq, .cards) {
+    --flow-space: var(--text-step-0);
+  }
+  /* A glyph is a letter's size unless its block sets another, wherever an author nests it. */
+  .prose .cairn-glyph {
+    width: 1em;
+    height: 1em;
+  }
+
+  /* Callout: an outlined box with no fill, whose title and glyph carry the tone. */
+  .prose .callout {
+    padding: 0.875rem 1rem;
+    border: var(--border) solid var(--color-base-300);
+    background: none;
+  }
+  .prose .callout-title {
+    display: flex;
+    gap: 0.375rem;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    font-weight: 600;
+  }
+  /* The glyph is as tall as a line, so it stays beside the first line of a title that wraps. */
+  .prose .callout-title .cairn-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 1lh;
+  }
+  .prose .callout-title .cairn-glyph {
+    width: 1rem;
+    height: 1rem;
+  }
+  .prose .callout-points:not(:empty) {
+    margin: 0.625rem 0 0;
+    padding: 0.5rem 0 0;
+    border-top: var(--border) var(--survey-rule-style) var(--survey-block-rule-ink);
+    list-style: none;
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+  }
+  /* A long point's second line hangs under its first word, beside the mark. */
+  .prose .callout-points > li {
+    margin: 0.1875rem 0;
+    padding-left: 1rem;
+  }
+  /* Text has air above it in its line height. A nested block that opens on an edge has none. */
+  .prose
+    :is(.callout-body, .alert-body)
+    > :first-child:is(.cta, :not(p, ul, ol, h2, h3, h4, h5, h6)) {
+    margin-top: 0.5rem;
+  }
+
+  /* Alert: the title runs into the first paragraph, on the paper shade behind a bar in the tone. The
+     title stays a heading, so the page's outline keeps it. The box itself is styled in the utilities
+     layer, below. */
+  .prose .alert + .alert {
+    --flow-space: 0.5rem;
+  }
+  .prose .alert .cairn-alert-body {
+    padding: 0;
+  }
+  .prose .alert :is(.cairn-head, .cairn-head-title),
+  .prose .alert-body,
+  .prose .alert-body > p:first-child:not(.cta, .micro-cta) {
+    display: inline;
+  }
+  .prose .alert .cairn-head::after {
+    content: " ";
+  }
+  .prose .alert .cairn-head-title {
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+  }
+  .prose .alert .cairn-head > .cairn-icon {
+    display: none;
+  }
+  /* The stock sheet tints every glyph in an alert, one in a nested block's button included. */
+  .prose .alert .cairn-icon {
+    color: inherit;
+  }
+
+  /* Icon: a small muted glyph on a line of its own. Survey's glyphs read when filled, so this drops
+     the stroke the stock sheet adds. */
+  .prose > .cairn-icon,
+  .prose :is(.callout-body, .alert-body, .faq-answer) > .cairn-icon {
+    display: flex;
+    color: var(--color-muted);
+  }
+  .prose > .cairn-icon > .cairn-glyph,
+  .prose :is(.callout-body, .alert-body, .faq-answer) > .cairn-icon > .cairn-glyph {
+    width: 1em;
+    height: 1em;
+    stroke: none;
+  }
+
+  /* Pull quote: one large line between two rules. The type is on `.pullquote`, which a post can also
+     set by hand. */
+  .prose .pullquote {
+    padding: 0;
+    text-indent: 0;
+    line-height: 1.3;
+  }
+  .prose .pullquote::before {
+    content: none;
+  }
+  .prose .pull-quote {
+    --flow-space: 1.4em;
+    margin-bottom: 1.4em;
+    padding: 1rem 0;
+    border-block: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+  }
+  .prose .pull-quote:last-child {
+    margin-bottom: 0;
+  }
+  .prose .pull-quote-attribution {
+    line-height: 1.75rem;
+  }
+  .prose .pull-quote-attribution::before {
+    content: none;
+  }
+
+  /* Video: a still panel under contour lines, and a caption row that names the platform. The lines are
+     a map mark, so the map-detail option hides them with the triangles. */
+  .prose .video-facade-link {
+    position: relative;
+    overflow: hidden;
+  }
+  .prose .video-facade-link::before {
+    content: "";
+    display: var(--survey-mark-display);
+    position: absolute;
+    inset: 0;
+    background: var(--survey-contour);
+    opacity: 0.35;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180' preserveAspectRatio='none' fill='none' stroke='%23000'%3E%3Cpath d='M0 140c60-30 90-10 150-40s110-30 170-10M0 120c60-30 90-10 150-40s110-30 170-10M40 90c50-26 80-8 120-30s90-22 160-8'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+  .prose .video-facade-thumb {
+    position: relative;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .prose .video-facade-thumb .cairn-glyph {
+    width: 1.375rem;
+    height: 1.375rem;
+    /* The triangle's mass sits left of its box's middle. */
+    margin-left: 0.1875rem;
+  }
+  .prose .video-facade-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+    font-family: var(--font-body);
+    text-align: start;
+  }
+  .prose .video-facade-title {
+    font-weight: 600;
+    color: var(--color-base-content);
+  }
+  .prose .video-facade-platform {
+    font-weight: inherit;
+    text-transform: none;
+  }
+
+  /* Call to action: a filled or an outlined button. Buttons written one after another share a row
+     while they fit. */
+  .prose .cta:has(+ .cta),
+  .prose .cta + .cta {
+    display: inline-block;
+    margin-inline-end: 0.375rem;
+    vertical-align: top;
+  }
+  /* The button draws 42px tall, and the pseudo-element grows its target to 44px. */
+  .prose .cta-link {
+    position: relative;
+    min-height: 2.625rem;
+    padding: 0.5625rem 0.875rem;
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+  }
+  /* Its edge comes out of its padding, so the outlined button is as tall as the filled one. */
+  .prose .cta-secondary {
+    padding-block: calc(0.5625rem - var(--border));
+  }
+  .prose .cta-link::after {
+    content: "";
+    position: absolute;
+    inset: -0.0625rem 0;
+  }
+  /* A pressed text link's ink would vanish on the button's fill. */
+  .prose .cta-primary:active {
+    color: var(--color-primary-content);
+  }
+  .prose .cta-secondary:active {
+    color: var(--color-base-content);
+  }
+  /* Forced colors drop the fill, so the button keeps its shape by an edge. */
+  @media (forced-colors: active) {
+    .prose .cta-primary {
+      border: var(--border) solid;
+    }
+  }
+  .prose .cta-link .cairn-glyph {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Micro call to action: an underlined label, its note, and an arrow. The link is a 44px target, and
+     the negative margins take the extra height back out of the text's rhythm. */
+  .prose .micro-cta {
+    --flow-space: 0.5rem;
+    margin-bottom: -0.5625rem;
+  }
+  .prose .micro-cta-link {
+    display: inline-block;
+    padding: 0.6875rem 0;
+    border: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+  }
+  .prose .micro-cta-label {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose .micro-cta-link:hover .micro-cta-label {
+    text-decoration-thickness: 2px;
+  }
+  /* The parts flow as one line of text. The space lets the note wrap, and the word joiner keeps the
+     arrow with the last word. */
+  .prose .micro-cta-note::before {
+    content: " ";
+    word-spacing: 0.3rem;
+  }
+  .prose .micro-cta-link .cairn-icon {
+    display: inline;
+    white-space: nowrap;
+  }
+  .prose .micro-cta-link .cairn-icon::before {
+    content: "\2060";
+  }
+  .prose .micro-cta-link .cairn-glyph {
+    display: inline;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-left: 0.5rem;
+    vertical-align: -0.125rem;
+  }
+
+  /* FAQ: rows between rules. A question on its own takes the same two rules and no box. */
+  .prose .faq,
+  .prose .faq:only-of-type {
+    padding: 0;
+    border: 0;
+    border-bottom: var(--border) var(--survey-rule-style) var(--survey-block-rule-ink);
+    border-radius: 0;
+  }
+  .prose .faq:not(.faq + .faq) {
+    border-top: var(--border) var(--survey-rule-style) var(--survey-block-rule-ink);
+  }
+  .prose .faq + .faq {
+    --flow-space: 0;
+  }
+  .prose .faq-question {
+    gap: 0.75rem;
+    padding: 0.625rem 0;
+    font-size: var(--text-step-1);
+    font-weight: 500;
+  }
+  .prose .faq-marker .cairn-glyph {
+    width: 1rem;
+    height: 1rem;
+  }
+  .prose .faq-answer {
+    margin: 0;
+    padding-bottom: 0.75rem;
+    color: inherit;
+  }
+
+  /* Cards: outlined like a callout, the title in Spectral and the text in Karla. */
+  .prose .cards {
+    gap: 1rem;
+  }
+  .prose .cards-item {
+    background: none;
+  }
+  .prose .cards-title {
+    font-size: var(--text-step-1);
+    line-height: 1.35;
+  }
+  .prose .cards-text {
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    line-height: 1.5;
+  }
+}
+
+/* The alert's box. daisyUI's component of the same name writes its rules in the utilities layer, where
+   nothing in the components layer reaches, so this rule joins it there and wins on specificity. */
+@layer utilities {
+  .prose .alert {
+    display: block;
+    /* daisyUI starts its items at one edge, which narrows the body to its content in a block too. */
+    place-items: normal;
+    padding: 0.5rem 0.875rem;
+    border: 0;
+    border-left: 0.25rem solid var(--color-info);
+    background: var(--color-base-200);
+    font-family: var(--font-body);
+    font-size: var(--text-step--1);
+    line-height: 1.5;
+  }
+  .prose .alert-caution {
+    border-left-color: var(--color-warning);
+  }
+}
+
+/* Hairline outlines, a shared family trait with the admin's idiom (both give an uncolored
+   outline a visible edge instead of full ink). Pinned after DaisyUI's utilities (this rule
+   compiles into a sublayer declared after `daisyui`, so it outranks every state DaisyUI's button
+   and badge rules restate regardless of selector specificity).
+
+   The button half only overrides `--btn-border`, never `--btn-bg`, so the fallback chain does the
+   work across every state DaisyUI restates that variable (rest, hover, focus-visible, active): a
+   color variant (`btn-outline btn-primary`) sets `--btn-color` itself, so the fallback here never
+   runs and the colored edge is untouched.
+
+   The badge half sets `border-color` directly, because DaisyUI's `.badge-outline` rule reads
+   `border-color: currentColor` rather than a variable, leaving no fallback slot to join. The
+   `:not()` list excludes every DaisyUI badge color modifier, so a colored outline badge keeps its
+   `currentColor` edge. */
+@layer utilities {
+  @layer site-theme {
+    .btn-outline {
+      --btn-border: var(
+        --btn-color,
+        color-mix(in oklab, var(--color-base-content) 22%, transparent)
+      );
+    }
+
+    .badge-outline:not(
+      .badge-primary,
+      .badge-secondary,
+      .badge-accent,
+      .badge-neutral,
+      .badge-info,
+      .badge-success,
+      .badge-warning,
+      .badge-error
+    ) {
+      border-color: color-mix(in oklab, var(--color-base-content) 22%, transparent);
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Motion: a token-level cross-fade on an explicit scheme change, and a plain root
+   cross-fade on internal navigation. Neither runs always-on: the toggle transition is scoped
+   behind a class `theme-toggle.ts` adds only for the duration of one flip (SiteHeader.svelte), and
+   the navigation transition only fires inside the View Transitions API's transient pseudo-
+   element tree, which the (site) layout's `onNavigate` hook opts into per navigation. Nothing here
+   animates a first paint or a `prefers-color-scheme` media change.
+   ---------------------------------------------------------------------------- */
+
+/* The toggle flip: `.theme-flip-transition` lands on `<html>` for one flip only (theme-toggle.ts),
+   so a scheme switch that came from the OS (the media-query rule in tokens/tokens.css) or from first paint never
+   animates, only an explicit click does. Scoped to the token-consuming chrome surfaces (the shell,
+   header, main, footer) rather than the whole document, so an `<img>` or embed never cross-fades
+   its paint alongside the surrounding color change. */
+:root.theme-flip-transition .site-shell,
+:root.theme-flip-transition .site-header,
+:root.theme-flip-transition .site-main,
+:root.theme-flip-transition .site-footer {
+  transition:
+    background-color 0.2s ease-out,
+    color 0.2s ease-out,
+    border-color 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-flip-transition .site-shell,
+  :root.theme-flip-transition .site-header,
+  :root.theme-flip-transition .site-main,
+  :root.theme-flip-transition .site-footer {
+    transition: none;
+  }
+}
+
+/* Internal navigation: a plain root cross-fade only (no slide, no shared-element morph), scoped to
+   the document's view-transition pseudo-elements. `startViewTransition` only ever runs from the
+   (site) group's `onNavigate` hook, so this never fires for the admin, which loads no theme.css. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

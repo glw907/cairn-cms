@@ -1284,6 +1284,170 @@
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },
   {
+    "path": "e2e/survey-visual.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-archive2-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-article-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-error404-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-dark-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-dark-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-dark-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-dark-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-dark-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-light-1440-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-light-2560-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-light-320-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-light-390-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
+    "path": "e2e/survey-visual.spec.ts-snapshots/survey-home-light-768-linux.png",
+    "reason": "A visual baseline of the showcase's end-to-end suite."
+  },
+  {
     "path": "e2e/tag-filter.spec.ts",
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },
@@ -1297,6 +1461,10 @@
   },
   {
     "path": "e2e/theme-toggle.spec.ts",
+    "reason": "The showcase's end-to-end suite, which proves the engine."
+  },
+  {
+    "path": "e2e/theme-visual.ts",
     "reason": "The showcase's end-to-end suite, which proves the engine."
   },
   {

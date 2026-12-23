@@ -10,7 +10,7 @@ const E2E_PORT = process.env.E2E_PORT ?? '4173';
 /** The port of the showcase copy that serves the empty first-run site, two above the first. */
 const EMPTY_PORT = Number(E2E_PORT) + 2;
 
-/** Where `e2e/pennant-copy.mjs` writes the empty site's copy, keyed by port as the Pennant copy is. */
+/** Where `e2e/pennant-copy.mjs` writes the empty site's copy, keyed by port as each theme's copy is. */
 const EMPTY_COPY = path.join(tmpdir(), `cairn-empty-showcase-${EMPTY_PORT}`);
 
 /** The port of the showcase copy that wears Pennant, four above the first. */
@@ -19,8 +19,35 @@ const PENNANT_PORT = Number(E2E_PORT) + 4;
 /** The origin `pennant-visual.spec.ts` reads its pages from. */
 export const PENNANT_ORIGIN = `http://localhost:${PENNANT_PORT}`;
 
-/** Where `e2e/pennant-copy.mjs` writes that copy, keyed by port so two local runs never share it. */
-const PENNANT_COPY = path.join(tmpdir(), `cairn-pennant-showcase-${PENNANT_PORT}`);
+/** The port of the showcase copy that wears Survey, six above the first. */
+const SURVEY_PORT = Number(E2E_PORT) + 6;
+
+/** The origin `survey-visual.spec.ts` reads its pages from. */
+export const SURVEY_ORIGIN = `http://localhost:${SURVEY_PORT}`;
+
+/**
+ * The web server entry that builds and serves a copy of the showcase wearing another house theme.
+ * `write-site.mjs --theme` sets the copy's `theme` key and writes its shells from the package, the
+ * way any site changes theme. It builds under the same flag and serves with the same variables as
+ * the first entry, so a theme's suite differs from the showcase's only in the theme. The copy's
+ * folder is keyed by port, so two local runs never share it.
+ */
+function themeServer(theme: string, port: number, origin: string) {
+  const copy = path.join(tmpdir(), `cairn-${theme}-showcase-${port}`);
+  return {
+    command: [
+      `node e2e/pennant-copy.mjs ${copy}`,
+      `node ../../scripts/build/write-site.mjs ${copy} --theme ${theme}`,
+      `cd ${copy}`,
+      'npm run build:admin-css',
+      'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
+      `CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=${origin} npx vite preview --port ${port} --strictPort --host 127.0.0.1`,
+    ].join(' && '),
+    port,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  };
+}
 
 export default defineConfig({
   // CI's renderer produces run-to-run anti-aliasing jitter of a few dozen pixels;
@@ -94,25 +121,11 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
-    // The third entry builds and serves a copy of the showcase whose record names Pennant, for
-    // `pennant-visual.spec.ts`. The copy sits outside the repository and reaches the engine through
-    // a link to the showcase's node_modules. `write-site.mjs --theme pennant` sets the copy's
-    // `theme` key and writes its shells from the package, the way any site changes theme. It builds
-    // under the same flag and serves with the same variables as the first entry, so the two suites
-    // differ only in the theme.
-    {
-      command: [
-        `node e2e/pennant-copy.mjs ${PENNANT_COPY}`,
-        `node ../../scripts/build/write-site.mjs ${PENNANT_COPY} --theme pennant`,
-        `cd ${PENNANT_COPY}`,
-        'npm run build:admin-css',
-        'VITE_CAIRN_E2E=1 npx vite build --logLevel warn',
-        `CAIRN_DEV_BACKEND=1 CAIRN_DEV_CONTENT=fixtures PUBLIC_ORIGIN=${PENNANT_ORIGIN} npx vite preview --port ${PENNANT_PORT} --strictPort --host 127.0.0.1`,
-      ].join(' && '),
-      port: PENNANT_PORT,
-      reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
-    },
+    // The third and fourth entries serve copies that wear Pennant and Survey, for
+    // `pennant-visual.spec.ts` and `survey-visual.spec.ts`. Each copy sits outside the repository
+    // and reaches the engine through a link to the showcase's node_modules.
+    themeServer('pennant', PENNANT_PORT, PENNANT_ORIGIN),
+    themeServer('survey', SURVEY_PORT, SURVEY_ORIGIN),
   ],
   use: { baseURL: `http://localhost:${E2E_PORT}` },
 });

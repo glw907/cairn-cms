@@ -17,15 +17,18 @@ Everything outside the header and the collar is left out.
 | --- | --- |
 | `home-light-1440` | matches, but for a row 40px wider, since the crop is a 1400px panel. The contour lines stretch to that width |
 | `home-light-390` | The collar's links sit 1px lower, because each link's box is 24px tall for the target size. The rest is the crop's own 1px panel edge |
-| `error404-dark-390` | The collar's links sit 1px lower, as above. The header matches |
+| `error404-dark-390` | The collar's links sit 1px lower, as above. The header matches. The frame predates the last two scratch commits, which change nothing the header or the collar draws at rest |
 
 Devices and values:
 
 - The header draws the fourth contour line from 768px up. The approved home crop has four lines at desktop, and every phone crop has three.
-- The header's links and its toggle are 44px targets inside the mockup's 60px and 52px bands. The toggle's glyph stays 16px on the column's edge.
+- The header's links are 44px tall and as wide as their labels, and its toggle is 44px square, inside the mockup's 60px and 52px bands. The
+  toggle's glyph stays 16px on the column's edge.
 - No contrast value was tuned. `audit` passed with Survey's own hexes, each written as the `oklch()` that converts back to it.
 - `ink` sets the primary pair alone. The call-to-action button reads that pair through `var()`, so it follows the ink with no token of its own.
-- The year rule's full-strength brown isn't a token yet. `survey-rule-ink` holds the 70 percent mix, so `survey-home` needs a relative color or a fifth token.
+- No token gives the year rule its color yet. It is full-strength brown, `--survey-contour`, under `survey-sheet`, and the `base-300` hairline
+  under `trace`. `--survey-rule-ink` switches the same way, but it holds the 70 percent mix. So `survey-home` needs a relative color from
+  it, or a fifth token.
 - The gate ran with `TMPDIR=/var/tmp/cairn-survey`. With the round's `$HOME/.cache/cairn-tmp`, `test:emit` fails in
   `.claude/skills/cairn-writing-docs/evals/run.test.mjs`, whose fake home then sits under the real `~/.claude`. Every other run used the
   round's folder.

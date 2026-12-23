@@ -2,20 +2,30 @@
 :where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
   --color-accent: oklch(55% 0.16 40);
   --color-accent-content: oklch(99% 0.01 40);
+  --cairn-cta-btn-bg: oklch(55% 0.16 40);
+  --cairn-cta-btn-content: oklch(99% 0.01 40);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --color-accent: oklch(78% 0.13 50);
     --color-accent-content: oklch(22% 0.03 50);
+    --cairn-cta-btn-bg: oklch(78% 0.13 50);
+    --cairn-cta-btn-content: oklch(22% 0.03 50);
   }
 }
 :root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
   --color-accent: oklch(78% 0.13 50);
   --color-accent-content: oklch(22% 0.03 50);
+  --cairn-cta-btn-bg: oklch(78% 0.13 50);
+  --cairn-cta-btn-content: oklch(22% 0.03 50);
 }
 :root {
   --cairn-opt-color-accent-light: oklch(55% 0.16 40);
   --cairn-opt-color-accent-content-light: oklch(99% 0.01 40);
+  --cairn-opt-cairn-cta-btn-bg-light: oklch(55% 0.16 40);
+  --cairn-opt-cairn-cta-btn-content-light: oklch(99% 0.01 40);
   --cairn-opt-color-accent-dark: oklch(78% 0.13 50);
   --cairn-opt-color-accent-content-dark: oklch(22% 0.03 50);
+  --cairn-opt-cairn-cta-btn-bg-dark: oklch(78% 0.13 50);
+  --cairn-opt-cairn-cta-btn-content-dark: oklch(22% 0.03 50);
 }

@@ -120,6 +120,9 @@
   --cairn-cta-bg: var(--color-neutral);
   --cairn-cta-content: var(--color-neutral-content);
   --cairn-cta-border: transparent;
+}
+
+:where(:root) {
   --cairn-cta-btn-bg: var(--color-base-100);
   --cairn-cta-btn-content: var(--color-base-content);
 }
@@ -142,6 +145,9 @@
   --cairn-cta-bg: var(--color-base-200);
   --cairn-cta-content: var(--color-base-content);
   --cairn-cta-border: var(--color-base-300);
+}
+
+[data-theme="dark"] {
   --cairn-cta-btn-bg: var(--color-primary);
   --cairn-cta-btn-content: var(--color-primary-content);
 }

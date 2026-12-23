@@ -539,3 +539,39 @@ test('option and mode sheets read the right values in every state', async (t) =>
   assert.equal(await tab.evaluate(() => getComputedStyle(document.querySelector('.banner')).borderLeftWidth), '3px');
   await context.close();
 });
+
+// The fixture's accent option also sets the CTA button's pair, which the build writes unlayered, to
+// the accent's own colors.
+test('an option sheet wins over an unlayered token in every mode pin, system scheme, and cookie', async (t) => {
+  const browser = await chromium.launch();
+  const pages = [];
+  t.after(async () => {
+    await browser.close();
+    for (const p of pages) p.server.close();
+  });
+
+  // The last entry puts the mode sheet before the option sheet in the concatenation.
+  const pins = [
+    { name: 'none', sheets: (option) => [option] },
+    { name: 'light', sheets: (option) => [option, 'modes/light.css'], pinned: 'light' },
+    { name: 'dark', sheets: (option) => [option, 'modes/dark.css'], pinned: 'dark' },
+    { name: 'light-first', sheets: (option) => ['modes/light.css', option], pinned: 'light' },
+  ];
+  const wrong = [];
+  for (const [value, want] of Object.entries(ACCENT)) {
+    for (const pin of pins) {
+      const css = await compile(`cta-${value}-${pin.name}`, pin.sheets(`options/accent/${value}.css`));
+      const page = await serve(css, COLOR_MODES);
+      pages.push(page);
+      for (const scheme of ['light', 'dark']) {
+        for (const cookie of [undefined, 'light', 'dark']) {
+          const mode = cookie ?? pin.pinned ?? scheme;
+          const state = { scheme, cookie: cookie && COLOR_MODES[cookie] };
+          const got = (await computed(browser, page, state, ['--cairn-cta-btn-bg']))['--cairn-cta-btn-bg'];
+          if (got !== want[mode]) wrong.push(`${value}, pin ${pin.name}, ${scheme} system, cookie ${cookie}: ${got}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});

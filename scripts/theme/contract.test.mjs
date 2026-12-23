@@ -4,8 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { repoRoot } from '../repo-root.mjs';
+import { buildTheme } from './build-tokens.mjs';
 import { CONTRACT, contractPaths, declaredByMode, filesUnder, globRegExp, picksOf } from './theme-contract.mjs';
 import { themeDir } from './roots.mjs';
 
@@ -58,3 +60,20 @@ for (const [label, dir] of Object.entries(THEMES)) {
     }
   });
 }
+
+test('a required token only one option value sets still reads as declared under the others', async (t) => {
+  await mkdir(path.join(ROOT, 'node_modules/.cache'), { recursive: true });
+  const dir = await mkdtemp(path.join(ROOT, 'node_modules/.cache/cairn-contract-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await cp(THEMES['options fixture'], dir, { recursive: true });
+
+  const tokensFile = path.join(dir, 'tokens/tokens.json');
+  const tokens = JSON.parse(await readFile(tokensFile, 'utf8'));
+  for (const group of Object.values(tokens.options.accent.tide)) delete group['cairn-cta-btn-bg'];
+  await writeFile(tokensFile, JSON.stringify(tokens));
+  for (const [rel, text] of Object.entries(await buildTheme(dir))) await writeFile(path.join(dir, rel), text);
+
+  const modes = declaredByMode(dir, { accent: 'tide' });
+  assert.ok(modes.light.has('--cairn-cta-btn-bg'), 'light mode');
+  assert.ok(modes.dark.has('--cairn-cta-btn-bg'), 'dark mode');
+});

@@ -2,13 +2,13 @@
 // `src/theme/`, saves the same stock text under `.cairn-stock/`, points each shell that draws the
 // page at the copy, and records all of it in the stock index. Every refusal comes before the first
 // write. The index is written last, so an index never names a copy that isn't there.
-import { lstat, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
 import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
-import { guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
+import { guardStockFiles, isOccupied, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
 
 /** The installed package a page is copied from. */
@@ -29,17 +29,6 @@ export interface TakeOverReport {
   readonly pristine: string;
   /** The shells that now import the copy. */
   readonly shells: readonly string[];
-}
-
-/** Whether anything sits at a path, a link that points nowhere included. */
-export async function isOccupied(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return true;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
-    throw err;
-  }
 }
 
 /**
@@ -79,6 +68,11 @@ export function installedPackage(): InstalledPackage {
 export function copyPaths(name: string): { readonly copy: string; readonly pristine: string } {
   const copy = `src/theme/${name}.svelte`;
   return { copy, pristine: `${STOCK_DIR}/${copy}` };
+}
+
+/** Each page with its copy, as the indented lines of a message. */
+export function copyLines(names: readonly string[]): string[] {
+  return names.map((name) => `  ${name}, at ${copyPaths(name).copy}`);
 }
 
 /** A view or part's stock file inside the package's library, in the record's theme. */

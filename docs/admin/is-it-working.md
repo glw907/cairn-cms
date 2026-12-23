@@ -330,13 +330,23 @@ A build, a command, or the admin raises each of these 20 conditions while it run
 
 **Ask a developer:** name one exact version that both packages have, as in `npx cairn update 1.0.0`. During a release, waiting a few minutes can be enough.
 
-**`site.update-check-failed`, a blocker.** After the install, `cairn update` asks the new version which files it writes into the site and updates them. It then runs the site's type check, `npm run check`, and the new version's `cairn doctor`. One of these steps failed, and a doctor warning counts as a failure. The message shows what the failed step printed, then lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
+**`site.update-check-failed`, a blocker.** After the install, `cairn update` asks the new version which files it writes into the site and updates them. It then runs the site's type check (`npm run check`) and the new version's `cairn doctor`. One of these steps failed, and a doctor warning counts as a failure. The message shows what the failed step printed. When the type check or the doctor failed, it also lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
 
-**Ask a developer:** on the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the message names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit the changes, then run the command again.
+**Ask a developer:** work on the restored version:
 
-**`site.view-dropped`, a blocker.** The site took over a page or part, and the version that `cairn update` installed no longer ships the stock file it came from. cairn then can't tell which files should use the site's copy. The message names each page or part and its copy. The command restores the site's files and the version it started with.
+1. Run `npm run check` and `npx cairn doctor`, and fix what they report.
+2. If both pass, the new version is the likely cause. Change the code that the message names so that it works with the new version. For a taken-over page or part, you can return to the stock one instead with `npx cairn give-back <page>`.
+3. Commit the changes, then run `npx cairn update` again.
 
-**Ask a developer:** return each page or part that the message names to the stock one with `npx cairn give-back <page>`, and commit the change. If the copy was edited, save it outside `src/theme/` first, because giving it back takes `--force` and deletes the edits. Then run the update again. To keep the page or part as it is, stay on the installed version.
+**`site.view-dropped`, a blocker.** The site took over a page or part, and the version that `cairn update` installed no longer ships the stock file it came from. Without that file, cairn can't tell which files should use the site's copy. The message names each page or part and its copy. The command restores the site's files and the version it started with.
+
+**Ask a developer:** to update, return each page or part that the message names to the stock one:
+
+1. If the copy holds edits, save it outside the site's folder. Giving it back deletes them.
+2. Run `npx cairn give-back <page>`. Add `--force` if the copy holds edits.
+3. Commit the change, then run `npx cairn update` again.
+
+To keep the page or part as it is, stay on a version that still has it.
 
 ## Wire cairn's CSRF guard
 

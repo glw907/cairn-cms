@@ -3,9 +3,10 @@
 // someone edited without a marker in the file. A site with no index gets a first one in memory from
 // the installed version's `siteFiles`: a file equal to that text reads as stock, and one that
 // differs reads as edited, so no command ever overwrites it. Only a command that writes files saves
-// the index; reading one never writes. Every such command calls `guardStockFiles` first, so a shell
-// or generated file someone edited stops the command before it writes anything.
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+// the index; reading one never writes. A command that rewrites a page's shells calls
+// `guardStockFiles` first, so a file someone edited stops it before it writes anything.
+// `cairn update` reads the same states, and leaves such a file as it is.
+import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
@@ -139,6 +140,30 @@ interface StockFile {
 /** What a site did with a file cairn wrote: nothing, an edit, or a deletion. */
 type StockState = 'untouched' | 'edited' | 'missing';
 
+/** Whether anything sits at a path, a link that points nowhere included. */
+export async function isOccupied(path: string): Promise<boolean> {
+  try {
+    await lstat(path);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw err;
+  }
+}
+
+/**
+ * Compares one file of the site with the text that belongs there.
+ * @param root - the site's root folder
+ * @param path - the file, from the root
+ * @param sha256 - the hash of the text it should hold
+ * @returns `missing` only when nothing sits at the path; a link that points nowhere reads as edited
+ */
+export async function readFileState(root: string, path: string, sha256: string): Promise<StockState> {
+  const text = await readIfExists(join(root, path));
+  if (text === null) return (await isOccupied(join(root, path))) ? 'edited' : 'missing';
+  return hashText(text) === sha256 ? 'untouched' : 'edited';
+}
+
 /**
  * Compares one file of the site with what cairn last wrote there: the index's hash, or the installed
  * version's text for a path the index doesn't list yet.
@@ -147,10 +172,7 @@ type StockState = 'untouched' | 'edited' | 'missing';
  * @param file - the file, with the text the installed version writes for it
  */
 export async function readStockState(root: string, index: StockIndex, file: StockFile): Promise<StockState> {
-  const text = await readIfExists(join(root, file.path));
-  if (text === null) return 'missing';
-  const written = index.files[file.path]?.sha256 ?? hashText(file.text);
-  return hashText(text) === written ? 'untouched' : 'edited';
+  return readFileState(root, file.path, index.files[file.path]?.sha256 ?? hashText(file.text));
 }
 
 /**

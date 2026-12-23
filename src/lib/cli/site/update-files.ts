@@ -4,18 +4,17 @@
 // the new text, or goes with a route the new version dropped, and any other is kept and named. The
 // decision for every file is made before the first write, so the caller can save what a write
 // changes and put it back.
-import { mkdir, mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
-import { readIfExists } from '../../guidance/install.js';
+import { GENERATED_FILES } from '../../scaffold/generated.js';
 import { themePages } from '../../scaffold/shell.js';
-import { siteFiles, type SiteFile } from '../../scaffold/site-files.js';
+import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
 import { diffStockText } from './stock-diff.js';
-import { hashText, type StockIndex } from './stock-index.js';
-import { copyPaths, isOccupied, stockModule } from './take-over.js';
+import { hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
+import { copyLines, copyPaths, stockModule } from './take-over.js';
 
 /**
  * The child that reads the installed version. It takes the record and the taken-over pages as JSON
@@ -62,9 +61,8 @@ export async function readNewSiteFiles(
   }
   const { dropped, files } = JSON.parse(result.stdout) as { dropped: string[]; files: SiteFile[] };
   if (dropped.length > 0) {
-    const copies = dropped.map((name) => `  ${name}, at ${copyPaths(name).copy}`);
     throw new CairnError('site.view-dropped', {
-      message: [`site.view-dropped: cairn ${version} no longer has these pages and parts the site took over:`, ...copies].join('\n'),
+      message: [`site.view-dropped: cairn ${version} no longer ships the stock files for these pages and parts that the site took over:`, ...copyLines(dropped)].join('\n'),
     });
   }
   return files;
@@ -98,23 +96,6 @@ export interface FilesReport {
   readonly diffs: readonly string[];
 }
 
-/**
- * Why each file of the dropped routes stays, for those that do. A page and its load type-check only
- * as a pair, so one file that stays keeps every file cairn wrote beside it.
- * @param dropped - the files the new version no longer writes
- * @param reasons - why a file stays on its own account, worded to follow `it` or `which`
- */
-function keptWithRoutes(dropped: readonly string[], reasons: ReadonlyMap<string, string>): KeptFile[] {
-  return dropped.flatMap((path) => {
-    const own = reasons.get(path);
-    if (own !== undefined) return [{ path, why: `cairn no longer writes it, and it ${own}` }];
-    if (!path.startsWith('src/routes/')) return [];
-    const beside = dropped.find((other) => reasons.has(other) && posix.dirname(other) === posix.dirname(path));
-    if (beside === undefined) return [];
-    return [{ path, why: `cairn no longer writes it, and it goes with ${posix.basename(beside)}, which ${reasons.get(beside)}` }];
-  });
-}
-
 /** What a plan is made from. */
 interface PlanInput {
   /** The site's root folder. */
@@ -130,87 +111,98 @@ interface PlanInput {
   readonly to: string;
 }
 
-/** The change between the two versions' texts of a generated file, or an empty string when there is none. */
-async function stockChange({ root, from, to }: PlanInput, path: string, before: string, after: string): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), 'cairn-stock-'));
-  try {
-    const old = join(folder, 'stock');
-    await writeFile(old, before);
-    const result = await diffStockText(root, old, after, { from: `${path}, cairn ${from}`, to: `${path}, cairn ${to}` });
-    return result.ok ? result.diff : `git couldn't compare the two versions of ${path}: ${result.problem}\n`;
-  } finally {
-    await rm(folder, { recursive: true, force: true });
+/** A plan while it is made. */
+interface PlanDraft {
+  readonly changes: FileChange[];
+  readonly kept: KeptFile[];
+  readonly diffs: string[];
+  readonly files: Record<string, StockIndex['files'][string]>;
+}
+
+/** Adds the change between the two versions' texts of a generated file someone edited. */
+async function planDiff(draft: PlanDraft, { from, to }: PlanInput, path: string, text: string): Promise<void> {
+  const before = GENERATED_FILES.get(path);
+  if (before === undefined) return;
+  const result = await diffStockText(before, text, { from: `${path}, cairn ${from}`, to: `${path}, cairn ${to}` });
+  if (!result.ok) draft.diffs.push(`git couldn't compare the two versions of ${path}: ${result.problem}\n`);
+  else if (result.diff !== '') draft.diffs.push(result.diff);
+}
+
+/** Decides one file the new version writes: added, rewritten, or left as it is. */
+async function planWritten(draft: PlanDraft, input: PlanInput, file: SiteFile): Promise<void> {
+  const { root, index } = input;
+  const { path, kind, text } = file;
+  if (kind === 'owner') {
+    // The new version leaves this file to the site, whatever the old one did with it.
+    delete draft.files[path];
+    return;
+  }
+  const entry = { kind, sha256: hashText(text) };
+  const written = index.files[path]?.sha256;
+  const state = await readStockState(root, index, { path, text });
+  if (state === 'missing' && written !== undefined) {
+    draft.kept.push({ path, why: 'deleted from the site, so not written again' });
+    return;
+  }
+  // A file that already holds the new text is cairn's from here on, whoever wrote it there.
+  if (state === 'edited' && (await readFileState(root, path, entry.sha256)) !== 'untouched') {
+    draft.kept.push({ path, why: written === undefined ? 'the new version writes a file here, but the site already has one' : 'edited' });
+    if (written !== undefined) await planDiff(draft, input, path, text);
+    return;
+  }
+  if (state === 'missing') draft.changes.push({ kind: 'added', path, text });
+  else if (state === 'untouched' && written !== undefined && written !== entry.sha256) draft.changes.push({ kind: 'rewritten', path, text });
+  draft.files[path] = entry;
+}
+
+/**
+ * Why a dropped file stays because of a file beside it in its route. A page and its load type-check
+ * only as a pair, so one that stays keeps every file cairn wrote in the route.
+ */
+function besideKept(path: string, reasons: ReadonlyMap<string, string>): string | undefined {
+  if (!path.startsWith('src/routes/')) return undefined;
+  const beside = [...reasons].find(([other]) => posix.dirname(other) === posix.dirname(path));
+  return beside && `${posix.basename(beside[0])} beside it ${beside[1]}`;
+}
+
+/** Decides every file the new version no longer writes: deleted, or left as it is. */
+async function planDropped(draft: PlanDraft, { root, record, index, next }: PlanInput): Promise<void> {
+  const listed = new Set(next.map((file) => file.path));
+  const copied = themePages(record).filter((page) => index.takenOver[page.name] !== undefined);
+  const present: string[] = [];
+  // Why a file stays on its own account, worded to follow `it`.
+  const reasons = new Map<string, string>();
+  for (const [path, { sha256 }] of Object.entries(index.files)) {
+    // A path that climbs out of the site can only come from a hand-edited index.
+    if (listed.has(path) || posix.normalize(path).startsWith('..')) continue;
+    const state = await readFileState(root, path, sha256);
+    if (state === 'missing') {
+      delete draft.files[path];
+      continue;
+    }
+    present.push(path);
+    const copies = copied.filter((page) => page.routes.includes(path)).map((page) => copyPaths(page.name).copy);
+    if (copies.length > 0) reasons.set(path, `uses ${copies.join(' and ')}`);
+    else if (state === 'edited') reasons.set(path, 'was edited');
+  }
+  for (const path of present) {
+    const own = reasons.get(path);
+    const why = own === undefined ? besideKept(path, reasons) : `it ${own}`;
+    if (why === undefined) {
+      draft.changes.push({ kind: 'deleted', path });
+      delete draft.files[path];
+    } else {
+      draft.kept.push({ path, why: `cairn no longer writes it; kept because ${why}` });
+    }
   }
 }
 
 /** Decides what an update does with every shell and generated file. It writes nothing in the site. */
 export async function planSiteFiles(input: PlanInput): Promise<FilesPlan> {
-  const { root, record, index, next } = input;
-  const files = { ...index.files };
-  const changes: FileChange[] = [];
-  const kept: KeptFile[] = [];
-  const diffs: string[] = [];
-  const takenOver = Object.keys(index.takenOver);
-  const running = new Map(siteFiles(record, { takenOver }).map((file) => [file.path, file.text]));
-
-  for (const file of next) {
-    if (file.kind === 'owner') {
-      // The new version leaves this file to the site, whatever the old one did with it.
-      delete files[file.path];
-      continue;
-    }
-    const { path, kind, text } = file;
-    const entry = { kind, sha256: hashText(text) };
-    const written = index.files[path]?.sha256;
-    if (!(await isOccupied(join(root, path)))) {
-      if (written === undefined) {
-        changes.push({ kind: 'added', path, text });
-        files[path] = entry;
-      } else {
-        kept.push({ path, why: 'deleted from the site, so not written again' });
-      }
-      continue;
-    }
-    const current = await readIfExists(join(root, path));
-    const hash = current === null ? undefined : hashText(current);
-    if (hash === entry.sha256) {
-      files[path] = entry;
-    } else if (written !== undefined && hash === written) {
-      changes.push({ kind: 'rewritten', path, text });
-      files[path] = entry;
-    } else {
-      kept.push({ path, why: written === undefined ? 'cairn now writes this file, and the site already has one' : 'edited' });
-      const before = running.get(path);
-      if (kind !== 'generated' || written === undefined || before === undefined) continue;
-      const diff = await stockChange(input, path, before, text);
-      if (diff !== '') diffs.push(diff);
-    }
-  }
-
-  const listed = new Set(next.map((file) => file.path));
-  const present: string[] = [];
-  const reasons = new Map<string, string>();
-  for (const [path, { sha256 }] of Object.entries(index.files)) {
-    // A path that climbs out of the site can only come from a hand-edited index.
-    if (listed.has(path) || posix.normalize(path).startsWith('..')) continue;
-    if (!(await isOccupied(join(root, path)))) {
-      delete files[path];
-      continue;
-    }
-    present.push(path);
-    const copies = themePages(record).filter((page) => takenOver.includes(page.name) && page.routes.includes(path));
-    const current = await readIfExists(join(root, path));
-    if (copies.length > 0) reasons.set(path, `uses ${copies.map((page) => copyPaths(page.name).copy).join(' and ')}`);
-    else if (current === null || hashText(current) !== sha256) reasons.set(path, 'was edited');
-  }
-  const staying = keptWithRoutes(present, reasons);
-  kept.push(...staying);
-  for (const path of present) {
-    if (staying.some((file) => file.path === path)) continue;
-    changes.push({ kind: 'deleted', path });
-    delete files[path];
-  }
-  return { changes, kept, diffs, files };
+  const draft: PlanDraft = { changes: [], kept: [], diffs: [], files: { ...input.index.files } };
+  for (const file of input.next) await planWritten(draft, input, file);
+  await planDropped(draft, input);
+  return draft;
 }
 
 /** Deletes each folder above a deleted file that is now empty, up to the site's root. */
@@ -247,8 +239,8 @@ export async function applyFileChanges(root: string, changes: readonly FileChang
 /** How a report heads each kind of change. */
 const CHANGE_HEADINGS: readonly (readonly [FileChange['kind'], string])[] = [
   ['rewritten', "Rewritten with the new version's text:"],
-  ['added', 'Written for the first time:'],
-  ['deleted', 'Deleted, since the new version no longer writes them:'],
+  ['added', 'Added:'],
+  ['deleted', 'Deleted, because the new version no longer writes them:'],
 ];
 
 /** The report as the lines a person reads, or an empty string when no file changed or was kept. */
@@ -259,10 +251,10 @@ export function formatFiles(report: FilesReport): string {
     if (paths.length > 0) blocks.push(`${heading}\n${paths.join('')}`);
   }
   if (report.kept.length > 0) {
-    blocks.push(`Left as they are:\n${report.kept.map(({ path, why }) => `  ${path} (${why})\n`).join('')}`);
+    blocks.push(`Not changed:\n${report.kept.map(({ path, why }) => `  ${path} (${why})\n`).join('')}`);
   }
   if (report.diffs.length > 0) {
-    blocks.push('The new version changes these edited files. Make each change by hand:\n', ...report.diffs);
+    blocks.push('The new version has new text for these edited files. Make each change by hand:\n', ...report.diffs);
   }
   return blocks.join('\n');
 }

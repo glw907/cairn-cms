@@ -1,6 +1,8 @@
 // cairn-cms: what `cairn changes` shows a site about a taken-over page: how the installed version's
 // stock text differs from the text saved when the site took the page over. The site's own copy takes
-// no part, so the site's edits never read as the package's changes, and nothing is written.
+// no part, so the site's edits never read as the package's changes, and nothing in the site changes.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { SiteRecord } from '../../site/record.js';
 import { diffStockText, type StockDiff } from './stock-diff.js';
 import { loadStockIndex } from './stock-index.js';
@@ -28,6 +30,7 @@ export async function pageChanges(
   // The paths come from the name, as take-over made them, never from the index's strings.
   const { pristine } = copyPaths(name);
   const module = stockModule(record, name);
+  const saved = await readFile(join(root, pristine), 'utf8');
   const current = await readStockSource(installed.root, module);
-  return diffStockText(root, pristine, current, { from: pristine, to: `${module}, cairn ${installed.version}` });
+  return diffStockText(saved, current, { from: pristine, to: `${module}, cairn ${installed.version}` });
 }

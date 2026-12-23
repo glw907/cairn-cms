@@ -11,13 +11,13 @@
 // reach.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild, type ChildResult } from './child.js';
 import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
-import { copyPaths } from './take-over.js';
+import { copyLines, copyPaths } from './take-over.js';
 import {
   applyFileChanges,
   formatFiles,
@@ -128,7 +128,7 @@ async function runSiteCheck(root: string, index: StockIndex, version: string, na
   const lines = [`site.update-check-failed: ${name} failed with cairn ${version} installed:`, output];
   // A copy taken from an older version is the likeliest thing a new one breaks, so it is named.
   const copies = Object.keys(index.takenOver).filter((page) => output.includes(copyPaths(page).copy));
-  if (copies.length > 0) lines.push('', 'The output names these taken-over copies:', ...copies.map((page) => `  ${page}, at ${copyPaths(page).copy}`));
+  if (copies.length > 0) lines.push('', 'The output names these taken-over copies:', ...copyLines(copies));
   throw new CairnError('site.update-check-failed', { message: lines.join('\n') });
 }
 
@@ -263,6 +263,9 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
     await writeStockIndex(root, { ...((await readStockIndex(root)) ?? written), engine: version });
     return { ok: true, from: before[0], to: version, files: report() };
   } catch (err) {
+    // A file that appeared where the update was about to add one is someone's, so it stays.
+    const { code, path } = err as NodeJS.ErrnoException;
+    if (code === 'EEXIST' && path !== undefined) saved.delete(relative(root, path));
     // A child that a signal ended reads as a failed check, so the signal is the problem to report.
     const cause: unknown = stop.signal.aborted ? stop.signal.reason : err;
     const problem = cause instanceof Error ? cause.message : String(cause);
@@ -276,7 +279,7 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
 export function formatUpdate(from: string | undefined, to: string, files: FilesReport): string {
   const first = from === to ? `The site already had cairn ${to}.` : `Updated cairn${from === undefined ? '' : ` from ${from}`} to ${to}.`;
   const details = formatFiles(files);
-  return `${first} The type check and cairn doctor passed.\n\n${details === '' ? '' : `${details}\n`}Commit every change git status lists, ${INDEX_PATH} included.\n`;
+  return `${first} The type check and cairn doctor passed.\n\n${details === '' ? '' : `${details}\n`}Run git status, then commit any changes it lists, including ${INDEX_PATH}.\n`;
 }
 
 /**
@@ -286,7 +289,7 @@ export function formatUpdate(from: string | undefined, to: string, files: FilesR
 export function formatFailure(problem: string, files: FilesReport, restored: RestoreReport): string {
   // The site is back on the old version, so the changes to make by hand for the new one are left out.
   const details = formatFiles({ ...files, diffs: [] });
-  const before = details === '' ? '' : `Before the update failed, it had changed or left these files:\n\n${details}\n`;
+  const before = details === '' ? '' : `Before it failed, the update handled the site's files as follows:\n\n${details}\n`;
   return `${before}${problem}\n\n${formatRestore(restored)}`;
 }
 

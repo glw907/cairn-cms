@@ -390,6 +390,11 @@ a build break. The theme fixture's template arm installs a whole site under `os.
 `TMPDIR` to a directory on disk (`TMPDIR=$HOME/.cache/cairn-tmp`) before running it
 (`scripts/lab/theme-fixture.mjs`, header).
 
+The tmpfs also runs out of inodes before it runs out of bytes. One showcase copy with its
+`node_modules` is about 750 MB, and the first one made under `/tmp` left one free inode and stopped
+the session's shell. Set the same `TMPDIR` for `npm run test:site-copies`, which takes its root from
+`TMPDIR` and otherwise `os.tmpdir()`.
+
 ## Never pipe a gate or `npm test` through `tail`
 
 Piping `npm test`, `npm run check`, or a `cairn-run-gate` call into `tail` or `head` loses the

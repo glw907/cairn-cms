@@ -11,7 +11,7 @@ jobs:
     # The theme checks run in the two jobs below, in parallel with this one. Each cap is the job's
     # slowest measured or projected run plus 12 minutes for a stalled install and its one retry,
     # rounded up to 5.
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,6 +105,11 @@ jobs:
         with:
           command: npm ci --prefix examples/showcase
           clean: examples/showcase/node_modules
+      # The `site-copies` project: each file copies the showcase and installs packed engine versions
+      # into it. It needs the `dist` and the warm npm cache the steps above leave. The step's cap
+      # follows the job cap's rule.
+      - run: npm run test:site-copies
+        timeout-minutes: 20
       - run: node scripts/checks/check-consumers.mjs
       # The showcase's own svelte-check: it sits outside tsconfig.json's `include`, so the root
       # `npm run check` never reaches it. A consumer-facing type error (a facade action's success

@@ -29,6 +29,8 @@ On the workstation, run it as `cairn-run-gate 'npm run lane:fast -- --range <bas
 
 A lane's result is its exit code, and a red lane is never green. A passing targeted test is necessary and never sufficient: a browser component test can pass while `svelte-check` fails. A lone unrelated test failure, or `Cannot connect to the server in 60 seconds`, is a known trap: `durable-gotchas.md` carries the rerun rule.
 
+The `site-copies` Vitest project is in neither the fast lane nor the full local gate, and CI runs it in the `test` job. To run it locally, use a `TMPDIR` on disk: `npm run package`, then `mkdir -p $HOME/.cache/cairn-tmp && TMPDIR=$HOME/.cache/cairn-tmp npm run test:site-copies`. Run it that way too when CI is unavailable.
+
 Continuous integration on the draft pull request runs the whole suites. The first push opens the draft, since the workflows fire on `pull_request` and on push only to `main` and `rebuild`. Run `npm test`, then `npm run check:close`, locally only when CI is unavailable, and pass the end-to-end step `--grep-invert "site home|archive page 2"`. A docs-only change skips `npm test` and runs `check:close`. List every retried test from CI output in the pull request body: a retry that passed is flake evidence, not green. Without network, `src/tests/unit/workflow-yaml.test.ts` fails because it fetches `actionlint` (#489). Name that leg as the cause and rerun once the network is back. Never skip the test.
 
 ## Conventions

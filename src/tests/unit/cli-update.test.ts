@@ -63,6 +63,12 @@ const read = (path: string): string => readFileSync(join(site, path), 'utf8');
 /** Runs Git in the site and returns what it printed. */
 const git = (...args: string[]): string => execFileSync('git', args, { cwd: site, encoding: 'utf8' });
 
+/** Commits every file of the site. */
+function commit(message: string): void {
+  git('add', '--all');
+  git('-c', 'user.name=cairn test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '--message', message);
+}
+
 /** The versions installed in the site's `node_modules`, the engine's first. */
 const installed = (): string[] => [ENGINE, DEV].map((name) => JSON.parse(read(`node_modules/${name}/package.json`)).version);
 
@@ -100,8 +106,7 @@ beforeEach(() => {
   vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
   vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
   git('init', '--quiet');
-  git('add', '--all');
-  git('-c', 'user.name=cairn test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '--message', 'The site');
+  commit('The site');
   vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
   vi.stubEnv('NPM_LOG', join(scratch, 'npm.log'));
   vi.spyOn(process, 'cwd').mockReturnValue(site);
@@ -180,7 +185,7 @@ describe('cairn update', () => {
 
   it('restores a site with no lockfile to no lockfile', async () => {
     rmSync(join(site, 'package-lock.json'));
-    git('-c', 'user.name=cairn test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '--all', '--message', 'No lockfile');
+    commit('No lockfile');
     expect((await update(['2.0.0'], 'run')).exitCode).toBe(1);
     expect(existsSync(join(site, 'package-lock.json'))).toBe(false);
     expectRestored();

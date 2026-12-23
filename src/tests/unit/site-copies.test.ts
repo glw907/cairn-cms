@@ -414,6 +414,12 @@ describe('the site copies', () => {
   /** The version of each package installed in the copy, the engine's first. */
   const installedPair = (): Promise<string[]> => Promise.all([ENGINE, DEV].map((name) => copy.installedVersion(name)));
 
+  /** The copy has no uncommitted change, and the base version is installed. */
+  async function expectAtBase(): Promise<void> {
+    expect(await copy.status()).toBe('');
+    expect(await installedPair()).toEqual([base.version, base.version]);
+  }
+
   /** Runs `body` on a copy that took over `Home`, then puts the base version back. */
   async function onUpdatedHome(body: () => Promise<void>): Promise<void> {
     try {
@@ -446,8 +452,7 @@ describe('the site copies', () => {
       expect(result.stderr).toContain('  Home, at src/theme/Home.svelte');
       expect(result.stderr).toMatch(/src\/theme\/Home\.svelte.*\n?.*'\\*"home\\*"' does not exist in type 'Props'/);
       expect(result.stderr).toContain(`cairn ${base.version} is installed again`);
-      expect(await copy.status()).toBe('');
-      expect(await installedPair()).toEqual([base.version, base.version]);
+      await expectAtBase();
     });
   });
 
@@ -470,8 +475,7 @@ describe('the site copies', () => {
         const split = await runUpdate();
         expect(split.code, split.stdout).toBe(1);
         expect(split.stderr).toContain('site.update-versions-differ');
-        expect(await copy.status()).toBe('');
-        expect(await installedPair()).toEqual([base.version, base.version]);
+        await expectAtBase();
       });
       registry.tag(DEV, 'latest', good.version);
       await onUpdatedHome(() => expectUpdated(good.version));
@@ -489,8 +493,7 @@ describe('the site copies', () => {
       const result = await runUpdate(broken.version);
       expect(result.code, result.stdout).toBe(1);
       for (const [path, text] of Object.entries(ignored)) expect(await read(path)).toBe(text);
-      expect(await copy.status()).toBe('');
-      expect(await installedPair()).toEqual([base.version, base.version]);
+      await expectAtBase();
     } finally {
       for (const path of Object.keys(ignored)) await rm(join(copy.dir, path), { force: true });
       await copy.restore();
@@ -518,8 +521,7 @@ describe('the site copies', () => {
       process.kill(-child.pid!, 'SIGINT');
       expect(await exit, stderr).toBe(1);
       expect(stderr).toContain(`cairn ${base.version} is installed again`);
-      expect(await copy.status()).toBe('');
-      expect(await installedPair()).toEqual([base.version, base.version]);
+      await expectAtBase();
     } finally {
       await copy.discard();
       await copy.restore();

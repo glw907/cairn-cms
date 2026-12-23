@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 `cairn update` runs from the package it replaces. It needs two versions of cairn in one run: the old one, to
-know which text cairn last wrote into the site, and the new one, to know which text belongs there now. A probe
+build the first stock index when the site has none, and the new one, to know which text belongs there now. A probe
 imported `@glw907/cairn-cms/scaffold`, ran `npm install` of a second version, and imported the entry again. Node
 returned the old modules. A query on the entry's URL loaded the entry again but still reached the cached modules
 behind it. Only a child process read the new tables.
@@ -24,7 +24,7 @@ The options for reading the new version's shells and generated files were:
 3. Start a child `node` in the site that imports the published `./scaffold` entry and prints
    `siteFiles(record, { takenOver })` as JSON.
 
-We pick option 3. Option 1 returns the old tables. Option 2 makes a hidden command into a contract between any
+We pick option 3. Option 1 returns the old tables. Option 2 turns a hidden flag into a contract between any
 two versions. In option 3 the contract is `./scaffold`, a published entry with a surface snapshot.
 
 `cairn update` runs in this order:
@@ -36,7 +36,8 @@ two versions. In option 3 the contract is `./scaffold`, a published entry with a
 4. Install both packages in one `npm install --save-exact` at the version or tag given, then check that both
    resolved to one version.
 5. Read the new version's files through the child, and check that the package still has each taken-over view.
-6. Write, delete, or name each shell and generated file by the index.
+6. Using the index, write or delete each shell and generated file that nobody edited, and report each edited one by
+   name.
 7. Run the site's type check, then the new version's `cairn doctor`. Each must exit 0.
 8. Record the new version as the index's `engine`.
 
@@ -50,10 +51,12 @@ and restores, and leaves the shells and generated files alone.
 ## Consequences
 
 `siteFiles`, its `takenOver` option, and the shape it returns must work across versions: an older `cairn update`
-calls a newer package's `./scaffold`. A break there strands every site on the old command.
+calls a newer package's `./scaffold`. A break there stops every site on an older version from updating with
+`cairn update`.
 
 The new version's code runs only in a child, so a module that `update` needs after the install must be imported
-before it. A lazy `import()` on that path would load a file from the new version, or none.
+before it. A lazy `import()` on that path would load a file from the new version, or fail if that
+file is gone.
 
 The restore puts back the files `cairn update` changed. A file that the site's own check scripts write is named
 in the report and left for a person.

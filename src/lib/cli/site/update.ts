@@ -10,6 +10,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
+import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { runChild, type ChildResult } from './child.js';
 import { INDEX_PATH, loadStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
@@ -48,13 +49,8 @@ async function readInstalledVersions(root: string): Promise<(string | undefined)
   // Read from the disk each time, since `require` would keep the manifest it read first.
   return Promise.all(
     PACKAGES.map(async (name) => {
-      try {
-        const manifest = await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8');
-        return (JSON.parse(manifest) as { version: string }).version;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-        throw err;
-      }
+      const manifest = await readIfExists(join(root, 'node_modules', name, 'package.json'));
+      return manifest === null ? undefined : (JSON.parse(manifest) as { version: string }).version;
     }),
   );
 }
@@ -98,7 +94,7 @@ async function installVersion(root: string, spec: string): Promise<string> {
   if (engine === undefined || versions.some((version) => version !== engine)) {
     const found = PACKAGES.map((name, at) => `  ${name} ${versions[at] ?? '(not installed)'}`);
     throw new CairnError('site.update-versions-differ', {
-      message: [`site.update-versions-differ: ${spec} installed two different versions:`, ...found].join('\n'),
+      message: [`site.update-versions-differ: cairn ${spec} didn't install both packages at one version:`, ...found].join('\n'),
     });
   }
   return engine;
@@ -207,7 +203,7 @@ export async function updateSite(root: string, record: SiteRecord, spec: string,
 /** A finished update as the lines a person reads: the versions, and what to commit. */
 export function formatUpdate(from: string | undefined, to: string): string {
   const first = from === to ? `The site already had cairn ${to}.` : `Updated cairn${from === undefined ? '' : ` from ${from}`} to ${to}.`;
-  return `${first} The type check and cairn doctor passed.\n\nCommit package.json, package-lock.json, and ${INDEX_PATH}.\n`;
+  return `${first} The type check and cairn doctor passed.\n\nCommit any changes to package.json, package-lock.json, and ${INDEX_PATH}.\n`;
 }
 
 /** What a failed update restored, as the lines that follow its problem. */
@@ -216,5 +212,5 @@ export function formatRestore({ version, problems }: RestoreReport): string {
     return version === undefined ? 'Every file is as it was.\n' : `Every file is as it was, and cairn ${version} is installed again.\n`;
   }
   const lines = problems.map((problem) => `  ${problem.replace(/\n/g, '\n  ')}`);
-  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see what changed, then npm ci to reinstall.\n`;
+  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci to reinstall.\n`;
 }

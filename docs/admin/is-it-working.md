@@ -318,21 +318,21 @@ A build, a command, or the admin raises each of these 19 conditions while it run
 
 **Ask a developer:** run `npx cairn pages` to see which pages and parts the site took over.
 
-**`site.tree-not-clean`, a blocker.** `cairn update` starts only from a Git working tree with no uncommitted change, so that a failed update can put every file back. An untracked file counts as a change, and a file that Git ignores doesn't. The command also stops here when Git can't read the folder. It stops before it installs or writes anything.
+**`site.tree-not-clean`, a blocker.** `cairn update` starts only from a Git working tree with no uncommitted change, so that after a failed update it can confirm that every file is back. An untracked file counts as a change, and a file that Git ignores doesn't. The command also stops here when Git can't read the folder. It stops before it installs or writes anything.
 
-**Ask a developer:** commit or remove each change that `git status` lists, then run the command again.
+**Ask a developer:** commit or discard each change that `git status` lists, then run the command again. If Git can't read the folder, fix the error it printed first. The site must be in a Git repository.
 
-**`site.update-install-failed`, a blocker.** `cairn update` asks npm to install cairn's two packages at the version or npm tag given, and `latest` when none is given. Either the text isn't a version or tag, the version doesn't exist, or npm failed. If npm had started, the command then restores the site's files and the version it started with.
+**`site.update-install-failed`, a blocker.** `cairn update` asks npm to install cairn's two packages at the version or npm tag given, and `latest` when none is given. The value given isn't a version or tag, the version doesn't exist, or npm failed. If npm had started, the command restores the site's files and the version it started with.
 
-**Ask a developer:** run `npm view @glw907/cairn-cms versions` to see each version, fix what npm printed, then run the command again.
+**Ask a developer:** if the version is wrong, run `npm view @glw907/cairn-cms versions` to list the published ones. If npm reported another error, fix that. Then run the command again.
 
-**`site.update-versions-differ`, a blocker.** A site runs `@glw907/cairn-cms` and `@glw907/cairn-cms-dev` at one version. The npm tag or version range given to `cairn update` points the two packages at different versions, which can happen while a release is being published. The command then restores the site's files and the version it started with.
+**`site.update-versions-differ`, a blocker.** A site runs `@glw907/cairn-cms` and `@glw907/cairn-cms-dev` at one version. The npm tag or version range given to `cairn update` points the two packages at different versions, which can happen while a release is being published. When the versions differ, the command restores the site's files and the version it started with.
 
 **Ask a developer:** name one exact version that both packages have, as in `npx cairn update 1.0.0`. During a release, waiting a few minutes can be enough.
 
-**`site.update-check-failed`, a blocker.** After the install, `cairn update` runs the site's type check, `npm run check`, and then the new version's `cairn doctor`. One of them failed, and a doctor warning counts as a failure. The message holds what the check printed, and names each taken-over page or part in it. The command then restores the site's files and the version it started with.
+**`site.update-check-failed`, a blocker.** After the install, `cairn update` runs the site's type check, `npm run check`, and then the new version's `cairn doctor`. One of them failed, and a doctor warning counts as a failure. The message shows what the check printed, then lists each taken-over page or part whose copy that output names. The command then restores the site's files and the version it started with.
 
-**Ask a developer:** run `npm run check` and `npx cairn doctor` on the version the site has now, and fix what they report. If both pass, the new version causes the failure. Change the code that the message names so that it fits the new version, commit, then run the command again. For a taken-over page or part, `npx cairn give-back` goes back to the stock one.
+**Ask a developer:** on the restored version, run `npm run check` and `npx cairn doctor`, and fix what they report. If both pass, the new version is the likely cause. Change the code that the message names to fit it, or return a taken-over page or part to the stock one with `npx cairn give-back <page>`. Commit the changes, then run the command again.
 
 ## Wire cairn's CSRF guard
 

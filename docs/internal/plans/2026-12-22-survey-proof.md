@@ -153,3 +153,44 @@ For the tasks after this one:
 - `survey-visual.spec.ts` passed 40 of 40 on the scratch commit. An earlier run against its own images, before the sharing, also passed 40.
   Those images were deleted, since CI's are the canon.
 - The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.
+
+## survey-grade
+
+Scratch 6: 3d247e4703f7455116420627c9600e403d016885
+
+Bar: STRUCTURAL 12, COSMETIC 10, on Waymark's home page against `home-light-1440`
+
+Round 1: PASS, STRUCTURAL 0, COSMETIC 6, scratch 89f4975e6d35b4a302714416caf9a97992117603
+Round 2: PASS, STRUCTURAL 0, COSMETIC 8, scratch 3d247e4703f7455116420627c9600e403d016885
+
+Svelte: accept, open 4
+A11y: fix, open 6
+
+Two visual graders read all eleven crops, and 320, 768, and 2560, one in each round. The first proved its bar before round 1 by failing
+Waymark's home page, with nothing in its brief to say the page was a test. The second knew nothing of the first's findings. The counts are
+theirs. Nothing in the theme changed after round 2.
+
+The Svelte and accessibility readers read the whole theme before round 2, with 14 and 16 findings, and then twice more after fixes. Their
+last read was `b6f44be08`. The one commit after it makes the two call-to-action buttons the same height, by a padding rule. The builder saw
+that fault in the first round 2 frames, and stopped the grader before it had reported, so the round was graded once, on the fixed commit.
+
+**The open A11y finding marked BLOCKING needs Geoff.** A caution alert and a note alert differ only by color, because the approved mockup
+draws neither with an icon. Showing the icon, or opening a caution with the word "Caution:", changes the approved look, so neither was done.
+
+Fixed between the rounds:
+
+- The site name sat 1px higher than the mockup's. A faint shadow showed at the right edge of a table and a code block that don't scroll. The
+  call-to-action buttons drew 44px tall and are now the mockup's 42px, inside a 44px target.
+- The tag filter covers the lead post, announces how many matched, and keeps the heading order. The count beside `Archive` now includes the
+  lead, as the mockup's "8 entries" over a lead and seven rows does. A site whose only post is the lead draws no empty archive.
+- The header marks one menu link at most, whatever slash an address ends in. Beside a `home` page it marks the archive's link on the
+  archive, where it had marked the home link. Its toggle follows a system that changes color scheme.
+- The 404 page has a skip link. A callout says "Tip:" or "Warning:" to a screen reader. A title link underlines on hover and focus. A focus
+  ring in the header no longer crosses the letters. A pressed button keeps its label's color, and forced colors keep the buttons' shapes.
+- Contrast: the light contour lines went from 0.28 to 0.26 opacity, so a muted menu label over one went from 4.46 to 4.56.
+
+Every open finding is a line of `findings.txt`, for the look page. Two of the graders' own are the approved design or its nearest form: the
+blue-tinted label on a filled button is the `ink` option's color from research 5.2, and the 404 page follows the phone crop's centering.
+Two more come from the engine's highlighter, which gives a variable no color class and gives quote marks the punctuation class.
+
+The gate ran with `TMPDIR=/var/tmp/cairn-survey`, as in `survey-chrome`.

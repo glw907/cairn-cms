@@ -231,8 +231,12 @@
         "specs": ["pennant-visual.spec.ts"]
       },
       {
+        "prefixes": ["src/lib/themes/survey/"],
+        "specs": ["survey-visual.spec.ts"]
+      },
+      {
         "prefixes": ["scripts/build/write-site.mjs", "src/lib/scaffold/"],
-        "specs": ["pennant-visual.spec.ts", "site-visual.spec.ts"]
+        "specs": ["pennant-visual.spec.ts", "site-visual.spec.ts", "survey-visual.spec.ts"]
       },
       {
         "prefixes": [

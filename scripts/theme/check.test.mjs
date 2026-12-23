@@ -17,6 +17,7 @@ import { themeDir } from './roots.mjs';
 const ROOT = repoRoot(import.meta.url);
 const FIXTURE = path.join(ROOT, 'scripts/theme/fixtures/options-theme');
 const PENNANT = themeDir('pennant');
+const SURVEY = themeDir('survey');
 const NO_RENDER = RULE_IDS.filter((id) => id !== 'render');
 const scratch = mkdtempSync(path.join(tmpdir(), 'cairn-theme-check-'));
 let count = 0;
@@ -67,6 +68,14 @@ test('pennant passes every rule but render, and its audit measures every pair un
   assert.deepEqual(result.failures, []);
   const notes = result.notes.map((note) => note.message).filter((message) => message.startsWith('colors='));
   assert.equal(notes.length, 10);
+  for (const message of notes) assert.match(message, /, 0 unmeasured$/);
+});
+
+test('survey passes every rule but render, and its audit measures every pair under each of its eight states', async () => {
+  const result = await checkTheme(SURVEY, { rules: NO_RENDER });
+  assert.deepEqual(result.failures, []);
+  const notes = result.notes.map((note) => note.message).filter((message) => /^(map-detail|ink)=/.test(message));
+  assert.equal(notes.length, 8);
   for (const message of notes) assert.match(message, /, 0 unmeasured$/);
 });
 

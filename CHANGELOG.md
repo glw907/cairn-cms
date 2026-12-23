@@ -471,6 +471,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **Survey is the third house theme.** It is a reading theme for a blog, drawn from topographic quad sheets, and it ships at `@glw907/cairn-cms/themes/survey/` with the views and parts the other house themes have. A site names it as `"theme": "survey"` in `cairn-site.json`. On a site with no `home` page, the front page opens on the site's description, sets the newest post apart, and lists the archive's first page by year, with a tag filter once that list passes 12 posts. Survey has two options. `map-detail` is `survey-sheet` (the default, with map details throughout) or `trace` (contour lines in the header only), and `ink` is `water-blue` (the default) or `revision-purple`. Its fonts, Spectral, Karla, and Monaspace Neon, are served from the package, and all three cover basic Latin. Only Spectral covers Cyrillic, so Cyrillic in menus, captions, tables, and code falls back to a system face, as Vietnamese and extended Cyrillic do everywhere. `cairn new` doesn't offer Survey yet, and Waymark and Pennant are unchanged.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

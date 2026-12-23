@@ -1,0 +1,31 @@
+/* The "survey-sheet" value of the "map-detail" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
+  --survey-mark-display: inline-block;
+  --survey-rule-style: dashed;
+  --survey-rule-ink: color-mix(in oklab, var(--survey-contour) 70%, transparent);
+  --survey-year-ink: var(--color-secondary);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --survey-mark-display: inline-block;
+    --survey-rule-style: dashed;
+    --survey-rule-ink: color-mix(in oklab, var(--survey-contour) 70%, transparent);
+    --survey-year-ink: var(--color-secondary);
+  }
+}
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
+  --survey-mark-display: inline-block;
+  --survey-rule-style: dashed;
+  --survey-rule-ink: color-mix(in oklab, var(--survey-contour) 70%, transparent);
+  --survey-year-ink: var(--color-secondary);
+}
+:root {
+  --cairn-opt-survey-mark-display-light: inline-block;
+  --cairn-opt-survey-rule-style-light: dashed;
+  --cairn-opt-survey-rule-ink-light: color-mix(in oklab, var(--survey-contour) 70%, transparent);
+  --cairn-opt-survey-year-ink-light: var(--color-secondary);
+  --cairn-opt-survey-mark-display-dark: inline-block;
+  --cairn-opt-survey-rule-style-dark: dashed;
+  --cairn-opt-survey-rule-ink-dark: color-mix(in oklab, var(--survey-contour) 70%, transparent);
+  --cairn-opt-survey-year-ink-dark: var(--color-secondary);
+}

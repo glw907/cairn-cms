@@ -8,7 +8,7 @@ A site's files and its theme's files sit in separate directories. `src/site/` ho
 reached by `#site`. `vite.config.ts` reads `src/site/cairn.config.ts` by path. `src/theme/` holds
 the theme, reached by `#theme`.
 
-Each house theme, Waymark and Pennant, lives in `src/lib/themes/<id>/` and ships at
+Each house theme (Waymark, Pennant, and Survey) lives in `src/lib/themes/<id>/` and ships at
 `@glw907/cairn-cms/themes/<id>/`. A site that uses it names it in `cairn-site.json`'s `theme` key,
 and its `src/theme/` holds shells: small files that import the theme's packaged files. The
 showcase's `src/theme/` is that set of shells. `scripts/build/write-site.mjs` writes them with the

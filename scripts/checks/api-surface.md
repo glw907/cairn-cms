@@ -524,6 +524,66 @@ GENERATED — run `npm run check:surface -- --update` to regenerate
 
 - `default`: Component<Record<string, never>, {}, "">
 
+## `/themes/survey/admin-link`
+
+- `isAdminHref`: (href: string) => boolean
+
+## `/themes/survey/Archive.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/ArchiveIndex.svelte`
+
+- `default`: Component<Props, {}, "tag">
+
+## `/themes/survey/ArticleView.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/date`
+
+- `formatLongDate`: (iso: string) => string
+
+## `/themes/survey/directives/islands/Banner.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/directives/islands/registry`
+
+- `siteIslands`: { [x: string]: Component<Record<string, unknown>, {}, string> }
+
+## `/themes/survey/directives/renderers`
+
+- `renderers`: { callout?: DirectiveRenderer; alert?: DirectiveRenderer; icon?: DirectiveRenderer; video?: DirectiveRenderer; "pull-quote"?: DirectiveRenderer; cta?: DirectiveRenderer; "micro-cta"?: DirectiveRenderer; faq?: DirectiveRenderer; banner?: DirectiveRenderer; cards?: DirectiveRenderer }
+
+## `/themes/survey/EntryRow.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/Error.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/Home.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/icons`
+
+- `icons`: { [x: string]: string }
+
+## `/themes/survey/Layout.svelte`
+
+- `default`: Component<Props, {}, "">
+
+## `/themes/survey/SiteFooter.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
+
+## `/themes/survey/SiteHeader.svelte`
+
+- `default`: Component<Record<string, never>, {}, "">
+
 ## `/themes/waymark/admin-link`
 
 - `isAdminHref`: (href: string) => boolean

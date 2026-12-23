@@ -38,7 +38,7 @@ const SHELL_VIEWS: ReadonlyMap<string, ShellView> = new Map([
 const SHELL_PARTS: readonly string[] = ['EntryRow', 'SiteHeader', 'SiteFooter'];
 
 /** The id of each theme the package holds, each with every view {@link SHELL_VIEWS} names. */
-const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant']);
+const THEMES: ReadonlySet<string> = new Set(['waymark', 'pennant', 'survey']);
 
 /** One view or part a site can take over, with the page shells that draw it. */
 export interface ThemePage {

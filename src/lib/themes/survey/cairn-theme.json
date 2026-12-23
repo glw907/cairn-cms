@@ -1,0 +1,84 @@
+{
+  "$schema": "https://cairn.pub/schemas/cairn-theme/1.json",
+  "id": "survey",
+  "name": "Survey",
+  "description": "A reading look drawn from topographic quad sheets.",
+  "summary": "Paper-toned pages with ink text, contour lines, and a few map marks. Long posts read well in it, and two options set how much of the map shows and which ink colors your links.",
+  "kinds": ["blog"],
+  "repository": "https://github.com/glw907/cairn-cms",
+  "license": "MIT",
+  "author": {
+    "name": "cairn",
+    "url": "https://cairn.pub"
+  },
+  "derivedFrom": {
+    "repository": "https://github.com/glw907/survey",
+    "commit": "79efb983cc81ac800b3c501b00c04df72bd69461"
+  },
+  "contract": 1,
+  "options": [
+    {
+      "key": "map-detail",
+      "label": "Map detail",
+      "values": [
+        { "value": "survey-sheet", "label": "Survey sheet: map details throughout" },
+        { "value": "trace", "label": "Trace: contour lines in the header only" }
+      ],
+      "default": "survey-sheet"
+    },
+    {
+      "key": "ink",
+      "label": "Ink color",
+      "values": [
+        { "value": "water-blue", "label": "Water blue" },
+        { "value": "revision-purple", "label": "Revision purple" }
+      ],
+      "default": "water-blue"
+    }
+  ],
+  "fonts": [
+    {
+      "name": "Spectral",
+      "license": "OFL-1.1",
+      "source": "https://fontsource.org/fonts/spectral",
+      "files": [
+        "fonts/spectral-cyrillic-400-italic.woff2",
+        "fonts/spectral-cyrillic-400-normal.woff2",
+        "fonts/spectral-cyrillic-500-normal.woff2",
+        "fonts/spectral-cyrillic-600-normal.woff2",
+        "fonts/spectral-latin-400-italic.woff2",
+        "fonts/spectral-latin-400-normal.woff2",
+        "fonts/spectral-latin-500-normal.woff2",
+        "fonts/spectral-latin-600-normal.woff2",
+        "fonts/spectral-latin-ext-400-italic.woff2",
+        "fonts/spectral-latin-ext-400-normal.woff2",
+        "fonts/spectral-latin-ext-500-normal.woff2",
+        "fonts/spectral-latin-ext-600-normal.woff2"
+      ]
+    },
+    {
+      "name": "Karla",
+      "license": "OFL-1.1",
+      "source": "https://fontsource.org/fonts/karla",
+      "files": [
+        "fonts/karla-latin-ext-wght-italic.woff2",
+        "fonts/karla-latin-ext-wght-normal.woff2",
+        "fonts/karla-latin-wght-italic.woff2",
+        "fonts/karla-latin-wght-normal.woff2"
+      ]
+    },
+    {
+      "name": "Monaspace Neon",
+      "license": "OFL-1.1",
+      "source": "https://fontsource.org/fonts/monaspace-neon",
+      "files": [
+        "fonts/monaspace-neon-latin-400-normal.woff2"
+      ]
+    }
+  ],
+  "screenshots": [
+    { "path": "screenshots/home-light.png", "shows": "The home page in the light color mode at 1440 pixels wide" },
+    { "path": "screenshots/home-dark.png", "shows": "The home page in the dark color mode at 1440 pixels wide" },
+    { "path": "screenshots/home-mobile.png", "shows": "The home page in the light color mode at 390 pixels wide" }
+  ]
+}

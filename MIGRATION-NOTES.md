@@ -201,8 +201,8 @@ already exists makes these changes, in order:
 Fonts are self-hosted from woff2 files in the theme, so a site can drop the three
 `@fontsource-variable` devDependencies.
 
-A theme is a directory with a contract, and the two house themes ship in the package. Waymark is
-`src/lib/themes/waymark/` and Pennant is `src/lib/themes/pennant/`. Each holds a manifest
+A theme is a directory with a contract, and the three house themes ship in the package. Waymark is
+`src/lib/themes/waymark/`, Pennant is `src/lib/themes/pennant/`, and Survey is `src/lib/themes/survey/`. Each holds a manifest
 (`cairn-theme.json`), its values as DTCG tokens in `tokens/`, the sheets `scripts/theme/build-tokens.mjs`
 builds from them, and its views. In this repository, the showcase draws a theme through shells that `shellFor` writes into its
 `src/theme/` and routes, choosing the theme from the `theme` key in `cairn-site.json`, which reads as
@@ -332,6 +332,15 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 `cairn-media-seed` now reads its bucket from `cloudflare.config.ts` and writes into `cf`'s local state under `.cloudflare/state`, so it runs once the site is a `cf` project. Objects seeded before the move sit in `.wrangler/state`, which nothing reads now: run the seeder again to fill the new state.
 
 `vite dev` on adapter 10 now reads your site's root `.dev.vars`: the `cairnManifest()` plugin copies it to `.svelte-kit/cloudflare/.dev.vars` when the dev server starts. If you copied the file there by hand, stop, since the plugin's copy replaces yours and a start with no root file removes it. A declared secret you exported only in the shell stops reaching the dev Worker once a root `.dev.vars` exists, so add it to that file. A site test that matched the dev backend's workerd error by its `Under wrangler dev` words matches its opening `cairn: ` words instead.
+
+Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:
+
+1. Set `theme` to `survey` in `cairn-site.json`, and rewrite each shell that names the old theme, under `src/theme/` and `src/routes/`, with `shellFor` from `@glw907/cairn-cms/scaffold`. Pass a page or part the site took over in `shellFor`'s `takenOver` option.
+2. Remove the old theme's choices: its keys from `themeOptions`, and its option sheets from `src/site/theme-options.css`, which otherwise recolor Survey. Replace a color-mode sheet copied there from the old theme with Survey's, from `src/lib/themes/survey/modes/` in the package.
+3. Choose Survey's options, if the defaults don't suit. Record the choice under `themeOptions`, such as `"map-detail": "trace"` or `"ink": "revision-purple"`, and copy that value's sheet, such as `src/lib/themes/survey/options/map-detail/trace.css` in the package, into `src/site/theme-options.css`. The record alone doesn't change the page. An empty file gives you the defaults.
+4. Check `src/site/overrides.css`. The house themes share most token names, so a value set there for the old theme, such as `--color-primary`, still wins over Survey's. Remove each one you tuned for the old theme. A token or class that only the old theme defines has no effect.
+
+Consumers must: nothing.
 
 ## 0.99.0-rc.4
 

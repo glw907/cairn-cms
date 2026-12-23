@@ -189,6 +189,7 @@ export function isBinaryPath(path) {
  */
 const CLASS_EXCEPTIONS = [
   { prefix: 'src/lib/themes/pennant/', drop: ['C2'], reason: "the club theme's own copy names its audience" },
+  { prefix: 'src/lib/themes/survey/cairn-theme.json', drop: ['C1'], reason: "the manifest's `derivedFrom` names the public repository the colors come from" },
   { prefix: 'sets/', drop: ['C2'], reason: "a kind's starter copy names the audience the kind serves" },
 ];
 

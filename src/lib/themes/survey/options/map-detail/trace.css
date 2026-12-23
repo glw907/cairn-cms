@@ -1,0 +1,31 @@
+/* The "trace" value of the "map-detail" option. Built from the theme's tokens by scripts/theme/build-tokens.mjs. Do not edit. */
+:where(:root),:root:has(input.theme-controller[value="light"]:checked),[data-theme="light"] {
+  --survey-mark-display: none;
+  --survey-rule-style: solid;
+  --survey-rule-ink: var(--color-base-300);
+  --survey-year-ink: var(--color-base-content);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --survey-mark-display: none;
+    --survey-rule-style: solid;
+    --survey-rule-ink: var(--color-base-300);
+    --survey-year-ink: var(--color-base-content);
+  }
+}
+:root:has(input.theme-controller[value="dark"]:checked),[data-theme="dark"] {
+  --survey-mark-display: none;
+  --survey-rule-style: solid;
+  --survey-rule-ink: var(--color-base-300);
+  --survey-year-ink: var(--color-base-content);
+}
+:root {
+  --cairn-opt-survey-mark-display-light: none;
+  --cairn-opt-survey-rule-style-light: solid;
+  --cairn-opt-survey-rule-ink-light: var(--color-base-300);
+  --cairn-opt-survey-year-ink-light: var(--color-base-content);
+  --cairn-opt-survey-mark-display-dark: none;
+  --cairn-opt-survey-rule-style-dark: solid;
+  --cairn-opt-survey-rule-ink-dark: var(--color-base-300);
+  --cairn-opt-survey-year-ink-dark: var(--color-base-content);
+}

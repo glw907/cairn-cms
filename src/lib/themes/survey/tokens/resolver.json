@@ -1,0 +1,39 @@
+{
+  "version": "2025.10",
+  "name": "survey",
+  "description": "Survey's resolver: the base set, the color mode, the map-detail option, which sets how much of the map a page draws, and the ink option, which sets the link and button color.",
+  "sets": {
+    "base": {
+      "sources": [{ "$ref": "tokens.json#/base" }]
+    }
+  },
+  "modifiers": {
+    "mode": {
+      "contexts": {
+        "light": [{ "$ref": "tokens.json#/color/light" }],
+        "dark": [{ "$ref": "tokens.json#/color/dark" }]
+      },
+      "default": "light"
+    },
+    "map-detail": {
+      "contexts": {
+        "survey-sheet": [{ "$ref": "tokens.json#/options/map-detail/survey-sheet" }],
+        "trace": [{ "$ref": "tokens.json#/options/map-detail/trace" }]
+      },
+      "default": "survey-sheet"
+    },
+    "ink": {
+      "contexts": {
+        "water-blue": [{ "$ref": "tokens.json#/options/ink/water-blue" }],
+        "revision-purple": [{ "$ref": "tokens.json#/options/ink/revision-purple" }]
+      },
+      "default": "water-blue"
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/base" },
+    { "$ref": "#/modifiers/mode" },
+    { "$ref": "#/modifiers/map-detail" },
+    { "$ref": "#/modifiers/ink" }
+  ]
+}

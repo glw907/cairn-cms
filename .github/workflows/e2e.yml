@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       update_snapshots:
-        description: Regenerate the admin-visual and site-visual baselines instead of asserting against them
+        description: Regenerate the visual baselines instead of asserting against them
         type: boolean
         default: false
 
@@ -143,7 +143,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-retries.json
         run: npm --prefix examples/showcase run test:e2e -- --reporter=dot,html,json
       # Manual regen mode: a dispatcher ticks `update_snapshots` after a deliberate rendering
-      # change. Runs all three visual specs BY FILE PATH (never a title grep, which silently skips
+      # change. Runs all four visual specs BY FILE PATH (never a title grep, which silently skips
       # any test whose name doesn't match), on the CI runner itself, since baselines are
       # CI-canonical and a workstation render is never an acceptable substitute. Commits the
       # changed PNGs straight back to the branch the dispatch ran against, the same
@@ -153,7 +153,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.update_snapshots == 'true' }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-retries.json
-        run: npm --prefix examples/showcase run test:e2e -- e2e/admin-visual.spec.ts e2e/site-visual.spec.ts e2e/pennant-visual.spec.ts --update-snapshots --reporter=dot,html,json
+        run: npm --prefix examples/showcase run test:e2e -- e2e/admin-visual.spec.ts e2e/site-visual.spec.ts e2e/pennant-visual.spec.ts e2e/survey-visual.spec.ts --update-snapshots --reporter=dot,html,json
       # A retried test leaves the job green, so its name goes into the run's annotations. It runs
       # whether the tests passed or failed, and reads whichever of the two runs above wrote the report.
       - name: Report retried tests
@@ -164,11 +164,11 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add examples/showcase/e2e/admin-visual.spec.ts-snapshots/ examples/showcase/e2e/site-visual.spec.ts-snapshots/ examples/showcase/e2e/pennant-visual.spec.ts-snapshots/
+          git add examples/showcase/e2e/admin-visual.spec.ts-snapshots/ examples/showcase/e2e/site-visual.spec.ts-snapshots/ examples/showcase/e2e/pennant-visual.spec.ts-snapshots/ examples/showcase/e2e/survey-visual.spec.ts-snapshots/
           if git diff --staged --quiet; then
             echo "No baseline changes to commit."
           else
-            git commit -m "chore(e2e): regenerate the admin-visual, site-visual, and pennant-visual baselines"
+            git commit -m "chore(e2e): regenerate the admin-visual, site-visual, pennant-visual, and survey-visual baselines"
             # A push that lands while the browsers run makes this non-fast-forward.
             git pull --rebase
             git push

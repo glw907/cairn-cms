@@ -219,7 +219,7 @@ describe('cairn take-over', () => {
 
 /** A give-back that must refuse. */
 function keeps(name: string, conditionId: string, force = false): Promise<CairnError> {
-  return refuses(() => giveBackPage(site, RECORD, name, INSTALLED.version, { force }), conditionId);
+  return refuses(() => giveBackPage(site, RECORD, name, INSTALLED.version, force), conditionId);
 }
 
 describe('cairn give-back', () => {

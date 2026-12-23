@@ -40,8 +40,7 @@ async function guardCopy(root: string, name: string): Promise<void> {
  * @param record - the site's valid record
  * @param name - the view or part, by the name `cairn pages` lists
  * @param engine - the installed version
- * @param options - what the command line asked for
- * @param options.force - delete a copy that was edited
+ * @param force - delete a copy that was edited
  * @returns what it wrote and deleted
  * @throws CairnError `site.unknown-page`, `site.page-not-taken-over`, `site.copy-edited`, or
  *  `site.shell-edited`, each before anything is written
@@ -51,14 +50,14 @@ export async function giveBackPage(
   record: SiteRecord,
   name: string,
   engine: string,
-  options: { readonly force?: boolean } = {},
+  force = false,
 ): Promise<GiveBackReport> {
   const page = requirePage(record, name);
   const index = await loadStockIndex(root, record, engine);
   if (index.takenOver[name] === undefined) {
     throw new CairnError('site.page-not-taken-over', { message: `${name} isn't taken over, so the site has no copy of it` });
   }
-  if (!options.force) await guardCopy(root, name);
+  if (!force) await guardCopy(root, name);
   const before = Object.keys(index.takenOver);
   await guardStockFiles(root, index, pageShells(page, record, before));
 

@@ -48,6 +48,6 @@ export async function run({ positionals, values }: CommandInput): Promise<Outcom
   if (name === undefined) return usageError('cairn give-back: no page or part given', help);
   const root = process.cwd();
   const record = requireSiteRecord(root, 'give-back');
-  const report = await giveBackPage(root, record, name, resolveInstalledVersion(), { force: values.force === true });
+  const report = await giveBackPage(root, record, name, resolveInstalledVersion(), values.force === true);
   return { exitCode: 0, stdout: formatGiveBack(report) };
 }

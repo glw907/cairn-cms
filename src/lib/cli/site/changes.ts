@@ -39,9 +39,9 @@ export async function pageChanges(
   // `git` exits 1 both for a difference and for a file it can't read, so a missing one fails here.
   await readFile(join(root, pristine));
   const current = await readStockSource(installed.root, module);
-  // The flags keep a site's Git settings from changing the output, and a CRLF checkout from reading
-  // as a change.
-  const flags = ['--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-cr-at-eol'];
+  // The flags keep a site's color and diff drivers out of the output, a `-diff` attribute from
+  // hiding a change, and a CRLF checkout from reading as one.
+  const flags = ['--no-index', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--ignore-cr-at-eol'];
   const result = await runChild('git', ['diff', ...flags, '--', pristine, '-'], { cwd: root, input: current });
   if (result.code > 1 || (result.code === 1 && result.stdout === '')) return { ok: false, problem: result.stderr.trim() };
   // Git's header names standard input `-`, so the two sides are named here instead.

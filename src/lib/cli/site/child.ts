@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 
 /** What a finished process left behind. */
 export interface ChildResult {
-  /** The exit code; 1 for a process a signal stopped. */
+  /** The exit code; 128 for a process a signal stopped. */
   readonly code: number;
   readonly stdout: string;
   readonly stderr: string;
@@ -38,6 +38,6 @@ export function runChild(command: string, args: readonly string[], options: Chil
     child.stdin.on('error', () => {});
     child.stdin.end(options.input ?? '');
     child.on('error', reject);
-    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    child.on('close', (code) => resolve({ code: code ?? 128, stdout, stderr }));
   });
 }

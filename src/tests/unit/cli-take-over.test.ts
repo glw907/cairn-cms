@@ -2,6 +2,7 @@
 // writes from the installed `siteFiles`. These cover the refusals, each with the site left byte for
 // byte as it was, the import rewrite over both themes, and the index each command saves. An installed site that
 // type-checks and builds with its copy is `site-copies.test.ts`.
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -308,6 +309,15 @@ describe('cairn changes', () => {
     ]);
     expect(report.ok && report.diff.split('\n').filter((line) => /^[-+][^-+]/.test(line))).toEqual(['-<!-- an older line -->']);
     expect(snapshot()).toEqual(before);
+  });
+
+  it("shows a change in a site whose Git attributes say the saved text has no diff", async () => {
+    execFileSync('git', ['init', '--quiet'], { cwd: site });
+    put('.gitattributes', '.cairn-stock/** -diff\n');
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    put('.cairn-stock/src/theme/Home.svelte', `<!-- an older line -->\n${read('.cairn-stock/src/theme/Home.svelte')}`);
+    const report = await pageChanges(site, RECORD, 'Home', INSTALLED);
+    expect(report.ok && report.diff).toContain('\n-<!-- an older line -->\n');
   });
 
   it('exits 2 with the help on stderr when no page is named', async () => {

@@ -1,12 +1,14 @@
-// cairn-cms: `cairn take-over` and `cairn give-back`, run in process against a site folder the test
+// cairn-cms: `cairn take-over`, `cairn give-back`, and `cairn changes`, run in process against a site folder the test
 // writes from the installed `siteFiles`. These cover the refusals, each with the site left byte for
 // byte as it was, the import rewrite over both themes, and the index each command saves. An installed site that
 // type-checks and builds with its copy is `site-copies.test.ts`.
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
+import { pageChanges } from '../../lib/cli/site/changes.js';
 import { giveBackPage } from '../../lib/cli/site/give-back.js';
 import { listPages } from '../../lib/cli/site/pages.js';
 import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
@@ -280,5 +282,47 @@ describe('cairn give-back', () => {
     const run = await runCli(['give-back']);
     expect(run.exitCode).toBe(2);
     expect(run.stderr).toMatch(/^cairn give-back: no page or part given\n\nUsage: cairn give-back <page>/);
+  });
+});
+
+describe('cairn changes', () => {
+  it('changes refuses a page not taken over with site.page-not-taken-over', async () => {
+    await refuses(() => pageChanges(site, RECORD, 'Home', INSTALLED), 'site.page-not-taken-over');
+    await refuses(() => pageChanges(site, RECORD, 'home', INSTALLED), 'site.unknown-page');
+  });
+
+  it('diffs the saved text against the installed text, never the copy, and writes nothing', async () => {
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    put(HOME_COPY, `${read(HOME_COPY)}<!-- the owner's line -->\n`);
+    const saved = read('.cairn-stock/src/theme/Home.svelte');
+    expect(await pageChanges(site, RECORD, 'Home', INSTALLED)).toEqual({ ok: true, diff: '' });
+    // A checkout that turned the saved text into CRLF holds the same text.
+    put('.cairn-stock/src/theme/Home.svelte', saved.replaceAll('\n', '\r\n'));
+    expect(await pageChanges(site, RECORD, 'Home', INSTALLED)).toEqual({ ok: true, diff: '' });
+    // A saved text that lacks a line stands for a version that didn't have it.
+    put('.cairn-stock/src/theme/Home.svelte', `<!-- an older line -->\n${saved}`);
+    const before = snapshot();
+    const report = await pageChanges(site, RECORD, 'Home', INSTALLED);
+    expect(report.ok && report.diff.split('\n').slice(0, 2)).toEqual([
+      '--- .cairn-stock/src/theme/Home.svelte',
+      `+++ themes/waymark/Home.svelte, cairn ${INSTALLED.version}`,
+    ]);
+    expect(report.ok && report.diff.split('\n').filter((line) => /^[-+][^-+]/.test(line))).toEqual(['-<!-- an older line -->']);
+    expect(snapshot()).toEqual(before);
+  });
+
+  it("shows a change in a site whose Git attributes say the saved text has no diff", async () => {
+    execFileSync('git', ['init', '--quiet'], { cwd: site });
+    put('.gitattributes', '.cairn-stock/** -diff\n');
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    put('.cairn-stock/src/theme/Home.svelte', `<!-- an older line -->\n${read('.cairn-stock/src/theme/Home.svelte')}`);
+    const report = await pageChanges(site, RECORD, 'Home', INSTALLED);
+    expect(report.ok && report.diff).toContain('\n-<!-- an older line -->\n');
+  });
+
+  it('exits 2 with the help on stderr when no page is named', async () => {
+    const run = await runCli(['changes']);
+    expect(run.exitCode).toBe(2);
+    expect(run.stderr).toMatch(/^cairn changes: no page or part given\n\nUsage: cairn changes <page>/);
   });
 });

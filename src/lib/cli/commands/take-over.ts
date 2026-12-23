@@ -1,10 +1,9 @@
 // cairn-cms: `cairn take-over`. It copies one of the theme's pages or parts into the site for the
 // owner to edit. The copy, the refusals, and the writes are `takeOverPage`; this module reads the
 // page's name and the site's record and turns the report into an outcome.
-import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
 import { usageError, type CommandInput, type Outcome } from '../command.js';
 import { requireSiteRecord } from '../site/site-record.js';
-import { formatTakeOver, takeOverPage } from '../site/take-over.js';
+import { formatTakeOver, installedPackage, takeOverPage } from '../site/take-over.js';
 
 /** `take-over` takes no option beside the frame's `--help`. */
 export const options = {} as const;
@@ -48,6 +47,5 @@ export async function run({ positionals }: CommandInput): Promise<Outcome> {
   if (name === undefined) return usageError('cairn take-over: no page or part given', help);
   const root = process.cwd();
   const record = requireSiteRecord(root, 'take-over');
-  const installed = { root: resolveSourceRoot('.'), version: resolveInstalledVersion() };
-  return { exitCode: 0, stdout: formatTakeOver(await takeOverPage(root, record, name, installed)) };
+  return { exitCode: 0, stdout: formatTakeOver(await takeOverPage(root, record, name, installedPackage())) };
 }

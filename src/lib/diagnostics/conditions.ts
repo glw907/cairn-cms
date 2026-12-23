@@ -382,6 +382,22 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: 'Move or rename the existing file, update whatever imports it, then run the command again.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
+  'site.copy-edited': {
+    id: 'site.copy-edited',
+    severity: 'blocker',
+    title: 'The copy of the page or part was edited',
+    why: "cairn give-back deletes the site's copy of a page or part. The copy differs from the stock text saved under .cairn-stock/ when the site took it over, formatting included, or that saved text is gone. Deleting it could lose an edit, so the command stops before it writes anything.",
+    remediation: "To keep your edits, leave the copy as it is. To delete them, run the command again with --force. Git can bring back only the edits you committed.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'site.page-not-taken-over': {
+    id: 'site.page-not-taken-over',
+    severity: 'blocker',
+    title: "The page or part isn't taken over",
+    why: "The command names a page or part that the stock index records no copy of, so there's no copy to work on. The command stops before it writes anything.",
+    remediation: 'Run `npx cairn pages` to see which pages and parts the site took over.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
 };
 
 // The registry is shared identity, never working state; freeze every entry and the map itself.

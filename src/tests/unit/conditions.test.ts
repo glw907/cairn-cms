@@ -130,8 +130,9 @@ describe('condition registry', () => {
     // plus site.index-unreadable, the failure of the stock index reader the site commands share.
     // plus the five refusals of cairn take-over: an unknown page, one taken over already, an import
     // no export publishes, an edited shell, and a file at the copy's path.
+    // plus the two refusals of cairn give-back: an edited copy, and a page not taken over.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(42);
+    expect(allConditions()).toHaveLength(44);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

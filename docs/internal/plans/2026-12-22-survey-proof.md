@@ -217,5 +217,5 @@ Look: /var/home/glw907/.local/state/cairn-survey/look/index.html, scratch 2dd343
 The page holds 220 frames, the 11 mockup crops paired, and the 18 open findings. It lives outside the repository, on `pavilion`. No
 scratch branch changed, and nothing was published.
 
-- The `tagged` frames open on "A cairn site.", which the engine fills in for a config with no description. So no frame shows a headline
-  that is the site's name, or one over 80 characters.
+- The `tagged` frames open on "A cairn site.", which the engine fills in for a config with no `description` key. So no frame shows a
+  headline that is the site's name, which takes an empty description. None shows one over 80 characters either, since `frames.mjs` sets none.

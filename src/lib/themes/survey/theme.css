@@ -207,6 +207,11 @@
   .prose :is(.callout, .alert, .video-facade, .cta, .faq, .cards) {
     --flow-space: var(--text-step-0);
   }
+  /* A glyph is a letter's size unless its block sets another, wherever an author nests it. */
+  .prose .cairn-glyph {
+    width: 1em;
+    height: 1em;
+  }
 
   /* Callout: an outlined box with no fill, whose title and glyph carry the tone. */
   .prose .callout {
@@ -241,8 +246,14 @@
     font-family: var(--font-body);
     font-size: var(--text-step--1);
   }
+  /* A long point's second line hangs under its first word, beside the mark. */
   .prose .callout-points > li {
     margin: 0.1875rem 0;
+    padding-left: 1rem;
+  }
+  /* Text has air above it in its line height. A nested block that opens on an edge has none. */
+  .prose .callout-body > :first-child:is(.cta, :not(p, ul, ol, h2, h3, h4, h5, h6)) {
+    margin-top: 0.5rem;
   }
 
   /* Alert: the title runs into the first paragraph, on the paper shade behind a bar in the tone. The
@@ -273,7 +284,8 @@
 
   /* Icon: a small muted glyph on a line of its own. Survey's glyphs read when filled, so this drops
      the stroke the stock sheet adds. */
-  .prose > .cairn-icon {
+  .prose > .cairn-icon,
+  .prose :is(.callout-body, .alert-body, .faq-answer) > .cairn-icon {
     display: flex;
     color: var(--color-muted);
   }
@@ -298,6 +310,9 @@
     margin-bottom: 1.4em;
     padding: 1rem 0;
     border-block: var(--border) var(--survey-rule-style) var(--survey-rule-ink);
+  }
+  .prose .pull-quote:last-child {
+    margin-bottom: 0;
   }
   .prose .pull-quote-attribution {
     line-height: 1.75rem;
@@ -375,11 +390,11 @@
     margin-bottom: -0.5625rem;
   }
   .prose .micro-cta-link {
-    flex-wrap: wrap;
-    gap: 0 0.5rem;
-    padding: 0;
+    display: inline-block;
+    padding: 0.6875rem 0;
     border: 0;
     font-family: var(--font-body);
+    font-size: var(--text-step--1);
   }
   .prose .micro-cta-label {
     color: var(--color-primary);
@@ -390,9 +405,24 @@
   .prose .micro-cta-link:hover .micro-cta-label {
     text-decoration-thickness: 2px;
   }
+  /* The parts flow as one line of text. The space lets the note wrap, and the word joiner keeps the
+     arrow with the last word. */
+  .prose .micro-cta-note::before {
+    content: " ";
+    word-spacing: 0.3rem;
+  }
+  .prose .micro-cta-link .cairn-icon {
+    white-space: nowrap;
+  }
+  .prose .micro-cta-link .cairn-icon::before {
+    content: "\2060";
+  }
   .prose .micro-cta-link .cairn-glyph {
+    display: inline;
     width: 0.875rem;
     height: 0.875rem;
+    margin-left: 0.5rem;
+    vertical-align: -0.125rem;
   }
 
   /* FAQ: rows between rules. A question on its own takes the same two rules and no box. */

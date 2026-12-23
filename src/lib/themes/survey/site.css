@@ -40,7 +40,7 @@
 .site-main .callout-points > li::before {
   width: 0.5rem;
   height: 0.4375rem;
-  margin-right: 0.5rem;
+  margin: 0 0.5rem 0 -1rem;
   vertical-align: 0.0625rem;
 }
 

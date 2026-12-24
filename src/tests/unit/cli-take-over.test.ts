@@ -231,6 +231,25 @@ function keeps(name: string, conditionId: string, force = false): Promise<CairnE
   return refuses(() => giveBackPage(site, RECORD, name, INSTALLED.version, force), conditionId);
 }
 
+const OLD_PAGE = 'src/routes/(site)/old/+page.svelte';
+const OLD_LOAD = 'src/routes/(site)/old/+page.server.ts';
+const OLD_PAGE_TEXT = "<script>import ArticleView from '#theme/ArticleView.svelte';</script>\n";
+
+/** Records a file in the site's index as one cairn wrote with this text. */
+function indexFile(path: string, text: string): void {
+  const index = JSON.parse(read('.cairn-stock/index.json')) as { files: Record<string, unknown> };
+  index.files[path] = { kind: 'shell', sha256: hashText(text) };
+  put('.cairn-stock/index.json', JSON.stringify(index));
+}
+
+/** Writes and indexes files that no version now lists, as an update leaves a dropped route it kept. */
+function putDropped(files: Record<string, string>): void {
+  for (const [path, text] of Object.entries(files)) {
+    put(path, text);
+    indexFile(path, text);
+  }
+}
+
 describe('cairn give-back', () => {
   it('gives back a part and restores each shell that passed it', async () => {
     await takeOverPage(site, RECORD, 'Home', INSTALLED);
@@ -259,6 +278,49 @@ describe('cairn give-back', () => {
     put(PREVIEW_SHELL, `${read(PREVIEW_SHELL)}<!-- the owner's line -->\n`);
     expect((await keeps('ArticleView', 'site.shell-edited')).message).toContain(PREVIEW_SHELL);
     await keeps('ArticleView', 'site.shell-edited', true);
+  });
+
+  it('give-back deletes and names a dropped shell that imports the copy, and the untouched dropped files beside it', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(site);
+    await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    await takeOverPage(site, RECORD, 'Home', INSTALLED);
+    const usesHome = 'src/routes/(site)/older/+page.svelte';
+    const outside = join(scratch, 'outside.txt');
+    writeFileSync(outside, OLD_PAGE_TEXT);
+    putDropped({ [OLD_PAGE]: OLD_PAGE_TEXT, [OLD_LOAD]: '// the load\n', [usesHome]: "import Home from '#theme/Home.svelte';\n" });
+    indexFile('src/../../outside.txt', OLD_PAGE_TEXT);
+    const run = await runCli(['give-back', 'ArticleView']);
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.stdout).toContain(`Also deleted, because the installed version no longer writes them:\n  ${OLD_PAGE}\n  ${OLD_LOAD}\n\n`);
+    expect(existsSync(join(site, dirname(OLD_PAGE)))).toBe(false);
+    expect(existsSync(join(site, usesHome))).toBe(true);
+    expect(existsSync(outside)).toBe(true);
+    const { files } = await loadStockIndex(site, RECORD, INSTALLED.version);
+    expect(Object.keys(files)).not.toContain(OLD_PAGE);
+    expect(Object.keys(files)).not.toContain(OLD_LOAD);
+    expect(Object.keys(files)).toContain(usesHome);
+  });
+
+  it('give-back refuses an edited dropped shell with site.shell-edited and writes nothing', async () => {
+    await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    putDropped({ [OLD_PAGE]: OLD_PAGE_TEXT, [OLD_LOAD]: '// the load\n' });
+    put(OLD_PAGE, `${OLD_PAGE_TEXT}<!-- the owner's line -->\n`);
+    expect((await keeps('ArticleView', 'site.shell-edited')).message).toContain(`:\n  ${OLD_PAGE}\n`);
+    await keeps('ArticleView', 'site.shell-edited', true);
+
+    put(OLD_PAGE, OLD_PAGE_TEXT);
+    put(OLD_LOAD, "// the owner's load\n");
+    expect((await keeps('ArticleView', 'site.shell-edited')).message).toContain(`:\n  ${OLD_LOAD}\n`);
+  });
+
+  it('give-back leaves a dropped route whose page no longer imports the copy', async () => {
+    await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    putDropped({ [OLD_PAGE]: OLD_PAGE_TEXT, [OLD_LOAD]: '// the load\n' });
+    put(OLD_PAGE, "<p>The owner's page</p>\n");
+    const report = await giveBackPage(site, RECORD, 'ArticleView', INSTALLED.version);
+    expect(report.dropped).toEqual([]);
+    expect(read(OLD_PAGE)).toBe("<p>The owner's page</p>\n");
+    expect(read(OLD_LOAD)).toBe('// the load\n');
   });
 
   it('refuses a copy whose saved text is gone, and reads a CRLF checkout as unedited', async () => {

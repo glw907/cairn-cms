@@ -18,11 +18,15 @@ export const maxPositionals = 1;
 export const help = `Usage: cairn give-back <page> [--force]
 
 Delete the site's copy of a page or part and use the stock one. It deletes
-the copy and the stock text saved under .cairn-stock/, and each shell that
-imported the copy imports the stock page or part again. It refuses when the
-copy was edited, which means any difference from the saved text, formatting
-included. It also refuses, and writes nothing, when a shell it would rewrite
-was edited. Run it in the folder that holds the site's package.json.
+the copy and the stock text saved under .cairn-stock/, and rewrites the
+shells that used the copy to use the stock page or part again. If the
+installed version no longer writes a shell that imports the copy, the command
+deletes that shell and the other files in its folder that cairn no longer
+writes, and lists them. It refuses when the copy was edited, which means any
+difference from the saved text, formatting included. It also refuses, and
+writes nothing, when a shell it would rewrite was edited or is missing, or a
+file it would delete was edited. Run it in the folder that holds the site's
+package.json.
 
 Arguments:
   <page>       A page or part the site took over, as cairn pages lists it.
@@ -34,8 +38,9 @@ Options:
 
 Exit codes:
   0  Given back.
-  1  The copy was edited and --force wasn't given, a shell was edited, the
-     page isn't taken over, or the run failed.
+  1  The copy was edited and --force wasn't given, a file it would
+     rewrite or delete was edited, a shell is missing, the page isn't taken
+     over, or the run failed.
   2  No page named, an extra argument, or an unknown option.
 `;
 

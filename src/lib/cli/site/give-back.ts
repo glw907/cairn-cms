@@ -1,13 +1,17 @@
 // cairn-cms: what `cairn give-back` does to a site. It points each shell that draws a taken-over
 // page back at the package, drops the page from the stock index, and deletes the site's copy and the
-// saved stock text. Every refusal comes before the first write. The copy is deleted after the shells
-// and the index, so no shell or index ever names a file that is gone.
+// saved stock text. `cairn update` keeps a route the new version dropped while its shell imports the
+// copy, so the route's files go here, with the copy. Every refusal comes before the first write. The
+// copy is deleted last, so no shell or index ever names a copy that is gone.
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
+import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
-import { guardStockFiles, hashText, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex } from './stock-index.js';
+import { droppedPaths, importedPages, isSameRoute } from './dropped-files.js';
+import { removeEmptyFolders } from './saved-files.js';
+import { guardStockFiles, hashText, loadStockIndex, readFileState, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyPaths, pageShells, requirePage, requireTakenOver } from './take-over.js';
 
 /** What a give-back wrote and deleted, each path from the site's root. */
@@ -20,6 +24,8 @@ export interface GiveBackReport {
   readonly pristine: string;
   /** The shells rewritten without the copy. */
   readonly shells: readonly string[];
+  /** The files deleted from routes the installed version no longer writes. */
+  readonly dropped: readonly string[];
 }
 
 /**
@@ -32,6 +38,30 @@ async function guardCopy(root: string, name: string): Promise<void> {
   if (mine === null || (saved !== null && hashText(mine) === hashText(saved))) return;
   const what = saved === null ? `can't be checked, since ${pristine} is gone` : 'was edited';
   throw new CairnError('site.copy-edited', { message: `site.copy-edited: the copy of ${name} at ${copy} ${what}` });
+}
+
+/**
+ * The files that go with a copy: each dropped shell that imports it, and the dropped files beside
+ * that shell in its route. One already gone needs nothing.
+ * @throws CairnError `site.shell-edited`, naming each of them that someone edited
+ */
+async function requireDroppedFiles(root: string, record: SiteRecord, index: StockIndex, name: string): Promise<string[]> {
+  const dropped = droppedPaths(index, siteFiles(record));
+  const importers: string[] = [];
+  for (const path of dropped) if ((await importedPages(root, index, path)).includes(name)) importers.push(path);
+  const going: string[] = [];
+  const edited: string[] = [];
+  for (const path of dropped) {
+    if (!importers.some((importer) => path === importer || isSameRoute(path, importer))) continue;
+    const state = await readFileState(root, path, index.files[path].sha256);
+    if (state === 'untouched') going.push(path);
+    else if (state === 'edited') edited.push(`  ${path}`);
+  }
+  if (edited.length > 0) {
+    const why = `Giving ${name} back would delete these files, which the installed version no longer writes, but they don't hold the text cairn wrote:`;
+    throw new CairnError('site.shell-edited', { message: [why, ...edited].join('\n') });
+  }
+  return going;
 }
 
 /**
@@ -58,23 +88,33 @@ export async function giveBackPage(
   if (!force) await guardCopy(root, name);
   const before = Object.keys(index.takenOver);
   await guardStockFiles(root, index, pageShells(page, record, before));
+  const dropped = await requireDroppedFiles(root, record, index, name);
 
   const takenOver = Object.fromEntries(Object.entries(index.takenOver).filter(([taken]) => taken !== name));
-  const files = await writeShells(root, index, pageShells(page, record, Object.keys(takenOver)));
+  const files = { ...(await writeShells(root, index, pageShells(page, record, Object.keys(takenOver)))) };
+  for (const path of dropped) {
+    await rm(join(root, path), { force: true });
+    await removeEmptyFolders(root, path);
+    delete files[path];
+  }
   await writeStockIndex(root, { engine, files, takenOver });
-  // The paths come from the name, as take-over made them, never from the index's strings: a
+  // These paths come from the name, as take-over made them, never from the index's strings: a
   // hand-edited index can't point a delete at another file.
   const { copy, pristine } = copyPaths(name);
   await rm(join(root, copy), { force: true });
   await rm(join(root, pristine), { force: true });
-  return { name, copy, pristine, shells: page.routes };
+  return { name, copy, pristine, shells: page.routes, dropped };
 }
 
-/** The report as the lines a person reads: the shells rewritten, the files deleted, and what to commit. */
+/** The report as the lines a person reads: the shells rewritten, each file deleted, and what to commit. */
 export function formatGiveBack(report: GiveBackReport): string {
   const lines = [`Gave back ${report.name}. The site uses the stock one again.`, '', 'Rewritten without the copy:'];
   for (const path of report.shells) lines.push(`  ${path}`);
   lines.push('', 'Deleted:', `  ${report.copy}`, `  ${report.pristine}`);
+  if (report.dropped.length > 0) {
+    lines.push('', 'Also deleted, because the installed version no longer writes them:');
+    for (const path of report.dropped) lines.push(`  ${path}`);
+  }
   lines.push('', `Commit these changes with ${STOCK_DIR}/index.json.`);
   return `${lines.join('\n')}\n`;
 }

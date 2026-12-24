@@ -274,10 +274,12 @@ test("a set with no home page takes the theme's name", async () => {
   assert.equal(existsSync(path.join(set, 'src/content/pages/home.md')), false, 'the blog set has a home page');
   const setOut = mkdtempSync(path.join(tmpdir(), 'cairn-demo-blog-'));
   try {
-    await buildDemo({ root: ROOT, themeDir: WAYMARK, out: setOut, worker: 'cairn-demo-{id}', origin: ORIGIN, set });
+    // Survey, since every set's own `siteName` is the literal Waymark.
+    await buildDemo({ root: ROOT, themeDir: themeDir('survey'), out: setOut, worker: 'cairn-demo-{id}', origin: ORIGIN, set });
     const home = readFileSync(path.join(setOut, 'assets/index.html'), 'utf8');
-    assert.match(home, /<title>[^<]*Waymark[^<]*<\/title>/);
-    assert.ok(!home.includes('My site'), "the home page shows the set's own site name");
+    const title = /<title>([^<]*)<\/title>/.exec(home)?.[1] ?? '';
+    assert.match(title, /Survey/);
+    assert.doesNotMatch(title, /Waymark/);
   } finally {
     rmSync(setOut, { recursive: true, force: true });
   }

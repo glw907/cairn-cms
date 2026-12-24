@@ -71,8 +71,8 @@ const CLI_ONLY_MESSAGE = 'Only src/lib/cli/ may import this.';
 // \x2f is a slash, which an esquery regex cannot hold literally.
 const CLI_PATH = '(^|\\x2f)cli\\x2f';
 
-// Inside the command, only child.ts may start a process. It keeps the deploy tokens out of every
-// child's environment, and a second spawn site would hand them on.
+// Inside the command, only child.ts may start a process. It takes the deploy tokens out of what a
+// child inherits, and a second spawn site would hand them on.
 const CHILD_MODULE = 'src/lib/cli/site/child.ts';
 const CHILD_PROCESS_MESSAGE = `Only ${CHILD_MODULE} may import this. Start a program with runChild or runNpm.`;
 
@@ -178,7 +178,7 @@ export default [
       ],
     },
   },
-  // The one process door: the rest of cli/ takes the same two refusals for a child process alone.
+  // The rest of cli/ takes the same two refusals, for a child process alone.
   {
     files: ['src/lib/cli/**/*.ts'],
     ignores: [CHILD_MODULE],

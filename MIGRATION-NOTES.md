@@ -337,7 +337,7 @@ Five commands now manage a site's pages and its version. `cairn pages` lists the
 
 A new site's `check.yml` and `deploy.yml` now run `npm ci --ignore-scripts` in place of `npm install`. Commit `package-lock.json` before you take the new workflows, by hand or through `cairn update`, which rewrites a workflow nobody edited. The install fails when the lockfile is missing or doesn't match `package.json`. No package's install script runs, in the workflows or during `cairn update`, so run `npm rebuild <package>` after an update if a dependency you added needs its script. A site also keeps the versions its lockfile lists, security fixes included, until you update them.
 
-The programs that `cairn` starts, such as npm and Git, no longer receive the Cloudflare and GitHub tokens in your shell. If your `.npmrc` reads `GITHUB_TOKEN`, `cairn update` can't install on your site, so install the new version with npm yourself.
+The programs that `cairn` starts, such as npm and Git, no longer receive the Cloudflare and GitHub tokens in your shell. If an install needs `GITHUB_TOKEN` from your `.npmrc`, `cairn update` fails. Have `.npmrc` read a variable with a different name instead.
 
 The package no longer ships the `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used.
 

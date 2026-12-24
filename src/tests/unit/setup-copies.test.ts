@@ -27,8 +27,6 @@ const RESOURCES = {
 };
 /** Made-up values, planted in the environment every run of setup starts with. */
 const TOKENS = { CLOUDFLARE_API_TOKEN: 'planted-cloudflare-value-5d1c', GH_TOKEN: 'planted-github-value-83ae' };
-/** Keeps the machine's git config out of the site. */
-const GIT_ENV = { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
 
 /**
  * Runs setup in the working folder and prints each step's id and state on a line. Its arguments are
@@ -96,8 +94,8 @@ describe('setup on a real site', () => {
     await rm(site, { recursive: true, force: true });
     await mkdir(site, { recursive: true });
     await writeFile(join(site, 'package.json'), JSON.stringify({ private: true, dependencies: { [ENGINE]: base.version } }));
-    // npm drops the rows this install doesn't need, and setup's own install takes its versions from
-    // them, so the lockfile goes in again after it.
+    // The showcase's lockfile pins what setup installs, which a launcher's folder doesn't do. npm drops
+    // the rows this first install doesn't need, so the lockfile goes in again after it.
     const lock = (): Promise<void> => copyFile(join(ROOT, 'examples/showcase/package-lock.json'), join(site, 'package-lock.json'));
     await lock();
     await runOrThrow('npm', ['install', '--ignore-scripts'], { cwd: site, env: registry.env() });
@@ -109,7 +107,7 @@ describe('setup on a real site', () => {
     const entry = pathToFileURL(join(site, 'node_modules', ENGINE, 'dist/cli/setup/index.js')).href;
     return {
       args: ['--input-type=module', '-e', DRIVER, entry, JSON.stringify(given), stopAfter],
-      env: registry.env({ ...GIT_ENV, ...TOKENS }),
+      env: registry.env(TOKENS),
     };
   }
 
@@ -121,7 +119,7 @@ describe('setup on a real site', () => {
 
   /** What git prints for the site, without the last line end. */
   const git = async (...args: string[]): Promise<string> =>
-    (await runOrThrow('git', args, { cwd: site, env: registry.env(GIT_ENV) })).trimEnd();
+    (await runOrThrow('git', args, { cwd: site, env: registry.env() })).trimEnd();
 
   /** The lines of a run that finds the steps before `from` done and does those up to `to`. */
   const lines = (from: number, to: number): string[] => [
@@ -132,12 +130,10 @@ describe('setup on a real site', () => {
   /** Runs setup once for each step, stopping after it, and returns each run's lines and the committed tree. */
   async function makeInTurn(): Promise<{ runs: string[][]; tree: string }> {
     await launch();
+    // A later run repeats no input. The resources come only once a step needs them.
+    const given: Record<string, Partial<SetupInputs>> = { 'write-files': inputs, 'write-config': { resources: RESOURCES } };
     const runs: string[][] = [];
-    for (const [at, stopAfter] of STEPS.entries()) {
-      // A later run repeats no input. The resources come only once a step needs them.
-      const given = at === 0 ? inputs : stopAfter === 'write-config' ? { resources: RESOURCES } : {};
-      runs.push(await runSetup({ inputs: given, stopAfter }));
-    }
+    for (const stopAfter of STEPS) runs.push(await runSetup({ inputs: given[stopAfter], stopAfter }));
     return { runs, tree: await git('rev-parse', 'HEAD^{tree}') };
   }
 
@@ -180,12 +176,9 @@ describe('setup on a real site', () => {
 
   it('a fresh clone installs with scripts off, then checks, builds, tests, and passes cairn doctor', async () => {
     await madeInTurn();
-    await runOrThrow('git', ['clone', '--quiet', site, clone], { cwd: harnessRoot(), env: registry.env(GIT_ENV) });
+    const env = registry.env();
+    await runOrThrow('git', ['clone', '--quiet', site, clone], { cwd: harnessRoot(), env });
     await rm(site, { recursive: true, force: true });
-    // The site's own Vitest and build run as in a person's shell, without what this Vitest exports.
-    const env = Object.fromEntries(
-      Object.entries(registry.env(GIT_ENV)).filter(([name]) => !/^(VITEST.*|TEST|NODE_ENV)$/.test(name)),
-    );
     const commands = [
       'npm ci --ignore-scripts',
       'npm run check',
@@ -197,8 +190,8 @@ describe('setup on a real site', () => {
     try {
       for (const command of commands) {
         const [program, ...args] = command.split(' ');
-        const { code, stdout, stderr } = await runCommand(program, args, { cwd: clone, env });
-        expect(code, `${command}\n${stdout}\n${stderr}`).toBe(0);
+        // Throws with the command and its output when it exits with anything but 0.
+        await runOrThrow(program, args, { cwd: clone, env });
       }
     } finally {
       await rm(clone, { recursive: true, force: true });

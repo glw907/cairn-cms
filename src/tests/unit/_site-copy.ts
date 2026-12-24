@@ -14,14 +14,12 @@ export const ENGINE = '@glw907/cairn-cms';
 /** The dev package's name. */
 export const DEV = '@glw907/cairn-cms-dev';
 
-/** Git's identity and settings for the copy's commits, independent of the machine's config. */
+/** Git's identity for the copy's commits. */
 const GIT_ENV = {
   GIT_AUTHOR_NAME: 'cairn test',
   GIT_AUTHOR_EMAIL: 'test@example.invalid',
   GIT_COMMITTER_NAME: 'cairn test',
   GIT_COMMITTER_EMAIL: 'test@example.invalid',
-  GIT_CONFIG_NOSYSTEM: '1',
-  GIT_CONFIG_GLOBAL: '/dev/null',
 };
 
 /** The flags every install in a copy takes. */

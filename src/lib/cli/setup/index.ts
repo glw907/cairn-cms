@@ -1,0 +1,4 @@
+// cairn-cms: the entry of cairn's setup, which makes a site in a folder. No command reaches it until
+// `cairn new` ships, so `knip.jsonc` names it as an entry. The repo's `scripts/build/write-site.mjs`
+// imports its built form.
+export { hasSiteFiles, writeSiteFiles, type SiteFilesInput } from './write-files.js';

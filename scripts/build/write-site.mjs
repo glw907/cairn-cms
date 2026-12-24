@@ -2,23 +2,23 @@
 // file, from the site's `cairn-site.json`. It imports the built package, so run `npm run package`
 // first.
 //
-// With `--new` the folder must be empty or absent, and the run also writes the owner's files and
-// the record's kind's starter set, from the showcase's record. With `--check` it writes nothing and
-// exits 1 when any shell or generated file differs, naming each one, so a hand edit fails. With
-// `--theme <id>` it sets the record's `theme` key and rewrites only the shells, the files a theme
-// picks, so a site changes theme by this one command.
+// With `--new` the run makes a whole site from the showcase's record, through the package's setup
+// step: the owner's files, the record's kind's starter set, and the stock index too. It exits 2,
+// naming each one, when the folder holds files that step didn't write. With `--check` it writes
+// nothing and exits 1 when any shell or generated file differs, naming each one, so a hand edit
+// fails. With `--theme <id>` it sets the record's `theme` key and rewrites only the shells, the
+// files a theme picks, so a site changes theme by this one command.
 //
 // A site that holds `scaffold-exceptions.json` keeps every path that list names: no mode writes
 // one or compares it.
 //
 // Interface:
 //   node scripts/build/write-site.mjs <site> [--new | --check | --theme <id>]
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { repoRoot } from '../repo-root.mjs';
-import { walk } from '../walk-files.mjs';
 
 /** The list of paths a site keeps out of every write and check. */
 const EXCEPTIONS_FILE = 'scaffold-exceptions.json';
@@ -32,8 +32,7 @@ const USAGE = 'usage: node scripts/build/write-site.mjs <site> [--new | --check 
  * @typedef {object} SiteFile
  * @property {string} path - The file's path from the site's root.
  * @property {'owner' | 'shell' | 'generated'} kind - How cairn treats the file once the site exists.
- * @property {string} [text] - The file's whole text.
- * @property {string} [source] - The file's path inside the package, copied as it is.
+ * @property {string} text - The file's whole text.
  */
 
 /**
@@ -57,16 +56,15 @@ export function listedPaths(site) {
  * @param {readonly SiteFile[]} options.files - The files to write or compare.
  * @param {boolean} options.check - Whether to compare only, writing nothing.
  * @param {ReadonlySet<string>} options.keep - The paths the site keeps as they are.
- * @param {string} options.packageRoot - The folder a copied file's `source` is under.
  * @returns {string[]} The paths that differed before the run, missing files included.
  */
-export function writeSite({ site, files, check, keep, packageRoot }) {
+export function writeSite({ site, files, check, keep }) {
   /** @type {string[]} */
   const differing = [];
   for (const file of files) {
     if (keep.has(file.path)) continue;
     const target = join(site, file.path);
-    const want = file.source === undefined ? Buffer.from(file.text ?? '') : readFileSync(join(packageRoot, file.source));
+    const want = Buffer.from(file.text);
     if (existsSync(target) && readFileSync(target).equals(want)) continue;
     differing.push(file.path);
     if (!check) {
@@ -91,26 +89,22 @@ export function setRecordTheme(site, id) {
 }
 
 /**
- * Every file under a kind's starter set in the package, as the package paths `siteFiles` takes.
- * @param {string} packageRoot - The package's root folder.
- * @param {string} kind - The record's kind.
- * @returns {string[]} The set's paths, each under `sets/<kind>/`, or none when the kind has no set.
+ * Make a whole site from the showcase's record, and print each path written.
+ * @param {string} site - The site's root folder.
+ * @param {import('../../src/lib/site/record.js').SiteRecord} record - The showcase's record.
+ * @param {string} dist - The built package's folder.
  */
-export function setPaths(packageRoot, kind) {
-  const dir = join(packageRoot, 'sets', kind);
-  if (!existsSync(dir)) return [];
-  return walk(dir, () => true)
-    .map((file) => relative(packageRoot, file).split(sep).join('/'))
-    .sort();
-}
-
-/**
- * Whether a folder is absent or holds nothing.
- * @param {string} dir - The folder.
- * @returns {boolean}
- */
-function isEmptyFolder(dir) {
-  return !existsSync(dir) || readdirSync(dir).length === 0;
+async function writeNewSite(site, record, dist) {
+  const { writeSiteFiles } = await import(pathToFileURL(join(dist, 'cli/setup/index.js')).href);
+  try {
+    /** @type {string[]} */
+    const written = await writeSiteFiles(site, { record, siteName: record.deploy.github.repo });
+    for (const path of written) console.log(`wrote: ${path}`);
+    console.log(`write-site: ${written.length} files written`);
+  } catch (error) {
+    if (!(error instanceof Error && 'conditionId' in error)) throw error;
+    refuse(`write-site: ${error.message}`);
+  }
 }
 
 /**
@@ -140,11 +134,10 @@ async function main() {
   const site = resolve(sites[0]);
   const root = repoRoot(import.meta.url);
   const dist = join(root, 'dist');
-  if (theme !== undefined && !existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
-    refuse(`write-site: the built package holds no theme "${theme}"`);
-  }
-  if (fresh && !isEmptyFolder(site)) refuse(`write-site: --new writes only into an empty folder, and ${site} holds files`);
   if (theme !== undefined) {
+    if (!existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
+      refuse(`write-site: the built package holds no theme "${theme}"`);
+    }
     try {
       setRecordTheme(site, theme);
     } catch (error) {
@@ -152,20 +145,17 @@ async function main() {
     }
   }
   const { readSiteRecord } = await import(pathToFileURL(join(dist, 'site/record.js')).href);
-  const { siteFiles } = await import(pathToFileURL(join(dist, 'scaffold/index.js')).href);
   const recordSite = fresh ? join(root, SHOWCASE) : site;
   const read = readSiteRecord(recordSite);
   if (read === undefined) refuse(`write-site: no cairn-site.json in ${recordSite}`);
   if ('problem' in read) refuse(`write-site: ${read.problem}`);
+  if (fresh) return writeNewSite(site, read.record, dist);
+  const { siteFiles } = await import(pathToFileURL(join(dist, 'scaffold/index.js')).href);
   /** @type {SiteFile[]} */
-  const all = siteFiles(read.record, fresh ? { set: setPaths(root, read.record.kind) } : {});
-  // A theme change rewrites only the shells, a new site takes every file, and a plain run or a
-  // check leaves the owner's files alone.
-  /** @type {(file: SiteFile) => boolean} */
-  const wanted =
-    theme !== undefined ? (file) => file.kind === 'shell' : fresh ? () => true : (file) => file.kind !== 'owner';
-  const files = all.filter(wanted);
-  const differing = writeSite({ site, files, check, keep: listedPaths(site), packageRoot: root });
+  const all = siteFiles(read.record);
+  // A theme change rewrites only the shells, and a plain run or a check leaves the owner's files alone.
+  const files = all.filter((file) => (theme !== undefined ? file.kind === 'shell' : file.kind !== 'owner'));
+  const differing = writeSite({ site, files, check, keep: listedPaths(site) });
   for (const path of differing) console.log(`${check ? 'differs' : 'wrote'}: ${path}`);
   if (!check) console.log(`write-site: ${differing.length} of ${files.length} files written`);
   else if (differing.length > 0) process.exit(1);

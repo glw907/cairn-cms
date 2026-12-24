@@ -134,8 +134,9 @@ describe('condition registry', () => {
     // plus the four failures of cairn update: a tree that isn't clean, a failed install, two packages
     // at different versions, and a failed check.
     // plus site.view-dropped, an update to a version that dropped a taken-over view or part.
+    // plus setup.folder-not-empty, a folder that holds something setup doesn't expect.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(49);
+    expect(allConditions()).toHaveLength(50);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

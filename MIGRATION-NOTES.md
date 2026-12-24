@@ -335,6 +335,10 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 
 Five commands now manage a site's pages and its version. `cairn pages` lists the pages and parts your theme offers and the files cairn wrote. `cairn take-over <page>` copies one into `src/theme/` for you to edit, `cairn changes <page>` shows what the installed version changed in it since, and `cairn give-back <page>` returns to the stock one. `cairn update [<version>]` installs a version, updates the files cairn wrote that nobody edited, checks the site, and restores it if a step fails. No existing site has to change. The commands record what cairn wrote in `.cairn-stock/`, so commit that folder. Until a command writes its index, cairn compares your files with the ones the installed version writes, and a shell that an earlier version wrote can read as edited. `cairn update` keeps an edited file and names it.
 
+A new site's `check.yml` and `deploy.yml` now run `npm ci --ignore-scripts` in place of `npm install`. Commit `package-lock.json` before you take the new workflows, by hand or through `cairn update`, which rewrites a workflow nobody edited. The install fails when the lockfile is missing or doesn't match `package.json`. No package's install script runs, in the workflows or during `cairn update`, so run `npm rebuild <package>` after an update if a dependency you added needs its script. A site also keeps the versions its lockfile lists, security fixes included, until you update them.
+
+The programs that `cairn` starts, such as npm and Git, no longer receive the Cloudflare and GitHub tokens in your shell. If your `.npmrc` reads `GITHUB_TOKEN`, `cairn update` can't install on your site, so install the new version with npm yourself.
+
 The package no longer ships the `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used.
 
 Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:

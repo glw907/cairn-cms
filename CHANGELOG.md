@@ -487,11 +487,31 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **`cairn give-back` uses the stock page or part again.** `cairn give-back <page> [--force]` points the shells back at the package, then deletes the site's copy and its saved stock text. It refuses when the copy was edited, unless you pass `--force`, which deletes the edits.
+- **`cairn give-back` uses the stock page or part again.** `cairn give-back <page> [--force]` points the shells back at the package, then deletes the site's copy and its saved stock text. It refuses when the copy was edited, unless you pass `--force`, which deletes the edits. When the installed version no longer writes a route whose files import the copy, the command also deletes those files and the unedited files cairn wrote beside them, and lists them. If one of them was edited, it stops with `site.shell-edited` before it writes anything, `--force` included.
 
   Consumers must: nothing.
 
 - **`cairn update` moves a site to another version of cairn, and restores it on failure.** `cairn update [<version>]` starts from a clean Git working tree and installs `@glw907/cairn-cms` and `@glw907/cairn-cms-dev` at one exact version, `latest` by default. It rewrites each shell and generated file nobody edited, and adds and deletes shells with the new version. It names each file it keeps, with the change to make by hand for an edited generated file. Then it runs the site's type check and `cairn doctor`, where a warning counts as a failure. If a step fails, it puts back the site's files and the version it started with.
+
+  Consumers must: nothing.
+
+- **A site installs from its lockfile with install scripts off.** A new site's `check.yml` and `deploy.yml` run `npm ci --ignore-scripts`, and its README gives the same command. A run installs exactly what `package-lock.json` lists, runs no package's install script, and fails when that file is missing or doesn't match `package.json`. `cairn update` installs with `--ignore-scripts` too, and restores a failed update the same way. If a dependency you added needs its install script, run `npm rebuild <package>` after an update.
+
+  Consumers must: nothing.
+
+- **Programs that `cairn` starts get no Cloudflare or GitHub token.** npm, Git, and Node, started by a command such as `cairn update`, receive your environment without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. A site whose `.npmrc` reads `GITHUB_TOKEN` can't install through `cairn`.
+
+  Consumers must: nothing.
+
+- **`cairn update` can start npm on Windows.** Node can't start `npm.cmd` without a shell, so cairn runs npm's `npm-cli.js` script under `node`. The tests only imitate Windows, and this path isn't proven on a Windows machine.
+
+  Consumers must: nothing.
+
+- **The package ships a blog starter set.** `sets/blog/` holds seven sample posts, the About, Author, and Contact pages, one fragment, and one image for a new blog to start from, under CC0-1.0. The hosted catalog publishes it as `blog` 1.0.0.
+
+  Consumers must: nothing.
+
+- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, write its content index and Cloudflare config, and make one commit. A run that stops goes on from the first step whose result the folder doesn't show.
 
   Consumers must: nothing.
 

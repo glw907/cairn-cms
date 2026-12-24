@@ -183,6 +183,13 @@ describe('cairn update', () => {
     expect(readFileSync(process.env.NPM_LOG!, 'utf8')).toContain(`${ENGINE}@latest ${DEV}@latest`);
   });
 
+  it('installs and restores with scripts off', async () => {
+    await update(['2.0.0'], 'run');
+    const installs = readFileSync(process.env.NPM_LOG!, 'utf8').split('\n').filter((line) => line.startsWith('install '));
+    expect(installs).toHaveLength(2);
+    for (const line of installs) expect(line.split(' ')).toContain('--ignore-scripts');
+  });
+
   it('refuses a tree with an untracked file with site.tree-not-clean and installs nothing', async () => {
     // A site can tell Git to leave untracked files out of its status; the refusal still sees one.
     git('config', 'status.showUntrackedFiles', 'no');

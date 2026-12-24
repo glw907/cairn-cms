@@ -264,9 +264,15 @@ if (args[0] === 'install') {
       { ...inputs, resources: { ...RESOURCES, token: planted } },
       { ...inputs, resources: { ...RESOURCES, authDatabase: { ...RESOURCES.authDatabase, token: planted } } },
     ];
+    // A saved input can't change, so one that could never work isn't saved.
+    const unknown = { ...INPUT, record: { ...RECORD, theme: 'waymrk' } };
+    await expect(runSetup(site, { inputs: unknown })).rejects.toMatchObject({
+      conditionId: 'setup.inputs-invalid',
+      message: expect.stringContaining("record.theme isn't one of"),
+    });
     for (const extra of extras) {
       const err = await runSetup(site, { inputs: extra as SetupInputs }).catch((thrown: unknown) => thrown);
-      expect(err).toMatchObject({ conditionId: 'setup.inputs-invalid', message: expect.stringContaining('(token)') });
+      expect(err).toMatchObject({ conditionId: 'setup.inputs-invalid', message: expect.stringContaining("token isn't expected") });
       expect(String(err)).not.toContain(planted);
       expect(existsSync(site)).toBe(false);
     }
@@ -275,9 +281,9 @@ if (args[0] === 'install') {
   it('refuses a state file its schema rejects with setup.state-unreadable', async () => {
     const saved = [
       ['{', "isn't valid JSON"],
-      ['[]', 'the top level'],
-      [JSON.stringify({ ...INPUT, installed: true }), '(installed)'],
-      [JSON.stringify({ ...INPUT, author: { name: 'Ada' } }), '/author'],
+      ['[]', 'must be object'],
+      [JSON.stringify({ ...INPUT, installed: true }), "installed isn't expected"],
+      [JSON.stringify({ ...INPUT, author: { name: 'Ada' } }), 'author.email is missing'],
     ];
     for (const [text, where] of saved) {
       put(STATE, text);
@@ -302,7 +308,7 @@ if (args[0] === 'install') {
     const before = snapshot();
     const changes: Partial<SetupInputs>[] = [
       { siteName: 'Another club' },
-      { record: { ...RECORD, theme: 'another' } },
+      { record: { ...RECORD, theme: 'pennant' } },
       { author: { ...AUTHOR, name: 'Grace' }, resources: RESOURCES },
     ];
     for (const inputs of changes) {
@@ -318,7 +324,7 @@ if (args[0] === 'install') {
     putNpm("console.log('out line'); console.error('err line'); process.exitCode = 7;");
     await expect(runSetup(site, { inputs: INPUT })).rejects.toMatchObject({
       conditionId: 'setup.step-failed',
-      message: expect.stringContaining(`The install step failed. npm ${INSTALL} exited 7:\nout line\nerr line\n`),
+      message: expect.stringContaining(`The install step failed. npm ${INSTALL} stopped with exit code 7:\nout line\nerr line\n`),
     });
     vi.stubEnv('PATH', join(bin, 'absent'));
     await expect(runSetup(site)).rejects.toMatchObject({
@@ -359,8 +365,8 @@ if (args[0] === 'install') {
     await runSetup(site, { inputs: INPUT });
     takeCalls();
     const ran = ['write-files already done', 'install already done', 'manifest running', 'manifest finished'];
-    const later = (path: string): void => utimesSync(join(site, path), new Date(), new Date(Date.now() + 50));
-    const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 100));
+    const later = (path: string): void => utimesSync(join(site, path), new Date(), new Date(Date.now() + 10));
+    const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
     put('src/content/pages/new.md', '# New\n');
     later('src/content/pages/new.md');
@@ -382,5 +388,12 @@ if (args[0] === 'install') {
     await expect(runSetup(site)).rejects.toMatchObject({ message: expect.stringContaining('The manifest step failed') });
     putNpm(WORKING);
     expect(await steps(), 'after a failure').toEqual(ran);
+
+    rmSync(join(site, MANIFEST));
+    putNpm('');
+    await expect(runSetup(site)).rejects.toMatchObject({
+      conditionId: 'setup.step-failed',
+      message: expect.stringContaining(`${MANIFEST} is missing`),
+    });
   });
 });

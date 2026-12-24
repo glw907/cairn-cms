@@ -2,7 +2,8 @@
 // runs the site's own `cairn manifest`. The manifest's modified time tells whether it's current, and
 // that command leaves a manifest alone when no row changed, so this step sets the time itself.
 import { readdir, stat, utimes } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { join, sep } from 'node:path';
+import { CairnError } from '../../diagnostics/error.js';
 import { runStepNpm, type SetupStep } from './step.js';
 
 /** The site's content folder. */
@@ -19,11 +20,9 @@ async function isCurrent(root: string): Promise<boolean> {
   const manifest = await stat(join(root, MANIFEST_PATH)).catch(() => undefined);
   if (!manifest?.isFile()) return false;
   const content = join(root, CONTENT_DIR);
-  const entries = await readdir(content, { recursive: true, withFileTypes: true });
-  // A folder counts too, since deleting a file changes only the folder's time.
-  const paths = entries.map((entry) => join(entry.parentPath, entry.name));
-  const read = paths.filter((path) => relative(content, path).split(sep)[0] !== MANIFEST_DIR);
-  const times = await Promise.all([content, ...read].map(async (path) => (await stat(path)).mtimeMs));
+  // Folders count too, since deleting a file changes only its folder's time.
+  const paths = (await readdir(content, { recursive: true })).filter((path) => path.split(sep)[0] !== MANIFEST_DIR);
+  const times = await Promise.all(['', ...paths].map(async (path) => (await stat(join(content, path))).mtimeMs));
   return times.every((time) => time <= manifest.mtimeMs);
 }
 
@@ -38,12 +37,19 @@ export const manifestStep: SetupStep = {
   done: ({ root }) => isCurrent(root),
   async run(context) {
     try {
-      await runStepNpm(context, 'manifest', ['exec', '--no', '--', 'cairn', 'manifest']);
+      await runStepNpm(context, ['exec', '--no', '--', 'cairn', 'manifest']);
     } catch (err) {
       // An invalid entry fails the command after it wrote the manifest, which must not read as done.
       await setManifestTime(context.root, new Date(0)).catch(() => {});
       throw err;
     }
-    await setManifestTime(context.root, new Date());
+    try {
+      await setManifestTime(context.root, new Date());
+    } catch (err) {
+      throw new CairnError('setup.step-failed', {
+        cause: err,
+        message: `The ${context.step} step failed. cairn manifest finished, but ${MANIFEST_PATH} is missing`,
+      });
+    }
   },
 };

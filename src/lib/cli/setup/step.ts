@@ -10,6 +10,8 @@ export interface SetupContext {
   readonly root: string;
   /** Every input known so far. */
   readonly inputs: Partial<SetupInputs>;
+  /** The id of the step being run, which its errors name. */
+  readonly step: string;
 }
 
 /** One step of setup. */
@@ -25,10 +27,10 @@ export interface SetupStep {
  * Returns an input the step can't run without.
  * @throws CairnError `setup.inputs-invalid`, naming the step and the input, when no run has given it
  */
-export function requireInput<K extends keyof SetupInputs>({ inputs }: SetupContext, step: string, key: K): SetupInputs[K] {
+export function requireInput<K extends keyof SetupInputs>({ inputs, step }: SetupContext, key: K): SetupInputs[K] {
   const value = inputs[key];
   if (value === undefined) {
-    throw new CairnError('setup.inputs-invalid', { message: `The ${step} step needs ${key}, which no run has given` });
+    throw new CairnError('setup.inputs-invalid', { message: `The ${step} step needs ${key}, which is missing` });
   }
   return value;
 }
@@ -37,18 +39,22 @@ export function requireInput<K extends keyof SetupInputs>({ inputs }: SetupConte
  * Runs npm in the site's folder for a step.
  * @throws CairnError `setup.step-failed`, naming the step, when npm can't start or exits non-zero
  */
-export async function runStepNpm({ root }: SetupContext, step: string, args: readonly string[]): Promise<void> {
+export async function runStepNpm({ root, step }: SetupContext, args: readonly string[]): Promise<void> {
   const command = `npm ${args.join(' ')}`;
   let result: ChildResult;
   try {
     result = await runNpm(args, { cwd: root });
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
-    throw new CairnError('setup.step-failed', { cause: err, message: `The ${step} step couldn't start ${command}:\n${why}` });
+    throw new CairnError('setup.step-failed', {
+      cause: err,
+      message: `The ${step} step couldn't start ${command}. Check that npm is installed and on your PATH:\n${why}`,
+    });
   }
   if (result.code !== 0) {
+    const output = childOutput(result);
     throw new CairnError('setup.step-failed', {
-      message: `The ${step} step failed. ${command} exited ${result.code}:\n${childOutput(result)}`,
+      message: `The ${step} step failed. ${command} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });
   }
 }

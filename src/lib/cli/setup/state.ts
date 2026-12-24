@@ -2,12 +2,12 @@
 // nothing else, so a later run needs none of them again. What a run finished is never recorded here:
 // each step reads that from the folder. The schema is closed at every level, so no other value, such as
 // a token, can reach the file by way of the inputs.
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
-import { resolveSourceRoot } from '../../guidance/install.js';
+import { readIfExists, resolveSourceRoot } from '../../guidance/install.js';
 import type { CloudflareResources } from '../../scaffold/cloudflare.js';
 import { WORK_DIR, type SiteFilesInput } from './write-files.js';
 
@@ -33,8 +33,11 @@ function closed(properties: Record<string, object>, optional: readonly string[] 
 /** Compiles the state's schema, which takes the record's from the installed package. */
 async function compileSchema(): Promise<ValidateFunction> {
   const record = JSON.parse(await readFile(resolveSourceRoot('schema/cairn-site-1.schema.json'), 'utf8')) as { $id: string };
+  const entries = await readdir(resolveSourceRoot('src/lib/themes'), { withFileTypes: true });
+  const themes = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const inputs = {
-    record: { $ref: record.$id },
+    // The record's schema takes any theme name, and a saved one that's wrong couldn't be corrected.
+    record: { $ref: record.$id, properties: { theme: { enum: themes } } },
     siteName: TEXT,
     author: closed({ name: TEXT, email: TEXT }),
     resources: closed(
@@ -47,25 +50,32 @@ async function compileSchema(): Promise<ValidateFunction> {
   return ajv.addSchema(record).compile(closed(inputs, Object.keys(inputs)));
 }
 
-/** Names the first place a value breaks the schema, and never the value there. */
+/** Names the first place a value breaks the schema and what is wrong there, and never the value. */
 function describeProblem(validate: ValidateFunction): string {
   const first = validate.errors?.[0];
-  const where = first?.instancePath ? first.instancePath : 'the top level';
-  // Ajv reports an unknown key at its parent, so the key is named here.
-  const { additionalProperty } = (first?.params ?? {}) as { additionalProperty?: string };
-  const key = additionalProperty === undefined ? '' : ` (${additionalProperty})`;
-  return `${where}: ${first?.message ?? 'invalid'}${key}`;
+  // Ajv reports an unknown or a missing key at its parent, so the key joins the path here.
+  const params = (first?.params ?? {}) as { additionalProperty?: string; missingProperty?: string; allowedValues?: string[] };
+  const { additionalProperty, missingProperty, allowedValues } = params;
+  const keys = [...(first?.instancePath.split('/').slice(1) ?? []), additionalProperty ?? missingProperty];
+  const path = keys.filter((key) => key !== undefined).join('.') || 'the whole value';
+  if (additionalProperty !== undefined) return `${path} isn't expected`;
+  if (missingProperty !== undefined) return `${path} is missing`;
+  if (allowedValues !== undefined) return `${path} isn't one of ${allowedValues.join(', ')}`;
+  return first?.keyword === 'minLength' ? `${path} is empty` : `${path} ${first?.message ?? 'is invalid'}`;
 }
 
 /** Reads the saved inputs, or none when no run saved any. */
 async function readInputs(root: string, validate: ValidateFunction): Promise<Partial<SetupInputs>> {
-  let text: string;
+  let text: string | null;
   try {
-    text = await readFile(join(root, STATE_PATH), 'utf8');
+    text = await readIfExists(join(root, STATE_PATH));
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return {};
-    throw new CairnError('setup.state-unreadable', { cause: err, message: `${STATE_PATH} can't be read` });
+    throw new CairnError('setup.state-unreadable', {
+      cause: err,
+      message: `${STATE_PATH} can't be read (${err instanceof Error ? err.message : String(err)})`,
+    });
   }
+  if (text === null) return {};
   let state: unknown;
   try {
     state = JSON.parse(text);
@@ -74,7 +84,7 @@ async function readInputs(root: string, validate: ValidateFunction): Promise<Par
   }
   if (!validate(state)) {
     throw new CairnError('setup.state-unreadable', {
-      message: `${STATE_PATH} doesn't match its schema at ${describeProblem(validate)}`,
+      message: `${STATE_PATH} doesn't match its schema: ${describeProblem(validate)}`,
     });
   }
   return state as Partial<SetupInputs>;
@@ -94,7 +104,7 @@ export async function saveInputs(root: string, given: Partial<SetupInputs>): Pro
   // The copy is what the file would hold: an input set to `undefined` is one left out.
   const added = JSON.parse(JSON.stringify(given)) as Partial<SetupInputs>;
   if (!validate(added)) {
-    throw new CairnError('setup.inputs-invalid', { message: `Setup can't use its inputs at ${describeProblem(validate)}` });
+    throw new CairnError('setup.inputs-invalid', { message: `Setup can't use its inputs: ${describeProblem(validate)}` });
   }
   const saved = await readInputs(root, validate);
   for (const key of Object.keys(added) as (keyof SetupInputs)[]) {

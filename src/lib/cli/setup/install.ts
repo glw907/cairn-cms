@@ -33,11 +33,13 @@ export const installStep: SetupStep = {
   id: 'install',
   done: ({ root }) => hasInstalled(root),
   async run(context) {
-    await runStepNpm(context, 'install', ['install', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund']);
+    await runStepNpm(context, ['install', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund']);
     // npm exits 0 without a lockfile when a person's npm settings turn lockfiles off.
     if (!(await hasInstalled(context.root))) {
       throw new CairnError('setup.step-failed', {
-        message: `The install step failed. npm install finished, but ${LOCKFILES.join(' and ')} don't both list every package the site depends on`,
+        message:
+          `The ${context.step} step failed. npm finished, but ${LOCKFILES.join(' or ')} is missing or incomplete. ` +
+          "Check that your npm settings don't turn lockfiles off (package-lock=false)",
       });
     }
   },

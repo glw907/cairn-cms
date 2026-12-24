@@ -11,8 +11,8 @@ const writeFilesStep: SetupStep = {
   id: 'write-files',
   done: ({ root }) => hasSiteFiles(root),
   async run(context) {
-    const record = requireInput(context, 'write-files', 'record');
-    const siteName = requireInput(context, 'write-files', 'siteName');
+    const record = requireInput(context, 'record');
+    const siteName = requireInput(context, 'siteName');
     await writeSiteFiles(context.root, { record, siteName });
   },
 };
@@ -40,9 +40,10 @@ export interface SetupOptions {
  */
 export async function runSetup(root: string, options: SetupOptions = {}): Promise<void> {
   const { inputs = {}, signal, onStep } = options;
-  const context = { root, inputs: await saveInputs(root, inputs) };
+  const known = await saveInputs(root, inputs);
   for (const step of STEPS) {
     signal?.throwIfAborted();
+    const context = { root, inputs: known, step: step.id };
     if (await step.done(context)) {
       onStep?.(step.id, 'already done');
       continue;

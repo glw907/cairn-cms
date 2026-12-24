@@ -172,7 +172,7 @@ The theme catalog's demo now shows a small standard content set in place of the 
 It carries a home page, About, an author page, a Contact page with a placeholder address, six short
 how-to posts, and one post that shows every markdown element and each block once. Its one image ships
 with the demo, so no page loads a picture from another host. The showcase keeps its own fixtures. The
-set lives in `scripts/catalog/demo-content/`.
+set lives in `sets/blog/`.
 
 - **`/delivery` adds `buildICalendarResponse`, a calendar feed visitors can subscribe to.** It takes
   plain events, each starting on a date or at a UTC instant, and returns a
@@ -401,7 +401,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The npm package no longer carries a `template/` directory, and the template build is removed.** The generated Waymark starter tree and its `catalog.json` are gone from the repository and the package, and nothing in the engine read them. The build that made them is gone too: `emit-template`, `bake-template`, the setup and starter overlays, and `.cairn-template.json`. A made site comes from `siteFiles`, and in this repository `scripts/build/write-site.mjs` writes one from it, in place of `write-shells.mjs`. It writes the shells and generated files, adds the owner's files and the kind's starter set with `--new`, exits 1 on a difference with `--check`, and sets the theme with `--theme`. The catalog's demo content lives in `scripts/catalog/demo-content/`.
+- **The npm package no longer carries a `template/` directory, and the template build is removed.** The generated Waymark starter tree and its `catalog.json` are gone from the repository and the package, and nothing in the engine read them. The build that made them is gone too: `emit-template`, `bake-template`, the setup and starter overlays, and `.cairn-template.json`. A made site comes from `siteFiles`, and in this repository `scripts/build/write-site.mjs` writes one from it, in place of `write-shells.mjs`. It writes the shells and generated files, adds the owner's files and the kind's starter set with `--new`, exits 1 on a difference with `--check`, and sets the theme with `--theme`. The catalog's demo content lives in `sets/blog/`.
 
   Consumers must: nothing.
 

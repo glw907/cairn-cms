@@ -4,9 +4,10 @@
 // copy of the showcase (its adapter and theme, installed dependencies linked in, its own content
 // left out), puts the set's content in it, runs `dist/cli/bin.js manifest` there, and returns the written
 // manifest. Run `npm run package` first. The conformance test imports `buildManifest` to
-// compare the result with the committed files; run as a script, this writes them.
+// compare the result with the committed files, and the starter sets' tests to list a set's entries;
+// run as a script, this writes the conformance set's.
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { repoRoot } from '../../repo-root.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const showcase = path.join(ROOT, 'examples', 'showcase');
-const SKIPPED = ['node_modules', '.svelte-kit', 'src/content'];
+const SKIPPED = ['node_modules', '.svelte-kit', '.cloudflare', 'e2e', 'src/content'];
 
 /**
  * Build the manifest for a content directory in a scratch showcase.
@@ -30,6 +31,13 @@ export async function buildManifest(contentDir) {
       filter: (src) => !SKIPPED.includes(path.relative(showcase, src).split(path.sep).join('/')),
     });
     await symlink(path.join(showcase, 'node_modules'), path.join(scratch, 'node_modules'));
+    // Vite's default cache would sit in the linked node_modules, where two builds running at once
+    // delete each other's files.
+    const viteConfig = path.join(scratch, 'vite.config.ts');
+    const opening = 'defineConfig({';
+    const configText = await readFile(viteConfig, 'utf8');
+    if (!configText.includes(opening)) throw new Error(`${viteConfig} has no "${opening}" to add a cacheDir to`);
+    await writeFile(viteConfig, configText.replace(opening, `${opening}\n  cacheDir: '.vite-cache',`));
     await cp(contentDir, path.join(scratch, 'src', 'content'), {
       recursive: true,
       filter: (src) => path.relative(contentDir, src) !== '.cairn',
@@ -46,7 +54,6 @@ export async function buildManifest(contentDir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { writeFile } = await import('node:fs/promises');
   const contentDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src', 'content');
   const built = await buildManifest(contentDir);
   await mkdir(path.join(contentDir, '.cairn'), { recursive: true });

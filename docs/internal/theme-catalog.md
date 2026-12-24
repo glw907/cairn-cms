@@ -70,13 +70,15 @@ fails when `src/lib/themes/` holds no theme. It does these in order:
 4. For a theme, builds the demo, deploys it with the checkout's own `wrangler deploy`, and polls the
    demo address for up to two minutes until its `cairn-theme-release` marker names the new build,
    as `<id>@<source>`.
-   The job picks the demo's content set by the first entry of the theme's manifest `kinds`, whose ids `definitions/kinds.json` lists and `npm run check:definitions` keeps in step with the schemas: it
+   The job picks the demo's content set by the first entry of the theme's manifest `kinds`, whose ids
+   `definitions/kinds.json` lists and `npm run check:definitions` keeps in step with the schemas: it
    builds over `sets/<kind>/` when that directory holds a `cairn-set.json`, and over
-   `sets/blog/` otherwise. The demo shows that set's posts and pages and no others. It builds each demo with its own origin, the origin
-   of `DEMO_ORIGIN` with `{id}` replaced (`new URL(...).origin`), so the canonical links, feeds,
-   and sitemap name the demo's address. The set's `site.config.yaml` is laid over the composed
-   site's, with `siteName` set to the title of the set's home page, or to the theme's name when the
-   set has no home page.
+   the posts and pages of `sets/blog/` otherwise, under the showcase's menus and description. The
+   demo shows that set's posts and pages and no others. It builds each demo with its own origin, the
+   origin of `DEMO_ORIGIN` with `{id}` replaced (`new URL(...).origin`), so the canonical links,
+   feeds, and sitemap name the demo's address. For a kind with a set, the set's `site.config.yaml` is
+   laid over the composed site's, with `siteName` set to the title of the set's home page, or to the
+   theme's name when the set has no home page.
 5. Generates the next `index.json`, validates it against the schema, and writes it last. It's the
    one object a run overwrites.
 

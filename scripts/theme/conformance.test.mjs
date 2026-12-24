@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
 import { buildManifest } from './conformance/manifest.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
@@ -233,8 +234,7 @@ test('no content or asset file of the set appears under the demo content', async
     ...(await walk(STATIC)).map((f) => `static/${f}`),
   ];
   assert.ok(files.length > 0);
-  const home = path.join(REPO, 'sets/blog');
-  const collisions = files.filter((f) => existsSync(path.join(home, f)));
+  const collisions = files.filter((f) => existsSync(path.join(DEMO_CONTENT_DIR, f)));
   assert.deepEqual(collisions, []);
 });
 

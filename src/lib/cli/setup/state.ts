@@ -2,14 +2,14 @@
 // nothing else, so a later run needs none of them again. What a run finished is never recorded here:
 // each step reads that from the folder. The schema is closed at every level, so no other value, such as
 // a token, can reach the file by way of the inputs.
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists, resolveSourceRoot } from '../../guidance/install.js';
-import type { CloudflareResources } from '../../scaffold/cloudflare.js';
-import { WORK_DIR, type SiteFilesInput } from './write-files.js';
+import { checkedDatabaseId, type CloudflareResources } from '../../scaffold/cloudflare.js';
+import { placeFile, WORK_DIR, type SiteFilesInput } from './write-files.js';
 
 /** The state file's path from the site's root. */
 const STATE_PATH = `${WORK_DIR}/setup.json`;
@@ -24,8 +24,15 @@ export interface SetupInputs extends SiteFilesInput {
 
 const TEXT = { type: 'string', minLength: 1 };
 
-/** A UUID, the only form `siteFiles` takes a database id in. A saved one of another form couldn't be corrected. */
-const DATABASE_ID = { type: 'string', pattern: '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' };
+/** Whether `siteFiles` takes this database id. */
+function isDatabaseId(id: string): boolean {
+  try {
+    checkedDatabaseId(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** An object that holds these keys and no other, with all but the optional ones required. */
 function closed(properties: Record<string, object>, optional: readonly string[] = []): object {
@@ -44,12 +51,13 @@ async function compileSchema(): Promise<ValidateFunction> {
     siteName: TEXT,
     author: closed({ name: TEXT, email: TEXT }),
     resources: closed(
-      { workerName: TEXT, authDatabase: closed({ name: TEXT, id: DATABASE_ID }), mediaBucket: TEXT, accountId: TEXT },
+      // `siteFiles` throws on an id of any other form, and a saved one couldn't be corrected.
+      { workerName: TEXT, authDatabase: closed({ name: TEXT, id: { type: 'string', format: 'uuid' } }), mediaBucket: TEXT, accountId: TEXT },
       ['accountId'],
     ),
   };
   // The record's schema fills the default theme, so a record without one equals its saved form.
-  const ajv = new Ajv2020({ strict: false, useDefaults: true });
+  const ajv = new Ajv2020({ strict: false, useDefaults: true, formats: { uuid: isDatabaseId } });
   return ajv.addSchema(record).compile(closed(inputs, Object.keys(inputs)));
 }
 
@@ -117,9 +125,6 @@ export async function saveInputs(root: string, given: Partial<SetupInputs>): Pro
   }
   const inputs = { ...saved, ...added };
   if (isDeepStrictEqual(inputs, saved)) return saved;
-  await mkdir(join(root, WORK_DIR), { recursive: true });
-  const unfinished = join(root, `${STATE_PATH}.tmp`);
-  await writeFile(unfinished, `${JSON.stringify(inputs, null, 2)}\n`);
-  await rename(unfinished, join(root, STATE_PATH));
+  await placeFile(root, STATE_PATH, `${JSON.stringify(inputs, null, 2)}\n`);
   return inputs;
 }

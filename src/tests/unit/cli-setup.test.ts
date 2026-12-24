@@ -271,19 +271,18 @@ if (args[0] === 'install') {
   });
 
   it('saves the inputs and no other value', async () => {
-    const inputs = INPUTS;
-    await runSetup(site, { inputs });
-    expect(JSON.parse(read(STATE))).toEqual(inputs);
+    await runSetup(site, { inputs: INPUTS });
+    expect(JSON.parse(read(STATE))).toEqual(INPUTS);
     expect(readdirSync(join(site, '.cairn'))).toEqual(['setup.json']);
 
     rmSync(site, { recursive: true });
     const planted = 'planted-token';
     const extras = [
-      { ...inputs, token: planted },
-      { ...inputs, record: { ...RECORD, token: planted } },
-      { ...inputs, author: { ...AUTHOR, token: planted } },
-      { ...inputs, resources: { ...RESOURCES, token: planted } },
-      { ...inputs, resources: { ...RESOURCES, authDatabase: { ...RESOURCES.authDatabase, token: planted } } },
+      { ...INPUTS, token: planted },
+      { ...INPUTS, record: { ...RECORD, token: planted } },
+      { ...INPUTS, author: { ...AUTHOR, token: planted } },
+      { ...INPUTS, resources: { ...RESOURCES, token: planted } },
+      { ...INPUTS, resources: { ...RESOURCES, authDatabase: { ...RESOURCES.authDatabase, token: planted } } },
     ];
     // A saved input can't change, so one that could never work isn't saved.
     const unknown = { ...INPUT, record: { ...RECORD, theme: 'waymrk' } };
@@ -575,7 +574,7 @@ if (args[0] === 'install') {
     git('init', '--quiet', '--initial-branch=other');
     await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
       conditionId: 'setup.step-failed',
-      message: expect.stringContaining('is on the branch other, and the site\'s branch is main'),
+      message: expect.stringContaining('is on the branch other, but setup commits to the branch main'),
     });
     expect(git('for-each-ref')).toBe('');
 

@@ -81,31 +81,20 @@ export async function runStepNpm({ root, step }: SetupContext, args: readonly st
 type GitOptions = Pick<ChildOptions, 'input' | 'env'>;
 
 /**
- * Runs git on the repository in the site's folder, with every hook off. Git otherwise looks for a
- * repository in the folders above too, and would commit into one that holds the site.
- * @param root - the site's folder
- * @param args - git's command and its arguments
- * @param options - what git reads, and what its environment adds
- * @returns the exit code and both streams
- * @throws Node's spawn error when git can't be started
- */
-export function runGit(root: string, args: readonly string[], options: GitOptions = {}): Promise<ChildResult> {
-  // All three are set, since a value inherited from a Git hook would point at another repository.
-  const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
-  // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
-  const settings = ['-c', 'core.hooksPath=/dev/null', '--literal-pathspecs'];
-  return runChild('git', [...settings, ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
-}
-
-/**
- * Runs git for a step, as {@link runGit} does.
+ * Runs git for a step, on the repository in the site's folder, with every hook off. Git otherwise looks
+ * for a repository in the folders above too, and would commit into one that holds the site.
  * @returns what git printed to stdout
  * @throws CairnError `setup.step-failed`, naming the step, when git can't start or exits non-zero
  */
 export async function runStepGit(
   { root, step }: SetupContext,
   args: readonly string[],
-  options?: GitOptions,
+  options: GitOptions = {},
 ): Promise<string> {
-  return finishChild(step, 'git', args, runGit(root, args, options));
+  // All three are set, since a value inherited from a Git hook would point at another repository.
+  const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
+  // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
+  const settings = ['-c', 'core.hooksPath=/dev/null', '--literal-pathspecs'];
+  const running = runChild('git', [...settings, ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
+  return finishChild(step, 'git', args, running);
 }

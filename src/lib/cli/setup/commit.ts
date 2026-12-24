@@ -10,7 +10,7 @@ import { INDEX_PATH } from '../site/stock-index.js';
 import { LOCKFILE_PATH } from './install.js';
 import { MANIFEST_PATH } from './manifest.js';
 import { readSetPaths } from './starter-set.js';
-import { requireInput, runGit, runStepGit, type SetupContext, type SetupStep } from './step.js';
+import { requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
 
 /** Lists each path setup wrote that the folder still holds. The owner may have deleted some since. */
 async function readWrittenPaths(context: SetupContext): Promise<string[]> {
@@ -25,11 +25,12 @@ async function readWrittenPaths(context: SetupContext): Promise<string[]> {
 /** Commits the site's files on the branch its record names, by the author given. */
 export const commitStep: SetupStep = {
   id: 'commit',
-  async done({ root }) {
+  async done(context) {
     try {
-      return (await runGit(root, ['cat-file', '-e', `HEAD:${INDEX_PATH}`])).code === 0;
+      await runStepGit(context, ['cat-file', '-e', `HEAD:${INDEX_PATH}`]);
+      return true;
     } catch {
-      // Git couldn't start. The run starts it again, and says so.
+      // When it's git that can't start, the run says so.
       return false;
     }
   },
@@ -44,8 +45,8 @@ export const commitStep: SetupStep = {
     if (current !== branch) {
       throw new CairnError('setup.step-failed', {
         message:
-          `The ${context.step} step failed. The folder's Git repository is on the branch ${current}, and the site's branch is ${branch}. ` +
-          `Switch to it with git switch ${branch}, or git switch -c ${branch} if it doesn't exist`,
+          `The ${context.step} step failed. The folder's Git repository is on the branch ${current}, but setup commits to the branch ${branch}. ` +
+          `Run git switch ${branch}, or git switch -c ${branch} if that branch doesn't exist`,
       });
     }
 

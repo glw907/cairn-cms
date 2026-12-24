@@ -15,7 +15,7 @@ import { basename, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
-import { childOutput, runChild, type ChildResult } from './child.js';
+import { childOutput, runChild, runNpm, type ChildResult } from './child.js';
 import { putBackFile, saveFile, type FileLedger } from './saved-files.js';
 import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyLines, copyPaths } from './take-over.js';
@@ -43,9 +43,10 @@ const CHANGED_FILES = ['package.json', ...LOCKFILES, INDEX_PATH];
 
 /**
  * The flags of both installs. The checks need the site's dev packages, so a shell that sets
- * `NODE_ENV=production` must not leave them out.
+ * `NODE_ENV=production` must not leave them out. No package's install script runs: a site cairn makes
+ * works without them, and a new release of any dependency could bring a hostile one.
  */
-const INSTALL_FLAGS = ['--include=dev', '--no-audit', '--no-fund'] as const;
+const INSTALL_FLAGS = ['--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'] as const;
 
 /** The signals that ask a running update to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
 const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
@@ -103,7 +104,7 @@ async function requireCleanTree(root: string): Promise<void> {
 /** Installs both packages at the version or tag given, and returns the one version they resolved to. */
 async function installVersion(root: string, spec: string): Promise<string> {
   const wanted = PACKAGES.map((name) => `${name}@${spec}`);
-  const result = await runChild('npm', ['install', '--save', '--save-exact', ...INSTALL_FLAGS, ...wanted], { cwd: root });
+  const result = await runNpm(['install', '--save', '--save-exact', ...INSTALL_FLAGS, ...wanted], { cwd: root });
   if (result.code !== 0) {
     throw new CairnError('site.update-install-failed', {
       message: `site.update-install-failed: npm couldn't install cairn ${spec}:\n${childOutput(result)}`,
@@ -122,7 +123,7 @@ async function installVersion(root: string, spec: string): Promise<string> {
 
 /** Runs one of the site's checks through npm, and fails with what it printed. */
 async function runSiteCheck(root: string, index: StockIndex, version: string, name: string, args: readonly string[]): Promise<void> {
-  const result = await runChild('npm', args, { cwd: root });
+  const result = await runNpm(args, { cwd: root });
   if (result.code === 0) return;
   const output = childOutput(result);
   const lines = [`site.update-check-failed: ${name} failed with cairn ${version} installed:`, output];
@@ -171,7 +172,7 @@ async function restoreSite(root: string, ledger: FileLedger, before: readonly (s
     }
   }
   try {
-    const install = await runChild('npm', ['install', ...INSTALL_FLAGS], { cwd: root });
+    const install = await runNpm(['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.
     for (const path of LOCKFILES) await putBackFile(root, path, ledger.saved.get(path) ?? null);
     const versions = await readInstalledVersions(root);

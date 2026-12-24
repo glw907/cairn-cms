@@ -503,7 +503,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **`cairn update` can start npm on Windows.** Node can't start `npm.cmd` without a shell, so cairn runs npm's `npm-cli.js` script under `node`. The tests only imitate Windows, and this path isn't proven on a Windows machine.
+- **`cairn update` can start npm on Windows.** It runs npm's `npm-cli.js` script under `node`. The tests only imitate Windows, and this path isn't proven on a Windows machine.
 
   Consumers must: nothing.
 
@@ -511,7 +511,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, write its content index and Cloudflare config, and make one commit. A run that stops goes on from the first step whose result the folder doesn't show.
+- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, and make its first commit.
 
   Consumers must: nothing.
 

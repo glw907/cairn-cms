@@ -314,15 +314,17 @@ A build, a command, or the admin raises each of these 23 conditions while it run
 
 **Act, or ask a developer:** [open an issue in cairn's repository](https://github.com/glw907/cairn-cms/issues) and include the message.
 
-**`site.shell-edited`, a blocker.** A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.
+**`site.shell-edited`, a blocker.** A command needs to rewrite or delete a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Going on could lose an edit, so the command stops before it writes anything.
 
 **Ask a developer:** restore each file that the message names to the text cairn last wrote, or to the installed version's text if the stock index doesn't list the file. Then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.
+
+When the message says that giving a page or part back would delete the files, the installed version no longer writes their route. To keep the route, change its page so that it no longer imports the site's copy, then run the command again.
 
 **`site.path-taken`, a blocker.** `cairn take-over` copies a page or part into `src/theme/`, and a file that the stock index doesn't record as the site's copy already has that name. The command stops before it writes anything.
 
 **Ask a developer:** move or rename the file that the message names, update whatever imports it, then run the command again.
 
-**`site.copy-edited`, a blocker.** `cairn give-back` deletes the site's copy of a page or part. The copy differs from the stock text saved when the site took it over, formatting included, or that saved text is gone. Deleting the copy could lose an edit, so the command stops before it writes anything.
+**`site.copy-edited`, a blocker.** `cairn give-back` deletes the site's copy of a page or part, along with the unedited files of any route that imports the copy and that the installed version no longer writes. The copy differs from the stock text saved when the site took it over, formatting included, or that saved text is gone. Deleting the copy could lose an edit, so the command stops before it writes anything.
 
 **Ask a developer:** to keep the edits, leave the copy as it is. To delete them, run the command again with `--force`. Git can bring back only the edits that were committed.
 

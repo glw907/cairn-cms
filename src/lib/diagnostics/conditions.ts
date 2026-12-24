@@ -369,9 +369,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'site.shell-edited': {
     id: 'site.shell-edited',
     severity: 'blocker',
-    title: 'A file cairn would rewrite was edited or is missing',
-    why: "A command needs to rewrite a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Rewriting it could lose an edit, so the command stops before it writes anything.",
-    remediation: "Restore each file to the text cairn last wrote, or to the installed version's text if .cairn-stock/index.json doesn't list the file, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes.",
+    title: 'A file cairn would rewrite or delete was edited or is missing',
+    why: "A command needs to rewrite or delete a shell or generated file, and the file is missing or doesn't hold the text cairn expects there. Going on could lose an edit, so the command stops before it writes anything.",
+    remediation: "Restore each file to the text cairn last wrote, or to the installed version's text if .cairn-stock/index.json doesn't list the file, then run the command again. If you committed that text, the site's Git history holds it. If you still need an edit, make it again after the command finishes. When the message says that giving a page or part back would delete the files, you can keep their route instead: change the route's page so that it no longer imports the copy.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'site.path-taken': {

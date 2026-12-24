@@ -4,13 +4,14 @@
 // the new text, or goes with a route the new version dropped, and any other is kept and named. The
 // decision for every file is made before the first write, and checked again at the write, so an edit
 // saved in between is kept too.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { GENERATED_FILES } from '../../scaffold/generated.js';
 import type { SiteFile } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild } from './child.js';
+import { droppedPaths, importedPages, isSameRoute } from './dropped-files.js';
 import { removeEmptyFolders, saveFile, type FileLedger } from './saved-files.js';
 import { diffStockText } from './stock-diff.js';
 import { hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
@@ -160,43 +161,25 @@ async function planWritten(plan: FilesPlan, input: PlanInput, file: SiteFile): P
   } else plan.files[path] = entry;
 }
 
-/**
- * Why a dropped file stays because of a kept file beside it in its route. A page and its load type-check
- * only as a pair, so one that stays keeps every file cairn wrote in the route.
- */
+/** Why a dropped file stays because of a kept file beside it in its route. */
 function besideKept(path: string, reasons: ReadonlyMap<string, string>): string | undefined {
-  if (!path.startsWith('src/routes/')) return undefined;
-  const beside = [...reasons].find(([other]) => posix.dirname(other) === posix.dirname(path));
+  const beside = [...reasons].find(([other]) => isSameRoute(path, other));
   return beside && `${posix.basename(beside[0])} beside it ${beside[1]}`;
-}
-
-/**
- * The site's copies a file imports. The file's own text says so, since the running version may no
- * longer write the route itself.
- */
-async function importedCopies(root: string, index: StockIndex, path: string): Promise<string[]> {
-  const names = Object.keys(index.takenOver);
-  if (names.length === 0) return [];
-  const text = await readFile(join(root, path), 'utf8').catch(() => '');
-  return names.filter((name) => text.includes(`#theme/${name}.svelte`)).map((name) => copyPaths(name).copy);
 }
 
 /** Decides every file the new version no longer writes: deleted, or left as it is. */
 async function planDropped(plan: FilesPlan, { root, index, next }: PlanInput): Promise<void> {
-  const listed = new Set(next.map((file) => file.path));
   const present: string[] = [];
   // Why a file stays on its own account, worded to follow `it`.
   const reasons = new Map(plan.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
-  for (const [path, { sha256 }] of Object.entries(index.files)) {
-    // A path that climbs out of the site can only come from a hand-edited index.
-    if (listed.has(path) || posix.normalize(path).startsWith('..')) continue;
-    const state = await readFileState(root, path, sha256);
+  for (const path of droppedPaths(index, next.map((file) => file.path))) {
+    const state = await readFileState(root, path, index.files[path].sha256);
     if (state === 'missing') {
       delete plan.files[path];
       continue;
     }
     present.push(path);
-    const copies = await importedCopies(root, index, path);
+    const copies = (await importedPages(root, index, path)).map((name) => copyPaths(name).copy);
     if (copies.length > 0) reasons.set(path, `uses ${copies.join(' and ')}`);
     else if (state === 'edited') reasons.set(path, 'was edited');
   }

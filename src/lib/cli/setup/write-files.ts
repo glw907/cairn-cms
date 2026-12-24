@@ -67,7 +67,7 @@ function isLauncherPackage(text: string): boolean {
 interface FolderContents {
   /** Each site file that already holds the text setup would write. */
   readonly finished: Set<string>;
-  /** Everything setup neither wrote nor expects. A folder ends in `/`, and stands for all it holds. */
+  /** Everything setup doesn't expect. A folder ends in `/`, and stands for all it holds. */
   readonly foreign: string[];
 }
 
@@ -81,19 +81,24 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
   const visit = async (folder: string): Promise<void> => {
     for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
       const path = posix.join(folder, entry.name);
-      if (path === 'node_modules' || (path === 'package-lock.json' && entry.isFile())) continue;
+      if (path === 'node_modules') continue;
+      if (path === 'package-lock.json' && entry.isFile()) continue;
+      if (path === WORK_DIR && entry.isDirectory()) continue;
       if (entry.isDirectory()) {
         if (folders.has(path)) await visit(path);
-        else if (path !== WORK_DIR) contents.foreign.push(`${path}/`);
+        else contents.foreign.push(`${path}/`);
         continue;
       }
+      const want = files.get(path);
       // A link is never followed, since a write could land outside the folder.
-      const want = entry.isFile() ? files.get(path) : undefined;
-      const have = want && (await readFile(join(root, path)));
-      if (want !== undefined && have?.equals(want)) contents.finished.add(path);
-      else if (path !== 'package.json' || have === undefined || !isLauncherPackage(have.toString('utf8'))) {
+      if (want === undefined || !entry.isFile()) {
         contents.foreign.push(path);
+        continue;
       }
+      const have = await readFile(join(root, path));
+      if (have.equals(want)) contents.finished.add(path);
+      else if (path === 'package.json' && isLauncherPackage(have.toString('utf8'))) continue;
+      else contents.foreign.push(path);
     }
   };
   try {
@@ -112,7 +117,7 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
  * @param root - the site's folder, which may be absent, empty, as a launcher left it, or partly written
  * @param input - the record and the name to write the site from
  * @returns each path written, in order, without the ones that already held their text
- * @throws CairnError `setup.folder-not-empty`, before any write, naming each thing setup didn't write
+ * @throws CairnError `setup.folder-not-empty`, before any write, naming each thing setup doesn't expect
  */
 export async function writeSiteFiles(root: string, input: SiteFilesInput): Promise<string[]> {
   const files = await buildFiles(input);

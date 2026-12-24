@@ -15,6 +15,7 @@ const HOME = 'src/routes/(site)/+page.svelte';
 const WAYMARK_PATHS = shellPaths({ theme: 'waymark' });
 const SHELLS = WAYMARK_PATHS.map((path) => ({ path, kind: 'shell' as const, text: shellFor(path, { theme: 'waymark' }) }));
 const NOTHING = new Set<string>();
+const ORGANIZATION_SET = await readSetPaths('organization');
 
 const RECORD: SiteRecord = {
   kind: 'blog',
@@ -29,7 +30,9 @@ const RECORD: SiteRecord = {
   },
 };
 /** The files a plain run writes: every shell and generated file of a made site. */
-const REWRITTEN = siteFiles(RECORD).filter((file) => file.kind !== 'owner');
+const REWRITTEN = siteFiles(RECORD)
+  .filter((file) => file.source === undefined)
+  .filter((file) => file.kind !== 'owner');
 
 const made: string[] = [];
 
@@ -85,18 +88,20 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
     expect(writeSite({ site, files: REWRITTEN, check: true, keep })).toEqual([]);
   });
 
-  it('copies a starter set file from the package, byte for byte', async () => {
+  it('copies a starter set file from the package, byte for byte', () => {
     const site = emptySite();
-    const set = await readSetPaths('organization');
-    expect(set).toContain('sets/organization/cairn-set.json');
+    expect(ORGANIZATION_SET).toContain('sets/organization/cairn-set.json');
     const record = { ...RECORD, kind: 'organization' };
-    const files = siteFiles(record, { set }).filter((file) => file.source !== undefined && file.path !== 'src/site/site.config.yaml');
+    const files = siteFiles(record, { set: ORGANIZATION_SET }).filter(
+      (file) => file.source !== undefined && file.path !== 'src/site/site.config.yaml',
+    );
     expect(files.length).toBeGreaterThan(0);
-    await writeSiteFiles(site, { record, siteName: 'demo' });
-    for (const file of files) {
-      expect(readFileSync(join(site, file.path)).equals(readFileSync(join(ROOT, file.source ?? '')))).toBe(true);
-    }
-    expect(await readSetPaths('no-such-kind')).toEqual([]);
+    return writeSiteFiles(site, { record, siteName: 'demo' }).then(async () => {
+      for (const file of files) {
+        expect(readFileSync(join(site, file.path)).equals(readFileSync(join(ROOT, file.source ?? '')))).toBe(true);
+      }
+      expect(await readSetPaths('no-such-kind')).toEqual([]);
+    });
   });
 });
 

@@ -134,10 +134,10 @@ async function main() {
   const site = resolve(sites[0]);
   const root = repoRoot(import.meta.url);
   const dist = join(root, 'dist');
-  if (theme !== undefined && !existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
-    refuse(`write-site: the built package holds no theme "${theme}"`);
-  }
   if (theme !== undefined) {
+    if (!existsSync(join(dist, 'themes', theme, 'cairn-theme.json'))) {
+      refuse(`write-site: the built package holds no theme "${theme}"`);
+    }
     try {
       setRecordTheme(site, theme);
     } catch (error) {

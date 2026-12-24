@@ -441,9 +441,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'setup.folder-not-empty': {
     id: 'setup.folder-not-empty',
     severity: 'blocker',
-    title: "The site's folder holds files that setup didn't write",
-    why: "Setup writes a new site into an empty folder. It also accepts the package files that npm leaves when it installs cairn, and the files of its own earlier run. The folder holds something else, such as another project, a file edited since that run, or a Git repository. Setup stops before it writes anything.",
-    remediation: "Set the site up in a new folder, or move everything listed out of this one. Then run the command again.",
+    title: "The site's folder holds something setup doesn't expect",
+    why: "Setup writes a new site into an empty folder. It also accepts the package files that npm leaves when it installs cairn, and any file that already holds the text setup would write. The folder holds something else, such as another project, a Git repository, or a file from an earlier run that was edited or was written for a different site name or cairn version. Writing over it could lose someone's work, so setup stops before it changes any of the site's files.",
+    remediation: 'Setup needs an empty folder. Move everything listed above somewhere else, or choose a new folder. Then run the command again.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
 };

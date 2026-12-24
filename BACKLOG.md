@@ -177,6 +177,24 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#841** Publish a release that has the `cairn` command before setup is offered `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
+  The published `0.99.0-rc.4` has no `cairn` command, so in a site that installs it from npm the `manifest` step of setup (`src/lib/cli/setup/manifest.ts`) fails with `could not determine executable to run`. Found by pull request 478.
+  Placement: trigger the first release after the `cairn new` rounds.
+- [ ] **#842** Update setup recovery, which says the setup record never lives in the site folder `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
+  `docs/admin/setup-recovery.md:14` says so. The rebuilt setup writes its state file in the folder, so the page is wrong once `cairn new` ships. Found by pull request 478.
+  Placement: on touch `docs/admin/setup-recovery.md`.
+- [ ] **#843** Let a second setup run go on after the owner deletes a file setup wrote `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
+  `hasSiteFiles` (`src/lib/cli/setup/write-files.ts:159`) answers false when any indexed file is missing. `writeSiteFiles` then reads the files that later steps changed as foreign and refuses the folder with `setup.folder-not-empty`. Found by pull request 475.
+  Placement: on touch `src/lib/cli/setup/write-files.ts`.
+- [ ] **#844** Keep a long `siteName` on one line when an editor saves `#improvement` `#cairn-cms` *(2026-12-24)*
+  `setMenu`, `setTidy`, and `setVocabulary` in `src/lib/nav/site-config.ts` fold a `siteName` over 80 characters onto two lines at the first save, a change the editor did not make. Found by pull request 475.
+  Placement: on touch `src/lib/nav/site-config.ts`.
+- [ ] **#845** Share one list of npm install flags between setup and update `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
+  `src/lib/cli/setup/install.ts:39` repeats the private `INSTALL_FLAGS` of `src/lib/cli/site/update.ts:49`, so a change to one, `--ignore-scripts` included, can miss the other. Found by pull request 478.
+  Placement: on touch `src/lib/cli/site/update.ts`.
+- [ ] **#846** Correct the `site-copies` comment in `test.yml` `#improvement` `#cairn-cms` *(2026-12-24)*
+  The comment at `.github/workflows/test.yml:108` says each site test copies the showcase, and the newest one does not. Found by pull request 480.
+  Placement: on touch `.github/workflows/test.yml`.
 - [ ] **#834** Start `cf` from `cairn-media-seed` with a cleaned environment and a name Windows can run `#bug` `#cairn-cms` *(2026-12-24)*
   `packages/cairn-cms-dev/src/media-seed/run.ts:151` starts `npx cf` with the whole environment, and by a name that likely fails on Windows, as #810 did. Found by pull request 474.
   Placement: on touch `packages/cairn-cms-dev/src/media-seed/run.ts`.

@@ -58,7 +58,7 @@ async function requireDroppedFiles(root: string, record: SiteRecord, index: Stoc
     else if (state === 'edited') edited.push(`  ${path}`);
   }
   if (edited.length > 0) {
-    const why = `The installed version no longer writes these files, so giving ${name} back would delete them, but they were edited:`;
+    const why = `Giving ${name} back would delete these files, which the installed version no longer writes, but they don't hold the text cairn wrote:`;
     throw new CairnError('site.shell-edited', { message: [why, ...edited].join('\n') });
   }
   return going;

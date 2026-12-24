@@ -6,8 +6,8 @@ import { spawn } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
 /**
- * The variables no child inherits: the names that hold a Cloudflare or GitHub credential for cairn,
- * `cf`, `wrangler`, or `gh`. A new token name joins this list.
+ * The variables no child inherits: the API tokens, keys, and account emails that cairn, `cf`,
+ * `wrangler`, and `gh` commonly read. Any other name still reaches every child.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',

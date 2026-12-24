@@ -20,5 +20,9 @@ one child a value by name, and that value is applied after the drop.
 ## Consequences
 
 A new Cloudflare or GitHub token name must join the list, since a name that isn't on it still reaches every child. A site whose `.npmrc`
-reads `${GITHUB_TOKEN}` can't install through cairn. A token in a file, such as the user's `.npmrc`, is still within a child's reach. Every
-process the command starts must start in `child.ts`. Undoing this means deleting the list.
+reads `${GITHUB_TOKEN}` can't install through cairn. Every process the command starts must start in `child.ts`. Undoing this means deleting
+the list.
+
+The drop stops code that reads its own environment, and it is no sandbox. A child can still read a token in a file, such as the user's
+`.npmrc`, and on Linux it can read the environment that the parent process started with. The rule also doesn't reach the site's Vite config
+and plugins when `cairn manifest` or `cairn doctor` loads them into its own process, which has the whole environment.

@@ -5,7 +5,8 @@ Present tense only; history lives in git and PR bodies, orientation in `CLAUDE.m
 ## Current state
 
 Published stable: **`0.98.0`** on npm `latest` (`@glw907/cairn-cms`, `@glw907/cairn-cms-dev`).
-The `cairn` command lives in the engine package, and `cairn help` lists what it runs. `cairn new` isn't built, and the
+The `cairn` command lives in the engine package, and `cairn help` lists what it runs. The parts of `cairn new` that
+need no account are built, the account steps aren't, and the
 old Go tool and `create-cairn-site` launcher are deleted from `main`.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
@@ -16,19 +17,12 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-Round `setup-local` is approved (Geoff, 2026-12-23) and builds the parts of `cairn new` that need no account. Its chain
-runs in a tab of its own, which merges the seven covered tasks; Geoff merges `child-lint`, `site-workflows`, and
-`blog-set`. If no chain tab is open, `claude-as chain` in this checkout starts one with:
-
-```text
-Start the chain for docs/internal/plans/2026-12-23-setup-local-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 95 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-23-setup-local-spec.md, by building-from-specs "Chains".`
-```
+Fix `scripts/gate/grade.mjs` before the next proving run (#833).
 
 Events, search, and the contact form move behind the beta (Geoff, 2026-12-23), so round `features` (#573) waits. The
 sign-in and account rounds, `access` and `setup`, come next, after a sitting that measures `cf auth login`. The records plan stays paused.
 
-Fix before the release, both in this round: `cairn give-back` on a route that a new version dropped (#809), and
-`cairn update` on Windows (#810). Also open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
+Open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
 delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split
 hardening (#539).
 

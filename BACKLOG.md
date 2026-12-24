@@ -12,7 +12,9 @@
 
 Live defects, worked before the next milestone.
 
-None open.
+- [ ] **#833** Teach the proving-run grader that a deploy installs with `npm ci` `#bug` `#cairn-cms` *(2026-12-24)*
+  `scripts/gate/grade.mjs:54` finds the install step of a deploy by the words `npm install`, so it now reports the step missing and fails the run. Its fixtures in `gate-grade.test.ts` and its README need the same edit, and the change needs a live run. Fix before the next proving run. Found by pull request 481.
+  Placement: now.
 
 ## Milestones
 
@@ -98,18 +100,12 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#424** Reopen `scope-verdict-setup-token` at the rebuild: the deploy secret is the whole setup token `#improvement` `#cairn-cms` `#security` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-12-20)*
   Under `scope-verdict-setup-token` (`docs/internal/engine-rulings.md`), setup stores the supplied `CAIRN_CF_SETUP_TOKEN` as the site's `CLOUDFLARE_API_TOKEN` Actions secret. The deploy job then holds DNS, Workers Routes, and Email Sending edit, plus Account Settings read, beyond the Workers, D1, and R2 a deploy needs (setup-tooling-2 security read, High). The ruling reopens on a request for a narrower token. That request is this item: a second, deploy-only variable stored as the secret, with the setup token kept local and revoked after setup. Take it to Geoff with #423 when the rebuilt command's credential design is written.
   Placement: milestone setup design.
-- [ ] **#423** Install the deploy workflow's dependencies from a lockfile with scripts off `#improvement` `#cairn-cms` `#security` `#initiative:cairn-setup` *(2026-11-09)* *(swept 2026-12-20)*
-  The deploy workflow in `src/lib/scaffold/generated.ts` (`:289`) runs `npm install` with no lockfile, so an install script can replace the CLI the token steps call (`:293-298`), and a compromised dependency can read the deploy secret. In token mode that secret is the owner's setup token, which is wider than the minted key (#424). Round `cf` swaps that CLI from `wrangler` to `cf`, and the risk stays. Proposed: commit a lockfile in the scaffold and run `npm ci --ignore-scripts` in `deploy.yml` and `check.yml`. Found by the setup-tooling-2 security read; reworded by the cf spec's research section 14.
-  Placement: milestone setup design.
 - [ ] **#397** Keep the rebuilt `cairn` command's token-bearing git calls independent of the site folder's git config `#improvement` `#cairn-cms` `#security` `#initiative:cairn-setup` *(2026-11-08)* *(swept 2026-12-20)*
   The deleted Go tool (`pushCommit`, `childenv.Git`, gone in a96deb40b) pushed from an existing folder and so trusted its `.git/config`: `remote.<name>.pushurl`, `http.sslCAInfo` and `http.sslCAPath`, every URL-scoped `http.<url>.*` key, `url.*.insteadOf`, and `http.curloptResolve`. Its npm child also inherited `GIT_*` variables. If the rebuilt command pushes with a token through git, it pushes to an explicit URL with exact-URL-scoped config pairs, from a repository it created itself, and it scrubs `GIT_*` from every child's environment. A commit through the GitHub API avoids the class entirely.
   Placement: milestone setup design.
 
 ### theme rounds
 
-- [ ] **#812** Limit `child_process` to `src/lib/cli/site/child.ts` in the lint boundary `#improvement` `#cairn-cms` *(2026-12-23)*
-  `CLI_ONLY` in `eslint.config.js` allows `node:child_process` anywhere under `src/lib/cli/`, so only a comment in `child.ts` holds the rule that one file starts processes. Round `access` relies on that rule to clean the environment of every child process, and a second caller would skip the cleaning unseen. Narrow the rule in that round. Found by `changes` (#459).
-  Placement: milestone theme rounds.
 - [ ] **#798** Make Pennant's `SiteHeader.svelte` a fixed point of a made site's Prettier `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-20)*
   Prettier under a made site's `.prettierrc` rewrites six lines of `src/lib/themes/pennant/SiteHeader.svelte`; Waymark's `Home.svelte` stays stable. After `cairn take-over SiteHeader`, the site's `npm run format` (glob `src/**/*.svelte`) rewrites the copy, and `give-back` and `update` then read it as edited. A site's `check.yml` runs no format check, so nothing fails today. Found by the `site-cmds` spec writer's probe (#444).
   Placement: milestone theme rounds.
@@ -118,12 +114,6 @@ In the order they run. A milestone's spec sweeps its items at design.
   Placement: milestone theme rounds.
 - [ ] **#573** Write the round `features` spec, which builds events as the first feature `#improvement` `#cairn-cms` `#initiative:theme-garden` `#milestone:events` *(2026-11-22)* *(swept 2026-11-30)*
   Round `site-events` and the round-two design are replaced (`specs/2026-11-15-round-two-design.md:3`). Events now lives in the route's round 11, `features` (`~/Projects/initiatives/theme-garden/specs/2026-11-17-route-rounds.md:876-921`), which covers `features-1` (the feature form and `cairn add`) and `features-2` (Waymark and Pennant views). The merged `feed` step (#250, `buildICalendarResponse`) stays. Write the spec under `building-from-specs` from that round, and repoint `docs/STATUS.md:21,44-46`.
-  Placement: milestone theme rounds.
-- [ ] **#484** Two starter posts write `/admin` as inline code, which reads as a path an owner can't click `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
-  `scripts/catalog/demo-content/src/content/posts/2026-11-07-write-your-first-post.md:9` and `2026-11-03-invite-an-editor.md:14` say "your site's `/admin`". Every catalog demo shows these as code, and a demo has no admin at that address. Reword as plain prose (for example "your site's admin, at /admin") in the editor voice when round `basics` rewrites the posts. Found in theme-catalog-1.
-  Placement: milestone theme rounds.
-- [ ] **#481** No blog set exists `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-14)* *(swept 2026-11-15)*
-  Waymark's `kinds` is `["blog"]` and `sets/blog/` doesn't exist, so a blog site gets no starter set from `siteFiles`, and the publish job builds Waymark's demo over `scripts/catalog/demo-content/`. Round `made-site` shipped `sets/` and lays a set's files as owner's files (pull request 397, proven on `sets/organization`). What's left for round `basics` is writing `sets/blog` and its starter posts. Found in theme-catalog-1 ("Calls settled here").
   Placement: milestone theme rounds.
 - [ ] **#416** Retire the showcase's `/styleguide` route once the viewer's directives page carries its checks `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-11-09)* *(swept 2026-11-15)*
   The viewer's conformance pages show every directive under any theme, so `/styleguide` is a second home for the same job. It still holds the baselines in `site-visual.spec.ts`, the equivalence spec's focus pages, the only axe run over every directive (`e2e/styleguide.spec.ts`, run by `design.yml`), and a primary-menu entry in `site.config.yaml`. Retire it in this order: port the axe run to the viewer's directives page, move the 10 baselines, then delete the route. Found in theme-garden pass G2 (plan "Calls settled here").
@@ -155,12 +145,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### release
 
-- [ ] **#809** Make `cairn give-back` handle a route that the new version dropped `#bug` `#cairn-cms` *(2026-12-23)*
-  Fix before release, and before the first version that drops a route. When a new version drops a route whose shell imports a taken-over copy, `cairn update` keeps the shell. `giveBackPage` (`src/lib/cli/site/give-back.ts`) rewrites only the shells the installed version lists for the page, so giving that page back can fail, or delete a copy the kept shell still imports, which breaks the site's build. Found by `update-files` (#461).
-  Placement: milestone release.
-- [ ] **#810** Start `npm` in a way that works on Windows from `cairn update` `#bug` `#cairn-cms` *(2026-12-23)*
-  Fix before release. `runChild` (`src/lib/cli/site/child.ts`) starts `npm` with no shell, and `src/lib/cli/site/update.ts` calls it for the install, the checks, and the restore. On Windows npm is `npm.cmd`, which Node doesn't start without a shell, so `cairn update` should fail there. Not tested on Windows. A fix must keep the version argument out of shell syntax. #316 is the same fault in the packaged Stop hook. Found by `update-install` (#460).
-  Placement: milestone release.
 - [ ] **#805** Retire the dropped `cairn doctor` checks from the report page `#improvement` `#cairn-cms` *(2026-12-21)*
   `docs/admin/is-it-working.md` still credits `cairn doctor` with checks the rebuilt doctor folded or dropped (`src/lib/cli/doctor/checks.ts:12-19` runs six). The "Find a check by its title" table says it checks Media bucket binding and PUBLIC_ORIGIN, which now fail under its site record check, and AI posture and Custom /admin mount, which rulings `doctor-drop-ai-posture-effective` and `doctor-drop-admin-mount-shape` dropped. Line 67 says it fetches `robots.txt`, and the `auth.role-wiring-missing` section describes a SKIP on a dropped check. A reader follows a table row to a check no report prints. The page is bannered and waits for round `release-1`. Found by `cf-docs-admin`'s fact-check.
   Placement: milestone release.
@@ -193,6 +177,27 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#834** Start `cf` from `cairn-media-seed` with a cleaned environment and a name Windows can run `#bug` `#cairn-cms` *(2026-12-24)*
+  `packages/cairn-cms-dev/src/media-seed/run.ts:151` starts `npx cf` with the whole environment, and by a name that likely fails on Windows, as #810 did. Found by pull request 474.
+  Placement: on touch `packages/cairn-cms-dev/src/media-seed/run.ts`.
+- [ ] **#835** Make the child-process lint rule catch the other ways to reach `child_process` `#improvement` `#cairn-cms` *(2026-12-24)*
+  The rule reads only a quoted string in a dynamic import. A template literal, `require`, or `process.getBuiltinModule` passes. No file in the command does that today. Found by pull request 476.
+  Placement: on touch `eslint.config.js`.
+- [ ] **#836** Give the generated check workflow a read-only token `#improvement` `#cairn-cms` *(2026-12-24)*
+  The generated check workflow sets no `permissions:`, so its GitHub token can be wider than reading. Found by pull request 481.
+  Placement: on touch `src/lib/scaffold/generated.ts`.
+- [ ] **#837** Run the deploy step's `cf` with `npx --no-install` `#improvement` `#cairn-cms` *(2026-12-24)*
+  The generated deploy step runs `npx cf` without `--no-install`, so a missing `cf` is fetched while the deploy secret is in the environment. Found by pull request 481.
+  Placement: on touch `src/lib/scaffold/generated.ts`.
+- [ ] **#838** Build a made site in a job that holds no deploy token `#improvement` `#cairn-cms` *(2026-12-24)*
+  A package's code that runs in the build step can alter the built site or later steps of the same job. Building in a separate job with no token would narrow that. Found by pull request 481.
+  Placement: on touch `src/lib/scaffold/generated.ts`.
+- [ ] **#839** Drop the two notes that say a new site starts with no lockfile `#improvement` `#cairn-cms` *(2026-12-24)*
+  `docs/decisions/0015` line 50 and `examples/showcase/scaffold-exceptions.json` line 1484 still say so. Found by pull request 481.
+  Placement: on touch `examples/showcase/scaffold-exceptions.json`.
+- [ ] **#840** Say `npm ci --ignore-scripts` in the failed-restore message `#bug` `#cairn-cms` *(2026-12-24)*
+  `src/lib/cli/site/update.ts:276` tells the owner to run `npm ci`, which runs install scripts that `cairn update` itself keeps off. Found by pull request 483.
+  Placement: on touch `src/lib/cli/site/update.ts`.
 - [ ] **#818** Give Waymark's home page a headline that is the site's own `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
   `src/lib/themes/waymark/Home.svelte` shows the fixed line "Notes, stacked one stone at a time." on every site. Found in the round `survey` research.
   Placement: on touch `src/lib/themes/waymark/Home.svelte`.
@@ -309,7 +314,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `.claude/skills/cairn-writing-docs/evals/site-fixture.mjs` builds each arm's site with `write-site.mjs --new` at that arm's ref, so an arm whose ref predates pull request 406 fails to build with no message naming the cause. Found by pull request 407.
   Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-fixture.mjs`.
 - [ ] **#769** Give the demo content's manifest a regenerator `#improvement` `#cairn-cms` *(2026-12-17)*
-  Pull request 408 deleted `starter-manifest.mjs`, and nothing regenerates `scripts/catalog/demo-content/src/content/.cairn/`. An edit to a demo page leaves `index.json` and `site-facts.json` stale until someone rebuilds them by hand. Found by pull request 408.
+  Pull request 408 deleted `starter-manifest.mjs`, and nothing regenerates `sets/blog/src/content/.cairn/`. An edit to a demo page leaves `index.json` and `site-facts.json` stale until someone rebuilds them by hand. Found by pull request 408.
   Placement: on touch `sets/blog/`.
 - [ ] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16)*
   `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.

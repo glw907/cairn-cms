@@ -1,7 +1,7 @@
 # Approve round `setup-local`: cairn does the local part of setup
 
 Initiative: theme-garden
-Status: approved 2026-12-23 (Geoff: "approved.", with the four questions as drafted)
+Status: done 2026-12-24, approved 2026-12-23 (Geoff: "approved.", with the four questions as drafted)
 
 cairn learns to do the part of setup that needs no Cloudflare or GitHub account: write the site, install it, and commit it, resuming
 if it stops. New sites also get blog starter content and safer installs. The round is ten tasks and 590 planned minutes. Six merge

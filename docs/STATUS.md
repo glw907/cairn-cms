@@ -12,6 +12,7 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 - The chains of rounds `site-cmds` (`docs/internal/plans/2026-12-20-site-cmds-spec.md`) and `survey`
   (`docs/internal/plans/2026-12-22-survey-spec.md`) are done, with every task merged by 2026-12-23.
+- The chain of `docs/internal/plans/2026-12-23-setup-local-spec.md` is done: all 10 tasks merged by 2026-12-24.
 
 ## Immediate next action
 

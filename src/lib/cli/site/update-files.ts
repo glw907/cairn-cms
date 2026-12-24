@@ -172,7 +172,7 @@ async function planDropped(plan: FilesPlan, { root, index, next }: PlanInput): P
   const present: string[] = [];
   // Why a file stays on its own account, worded to follow `it`.
   const reasons = new Map(plan.kept.filter(({ why }) => why === EDITED).map(({ path }) => [path, 'was edited']));
-  for (const path of droppedPaths(index, next.map((file) => file.path))) {
+  for (const path of droppedPaths(index, next)) {
     const state = await readFileState(root, path, index.files[path].sha256);
     if (state === 'missing') {
       delete plan.files[path];

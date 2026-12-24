@@ -8,10 +8,10 @@ import type { StockIndex } from './stock-index.js';
 /**
  * The indexed paths that a version no longer writes, whether or not each file is still there.
  * @param index - the index the command works from
- * @param written - every path the version writes for the site
+ * @param written - every file the version writes for the site
  */
-export function droppedPaths(index: StockIndex, written: readonly string[]): string[] {
-  const listed = new Set(written);
+export function droppedPaths(index: StockIndex, written: readonly { readonly path: string }[]): string[] {
+  const listed = new Set(written.map((file) => file.path));
   // A path that climbs out of the site can only come from a hand-edited index.
   return Object.keys(index.files).filter((path) => !listed.has(path) && !posix.normalize(path).startsWith('..'));
 }

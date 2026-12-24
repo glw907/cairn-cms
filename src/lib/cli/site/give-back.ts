@@ -46,7 +46,7 @@ async function guardCopy(root: string, name: string): Promise<void> {
  * @throws CairnError `site.shell-edited`, naming each of them that someone edited
  */
 async function requireDroppedFiles(root: string, record: SiteRecord, index: StockIndex, name: string): Promise<string[]> {
-  const dropped = droppedPaths(index, siteFiles(record).map((file) => file.path));
+  const dropped = droppedPaths(index, siteFiles(record));
   const importers: string[] = [];
   for (const path of dropped) if ((await importedPages(root, index, path)).includes(name)) importers.push(path);
   const going: string[] = [];
@@ -91,12 +91,12 @@ export async function giveBackPage(
   const dropped = await requireDroppedFiles(root, record, index, name);
 
   const takenOver = Object.fromEntries(Object.entries(index.takenOver).filter(([taken]) => taken !== name));
-  const written = await writeShells(root, index, pageShells(page, record, Object.keys(takenOver)));
+  const files = { ...(await writeShells(root, index, pageShells(page, record, Object.keys(takenOver)))) };
   for (const path of dropped) {
     await rm(join(root, path), { force: true });
     await removeEmptyFolders(root, path);
+    delete files[path];
   }
-  const files = Object.fromEntries(Object.entries(written).filter(([path]) => !dropped.includes(path)));
   await writeStockIndex(root, { engine, files, takenOver });
   // These paths come from the name, as take-over made them, never from the index's strings: a
   // hand-edited index can't point a delete at another file.

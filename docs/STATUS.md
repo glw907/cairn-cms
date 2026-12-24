@@ -10,19 +10,24 @@ old Go tool and `create-cairn-site` launcher are deleted from `main`.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
-- The chain of `docs/internal/plans/2026-12-20-site-cmds-spec.md` is done: all 10 tasks merged by 2026-12-23.
-- The chain of `docs/internal/plans/2026-12-22-survey-spec.md` is done: all 10 tasks merged by 2026-12-23.
+- The chains of rounds `site-cmds` (`docs/internal/plans/2026-12-20-site-cmds-spec.md`) and `survey`
+  (`docs/internal/plans/2026-12-22-survey-spec.md`) are done, with every task merged by 2026-12-23.
 
 ## Immediate next action
 
-Survey is the third house theme, with its demo at https://demo-survey.cairn.pub/ (#471). `cairn new` doesn't
-offer it yet.
+Round `setup-local` is approved (Geoff, 2026-12-23) and builds the parts of `cairn new` that need no account. Its chain
+runs in a tab of its own, which merges the seven covered tasks; Geoff merges `child-lint`, `site-workflows`, and
+`blog-set`. If no chain tab is open, `claude-as chain` in this checkout starts one with:
 
-Every route round through `site-cmds` is merged. Round `features`, which builds events first, is next and waits for its
-spec (#573). Milestone `setup design` stays open for rounds `access` and `setup`. The records plan stays paused.
+```text
+Start the chain for docs/internal/plans/2026-12-23-setup-local-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 95 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-23-setup-local-spec.md, by building-from-specs "Chains".`
+```
 
-Fix before the release: `cairn give-back` on a route that a new version dropped (#809), and `cairn update` on
-Windows (#810). Also open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
+Events, search, and the contact form move behind the beta (Geoff, 2026-12-23), so round `features` (#573) waits. The
+sign-in and account rounds, `access` and `setup`, come next, after a sitting that measures `cf auth login`. The records plan stays paused.
+
+Fix before the release, both in this round: `cairn give-back` on a route that a new version dropped (#809), and
+`cairn update` on Windows (#810). Also open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
 delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split
 hardening (#539).
 

@@ -243,8 +243,9 @@ jobs:
           # The scaffold ships neither .nvmrc nor an engines field, so this pins the version
           # directly rather than reading it from the tree it checks out.
           node-version: 24
-      # The scaffold ships no lockfile, so this installs from package.json rather than npm ci.
-      - run: npm install
+      # Installs exactly what the committed package-lock.json lists, and fails when that file is
+      # missing or doesn't match package.json. No package's install script runs.
+      - run: npm ci --ignore-scripts
       # The site's Vite build compiles the admin stylesheet, so type-checking needs no prebuilt sheet.
       - run: npm run check
       - run: npm run check:cairn
@@ -282,13 +283,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # The scaffold ships no lockfile, so this installs from package.json rather than npm ci.
-      - run: npm install
+      # Installs exactly what the committed package-lock.json lists, and fails when that file is
+      # missing or doesn't match package.json. No package's install script runs.
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run build
       # Only the two cf steps carry the token in their environment, so no install, check, or
-      # build step holds it. The cf steps still run whatever npm install put in node_modules, so
-      # a dependency's install script can replace the cf they call.
+      # build step holds it. No install script can replace the cf they call, but the check and
+      # build steps run code from node_modules, and that code still can.
       - run: npm run migrate:remote
         env:
           CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}

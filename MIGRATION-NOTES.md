@@ -335,6 +335,10 @@ A site is now a `cf` project. This is a rebuild of the site's Cloudflare files, 
 
 Five commands now manage a site's pages and its version. `cairn pages` lists the pages and parts your theme offers and the files cairn wrote. `cairn take-over <page>` copies one into `src/theme/` for you to edit, `cairn changes <page>` shows what the installed version changed in it since, and `cairn give-back <page>` returns to the stock one. `cairn update [<version>]` installs a version, updates the files cairn wrote that nobody edited, checks the site, and restores it if a step fails. No existing site has to change. The commands record what cairn wrote in `.cairn-stock/`, so commit that folder. Until a command writes its index, cairn compares your files with the ones the installed version writes, and a shell that an earlier version wrote can read as edited. `cairn update` keeps an edited file and names it.
 
+A new site's `check.yml` and `deploy.yml` now run `npm ci --ignore-scripts` in place of `npm install`. Commit `package-lock.json` before you take the new workflows. Copy them by hand: `cairn update` keeps a workflow that an earlier version wrote. The install fails when the lockfile is missing or doesn't match `package.json`. Neither the workflows nor `cairn update` runs a package's install script. If a dependency you added needs its script, run `npm rebuild <package>` after an update, and add that command after the install step in both workflows. A site stays on the versions its lockfile lists, so it gets a dependency's security fix only when you update that dependency.
+
+The programs that the `cairn` CLI starts, such as npm and Git, don't receive the Cloudflare and GitHub tokens in your shell. If your `.npmrc` reads `GITHUB_TOKEN`, `cairn update` fails when an install needs that token. Have the file read a variable with a different name, and set that variable.
+
 The package no longer ships the `cairn-adopt-list` and `cairn-sites-list` schemas, which no command used.
 
 Survey is a third house theme, and no existing site changes. To move a site that already draws its pages through the package's shells onto Survey:

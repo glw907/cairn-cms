@@ -310,7 +310,7 @@ Each item fires when a task changes the path it names, or when the event it name
   Placement: on touch `.claude/skills/cairn-writing-docs/evals/site-fixture.mjs`.
 - [ ] **#769** Give the demo content's manifest a regenerator `#improvement` `#cairn-cms` *(2026-12-17)*
   Pull request 408 deleted `starter-manifest.mjs`, and nothing regenerates `scripts/catalog/demo-content/src/content/.cairn/`. An edit to a demo page leaves `index.json` and `site-facts.json` stale until someone rebuilds them by hand. Found by pull request 408.
-  Placement: on touch `scripts/catalog/demo-content/`.
+  Placement: on touch `sets/blog/`.
 - [ ] **#753** Strip the token from the path a dev-backend refusal logs `#bug` `#cairn-cms` *(2026-12-16)*
   `src/lib/sveltekit/guard.ts:244` logs the raw `/preview/<token>` path on a `dev_backend_in_prod` refusal, so a deployed runtime polluted with the dev flag writes a real preview token to Workers Logs. `made-site-devhost` logs the same path as `/preview/*`; the guard's own record should too. Found by pull request 402.
   Placement: on touch `src/lib/sveltekit/guard.ts`.

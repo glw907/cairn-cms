@@ -28,7 +28,7 @@ export interface SiteRegistry {
   readonly npmrc: string;
   /** Each request served, as `GET /path`, in order. */
   readonly requests: string[];
-  /** An environment for npm and node children: the npmrc set and the parent npm run's own variables removed. */
+  /** An environment for a site's child processes: the npmrc set, and without what this test run and the machine's git add. */
   env(extra?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
   /** Serves both packages of a fixture. */
   publish(fixture: Fixture): Promise<void>;
@@ -44,7 +44,9 @@ export interface SiteRegistry {
  * Drops the variables `npm run` exports to its script, so a child npm reads its config from the
  * test's npmrc and not from the root package that started the test run. npm's cache folder stays,
  * since the copies rest on a warm cache. npm turns on Node's compile cache, which defaults to a
- * folder under `TMPDIR`, so a child's goes in the registry's folder and leaves with it.
+ * folder under `TMPDIR`, so a child's goes in the registry's folder and leaves with it. What Vitest
+ * exports goes too, since a site builds and runs its own Vitest, and git reads none of the machine's
+ * config.
  */
 function childEnv(npmrc: string, extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
@@ -52,9 +54,17 @@ function childEnv(npmrc: string, extra: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     const lower = key.toLowerCase();
     if (lower.startsWith('npm_package_') || lower.startsWith('npm_lifecycle_') || key === 'INIT_CWD') continue;
     if (lower.startsWith('npm_config_') && lower !== 'npm_config_cache') continue;
+    if (key.startsWith('VITEST') || key === 'TEST' || key === 'NODE_ENV') continue;
     env[key] = value;
   }
-  return { ...env, npm_config_userconfig: npmrc, NODE_COMPILE_CACHE: join(dirname(npmrc), 'node-compile-cache'), ...extra };
+  return {
+    ...env,
+    npm_config_userconfig: npmrc,
+    NODE_COMPILE_CACHE: join(dirname(npmrc), 'node-compile-cache'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    ...extra,
+  };
 }
 
 /** Starts the registry on a free loopback port with its folder under the harness root. */

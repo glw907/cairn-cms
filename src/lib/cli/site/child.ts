@@ -83,8 +83,8 @@ export function runChild(command: string, args: readonly string[], options: Chil
  * can't start without a shell, so npm's own script runs under this process's Node instead.
  * @param args - npm's arguments
  * @param options - where it runs, what it reads, and what its environment adds
- * @returns the exit code and both streams
- * @throws Node's spawn error when npm can't be started
+ * @returns the exit code and both streams; on Windows a missing npm is a non-zero exit from Node
+ * @throws Node's spawn error when the program can't be started
  */
 export function runNpm(args: readonly string[], options: ChildOptions): Promise<ChildResult> {
   if (process.platform !== 'win32') return runChild('npm', args, options);

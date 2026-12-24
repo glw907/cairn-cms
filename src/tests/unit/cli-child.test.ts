@@ -78,13 +78,14 @@ describe('runChild', () => {
 
   it('gives a child the variables its caller adds', async () => {
     vi.stubEnv('CLOUDFLARE_API_TOKEN', 'planted');
-    vi.stubEnv('Cairn_Test_Name', 'inherited');
-    const env = { CLOUDFLARE_API_TOKEN: 'given', CAIRN_TEST_NAME: 'added' };
-    expect(await childSees(env)).toMatchObject({ ...env, Cairn_Test_Name: 'inherited' });
+    // Of two spellings, Node on Windows passes on the one that sorts first, which here is the inherited one.
+    vi.stubEnv('CAIRN_TEST_NAME', 'inherited');
+    const env = { CLOUDFLARE_API_TOKEN: 'given', Cairn_Test_Name: 'added' };
+    expect(await childSees(env)).toMatchObject({ ...env, CAIRN_TEST_NAME: 'inherited' });
     setProcess('platform', 'win32');
     const seen = await childSees(env);
     expect(seen).toMatchObject(env);
-    expect(seen).not.toHaveProperty('Cairn_Test_Name');
+    expect(seen).not.toHaveProperty('CAIRN_TEST_NAME');
   });
 });
 

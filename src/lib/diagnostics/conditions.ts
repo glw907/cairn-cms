@@ -446,6 +446,30 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: 'Setup needs an empty folder. Move everything listed above somewhere else, or choose a new folder. Then run the command again.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
+  'setup.state-unreadable': {
+    id: 'setup.state-unreadable',
+    severity: 'blocker',
+    title: "Setup's saved inputs can't be read",
+    why: "Setup saves the inputs it was started with, such as the site's name, in .cairn/setup.json, so that you don't give them again after a stopped run. The file can't be read, isn't valid JSON, or doesn't match its schema. Setup stops before it changes any of the site's files.",
+    remediation: "Delete .cairn/setup.json, then run the command again with every input you gave it before, unchanged. Setup keeps what it finished and goes on from there.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'setup.inputs-invalid': {
+    id: 'setup.inputs-invalid',
+    severity: 'blocker',
+    title: "A setup input is missing or can't be used",
+    why: "Setup saves its inputs in .cairn/setup.json and makes the whole site from them. An input is missing, isn't one setup accepts, or differs from the saved one. A changed input could leave the site partly made from the old value, so setup stops.",
+    remediation: 'If the input differs from the saved one, leave it out to keep the saved value, or start again in a new folder to use the new one. Otherwise, add, correct, or remove the input the message names, then run the command again.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
+  'setup.step-failed': {
+    id: 'setup.step-failed',
+    severity: 'blocker',
+    title: 'A setup step failed',
+    why: "Some of setup's steps run another program, such as npm. The program couldn't start, stopped with an error, or didn't leave the result the step needs. The steps before this one are finished, and running setup again doesn't repeat them.",
+    remediation: 'Fix the problem the message describes, then run the command again. Setup goes on from this step.',
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
 };
 
 // The registry is shared identity, never working state; freeze every entry and the map itself.

@@ -135,8 +135,10 @@ describe('condition registry', () => {
     // at different versions, and a failed check.
     // plus site.view-dropped, an update to a version that dropped a taken-over view or part.
     // plus setup.folder-not-empty, a folder that holds something setup doesn't expect.
+    // plus the three failures of setup's runner: saved inputs that can't be read, an input it can't use,
+    // and a failed step.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(50);
+    expect(allConditions()).toHaveLength(53);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

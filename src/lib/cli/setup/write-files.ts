@@ -17,7 +17,7 @@ import { readSetPaths } from './starter-set.js';
 const ENGINE_PACKAGE = '@glw907/cairn-cms';
 
 /** The folder setup keeps its working files in. A site's `.gitignore` names it. */
-const WORK_DIR = '.cairn';
+export const WORK_DIR = '.cairn';
 
 /** The site's config, whose `siteName` setup writes. */
 const CONFIG_PATH = 'src/site/site.config.yaml';

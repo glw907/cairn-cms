@@ -2,10 +2,10 @@
 // outside the repository, with the real npm and git, over the scoped test registry. The folder starts
 // as a launcher leaves it, and every run of setup is a child process, so one can be killed. A site is
 // heavy, so this file is in the `site-copies` project (`vitest.config.ts` says how to run it), and its
-// titles share one site: the clone replaces the folder it came from, and the killed run comes last.
+// titles share one folder: the clone removes the site it came from, and each title after it makes its own.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -196,6 +196,18 @@ describe('setup on a real site', () => {
     } finally {
       await rm(clone, { recursive: true, force: true });
     }
+  });
+
+  it('setup makes a Survey blog that builds and passes cairn doctor', async () => {
+    await launch();
+    const record: SiteRecord = { ...inputs.record, kind: 'blog', theme: 'survey' };
+    expect(await runSetup({ inputs: { ...inputs, record, resources: RESOURCES } })).toEqual(lines(0, STEPS.length));
+
+    const posts = 'src/content/posts';
+    expect((await readdir(join(site, posts))).sort()).toEqual((await readdir(join(ROOT, 'sets/blog', posts))).sort());
+    const env = registry.env();
+    await runOrThrow('npm', ['run', 'build'], { cwd: site, env });
+    await runOrThrow('npx', ['--no-install', 'cairn', 'doctor'], { cwd: site, env });
   });
 
   it('a run killed inside install resumes and finishes', async () => {

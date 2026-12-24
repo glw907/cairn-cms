@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import path from 'node:path';
+import { DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
+import { buildManifest } from './conformance/manifest.mjs';
 import { runHeadless } from './viewer.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
@@ -17,7 +19,7 @@ function manifestEntries(file) {
 }
 
 test('every page renders under Waymark at 1440 in both modes, and the draft stays hidden', { timeout: 1_000_000 }, async () => {
-  const demo = manifestEntries('scripts/catalog/demo-content/src/content/.cairn/index.json');
+  const demo = JSON.parse((await buildManifest(path.join(DEMO_CONTENT_DIR, 'src/content')))['index.json']).entries;
   const conformance = manifestEntries('scripts/theme/conformance/src/content/.cairn/index.json');
   const entries = [...demo, ...conformance];
   const live = entries.filter((e) => e.concept === 'posts' && !e.draft).length;

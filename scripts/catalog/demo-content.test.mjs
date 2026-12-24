@@ -1,4 +1,4 @@
-// The demo content: the pages and posts a catalog demo, the theme viewer, and every tool's made site
+// The demo content, which is the blog starter set: the pages and posts a catalog demo, the theme viewer, and every tool's made site
 // show when they name no set of their own. These tests keep the showcase's trail demo out of it, keep
 // its pages self-contained, and hold it to its design: each directive once, and a fixed list of
 // routes. The checks are plain functions over markdown text and source text, so a test shows each
@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { walk } from '../walk-files.mjs';
 import { DEMO_CONTENT_DIR } from '../lab/made-site.mjs';
+import { buildManifest } from '../theme/conformance/manifest.mjs';
 import { parseReservedDirectives } from '../checks/check-public-skill.mjs';
 import { repoRoot } from '../repo-root.mjs';
 
@@ -187,7 +188,7 @@ test('each directive in the engine list appears exactly once across the demo con
 });
 
 test('the demo routes are the demo manifest\'s routes, and each has a content file', async () => {
-  const manifest = JSON.parse(await readFile(path.join(DEMO_SRC_CONTENT, '.cairn', 'index.json'), 'utf8'));
+  const manifest = JSON.parse((await buildManifest(DEMO_SRC_CONTENT))['index.json']);
   const routed = manifest.entries.filter((entry) => entry.concept !== 'fragments');
   assert.deepEqual(
     routed.map((entry) => entry.permalink).sort(),

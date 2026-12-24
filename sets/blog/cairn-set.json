@@ -1,0 +1,15 @@
+{
+  "$schema": "https://cairn.pub/schemas/cairn-set/1.json",
+  "kind": "blog",
+  "version": "1.0.0",
+  "engine": ">=0.99.0-rc.5",
+  "notes": "First release.",
+  "license": "CC0-1.0",
+  "images": [
+    {
+      "path": "static/images/starter-cairn.svg",
+      "source": "Drawn for cairn",
+      "license": "CC0-1.0"
+    }
+  ]
+}

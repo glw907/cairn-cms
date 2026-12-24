@@ -45,7 +45,7 @@ demo's output directory on each run and never committed.
 
 The `catalog` workflow runs `scripts/catalog/publish.mjs`. It starts on a pull request and on a push
 to `main` that touch `src/lib/themes/**`, `sets/**`, `schema/cairn-catalog-1.schema.json`,
-`scripts/catalog/**`, `scripts/theme/**`, `scripts/build/starter-overlay/**`, `definitions/**`, or
+`scripts/catalog/**`, `scripts/theme/**`, `definitions/**`, or
 the workflow file, and on a manual dispatch from `main`.
 
 - **A pull request** proves the run on `catalog-proving`. `publish.mjs --reset` empties the proving
@@ -72,10 +72,11 @@ fails when `src/lib/themes/` holds no theme. It does these in order:
    as `<id>@<source>`.
    The job picks the demo's content set by the first entry of the theme's manifest `kinds`, whose ids `definitions/kinds.json` lists and `npm run check:definitions` keeps in step with the schemas: it
    builds over `sets/<kind>/` when that directory holds a `cairn-set.json`, and over
-   `scripts/build/starter-overlay/` otherwise. It builds each demo with its own origin, the origin
+   `sets/blog/` otherwise. The demo shows that set's posts and pages and no others. It builds each demo with its own origin, the origin
    of `DEMO_ORIGIN` with `{id}` replaced (`new URL(...).origin`), so the canonical links, feeds,
    and sitemap name the demo's address. The set's `site.config.yaml` is laid over the composed
-   site's, with `siteName` set to the title of the set's home page.
+   site's, with `siteName` set to the title of the set's home page, or to the theme's name when the
+   set has no home page.
 5. Generates the next `index.json`, validates it against the schema, and writes it last. It's the
    one object a run overwrites.
 

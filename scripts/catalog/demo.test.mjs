@@ -1,7 +1,7 @@
 // The demo build: Waymark over the demo content, built once, then read as the deployed assets
 // would be. The pages carry the demo marker, hold no admin link and no conformance page, every
 // internal address in them lands on a file, and the config deploys assets with no script.
-// A second build runs over a fixture set, and `writeOrigin` is read on a scratch directory.
+// Three more builds run over a fixture set and the two starter sets, and `writeOrigin` is read on a scratch directory.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repoRoot } from '../repo-root.mjs';
+import { buildManifest } from '../theme/conformance/manifest.mjs';
 import { themeDir } from '../theme/roots.mjs';
 import { buildDemo, writeOrigin } from './demo.mjs';
 import { sourceDigest } from './source.mjs';
@@ -253,4 +254,31 @@ describe('over the organization set', () => {
   test('the origin is named in all five places and showcase.test in none', () => {
     assertOrigin(setAssets, ORIGIN);
   });
+
+  test("a set's demo shows that set's posts and pages alone", async () => {
+    const set = path.join(ROOT, 'sets/organization');
+    const { entries } = JSON.parse((await buildManifest(path.join(set, 'src/content')))['index.json']);
+    const routes = entries.filter((/** @type {any} */ e) => e.concept !== 'fragments' && !e.draft).map((/** @type {any} */ e) => e.permalink);
+    assert.ok(routes.some((/** @type {string} */ route) => route.startsWith('/posts/')), 'the organization set has no post');
+    // The home page and the archive pages list entries and are none themselves.
+    const pages = walk(setAssets)
+      .filter((file) => file.endsWith('.html') && !/^(?:index|404)\.html$|^archive\//.test(file))
+      .map((file) => `/${file.replace(/(?:\/index)?\.html$/, '')}`);
+    assert.deepEqual(pages.sort(), routes.filter((/** @type {string} */ route) => route !== '/').sort());
+    assert.deepEqual(readdirSync(path.join(setAssets, 'images')).sort(), readdirSync(path.join(set, 'static/images')).sort());
+  });
+});
+
+test("a set with no home page takes the theme's name", async () => {
+  const set = path.join(ROOT, 'sets/blog');
+  assert.equal(existsSync(path.join(set, 'src/content/pages/home.md')), false, 'the blog set has a home page');
+  const setOut = mkdtempSync(path.join(tmpdir(), 'cairn-demo-blog-'));
+  try {
+    await buildDemo({ root: ROOT, themeDir: WAYMARK, out: setOut, worker: 'cairn-demo-{id}', origin: ORIGIN, set });
+    const home = readFileSync(path.join(setOut, 'assets/index.html'), 'utf8');
+    assert.match(home, /<title>[^<]*Waymark[^<]*<\/title>/);
+    assert.ok(!home.includes('My site'), "the home page shows the set's own site name");
+  } finally {
+    rmSync(setOut, { recursive: true, force: true });
+  }
 });

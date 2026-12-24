@@ -233,7 +233,7 @@ test('no content or asset file of the set appears under the demo content', async
     ...(await walk(STATIC)).map((f) => `static/${f}`),
   ];
   assert.ok(files.length > 0);
-  const home = path.join(REPO, 'scripts/catalog/demo-content');
+  const home = path.join(REPO, 'sets/blog');
   const collisions = files.filter((f) => existsSync(path.join(home, f)));
   assert.deepEqual(collisions, []);
 });

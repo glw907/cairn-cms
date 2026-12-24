@@ -6,12 +6,12 @@ author: author
 ---
 Only the site's owner can add people. You'll need the person's name and the email address they'll sign in with.
 
-1. Go to `/admin/editors`.
+1. In your browser, go to your site's address followed by /admin/editors.
 2. At the bottom of the screen, enter the person's name and email address.
 3. Choose their role. The default is **editor**, who can write and publish. An **owner** can also add and remove people.
 4. Select **Add editor**.
 
-The screen sends no email. The person signs themselves in when they're ready: they go to your site's `/admin`, enter their email address, and receive a sign-in link.
+The screen sends no email. The person signs themselves in when they're ready: they go to your site's address followed by /admin, enter their email address, and receive a sign-in link.
 
 Sign-in email needs a domain connected to your site. Until you connect one, you're the only person who can sign in, and adding someone changes nothing for them.
 

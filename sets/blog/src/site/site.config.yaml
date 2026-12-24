@@ -1,0 +1,20 @@
+siteName: My site
+description: Sample posts that show how to write and publish on this site.
+menus:
+  primary:
+    - label: Posts
+      url: /
+    - label: About
+      url: /about
+    - label: Contact
+      url: /contact
+  footer:
+    - label: Posts
+      url: /
+    - label: Feed
+      url: /feed.xml
+tidy:
+  enabled: true
+  conventions:
+    oxfordComma: always
+    smartQuotes: true

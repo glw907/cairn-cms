@@ -499,7 +499,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **Programs that `cairn` starts get no Cloudflare or GitHub token.** npm, Git, and Node, started by a command such as `cairn update`, receive your environment without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. So an install that needs that token from `.npmrc` fails through `cairn`.
+- **Programs that `cairn` starts get no Cloudflare or GitHub token.** npm, Git, and Node, started by a command such as `cairn update`, receive your environment without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. An install that needs `GITHUB_TOKEN` from `.npmrc` fails through `cairn`.
 
   Consumers must: nothing.
 

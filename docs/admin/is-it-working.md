@@ -338,7 +338,7 @@ If the message says that giving a page or part back would delete the files, the 
 
 **`site.update-install-failed`, a blocker.** `cairn update` asks npm to install cairn's two packages at the version or npm tag given, and `latest` when none is given. The value given isn't a version or tag, the version doesn't exist, or npm failed. If npm had started, the command restores the site's files and the version it started with.
 
-**Ask a developer:** if the version is wrong, run `npm view @glw907/cairn-cms versions` to list the published ones. If npm reported another error, fix that. Then run the command again. `cairn update` starts npm without the `GITHUB_TOKEN` variable, so an install that needs that token from an `.npmrc` file fails here. Have the `.npmrc` file read a variable with a different name, and set that variable before you run the command.
+**Ask a developer:** if the version is wrong, run `npm view @glw907/cairn-cms versions` to list the published ones. If the site's `.npmrc` file reads `GITHUB_TOKEN`, npm can't sign in, because `cairn update` starts npm without that variable. Have the file read a variable with a different name, set that variable, and commit the change to the file. If npm reported another error, fix that. Then run the command again.
 
 **`site.update-versions-differ`, a blocker.** A site runs `@glw907/cairn-cms` and `@glw907/cairn-cms-dev` at one version. The npm tag or version range given to `cairn update` points the two packages at different versions, which can happen while a release is being published. When the versions differ, the command restores the site's files and the version it started with.
 

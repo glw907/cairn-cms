@@ -10,7 +10,7 @@ The page is for the person who owns the site's repository. Reading the page need
 
 The workflow is a file named `deploy.yml` in your repository's `.github/workflows` folder. It runs on every push to the default branch and nowhere else. Each run does the following in one job:
 
-1. Installs the dependency versions that the repository's `package-lock.json` file lists, without running any package's install script. The run fails if that file is missing or doesn't match `package.json`.
+1. Installs the exact dependency versions that the repository's `package-lock.json` file lists, and doesn't run the scripts that a package can include to run at install time. The run fails if that file is missing or doesn't match `package.json`.
 2. Runs the site's checks.
 3. Builds the site.
 4. Applies the database migrations to the site's sign-in database (D1).

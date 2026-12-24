@@ -487,7 +487,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **`cairn give-back` uses the stock page or part again.** `cairn give-back <page> [--force]` points the shells back at the package, then deletes the site's copy and its saved stock text. It refuses when the copy was edited, unless you pass `--force`, which deletes the edits. When the installed version no longer writes a route whose files import the copy, the command also deletes those files and the unedited files cairn wrote beside them, and lists them. If one of them was edited, it stops with `site.shell-edited` before it writes anything, `--force` included.
+- **`cairn give-back` uses the stock page or part again.** `cairn give-back <page> [--force]` points the shells back at the package, then deletes the site's copy and its saved stock text. It refuses when the copy was edited, unless you pass `--force`, which deletes the edits. The installed version might no longer write a route whose files import the copy. In that case, the command also deletes the files cairn wrote for that route, and lists them. If any of those files was edited, the command stops with `site.shell-edited` before it writes anything, even with `--force`.
 
   Consumers must: nothing.
 
@@ -495,15 +495,15 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **A site installs from its lockfile with install scripts off.** A new site's `check.yml` and `deploy.yml` run `npm ci --ignore-scripts`, and its README gives the same command. A run installs exactly what `package-lock.json` lists, runs no package's install script, and fails when that file is missing or doesn't match `package.json`. `cairn update` installs with `--ignore-scripts` too, and restores a failed update the same way. If a dependency you added needs its install script, run `npm rebuild <package>` after an update.
+- **A site installs from its lockfile with install scripts off.** A new site's `check.yml` and `deploy.yml` run `npm ci --ignore-scripts`, and its README gives the same command. A run installs exactly what `package-lock.json` lists, runs no package's install script, and fails when that file is missing or doesn't match `package.json`. `cairn update` installs with `--ignore-scripts` too, and restores a failed update the same way. If a dependency you added needs its install script, run `npm rebuild <package>` after an update, and add that command after the install step in both workflows.
 
   Consumers must: nothing.
 
-- **Programs that `cairn` starts get no Cloudflare or GitHub token.** npm, Git, and Node, started by a command such as `cairn update`, receive your environment without `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. An install that needs `GITHUB_TOKEN` from `.npmrc` fails through `cairn`.
+- **Programs that the `cairn` CLI starts get no Cloudflare or GitHub token.** A command such as `cairn update` starts npm, Git, and Node without these variables: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. If your `.npmrc` reads one of these, such as `GITHUB_TOKEN`, an install that needs it fails under `cairn update`.
 
   Consumers must: nothing.
 
-- **`cairn update` can start npm on Windows.** It runs npm's `npm-cli.js` script under `node`. The tests only imitate Windows, and this path isn't proven on a Windows machine.
+- **`cairn update` starts npm through `node` on Windows.** It runs npm's `npm-cli.js` script. The tests only imitate Windows, and this hasn't been tried on a Windows machine.
 
   Consumers must: nothing.
 
@@ -511,7 +511,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, and make its first commit.
+- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, build its content manifest, write its Cloudflare config, and make its first commit.
 
   Consumers must: nothing.
 

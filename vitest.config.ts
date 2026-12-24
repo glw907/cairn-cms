@@ -111,6 +111,7 @@ export default defineConfig({
             'src/tests/unit/packaging-boundary.test.ts',
             'src/tests/unit/reproductions-manifest-dist-spawn.test.ts',
             // The site copies install a whole site per file; their project below runs them on demand.
+            'src/tests/unit/setup-copies.test.ts',
             'src/tests/unit/site-copies.test.ts',
           ],
           environment: 'node',
@@ -153,14 +154,14 @@ export default defineConfig({
       },
       {
         test: {
-          // Each file here copies the showcase outside the repository and installs packed fixture
-          // versions of the engine into it through a test registry: about 750 MB and a minute per
-          // copy. `test:node-projects`, `npm test`, and the fast lane leave the project out, and
-          // `npm run test:site-copies` runs it after `npm run package`. One fork runs one file at a
-          // time, so two copies never hold the disk at once.
+          // Each file here makes a site outside the repository, a copy of the showcase or one that setup
+          // writes, and installs packed fixture versions of the engine into it through a test registry:
+          // about 750 MB and a minute per site. `test:node-projects`, `npm test`, and the fast lane
+          // leave the project out, and `npm run test:site-copies` runs it after `npm run package`. One
+          // fork runs one file at a time, so two files' sites never hold the disk at once.
           name: 'site-copies',
           unstubGlobals: true,
-          include: ['src/tests/unit/site-copies.test.ts'],
+          include: ['src/tests/unit/setup-copies.test.ts', 'src/tests/unit/site-copies.test.ts'],
           environment: 'node',
           pool: 'forks',
           maxWorkers: 1,

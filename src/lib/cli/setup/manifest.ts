@@ -13,7 +13,7 @@ const CONTENT_DIR = 'src/content';
 const MANIFEST_DIR = '.cairn';
 
 /** The manifest's path from the site's root. */
-const MANIFEST_PATH = `${CONTENT_DIR}/${MANIFEST_DIR}/index.json`;
+export const MANIFEST_PATH = `${CONTENT_DIR}/${MANIFEST_DIR}/index.json`;
 
 /** Whether the manifest exists and nothing in the content folder changed after it. */
 async function isCurrent(root: string): Promise<boolean> {

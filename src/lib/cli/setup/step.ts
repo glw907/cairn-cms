@@ -1,7 +1,7 @@
-// cairn-cms: what a setup step is, and the two things steps share: asking for an input, and running
-// npm so that any failure names the step.
+// cairn-cms: what a setup step is, and what steps share: asking for an input, and running
+// npm or git so that any failure names the step.
 import { CairnError } from '../../diagnostics/error.js';
-import { childOutput, runNpm, type ChildResult } from '../site/child.js';
+import { childOutput, runChild, runNpm, type ChildOptions, type ChildResult } from '../site/child.js';
 import type { SetupInputs } from './state.js';
 
 /** What every step reads. */
@@ -36,19 +36,28 @@ export function requireInput<K extends keyof SetupInputs>({ inputs, step }: Setu
 }
 
 /**
- * Runs npm in the site's folder for a step.
- * @throws CairnError `setup.step-failed`, naming the step, when npm can't start or exits non-zero
+ * Waits for a program a step started and returns what it printed to stdout.
+ * @param step - the step's id
+ * @param program - the program, as a person knows it
+ * @param args - its arguments, as the message shows them
+ * @param running - the started program
+ * @throws CairnError `setup.step-failed`, naming the step, when the program can't start or exits non-zero
  */
-export async function runStepNpm({ root, step }: SetupContext, args: readonly string[]): Promise<void> {
-  const command = `npm ${args.join(' ')}`;
+async function finishChild(
+  step: string,
+  program: string,
+  args: readonly string[],
+  running: Promise<ChildResult>,
+): Promise<string> {
+  const command = `${program} ${args.join(' ')}`;
   let result: ChildResult;
   try {
-    result = await runNpm(args, { cwd: root });
+    result = await running;
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
     throw new CairnError('setup.step-failed', {
       cause: err,
-      message: `The ${step} step couldn't start ${command}. Check that npm is installed and on your PATH:\n${why}`,
+      message: `The ${step} step couldn't start ${command}. Check that ${program} is installed and on your PATH:\n${why}`,
     });
   }
   if (result.code !== 0) {
@@ -57,4 +66,35 @@ export async function runStepNpm({ root, step }: SetupContext, args: readonly st
       message: `The ${step} step failed. ${command} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });
   }
+  return result.stdout;
+}
+
+/**
+ * Runs npm in the site's folder for a step.
+ * @throws CairnError `setup.step-failed`, naming the step, when npm can't start or exits non-zero
+ */
+export async function runStepNpm({ root, step }: SetupContext, args: readonly string[]): Promise<void> {
+  await finishChild(step, 'npm', args, runNpm(args, { cwd: root }));
+}
+
+/** How a step's git command is started beyond its arguments: what it reads, and what its environment adds. */
+type GitOptions = Pick<ChildOptions, 'input' | 'env'>;
+
+/**
+ * Runs git for a step, on the repository in the site's folder, with every hook off. Git otherwise looks
+ * for a repository in the folders above too, and would commit into one that holds the site.
+ * @returns what git printed to stdout
+ * @throws CairnError `setup.step-failed`, naming the step, when git can't start or exits non-zero
+ */
+export async function runStepGit(
+  { root, step }: SetupContext,
+  args: readonly string[],
+  options: GitOptions = {},
+): Promise<string> {
+  // All three are set, since a value inherited from a Git hook would point at another repository.
+  const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
+  // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
+  const settings = ['-c', 'core.hooksPath=/dev/null', '--literal-pathspecs'];
+  const running = runChild('git', [...settings, ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
+  return finishChild(step, 'git', args, running);
 }

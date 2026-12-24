@@ -65,10 +65,22 @@ export const LINT_TARGETS = ['src/lib', 'examples/showcase/src', 'examples/showc
 // keyring. Every other engine file ships to a Worker or a site's server, where those imports either
 // fail to bundle or widen what the package can do. The selector covers a dynamic import(), which
 // no-restricted-imports does not read.
-const CLI_ONLY = ['node:http', 'http', 'node:child_process', 'child_process', '@napi-rs/keyring'];
+const CHILD_PROCESS = ['node:child_process', 'child_process'];
+const CLI_ONLY = ['node:http', 'http', ...CHILD_PROCESS, '@napi-rs/keyring'];
 const CLI_ONLY_MESSAGE = 'Only src/lib/cli/ may import this.';
 // \x2f is a slash, which an esquery regex cannot hold literally.
 const CLI_PATH = '(^|\\x2f)cli\\x2f';
+
+// Inside the command, only child.ts may start a process. It keeps the deploy tokens out of every
+// child's environment, and a second spawn site would hand them on.
+const CHILD_MODULE = 'src/lib/cli/site/child.ts';
+const CHILD_PROCESS_MESSAGE = `Only ${CHILD_MODULE} may import this. Start a program with runChild or runNpm.`;
+
+/** A `no-restricted-syntax` entry that refuses a dynamic import() of any of `names`. */
+const restrictedImportCall = (names, message) => ({
+  selector: `ImportExpression > Literal[value=/^(${names.join('|').replace(/[/@:]/g, (c) => `\\x${c.charCodeAt(0).toString(16)}`)})$/]`,
+  message,
+});
 
 export default [
   { files: COMMENT_GLOBS, ...jsdoc.configs['flat/recommended-typescript-error'] },
@@ -162,11 +174,20 @@ export default [
           selector: `ImportExpression > Literal[value=/${CLI_PATH}/]`,
           message: CLI_ONLY_MESSAGE,
         },
-        {
-          selector: `ImportExpression > Literal[value=/^(${CLI_ONLY.join('|').replace(/[/@:]/g, (c) => `\\x${c.charCodeAt(0).toString(16)}`)})$/]`,
-          message: CLI_ONLY_MESSAGE,
-        },
+        restrictedImportCall(CLI_ONLY, CLI_ONLY_MESSAGE),
       ],
+    },
+  },
+  // The one process door: the rest of cli/ takes the same two refusals for a child process alone.
+  {
+    files: ['src/lib/cli/**/*.ts'],
+    ignores: [CHILD_MODULE],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: CHILD_PROCESS.map((name) => ({ name, message: CHILD_PROCESS_MESSAGE })) },
+      ],
+      'no-restricted-syntax': ['error', restrictedImportCall(CHILD_PROCESS, CHILD_PROCESS_MESSAGE)],
     },
   },
 ];

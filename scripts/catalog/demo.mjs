@@ -48,12 +48,15 @@ export function writeOrigin(siteDir, origin) {
 }
 
 /**
- * The title of a set's `home` page, which stands in for the owner's name in the demo's site name.
+ * The site name a demo over a set shows, since no owner is there to give one: the title of the set's
+ * `home` page, or the theme's name when the set has no such page.
  * @param {string} set the set directory
+ * @param {string} themeName
  * @returns {string}
  */
-function homeTitle(set) {
+function demoSiteName(set, themeName) {
   const file = path.join(set, 'src/content/pages/home.md');
+  if (!existsSync(file)) return themeName;
   const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'))?.[1];
   const title = front === undefined ? undefined : parse(front)?.title;
   if (typeof title !== 'string' || title.trim() === '') throw new Error(`demo: ${file} has no title in its front matter`);
@@ -61,15 +64,15 @@ function homeTitle(set) {
 }
 
 /**
- * Lay a set's `site.config.yaml` over a composed site's, with the site name the set's `home` page
- * title, since the installer's owner name is not there to fill the literal.
+ * Lay a set's `site.config.yaml` over a composed site's, with the demo's site name in place of the
+ * set's own.
  * @param {string} siteDir
  * @param {string} set the set directory
- * @param {string} title
+ * @param {string} siteName
  */
-function writeSetConfig(siteDir, set, title) {
+function writeSetConfig(siteDir, set, siteName) {
   const doc = parseDocument(readFileSync(path.join(set, 'src/site/site.config.yaml'), 'utf8'));
-  doc.set('siteName', title);
+  doc.set('siteName', siteName);
   writeFileSync(path.join(siteDir, 'src/site/site.config.yaml'), doc.toString());
 }
 
@@ -170,12 +173,12 @@ async function compatibilityDate(root, siteDir) {
 export async function buildDemo({ root, themeDir, out, worker, origin, set, release }) {
   const manifest = readManifest(themeDir);
   release ??= demoMarker(manifest.id, sourceDigest(themeDir).source);
-  const title = set === undefined ? undefined : homeTitle(set);
+  const siteName = set === undefined ? undefined : demoSiteName(set, manifest.name);
   const site = composeSite({ root, themeDir, contentDirs: [set ?? DEMO_CONTENT_DIR] });
   try {
     writeMarker(site.dir, release);
     writeOrigin(site.dir, origin);
-    if (set !== undefined) writeSetConfig(site.dir, set, /** @type {string} */ (title));
+    if (set !== undefined) writeSetConfig(site.dir, set, /** @type {string} */ (siteName));
     removeAdminMenus(site.dir);
     buildSite(site.dir);
     mkdirSync(out, { recursive: true });

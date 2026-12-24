@@ -6,7 +6,7 @@ author: author
 ---
 A post is a dated entry. It appears on your home page, in the archive, and in your site's feed. These steps take you from a blank post to a published one.
 
-1. Go to your site's `/admin` and sign in.
+1. In your browser, go to your site's address followed by /admin, and sign in.
 2. In the sidebar, select **Posts**, and then select **New post**.
 3. In the **Title** box, type a title. The **Address** box fills in as you type.
 4. Select **Create**.

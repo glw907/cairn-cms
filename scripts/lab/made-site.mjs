@@ -1,18 +1,18 @@
 // cairn-cms: a made site for the repo's tools. `scripts/build/write-site.mjs --new` writes it from
 // the built package's `siteFiles`, as the setup command would, and this module then gives it what a
 // tool's build needs beyond that: the showcase's site name, menus, and tag vocabulary, a local
-// `cloudflare.config.ts`, and the content folders. A site a tool serves with the dev backend also
+// `cloudflare.config.ts`, and the content folders, which replace the starter set's. A site a tool serves with the dev backend also
 // gets a wrapper config that declares the dev-backend switches. The engine must be built
 // (`npm run package`) in the repository the site is written from.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isMap, isSeq, parseDocument } from 'yaml';
 import { repoRoot } from '../repo-root.mjs';
 
-/** The demo content every tool's site shows unless it names its own. */
-export const DEMO_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'scripts/catalog/demo-content');
+/** The demo content every tool's site shows unless it names its own: the blog starter set. */
+export const DEMO_CONTENT_DIR = path.join(repoRoot(import.meta.url), 'sets/blog');
 
 /**
  * The Cloudflare names a tool's site runs under. Nothing reaches Cloudflare: `vite preview` and
@@ -112,12 +112,14 @@ process.stdout.write(JSON.stringify({ config: text('cloudflare.config.ts'), migr
 }
 
 /**
- * Write a made site into an empty or absent folder.
+ * Write a made site into an empty or absent folder. It holds no content manifest, so a caller that
+ * builds it runs `cairn manifest` first.
  * @param {object} options
  * @param {string} options.site the folder to write the site into
  * @param {string} [options.root] the repository whose built package writes the site; this one when omitted
  * @param {string[]} [options.contentDirs] folders each holding `src/content` and `static`, copied in
- *   order, a later one's file winning; the demo content when omitted
+ *   order, a later one's file winning; the demo content when omitted. The site holds nothing else
+ *   in either folder
  * @param {string} [options.engineSpec] the `@glw907/cairn-cms` version or `file:` spec the site
  *   installs; the record's engine version when omitted
  * @param {string} [options.devSpec] the same for `@glw907/cairn-cms-dev`
@@ -145,8 +147,11 @@ export function writeMadeSite({
   writeFileSync(path.join(site, devBackend ? SITE_CONFIG : 'cloudflare.config.ts'), local.config);
   if (devBackend) writeFileSync(path.join(site, 'cloudflare.config.ts'), DEV_BACKEND_CONFIG);
 
+  // `--new` laid the record's starter set, which would otherwise show beside the content asked for.
+  const contentEntries = ['src/content', 'static'];
+  for (const entry of contentEntries) rmSync(path.join(site, entry), { recursive: true, force: true });
   for (const dir of contentDirs) {
-    for (const entry of ['src/content', 'static']) {
+    for (const entry of contentEntries) {
       if (existsSync(path.join(dir, entry))) cpSync(path.join(dir, entry), path.join(site, entry), { recursive: true });
     }
   }

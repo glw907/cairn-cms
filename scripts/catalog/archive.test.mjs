@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -71,6 +72,13 @@ test('a set archive is rooted at set/ and holds the set as it is', async (t) => 
   assert.equal(buildSetArchive(path.join(FIXTURES, 'set-blog')).integrity, archive.integrity);
   const sorted = [...paths].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   assert.deepEqual(paths, sorted, 'entries are in bytewise path order');
+});
+
+test('every set in sets/ builds an archive', () => {
+  const root = path.join(repoRoot(import.meta.url), 'sets');
+  const kinds = readdirSync(root).filter((kind) => existsSync(path.join(root, kind, 'cairn-set.json')));
+  assert.ok(kinds.includes('blog') && kinds.includes('organization'));
+  for (const kind of kinds) assert.ok(buildSetArchive(path.join(root, kind)).bytes.length > 0, kind);
 });
 
 test('a set without the literal siteName: Waymark is refused', () => {

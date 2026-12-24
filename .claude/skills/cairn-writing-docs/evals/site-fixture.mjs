@@ -87,6 +87,7 @@ export async function buildSiteBase({ treeDir, sha, cacheRoot, strip, stripPaths
   const site = join(work, 'site');
   writeMadeSite({ site, root: treeDir, engineSpec: `file:${engine}`, devSpec: `file:${dev}`, name: 'made-site' });
   await sh('npm', ['install'], site, 20 * 60 * 1000);
+  await sh('npx', ['cairn', 'manifest'], site);
   await sh('npx', ['cairn', 'guidance', 'install'], site);
   writeFileSync(join(work, '.ready'), JSON.stringify({ removed }));
   rmSync(dir, { recursive: true, force: true });

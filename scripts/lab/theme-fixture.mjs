@@ -355,6 +355,7 @@ async function templateArm({ themeFile, probe }) {
       log: (line) => console.log(line.replace(tmp, '<tmp>')),
     });
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: site });
+    run('npm', ['run', 'cairn:manifest'], { cwd: site });
     const nodeModules = join(site, 'node_modules');
     const engineFiles = verifyInstalled(engine, join(nodeModules, ...PACKAGE.split('/')), join(tmp, 'verify-engine'));
     const devFiles = verifyInstalled(dev, join(nodeModules, '@glw907/cairn-cms-dev'), join(tmp, 'verify-dev'));

@@ -21,6 +21,9 @@
         "src/lib/{auth-crypto,cloudflare}/browser.ts!",
         "src/lib/log/public.ts!",
         "src/lib/cli/bin.ts!",
+        // Setup's entry: no command reaches it until `cairn new` does, and
+        // `scripts/build/write-site.mjs` imports its built form.
+        "src/lib/cli/setup/index.ts!",
         "src/lib/scaffold/index.ts!",
         "scripts/**/*.mjs",
         "src/tests/unit/**/*.test.ts",

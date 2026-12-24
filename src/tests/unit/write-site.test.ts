@@ -6,7 +6,9 @@ import { shellFor, shellPaths } from '../../lib/scaffold/shell.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 import { walk } from '../../../scripts/walk-files.mjs';
-import { listedPaths, setPaths, setRecordTheme, writeSite } from '../../../scripts/build/write-site.mjs';
+import { readSetPaths } from '../../lib/cli/setup/starter-set.js';
+import { writeSiteFiles } from '../../lib/cli/setup/write-files.js';
+import { listedPaths, setRecordTheme, writeSite } from '../../../scripts/build/write-site.mjs';
 
 const ROOT = process.cwd();
 const HOME = 'src/routes/(site)/+page.svelte';
@@ -45,7 +47,7 @@ function emptySite(): string {
 describe('writeSite: writes or checks a site against siteFiles', () => {
   it('writes src/theme shells for a packaged theme, and none for a theme the package lacks', () => {
     const site = emptySite();
-    writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: SHELLS, check: false, keep: NOTHING });
     const written = walk(site, () => true).map((file: string) => relative(site, file));
     expect(written.sort()).toEqual([...WAYMARK_PATHS].sort());
     expect(written.filter((path) => path.startsWith('src/theme/')).length).toBeGreaterThanOrEqual(5);
@@ -57,19 +59,19 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
   it('names a hand-edited shell when checking, and writes nothing', () => {
     const site = emptySite();
     const text = shellFor(HOME, { theme: 'waymark' });
-    writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: SHELLS, check: false, keep: NOTHING });
     writeFileSync(join(site, HOME), `${text}\n`);
-    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
+    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING })).toEqual([HOME]);
     expect(readFileSync(join(site, HOME), 'utf8')).toBe(`${text}\n`);
-    expect(writeSite({ site, files: SHELLS, check: false, keep: NOTHING, packageRoot: ROOT })).toEqual([HOME]);
-    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual([]);
+    expect(writeSite({ site, files: SHELLS, check: false, keep: NOTHING })).toEqual([HOME]);
+    expect(writeSite({ site, files: SHELLS, check: true, keep: NOTHING })).toEqual([]);
   });
 
   it('names a hand-edited generated file when checking', () => {
     const site = emptySite();
-    writeSite({ site, files: REWRITTEN, check: false, keep: NOTHING, packageRoot: ROOT });
+    writeSite({ site, files: REWRITTEN, check: false, keep: NOTHING });
     writeFileSync(join(site, 'src/app.html'), '<!-- edited -->\n');
-    expect(writeSite({ site, files: REWRITTEN, check: true, keep: NOTHING, packageRoot: ROOT })).toEqual(['src/app.html']);
+    expect(writeSite({ site, files: REWRITTEN, check: true, keep: NOTHING })).toEqual(['src/app.html']);
   });
 
   it('never overwrites a listed path', () => {
@@ -78,22 +80,23 @@ describe('writeSite: writes or checks a site against siteFiles', () => {
     mkdirSync(join(site, 'src'));
     writeFileSync(join(site, 'src/app.html'), '<!-- the site keeps this -->\n');
     const keep = listedPaths(site);
-    expect(writeSite({ site, files: REWRITTEN, check: false, keep, packageRoot: ROOT })).not.toContain('src/app.html');
+    expect(writeSite({ site, files: REWRITTEN, check: false, keep })).not.toContain('src/app.html');
     expect(readFileSync(join(site, 'src/app.html'), 'utf8')).toBe('<!-- the site keeps this -->\n');
-    expect(writeSite({ site, files: REWRITTEN, check: true, keep, packageRoot: ROOT })).toEqual([]);
+    expect(writeSite({ site, files: REWRITTEN, check: true, keep })).toEqual([]);
   });
 
-  it('copies a starter set file from the package, byte for byte', () => {
+  it('copies a starter set file from the package, byte for byte', async () => {
     const site = emptySite();
-    const set = setPaths(ROOT, 'organization');
+    const set = await readSetPaths('organization');
     expect(set).toContain('sets/organization/cairn-set.json');
-    const files = siteFiles({ ...RECORD, kind: 'organization' }, { set }).filter((file) => file.source !== undefined);
+    const record = { ...RECORD, kind: 'organization' };
+    const files = siteFiles(record, { set }).filter((file) => file.source !== undefined && file.path !== 'src/site/site.config.yaml');
     expect(files.length).toBeGreaterThan(0);
-    writeSite({ site, files, check: false, keep: NOTHING, packageRoot: ROOT });
+    await writeSiteFiles(site, { record, siteName: 'demo' });
     for (const file of files) {
       expect(readFileSync(join(site, file.path)).equals(readFileSync(join(ROOT, file.source ?? '')))).toBe(true);
     }
-    expect(setPaths(ROOT, 'no-such-kind')).toEqual([]);
+    expect(await readSetPaths('no-such-kind')).toEqual([]);
   });
 });
 

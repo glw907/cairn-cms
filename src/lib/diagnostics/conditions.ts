@@ -438,6 +438,14 @@ const REGISTRY: Record<string, CairnCondition> = {
     remediation: "If you edited a copy, save it outside the site's folder, because giving it back deletes the edits. Return each page or part named above to the stock one with `npx cairn give-back <page>`, adding --force for an edited copy. Commit the change, then run the update again. To keep the page or part as it is, stay on a version that still has it.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
+  'setup.folder-not-empty': {
+    id: 'setup.folder-not-empty',
+    severity: 'blocker',
+    title: "The site's folder holds files that setup didn't write",
+    why: "Setup writes a new site into an empty folder. It also accepts the package files that npm leaves when it installs cairn, and the files of its own earlier run. The folder holds something else, such as another project, a file edited since that run, or a Git repository. Setup stops before it writes anything.",
+    remediation: "Set the site up in a new folder, or move everything listed out of this one. Then run the command again.",
+    docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
+  },
 };
 
 // The registry is shared identity, never working state; freeze every entry and the map itself.

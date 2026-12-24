@@ -1,0 +1,157 @@
+// cairn-cms: the setup step that writes a new site's files. It reads the whole folder before its first
+// write, and stops when the folder holds anything other than what a launcher leaves or this step
+// writes, so it never replaces a person's file. Each file is written under `.cairn/` and renamed into
+// place, so a stopped run leaves no half file at a site's path, and the next run accepts what the
+// first one finished. The stock index goes last: a site that has one has every other file too.
+import { mkdir, readdir, readFile, rename, rmdir, stat, writeFile } from 'node:fs/promises';
+import { dirname, join, posix } from 'node:path';
+import { parseDocument } from 'yaml';
+import { CairnError } from '../../diagnostics/error.js';
+import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
+import { siteFiles } from '../../scaffold/site-files.js';
+import type { SiteRecord } from '../../site/record.js';
+import { firstStockIndex, formatStockIndex, INDEX_PATH, readStockIndex } from '../site/stock-index.js';
+import { readSetPaths } from './starter-set.js';
+
+/** The package a launcher installs to run setup. */
+const ENGINE_PACKAGE = '@glw907/cairn-cms';
+
+/** The folder setup keeps its working files in. A site's `.gitignore` names it. */
+const WORK_DIR = '.cairn';
+
+/** The site's config, whose `siteName` setup writes. */
+const CONFIG_PATH = 'src/site/site.config.yaml';
+
+/** Every `package.json` key that lists dependencies. */
+const DEPENDENCY_KEYS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+
+/** What a new site's files are written from. */
+export interface SiteFilesInput {
+  /** The site's record, which picks the theme's shells and the kind's starter set. */
+  readonly record: SiteRecord;
+  /** The name the site shows its readers, which replaces the starter set's. */
+  readonly siteName: string;
+}
+
+/** Returns a site config's text with its name replaced, and its comments and other keys kept. */
+function nameSite(config: string, siteName: string): string {
+  const doc = parseDocument(config);
+  doc.set('siteName', siteName);
+  // Without this, `yaml` folds a line longer than 80 characters.
+  return doc.toString({ lineWidth: 0 });
+}
+
+/** Builds every file of the site by its path from the root, with the stock index last. */
+async function buildFiles({ record, siteName }: SiteFilesInput): Promise<Map<string, Buffer>> {
+  const files = new Map<string, Buffer>();
+  for (const file of siteFiles(record, { set: await readSetPaths(record.kind) })) {
+    const bytes = file.source === undefined ? Buffer.from(file.text) : await readFile(resolveSourceRoot(file.source));
+    files.set(file.path, file.path === CONFIG_PATH ? Buffer.from(nameSite(bytes.toString('utf8'), siteName)) : bytes);
+  }
+  files.set(INDEX_PATH, Buffer.from(formatStockIndex(firstStockIndex(record, resolveInstalledVersion()))));
+  return files;
+}
+
+/** Whether a `package.json` is one a launcher writes: its only dependency is the engine. */
+function isLauncherPackage(text: string): boolean {
+  try {
+    const pkg = JSON.parse(text) as Record<string, object | undefined>;
+    const names = DEPENDENCY_KEYS.flatMap((key) => Object.keys(pkg[key] ?? {}));
+    return names.length === 1 && names[0] === ENGINE_PACKAGE;
+  } catch {
+    return false;
+  }
+}
+
+/** What a folder holds before the first write, as paths from the root. */
+interface FolderContents {
+  /** Each site file that already holds the text setup would write. */
+  readonly finished: Set<string>;
+  /** Everything setup neither wrote nor expects. A folder ends in `/`, and stands for all it holds. */
+  readonly foreign: string[];
+}
+
+/** Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. */
+async function readContents(root: string, files: ReadonlyMap<string, Buffer>): Promise<FolderContents> {
+  const folders = new Set<string>();
+  for (const path of files.keys()) {
+    for (let folder = posix.dirname(path); folder !== '.'; folder = posix.dirname(folder)) folders.add(folder);
+  }
+  const contents: FolderContents = { finished: new Set(), foreign: [] };
+  const visit = async (folder: string): Promise<void> => {
+    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
+      const path = posix.join(folder, entry.name);
+      if (path === 'node_modules' || (path === 'package-lock.json' && entry.isFile())) continue;
+      if (entry.isDirectory()) {
+        if (folders.has(path)) await visit(path);
+        else if (path !== WORK_DIR) contents.foreign.push(`${path}/`);
+        continue;
+      }
+      // A link is never followed, since a write could land outside the folder.
+      const want = entry.isFile() ? files.get(path) : undefined;
+      const have = want && (await readFile(join(root, path)));
+      if (want !== undefined && have?.equals(want)) contents.finished.add(path);
+      else if (path !== 'package.json' || have === undefined || !isLauncherPackage(have.toString('utf8'))) {
+        contents.foreign.push(path);
+      }
+    }
+  };
+  try {
+    await visit('');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+  }
+  contents.foreign.sort();
+  return contents;
+}
+
+/**
+ * Writes a new site's files into a folder: the shells and generated files, the owner's files, the
+ * kind's starter set under the site's name, and the stock index last. Run again over a stopped run, it
+ * writes the files that run didn't reach.
+ * @param root - the site's folder, which may be absent, empty, as a launcher left it, or partly written
+ * @param input - the record and the name to write the site from
+ * @returns each path written, in order, without the ones that already held their text
+ * @throws CairnError `setup.folder-not-empty`, before any write, naming each thing setup didn't write
+ */
+export async function writeSiteFiles(root: string, input: SiteFilesInput): Promise<string[]> {
+  const files = await buildFiles(input);
+  const { finished, foreign } = await readContents(root, files);
+  if (foreign.length > 0) {
+    throw new CairnError('setup.folder-not-empty', {
+      message: [`${root} already holds:`, ...foreign.map((path) => `  ${path}`)].join('\n'),
+    });
+  }
+  const work = join(root, WORK_DIR);
+  await mkdir(work, { recursive: true });
+  const unfinished = join(work, 'write-files.tmp');
+  const written: string[] = [];
+  for (const [path, bytes] of files) {
+    if (finished.has(path)) continue;
+    const target = join(root, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(unfinished, bytes);
+    await rename(unfinished, target);
+    written.push(path);
+  }
+  // The folder stays when it holds anything else.
+  await rmdir(work).catch(() => {});
+  return written;
+}
+
+/**
+ * Whether a folder holds a finished {@link writeSiteFiles} run: a valid stock index, and every file it
+ * lists. An edited file still counts, since the site is the owner's once it's written.
+ * @param root - the site's folder
+ */
+export async function hasSiteFiles(root: string): Promise<boolean> {
+  try {
+    const index = await readStockIndex(root);
+    if (index === undefined) return false;
+    const found = await Promise.all(Object.keys(index.files).map((path) => stat(join(root, path)).catch(() => undefined)));
+    return found.every((file) => file?.isFile());
+  } catch (err) {
+    if (err instanceof CairnError && err.conditionId === 'site.index-unreadable') return false;
+    throw err;
+  }
+}

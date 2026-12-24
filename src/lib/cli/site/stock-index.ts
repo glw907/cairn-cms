@@ -104,7 +104,7 @@ export async function readStockIndex(root: string): Promise<StockIndex | undefin
  * @param engine - the installed version
  * @returns the index, which the caller saves only when it writes files
  */
-function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
+export function firstStockIndex(record: SiteRecord, engine: string): StockIndex {
   const files: Record<string, IndexedFile> = {};
   for (const file of siteFiles(record)) {
     if (file.kind === 'owner') continue;
@@ -208,6 +208,11 @@ export async function writeShells(root: string, index: StockIndex, shells: reado
   return files;
 }
 
+/** The index as the text of its file. */
+export function formatStockIndex(index: StockIndex): string {
+  return `${JSON.stringify(index, null, 2)}\n`;
+}
+
 /**
  * Saves the index. It writes a temporary file and renames it, so a run that stops midway leaves the
  * old index whole. An index that is a link keeps the link, and its target takes the new text.
@@ -219,7 +224,7 @@ export async function writeStockIndex(root: string, index: StockIndex): Promise<
   const linked = join(root, INDEX_PATH);
   const path = await realpath(linked).catch(() => linked);
   try {
-    await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+    await writeFile(`${path}.tmp`, formatStockIndex(index));
     await rename(`${path}.tmp`, path);
   } catch (err) {
     await rm(`${path}.tmp`, { force: true });

@@ -15,8 +15,9 @@ jobs:
           # The scaffold ships neither .nvmrc nor an engines field, so this pins the version
           # directly rather than reading it from the tree it checks out.
           node-version: 24
-      # The scaffold ships no lockfile, so this installs from package.json rather than npm ci.
-      - run: npm install
+      # Installs exactly what the committed package-lock.json lists, and fails when that file is
+      # missing or doesn't match package.json. No package's install script runs.
+      - run: npm ci --ignore-scripts
       # The site's Vite build compiles the admin stylesheet, so type-checking needs no prebuilt sheet.
       - run: npm run check
       - run: npm run check:cairn

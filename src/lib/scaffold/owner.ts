@@ -502,7 +502,7 @@ publishing moves it to the default branch. Each commit there deploys the site.
 Install the dependencies and start the development server:
 
 \`\`\`sh
-npm install
+npm ci --ignore-scripts
 npm run dev
 \`\`\`
 

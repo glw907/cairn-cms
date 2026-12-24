@@ -123,6 +123,20 @@ describe("siteFiles: the generated files' texts", () => {
     expect(check).not.toMatch(/^ {2}push:/m);
   });
 
+  it('each generated workflow installs from the lockfile with scripts off', () => {
+    const files = siteFiles(recordFor('waymark'));
+    const workflows = GENERATED_PATHS.filter((path) => path.startsWith('.github/workflows/'));
+    expect(workflows).toHaveLength(2);
+    for (const path of workflows) {
+      const { jobs } = parseYaml(textOf(fileAt(files, path))) as {
+        jobs: Record<string, { steps: Array<{ run?: string }> }>;
+      };
+      const runs = Object.values(jobs).flatMap((job) => job.steps.flatMap((step) => step.run ?? []));
+      const installs = runs.filter((run) => /\bnpm (ci|i|install)\b/.test(run));
+      expect(installs, path).toEqual(['npm ci --ignore-scripts']);
+    }
+  });
+
   it('generates the same app.html for every theme', () => {
     const [first, ...rest] = THEMES.map((theme) => fileAt(siteFiles(recordFor(theme)), 'src/app.html').text);
     expect(first).toContain('%sveltekit.head%');

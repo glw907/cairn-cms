@@ -47,14 +47,31 @@ describe('the command boundary', () => {
     const code = [
       `import a from 'node:http';`,
       `import b from 'http';`,
-      `import c from 'node:child_process';`,
-      `import d from 'child_process';`,
       `import e from '@napi-rs/keyring';`,
       `import f from './cli/bin.js';`,
       `export const g = () => import('../cli/bin.js');`,
-      `export { a, b, c, d, e, f };`,
+      `export { a, b, e, f };`,
       '',
     ].join('\n');
     expect(await boundaryMessages(code, 'src/lib/cli/commands/x.ts')).toEqual([]);
+  });
+
+  const childProcess = [
+    `import a from 'node:child_process';`,
+    `import b from 'child_process';`,
+    `export const c = () => import('node:child_process');`,
+    `export const d = () => import('child_process');`,
+    `export { a, b };`,
+    '',
+  ].join('\n');
+
+  it('refuses child_process in cli/ outside child.ts', async () => {
+    expect(await boundaryMessages(childProcess, 'src/lib/cli/commands/x.ts')).toHaveLength(4);
+    // A neighbor of child.ts is held to the rule too.
+    expect(await boundaryMessages(childProcess, 'src/lib/cli/site/x.ts')).toHaveLength(4);
+  });
+
+  it('allows child_process in child.ts', async () => {
+    expect(await boundaryMessages(childProcess, 'src/lib/cli/site/child.ts')).toEqual([]);
   });
 });

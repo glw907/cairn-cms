@@ -6,8 +6,11 @@ import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import { runStepNpm, type SetupStep } from './step.js';
 
-/** The site's lockfile, and the one npm writes last inside `node_modules`. */
-const LOCKFILES = ['package-lock.json', 'node_modules/.package-lock.json'];
+/** The site's lockfile, from the site's root. */
+export const LOCKFILE_PATH = 'package-lock.json';
+
+/** That lockfile, and the one npm writes last inside `node_modules`. */
+const LOCKFILES = [LOCKFILE_PATH, 'node_modules/.package-lock.json'];
 
 /** Reads a JSON file npm or setup wrote, or `undefined` when it's absent or cut short. */
 async function readJson(path: string): Promise<Record<string, Record<string, unknown>> | undefined> {

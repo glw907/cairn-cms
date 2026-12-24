@@ -24,6 +24,9 @@ export interface SetupInputs extends SiteFilesInput {
 
 const TEXT = { type: 'string', minLength: 1 };
 
+/** A UUID, the only form `siteFiles` takes a database id in. A saved one of another form couldn't be corrected. */
+const DATABASE_ID = { type: 'string', pattern: '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' };
+
 /** An object that holds these keys and no other, with all but the optional ones required. */
 function closed(properties: Record<string, object>, optional: readonly string[] = []): object {
   const required = Object.keys(properties).filter((key) => !optional.includes(key));
@@ -41,7 +44,7 @@ async function compileSchema(): Promise<ValidateFunction> {
     siteName: TEXT,
     author: closed({ name: TEXT, email: TEXT }),
     resources: closed(
-      { workerName: TEXT, authDatabase: closed({ name: TEXT, id: TEXT }), mediaBucket: TEXT, accountId: TEXT },
+      { workerName: TEXT, authDatabase: closed({ name: TEXT, id: DATABASE_ID }), mediaBucket: TEXT, accountId: TEXT },
       ['accountId'],
     ),
   };

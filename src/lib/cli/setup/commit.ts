@@ -1,0 +1,59 @@
+// cairn-cms: the setup step that commits the new site, as one commit in the folder's own repository. It
+// names each path it commits, so a file a person added meanwhile stays out, and forces each past ignore
+// rules, since a person's global ignore file can name a file the site needs. The owner's Git hooks and
+// signing are off: a hook could stop the commit, and signing can wait for a passphrase.
+import { lstat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { CairnError } from '../../diagnostics/error.js';
+import { siteFiles } from '../../scaffold/site-files.js';
+import { INDEX_PATH } from '../site/stock-index.js';
+import { LOCKFILE_PATH } from './install.js';
+import { MANIFEST_PATH } from './manifest.js';
+import { readSetPaths } from './starter-set.js';
+import { requireInput, runGit, runStepGit, type SetupContext, type SetupStep } from './step.js';
+
+/** Lists each path setup wrote that the folder still holds. The owner may have deleted some since. */
+async function readWrittenPaths(context: SetupContext): Promise<string[]> {
+  const record = requireInput(context, 'record');
+  const resources = requireInput(context, 'resources');
+  const files = siteFiles(record, { set: await readSetPaths(record.kind), resources });
+  const paths = [...files.map((file) => file.path), INDEX_PATH, MANIFEST_PATH, LOCKFILE_PATH];
+  const found = await Promise.all(paths.map((path) => lstat(join(context.root, path)).catch(() => undefined)));
+  return paths.filter((_, i) => found[i] !== undefined);
+}
+
+/** Commits the site's files on the branch its record names, by the author given. */
+export const commitStep: SetupStep = {
+  id: 'commit',
+  async done({ root }) {
+    try {
+      return (await runGit(root, ['cat-file', '-e', `HEAD:${INDEX_PATH}`])).code === 0;
+    } catch {
+      // Git couldn't start. The run starts it again, and says so.
+      return false;
+    }
+  },
+  async run(context) {
+    const { branch } = requireInput(context, 'record').deploy.github;
+    const { name, email } = requireInput(context, 'author');
+    const input = (await readWrittenPaths(context)).join('\0');
+
+    // Over a repository that a stopped run made, this changes nothing.
+    await runStepGit(context, ['init', '--quiet', `--initial-branch=${branch}`]);
+    const current = (await runStepGit(context, ['symbolic-ref', 'HEAD'])).trim().replace(/^refs\/heads\//, '');
+    if (current !== branch) {
+      throw new CairnError('setup.step-failed', {
+        message:
+          `The ${context.step} step failed. The folder's Git repository is on the branch ${current}, and the site's branch is ${branch}. ` +
+          `Switch to it with git switch ${branch}, or git switch -c ${branch} if it doesn't exist`,
+      });
+    }
+
+    const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];
+    await runStepGit(context, ['add', '--force', ...fromInput], { input });
+    // Git reads a person's name from these before any setting, so one set in the shell can't replace the author.
+    const env = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
+    const commit = ['commit', '--quiet', '--no-verify', '--no-gpg-sign', '--message', 'Create the site with cairn'];
+    await runStepGit(context, [...commit, '--only', ...fromInput], { input, env });
+  },
+};

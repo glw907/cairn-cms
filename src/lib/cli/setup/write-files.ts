@@ -52,6 +52,16 @@ async function buildFiles({ record, siteName }: SiteFilesInput): Promise<Map<str
   return files;
 }
 
+/** Puts a file's whole new text at a site's path by a rename, so a stopped run never leaves half of it. */
+export async function placeFile(root: string, path: string, bytes: Buffer | string): Promise<void> {
+  const target = join(root, path);
+  const unfinished = join(root, WORK_DIR, 'unfinished.tmp');
+  await mkdir(dirname(unfinished), { recursive: true });
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(unfinished, bytes);
+  await rename(unfinished, target);
+}
+
 /** Whether a `package.json` is one a launcher writes: its only dependency is the engine. */
 function isLauncherPackage(text: string): boolean {
   try {
@@ -61,6 +71,13 @@ function isLauncherPackage(text: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The error for a folder that holds things setup didn't write, naming each one's path. */
+export function folderNotEmpty(root: string, paths: readonly string[]): CairnError {
+  return new CairnError('setup.folder-not-empty', {
+    message: [`${root} already holds:`, ...paths.map((path) => `  ${path}`)].join('\n'),
+  });
 }
 
 /** What a folder holds before the first write, as paths from the root. */
@@ -122,25 +139,15 @@ async function readContents(root: string, files: ReadonlyMap<string, Buffer>): P
 export async function writeSiteFiles(root: string, input: SiteFilesInput): Promise<string[]> {
   const files = await buildFiles(input);
   const { finished, foreign } = await readContents(root, files);
-  if (foreign.length > 0) {
-    throw new CairnError('setup.folder-not-empty', {
-      message: [`${root} already holds:`, ...foreign.map((path) => `  ${path}`)].join('\n'),
-    });
-  }
-  const work = join(root, WORK_DIR);
-  await mkdir(work, { recursive: true });
-  const unfinished = join(work, 'write-files.tmp');
+  if (foreign.length > 0) throw folderNotEmpty(root, foreign);
   const written: string[] = [];
   for (const [path, bytes] of files) {
     if (finished.has(path)) continue;
-    const target = join(root, path);
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(unfinished, bytes);
-    await rename(unfinished, target);
+    await placeFile(root, path, bytes);
     written.push(path);
   }
   // The folder stays when it holds anything else.
-  await rmdir(work).catch(() => {});
+  await rmdir(join(root, WORK_DIR)).catch(() => {});
   return written;
 }
 

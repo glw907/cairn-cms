@@ -1,10 +1,12 @@
 // cairn-cms: setup's runner. Setup is an ordered table of steps, and each step reads from the folder
 // whether it's done, so running setup again after a stop goes on from the first step that isn't. The
 // runner is the only code that writes the state file, through `saveInputs`.
+import { commitStep } from './commit.js';
 import { installStep } from './install.js';
 import { manifestStep } from './manifest.js';
 import { saveInputs, type SetupInputs } from './state.js';
 import { requireInput, type SetupStep } from './step.js';
+import { writeConfigStep } from './write-config.js';
 import { hasSiteFiles, writeSiteFiles } from './write-files.js';
 
 const writeFilesStep: SetupStep = {
@@ -18,7 +20,7 @@ const writeFilesStep: SetupStep = {
 };
 
 /** Every step, in order. */
-const STEPS: readonly SetupStep[] = [writeFilesStep, installStep, manifestStep];
+const STEPS: readonly SetupStep[] = [writeFilesStep, installStep, manifestStep, writeConfigStep, commitStep];
 
 /** How a run of setup is started and watched. */
 export interface SetupOptions {

@@ -1,6 +1,8 @@
 // cairn-cms: setup, from the step that writes a new site's files to the runner that goes on after a
 // stop. Each case runs it in a scratch folder and reads back what the folder holds. The runner's cases
-// put a stand-in `npm` first on `PATH`, which records each call and writes what the real one would.
+// put a stand-in `npm` first on `PATH`, which records each call and writes what the real one would, and
+// run the real git under an empty global config.
+import { execFileSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -8,6 +10,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   utimesSync,
@@ -18,6 +21,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { hasSiteFiles, runSetup, writeSiteFiles, type SetupInputs, type SetupOptions } from '../../lib/cli/setup/index.js';
+import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
 const SHOWCASE = JSON.parse(readFileSync('examples/showcase/cairn-site.json', 'utf8')) as SiteRecord;
@@ -129,7 +133,7 @@ describe('runSetup', () => {
   const STATE = '.cairn/setup.json';
   const MANIFEST = 'src/content/.cairn/index.json';
   const LOCKFILES = ['package-lock.json', 'node_modules/.package-lock.json'];
-  const STEPS = ['write-files', 'install', 'manifest'];
+  const STEPS = ['write-files', 'install', 'manifest', 'write-config', 'commit'];
   const INSTALL = 'install --ignore-scripts --include=dev --no-audit --no-fund';
   const RUN_MANIFEST = 'exec --no -- cairn manifest';
   const AUTHOR = { name: 'Ada', email: 'ada@example.com' };
@@ -138,6 +142,7 @@ describe('runSetup', () => {
     authDatabase: { name: 'harbor-auth', id: '0f8fad5b-d9cb-469f-a165-70867728950e' },
     mediaBucket: 'harbor-media',
   };
+  const INPUTS = { ...INPUT, author: AUTHOR, resources: RESOURCES };
   const ALREADY = STEPS.map((id) => `${id} already done`);
 
   let bin: string;
@@ -176,6 +181,16 @@ if (args[0] === 'install') {
     return calls;
   }
 
+  /** Writes a person's global git config and returns its path. */
+  function gitConfig(text: string): string {
+    const path = join(bin, 'gitconfig');
+    writeFileSync(path, text);
+    return path;
+  }
+
+  /** What git prints for the folder's own repository. */
+  const git = (...args: string[]): string => execFileSync('git', args, { cwd: site, encoding: 'utf8' }).trim();
+
   /** Runs setup and returns what `onStep` heard. */
   async function steps(options: SetupOptions = {}): Promise<string[]> {
     const heard: string[] = [];
@@ -187,6 +202,8 @@ if (args[0] === 'install') {
     bin = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'cairn-setup-bin-'));
     putNpm(WORKING);
     vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
+    vi.stubEnv('GIT_CONFIG_GLOBAL', gitConfig(''));
+    vi.stubEnv('GIT_CONFIG_SYSTEM', '/dev/null');
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -194,7 +211,7 @@ if (args[0] === 'install') {
   });
 
   it('runs only the steps whose done reads false', async () => {
-    expect(await steps({ inputs: INPUT })).toEqual(STEPS.flatMap((id) => [`${id} running`, `${id} finished`]));
+    expect(await steps({ inputs: INPUTS })).toEqual(STEPS.flatMap((id) => [`${id} running`, `${id} finished`]));
     expect(takeCalls()).toEqual([INSTALL, RUN_MANIFEST]);
 
     rmSync(join(site, 'node_modules'), { recursive: true });
@@ -202,7 +219,7 @@ if (args[0] === 'install') {
       'write-files already done',
       'install running',
       'install finished',
-      'manifest already done',
+      ...ALREADY.slice(2),
     ]);
     expect(takeCalls()).toEqual([INSTALL]);
   });
@@ -211,7 +228,7 @@ if (args[0] === 'install') {
     const stop = new AbortController();
     const heard: string[] = [];
     const run = runSetup(site, {
-      inputs: INPUT,
+      inputs: INPUTS,
       signal: stop.signal,
       onStep: (id, state) => {
         heard.push(`${id} ${state}`);
@@ -228,6 +245,10 @@ if (args[0] === 'install') {
       'install already done',
       'manifest running',
       'manifest finished',
+      'write-config running',
+      'write-config finished',
+      'commit running',
+      'commit finished',
     ]);
     expect(takeCalls()).toEqual([RUN_MANIFEST]);
   });
@@ -236,21 +257,21 @@ if (args[0] === 'install') {
     putNpm('process.exitCode = 130;');
     const stop = new AbortController();
     const onStep = (id: string): void => void (id === 'install' && stop.abort());
-    await expect(runSetup(site, { inputs: INPUT, signal: stop.signal, onStep })).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(runSetup(site, { inputs: INPUTS, signal: stop.signal, onStep })).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('a second run of a finished setup changes nothing', async () => {
-    await runSetup(site, { inputs: INPUT });
+    await runSetup(site, { inputs: INPUTS });
     takeCalls();
     const finished = snapshot();
-    expect(await steps({ inputs: INPUT })).toEqual(ALREADY);
+    expect(await steps({ inputs: INPUTS })).toEqual(ALREADY);
     expect(await steps()).toEqual(ALREADY);
     expect(takeCalls()).toEqual([]);
     expect(snapshot()).toEqual(finished);
   });
 
   it('saves the inputs and no other value', async () => {
-    const inputs = { ...INPUT, author: AUTHOR, resources: RESOURCES };
+    const inputs = INPUTS;
     await runSetup(site, { inputs });
     expect(JSON.parse(read(STATE))).toEqual(inputs);
     expect(readdirSync(join(site, '.cairn'))).toEqual(['setup.json']);
@@ -270,6 +291,11 @@ if (args[0] === 'install') {
       conditionId: 'setup.inputs-invalid',
       message: expect.stringContaining("record.theme isn't one of"),
     });
+    const badId = { ...INPUTS, resources: { ...RESOURCES, authDatabase: { name: 'harbor-auth', id: '1; rm' } } };
+    await expect(runSetup(site, { inputs: badId })).rejects.toMatchObject({
+      conditionId: 'setup.inputs-invalid',
+      message: expect.stringContaining('resources.authDatabase.id must match'),
+    });
     for (const extra of extras) {
       const err = await runSetup(site, { inputs: extra as SetupInputs }).catch((thrown: unknown) => thrown);
       expect(err).toMatchObject({ conditionId: 'setup.inputs-invalid', message: expect.stringContaining("token isn't expected") });
@@ -287,7 +313,7 @@ if (args[0] === 'install') {
     ];
     for (const [text, where] of saved) {
       put(STATE, text);
-      await expect(runSetup(site, { inputs: INPUT })).rejects.toMatchObject({
+      await expect(runSetup(site, { inputs: INPUTS })).rejects.toMatchObject({
         conditionId: 'setup.state-unreadable',
         message: expect.stringContaining(where),
       });
@@ -301,8 +327,9 @@ if (args[0] === 'install') {
       conditionId: 'setup.inputs-invalid',
       message: expect.stringContaining('write-files step needs siteName'),
     });
-    await runSetup(site, { inputs: { siteName: SITE_NAME } });
-    await runSetup(site, { inputs: { author: AUTHOR, resources: undefined } });
+    const needsResources = { message: expect.stringContaining('write-config step needs resources') };
+    await expect(runSetup(site, { inputs: { siteName: SITE_NAME } })).rejects.toMatchObject(needsResources);
+    await expect(runSetup(site, { inputs: { author: AUTHOR, resources: undefined } })).rejects.toMatchObject(needsResources);
     expect(JSON.parse(read(STATE))).toEqual({ ...INPUT, author: AUTHOR });
 
     const before = snapshot();
@@ -322,7 +349,7 @@ if (args[0] === 'install') {
 
   it("a step whose child fails or can't start throws setup.step-failed and names the step", async () => {
     putNpm("console.log('out line'); console.error('err line'); process.exitCode = 7;");
-    await expect(runSetup(site, { inputs: INPUT })).rejects.toMatchObject({
+    await expect(runSetup(site, { inputs: INPUTS })).rejects.toMatchObject({
       conditionId: 'setup.step-failed',
       message: expect.stringContaining(`The install step failed. npm ${INSTALL} stopped with exit code 7:\nout line\nerr line\n`),
     });
@@ -335,7 +362,7 @@ if (args[0] === 'install') {
   });
 
   it("install isn't finished until both lockfiles hold every direct dependency", async () => {
-    await runSetup(site, { inputs: INPUT });
+    await runSetup(site, { inputs: INPUTS });
     takeCalls();
     const pkg = JSON.parse(read('package.json')) as Record<string, Record<string, string>>;
     for (const path of LOCKFILES) {
@@ -362,9 +389,9 @@ if (args[0] === 'install') {
   });
 
   it('manifest runs again when content is newer than the index', async () => {
-    await runSetup(site, { inputs: INPUT });
+    await runSetup(site, { inputs: INPUTS });
     takeCalls();
-    const ran = ['write-files already done', 'install already done', 'manifest running', 'manifest finished'];
+    const ran = ['write-files already done', 'install already done', 'manifest running', 'manifest finished', ...ALREADY.slice(3)];
     const later = (path: string): void => utimesSync(join(site, path), new Date(), new Date(Date.now() + 10));
     const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -394,6 +421,168 @@ if (args[0] === 'install') {
     await expect(runSetup(site)).rejects.toMatchObject({
       conditionId: 'setup.step-failed',
       message: expect.stringContaining(`${MANIFEST} is missing`),
+    });
+  });
+
+  it('the steps are write-files, install, manifest, write-config, and commit', async () => {
+    const running = (await steps({ inputs: INPUTS })).filter((heard) => heard.endsWith(' running'));
+    expect(running).toEqual([
+      'write-files running',
+      'install running',
+      'manifest running',
+      'write-config running',
+      'commit running',
+    ]);
+  });
+
+  /** Setup up to `write-config`, which stops for want of the Cloudflare resources. */
+  async function stopBeforeConfig(): Promise<void> {
+    const { resources: _, ...inputs } = INPUTS;
+    await expect(runSetup(site, { inputs })).rejects.toMatchObject({ conditionId: 'setup.inputs-invalid' });
+  }
+
+  it('write-config adds the config and the two migrate scripts and keeps every other key', async () => {
+    await stopBeforeConfig();
+    const before = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const mine = { ...before, description: 'mine', scripts: { ...before.scripts, mine: 'echo mine' } };
+    put('package.json', JSON.stringify(mine));
+    await runSetup(site, { inputs: { resources: RESOURCES } });
+
+    const whole = new Map(siteFiles(RECORD, { resources: RESOURCES }).map((file) => [file.path, file.text]));
+    const { scripts } = JSON.parse(whole.get('package.json')!) as typeof before;
+    const added = { migrate: scripts.migrate, 'migrate:remote': scripts['migrate:remote'] };
+    expect(Object.values(added).every((script) => script.includes(RESOURCES.authDatabase.id))).toBe(true);
+    expect(before.scripts).not.toHaveProperty('migrate');
+    expect(JSON.parse(read('package.json'))).toEqual({ ...mine, scripts: { ...mine.scripts, ...added } });
+    expect(read('cloudflare.config.ts')).toBe(whole.get('cloudflare.config.ts'));
+
+    // A run stopped between the two files left the config alone, and the next one adds the scripts.
+    put('package.json', JSON.stringify(before));
+    expect(await steps()).toContain('write-config finished');
+    expect(read('package.json')).toBe(whole.get('package.json'));
+    expect(await steps()).toEqual(ALREADY);
+  });
+
+  it('write-config stops with setup.inputs-invalid until the Cloudflare resources exist', async () => {
+    const { resources, ...inputs } = INPUTS;
+    for (const given of [inputs, {}]) {
+      await expect(runSetup(site, { inputs: given })).rejects.toMatchObject({
+        conditionId: 'setup.inputs-invalid',
+        message: expect.stringContaining('The write-config step needs resources'),
+      });
+      expect(existsSync(join(site, 'cloudflare.config.ts'))).toBe(false);
+      expect(read('package.json')).not.toContain('migrate');
+      expect(existsSync(join(site, '.git'))).toBe(false);
+    }
+    expect((await steps({ inputs: { resources } })).slice(-4)).toEqual([
+      'write-config running',
+      'write-config finished',
+      'commit running',
+      'commit finished',
+    ]);
+  });
+
+  it('write-config never replaces a config setup did not write', async () => {
+    await stopBeforeConfig();
+    put('cloudflare.config.ts', '// mine\n');
+    await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
+      conditionId: 'setup.folder-not-empty',
+      message: expect.stringContaining(`${site} already holds:\n  cloudflare.config.ts\n`),
+    });
+    expect(read('cloudflare.config.ts')).toBe('// mine\n');
+    expect(read('package.json')).not.toContain('migrate');
+  });
+
+  it("makes one commit on the record's branch by the author given", async () => {
+    // Every one of these would change the commit, stop it, or name someone else as its author.
+    const hooks = join(bin, 'hooks');
+    mkdirSync(hooks);
+    for (const hook of ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit']) {
+      writeFileSync(join(hooks, hook), `#!/bin/sh\ntouch '${join(bin, 'hooked')}'\nexit 1\n`, { mode: 0o755 });
+    }
+    gitConfig(`[init]\ndefaultBranch = other\n[user]\nname = Config\nemail = config@example.com
+[commit]\ngpgSign = true\n[gpg]\nprogram = false\n[core]\nhooksPath = ${hooks}\n`);
+    vi.stubEnv('GIT_AUTHOR_NAME', 'Shell');
+    vi.stubEnv('GIT_COMMITTER_EMAIL', 'shell@example.com');
+    const { deploy } = RECORD;
+    const record = { ...RECORD, deploy: { ...deploy, github: { ...deploy.github, branch: 'site/live' } } };
+    await runSetup(site, { inputs: { ...INPUTS, record } });
+
+    expect(git('symbolic-ref', 'HEAD')).toBe('refs/heads/site/live');
+    expect(git('log', '--all', '--format=%an <%ae> %cn <%ce>')).toBe('Ada <ada@example.com> Ada <ada@example.com>');
+    expect(existsSync(join(bin, 'hooked'))).toBe(false);
+    expect(git('status', '--porcelain')).toBe('');
+    const committed = git('ls-tree', '-r', '-z', '--name-only', 'HEAD').split('\0').filter(Boolean);
+    const unlisted = /^(\.cairn|\.git|node_modules)\//;
+    expect(committed.sort()).toEqual(Object.keys(snapshot()).filter((path) => !unlisted.test(path)).sort());
+    expect(committed).toEqual(expect.arrayContaining([INDEX, MANIFEST, 'package-lock.json', 'cloudflare.config.ts']));
+  });
+
+  it("commits a file that a person's global ignore file names", async () => {
+    const ignore = join(bin, 'ignore');
+    writeFileSync(ignore, '.mcp.json\npackage-lock.json\n.cairn*\n');
+    gitConfig(`[core]\nexcludesFile = ${ignore}\n`);
+    await runSetup(site, { inputs: INPUTS });
+    const named = ['.mcp.json', 'package-lock.json', INDEX, MANIFEST];
+    expect(git('ls-tree', '-r', '--name-only', 'HEAD', ...named).split('\n').sort()).toEqual([...named].sort());
+  });
+
+  it("leaves a file setup didn't write out of the commit", async () => {
+    await stopBeforeConfig();
+    git('init', '--quiet', `--initial-branch=${RECORD.deploy.github.branch}`);
+    put('notes.md', 'untracked\n');
+    put('src/staged.ts', 'staged\n');
+    git('add', 'src/staged.ts');
+    // The owner may delete a file setup wrote before the commit.
+    rmSync(join(site, 'README.md'));
+    await runSetup(site, { inputs: { resources: RESOURCES } });
+    const committed = git('ls-tree', '-r', '--name-only', 'HEAD').split('\n');
+    expect(committed).toContain(INDEX);
+    for (const path of ['notes.md', 'src/staged.ts', 'README.md', STATE]) expect(committed).not.toContain(path);
+    expect(git('status', '--porcelain')).toBe('A  src/staged.ts\n?? notes.md');
+  });
+
+  it('makes its own repository inside another one', async () => {
+    const outer = site;
+    const identity = ['-c', 'user.name=Outer', '-c', 'user.email=outer@example.com'];
+    git('init', '--quiet');
+    git(...identity, 'commit', '--quiet', '--allow-empty', '--message', 'outer');
+    // A run stopped inside `git init` leaves a folder Git doesn't take for a repository.
+    put('club/.keep', '');
+    const before = git('rev-parse', 'HEAD');
+    site = join(outer, 'club');
+    try {
+      rmSync(join(site, '.keep'));
+      await stopBeforeConfig();
+      mkdirSync(join(site, '.git'));
+      // Git sets these for a hook's children, and they name the outer repository.
+      vi.stubEnv('GIT_DIR', join(outer, '.git'));
+      vi.stubEnv('GIT_INDEX_FILE', join(outer, '.git/index'));
+      await runSetup(site, { inputs: { resources: RESOURCES } });
+      vi.stubEnv('GIT_DIR', undefined);
+      vi.stubEnv('GIT_INDEX_FILE', undefined);
+      expect(git('rev-parse', '--show-toplevel')).toBe(realpathSync(site));
+      expect(git('log', '--format=%an')).toBe('Ada');
+    } finally {
+      site = outer;
+    }
+    expect(git('rev-parse', 'HEAD')).toBe(before);
+    expect(git('ls-files')).toBe('');
+  });
+
+  it('commit stops with setup.step-failed on another branch, and when git is missing', async () => {
+    await stopBeforeConfig();
+    git('init', '--quiet', '--initial-branch=other');
+    await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
+      conditionId: 'setup.step-failed',
+      message: expect.stringContaining('is on the branch other, and the site\'s branch is main'),
+    });
+    expect(git('for-each-ref')).toBe('');
+
+    vi.stubEnv('PATH', join(bin, 'absent'));
+    await expect(runSetup(site)).rejects.toMatchObject({
+      conditionId: 'setup.step-failed',
+      message: expect.stringContaining("The commit step couldn't start git init"),
     });
   });
 });

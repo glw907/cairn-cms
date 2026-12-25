@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { showWelcome } from '../../lib/cli/term/index.js';
-import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines } from './_fake-terminal.js';
-
-const COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
+import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** Runs the screen on a fake terminal, which holds the first drawing. */
 function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
-  const fake = fakeTerminal({ env: COLOR, ...options });
+  const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
   return { fake, result: showWelcome(open(fake)) };
 }
 
@@ -61,9 +59,9 @@ describe('the Welcome screen', () => {
     await color.result;
 
     const cases = [
-      { env: { ...COLOR, NO_COLOR: '1' }, isAscii: false, isOneInk: true },
-      { env: { ...COLOR, LANG: 'C' }, isAscii: true, isOneInk: false },
-      { env: { ...COLOR, CAIRN_PLAIN: '1' }, isAscii: true, isOneInk: true },
+      { env: { ...TRUE_COLOR, NO_COLOR: '1' }, isAscii: false, isOneInk: true },
+      { env: { ...TRUE_COLOR, LANG: 'C' }, isAscii: true, isOneInk: false },
+      { env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' }, isAscii: true, isOneInk: true },
     ];
     for (const { env, isAscii, isOneInk } of cases) {
       const { fake, result } = start({ env });

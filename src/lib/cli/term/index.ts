@@ -2,3 +2,4 @@
 // `knip.jsonc` names it as an entry. The repo's `scripts/lab/term-screens.mjs` imports its built form.
 export { openTerminal, type Result, type Terminal, type TerminalStreams, type View } from './terminal.js';
 export { showWelcome } from './welcome.js';
+export { showProgress, type ProgressOptions } from './progress.js';

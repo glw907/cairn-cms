@@ -2,10 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
-import { CTRL_C, ENTER, fakeTerminal, measureText, open, tryOpen, type FakeTerminal } from './_fake-terminal.js';
+import {
+  CTRL_C,
+  ENTER,
+  expectGivenBack,
+  fakeTerminal,
+  HIDE_CURSOR,
+  measureText,
+  open,
+  tryOpen,
+  type FakeTerminal,
+} from './_fake-terminal.js';
 
-const HIDE_CURSOR = '\x1b[?25l';
-const SHOW_CURSOR = '\x1b[?25h';
 
 function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
   return open(fake).show(view);
@@ -121,17 +129,6 @@ describe('drawing: a screen in place', () => {
 });
 
 describe('ending: the terminal is given back', () => {
-  /** The cursor shows, the input is out of raw mode, and nothing still listens. */
-  function expectGivenBack(fake: FakeTerminal) {
-    const written = fake.writes.join('');
-    expect(written.lastIndexOf(SHOW_CURSOR)).toBeGreaterThan(written.lastIndexOf(HIDE_CURSOR));
-    expect(written.lastIndexOf('\x1b[?2004l')).toBeGreaterThan(written.lastIndexOf('\x1b[?2004h'));
-    expect(fake.input.isRaw).toBe(false);
-    expect(fake.input.isPaused()).toBe(true);
-    expect(fake.output.listenerCount('resize')).toBe(0);
-    expect(fake.input.listenerCount('keypress')).toBe(0);
-  }
-
   it('finishing, stopping, and a thrown error each show the cursor and leave raw mode', async () => {
     const finished = fakeTerminal();
     const finishing = show(finished, fixedView({ text: 'row' }));

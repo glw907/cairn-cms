@@ -23,13 +23,23 @@ export interface TerminalStreams {
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
+/** A view's next state. An `answer` ends the view, after one last drawing of the new state. */
+type Next<State, Answer> = { readonly state: State } | { readonly state: State; readonly answer: Answer };
+
 /** One screen, as plain functions of its state. */
 export interface View<State, Answer> {
   readonly initial: State;
   /** Draws the state. While the view runs, its rows must fit the window once wrapped. The last drawing may be longer. */
   render(state: State, size: Size): readonly Row[];
-  /** Moves the state on a key. An `answer` ends the view, after one last drawing of the new state. */
-  update(state: State, key: Key): { readonly state: State } | { readonly state: State; readonly answer: Answer };
+  /** Moves the state on a key. */
+  update(state: State, key: Key): Next<State, Answer>;
+  /**
+   * Starts work that moves the state without a key, such as a clock, after the first drawing. The signal
+   * aborts when the view ends, and a move after that does nothing. A rejection ends the view.
+   */
+  start?(move: (next: (state: State) => Next<State, Answer>) => void, signal: AbortSignal): Promise<void>;
+  /** The state to draw last when the person stops the view. Without it, the state stays as it is. */
+  stop?(state: State): State;
 }
 
 /** How a view ended. A caller that ends on `stopped` exits with its code. */
@@ -60,12 +70,12 @@ export function openTerminal(streams: TerminalStreams): Terminal | undefined {
 function showView<State, Answer>({ input, output }: TerminalStreams, view: View<State, Answer>): Promise<Result<Answer>> {
   return new Promise((resolve, reject) => {
     const painter = createPainter(output);
+    const ending = new AbortController();
     let state = view.initial;
-    let hasEnded = false;
 
     /** Gives the terminal back, then settles. */
     function end(settle: () => void): void {
-      hasEnded = true;
+      ending.abort();
       stopListening();
       output.off('resize', onResize);
       painter.end();
@@ -74,7 +84,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
 
     /** Runs one event's work. A throw ends the view, and an event after the end does nothing. */
     function handle(work: () => void): void {
-      if (hasEnded) return;
+      if (ending.signal.aborted) return;
       try {
         work();
       } catch (err) {
@@ -87,26 +97,48 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
       return columns < FLOOR.columns || rows < FLOOR.rows;
     }
 
-    function draw(): void {
-      painter.paint(isTooSmall() ? [{ lead: MARGIN, text: TOO_SMALL }] : view.render(state, readSize(output)));
+    /** Draws the state. The last drawing stays in the scrollback, so it's made at any size. */
+    function draw(isLast = false): void {
+      const tooSmall = isTooSmall() && !isLast;
+      painter.paint(tooSmall ? [{ lead: MARGIN, text: TOO_SMALL }] : view.render(state, readSize(output)));
     }
 
-    const onResize = () => handle(draw);
-    const onStop = () => handle(() => end(() => resolve({ kind: 'stopped', code: STOPPED_CODE })));
+    function move(next: (state: State) => Next<State, Answer>): void {
+      handle(() => {
+        const moved = next(state);
+        const hasAnswer = 'answer' in moved;
+        state = moved.state;
+        draw(hasAnswer);
+        if (hasAnswer) end(() => resolve({ kind: 'finished', answer: moved.answer }));
+      });
+    }
+
+    const onResize = () => handle(() => draw());
+
+    function onStop(): void {
+      handle(() => {
+        state = view.stop?.(state) ?? state;
+        draw(true);
+        end(() => resolve({ kind: 'stopped', code: STOPPED_CODE }));
+      });
+    }
 
     function onKey(key: Key): void {
-      handle(() => {
-        // A person can't see what a key would do while the screen isn't drawn.
-        if (isTooSmall()) return;
-        const next = view.update(state, key);
-        state = next.state;
-        draw();
-        if ('answer' in next) end(() => resolve({ kind: 'finished', answer: next.answer }));
-      });
+      // A person can't see what a key would do while the screen isn't drawn.
+      if (!isTooSmall()) move((current) => view.update(current, key));
+    }
+
+    async function start(): Promise<void> {
+      try {
+        await view.start?.(move, ending.signal);
+      } catch (err) {
+        if (!ending.signal.aborted) end(() => reject(err));
+      }
     }
 
     const stopListening = listenForKeys(input, { onKey, onStop });
     output.on('resize', onResize);
     onResize();
+    if (!ending.signal.aborted) void start();
   });
 }

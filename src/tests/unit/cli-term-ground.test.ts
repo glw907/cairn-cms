@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dualGamutRatio } from '../../lib/audit/contrast.js';
 import type { Look } from '../../lib/cli/term/look.js';
-import { fakeTerminal, open } from './_fake-terminal.js';
+import { fakeTerminal, open, TRUE_COLOR } from './_fake-terminal.js';
 
 type Env = Record<string, string | undefined>;
 type Role = Exclude<Parameters<Look['paint']>[0], 'title'>;
@@ -11,7 +11,6 @@ const DARK_GROUND = '#2e3440';
 const ROLES: Role[] = ['muted', 'ok', 'failing', 'unknown', 'accent'];
 const MARK_ROLES = ROLES.filter((role) => role !== 'muted');
 
-const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 const COLORS_256 = { TERM: 'xterm-256color', LANG: 'en_US.UTF-8' };
 const COLORS_16 = { TERM: 'xterm', LANG: 'en_US.UTF-8' };
 const COLOR_TIERS = [TRUE_COLOR, COLORS_256, COLORS_16];

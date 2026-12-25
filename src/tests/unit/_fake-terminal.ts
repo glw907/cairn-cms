@@ -2,11 +2,16 @@
 import { PassThrough } from 'node:stream';
 import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
+import { expect } from 'vitest';
 import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
 
+/** The environment of a terminal with every color and Unicode marks. */
+export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 export const ENTER = '\r';
 export const CTRL_C = '\x03';
+export const HIDE_CURSOR = '\x1b[?25l';
+const SHOW_CURSOR = '\x1b[?25h';
 
 /** The cells a line takes on screen. */
 export function measureText(line: string): number {
@@ -67,4 +72,15 @@ export function open(fake: FakeTerminal): Terminal {
   const terminal = tryOpen(fake);
   if (terminal === undefined) throw new Error('the fake terminal did not open');
   return terminal;
+}
+
+/** The cursor shows, the input is out of raw mode, and nothing still listens. */
+export function expectGivenBack(fake: FakeTerminal): void {
+  const written = fake.writes.join('');
+  expect(written.lastIndexOf(SHOW_CURSOR)).toBeGreaterThan(written.lastIndexOf(HIDE_CURSOR));
+  expect(written.lastIndexOf('\x1b[?2004l')).toBeGreaterThan(written.lastIndexOf('\x1b[?2004h'));
+  expect(fake.input.isRaw).toBe(false);
+  expect(fake.input.isPaused()).toBe(true);
+  expect(fake.output.listenerCount('resize')).toBe(0);
+  expect(fake.input.listenerCount('keypress')).toBe(0);
 }

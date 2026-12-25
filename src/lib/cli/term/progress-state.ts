@@ -1,0 +1,90 @@
+// cairn-cms: what setup's Progress screen knows, as plain data that pure functions move. A run reports
+// what it does as events, named as `schema/cairn-setup-event.schema.json` names them, so one report
+// serves this screen and the JSON stream an agent reads.
+
+/** One step of setup, in the words a person reads. */
+export interface ProgressStep {
+  readonly id: string;
+  /** What the step does, such as "Commit the site". */
+  readonly label: string;
+  /** A sentence that explains the step while it runs. */
+  readonly detail?: string;
+}
+
+/** Why a step failed, in the schema's four parts. */
+export interface StepFailure {
+  readonly happened: string;
+  readonly did: string;
+  /** What setup leaves in place. Absent when it leaves nothing. */
+  readonly left?: string;
+  readonly do: string;
+  /** The last lines of the failed step's own output. */
+  readonly detail?: string;
+}
+
+/** What a run reports, as the parts of the schema's events this screen draws. */
+export type SetupEvent =
+  | { readonly kind: 'step_started' | 'step_done'; readonly step: string }
+  | { readonly kind: 'step_failed'; readonly step: string; readonly failure: StepFailure }
+  | { readonly kind: 'waiting'; readonly step: string; readonly sentence: string }
+  /** The run goes on with an unfinished site, at the named step. */
+  | { readonly kind: 'resumed'; readonly step?: string }
+  | { readonly kind: 'summary' };
+
+/** A step and how far it is. A waiting step holds the sentence that says what it waits for. */
+export type StepState = ProgressStep &
+  (
+    | { readonly status: 'not started' | 'running' | 'done' }
+    | { readonly status: 'waiting'; readonly sentence: string }
+    | { readonly status: 'failed'; readonly failure: StepFailure }
+  );
+
+/** Everything the screen draws. */
+export interface ProgressState {
+  readonly steps: readonly StepState[];
+  /** Milliseconds since the run started. */
+  readonly elapsed: number;
+  /** `ended` means the run is over, whether its steps finished or one failed. */
+  readonly phase: 'running' | 'ended' | 'stopped';
+}
+
+/** The state before the first event. */
+export function createProgress(steps: readonly ProgressStep[]): ProgressState {
+  return { steps: steps.map((step) => ({ ...step, status: 'not started' })), elapsed: 0, phase: 'running' };
+}
+
+/** Moves the steps on one event. An event for a step the list lacks changes nothing. */
+export function applyEvent(state: ProgressState, event: SetupEvent): ProgressState {
+  return { ...state, steps: moveSteps(state.steps, event) };
+}
+
+function moveSteps(steps: readonly StepState[], event: SetupEvent): readonly StepState[] {
+  if (event.kind === 'summary') return steps.map((step) => ({ ...step, status: 'done' }));
+  const at = steps.findIndex(({ id }) => id === event.step);
+  if (at === -1) return steps;
+  if (event.kind === 'resumed') return steps.map((step, index) => (index < at ? { ...step, status: 'done' } : step));
+  return steps.map((step, index) => (index === at ? moveStep(step, event) : step));
+}
+
+function moveStep(step: StepState, event: Exclude<SetupEvent, { readonly kind: 'resumed' | 'summary' }>): StepState {
+  switch (event.kind) {
+    case 'step_started':
+      return { ...step, status: 'running' };
+    case 'step_done':
+      return { ...step, status: 'done' };
+    case 'step_failed':
+      return { ...step, status: 'failed', failure: event.failure };
+    case 'waiting':
+      return { ...step, status: 'waiting', sentence: event.sentence };
+  }
+}
+
+/** Whether a step has started and has no end yet. */
+export function isUnderWay({ status }: StepState): boolean {
+  return status === 'running' || status === 'waiting';
+}
+
+/** The first failure a run reported, if any. */
+export function findFailure({ steps }: ProgressState): StepFailure | undefined {
+  return steps.find((step) => step.status === 'failed')?.failure;
+}

@@ -3,7 +3,7 @@ import type { View } from '../../lib/cli/term/index.js';
 import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
-import { fakeTerminal, open, type FakeTerminal } from './_fake-terminal.js';
+import { fakeTerminal, open, tryOpen, type FakeTerminal } from './_fake-terminal.js';
 
 const ENTER = '\r';
 const CTRL_C = '\x03';
@@ -15,9 +15,7 @@ function measureText(line: string): number {
 }
 
 function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
-  const terminal = open(fake);
-  if (terminal === undefined) throw new Error('the fake terminal did not open');
-  return terminal.show(view);
+  return open(fake).show(view);
 }
 
 /** Draws the same rows until Enter. */
@@ -252,7 +250,7 @@ describe('floors: a terminal the screens cannot use', () => {
     const dumb = fakeTerminal();
     dumb.env.TERM = 'dumb';
     for (const fake of [pipedIn, pipedOut, dumb]) {
-      expect(open(fake)).toBeUndefined();
+      expect(tryOpen(fake)).toBeUndefined();
       expect(fake.writes).toEqual([]);
       expect(fake.input.isRaw).toBe(false);
     }

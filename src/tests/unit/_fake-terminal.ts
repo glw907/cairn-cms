@@ -41,8 +41,15 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
 
 export type FakeTerminal = ReturnType<typeof fakeTerminal>;
 
-/** Opens the screens' terminal on the fake streams. */
-export function open({ input, output, env }: FakeTerminal): Terminal | undefined {
+/** Opens the screens' terminal on the fake streams, or returns nothing when they don't pass for a terminal. */
+export function tryOpen({ input, output, env }: FakeTerminal): Terminal | undefined {
   // The fakes carry only the members the module reads, not a whole tty stream.
   return openTerminal({ input: input as unknown as ReadStream, output: output as unknown as WriteStream, env });
+}
+
+/** Opens the screens' terminal on the fake streams, for a test that needs one. */
+export function open(fake: FakeTerminal): Terminal {
+  const terminal = tryOpen(fake);
+  if (terminal === undefined) throw new Error('the fake terminal did not open');
+  return terminal;
 }

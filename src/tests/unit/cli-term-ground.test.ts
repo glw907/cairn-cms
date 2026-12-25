@@ -14,12 +14,9 @@ const MARK_ROLES = ROLES.filter((role) => role !== 'muted');
 const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 const COLORS_256 = { TERM: 'xterm-256color', LANG: 'en_US.UTF-8' };
 const COLORS_16 = { TERM: 'xterm', LANG: 'en_US.UTF-8' };
+const COLOR_TIERS = [TRUE_COLOR, COLORS_256, COLORS_16];
 
-function readLook(env: Env): Look {
-  const terminal = open(fakeTerminal({ env }));
-  if (terminal === undefined) throw new Error('the fake terminal did not open');
-  return terminal.look;
-}
+const readLook = (env: Env): Look => open(fakeTerminal({ env })).look;
 
 const readGround = (env: Env) => readLook({ ...TRUE_COLOR, ...env }).ground;
 
@@ -56,7 +53,7 @@ describe('the ground: what the environment says of the background', () => {
   });
 
   it('no variable leaves the ground unknown, and only the marks carry color', () => {
-    for (const env of [TRUE_COLOR, COLORS_256, COLORS_16]) {
+    for (const env of COLOR_TIERS) {
       const { ground, paint } = readLook(env);
       expect(ground).toBe('unknown');
       expect(paint('muted', 'label')).toBe('label');
@@ -66,7 +63,7 @@ describe('the ground: what the environment says of the background', () => {
   });
 
   it('an unknown ground writes no dim sequence', () => {
-    for (const env of [TRUE_COLOR, COLORS_256, COLORS_16]) expect(paintAll(readLook(env))).not.toMatch(/\x1b\[(?:0;)?2[;m]/);
+    for (const env of COLOR_TIERS) expect(paintAll(readLook(env))).not.toMatch(/\x1b\[(?:0;)?2[;m]/);
   });
 });
 
@@ -136,12 +133,12 @@ describe('color: what reads on the ground', () => {
   });
 
   it('body text carries no color code on any ground', async () => {
-    for (const env of [TRUE_COLOR, COLORS_256, COLORS_16]) {
+    for (const env of COLOR_TIERS) {
       for (const CAIRN_THEME of ['light', 'dark', undefined]) {
         const fake = fakeTerminal({ env: { ...env, CAIRN_THEME } });
         const terminal = open(fake);
-        const { paint, marks } = readLook(fake.env);
-        const result = terminal?.show({
+        const { paint, marks } = terminal.look;
+        const result = terminal.show({
           initial: null,
           render: () => [
             { text: paint('title', 'Title') },

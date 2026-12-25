@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { showWelcome } from '../../lib/cli/term/index.js';
-import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
-import { fakeTerminal, open } from './_fake-terminal.js';
+import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines } from './_fake-terminal.js';
 
-const ENTER = '\r';
-const CTRL_C = '\x03';
 const COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 
 /** Runs the screen on a fake terminal, which holds the first drawing. */
 function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
   const fake = fakeTerminal({ env: COLOR, ...options });
   return { fake, result: showWelcome(open(fake)) };
-}
-
-/** The lines of the last drawing, with no color or weight. */
-function readPlainLines({ lastLines }: ReturnType<typeof fakeTerminal>): string[] {
-  return lastLines().map((line) => line.replace(/\x1b\[[\d;]*m/g, ''));
 }
 
 describe('the Welcome screen', () => {
@@ -56,7 +48,7 @@ describe('the Welcome screen', () => {
     const lines = fake.lastLines();
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.length).toBeLessThanOrEqual(24);
-    expect(Math.max(...lines.map((line) => sumWidths(readCells(line))))).toBeLessThanOrEqual(columns);
+    expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
     fake.input.write(ENTER);
     await result;
   });

@@ -1,18 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View } from '../../lib/cli/term/index.js';
-import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
-import { fakeTerminal, open, tryOpen, type FakeTerminal } from './_fake-terminal.js';
+import { CTRL_C, ENTER, fakeTerminal, measureText, open, tryOpen, type FakeTerminal } from './_fake-terminal.js';
 
-const ENTER = '\r';
-const CTRL_C = '\x03';
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
-
-function measureText(line: string): number {
-  return sumWidths(readCells(line));
-}
 
 function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
   return open(fake).show(view);

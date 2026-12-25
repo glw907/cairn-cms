@@ -6,11 +6,11 @@
 // abandoning the rest of the run.
 import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename, resolve, sep } from 'node:path';
 import { r2Key } from '@glw907/cairn-cms/internal';
 import { contentTypeForExt, downloadUrl } from './assemble.js';
+import { runNpx } from './child.js';
 import type { SeedItem } from './assemble.js';
 
 /**
@@ -148,8 +148,7 @@ export function realDeps(cwd: string): SeedDeps {
       rmSync(dir, { recursive: true, force: true });
     },
     putObject(bucket, key, filePath, contentType) {
-      execFileSync(
-        'npx',
+      runNpx(
         [
           'cf',
           'r2',
@@ -164,7 +163,7 @@ export function realDeps(cwd: string): SeedDeps {
           contentType,
           '--local',
         ],
-        { cwd, stdio: 'pipe' }
+        cwd
       );
     },
   };

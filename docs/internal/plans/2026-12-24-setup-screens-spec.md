@@ -1,7 +1,7 @@
 # Approve round `setup-screens`: the screens of `cairn new`, on sample data
 
 Initiative: cairn-setup
-Status: proposed
+Status: approved 2026-12-24 (Geoff: "approved.", with both questions as drafted)
 
 This round builds the terminal screens of `cairn new` as finished, tested code, and ends with a page of real-terminal
 screenshots for you. The screens run on sample data, and `cairn new` stays hidden. Four small fixes ride beside them.

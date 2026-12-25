@@ -11,22 +11,26 @@ old Go tool and `create-cairn-site` launcher are deleted from `main`.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
-- The chains of rounds `site-cmds` (`docs/internal/plans/2026-12-20-site-cmds-spec.md`) and `survey`
-  (`docs/internal/plans/2026-12-22-survey-spec.md`) are done, with every task merged by 2026-12-23.
-- The chain of `docs/internal/plans/2026-12-23-setup-local-spec.md` is done: all 10 tasks merged by 2026-12-24.
+- The chains of rounds `site-cmds`, `survey`, and `setup-local` are done, with every task merged by 2026-12-24.
 
 ## Immediate next action
 
-Fix `scripts/gate/grade.mjs` before the next proving run (#833).
+Round `setup-screens` is approved (Geoff, 2026-12-24) and builds the screens of `cairn new` on sample data. Its chain
+starts after the weekly usage reset, 2026-12-25 at 11pm Anchorage time, once Geoff has run `claude auth login`. It
+merges 13 tasks; Geoff merges `term-look`, which approves the look. If no chain tab is open, `claude-as chain` in this
+checkout starts one with:
+
+```text
+Start the chain for docs/internal/plans/2026-12-24-setup-screens-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-24-setup-screens-spec.md, by building-from-specs "Chains".`
+```
 
 Events, search, and the contact form move behind the beta (Geoff, 2026-12-23), so round `features` (#573) waits. The
-sign-in and account rounds, `access` and `setup`, come next, after a sitting that measures `cf auth login`. The records plan stays paused.
+sign-in and account rounds, `access` and `setup`, follow `setup-screens`, after a sitting that measures
+`cf auth login`. The records plan stays paused.
 
-Open: the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
+Open: `scripts/gate/grade.mjs`, to fix before the next proving run (#833), the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's
 delete-refusal sample, which needs a pixel task (#674), the client-chunk import (#548), and Pennant's banner-split
 hardening (#539).
-
-Dev snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 
 1. Geoff's 907.life live setup waited for Survey (his ruling, 2026-11-14), which has landed.
    Next is an installer step with no plan yet. It writes the release's `owner` row, runs on the candidate that
@@ -36,6 +40,7 @@ Dev snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pul
    test site; deletes the old leftovers after a dry run (two Cloudflare user tokens, seven test Apps); on Geoff's "starting", shows the two-DNS-deletion dry run (`dns-prep.md`) and deletes them.
 
 What a session needs to know:
+- Dev snapshots (engine 0.99.0-dev.2) stay on `gate`. The docs cycle opens one pull request for Geoff's session.
 - A change to a held path goes in the pull request as exact text under `## Before merge`: `.github/**`,
   `scripts/release/**`, `.claude/settings*`, the sweep's name matcher, and `cleanroom`'s secret, environment, user,
   and stop code.

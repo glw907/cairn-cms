@@ -54,7 +54,7 @@ export interface Terminal {
  */
 export function openTerminal(streams: TerminalStreams): Terminal | undefined {
   if (!streams.input.isTTY || !streams.output.isTTY || streams.env.TERM === 'dumb') return undefined;
-  return { look: readLook(streams.output, streams.env), show: (view) => showView(streams, view) };
+  return { look: readLook(streams), show: (view) => showView(streams, view) };
 }
 
 function showView<State, Answer>({ input, output }: TerminalStreams, view: View<State, Answer>): Promise<Result<Answer>> {

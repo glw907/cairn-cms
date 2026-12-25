@@ -1,7 +1,7 @@
 // cairn-cms: how setup's screens look on this terminal. kitty and Ghostty don't say whether their
 // background is light or dark, so the ground can be unknown. There the screens write all text in the
 // terminal's own color, and only the marks carry color, in tones that read on both.
-import type { WriteStream } from 'node:tty';
+import type { TerminalStreams } from './terminal.js';
 
 /** The terminal's background, or `unknown` when nothing in the environment names it. */
 type Ground = 'light' | 'dark' | 'unknown';
@@ -77,10 +77,8 @@ const COLORS: Record<Role, Partial<Record<Ground, Color>> & { readonly among16?:
   accent: { light: [0x72, 0x46, 0xcf, 61], dark: [0x9d, 0x84, 0xec, 141], unknown: [0x8c, 0x6c, 0xd6, 99], among16: 35 },
 };
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** Reads the look from the environment the screens run in. It asks the terminal nothing. */
-export function readLook(output: WriteStream, env: Env): Look {
+export function readLook({ output, env }: TerminalStreams): Look {
   const isPlain = env.CAIRN_PLAIN === '1';
   const ground = readGround(env);
   // Node lets FORCE_COLOR win over NO_COLOR, so NO_COLOR is read here first.
@@ -99,7 +97,7 @@ export function readLook(output: WriteStream, env: Env): Look {
   };
 }
 
-function readGround({ CAIRN_THEME, COLORFGBG }: Env): Ground {
+function readGround({ CAIRN_THEME, COLORFGBG }: TerminalStreams['env']): Ground {
   if (CAIRN_THEME === 'light' || CAIRN_THEME === 'dark') return CAIRN_THEME;
   // The value is the text color and then the background, each a number in the 16-color palette, where
   // 7 and 15 are the whites.
@@ -108,7 +106,7 @@ function readGround({ CAIRN_THEME, COLORFGBG }: Env): Ground {
   return background === '7' || background === '15' ? 'light' : 'dark';
 }
 
-function isUtf8Locale(env: Env): boolean {
+function isUtf8Locale(env: TerminalStreams['env']): boolean {
   // The first of these that is set decides, by POSIX.
   const locale = env.LC_ALL || env.LC_CTYPE || env.LANG;
   // Windows sets none of them, and its terminals draw Unicode.

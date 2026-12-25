@@ -21,7 +21,7 @@ some terminals never send, and the answer arrives among the key presses. Option 
 - **Text.** Body text always uses the terminal's own color. On an unnamed ground every label does too, with no dim attribute.
 - **Color depth.** Node's `getColorDepth` gives it. A `NO_COLOR` that isn't empty, or a depth of 1, means one ink: no color and no weight
   sequence.
-- **Marks.** A locale that isn't UTF-8 gets ASCII marks and keeps its color.
+- **Marks.** A locale that isn't UTF-8 gets ASCII marks and keeps its color. Windows sets no locale variable and gets the Unicode marks.
 - **Plain.** `CAIRN_PLAIN` counts only as exactly `1`. It means one ink, ASCII marks, and no motion: no spinner and no ticking clock.
 
 The roles are Muted, OK, Failing, Unknown, and Accent. The marks are Pass, Failing, Held, Not started, Fix, Spinner, Sep, and Ellipsis.

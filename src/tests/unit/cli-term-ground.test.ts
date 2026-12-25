@@ -63,7 +63,11 @@ describe('the ground: what the environment says of the background', () => {
   });
 
   it('an unknown ground writes no dim sequence', () => {
-    for (const env of COLOR_TIERS) expect(paintAll(readLook(env))).not.toMatch(/\x1b\[(?:0;)?2[;m]/);
+    for (const env of COLOR_TIERS) {
+      // A 24-bit color has a 2 of its own, so the colors come out first.
+      const weights = paintAll(readLook(env)).replaceAll(/38;(?:2;\d+;\d+;\d+|5;\d+)/g, '39');
+      expect(weights).not.toMatch(/\x1b\[(?:\d*;)*2[;m]/);
+    }
   });
 });
 

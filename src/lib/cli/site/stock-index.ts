@@ -49,6 +49,12 @@ export interface StockIndex {
   readonly takenOver: Readonly<Record<string, TakenOverEntry>>;
 }
 
+/** Where a page's copy and its saved stock text sit, each from the site's root. */
+export function copyPaths(name: string): { readonly copy: string; readonly pristine: string } {
+  const copy = `src/theme/${name}.svelte`;
+  return { copy, pristine: `${STOCK_DIR}/${copy}` };
+}
+
 /** The SHA-256 of a file's text with each CRLF folded to LF, so a Windows checkout reads as unchanged. */
 export function hashText(text: string): string {
   return hashContent(text.replace(/\r\n/g, '\n'));
@@ -118,8 +124,9 @@ export function firstStockIndex(record: SiteRecord, engine: string): StockIndex 
  * @param root - the site's root folder
  * @param record - the site's record
  * @param engine - the installed version
- * @returns the index, whose every taken-over name the record's theme offers
- * @throws CairnError `site.index-unreadable` when the index can't be read or names another page
+ * @returns the index, whose every taken-over name the record's theme offers, each at its own paths
+ * @throws CairnError `site.index-unreadable` when the index can't be read, names a page the theme
+ *  doesn't offer, or puts a page's copy or saved text at a path {@link copyPaths} doesn't give it
  */
 export async function loadStockIndex(root: string, record: SiteRecord, engine: string): Promise<StockIndex> {
   const index = (await readStockIndex(root)) ?? firstStockIndex(record, engine);
@@ -129,6 +136,15 @@ export async function loadStockIndex(root: string, record: SiteRecord, engine: s
     throw new CairnError('site.index-unreadable', {
       message: `${INDEX_PATH} records ${unknown} as taken over, which the ${record.theme} theme doesn't offer`,
     });
+  }
+  for (const [name, entry] of Object.entries(index.takenOver)) {
+    const own = copyPaths(name);
+    for (const key of ['copy', 'pristine'] as const) {
+      if (entry[key] === own[key]) continue;
+      throw new CairnError('site.index-unreadable', {
+        message: `${INDEX_PATH} gives ${entry[key]} as the ${key} path of ${name}, which belongs at ${own[key]}`,
+      });
+    }
   }
   return index;
 }

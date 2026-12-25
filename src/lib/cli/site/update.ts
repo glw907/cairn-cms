@@ -17,8 +17,8 @@ import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild, runNpm, type ChildResult } from './child.js';
 import { putBackFile, saveFile, type FileLedger } from './saved-files.js';
-import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
-import { copyLines, copyPaths } from './take-over.js';
+import { copyPaths, INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
+import { copyLines } from './take-over.js';
 import {
   applyFileChanges,
   formatFiles,

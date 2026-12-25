@@ -14,22 +14,18 @@ const ERASE_BELOW = '\x1b[J';
 
 /** Draws one screen on an output. */
 export interface Painter {
-  /** Hides the cursor, before the first drawing. */
-  begin(): void;
   /** Draws the rows in place of the last ones drawn. */
   paint(rows: readonly Row[]): void;
   /** Leaves the last drawing in the scrollback, and shows the cursor on the line below it. */
   end(): void;
 }
 
-/** Starts a drawing at the cursor's line, which must be empty. */
+/** Hides the cursor and starts a drawing at its line, which must be empty. A caller must call `end`. */
 export function createPainter(output: WriteStream): Painter {
   let drawn: readonly string[] = [];
+  output.write(HIDE_CURSOR + MARK_PASTES);
 
   return {
-    begin() {
-      output.write(HIDE_CURSOR + MARK_PASTES);
-    },
     paint(rows) {
       const { columns } = readSize(output);
       const lines = rows.flatMap((row) => wrapRow(row, columns));

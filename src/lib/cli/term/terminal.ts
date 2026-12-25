@@ -104,7 +104,6 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
 
     const stopListening = listenForKeys(input, { onKey, onStop });
     output.on('resize', onResize);
-    painter.begin();
     onResize();
   });
 }

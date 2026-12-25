@@ -5,6 +5,7 @@
 import type { ReadStream, WriteStream } from 'node:tty';
 import { createPainter, readSize, type Size } from './draw.js';
 import { listenForKeys, type Key } from './keys.js';
+import { readLook, type Look } from './look.js';
 import type { Row } from './text.js';
 
 /** The smallest window a screen is drawn in. */
@@ -38,6 +39,8 @@ export type Result<Answer> =
 
 /** A terminal that can draw screens. */
 export interface Terminal {
+  /** The colors and marks for this terminal, read once when it opens. */
+  readonly look: Look;
   /**
    * Runs a view until it has an answer or the person stops it. Rejects with whatever the view throws.
    * The cursor and the input's mode are restored first in every case.
@@ -51,7 +54,7 @@ export interface Terminal {
  */
 export function openTerminal(streams: TerminalStreams): Terminal | undefined {
   if (!streams.input.isTTY || !streams.output.isTTY || streams.env.TERM === 'dumb') return undefined;
-  return { show: (view) => showView(streams, view) };
+  return { look: readLook(streams.output, streams.env), show: (view) => showView(streams, view) };
 }
 
 function showView<State, Answer>({ input, output }: TerminalStreams, view: View<State, Answer>): Promise<Result<Answer>> {

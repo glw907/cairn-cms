@@ -1,0 +1,48 @@
+// A terminal in memory, for tests of setup's screens.
+import { PassThrough } from 'node:stream';
+import { WriteStream, type ReadStream } from 'node:tty';
+import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
+
+/** A terminal's two streams, with each write kept and the input's mode readable. */
+export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<string, string | undefined> } = {}) {
+  const writes: string[] = [];
+  const input = Object.assign(new PassThrough(), {
+    isTTY: true,
+    isRaw: false,
+    setRawMode(mode: boolean) {
+      this.isRaw = mode;
+      return this;
+    },
+  });
+  const output = Object.assign(new PassThrough(), {
+    isTTY: true,
+    // Node's own, which reads the environment it's handed.
+    getColorDepth: WriteStream.prototype.getColorDepth,
+    columns,
+    rows,
+    write(text: string) {
+      writes.push(text);
+      return true;
+    },
+  });
+  return {
+    writes,
+    input,
+    output,
+    env,
+    /** What one drawing shows, without the sequences that place it. */
+    lastLines: () => writes.filter((text) => text.includes('\x1b[J')).at(-1)?.split('\x1b[J')[1]?.replace(/\r$/, '').split('\r\n') ?? [],
+    resize(size: { columns?: number; rows?: number }) {
+      Object.assign(output, size);
+      output.emit('resize');
+    },
+  };
+}
+
+export type FakeTerminal = ReturnType<typeof fakeTerminal>;
+
+/** Opens the screens' terminal on the fake streams. */
+export function open({ input, output, env }: FakeTerminal): Terminal | undefined {
+  // The fakes carry only the members the module reads, not a whole tty stream.
+  return openTerminal({ input: input as unknown as ReadStream, output: output as unknown as WriteStream, env });
+}

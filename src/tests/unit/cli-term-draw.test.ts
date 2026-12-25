@@ -1,10 +1,9 @@
-import { PassThrough } from 'node:stream';
-import type { ReadStream, WriteStream } from 'node:tty';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openTerminal, type Terminal, type View } from '../../lib/cli/term/index.js';
+import type { View } from '../../lib/cli/term/index.js';
 import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
+import { fakeTerminal, open, type FakeTerminal } from './_fake-terminal.js';
 
 const ENTER = '\r';
 const CTRL_C = '\x03';
@@ -13,47 +12,6 @@ const SHOW_CURSOR = '\x1b[?25h';
 
 function measureText(line: string): number {
   return sumWidths(readCells(line));
-}
-
-/** A terminal's two streams, with each write kept and the input's mode readable. */
-function fakeTerminal({ columns = 80, rows = 24 } = {}) {
-  const writes: string[] = [];
-  const input = Object.assign(new PassThrough(), {
-    isTTY: true,
-    isRaw: false,
-    setRawMode(mode: boolean) {
-      this.isRaw = mode;
-      return this;
-    },
-  });
-  const output = Object.assign(new PassThrough(), {
-    isTTY: true,
-    columns,
-    rows,
-    write(text: string) {
-      writes.push(text);
-      return true;
-    },
-  });
-  return {
-    writes,
-    input,
-    output,
-    env: {} as Record<string, string | undefined>,
-    /** What one drawing shows, without the sequences that place it. */
-    lastLines: () => writes.filter((text) => text.includes('\x1b[J')).at(-1)?.split('\x1b[J')[1]?.replace(/\r$/, '').split('\r\n') ?? [],
-    resize(size: { columns?: number; rows?: number }) {
-      Object.assign(output, size);
-      output.emit('resize');
-    },
-  };
-}
-
-type FakeTerminal = ReturnType<typeof fakeTerminal>;
-
-function open({ input, output, env }: FakeTerminal): Terminal | undefined {
-  // The fakes carry only the members the module reads, not a whole tty stream.
-  return openTerminal({ input: input as unknown as ReadStream, output: output as unknown as WriteStream, env });
 }
 
 function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {

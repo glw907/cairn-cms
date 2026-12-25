@@ -15,7 +15,7 @@ import { basename, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
-import { childOutput, runChild, runNpm, type ChildResult } from './child.js';
+import { childOutput, INSTALL_FLAGS, runChild, runNpm, type ChildResult } from './child.js';
 import { messageOf, putBackFile, putBackFiles, saveFile, type FileLedger } from './saved-files.js';
 import { copyPaths, INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyLines } from './take-over.js';
@@ -40,13 +40,6 @@ const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json'
 
 /** The files every update can change: the ones npm writes for an install, and the stock index. */
 const CHANGED_FILES = ['package.json', ...LOCKFILES, INDEX_PATH];
-
-/**
- * The flags of both installs. The checks need the site's dev packages, so a shell that sets
- * `NODE_ENV=production` must not leave them out. No package's install script runs: a site cairn makes
- * works without them, and a new release of any dependency could bring a hostile one.
- */
-const INSTALL_FLAGS = ['--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'] as const;
 
 /** The signals that ask a running update to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
 const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
@@ -263,5 +256,5 @@ function formatRestore({ version, problems, edits }: RestoreReport): string {
     return `${first}\n${kept}`;
   }
   const lines = problems.map((problem) => `  ${problem.replace(/\n/g, '\n  ')}`);
-  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci to reinstall.\n${kept}`;
+  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci --ignore-scripts to reinstall.\n${kept}`;
 }

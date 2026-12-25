@@ -286,6 +286,11 @@ describe('cairn update', () => {
     expect(git('status', '--porcelain')).toBe('');
   });
 
+  it('a failed restore says to run npm ci --ignore-scripts', async () => {
+    const outcome = await update(['2.0.0'], 'run,reinstall');
+    expect(outcome.stderr).toContain('Then run npm ci --ignore-scripts to reinstall.');
+  });
+
   it("reads the new version's table in a child, never the running one's", async () => {
     putStock(ROBOTS);
     commit('The robots shell');

@@ -4,6 +4,7 @@
 import { join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
+import { INSTALL_FLAGS } from '../site/child.js';
 import { runStepNpm, type SetupStep } from './step.js';
 
 /** The site's lockfile, from the site's root. */
@@ -36,7 +37,7 @@ export const installStep: SetupStep = {
   id: 'install',
   done: ({ root }) => hasInstalled(root),
   async run(context) {
-    await runStepNpm(context, ['install', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund']);
+    await runStepNpm(context, ['install', ...INSTALL_FLAGS]);
     // npm exits 0 without a lockfile when a person's npm settings turn lockfiles off.
     if (!(await hasInstalled(context.root))) {
       throw new CairnError('setup.step-failed', {

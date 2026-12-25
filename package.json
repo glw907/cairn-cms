@@ -209,6 +209,7 @@
     "src/lib/stock",
     "src/lib/themes",
     "!src/lib/themes/*/screenshots",
+    "definitions/kinds.json",
     "migrations",
     "schema",
     "sets",

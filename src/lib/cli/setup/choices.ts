@@ -3,7 +3,7 @@
 // terminal needs to paint a sample of it.
 import { readdir, readFile } from 'node:fs/promises';
 import { converter, toGamut } from 'culori';
-import { resolveColor } from '../../audit/contrast.js';
+import { resolveColor, type ResolvedColor } from '../../audit/contrast.js';
 import { CairnError } from '../../diagnostics/error.js';
 import { resolveSourceRoot } from '../../guidance/install.js';
 import { readSetPaths } from './starter-set.js';
@@ -41,6 +41,7 @@ export interface ThemeChoice {
   readonly options: readonly ThemeOption[];
   /**
    * Resolves the theme's sample colors in one color mode.
+   * @param mode - the color mode to read
    * @param chosen - the chosen value for each option key; a key left out takes its default
    */
   sampleColors(mode: 'light' | 'dark', chosen?: Readonly<Record<string, string>>): SampleColors;
@@ -67,10 +68,19 @@ interface ThemeManifest {
 /** A group of design tokens. A color is a CSS expression, or an object in the design tokens format. */
 type TokenGroup = Record<string, { $value: string | { colorSpace: string; components: (number | string)[] } }>;
 
-/** A theme's `tokens.json`: its colors by mode, and what each option's value changes in each mode. */
+/**
+ * A theme's `tokens.json`: its colors by mode, and what each option's value changes in each mode. Each
+ * packaged theme's `resolver.json` maps straight onto this layout, so nothing here reads that file.
+ */
 interface ThemeTokens {
   color: Record<string, TokenGroup>;
   options?: Record<string, Record<string, Record<string, TokenGroup>>>;
+}
+
+/** A theme, and the kinds of site it's made for. */
+interface ThemeEntry {
+  kinds: string[];
+  theme: ThemeChoice;
 }
 
 const toRgb = converter('rgb');
@@ -91,19 +101,14 @@ function tokenCss({ $value: value }: TokenGroup[string]): string {
   return typeof value === 'string' ? value : `${value.colorSpace}(${value.components.join(' ')})`;
 }
 
-/** Resolves a token of a merged group to the nearest color a screen shows, as `#rrggbb`. */
-function tokenHex(tokens: TokenGroup, name: string): string {
-  const resolved = resolveColor(`var(--${name})`, (property) => {
-    const token = tokens[property.slice(2)];
-    return token && tokenCss(token);
-  });
-  if (!resolved.ok) throw new CairnError('setup.step-failed', { message: `A theme's ${name} color can't be read: ${resolved.reason}` });
-  const { r, g, b } = toRgb(clampToSrgb(resolved.color));
+/** The nearest color a screen shows, as `#rrggbb`. */
+function toHex(color: ResolvedColor): string {
+  const { r, g, b } = toRgb(clampToSrgb(color));
   return `#${[r, g, b].map((channel) => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Reads one theme, and the kinds of site it's made for. */
-async function readTheme(id: string): Promise<{ kinds: string[]; theme: ThemeChoice }> {
+/** Reads one theme. */
+async function readTheme(id: string): Promise<ThemeEntry> {
   const [manifest, tokens] = await Promise.all([
     readPackageJson<ThemeManifest>(`src/lib/themes/${id}/cairn-theme.json`),
     readPackageJson<ThemeTokens>(`src/lib/themes/${id}/tokens/tokens.json`),
@@ -120,14 +125,25 @@ async function readTheme(id: string): Promise<{ kinds: string[]; theme: ThemeCho
     sampleColors(mode, chosen = {}) {
       const changes = manifest.options.map(({ key, default: first }) => tokens.options?.[key]?.[chosen[key] ?? first]?.[mode]);
       const merged: TokenGroup = Object.assign({}, tokens.color[mode], ...changes);
-      return Object.fromEntries(SAMPLE_TOKENS.map((name) => [name, tokenHex(merged, name)])) as SampleColors;
+      const lookup = (property: string): string | undefined => {
+        const token = merged[property.slice(2)];
+        return token && tokenCss(token);
+      };
+      const colors = SAMPLE_TOKENS.map((name) => {
+        const resolved = resolveColor(`var(--${name})`, lookup);
+        if (resolved.ok) return [name, toHex(resolved.color)];
+        throw new CairnError('setup.step-failed', {
+          message: `This cairn release has a fault. The ${manifest.name} theme's ${mode} color token ${name} can't be read (${resolved.reason})`,
+        });
+      });
+      return Object.fromEntries(colors) as SampleColors;
     },
   };
   return { kinds: manifest.kinds, theme };
 }
 
 /** Reads the themes in the package, with the one a site record takes by default first. */
-async function readThemes(): Promise<Awaited<ReturnType<typeof readTheme>>[]> {
+async function readThemes(): Promise<ThemeEntry[]> {
   const [record, entries] = await Promise.all([
     readPackageJson<{ properties: { theme: { default: string } } }>('schema/cairn-site-1.schema.json'),
     readdir(resolveSourceRoot('src/lib/themes'), { withFileTypes: true }),

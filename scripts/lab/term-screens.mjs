@@ -6,6 +6,7 @@
 //   node scripts/lab/term-screens.mjs <name>
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
+/** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
 
 /** A sample that ends at Enter, with one line wide enough to wrap when an 80-column window narrows. */
 const drawSample = {
@@ -19,10 +20,14 @@ const drawSample = {
   update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
 };
 
-/** Each sample by name, as a function that runs it on an open terminal. */
+/**
+ * Each sample by name, as a function that runs it on an open terminal with the built screens.
+ *
+ * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
+ */
 const SAMPLES = {
-  /** @param {Terminal} terminal */
   draw: (terminal) => terminal.show(drawSample),
+  welcome: (terminal, { showWelcome }) => showWelcome(terminal),
 };
 
 async function main() {
@@ -36,15 +41,15 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  const { openTerminal } = await import('../../dist/cli/term/index.js');
-  const terminal = openTerminal({ input: process.stdin, output: process.stdout, env: process.env });
+  const screens = await import('../../dist/cli/term/index.js');
+  const terminal = screens.openTerminal({ input: process.stdin, output: process.stdout, env: process.env });
   if (terminal === undefined) {
     console.error('This script needs a terminal that can move its cursor.');
     process.exitCode = 1;
     return;
   }
   console.log('Sample data. Nothing is created.');
-  const result = await SAMPLES[name](terminal);
+  const result = await SAMPLES[name](terminal, screens);
   if (result.kind === 'stopped') process.exitCode = result.code;
 }
 

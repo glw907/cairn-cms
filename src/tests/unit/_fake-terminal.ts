@@ -1,7 +1,17 @@
 // A terminal in memory, for tests of setup's screens.
 import { PassThrough } from 'node:stream';
 import { WriteStream, type ReadStream } from 'node:tty';
+import { stripVTControlCharacters } from 'node:util';
+import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
+
+export const ENTER = '\r';
+export const CTRL_C = '\x03';
+
+/** The cells a line takes on screen. */
+export function measureText(line: string): number {
+  return sumWidths(readCells(line));
+}
 
 /** A terminal's two streams, with each write kept and the input's mode readable. */
 export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<string, string | undefined> } = {}) {
@@ -40,6 +50,11 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
 }
 
 export type FakeTerminal = ReturnType<typeof fakeTerminal>;
+
+/** The lines of the last drawing, with no color or weight. */
+export function readPlainLines({ lastLines }: FakeTerminal): string[] {
+  return lastLines().map((line) => stripVTControlCharacters(line));
+}
 
 /** Opens the screens' terminal on the fake streams, or returns nothing when they don't pass for a terminal. */
 export function tryOpen({ input, output, env }: FakeTerminal): Terminal | undefined {

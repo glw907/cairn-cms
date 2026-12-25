@@ -6,7 +6,7 @@ import type { ReadStream, WriteStream } from 'node:tty';
 import { createPainter, readSize, type Size } from './draw.js';
 import { listenForKeys, type Key } from './keys.js';
 import { readLook, type Look } from './look.js';
-import type { Row } from './text.js';
+import { MARGIN, type Row } from './text.js';
 
 /** The smallest window a screen is drawn in. */
 const FLOOR: Size = { columns: 60, rows: 24 };
@@ -88,7 +88,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
     }
 
     function draw(): void {
-      painter.paint(isTooSmall() ? [{ lead: '  ', text: TOO_SMALL }] : view.render(state, readSize(output)));
+      painter.paint(isTooSmall() ? [{ lead: MARGIN, text: TOO_SMALL }] : view.render(state, readSize(output)));
     }
 
     const onResize = () => handle(draw);

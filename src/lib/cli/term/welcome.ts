@@ -2,7 +2,7 @@
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
 import type { Look } from './look.js';
 import type { Result, Terminal } from './terminal.js';
-import type { Row } from './text.js';
+import { MARGIN, type Row } from './text.js';
 
 const STAGES = [
   { name: 'Site', does: 'Name the site and choose its look.' },
@@ -19,8 +19,6 @@ const NEEDS = [
 
 /** The cells a stage's name takes, with the gap before what the stage does. */
 const NAME_WIDTH = 12;
-
-const MARGIN = '  ';
 
 /** Shows the Welcome screen until the person presses Enter or stops. */
 export function showWelcome(terminal: Terminal): Promise<Result<undefined>> {
@@ -49,7 +47,7 @@ function drawPlan({ paint }: Look): Row[] {
   ];
 }
 
-/** The keys that work here. The drawing left in the scrollback has none, since they no longer do anything. */
+/** The keys that work here. The drawing that Enter leaves in the scrollback has none, since they no longer do anything. */
 function drawKeys({ marks, paint }: Look): Row[] {
   return [{ text: '' }, { lead: MARGIN, text: paint('muted', `Enter continue ${marks.sep} Ctrl+C stop`) }];
 }

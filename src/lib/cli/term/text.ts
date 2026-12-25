@@ -2,6 +2,9 @@
 // terminal, keeps each wrapped line in its own column.
 import { readCells, sumWidths, type Cell } from './cells.js';
 
+/** The space each screen leaves at the window's left edge. */
+export const MARGIN = '  ';
+
 /** A line of a screen before it's wrapped. */
 export interface Row {
   /** What stands left of the text, such as a margin and a mark. A wrapped line continues to the right of it. */

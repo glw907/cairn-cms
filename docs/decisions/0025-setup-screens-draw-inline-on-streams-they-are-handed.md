@@ -19,18 +19,15 @@ a clock, or a review that a person edits in place.
 the row the cursor rests on. A resize redraws in place and writes no clear-screen sequence. Terminals rewrap the lines already on screen
 when a window narrows, so the redraw counts the rows those lines take at the new width before it moves up.
 
-A view returns a result and never ends the process. The result is finished with an answer, or stopped with code 130. Opening the terminal
-gives a third result, no terminal, before anything is written.
-
-This is the one exception to record 0013. While a view runs, it is the writer, and the frame writes again after it returns.
+A view returns a result and never ends the process: finished with its answer, or stopped with code 130. Opening the terminal gives a third
+result, no terminal, and writes nothing. This is the one exception to record 0013. While a view runs, it is the writer, and the frame writes
+again after it returns.
 
 ## Consequences
 
 Every screen must fit the window while it runs. The floor is 60 columns by 24 rows, and a smaller window shows a sentence that asks for a
-larger one. The last drawing of a screen may be longer than the window, because nothing redraws it.
-
-Both streams must be terminals that can move the cursor. A pipe or `TERM=dumb` gives the no-terminal result, and the caller falls back to
-flags.
+larger one. The last drawing of a screen may be longer than the window, because nothing redraws it. Both streams must be terminals that can
+move the cursor. A pipe or `TERM=dumb` gives the no-terminal result, and the caller falls back to flags.
 
 The redraw after a resize is proven on kitty. A terminal that rewraps differently may show a stray line until the next redraw. Undoing this
 decision means a new draw module, and each screen's state and update functions stay.

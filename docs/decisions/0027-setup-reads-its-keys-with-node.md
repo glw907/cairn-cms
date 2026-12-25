@@ -1,4 +1,4 @@
-# Setup reads its keys with Node, and no prompt library
+# Setup reads its keys with Node
 
 ## Status
 
@@ -21,9 +21,7 @@ equal the painted width for ASCII, CJK, an accented letter, and an emoji with a 
 ## Consequences
 
 `src/lib/cli/term/` owns paste, Home, End, Delete, and Backspace itself. It also measures text itself, since Node exports no function that
-gives a string's width in cells.
-
-Node waits half a second after a lone Escape, in case more of a key sequence follows, so Escape acts late. An emoji can arrive as two key
-events, and the text field must join them.
+gives a string's width in cells. Node waits half a second after a lone Escape, in case more of a key sequence follows, so Escape acts late.
+An emoji can arrive as two key events, and the text field must join them.
 
 If the check fails on some terminal later, option 1 replaces the one module that reads keys.

@@ -178,6 +178,21 @@ describe('the Progress screen: a run that ends', () => {
     expect(read()).toContain('is set up');
   });
 
+  it.each([
+    ['resolve', 24],
+    ['reject', 24],
+    // Too small a window for the list.
+    ['reject', 20],
+  ] as const)('an ending taller than the window is drawn once (%s, %i rows)', async (settle, rows) => {
+    const { fake, result, report, work, read } = start({ rows });
+    const detail = Array.from({ length: 40 }, (_, index) => `output ${index}`).join('\n');
+    report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, detail } });
+    work[settle](new Error('broken run'));
+    await result.catch(() => undefined);
+    expect(fake.writes.filter((text) => text.includes("Setup didn't finish"))).toHaveLength(1);
+    expect(read()).toContain('output 39');
+  });
+
   it('a run that rejects gives the terminal back and rejects with its error', async () => {
     const { fake, result, work, read } = start();
     work.reject(new Error('broken run'));
@@ -190,7 +205,7 @@ describe('the Progress screen: a run that ends', () => {
 
 describe('the Progress screen: a stop', () => {
   it('Ctrl+C during a run shows Setup stopped and resolves with code 130', async () => {
-    const { fake, result, report, signal, read } = start();
+    const { fake, result, report, signal, work, read } = start();
     report({ kind: 'step_started', step: 'deploy' });
     expect(signal.aborted).toBe(false);
     fake.input.write(CTRL_C);
@@ -199,6 +214,7 @@ describe('the Progress screen: a stop', () => {
     expect(read()).toContain('Setup stopped');
     expect(read()).toContain('Nothing else will change.');
     const writes = fake.writes.length;
+    work.reject(new Error('stopped too'));
     report({ kind: 'step_done', step: 'deploy' });
     vi.advanceTimersByTime(1000);
     expect(fake.writes).toHaveLength(writes);

@@ -47,13 +47,19 @@ export interface ProgressOptions {
 }
 
 /** Shows a run of setup's steps until it's over or the person stops it. The answer is the step's failure, if one failed. */
-export function showProgress(terminal: Terminal, options: ProgressOptions): Promise<Result<StepFailure | undefined>> {
+export async function showProgress(
+  terminal: Terminal,
+  options: ProgressOptions,
+): Promise<Result<StepFailure | undefined>> {
   const { look } = terminal;
   const { siteName, steps, stopLine, run } = options;
   const startedAt = performance.now();
   const setClock = (state: ProgressState): ProgressState => ({ ...state, elapsed: performance.now() - startedAt });
 
-  return terminal.show<ProgressState, StepFailure | undefined>({
+  // What the run rejected with, kept until the ending is drawn.
+  const faults: unknown[] = [];
+
+  const result = await terminal.show<ProgressState, StepFailure | undefined>({
     initial: createProgress(steps),
     render: (state, size) =>
       state.phase === 'running' ? drawRunning(state, siteName, look, size) : drawEnd(state, siteName, stopLine, look),
@@ -66,13 +72,16 @@ export function showProgress(terminal: Terminal, options: ProgressOptions): Prom
       }
       try {
         await run((event) => move((state) => ({ state: applyEvent(state, event) })), signal);
-      } finally {
-        // A run that rejects also leaves a last drawing that is true.
-        move((state) => ({ state: { ...setClock(state), phase: 'ended' } }));
+      } catch (err) {
+        // A run may reject because it was stopped, and a stop is no fault.
+        if (!signal.aborted) faults.push(err);
       }
-      move((state) => ({ state, answer: findFailure(state) }));
+      // One move for every ending. An ending can be taller than the window, and only the last drawing may be.
+      move((state) => ({ state: { ...setClock(state), phase: 'ended' }, answer: findFailure(state) }));
     },
   });
+  if (faults.length > 0) throw faults[0];
+  return result;
 }
 
 /** The rows above the list. */

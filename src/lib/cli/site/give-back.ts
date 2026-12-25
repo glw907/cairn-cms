@@ -11,8 +11,8 @@ import { siteFiles } from '../../scaffold/site-files.js';
 import type { SiteRecord } from '../../site/record.js';
 import { droppedPaths, importedPages, isSameRoute } from './dropped-files.js';
 import { removeEmptyFolders } from './saved-files.js';
-import { guardStockFiles, hashText, loadStockIndex, readFileState, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
-import { copyPaths, pageShells, requirePage, requireTakenOver } from './take-over.js';
+import { copyPaths, guardStockFiles, hashText, loadStockIndex, readFileState, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
+import { pageShells, requirePage, requireTakenOver } from './take-over.js';
 
 /** What a give-back wrote and deleted, each path from the site's root. */
 export interface GiveBackReport {

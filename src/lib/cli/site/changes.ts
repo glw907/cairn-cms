@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SiteRecord } from '../../site/record.js';
 import { diffStockText, type StockDiff } from './stock-diff.js';
-import { loadStockIndex } from './stock-index.js';
+import { copyPaths, loadStockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
-import { copyPaths, requirePage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
+import { requirePage, requireTakenOver, stockModule, type InstalledPackage } from './take-over.js';
 
 /**
  * Compares a taken-over page's saved stock text with the installed version's text.

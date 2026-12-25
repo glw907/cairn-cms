@@ -25,7 +25,20 @@ const WITHHELD = [
 function buildChildEnv(): NodeJS.ProcessEnv {
   // Windows matches variable names without case, so `Github_Token` is the same variable there.
   const fold = (name: string): string => (process.platform === 'win32' ? name.toUpperCase() : name);
-  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !WITHHELD.includes(fold(name))));
+  const inherited = Object.entries<string | undefined>(process.env);
+  return Object.fromEntries(inherited.filter(([name]) => !WITHHELD.includes(fold(name))));
+}
+
+/** npm's own npx script, which starts under Node where `npx.cmd` needs a shell. */
+function findNpxScript(): string {
+  // npm and npx both set `npm_execpath` to npm-cli.js, and npx-cli.js sits beside it. Another package
+  // manager sets the variable to its own script, so only npm's is taken from it.
+  const launcher = process.env.npm_execpath;
+  const bin =
+    launcher !== undefined && basename(launcher) === 'npm-cli.js'
+      ? dirname(launcher)
+      : join(dirname(process.execPath), 'node_modules', 'npm', 'bin');
+  return join(bin, 'npx-cli.js');
 }
 
 /**
@@ -37,14 +50,6 @@ function buildChildEnv(): NodeJS.ProcessEnv {
  * @throws Node's error, with the child's standard error in its message, when npx can't start or exits non-zero
  */
 export function runNpx(args: readonly string[], cwd: string): Buffer {
-  const env = buildChildEnv();
-  if (process.platform !== 'win32') return execFileSync('npx', args, { cwd, env, stdio: 'pipe' });
-  // npm and npx both set `npm_execpath` to npm-cli.js, and npx-cli.js sits beside it. Another package
-  // manager sets the variable to its own script, so only npm's is taken from it.
-  const launcher = process.env.npm_execpath;
-  const bin =
-    launcher !== undefined && basename(launcher) === 'npm-cli.js'
-      ? dirname(launcher)
-      : join(dirname(process.execPath), 'node_modules', 'npm', 'bin');
-  return execFileSync(process.execPath, [join(bin, 'npx-cli.js'), ...args], { cwd, env, stdio: 'pipe' });
+  const [command, launch] = process.platform === 'win32' ? [process.execPath, [findNpxScript()]] : ['npx', []];
+  return execFileSync(command, [...launch, ...args], { cwd, env: buildChildEnv(), stdio: 'pipe' });
 }

@@ -61,6 +61,8 @@ beforeEach(() => {
   scratch = mkdtempSync(join(tmpdir(), 'cairn-put-object-'));
   putEcho('bin/npx', 'by name');
   vi.stubEnv('PATH', `${join(scratch, 'bin')}${delimiter}${process.env.PATH}`);
+  putEcho('npm/npx-cli.js', 'npm_execpath');
+  vi.stubEnv('npm_execpath', join(scratch, 'npm/npm-cli.js'));
 });
 
 afterEach(() => {
@@ -93,8 +95,6 @@ describe('realDeps.putObject', () => {
     expect(env).toMatchObject({ CAIRN_TEST_KEPT: 'kept', PATH: process.env.PATH, Gh_Token: 'planted by case' });
 
     setProcess('platform', 'win32');
-    vi.stubEnv('npm_execpath', join(scratch, 'npm/npm-cli.js'));
-    putEcho('npm/npx-cli.js', 'npm_execpath');
     const onWindows = Object.values(childSaw().env);
     expect(onWindows).toContain('kept');
     expect(onWindows).not.toContain('planted');
@@ -102,8 +102,6 @@ describe('realDeps.putObject', () => {
   });
 
   it('starts npx through node on Windows and by name elsewhere', () => {
-    vi.stubEnv('npm_execpath', join(scratch, 'npm/npm-cli.js'));
-    putEcho('npm/npx-cli.js', 'npm_execpath');
     expect(childSaw()).toMatchObject({ label: 'by name', args: CF_ARGS });
 
     setProcess('platform', 'win32');

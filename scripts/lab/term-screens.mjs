@@ -5,6 +5,8 @@
 //   node scripts/lab/term-screens.mjs --list
 //   node scripts/lab/term-screens.mjs <name>
 
+import { setTimeout } from 'node:timers/promises';
+
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
 
@@ -20,6 +22,60 @@ const drawSample = {
   update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
 };
 
+const PROGRESS = {
+  siteName: 'Field Notes',
+  steps: [
+    { id: 'files', label: 'Write the site files' },
+    { id: 'services', label: 'Set up the database, storage bucket, and email' },
+    { id: 'commit', label: 'Commit the site' },
+    { id: 'deploy-key', label: 'Store the deploy key in GitHub' },
+    { id: 'push', label: 'Push the site to GitHub' },
+    { id: 'deploy', label: 'Run the first deploy', detail: 'The first deploy takes a few minutes.' },
+    { id: 'address', label: 'Connect your address' },
+    { id: 'sign-in', label: 'Sign in to the admin' },
+  ],
+  stopLine: 'Run cairn new again to go on from the last finished step.',
+};
+
+/** Reports the steps before the first deploy, one each 150 ms, and then starts the deploy. */
+async function reportToDeploy(report, signal) {
+  for (const { id } of PROGRESS.steps) {
+    report({ kind: 'step_started', step: id });
+    if (id === 'deploy') return;
+    await setTimeout(150, undefined, { signal });
+    report({ kind: 'step_done', step: id });
+  }
+}
+
+/** A run that stays on the first deploy until Ctrl+C. */
+async function runUntilStopped(report, signal) {
+  await reportToDeploy(report, signal);
+  await setTimeout(3_600_000, undefined, { signal });
+}
+
+/** A run whose first deploy fails. */
+async function runToFailure(report, signal) {
+  await reportToDeploy(report, signal);
+  await setTimeout(300, undefined, { signal });
+  report({
+    kind: 'step_failed',
+    step: 'deploy',
+    failure: {
+      happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
+      did: 'Setup created the services and pushed the site to GitHub.',
+      left: 'The repository example/field-notes, the database, and the storage bucket.',
+      do: 'Run cairn new again. Setup goes on from the first deploy.',
+      detail: 'npm error code ETIMEDOUT\nnpm error network request to https://registry.example.com failed',
+    },
+  });
+}
+
+/** Keeps the window open after a sample that ends on its own, until Enter. */
+const holdSample = {
+  ...drawSample,
+  render: () => [{ text: '' }, { lead: '  ', text: 'The sample is over. Press Enter to close it.' }],
+};
+
 /**
  * Each sample by name, as a function that runs it on an open terminal with the built screens.
  *
@@ -27,6 +83,11 @@ const drawSample = {
  */
 const SAMPLES = {
   draw: (terminal) => terminal.show(drawSample),
+  progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runUntilStopped }),
+  'progress-failed': async (terminal, { showProgress }) => {
+    const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
+    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+  },
   welcome: (terminal, { showWelcome }) => showWelcome(terminal),
 };
 

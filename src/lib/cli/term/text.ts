@@ -48,6 +48,21 @@ export function wrapRow({ lead = '', text }: Row, columns: number): string[] {
 }
 
 /**
+ * Wraps a text with no colors to a width, and cuts it at a number of lines. A text that was cut ends in
+ * the ellipsis.
+ */
+export function clipText(
+  text: string,
+  { columns, lines, ellipsis }: { readonly columns: number; readonly lines: number; readonly ellipsis: string },
+): string {
+  const wrapped = wrapRow({ text }, columns);
+  if (wrapped.length <= lines) return wrapped.join('\n');
+  const last = readCells(wrapped[lines - 1]);
+  while (sumWidths(last) + ellipsis.length > columns) last.pop();
+  return [...wrapped.slice(0, lines - 1), joinCells(last).trimEnd() + ellipsis].join('\n');
+}
+
+/**
  * The rows a line already on screen takes after the window's width changes. A terminal moves a
  * two-cell character whole to the next row, so this can be more than the width divided by the columns.
  */

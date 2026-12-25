@@ -55,8 +55,7 @@ export function createProgress(steps: readonly ProgressStep[]): ProgressState {
 
 /** Moves the steps on one event. An event for a step the list lacks changes nothing. */
 export function applyEvent(state: ProgressState, event: SetupEvent): ProgressState {
-  const steps = moveSteps(state.steps, event);
-  return steps === state.steps ? state : { ...state, steps };
+  return { ...state, steps: moveSteps(state.steps, event) };
 }
 
 function moveSteps(steps: readonly StepState[], event: SetupEvent): readonly StepState[] {
@@ -68,18 +67,21 @@ function moveSteps(steps: readonly StepState[], event: SetupEvent): readonly Ste
 }
 
 function moveStep(step: StepState, event: Exclude<SetupEvent, { readonly kind: 'resumed' | 'summary' }>): StepState {
-  const { id, label, detail } = step;
-  const plain = { id, label, detail };
   switch (event.kind) {
     case 'step_started':
-      return { ...plain, status: 'running' };
+      return { ...step, status: 'running' };
     case 'step_done':
-      return { ...plain, status: 'done' };
+      return { ...step, status: 'done' };
     case 'step_failed':
-      return { ...plain, status: 'failed', failure: event.failure };
+      return { ...step, status: 'failed', failure: event.failure };
     case 'waiting':
-      return { ...plain, status: 'waiting', sentence: event.sentence };
+      return { ...step, status: 'waiting', sentence: event.sentence };
   }
+}
+
+/** Whether a step has started and has no end yet. */
+export function isUnderWay({ status }: StepState): boolean {
+  return status === 'running' || status === 'waiting';
 }
 
 /** The first failure a run reported, if any. */

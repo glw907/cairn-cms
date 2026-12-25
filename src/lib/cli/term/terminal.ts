@@ -38,7 +38,7 @@ export interface View<State, Answer> {
    * aborts when the view ends, and a move after that does nothing. A rejection ends the view.
    */
   start?(move: (next: (state: State) => Next<State, Answer>) => void, signal: AbortSignal): Promise<void>;
-  /** The state to draw last when the person stops the view. Without it, the last drawing stays. */
+  /** The state to draw last when the person stops the view. Without it, the state stays as it is. */
   stop?(state: State): State;
 }
 
@@ -117,10 +117,8 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
 
     function onStop(): void {
       handle(() => {
-        if (view.stop) {
-          state = view.stop(state);
-          draw(true);
-        }
+        state = view.stop?.(state) ?? state;
+        draw(true);
         end(() => resolve({ kind: 'stopped', code: STOPPED_CODE }));
       });
     }
@@ -134,9 +132,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
       try {
         await view.start?.(move, ending.signal);
       } catch (err) {
-        handle(() => {
-          throw err;
-        });
+        if (!ending.signal.aborted) end(() => reject(err));
       }
     }
 

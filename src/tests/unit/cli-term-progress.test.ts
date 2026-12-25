@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showProgress, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { applyEvent, createProgress, type ProgressState, type SetupEvent } from '../../lib/cli/term/progress-state.js';
-import { CTRL_C, expectGivenBack, fakeTerminal, measureText, open, readPlainLines } from './_fake-terminal.js';
+import { CTRL_C, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
-const COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 const STEPS = [
   { id: 'files', label: 'Write the site files' },
   { id: 'deploy', label: 'Run the first deploy', detail: 'The first deploy takes a few minutes.' },
@@ -22,7 +21,7 @@ const readStatuses = ({ steps }: ProgressState) => steps.map(({ status }) => sta
 
 /** Starts the screen with a run the test reports for and settles. */
 function start(size: Parameters<typeof fakeTerminal>[0] = {}, options: Partial<ProgressOptions> = {}) {
-  const fake = fakeTerminal({ env: COLOR, ...size });
+  const fake = fakeTerminal({ env: TRUE_COLOR, ...size });
   let work!: { resolve: () => void; reject: (reason: Error) => void };
   const working = new Promise<void>((resolve, reject) => {
     work = { resolve, reject };
@@ -77,8 +76,8 @@ describe('progress state: what an event moves', () => {
 
   it('an event for a step the list lacks changes nothing', () => {
     const state = createProgress(STEPS);
-    expect(applyEvent(state, { kind: 'step_done', step: 'missing' })).toBe(state);
-    expect(applyEvent(state, { kind: 'resumed' })).toBe(state);
+    expect(applyEvent(state, { kind: 'step_done', step: 'missing' })).toEqual(state);
+    expect(applyEvent(state, { kind: 'resumed' })).toEqual(state);
   });
 });
 
@@ -112,7 +111,7 @@ describe('the Progress screen: motion', () => {
   });
 
   it('plain mode draws no spinner frame and no moving clock', async () => {
-    const { fake, result, report, read } = start({ env: { ...COLOR, CAIRN_PLAIN: '1' } });
+    const { fake, result, report, read } = start({ env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' } });
     report({ kind: 'step_started', step: 'deploy' });
     const drawn = read();
     const writes = fake.writes.length;
@@ -169,18 +168,22 @@ describe('the Progress screen: a run that ends', () => {
       expect(Math.max(...fake.lastLines().map(measureText))).toBeLessThanOrEqual(60);
       expect(read()).toContain(`Step ${id} `);
       expect(read()).toContain('Ctrl+C stop');
+      expect(read()).toMatch(/\d more steps? (above|below)/);
       report({ kind: 'step_done', step: id });
     }
     work.resolve();
     expect(await result).toEqual({ kind: 'finished', answer: undefined });
     for (const { id } of steps) expect(read()).toContain(`Step ${id} `);
-    expect(read()).not.toContain('more above');
+    expect(read()).not.toMatch(/more steps?/);
+    expect(read()).toContain('is set up');
   });
 
   it('a run that rejects gives the terminal back and rejects with its error', async () => {
-    const { fake, result, work } = start();
+    const { fake, result, work, read } = start();
     work.reject(new Error('broken run'));
     await expect(result).rejects.toThrow('broken run');
+    expect(read()).toContain("Setup didn't finish");
+    expect(read()).not.toContain('Ctrl+C');
     expectGivenBack(fake);
   });
 });
@@ -199,6 +202,18 @@ describe('the Progress screen: a stop', () => {
     report({ kind: 'step_done', step: 'deploy' });
     vi.advanceTimersByTime(1000);
     expect(fake.writes).toHaveLength(writes);
+  });
+
+  it.each([
+    [{ kind: 'step_failed', step: 'deploy', failure: FAILURE }, "Setup didn't finish"],
+    [{ kind: 'summary' }, 'Field Notes is set up'],
+  ] satisfies [SetupEvent, string][])('Ctrl+C after the last event keeps the ending it had (%#)', async (event, title) => {
+    const { fake, result, report, read } = start();
+    report(event);
+    fake.input.write(CTRL_C);
+    expect(await result).toEqual({ kind: 'stopped', code: 130 });
+    expect(read()).toContain(title);
+    expect(read()).not.toContain('Nothing else will change.');
   });
 
   it('a failure and a stop each show the cursor and leave raw mode', async () => {

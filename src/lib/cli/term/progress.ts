@@ -8,6 +8,7 @@ import {
   applyEvent,
   createProgress,
   findFailure,
+  isUnderWay,
   type ProgressState,
   type ProgressStep,
   type SetupEvent,
@@ -15,7 +16,7 @@ import {
   type StepState,
 } from './progress-state.js';
 import type { Result, Terminal } from './terminal.js';
-import { clipText, MARGIN, type Row } from './text.js';
+import { clipText, MARGIN, wrapRow, type Row } from './text.js';
 
 /** How long the spinner holds each frame, in milliseconds. */
 const FRAME_MS = 120;
@@ -63,8 +64,13 @@ export function showProgress(terminal: Terminal, options: ProgressOptions): Prom
         const timer = setInterval(() => move((state) => ({ state: setClock(state) })), FRAME_MS);
         signal.addEventListener('abort', () => clearInterval(timer));
       }
-      await run((event) => move((state) => ({ state: applyEvent(state, event) })), signal);
-      move((state) => ({ state: { ...setClock(state), phase: 'ended' }, answer: findFailure(state) }));
+      try {
+        await run((event) => move((state) => ({ state: applyEvent(state, event) })), signal);
+      } finally {
+        // A run that rejects also leaves a last drawing that is true.
+        move((state) => ({ state: { ...setClock(state), phase: 'ended' } }));
+      }
+      move((state) => ({ state, answer: findFailure(state) }));
     },
   });
 }
@@ -102,10 +108,7 @@ function drawMark({ status }: StepState, { marks, paint }: Look, frame: number):
   }
 }
 
-/**
- * Draws a run in rows that fit the window. Every text is clipped to lines before it's drawn, so the
- * lines can be counted.
- */
+/** Draws a run in rows that fit the window. */
 function drawRunning(state: ProgressState, siteName: string, look: Look, { columns, rows }: Size): Row[] {
   const { marks, hasMotion, paint } = look;
   // Plain output has no moving clock. The last drawing says how long the run took.
@@ -115,7 +118,7 @@ function drawRunning(state: ProgressState, siteName: string, look: Look, { colum
 
   const head = drawHead(look, clip(`Setting up ${siteName}`, MARGIN, NAME_LINES, clock.length + 2), clock);
   const foot = [{ text: '' }, { lead: MARGIN, text: paint('muted', 'Ctrl+C stop') }];
-  const room = rows - countLines([...head, ...foot]);
+  const room = rows - countLines([...head, ...foot], columns);
 
   const frame = Math.floor(state.elapsed / FRAME_MS);
   const drawn = state.steps.map((step): Row[] => {
@@ -127,31 +130,35 @@ function drawRunning(state: ProgressState, siteName: string, look: Look, { colum
     if (step.status !== 'running' || !step.detail) return [row];
     return [row, { lead: DETAIL_LEAD, text: paint('muted', clipDetail(step.detail)) }];
   });
-  return [...head, ...fitSteps(drawn, findCurrent(state.steps), room, look), ...foot];
+  return [...head, ...fitSteps(drawn, findCurrent(state.steps), { columns, rows: room }, look), ...foot];
 }
 
 /** The step a person looks for: the one under way, or the next one. */
 function findCurrent(steps: readonly StepState[]): number {
-  const underWay = steps.findIndex(({ status }) => status === 'running' || status === 'waiting');
+  const underWay = steps.findIndex(isUnderWay);
   const current = underWay === -1 ? steps.findIndex(({ status }) => status !== 'done') : underWay;
   return current === -1 ? steps.length - 1 : current;
 }
 
-/** The lines rows take when each text already fits its width. */
-function countLines(rows: readonly Row[]): number {
-  return rows.reduce((sum, { text }) => sum + text.split('\n').length, 0);
+/** The lines rows take on screen. */
+function countLines(rows: readonly Row[], columns: number): number {
+  return rows.reduce((sum, row) => sum + wrapRow(row, columns).length, 0);
 }
 
 /** Leaves out steps until the list fits, first from the top and then from the bottom, and says how many. */
-function fitSteps(steps: readonly Row[][], current: number, room: number, { marks, paint }: Look): Row[] {
+function fitSteps(steps: readonly Row[][], current: number, room: Size, { marks, paint }: Look): Row[] {
   let from = 0;
   let to = steps.length;
+  const drawCount = (count: number, where: string): Row => ({
+    lead: MARGIN,
+    text: paint('muted', `${marks.ellipsis} ${count} more ${count === 1 ? 'step' : 'steps'} ${where}`),
+  });
   const draw = (): Row[] => [
-    ...(from > 0 ? [{ lead: MARGIN, text: paint('muted', `${marks.ellipsis} ${from} more above`) }] : []),
+    ...(from > 0 ? [drawCount(from, 'above')] : []),
     ...steps.slice(from, to).flat(),
-    ...(to < steps.length ? [{ lead: MARGIN, text: paint('muted', `${marks.ellipsis} ${steps.length - to} more below`) }] : []),
+    ...(to < steps.length ? [drawCount(steps.length - to, 'below')] : []),
   ];
-  while (countLines(draw()) > room && to - from > 1) {
+  while (countLines(draw(), room.columns) > room.rows && to - from > 1) {
     if (from < current) from += 1;
     else to -= 1;
   }
@@ -161,17 +168,17 @@ function fitSteps(steps: readonly Row[][], current: number, room: number, { mark
 /** Draws how a run ended, with every line of it. */
 function drawEnd(state: ProgressState, siteName: string, stopLine: string, look: Look): Row[] {
   const failure = findFailure(state);
-  const hasStopped = state.phase === 'stopped';
-  const title = hasStopped ? 'Setup stopped' : failure ? "Setup didn't finish" : `Setting up ${siteName}`;
-  // Green would draw the eye from what went wrong.
-  const isCalm = hasStopped || failure !== undefined;
+  const isDone = state.steps.every(({ status }) => status === 'done');
+  // Ctrl+C can come after the last step, or after a failure, and then it isn't what ended setup.
+  const hasStopped = state.phase === 'stopped' && !isDone && failure === undefined;
+  const title = isDone ? `${siteName} is set up` : hasStopped ? 'Setup stopped' : "Setup didn't finish";
   const steps = state.steps.flatMap((step): Row[] => {
     // A step that was cut short has to run again.
-    const isCutShort = step.status === 'running' || step.status === 'waiting';
-    const mark = isCutShort
+    const mark = isUnderWay(step)
       ? look.paint('muted', look.marks.notStarted)
-      : isCalm && step.status === 'done'
-        ? look.paint('muted', look.marks.pass)
+      : step.status === 'done' && !isDone
+        ? // Green would draw the eye from what went wrong.
+          look.paint('muted', look.marks.pass)
         : drawMark(step, look, 0);
     const output = step.status === 'failed' ? step.failure.detail : undefined;
     return [

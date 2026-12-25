@@ -6,6 +6,8 @@ import { expect } from 'vitest';
 import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
 
+/** The environment of a terminal with every color and Unicode marks. */
+export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 export const ENTER = '\r';
 export const CTRL_C = '\x03';
 export const HIDE_CURSOR = '\x1b[?25l';

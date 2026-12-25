@@ -16,12 +16,12 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 ## Immediate next action
 
 Round `setup-screens` is approved (Geoff, 2026-12-24) and builds the screens of `cairn new` on sample data. Its chain
-starts after the weekly usage reset, 2026-12-25 at 11pm Anchorage time, once Geoff has run `claude auth login`. It
-merges 13 tasks; Geoff merges `term-look`, which approves the look. If no chain tab is open, `claude-as chain` in this
-checkout starts one with:
+runs in a tab of its own and merges 13 tasks; Geoff merges `term-look`, which approves the look. If no chain tab is
+open, `claude-as chain` in this checkout starts one with the line below, which says 85 in place of 95 after the weekly
+usage reset, 2026-12-25 at 11pm Anchorage time:
 
 ```text
-Start the chain for docs/internal/plans/2026-12-24-setup-screens-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-24-setup-screens-spec.md, by building-from-specs "Chains".`
+Start the chain for docs/internal/plans/2026-12-24-setup-screens-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 95 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-24-setup-screens-spec.md, by building-from-specs "Chains".`
 ```
 
 Events, search, and the contact form move behind the beta (Geoff, 2026-12-23), so round `features` (#573) waits. The

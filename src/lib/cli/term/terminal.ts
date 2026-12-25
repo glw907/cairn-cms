@@ -1,0 +1,109 @@
+// cairn-cms: runs setup's screens. A screen is a view: a starting state, a function that draws a state,
+// and one that moves the state on a key. This module joins a view to the keys and the drawing, and gives
+// the terminal back however the view ends. It reads no global and never exits: the caller hands it the
+// streams and gets a result.
+import type { ReadStream, WriteStream } from 'node:tty';
+import { createPainter, readSize, type Size } from './draw.js';
+import { listenForKeys, type Key } from './keys.js';
+import type { Row } from './text.js';
+
+/** The smallest window a screen is drawn in. */
+const FLOOR: Size = { columns: 60, rows: 24 };
+
+const TOO_SMALL = `Make the window larger to continue. Setup needs at least ${FLOOR.columns} columns and ${FLOOR.rows} rows.`;
+
+/** The exit code of a command stopped with Ctrl+C, by shell convention: 128 plus the signal's number. */
+const STOPPED_CODE = 130;
+
+/** The streams and environment the screens run on, such as `process.stdin`, `process.stdout`, and `process.env`. */
+export interface TerminalStreams {
+  readonly input: ReadStream;
+  readonly output: WriteStream;
+  readonly env: Readonly<Record<string, string | undefined>>;
+}
+
+/** One screen, as plain functions of its state. */
+export interface View<State, Answer> {
+  readonly initial: State;
+  /** Draws the state. While the view runs, its rows must fit the window once wrapped. The last drawing may be longer. */
+  render(state: State, size: Size): readonly Row[];
+  /** Moves the state on a key. An `answer` ends the view, after one last drawing of the new state. */
+  update(state: State, key: Key): { readonly state: State } | { readonly state: State; readonly answer: Answer };
+}
+
+/** How a view ended. A caller that ends on `stopped` exits with its code. */
+export type Result<Answer> =
+  | { readonly kind: 'finished'; readonly answer: Answer }
+  | { readonly kind: 'stopped'; readonly code: typeof STOPPED_CODE };
+
+/** A terminal that can draw screens. */
+export interface Terminal {
+  /**
+   * Runs a view until it has an answer or the person stops it. Rejects with whatever the view throws.
+   * The cursor and the input's mode are restored first in every case.
+   */
+  show<State, Answer>(view: View<State, Answer>): Promise<Result<Answer>>;
+}
+
+/**
+ * Opens the terminal for setup's screens. It writes nothing, and it returns `undefined` when there's no
+ * terminal to draw on: a stream is a pipe or a file, or `TERM` is `dumb`, which can't move its cursor.
+ */
+export function openTerminal(streams: TerminalStreams): Terminal | undefined {
+  if (!streams.input.isTTY || !streams.output.isTTY || streams.env.TERM === 'dumb') return undefined;
+  return { show: (view) => showView(streams, view) };
+}
+
+function showView<State, Answer>({ input, output }: TerminalStreams, view: View<State, Answer>): Promise<Result<Answer>> {
+  return new Promise((resolve, reject) => {
+    const painter = createPainter(output);
+    let state = view.initial;
+    let hasEnded = false;
+
+    /** Gives the terminal back, then settles. */
+    function end(settle: () => void): void {
+      hasEnded = true;
+      stopListening();
+      output.off('resize', onResize);
+      painter.end();
+      settle();
+    }
+
+    /** Runs one event's work. A throw ends the view, and an event after the end does nothing. */
+    function handle(work: () => void): void {
+      if (hasEnded) return;
+      try {
+        work();
+      } catch (err) {
+        end(() => reject(err));
+      }
+    }
+
+    function isTooSmall(): boolean {
+      const { columns, rows } = readSize(output);
+      return columns < FLOOR.columns || rows < FLOOR.rows;
+    }
+
+    function draw(): void {
+      painter.paint(isTooSmall() ? [{ lead: '  ', text: TOO_SMALL }] : view.render(state, readSize(output)));
+    }
+
+    const onResize = () => handle(draw);
+    const onStop = () => handle(() => end(() => resolve({ kind: 'stopped', code: STOPPED_CODE })));
+
+    function onKey(key: Key): void {
+      handle(() => {
+        // A person can't see what a key would do while the screen isn't drawn.
+        if (isTooSmall()) return;
+        const next = view.update(state, key);
+        state = next.state;
+        draw();
+        if ('answer' in next) end(() => resolve({ kind: 'finished', answer: next.answer }));
+      });
+    }
+
+    const stopListening = listenForKeys(input, { onKey, onStop });
+    output.on('resize', onResize);
+    onResize();
+  });
+}

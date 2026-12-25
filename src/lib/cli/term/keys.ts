@@ -19,33 +19,39 @@ export interface KeyHandlers {
 }
 
 /**
- * Calls back for each key until the returned function is called. The input must be in raw mode, or the
- * terminal holds each line until Enter.
+ * Puts the input in raw mode, so keys arrive one at a time, and calls back for each. The returned
+ * function stops the calls and leaves raw mode.
  */
 export function listenForKeys(input: ReadStream, { onKey, onStop }: KeyHandlers): () => void {
   let pasted: string | undefined;
 
   function onKeypress(typed: string | undefined, { name, ctrl, shift }: NodeKey): void {
     // Node calls the Enter key `return`. Shift+Tab means the way back, which no screen has.
-    const known = KEY_NAMES.find((key) => key === (name === 'return' ? 'enter' : name));
+    const wanted = name === 'return' ? 'enter' : name;
+    const known = shift && name === 'tab' ? undefined : KEY_NAMES.find((key) => key === wanted);
     if (ctrl && name === 'c') {
       onStop();
     } else if (name === 'paste-start') {
       pasted = '';
     } else if (name === 'paste-end') {
-      const text = pasted;
+      if (pasted) onKey({ kind: 'text', text: pasted });
       pasted = undefined;
-      if (text) onKey({ kind: 'text', text });
     } else if (pasted !== undefined) {
       pasted += typed ?? '';
     } else if (known !== undefined) {
-      if (!(known === 'tab' && shift)) onKey({ kind: 'key', name: known });
+      onKey({ kind: 'key', name: known });
     } else if (typed !== undefined && !/\p{Cc}/u.test(typed)) {
       onKey({ kind: 'text', text: typed });
     }
   }
 
   emitKeypressEvents(input);
+  input.setRawMode(true);
   input.on('keypress', onKeypress);
-  return () => void input.off('keypress', onKeypress);
+  input.resume();
+  return () => {
+    input.off('keypress', onKeypress);
+    input.setRawMode(false);
+    input.pause();
+  };
 }

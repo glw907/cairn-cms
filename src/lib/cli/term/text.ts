@@ -1,6 +1,6 @@
 // cairn-cms: the rows a screen is made of, wrapped to the window's width. Wrapping here, and not in the
 // terminal, keeps each wrapped line in its own column.
-import { measureText, readCells, sumWidths, type Cell } from './cells.js';
+import { readCells, sumWidths, type Cell } from './cells.js';
 
 /** A line of a screen before it's wrapped. */
 export interface Row {
@@ -35,12 +35,13 @@ function wrapLine(line: string, room: number): string[] {
 
 /** Wraps a row to the window's width. No text is dropped, and each line after the first starts at the text's column. */
 export function wrapRow({ lead = '', text }: Row, columns: number): string[] {
-  const leadWidth = measureText(lead);
+  const leadCells = readCells(lead);
+  const leadWidth = sumWidths(leadCells);
   const room = Math.max(1, columns - leadWidth);
   return text
     .split(/\r\n|\r|\n/)
     .flatMap((line) => wrapLine(line, room))
-    .map((line, index) => (index === 0 ? lead : ' '.repeat(leadWidth)) + line);
+    .map((line, index) => (index === 0 ? joinCells(leadCells) : ' '.repeat(leadWidth)) + line);
 }
 
 /**

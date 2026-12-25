@@ -2,7 +2,7 @@ import { PassThrough } from 'node:stream';
 import type { ReadStream, WriteStream } from 'node:tty';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openTerminal, type Terminal, type View } from '../../lib/cli/term/index.js';
-import { measureText } from '../../lib/cli/term/cells.js';
+import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
 
@@ -10,6 +10,10 @@ const ENTER = '\r';
 const CTRL_C = '\x03';
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
+
+function measureText(line: string): number {
+  return sumWidths(readCells(line));
+}
 
 /** A terminal's two streams, with each write kept and the input's mode readable. */
 function fakeTerminal({ columns = 80, rows = 24 } = {}) {
@@ -111,7 +115,7 @@ describe('text: what a line takes in cells', () => {
   });
 
   it('a control character in the text never reaches the terminal', () => {
-    expect(wrapRow({ text: 'a\tb\x1b[2Jc\x07' }, 80)).toEqual(['a b[2Jc']);
+    expect(wrapRow({ lead: '\t- ', text: 'a\tb\x1b[2Jc\x07' }, 80)).toEqual([' - a b[2Jc']);
   });
 });
 

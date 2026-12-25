@@ -59,20 +59,17 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
     const painter = createPainter(output);
     let state = view.initial;
     let hasEnded = false;
-    let stopListening = () => {};
 
     /** Gives the terminal back, then settles. */
     function end(settle: () => void): void {
       hasEnded = true;
       stopListening();
       output.off('resize', onResize);
-      input.setRawMode(false);
-      input.pause();
       painter.end();
       settle();
     }
 
-    /** Runs one event's work. A throw ends the view, and keys left over in the same read do nothing. */
+    /** Runs one event's work. A throw ends the view, and an event after the end does nothing. */
     function handle(work: () => void): void {
       if (hasEnded) return;
       try {
@@ -105,13 +102,9 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
       });
     }
 
-    handle(() => {
-      input.setRawMode(true);
-      painter.begin();
-      draw();
-      output.on('resize', onResize);
-      stopListening = listenForKeys(input, { onKey, onStop });
-      input.resume();
-    });
+    const stopListening = listenForKeys(input, { onKey, onStop });
+    output.on('resize', onResize);
+    painter.begin();
+    onResize();
   });
 }

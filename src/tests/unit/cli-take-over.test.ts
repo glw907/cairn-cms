@@ -11,8 +11,7 @@ import { runCli } from '../../lib/cli/frame.js';
 import { pageChanges } from '../../lib/cli/site/changes.js';
 import { giveBackPage } from '../../lib/cli/site/give-back.js';
 import { listPages } from '../../lib/cli/site/pages.js';
-import { putBackFile } from '../../lib/cli/site/saved-files.js';
-import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
+import { hashText, loadStockIndex, writeStockIndex } from '../../lib/cli/site/stock-index.js';
 import { readStockSource } from '../../lib/cli/site/stock-source.js';
 import { takeOverPage } from '../../lib/cli/site/take-over.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
@@ -20,8 +19,8 @@ import { shellFor, themePages } from '../../lib/scaffold/shell.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
-// The real module, watched, so that one test can make a file's restore fail.
-vi.mock('../../lib/cli/site/saved-files.js', { spy: true });
+// The real module, watched, so that one test can fail the last write and lock a file.
+vi.mock('../../lib/cli/site/stock-index.js', { spy: true });
 
 const ROOT = process.cwd();
 const RECORD_TEXT = readFileSync(join(ROOT, 'examples/showcase/cairn-site.json'), 'utf8');
@@ -272,11 +271,16 @@ describe('a cairn take-over that fails partway', () => {
 
   it('names each file it could not put back, and puts back the rest', async () => {
     vi.spyOn(process, 'cwd').mockReturnValue(site);
-    chmodSync(join(site, PREVIEW_SHELL), 0o444);
-    vi.mocked(putBackFile).mockRejectedValueOnce(new Error('the disk is gone'));
+    const before = read(PREVIEW_SHELL);
+    vi.mocked(writeStockIndex).mockImplementationOnce(async () => {
+      chmodSync(join(site, ENTRY_SHELL), 0o444);
+      throw new Error('the disk is full');
+    });
     const failed = await runCli(['take-over', 'ArticleView']);
     expect(failed.exitCode).toBe(1);
-    expect(failed.stderr).toContain(`These files aren't as they were:\n  ${ENTRY_SHELL} couldn't be restored: the disk is gone\nDelete or restore`);
+    expect(failed.stderr).toContain('stopped: the disk is full\n');
+    expect(failed.stderr).toContain(`These files couldn't be put back:\n  ${ENTRY_SHELL} couldn't be restored: EACCES`);
+    expect(read(PREVIEW_SHELL)).toBe(before);
     expect(existsSync(join(site, 'src/theme/ArticleView.svelte'))).toBe(false);
     expect(existsSync(join(site, '.cairn-stock'))).toBe(false);
   });

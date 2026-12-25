@@ -16,7 +16,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
 import { childOutput, runChild, runNpm, type ChildResult } from './child.js';
-import { putBackFile, saveFile, type FileLedger } from './saved-files.js';
+import { messageOf, putBackFile, putBackFiles, saveFile, type FileLedger } from './saved-files.js';
 import { copyPaths, INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
 import { copyLines } from './take-over.js';
 import {
@@ -146,11 +146,6 @@ async function keepEdit(root: string, path: string, written: Buffer | null): Pro
   return kept;
 }
 
-/** What a failure says, for a message. */
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
 /**
  * Returns a site to where it was before the install, and reports anything that isn't. One file that
  * can't be put back never stops the others or the reinstall. Never throws.
@@ -159,18 +154,13 @@ function messageOf(err: unknown): string {
  * @param before - the versions installed before it
  */
 async function restoreSite(root: string, ledger: FileLedger, before: readonly (string | undefined)[]): Promise<RestoreReport> {
-  const problems: string[] = [];
   const edits = new Map<string, string>();
-  for (const [path, was] of ledger.saved) {
-    try {
-      const left = ledger.written.get(path);
-      const kept = left === undefined ? undefined : await keepEdit(root, path, left);
-      if (kept !== undefined) edits.set(path, kept);
-      await putBackFile(root, path, was);
-    } catch (err) {
-      problems.push(`${path} couldn't be put back: ${messageOf(err)}`);
-    }
-  }
+  const failures = await putBackFiles(root, ledger.saved, async (path) => {
+    const left = ledger.written.get(path);
+    const kept = left === undefined ? undefined : await keepEdit(root, path, left);
+    if (kept !== undefined) edits.set(path, kept);
+  });
+  const problems = failures.map(({ path, why }) => `${path} couldn't be put back: ${why}`);
   try {
     const install = await runNpm(['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.

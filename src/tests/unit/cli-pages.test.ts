@@ -127,7 +127,7 @@ describe('the stock index', () => {
       const failure = await listPages(site, RECORD, ENGINE).catch((err: unknown) => err);
       expect(failure, path).toBeInstanceOf(CairnError);
       expect((failure as CairnError).conditionId).toBe('site.index-unreadable');
-      expect((failure as CairnError).message).toContain(`gives ${path} as the ${key} path of Home, which belongs at ${own[key]}`);
+      expect((failure as CairnError).message).toContain(`of Home at ${path}, but it belongs at ${own[key]}`);
     }
   });
 });

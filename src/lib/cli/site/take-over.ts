@@ -9,7 +9,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion, resolveSourceRoot } from '../../guidance/install.js';
 import { shellFor, themePages, type ThemePage } from '../../scaffold/shell.js';
 import type { SiteRecord } from '../../site/record.js';
-import { putBackFile, saveFile, type SavedFile } from './saved-files.js';
+import { messageOf, putBackFiles, saveFile, type SavedFile } from './saved-files.js';
 import { copyPaths, guardStockFiles, loadStockIndex, STOCK_DIR, writeShells, writeStockIndex, type StockIndex } from './stock-index.js';
 import { readStockSource } from './stock-source.js';
 
@@ -103,27 +103,6 @@ export function pageShells(page: ThemePage, record: SiteRecord, takenOver: reado
   return page.routes.map((path) => ({ path, text: shellFor(path, record, { takenOver }) }));
 }
 
-/** An error's text for a message. */
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-/**
- * Puts back each file a failed take-over saved. One that can't be put back doesn't stop the rest.
- * @returns a line for each file left as the run had it
- */
-async function undoWrites(root: string, saved: ReadonlyMap<string, SavedFile>): Promise<string[]> {
-  const left: string[] = [];
-  for (const [path, was] of saved) {
-    try {
-      await putBackFile(root, path, was);
-    } catch (err) {
-      left.push(`${path} couldn't be ${was === null ? 'deleted' : 'restored'}: ${messageOf(err)}`);
-    }
-  }
-  return left;
-}
-
 /**
  * Takes over a view or a part of the site's theme.
  * @param root - the site's root folder
@@ -157,7 +136,7 @@ export async function takeOverPage(
   await guardStockFiles(root, index, pageShells(page, record, before));
 
   const shells = pageShells(page, record, [...before, name]);
-  // The shells come first, so an undo that stops partway never leaves one importing a deleted copy.
+  // The shells come first, so an undo that is killed partway never leaves one importing a deleted copy.
   const saved = new Map<string, SavedFile>();
   for (const path of [...page.routes, pristine]) saved.set(path, await saveFile(root, path));
   saved.set(copy, null);
@@ -174,7 +153,9 @@ export async function takeOverPage(
     const entry = { copy, module, engine: installed.version, pristine };
     await writeStockIndex(root, { engine: installed.version, files, takenOver: { ...index.takenOver, [name]: entry } });
   } catch (err) {
-    return { ok: false, problem: messageOf(err), left: await undoWrites(root, saved) };
+    const failures = await putBackFiles(root, saved);
+    const left = failures.map(({ path, why }) => `${path} couldn't be ${saved.get(path) === null ? 'deleted' : 'restored'}: ${why}`);
+    return { ok: false, problem: messageOf(err), left };
   }
   return { ok: true, report: { name, copy, pristine, shells: page.routes } };
 }
@@ -192,5 +173,11 @@ export function formatTakeOverFailure(name: string, problem: string, left: reado
   const first = `The take-over of ${name} stopped: ${problem}`;
   if (left.length === 0) return `${first}\nEvery file is as it was. Fix the problem, then run the command again.\n`;
   const lines = left.map((line) => `  ${line}`);
-  return `${first}\nThese files aren't as they were:\n${lines.join('\n')}\nDelete or restore each one, then run the command again.\n`;
+  return [
+    first,
+    "These files couldn't be put back:",
+    ...lines,
+    "Delete each file that couldn't be deleted, and restore each of the others. Fix the problem that stopped the take-over, then run the command again.",
+    '',
+  ].join('\n');
 }

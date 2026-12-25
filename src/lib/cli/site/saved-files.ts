@@ -43,6 +43,41 @@ export async function putBackFile(root: string, path: string, was: SavedFile): P
   if ((await stat(file)).mode !== was.mode) await chmod(file, was.mode);
 }
 
+/** What a failure says, for a message. */
+export function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** A file that couldn't be put back, and why. */
+export interface PutBackFailure {
+  readonly path: string;
+  readonly why: string;
+}
+
+/**
+ * Puts back every saved file. One that can't be put back never stops the others.
+ * @param root - the site's root folder
+ * @param saved - each file as it was, by its path from the root
+ * @param before - runs just before each file is put back. When it throws, that file is left alone and reported
+ * @returns the files left as the run had them
+ */
+export async function putBackFiles(
+  root: string,
+  saved: ReadonlyMap<string, SavedFile>,
+  before?: (path: string) => Promise<void>,
+): Promise<PutBackFailure[]> {
+  const failures: PutBackFailure[] = [];
+  for (const [path, was] of saved) {
+    try {
+      await before?.(path);
+      await putBackFile(root, path, was);
+    } catch (err) {
+      failures.push({ path, why: messageOf(err) });
+    }
+  }
+  return failures;
+}
+
 /** Deletes each folder above a deleted file that is now empty, up to the site's root. */
 export async function removeEmptyFolders(root: string, path: string): Promise<void> {
   try {

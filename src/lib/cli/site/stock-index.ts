@@ -139,10 +139,10 @@ export async function loadStockIndex(root: string, record: SiteRecord, engine: s
   }
   for (const [name, entry] of Object.entries(index.takenOver)) {
     const own = copyPaths(name);
-    for (const key of ['copy', 'pristine'] as const) {
+    for (const [key, what] of [['copy', 'copy'], ['pristine', 'saved stock text']] as const) {
       if (entry[key] === own[key]) continue;
       throw new CairnError('site.index-unreadable', {
-        message: `${INDEX_PATH} gives ${entry[key]} as the ${key} path of ${name}, which belongs at ${own[key]}`,
+        message: `${INDEX_PATH} records the ${what} of ${name} at ${entry[key]}, but it belongs at ${own[key]}`,
       });
     }
   }

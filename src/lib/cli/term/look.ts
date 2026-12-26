@@ -66,6 +66,9 @@ const ASCII_MARKS: Marks = {
   upDown: 'Up/Down',
 };
 
+/** The color depth, in bits, of a terminal with 256 colors. */
+export const DEPTH_256 = 8;
+
 /** A color for a terminal with 24-bit color, and its number among the 256 colors for one without. */
 type Color = readonly [red: number, green: number, blue: number, among256: number];
 
@@ -80,6 +83,17 @@ const COLORS: Record<Role, Partial<Record<Ground, Color>> & { readonly among16?:
   unknown: { light: [0x91, 0x52, 0x00, 94], dark: [0xf7, 0xac, 0x4d, 215], unknown: [0xb1, 0x70, 0x00, 100], among16: 33 },
   accent: { light: [0x72, 0x46, 0xcf, 61], dark: [0x9d, 0x84, 0xec, 141], unknown: [0x8c, 0x6c, 0xd6, 99], among16: 35 },
 };
+
+/** The levels of red, green, and blue in the 6 by 6 by 6 cube that most of the 256 colors come from. */
+const CUBE_LEVELS = [0, 95, 135, 175, 215, 255];
+/** The first of the 256 colors that is the same on every terminal. A person's own palette sets the 16 below it. */
+const FIRST_FIXED = 16;
+
+/** The red, green, and blue of each fixed color: the cube, and then 24 grays. */
+const FIXED_COLORS: readonly (readonly number[])[] = [
+  ...CUBE_LEVELS.flatMap((red) => CUBE_LEVELS.flatMap((green) => CUBE_LEVELS.map((blue) => [red, green, blue]))),
+  ...Array.from({ length: 24 }, (_, index) => Array<number>(3).fill(8 + 10 * index)),
+];
 
 /** Reads the look from the environment the screens run in. It asks the terminal nothing. */
 export function readLook({ output, env }: TerminalStreams): Look {
@@ -118,9 +132,20 @@ function isUtf8Locale(env: TerminalStreams['env']): boolean {
 }
 
 function findColorCode(role: Role, ground: Ground, depth: number): string | undefined {
-  if (depth < 8) return COLORS[role].among16?.toString();
+  if (depth < DEPTH_256) return COLORS[role].among16?.toString();
   const color = COLORS[role][ground];
-  if (color === undefined) return undefined;
-  const [red, green, blue, among256] = color;
-  return depth === 24 ? `38;2;${red};${green};${blue}` : `38;5;${among256}`;
+  return color && formatColor('text', color, depth);
+}
+
+/** The sequence that starts a `#rrggbb` color, or the nearest one there is on a terminal with 256 colors. */
+export function startColor(layer: 'text' | 'background', hex: string, { depth }: Look): string {
+  const [red, green, blue] = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+  const distances = FIXED_COLORS.map((fixed) => Math.hypot(fixed[0] - red, fixed[1] - green, fixed[2] - blue));
+  const nearest = FIRST_FIXED + distances.indexOf(Math.min(...distances));
+  return `\x1b[${formatColor(layer, [red, green, blue, nearest], depth)}m`;
+}
+
+function formatColor(layer: 'text' | 'background', [red, green, blue, among256]: Color, depth: number): string {
+  const select = layer === 'text' ? 38 : 48;
+  return depth > DEPTH_256 ? `${select};2;${red};${green};${blue}` : `${select};5;${among256}`;
 }

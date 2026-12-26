@@ -54,6 +54,10 @@ export function start({ kinds = KINDS, ...options }: Parameters<typeof fakeTermi
       }
     },
     readScreen: () => readPlainLines(fake).join('\n'),
+    /** The screen with its colors. */
+    readPainted: () => fake.lastLines().join('\n'),
+    /** The label of the question being asked, which is the first line in bold. */
+    readAsked: () => readPlainLines(fake)[fake.lastLines().findIndex((line) => line.includes('\x1b[1m'))]?.trim(),
     /** The label on the marked row. */
     readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? []),
     async stop() {

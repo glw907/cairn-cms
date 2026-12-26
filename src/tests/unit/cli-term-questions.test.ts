@@ -113,18 +113,16 @@ describe('the choice list', () => {
 describe('the questions', () => {
   it('asks the name, then the kind, and the AI crawlers last', async () => {
     const run = start();
-    // The question being asked is the first line in bold.
-    const readAsked = () => run.fake.lastLines().find((line) => line.includes('\x1b[1m')) ?? '';
-    expect(readAsked()).toContain('Site name');
+    expect(run.readAsked()).toBe('Site name');
     await run.send('Field Notes', ENTER);
-    expect(readAsked()).toContain('Kind of site');
+    expect(run.readAsked()).toBe('Kind of site');
     await run.send(ENTER);
-    expect(readAsked()).toContain('AI crawlers');
+    expect(run.readAsked()).toBe('AI crawlers');
     await run.send(ENTER);
     expect((await run.result).kind).toBe('finished');
     expectGivenBack(run.fake);
     // What an answered question leaves in the scrollback has no keys, since they no longer work.
-    expect(run.readScreen()).toMatch(/^ {2}Theme +Plain is .+\n {2}AI crawlers +Block AI training$/);
+    expect(run.readScreen()).toMatch(/^ {2}AI crawlers +Block AI training$/);
   });
 
   it('offers each kind it is handed with its label and description', async () => {

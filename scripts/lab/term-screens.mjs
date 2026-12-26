@@ -5,7 +5,7 @@
 //   node scripts/lab/term-screens.mjs --list
 //   node scripts/lab/term-screens.mjs <name>
 
-import { setTimeout } from 'node:timers/promises';
+import { setImmediate, setTimeout } from 'node:timers/promises';
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
@@ -91,6 +91,17 @@ const SAMPLES = {
   questions: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
     const result = await showQuestions(terminal, { kinds: await readKindChoices() });
+    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+  },
+  theme: async (terminal, { showQuestions }) => {
+    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
+    const asked = showQuestions(terminal, { kinds: await readKindChoices() });
+    // Answers the first two questions as if typed: the site's name, and the kind that has a list of themes.
+    for (const typed of [PROGRESS.siteName, '\r', '\r']) {
+      process.stdin.emit('data', typed);
+      await setImmediate();
+    }
+    const result = await asked;
     return result.kind === 'stopped' ? result : terminal.show(holdSample);
   },
   welcome: (terminal, { showWelcome }) => showWelcome(terminal),

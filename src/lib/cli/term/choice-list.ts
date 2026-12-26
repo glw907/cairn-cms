@@ -4,7 +4,7 @@ import { measureText } from './cells.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawPointer, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
-import { MARGIN, type Row } from './text.js';
+import { MARGIN, wrapRow, type Row } from './text.js';
 
 /** One choice in a list. */
 export interface Choice<Value> {
@@ -15,6 +15,9 @@ export interface Choice<Value> {
 
 /** The gap a label longer than the settings' keeps before the descriptions. */
 const GAP = 2;
+
+/** Stands before a choice that isn't marked, in place of the pointer. */
+const UNMARKED_LEAD = MARGIN + ' '.repeat(POINTER_WIDTH);
 
 /** Moves the mark on Up or Down. The list has ends: a key that would pass one changes nothing. */
 export function moveMark(marked: number, count: number, key: Key): number {
@@ -29,9 +32,24 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
   const labelWidth = Math.max(LABEL_WIDTH - POINTER_WIDTH, ...choices.map(({ label }) => measureText(label) + GAP));
   return choices.map(({ label, description }, index) => {
     const isMarked = index === marked;
-    const lead = isMarked ? drawPointer(look) : MARGIN + ' '.repeat(POINTER_WIDTH);
+    const lead = isMarked ? drawPointer(look) : UNMARKED_LEAD;
     const name = isMarked ? look.paint('title', label) : label;
     if (description === undefined) return { lead, text: name };
     return { lead: lead + name + ' '.repeat(labelWidth - measureText(label)), text: look.paint('muted', description) };
   });
+}
+
+/**
+ * Draws the choices as lines for a narrow column, with each description under its label. Each line starts and
+ * ends its own color, so a caller can put something to its right.
+ */
+export function stackChoices(choices: readonly Choice<unknown>[], marked: number, columns: number, look: Look): string[] {
+  const draw = (text: string, role: 'title' | 'muted' | undefined, lead = UNMARKED_LEAD) =>
+    wrapRow({ text }, columns - UNMARKED_LEAD.length).map(
+      (line, index) => (index === 0 ? lead : UNMARKED_LEAD) + (role ? look.paint(role, line) : line),
+    );
+  return choices.flatMap(({ label, description }, index) => [
+    ...(index === marked ? draw(label, 'title', drawPointer(look)) : draw(label, undefined)),
+    ...(description === undefined ? [] : draw(description, 'muted')),
+  ]);
 }

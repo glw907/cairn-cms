@@ -1,46 +1,13 @@
-import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { readKindChoices } from '../../lib/cli/setup/index.js';
-import { showQuestions, type QuestionsOptions } from '../../lib/cli/term/index.js';
-import { CTRL_C, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { DOWN, KINDS, start } from './_fake-questions.js';
+import { ENTER, expectGivenBack, measureText, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 const UP = '\x1b[A';
-const DOWN = '\x1b[B';
 const LEFT = '\x1b[D';
 const BACKSPACE = '\x7f';
 /** The cells left of a field's value: the margin, the pointer, and a space. */
 const FIELD_START = 4;
-
-const KINDS: QuestionsOptions['kinds'] = [
-  { id: 'journal', label: 'Journal', description: 'Dated entries.', themes: [] },
-  { id: 'club', label: 'Rowing club', description: 'Pages about a club.', themes: [] },
-  { id: 'shop', label: 'Shop', description: 'Things for sale.', themes: [] },
-];
-
-/** Asks the questions on a fake terminal, which holds the first one. */
-function start({ kinds = KINDS, ...options }: Parameters<typeof fakeTerminal>[0] & Partial<QuestionsOptions> = {}) {
-  const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
-  const result = showQuestions(open(fake), { kinds });
-  return {
-    fake,
-    result,
-    /** Sends each input in a read of its own, and waits for the question it leads to. */
-    async send(...inputs: string[]) {
-      for (const input of inputs) {
-        fake.input.write(input);
-        await setImmediate();
-      }
-    },
-    readScreen: () => readPlainLines(fake).join('\n'),
-    /** The label on the marked row. */
-    readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? []),
-    async stop() {
-      fake.input.write(CTRL_C);
-      expect(await result).toEqual({ kind: 'stopped', code: 130 });
-      expectGivenBack(fake);
-    },
-  };
-}
 
 /** The field's value as the screen shows it, up to the cell the cursor needs. */
 function readField({ fake }: ReturnType<typeof start>): string {
@@ -131,14 +98,14 @@ describe('the choice list', () => {
     await byDefault.send(ENTER);
     expect(await byDefault.result).toEqual({
       kind: 'finished',
-      answer: { name: 'Field Notes', kind: 'journal', aiPosture: 'decline' },
+      answer: { name: 'Field Notes', kind: 'journal', theme: 'plain', themeOptions: {}, aiPosture: 'decline' },
     });
 
     const moved = start();
     await moved.send(' Field Notes ', ENTER, DOWN, ENTER, DOWN, ENTER);
     expect(await moved.result).toEqual({
       kind: 'finished',
-      answer: { name: 'Field Notes', kind: 'club', aiPosture: 'invite' },
+      answer: { name: 'Field Notes', kind: 'club', theme: 'plain', themeOptions: {}, aiPosture: 'invite' },
     });
   });
 });
@@ -157,7 +124,7 @@ describe('the questions', () => {
     expect((await run.result).kind).toBe('finished');
     expectGivenBack(run.fake);
     // What an answered question leaves in the scrollback has no keys, since they no longer work.
-    expect(run.readScreen()).toMatch(/^ {2}AI crawlers +Block AI training$/);
+    expect(run.readScreen()).toMatch(/^ {2}Theme +Plain is .+\n {2}AI crawlers +Block AI training$/);
   });
 
   it('offers each kind it is handed with its label and description', async () => {
@@ -175,29 +142,45 @@ describe('the questions', () => {
     const run = start({ kinds });
     await run.send('F', ENTER);
     expect(run.readMarked()).toEqual([kinds[0].label]);
-    await run.send(...kinds.slice(1).map(() => DOWN), ENTER, ENTER);
+    await run.send(...kinds.slice(1).map(() => DOWN), ENTER);
+    // Enter takes each later question's default.
+    while (!run.readScreen().includes('  AI crawlers\n')) await run.send(ENTER);
+    await run.send(ENTER);
     expect(await run.result).toMatchObject({ answer: { kind: kinds.at(-1)?.id } });
   });
 
   it('each question fits 24 rows at 60, 80, and 120 columns', async () => {
     const kinds = await readKindChoices();
+    // Each theme setup can offer, by the presses of Down that mark it and its kind.
+    const themes = kinds.flatMap((kind, kindIndex) => kind.themes.map((theme, index) => ({ kind, kindIndex, theme, index })));
     for (const columns of [60, 80, 120]) {
-      const run = start({ columns, kinds });
-      const expectFits = (label: string) => {
-        const lines = run.fake.lastLines();
-        expect(readPlainLines(run.fake)).toContain(`  ${label}`);
-        expect(lines.length).toBeLessThanOrEqual(24);
-        expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
-      };
-      await run.send(ENTER);
-      expectFits('Site name');
-      await run.send(`\x1b[200~${'a long name '.repeat(40)}\x1b[201~`);
-      expectFits('Site name');
-      await run.send(ENTER);
-      expectFits('Kind of site');
-      await run.send(ENTER);
-      expectFits('AI crawlers');
-      await run.stop();
+      for (const { kind, kindIndex, theme, index } of themes) {
+        const run = start({ columns, kinds });
+        const expectFits = (label: string) => {
+          const lines = run.fake.lastLines();
+          expect(readPlainLines(run.fake)).toContain(`  ${label}`);
+          expect(lines.length, `${label} of ${theme.name} at ${columns} columns`).toBeLessThanOrEqual(24);
+          expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
+        };
+        await run.send(ENTER);
+        expectFits('Site name');
+        await run.send(`\x1b[200~${'a long name '.repeat(40)}\x1b[201~`);
+        expectFits('Site name');
+        await run.send(ENTER);
+        expectFits('Kind of site');
+        await run.send(...Array<string>(kindIndex).fill(DOWN), ENTER);
+        if (kind.themes.length > 1) {
+          await run.send(...Array<string>(index).fill(DOWN));
+          expectFits('Theme');
+          await run.send(ENTER);
+        }
+        for (const { label } of theme.options) {
+          expectFits(label);
+          await run.send(ENTER);
+        }
+        expectFits('AI crawlers');
+        await run.stop();
+      }
     }
   });
 

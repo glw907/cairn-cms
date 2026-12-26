@@ -17,7 +17,7 @@ export interface Sample {
 }
 
 /** The narrowest window with the sample beside the list. In a narrower one it stands under the list. */
-const BESIDE_COLUMNS = 80;
+const BESIDE_COLUMNS = 76;
 /** The cells the list takes when the sample stands beside it, with the gap between them. */
 const LIST_WIDTH = 38;
 /** The widest a sample gets. */

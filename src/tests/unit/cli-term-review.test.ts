@@ -45,8 +45,11 @@ function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindC
     /** The value beside a label, or nothing when no row has the label. */
     readValue: (label: string) =>
       readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(16)) ? [line.slice(20)] : []))[0],
-    /** The lines that open in bold with no pointer: the screen's title, and the open question's label. */
-    readHeadings: () => readLines().filter((_, index) => /^ +\x1b\[1m/.test(fake.lastLines()[index])).map((line) => line.trim()),
+    /** The marked row and what is marked inside it, or nothing while no question is open. */
+    readOpen: () => {
+      const marks = readLines().flatMap((line) => /^ +> (.+?)(?: {2}.*)?$/.exec(line)?.[1].trim() ?? []);
+      return marks.length > 1 ? marks : undefined;
+    },
   };
 }
 
@@ -63,14 +66,13 @@ describe('the rows of Review', () => {
     const run = start({ answers: CLUB });
     await run.send(ENTER);
     // The field opens on the name as it is, among the other rows.
-    expect(run.readLines()).toContain('  > Field Notes ');
+    expect(run.readLines()).toContain('      > Field Notes ');
     expect(run.readValue('Kind of site')).toBe('Club');
     await run.send(' 2', ENTER);
     expect(run.readValue('Site name')).toBe('Field Notes 2');
 
     await run.send(DOWN, DOWN, ENTER);
-    expect(run.readHeadings()).toEqual(['Review the settings', 'AI crawlers']);
-    expect(run.readMarked()).toEqual(['Block AI training']);
+    expect(run.readOpen()).toEqual(['AI crawlers', 'Block AI training']);
     expect(run.readValue('Site name')).toBe('Field Notes 2');
     await run.send(DOWN, ENTER);
     expect(run.readValue('AI crawlers')).toBe('Allow AI training');
@@ -81,7 +83,7 @@ describe('the rows of Review', () => {
   it('an open question starts at the answer it has', async () => {
     const run = start();
     await run.send(DOWN, DOWN, DOWN, ENTER);
-    expect(run.readMarked()).toEqual(['Moss ink']);
+    expect(run.readOpen()).toEqual(['Ink', 'Moss ink']);
     await run.send(ENTER);
     expect(run.readValue('Ink')).toBe('Moss ink');
     await run.stop();
@@ -90,17 +92,17 @@ describe('the rows of Review', () => {
   it('changing the kind asks the theme and its options again', async () => {
     const run = start({ answers: CLUB });
     await run.send(DOWN, ENTER, DOWN, ENTER);
-    expect(run.readHeadings()).toEqual(['Review the settings', 'Theme']);
+    expect(run.readOpen()).toEqual(['Theme', 'Amber']);
     await run.send(DOWN, ENTER);
-    expect(run.readHeadings()).toEqual(['Review the settings', 'Ink']);
+    expect(run.readOpen()).toEqual(['Ink', 'Sea ink']);
     await run.send(DOWN, ENTER);
-    expect(run.readHeadings()).toEqual(['Review the settings', 'Paper size']);
+    expect(run.readOpen()).toEqual(['Paper size', 'A4 sheet']);
     await run.send(ENTER);
     expect(['Kind of site', 'Theme', 'Ink', 'Paper size'].map(run.readValue)).toEqual(['Paper', 'Teal', 'Moss ink', 'A4 sheet']);
 
     // The kind it had, taken again, asks nothing.
     await run.send(ENTER, ENTER);
-    expect(run.readHeadings()).toEqual(['Review the settings']);
+    expect(run.readOpen()).toBeUndefined();
     // A kind with one theme takes it, and the old theme's options go.
     await run.send(ENTER, UP, ENTER);
     expect(['Kind of site', 'Theme', 'Ink'].map(run.readValue)).toEqual(['Club', 'Slate', undefined]);
@@ -111,10 +113,10 @@ describe('the rows of Review', () => {
     const run = start({ answers: CLUB });
     const before = run.readLines();
     await run.send(DOWN, ENTER, DOWN, ENTER);
-    expect(run.readHeadings()).toContain('Theme');
+    expect(run.readOpen()).toContain('Theme');
     run.fake.input.write(ESCAPE);
     // Node holds a lone Escape for a moment, to see whether more of a sequence follows it.
-    await expect.poll(run.readHeadings).toEqual(['Review the settings']);
+    await expect.poll(run.readOpen).toBeUndefined();
     await run.send(UP);
     expect(run.readLines()).toEqual(before);
     await run.stop();
@@ -151,7 +153,7 @@ describe('the size of Review', () => {
           while (run.readMarked()[0] !== 'Create the site') {
             const [label] = run.readMarked();
             await run.send(ENTER);
-            expect(run.readHeadings()).toContain(label);
+            expect(run.readOpen()?.[0]).toBe(label);
             expectFits(label);
             await run.send(ENTER, DOWN);
           }
@@ -167,6 +169,7 @@ describe('the end of Review', () => {
     const run = start();
     await run.send(DOWN, DOWN, DOWN, ENTER, UP, ENTER, ...Array<string>(3).fill(DOWN));
     expect(run.readMarked()).toEqual(['Create the site']);
+    expect(run.readLines().join('\n')).toContain('Enter create');
     await run.send(ENTER);
     expect(await run.result).toEqual({ kind: 'finished', answer: { ...PAPER, themeOptions: { ink: 'sea', size: 'a5' } } });
     // The settings stay in the scrollback, without the keys that no longer work.

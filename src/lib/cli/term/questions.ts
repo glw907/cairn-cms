@@ -37,7 +37,9 @@ export interface Question<State, Answer> {
   /** Lines that explain the question. */
   readonly help?: readonly string[];
   readonly initial: State;
-  /** Draws the field or the list for the window's width. */
+  /** Whether a blank line sets the field or the list apart from the words above it. */
+  readonly hasGap: boolean;
+  /** Draws the field or the list for the room it has. */
   drawInput(state: State, columns: number): readonly Row[];
   /** The keys that work besides Enter. */
   readonly keys: readonly string[];
@@ -152,6 +154,7 @@ export function createNameQuestion(look: Look, name = ''): Question<{ readonly f
     label: NAME,
     help: ['It shows at the top of every page.'],
     initial: { field: { value: name, cursor: name.length }, isRefused: false },
+    hasGap: false,
     drawInput({ field, isRefused }, columns) {
       const lead = drawPointer(look);
       const input = { lead, ...drawTextField(field, columns - measureText(lead)) };
@@ -187,31 +190,18 @@ function createChoiceQuestion<Value>(
   return {
     ...words,
     initial: Math.max(0, choices.findIndex(({ value }) => value === chosen)),
+    hasGap: true,
     drawInput(marked, columns) {
       const sample = sampleFor?.(choices[marked].value);
-      const list = sample
+      return sample
         ? drawSampledChoices({ choices, marked, sample }, columns, look)
         : drawChoices(choices, marked, look);
-      return [{ text: '' }, ...list];
     },
     keys: [`${look.marks.upDown} choose`],
     update: (marked, key) =>
       isKey(key, 'enter') ? { state: marked, answer: choices[marked].value } : { state: moveMark(marked, choices.length, key) },
     describe: (answer) => choices.find(({ value }) => value === answer)?.label ?? '',
   };
-}
-
-/** Draws a question with its help, and the field or the list that answers it. The lead goes before the label and the help. */
-export function drawQuestion<State>(
-  { label, help = [], drawInput }: Pick<Question<State, unknown>, 'label' | 'help' | 'drawInput'>,
-  state: State,
-  { columns, look, lead = MARGIN }: { readonly columns: number; readonly look: Look; readonly lead?: string },
-): Row[] {
-  return [
-    { lead, text: look.paint('title', label) },
-    ...help.map((line) => ({ lead, text: look.paint('muted', line) })),
-    ...drawInput(state, columns),
-  ];
 }
 
 /** Asks one question, and names the later ones below it. The rows above stay above the answer, and end in the gap a question needs. */
@@ -221,7 +211,7 @@ function ask<State, Answer>(
   { above = [], later }: { readonly above?: readonly Row[]; readonly later: readonly string[] },
 ): Promise<Result<Answer>> {
   const { look } = terminal;
-  const { label, keys } = question;
+  const { label, help = [], keys } = question;
   const waiting = later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look));
   return terminal.show<{ readonly input: State; readonly answered?: string }, Answer>({
     initial: { input: question.initial },
@@ -229,7 +219,10 @@ function ask<State, Answer>(
       if (answered !== undefined) return [...above, drawSetting(label, answered, look)];
       return [
         ...(above.length > 0 ? above : [{ text: '' }]),
-        ...drawQuestion(question, input, { columns, look }),
+        { lead: MARGIN, text: look.paint('title', label) },
+        ...help.map((line) => ({ lead: MARGIN, text: look.paint('muted', line) })),
+        ...(question.hasGap ? [{ text: '' }] : []),
+        ...question.drawInput(input, columns),
         ...(waiting.length > 0 ? [{ text: '' }, ...waiting] : []),
         ...drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look),
       ];

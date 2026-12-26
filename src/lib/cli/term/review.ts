@@ -12,7 +12,6 @@ import {
   createNameQuestion,
   createOptionQuestion,
   createThemeQuestion,
-  drawQuestion,
   type Question,
   type SiteAnswers,
 } from './questions.js';
@@ -37,13 +36,13 @@ export interface ReviewOptions {
 }
 
 /** The answers about the site, with the kind and the theme in place of their ids. */
-interface Settings extends Omit<SiteAnswers, 'kind' | 'theme'> {
+interface SiteSettings extends Omit<SiteAnswers, 'kind' | 'theme'> {
   readonly kind: KindChoice;
   readonly theme: ThemeChoice;
 }
 
-/** Settings during a change. A new kind or theme leaves the theme or its options out until they're asked again. */
-type Draft = Omit<Settings, 'theme'> & { readonly theme?: ThemeChoice };
+/** The settings during a change. A new kind or theme leaves the theme or its options out until they're asked again. */
+type Draft = Omit<SiteSettings, 'theme'> & { readonly theme?: ThemeChoice };
 
 /** A question open in the list. A key gives the question's next state, or the draft with its answer. */
 interface OpenQuestion {
@@ -63,7 +62,7 @@ interface SiteRow {
 type ChangeableRow = SiteRow & { readonly question: OpenQuestion };
 
 interface ReviewState {
-  readonly settings: Settings;
+  readonly settings: SiteSettings;
   /** A place among the rows that can change, or the one after them for the last row of the screen. */
   readonly marked: number;
   readonly editing?: { readonly draft: Draft; readonly question: OpenQuestion };
@@ -146,7 +145,11 @@ function openQuestion<State, Answer>(
   return {
     label: question.label,
     keys: question.keys,
-    draw: (columns) => drawQuestion(question, state, { columns, look, lead: UNMARKED_LEAD }),
+    draw: (columns) => [
+      { lead: drawPointer(look), text: look.paint('title', question.label) },
+      ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: look.paint('muted', line) })),
+      ...question.drawInput(state, columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+    ],
     press(key) {
       const next = question.update(state, key);
       return 'answer' in next ? { draft: save(next.answer) } : openQuestion(look, question, next.state, save);
@@ -202,8 +205,9 @@ function drawList(
 ): Row[] {
   const changeable = listChangeable(siteRows);
   const markedRow = isDone ? undefined : changeable[marked];
-  const draw = (gap: readonly Row[], valueColumns?: number) => [
+  const draw = (gap: readonly Row[], { title = [], valueColumns }: { title?: readonly Row[]; valueColumns?: number } = {}) => [
     ...drawHead(look),
+    ...title,
     ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
     ...gap,
     ...accounts.map((row) => drawRow(row, look, { valueColumns })),
@@ -212,12 +216,12 @@ function drawList(
       : [
           ...gap,
           markedRow === undefined ? { lead: drawPointer(look), text: look.paint('title', CREATE) } : { lead: UNMARKED_LEAD, text: CREATE },
-          ...drawKeys([`${look.marks.upDown} choose`, 'Enter change', 'Ctrl+C stop'], look),
+          ...drawKeys([`${look.marks.upDown} choose`, markedRow ? 'Enter change' : 'Enter create', 'Ctrl+C stop'], look),
         ]),
   ];
   // The last drawing stays in the scrollback, where nothing limits its height.
-  if (isDone) return draw([BLANK]);
-  return pickFitting([draw([BLANK]), draw([]), draw([], countValueColumns(size))], size);
+  if (isDone) return draw([BLANK], { title: [BLANK] });
+  return pickFitting([draw([BLANK], { title: [BLANK] }), draw([BLANK]), draw([]), draw([], { valueColumns: countValueColumns(size) })], size);
 }
 
 /** Draws the question in the place of its row. The other rows about the site show where there is room. */
@@ -230,22 +234,23 @@ function drawEditing(
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
   const input = question.draw(size.columns);
-  const draw = (above: readonly Row[], below: readonly Row[], head = drawHead(look)) => [
+  const draw = (head: readonly Row[], above: readonly Row[], below: readonly Row[]) => [
     ...head,
     ...above,
     ...input,
     ...below,
     ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look),
   ];
+  const head = drawHead(look);
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
   return pickFitting(
     [
-      draw([...above, BLANK], below.length > 0 ? [BLANK, ...below] : []),
-      draw(above, below),
-      draw([BLANK], []),
-      draw([], []),
-      draw([], [], drawStage(3, 'Review', look)),
+      draw([...head, BLANK], above, below),
+      draw(head, above, below),
+      draw([...head, BLANK], [], []),
+      draw(head, [], []),
+      draw(drawStage(3, 'Review', look), [], []),
     ],
     size,
   );

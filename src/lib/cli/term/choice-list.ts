@@ -16,8 +16,8 @@ export interface Choice<Value> {
 /** The gap a label longer than the settings' keeps before the descriptions. */
 const GAP = 2;
 
-/** Stands before a choice that isn't marked, in place of the pointer. */
-const UNMARKED_LEAD = MARGIN + ' '.repeat(POINTER_WIDTH);
+/** Stands before a line that isn't marked, in place of the pointer. */
+export const UNMARKED_LEAD = MARGIN + ' '.repeat(POINTER_WIDTH);
 
 /** Moves the mark on Up or Down. The list has ends: a key that would pass one changes nothing. */
 export function moveMark(marked: number, count: number, key: Key): number {

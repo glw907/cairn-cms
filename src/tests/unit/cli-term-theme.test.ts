@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice, type SampleColors, type ThemeChoice } from '../../lib/cli/setup/index.js';
-import { DOWN, fillColors, KINDS, start } from './_fake-questions.js';
-import { ENTER, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { fillColors, KINDS, start } from './_fake-questions.js';
+import { DOWN, ENTER, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** A theme in one color, or in a color for each value of its `ink` option. */
 function paintTheme(name: string, color: string, inks: Record<string, string> = {}): ThemeChoice {

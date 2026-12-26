@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices } from '../../lib/cli/setup/index.js';
-import { DOWN, KINDS, start } from './_fake-questions.js';
-import { ENTER, expectGivenBack, measureText, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { KINDS, start } from './_fake-questions.js';
+import { DOWN, ENTER, expectGivenBack, measureText, readPlainLines, TRUE_COLOR, UP } from './_fake-terminal.js';
 
-const UP = '\x1b[A';
 const LEFT = '\x1b[D';
 const BACKSPACE = '\x7f';
 /** The cells left of a field's value: the margin, the pointer, and a space. */

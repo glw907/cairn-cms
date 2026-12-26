@@ -15,9 +15,6 @@ export interface TextField {
 /** What one line can't hold: line breaks, and every other control character. */
 const NOT_ON_A_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
 
-/** A field with nothing typed. */
-export const EMPTY_FIELD: TextField = { value: '', cursor: 0 };
-
 /** Changes a field on a key. A key that means nothing to a field changes nothing. */
 export function updateTextField(field: TextField, key: Key): TextField {
   const { value, cursor } = field;

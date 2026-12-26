@@ -70,6 +70,19 @@ async function runToFailure(report, signal) {
   });
 }
 
+/** The names setup would use for the sample site. They end in 2, as they do when the plain name is taken. */
+const ACCOUNTS = [
+  { label: 'Domain', value: 'example.com' },
+  { label: 'Address', value: 'field-notes-2.example.com' },
+  { label: 'Sign-in email', value: 'sam@example.com' },
+  { label: 'Repository', value: 'example/field-notes-2' },
+  { label: 'Worker', value: 'field-notes-2' },
+  { label: 'Database', value: 'field-notes-2-auth' },
+  { label: 'Bucket', value: 'field-notes-2-media' },
+  { label: 'GitHub App', value: 'field-notes-2-cairn' },
+  { label: 'Folder', value: '~/field-notes-2' },
+];
+
 /** Keeps the window open after a sample that ends on its own, until Enter. */
 const holdSample = {
   ...drawSample,
@@ -91,6 +104,18 @@ const SAMPLES = {
   questions: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
     const result = await showQuestions(terminal, { kinds: await readKindChoices() });
+    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+  },
+  review: async (terminal, { showReview }) => {
+    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
+    const answers = {
+      name: PROGRESS.siteName,
+      kind: 'blog',
+      theme: 'survey',
+      themeOptions: { 'map-detail': 'survey-sheet', ink: 'water-blue' },
+      aiPosture: 'decline',
+    };
+    const result = await showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
     return result.kind === 'stopped' ? result : terminal.show(holdSample);
   },
   theme: async (terminal, { showQuestions }) => {

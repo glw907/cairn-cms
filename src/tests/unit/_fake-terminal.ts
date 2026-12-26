@@ -1,5 +1,6 @@
 // A terminal in memory, for tests of setup's screens.
 import { PassThrough } from 'node:stream';
+import { setImmediate } from 'node:timers/promises';
 import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from 'vitest';
@@ -9,6 +10,8 @@ import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
 /** The environment of a terminal with every color and Unicode marks. */
 export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
 export const ENTER = '\r';
+export const UP = '\x1b[A';
+export const DOWN = '\x1b[B';
 export const CTRL_C = '\x03';
 export const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
@@ -75,6 +78,28 @@ export function open(fake: FakeTerminal): Terminal {
   const terminal = tryOpen(fake);
   if (terminal === undefined) throw new Error('the fake terminal did not open');
   return terminal;
+}
+
+/** Sends each input in a read of its own, and waits for the drawing it leads to. */
+export async function sendKeys({ input }: FakeTerminal, inputs: readonly string[]): Promise<void> {
+  for (const text of inputs) {
+    input.write(text);
+    await setImmediate();
+  }
+}
+
+/** What a test does with a screen that holds the terminal until it has an answer. */
+export function drive(fake: FakeTerminal, result: Promise<unknown>) {
+  return {
+    send: (...inputs: string[]) => sendKeys(fake, inputs),
+    /** The label on the marked row. */
+    readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? []),
+    async stop() {
+      fake.input.write(CTRL_C);
+      expect(await result).toEqual({ kind: 'stopped', code: 130 });
+      expectGivenBack(fake);
+    },
+  };
 }
 
 /** The cursor shows, the input is out of raw mode, and nothing still listens. */

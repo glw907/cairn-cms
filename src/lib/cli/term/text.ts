@@ -53,6 +53,11 @@ export function wrapRow({ lead = '', text }: Row, columns: number): string[] {
     .map((line, index) => (index === 0 ? joinCells(leadCells) : ' '.repeat(leadWidth)) + line);
 }
 
+/** The lines rows take on screen. */
+export function countLines(rows: readonly Row[], columns: number): number {
+  return rows.reduce((sum, row) => sum + wrapRow(row, columns).length, 0);
+}
+
 /**
  * Wraps a text with no colors to a width, and cuts it at a number of lines. A text that was cut ends in
  * the ellipsis.

@@ -1,5 +1,6 @@
 // cairn-cms: setup's first screen. It says the whole plan and what the plan needs before it asks for
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
+import { isKey } from './keys.js';
 import type { Look } from './look.js';
 import { drawKeys } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
@@ -27,8 +28,7 @@ export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>
     initial: { isDone: false },
     // What Enter leaves in the scrollback has no keys, since they no longer do anything.
     render: ({ isDone }) => (isDone ? drawPlan(look) : [...drawPlan(look), ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]),
-    update: (state, key) =>
-      key.kind === 'key' && key.name === 'enter' ? { state: { isDone: true }, answer: undefined } : { state },
+    update: (state, key) => (isKey(key, 'enter') ? { state: { isDone: true }, answer: undefined } : { state }),
   });
 }
 

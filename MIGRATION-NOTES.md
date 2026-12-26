@@ -350,6 +350,10 @@ Survey is a third house theme, and no existing site changes. To move a site that
 
 Consumers must: nothing.
 
+`cairn-media-seed` no longer passes your Cloudflare and GitHub tokens to `cf`. It withholds the same names that the `cairn` command does.
+
+A `cairn take-over`, `changes`, `give-back`, `pages`, or `update` run now refuses a stock index that records the wrong path for a taken-over page. [Is it working?](https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#fix-what-the-error-message-names) says how to restore the index.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

@@ -4,7 +4,7 @@
 import type { KindChoice, ThemeChoice } from '../setup/choices.js';
 import { moveMark, UNMARKED_LEAD } from './choice-list.js';
 import type { Size } from './draw.js';
-import type { Key } from './keys.js';
+import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import {
   createAiQuestion,
@@ -47,6 +47,7 @@ type Draft = Omit<Settings, 'theme'> & { readonly theme?: ThemeChoice };
 
 /** A question open in the list. A key gives the question's next state, or the draft with its answer. */
 interface OpenQuestion {
+  readonly label: string;
   readonly keys: readonly string[];
   draw(columns: number): Row[];
   press(key: Key): OpenQuestion | { readonly draft: Draft };
@@ -59,11 +60,13 @@ interface SiteRow {
   readonly question?: OpenQuestion;
 }
 
+type ChangeableRow = SiteRow & { readonly question: OpenQuestion };
+
 interface ReviewState {
   readonly settings: Settings;
   /** A place among the rows that can change, or the one after them for the last row of the screen. */
   readonly marked: number;
-  readonly editing?: { readonly draft: Draft; readonly label: string; readonly question: OpenQuestion };
+  readonly editing?: { readonly draft: Draft; readonly question: OpenQuestion };
   readonly isDone?: boolean;
 }
 
@@ -115,13 +118,18 @@ function listSiteRows(draft: Draft, kinds: readonly KindChoice[], look: Look): S
   ];
 }
 
+/** The rows the pointer goes through. */
+function listChangeable(rows: readonly SiteRow[]): ChangeableRow[] {
+  return rows.filter((row): row is ChangeableRow => row.question !== undefined);
+}
+
 /** Makes a row that can change. `save` puts a new answer in the draft. */
 function createRow<State, Answer>(
   look: Look,
   question: Question<State, Answer>,
   answer: Answer | undefined,
   save: (answer: Answer) => Draft,
-): SiteRow {
+): ChangeableRow {
   return {
     label: question.label,
     value: answer === undefined ? undefined : question.describe(answer),
@@ -136,6 +144,7 @@ function openQuestion<State, Answer>(
   save: (answer: Answer) => Draft,
 ): OpenQuestion {
   return {
+    label: question.label,
     keys: question.keys,
     draw: (columns) => drawQuestion(question, state, { columns, look, lead: UNMARKED_LEAD }),
     press(key) {
@@ -158,15 +167,14 @@ function changeTheme(draft: Draft, theme: ThemeChoice): Draft {
 
 function updateReview(state: ReviewState, key: Key, listRows: (draft: Draft) => SiteRow[]): Next<ReviewState, SiteAnswers> {
   const { settings, marked, editing } = state;
-  const isEnter = key.kind === 'key' && key.name === 'enter';
   if (editing) {
-    if (key.kind === 'key' && key.name === 'escape') return { state: { settings, marked } };
+    if (isKey(key, 'escape')) return { state: { settings, marked } };
     const next = editing.question.press(key);
     if ('draft' in next) return { state: takeDraft(state, next.draft, listRows) };
     return { state: { ...state, editing: { ...editing, question: next } } };
   }
-  const changeable = listRows(settings).filter(({ question }) => question);
-  if (!isEnter) return { state: { settings, marked: moveMark(marked, changeable.length + 1, key) } };
+  const changeable = listChangeable(listRows(settings));
+  if (!isKey(key, 'enter')) return { state: { settings, marked: moveMark(marked, changeable.length + 1, key) } };
   if (marked < changeable.length) return { state: openRow(state, settings, changeable[marked]) };
   const answer = { ...settings, kind: settings.kind.id, theme: settings.theme.id };
   return { state: { settings, marked, isDone: true }, answer };
@@ -175,13 +183,13 @@ function updateReview(state: ReviewState, key: Key, listRows: (draft: Draft) => 
 /** Opens the next question the draft waits on, or keeps the draft when it has every answer. */
 function takeDraft(state: ReviewState, draft: Draft, listRows: (draft: Draft) => SiteRow[]): ReviewState {
   const { theme } = draft;
-  const waiting = listRows(draft).find(({ value }) => value === undefined);
+  const waiting = listChangeable(listRows(draft)).find(({ value }) => value === undefined);
   if (waiting) return openRow(state, draft, waiting);
   return { settings: theme ? { ...draft, theme } : state.settings, marked: state.marked };
 }
 
-function openRow(state: ReviewState, draft: Draft, { label, question }: SiteRow): ReviewState {
-  return question ? { ...state, editing: { draft, label, question } } : state;
+function openRow(state: ReviewState, draft: Draft, { question }: ChangeableRow): ReviewState {
+  return { ...state, editing: { draft, question } };
 }
 
 /** Draws the settings. In a window too short for all of them the blank lines go first, and then the ends of long values. */
@@ -192,7 +200,7 @@ function drawList(
   size: Size,
   look: Look,
 ): Row[] {
-  const changeable = siteRows.filter(({ question }) => question);
+  const changeable = listChangeable(siteRows);
   const markedRow = isDone ? undefined : changeable[marked];
   const draw = (gap: readonly Row[], valueColumns?: number) => [
     ...drawHead(look),
@@ -209,22 +217,23 @@ function drawList(
   ];
   // The last drawing stays in the scrollback, where nothing limits its height.
   if (isDone) return draw([BLANK]);
-  return pickFitting([() => draw([BLANK]), () => draw([]), () => draw([], countValueColumns(size))], size);
+  return pickFitting([draw([BLANK]), draw([]), draw([], countValueColumns(size))], size);
 }
 
 /** Draws the question in the place of its row. The other rows about the site show where there is room. */
 function drawEditing(
-  { label, question }: NonNullable<ReviewState['editing']>,
+  { question }: NonNullable<ReviewState['editing']>,
   siteRows: readonly SiteRow[],
   size: Size,
   look: Look,
 ): Row[] {
-  const place = siteRows.findIndex((row) => row.label === label);
+  const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
+  const input = question.draw(size.columns);
   const draw = (above: readonly Row[], below: readonly Row[], head = drawHead(look)) => [
     ...head,
     ...above,
-    ...question.draw(size.columns),
+    ...input,
     ...below,
     ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look),
   ];
@@ -232,11 +241,11 @@ function drawEditing(
   const below = others.slice(place + 1);
   return pickFitting(
     [
-      () => draw([...above, BLANK], below.length > 0 ? [BLANK, ...below] : []),
-      () => draw(above, below),
-      () => draw([BLANK], []),
-      () => draw([], []),
-      () => draw([], [], drawStage(3, 'Review', look)),
+      draw([...above, BLANK], below.length > 0 ? [BLANK, ...below] : []),
+      draw(above, below),
+      draw([BLANK], []),
+      draw([], []),
+      draw([], [], drawStage(3, 'Review', look)),
     ],
     size,
   );
@@ -257,7 +266,7 @@ function drawRow(
   look: Look,
   { isMarked = false, valueColumns }: { readonly isMarked?: boolean; readonly valueColumns?: number } = {},
 ): Row {
-  const name = look.paint(isMarked ? 'title' : 'muted', label.padEnd(ROW_LABEL_WIDTH));
+  const name = look.paint(isMarked ? 'title' : 'muted', `${label.padEnd(ROW_LABEL_WIDTH - 1)} `);
   return {
     lead: (isMarked ? drawPointer(look) : UNMARKED_LEAD) + name,
     text: valueColumns ? clipText(value, { columns: valueColumns, lines: 1, ellipsis: look.marks.ellipsis }) : value,
@@ -265,8 +274,6 @@ function drawRow(
 }
 
 /** Takes the first drawing that fits the window, or the last one when none does. */
-function pickFitting(drawings: readonly (() => Row[])[], { columns, rows }: Size): Row[] {
-  const [draw, ...rest] = drawings;
-  const drawn = draw();
-  return rest.length === 0 || countLines(drawn, columns) <= rows ? drawn : pickFitting(rest, { columns, rows });
+function pickFitting(drawings: readonly Row[][], { columns, rows }: Size): Row[] {
+  return drawings.find((drawing) => countLines(drawing, columns) <= rows) ?? drawings[drawings.length - 1];
 }

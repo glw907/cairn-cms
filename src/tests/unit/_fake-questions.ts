@@ -1,11 +1,7 @@
 // The questions of setup, asked on a fake terminal, for the tests of the questions and of the themes.
-import { setImmediate } from 'node:timers/promises';
-import { expect } from 'vitest';
 import type { SampleColors, ThemeChoice } from '../../lib/cli/setup/index.js';
 import { showQuestions, type QuestionsOptions } from '../../lib/cli/term/index.js';
-import { CTRL_C, expectGivenBack, fakeTerminal, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
-
-export const DOWN = '\x1b[B';
+import { drive, fakeTerminal, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** A theme's colors, black where none is given. */
 export function fillColors(colors: Partial<SampleColors>): SampleColors {
@@ -46,24 +42,11 @@ export function start({ kinds = KINDS, ...options }: Parameters<typeof fakeTermi
   return {
     fake,
     result,
-    /** Sends each input in a read of its own, and waits for the question it leads to. */
-    async send(...inputs: string[]) {
-      for (const input of inputs) {
-        fake.input.write(input);
-        await setImmediate();
-      }
-    },
+    ...drive(fake, result),
     readScreen: () => readPlainLines(fake).join('\n'),
     /** The screen with its colors. */
     readPainted: () => fake.lastLines().join('\n'),
     /** The label of the question being asked, which is the first line in bold. */
     readAsked: () => readPlainLines(fake)[fake.lastLines().findIndex((line) => line.includes('\x1b[1m'))]?.trim(),
-    /** The label on the marked row. */
-    readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? []),
-    async stop() {
-      fake.input.write(CTRL_C);
-      expect(await result).toEqual({ kind: 'stopped', code: 130 });
-      expectGivenBack(fake);
-    },
   };
 }

@@ -1,11 +1,9 @@
-import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice, type ThemeChoice } from '../../lib/cli/setup/index.js';
 import { showQuestions, showReview, showWelcome, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
-import { DOWN, fillColors } from './_fake-questions.js';
-import { CTRL_C, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { fillColors } from './_fake-questions.js';
+import { DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, sendKeys, TRUE_COLOR, UP } from './_fake-terminal.js';
 
-const UP = '\x1b[A';
 const ESCAPE = '\x1b';
 
 function makeTheme(name: string, options: ThemeChoice['options'] = []): ThemeChoice {
@@ -43,24 +41,12 @@ function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindC
     fake,
     result,
     readLines,
-    async send(...inputs: string[]) {
-      for (const input of inputs) {
-        fake.input.write(input);
-        await setImmediate();
-      }
-    },
+    ...drive(fake, result),
     /** The value beside a label, or nothing when no row has the label. */
     readValue: (label: string) =>
       readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(16)) ? [line.slice(20)] : []))[0],
-    /** The label the pointer stands before. */
-    readMarked: () => readLines().flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? [])[0],
     /** The lines that open in bold with no pointer: the screen's title, and the open question's label. */
     readHeadings: () => readLines().filter((_, index) => /^ +\x1b\[1m/.test(fake.lastLines()[index])).map((line) => line.trim()),
-    async stop() {
-      fake.input.write(CTRL_C);
-      expect(await result).toEqual({ kind: 'stopped', code: 130 });
-      expectGivenBack(fake);
-    },
   };
 }
 
@@ -84,18 +70,18 @@ describe('the rows of Review', () => {
 
     await run.send(DOWN, DOWN, ENTER);
     expect(run.readHeadings()).toEqual(['Review the settings', 'AI crawlers']);
-    expect(run.readMarked()).toBe('Block AI training');
+    expect(run.readMarked()).toEqual(['Block AI training']);
     expect(run.readValue('Site name')).toBe('Field Notes 2');
     await run.send(DOWN, ENTER);
     expect(run.readValue('AI crawlers')).toBe('Allow AI training');
-    expect(run.readMarked()).toBe('AI crawlers');
+    expect(run.readMarked()).toEqual(['AI crawlers']);
     await run.stop();
   });
 
   it('an open question starts at the answer it has', async () => {
     const run = start();
     await run.send(DOWN, DOWN, DOWN, ENTER);
-    expect(run.readMarked()).toBe('Moss ink');
+    expect(run.readMarked()).toEqual(['Moss ink']);
     await run.send(ENTER);
     expect(run.readValue('Ink')).toBe('Moss ink');
     await run.stop();
@@ -136,10 +122,10 @@ describe('the rows of Review', () => {
 
   it('an account row cannot be changed', async () => {
     const run = start();
-    const marked = [run.readMarked()];
+    const marked = run.readMarked();
     for (let press = 0; press < 20; press += 1) {
       await run.send(DOWN);
-      marked.push(run.readMarked());
+      marked.push(...run.readMarked());
     }
     expect([...new Set(marked)]).toEqual(['Site name', 'Kind of site', 'Theme', 'Ink', 'Paper size', 'AI crawlers', 'Create the site']);
     await run.stop();
@@ -162,8 +148,8 @@ describe('the size of Review', () => {
           };
           expectFits('the list');
           for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
-          while (run.readMarked() !== 'Create the site') {
-            const label = run.readMarked();
+          while (run.readMarked()[0] !== 'Create the site') {
+            const [label] = run.readMarked();
             await run.send(ENTER);
             expect(run.readHeadings()).toContain(label);
             expectFits(label);
@@ -180,7 +166,7 @@ describe('the end of Review', () => {
   it('Create the site resolves with the answers', async () => {
     const run = start();
     await run.send(DOWN, DOWN, DOWN, ENTER, UP, ENTER, ...Array<string>(3).fill(DOWN));
-    expect(run.readMarked()).toBe('Create the site');
+    expect(run.readMarked()).toEqual(['Create the site']);
     await run.send(ENTER);
     expect(await run.result).toEqual({ kind: 'finished', answer: { ...PAPER, themeOptions: { ink: 'sea', size: 'a5' } } });
     // The settings stay in the scrollback, without the keys that no longer work.
@@ -197,10 +183,7 @@ describe('the end of Review', () => {
     expect(await welcomed).toMatchObject({ kind: 'finished' });
 
     const asked = showQuestions(terminal, { kinds: KINDS });
-    for (const input of ['Field Notes', ENTER, ENTER, ENTER]) {
-      fake.input.write(input);
-      await setImmediate();
-    }
+    await sendKeys(fake, ['Field Notes', ENTER, ENTER, ENTER]);
     const questions = await asked;
     if (questions.kind !== 'finished') throw new Error('the questions stopped');
 

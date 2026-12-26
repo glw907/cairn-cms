@@ -11,6 +11,11 @@ export type Key =
   | { readonly kind: 'key'; readonly name: (typeof KEY_NAMES)[number] }
   | { readonly kind: 'text'; readonly text: string };
 
+/** Whether the person pressed the named key. */
+export function isKey(key: Key, name: (typeof KEY_NAMES)[number]): boolean {
+  return key.kind === 'key' && key.name === name;
+}
+
 /** What a listener does with a key and with Ctrl+C. */
 export interface KeyHandlers {
   onKey(key: Key): void;

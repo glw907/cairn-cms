@@ -5,7 +5,7 @@ import type { AiPosture } from '../../content/types.js';
 import type { KindChoice, ThemeChoice, ThemeOption } from '../setup/choices.js';
 import { measureText } from './cells.js';
 import { drawChoices, moveMark, type Choice } from './choice-list.js';
-import type { Key } from './keys.js';
+import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
@@ -160,7 +160,7 @@ export function createNameQuestion(look: Look, name = ''): Question<{ readonly f
     },
     keys: [],
     update({ field }, key) {
-      if (!isEnter(key)) return { state: { field: updateTextField(field, key), isRefused: false } };
+      if (!isKey(key, 'enter')) return { state: { field: updateTextField(field, key), isRefused: false } };
       const answer = field.value.trim();
       return answer === '' ? { state: { field, isRefused: true } } : { state: { field, isRefused: false }, answer };
     },
@@ -196,13 +196,9 @@ function createChoiceQuestion<Value>(
     },
     keys: [`${look.marks.upDown} choose`],
     update: (marked, key) =>
-      isEnter(key) ? { state: marked, answer: choices[marked].value } : { state: moveMark(marked, choices.length, key) },
+      isKey(key, 'enter') ? { state: marked, answer: choices[marked].value } : { state: moveMark(marked, choices.length, key) },
     describe: (answer) => choices.find(({ value }) => value === answer)?.label ?? '',
   };
-}
-
-function isEnter(key: Key): boolean {
-  return key.kind === 'key' && key.name === 'enter';
 }
 
 /** Draws a question with its help, and the field or the list that answers it. The lead goes before the label and the help. */

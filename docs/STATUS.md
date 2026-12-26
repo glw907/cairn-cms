@@ -20,8 +20,8 @@ usage reset, 2026-12-25 at 11pm Anchorage time:
 Start the chain for docs/internal/plans/2026-12-24-setup-screens-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 95 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-24-setup-screens-spec.md, by building-from-specs "Chains".`
 ```
 
-Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. It starts only after the
-`setup-screens` chain closes, by its spec's launch checks. Geoff merges `live-look`, `live-run`, and `live-paths`:
+Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. The `setup-screens`
+closeout starts it (Geoff, 2026-12-26), or the line below does if no tab opened. Geoff merges `live-look`, `live-run`, and `live-paths`:
 ```text
 Start the chain for docs/internal/plans/2026-12-25-setup-live-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-25-setup-live-spec.md, by building-from-specs "Chains".`
 ```

@@ -179,8 +179,10 @@ describe('the questions', () => {
           expectFits('Theme');
           await run.send(ENTER);
         }
-        for (const { label } of theme.options) {
+        for (const [place, { label }] of theme.options.entries()) {
           expectFits(label);
+          // Nobody picked a kind's only theme, so its name has to be in sight here.
+          if (kind.themes.length === 1 && place === 0) expect(run.readScreen()).toContain(`${theme.name} is the theme`);
           await run.send(ENTER);
         }
         expectFits('AI crawlers');
@@ -197,6 +199,14 @@ describe('the questions', () => {
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
     await run.stop();
+  });
+
+  it('Ctrl+C leaves every answer so far, in a window with no room for them too', async () => {
+    const run = start({ columns: 60, kinds: await readKindChoices() });
+    await run.send('Field Notes', ENTER, ENTER, DOWN, ENTER);
+    expect(run.readScreen()).not.toContain('Kind of site');
+    await run.stop();
+    for (const label of ['Site name', 'Kind of site', 'Theme']) expect(run.readScreen()).toContain(`\n  ${label} `);
   });
 
   it('a blank line parts the choices only when one of them wraps', async () => {

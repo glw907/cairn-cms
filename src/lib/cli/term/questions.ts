@@ -11,7 +11,7 @@ import type { Look } from './look.js';
 import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
-import { MARGIN, type Row } from './text.js';
+import { BLANK, MARGIN, type Row } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
 
 /** What the questions offer. */
@@ -49,7 +49,6 @@ export interface Question<State, Answer> {
   describe(answer: Answer): string;
 }
 
-const BLANK: Row = { text: '' };
 const NAME = 'Site name';
 const KIND = 'Kind of site';
 const THEME = 'Theme';
@@ -206,7 +205,8 @@ function createChoiceQuestion<Value>(
 
 /**
  * Asks one question, between the answers so far and the names of the later questions, and adds its answer to
- * `answered`. Where the window is too short for all of it, those answers go first, and then the later names.
+ * `answered`. Where the window is too short for all of it, the oldest answers go first. The latest one stays
+ * longest, since it says what an option belongs to.
  */
 async function ask<State, Answer>(
   terminal: Terminal,
@@ -216,35 +216,41 @@ async function ask<State, Answer>(
   const { look } = terminal;
   const { label, help = [], keys } = question;
   const stage = drawStage(1, 'Site', look);
-  const above = answered.length > 0 ? [...answered, BLANK] : [];
+  const drawAnswer = (answer: Answer) => drawSetting(label, question.describe(answer), look);
   const below = later.length > 0 ? [BLANK, ...later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look))] : [];
-  const result = await terminal.show<{ readonly input: State; readonly answer?: Row }, Answer>({
+  const result = await terminal.show<{ readonly input: State; readonly answer?: Row; readonly isStopped?: boolean }, Answer>({
     initial: { input: question.initial },
-    render({ input, answer }, size) {
+    render({ input, answer, isStopped = false }, size) {
       // The next question takes this one's place. After the last one, the answers stay.
       if (answer) return later.length > 0 ? [] : [...stage, ...answered, answer];
-      const asked = [
+      const drawAsked = (hasGap = question.hasGap) => [
         { lead: MARGIN, text: look.paint('title', label) },
         ...help.map((line) => ({ lead: MARGIN, text: look.paint('muted', line) })),
-        ...(question.hasGap ? [BLANK] : []),
+        ...(hasGap ? [BLANK] : []),
         ...question.drawInput(input, size.columns),
       ];
       const foot = drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
-      return pickFitting(
-        [
-          [...stage, ...above, ...asked, ...below, ...foot],
-          [...stage, ...asked, ...below, ...foot],
-          [...stage, ...asked, ...foot],
-        ],
-        size,
-      );
+      const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
+        ...stage,
+        ...(above.length > 0 ? [...above, BLANK] : []),
+        ...asked,
+        ...after,
+        ...foot,
+      ];
+      const full = draw(answered, below);
+      // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback.
+      if (isStopped) return full;
+      const latest = answered.slice(-1);
+      const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
+      return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawAsked(false)), draw([], [])], size);
     },
     update({ input }, key) {
       const next = question.update(input, key);
       if (!('answer' in next)) return { state: { input: next.state } };
-      return { state: { input: next.state, answer: drawSetting(label, question.describe(next.answer), look) }, answer: next.answer };
+      return { state: { input: next.state, answer: drawAnswer(next.answer) }, answer: next.answer };
     },
+    stop: (state) => ({ ...state, isStopped: true }),
   });
-  if (result.kind === 'finished') answered.push(drawSetting(label, question.describe(result.answer), look));
+  if (result.kind === 'finished') answered.push(drawAnswer(result.answer));
   return result;
 }

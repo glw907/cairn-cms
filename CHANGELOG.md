@@ -519,6 +519,26 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **`cairn update` names the right restore command.** When an update fails and can't restore the site in full, the message now says to run `npm ci --ignore-scripts`.
+
+  Consumers must: nothing.
+
+- **A wrong index path is refused, and a failed `cairn take-over` leaves the site as it was.** A stock index that records the wrong path for a taken-over page stops the command under `site.index-unreadable`. A take-over that fails partway puts the site's files back, so you can run it again. It names any file it couldn't put back.
+
+  Consumers must: nothing.
+
+- **`cairn-media-seed` starts `cf` without your tokens.** It withholds the Cloudflare and GitHub token names that the `cairn` command withholds. On Windows it runs `npx` through Node, which hasn't been tried on a Windows machine.
+
+  Consumers must: nothing.
+
+- **The setup module lists what it offers.** It lists the kinds, themes, options, and sample colors, and the package ships `definitions/kinds.json`.
+
+  Consumers must: nothing.
+
+- **Setup's terminal screens follow your terminal's settings.** They read `CAIRN_THEME`, `COLORFGBG`, `NO_COLOR`, and `CAIRN_PLAIN=1`. No command shows these screens yet.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

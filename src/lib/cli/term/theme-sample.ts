@@ -30,10 +30,12 @@ export function drawSampledChoices(
   look: Look,
 ): Row[] {
   if (look.depth < DEPTH_256) {
+    // One ink can come from the terminal or from the person's settings, so the line blames neither.
+    const reason = look.depth === 1 ? "Setup isn't using color, so there's no sample." : "This terminal can't show the theme's colors.";
     return [
       ...spaceChoices(drawChoices(choices, marked, look), columns),
       { text: '' },
-      { lead: MARGIN, text: look.paint('muted', "This terminal can't show the theme's colors.") },
+      { lead: MARGIN, text: look.paint('muted', reason) },
     ];
   }
   const isBeside = columns >= BESIDE_COLUMNS;

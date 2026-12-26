@@ -9,7 +9,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promi
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SetupInputs } from '../../lib/cli/setup/index.js';
+import { readKindChoices, type SetupInputs } from '../../lib/cli/setup/index.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 import { DEV, ENGINE } from './_site-copy.js';
 import { makeFixture, type Fixture } from './_site-fixture.js';
@@ -46,6 +46,13 @@ try {
   if (error.name !== 'AbortError') throw error;
   console.log('stopped');
 }`;
+
+/** Prints each kind of site with its themes, and each theme's colors in both modes, as the module to import reads them. */
+const CHOICES = `
+const { readKindChoices } = await import(process.argv[1]);
+const kinds = await readKindChoices();
+const colors = kinds.flatMap(({ themes }) => themes).map((theme) => [theme.sampleColors('light'), theme.sampleColors('dark')]);
+console.log(JSON.stringify({ kinds, colors }));`;
 
 /** One run of setup: the inputs it's given, and the step it stops after. */
 interface SetupRun {
@@ -102,9 +109,11 @@ describe('setup on a real site', () => {
     await lock();
   }
 
+  /** The setup module of the engine installed in the site's folder. */
+  const entry = pathToFileURL(join(site, 'node_modules', ENGINE, 'dist/cli/setup/index.js')).href;
+
   /** The arguments and the environment that start one run of setup. */
   function setupCommand({ inputs: given = {}, stopAfter = '' }: SetupRun): { args: string[]; env: NodeJS.ProcessEnv } {
-    const entry = pathToFileURL(join(site, 'node_modules', ENGINE, 'dist/cli/setup/index.js')).href;
     return {
       args: ['--input-type=module', '-e', DRIVER, entry, JSON.stringify(given), stopAfter],
       env: registry.env(TOKENS),
@@ -208,6 +217,16 @@ describe('setup on a real site', () => {
     const env = registry.env();
     await runOrThrow('npm', ['run', 'build'], { cwd: site, env });
     await runOrThrow('npx', ['--no-install', 'cairn', 'doctor'], { cwd: site, env });
+  });
+
+  it('an installed package lists its kinds and themes', async () => {
+    await launch();
+    const args = ['--input-type=module', '-e', CHOICES, entry];
+    const installed = JSON.parse(await runOrThrow(process.execPath, args, { cwd: site, env: registry.env() }));
+    const kinds = await readKindChoices();
+    expect(kinds).not.toHaveLength(0);
+    const colors = kinds.flatMap(({ themes }) => themes).map((theme) => [theme.sampleColors('light'), theme.sampleColors('dark')]);
+    expect(installed).toEqual(JSON.parse(JSON.stringify({ kinds, colors })));
   });
 
   it('a run killed inside install resumes and finishes', async () => {

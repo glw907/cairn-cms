@@ -190,6 +190,7 @@ export function isBinaryPath(path) {
 const CLASS_EXCEPTIONS = [
   { prefix: 'src/lib/themes/pennant/', drop: ['C2'], reason: "the club theme's own copy names its audience" },
   { prefix: 'src/lib/themes/survey/cairn-theme.json', drop: ['C1'], reason: "the manifest's `derivedFrom` names the public repository the colors come from" },
+  { prefix: 'definitions/kinds.json', drop: ['C2'], reason: "a kind's description names the audience the kind serves" },
   { prefix: 'sets/', drop: ['C2'], reason: "a kind's starter copy names the audience the kind serves" },
 ];
 
@@ -237,6 +238,7 @@ function baseProfile(path) {
   }
   if (path === 'CHANGELOG.md') return { tier: 'T2', classes: all, mode: 'changelog' };
   if (
+    path === 'definitions/kinds.json' ||
     /^(?:skills|claude|migrations|sets)\//.test(path) ||
     /^src\/lib\/(?:stock|themes)\/.+\.(?:css|json|md)$/.test(path) ||
     path.startsWith('src/lib/reproductions/')
@@ -512,6 +514,7 @@ export const SCAN_ROOTS = [
   'claude',
   'migrations',
   'sets',
+  'definitions/kinds.json',
   'examples/showcase/README.md',
   'src/lib',
 ];

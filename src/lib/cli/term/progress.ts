@@ -15,7 +15,7 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
-import { drawKeys, drawStage } from './rows.js';
+import { drawKeys, drawSetting, drawStage, LABEL_WIDTH } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { clipText, MARGIN, wrapRow, type Row } from './text.js';
 
@@ -24,9 +24,6 @@ const FRAME_MS = 120;
 
 /** Where the text under a step starts: below the step's label. */
 const DETAIL_LEAD = `${MARGIN}  `;
-
-/** The cells a failure's label takes, with the gap before its text. */
-const FAILURE_LABEL_WIDTH = 18;
 
 /** The most lines a title or a step's label takes while the list is redrawn. */
 const NAME_LINES = 2;
@@ -204,13 +201,13 @@ function drawEnd(state: ProgressState, siteName: string, stopLine: string, look:
   ];
 }
 
-function drawFailure({ happened, did, left, do: toDo }: StepFailure, { marks, paint }: Look): Row[] {
-  const drawLabel = (label: string, width = FAILURE_LABEL_WIDTH) => paint('muted', label.padEnd(width));
+function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
+  const { marks, paint } = look;
   return [
     { text: '' },
-    { lead: MARGIN + drawLabel('What happened'), text: happened },
-    { lead: MARGIN + drawLabel('What setup did'), text: did },
-    ...(left ? [{ lead: MARGIN + drawLabel('Left in place'), text: left }] : []),
-    { lead: `${MARGIN}${paint('accent', marks.fix)} ${drawLabel('What to do', FAILURE_LABEL_WIDTH - 2)}`, text: toDo },
+    drawSetting('What happened', happened, look),
+    drawSetting('What setup did', did, look),
+    ...(left ? [drawSetting('Left in place', left, look)] : []),
+    { lead: `${MARGIN}${paint('accent', marks.fix)} ${paint('muted', 'What to do'.padEnd(LABEL_WIDTH - 2))}`, text: toDo },
   ];
 }

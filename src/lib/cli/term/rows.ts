@@ -10,9 +10,12 @@ export function drawStage(place: number, name: string, { marks, paint }: Look): 
   return [{ text: '' }, { lead: MARGIN, text: paint('muted', `${place} of 4 ${marks.sep} ${name}`) }, { text: '' }];
 }
 
-/** Draws the sign before the line a person's keys act on. */
-export function drawPointer({ marks, paint }: Look): string {
-  return `${MARGIN}${paint('accent', marks.pointer)} `;
+/** The cells the pointer takes, with the space after it. */
+export const POINTER_WIDTH = 2;
+
+/** Draws the margin and the sign before the line a person's keys act on. */
+export function drawPointer({ paint }: Look): string {
+  return `${MARGIN}${paint('accent', '>')} `;
 }
 
 /** Draws a setting on one line: its label, and its value beside it. */

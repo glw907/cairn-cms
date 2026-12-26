@@ -21,8 +21,6 @@ interface Marks {
   readonly notStarted: string;
   /** Stands before what to do about a failure. */
   readonly fix: string;
-  /** Stands before the line a person's keys act on. */
-  readonly pointer: string;
   /** The frames a running step turns through. */
   readonly spinner: readonly string[];
   /** Stands between two facts on one line. */
@@ -50,7 +48,6 @@ const UNICODE_MARKS: Marks = {
   held: '◌',
   notStarted: '○',
   fix: '→',
-  pointer: '>',
   spinner: ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'],
   sep: '·',
   ellipsis: '…',
@@ -63,7 +60,6 @@ const ASCII_MARKS: Marks = {
   held: '=',
   notStarted: 'o',
   fix: '>',
-  pointer: '>',
   spinner: ['*'],
   sep: '-',
   ellipsis: '...',

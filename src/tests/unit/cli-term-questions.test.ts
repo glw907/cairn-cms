@@ -191,7 +191,7 @@ describe('the questions', () => {
       };
       await run.send(ENTER);
       expectFits('Site name');
-      await run.send('a long name '.repeat(40));
+      await run.send(`\x1b[200~${'a long name '.repeat(40)}\x1b[201~`);
       expectFits('Site name');
       await run.send(ENTER);
       expectFits('Kind of site');

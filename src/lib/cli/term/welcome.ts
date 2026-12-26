@@ -22,14 +22,11 @@ const NEEDS = [
 const NAME_WIDTH = 12;
 
 /** Shows the Welcome screen until the person presses Enter or stops. */
-export function showWelcome(terminal: Terminal): Promise<Result<undefined>> {
-  return terminal.show<{ readonly isDone: boolean }, undefined>({
+export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>> {
+  return show<{ readonly isDone: boolean }, undefined>({
     initial: { isDone: false },
     // What Enter leaves in the scrollback has no keys, since they no longer do anything.
-    render: ({ isDone }) => [
-      ...drawPlan(terminal.look),
-      ...(isDone ? [] : drawKeys(['Enter continue', 'Ctrl+C stop'], terminal.look)),
-    ],
+    render: ({ isDone }) => (isDone ? drawPlan(look) : [...drawPlan(look), ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]),
     update: (state, key) =>
       key.kind === 'key' && key.name === 'enter' ? { state: { isDone: true }, answer: undefined } : { state },
   });

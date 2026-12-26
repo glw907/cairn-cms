@@ -18,7 +18,8 @@ export interface Row {
   readonly beforeCursor?: string;
 }
 
-function joinCells(cells: readonly Cell[]): string {
+/** Puts cells back together as text. */
+export function joinCells(cells: readonly Cell[]): string {
   return cells.map((cell) => cell.text).join('');
 }
 

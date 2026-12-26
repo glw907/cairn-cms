@@ -4,7 +4,7 @@
 // the rows above it. When the window's width changes, the terminal rewraps the lines on screen, and
 // those rows are counted at the new width.
 import type { WriteStream } from 'node:tty';
-import { readCells, sumWidths } from './cells.js';
+import { measureText } from './cells.js';
 import { countRewrappedRows, wrapRow, type Row } from './text.js';
 
 const HIDE_CURSOR = '\x1b[?25l';
@@ -18,9 +18,8 @@ const ERASE_BELOW = '\x1b[J';
 interface Drawing {
   readonly lines: readonly string[];
   readonly cursorLine: number;
-  /** What the cursor's line holds left of the cursor. */
-  readonly beforeCursor: string;
-  readonly isCursorShown: boolean;
+  /** What the cursor's line holds left of the cursor. A drawing with no field has none, and hides the cursor. */
+  readonly beforeCursor?: string;
 }
 
 /** Draws one screen on an output. */
@@ -40,7 +39,7 @@ export function createPainter(output: WriteStream): Painter {
     paint(rows) {
       const { columns } = readSize(output);
       const next = layOut(rows, columns);
-      const hide = drawn.isCursorShown ? HIDE_CURSOR : '';
+      const hide = drawn.beforeCursor === undefined ? '' : HIDE_CURSOR;
       // The return at the end puts the cursor in the first column, which a rewrap leaves on its row.
       const lines = `\r${ERASE_BELOW}${next.lines.join('\r\n')}\r`;
       output.write(hide + move(countRowsAbove(drawn, columns), 'A') + lines + placeCursor(next));
@@ -63,14 +62,9 @@ function layOut(rows: readonly Row[], columns: number): Drawing {
   const wrapped = rows.map((row) => wrapRow(row, columns));
   const lines = wrapped.flat();
   const field = rows.findIndex(({ beforeCursor }) => beforeCursor !== undefined);
-  if (field === -1) return { lines, cursorLine: Math.max(lines.length - 1, 0), beforeCursor: '', isCursorShown: false };
+  if (field === -1) return { lines, cursorLine: Math.max(lines.length - 1, 0) };
   const { lead = '', beforeCursor } = rows[field];
-  return {
-    lines,
-    cursorLine: wrapped.slice(0, field).flat().length,
-    beforeCursor: `${lead}${beforeCursor}`,
-    isCursorShown: true,
-  };
+  return { lines, cursorLine: wrapped.slice(0, field).flat().length, beforeCursor: `${lead}${beforeCursor}` };
 }
 
 function countLinesBelow({ lines, cursorLine }: Drawing): number {
@@ -79,13 +73,12 @@ function countLinesBelow({ lines, cursorLine }: Drawing): number {
 
 /** Goes from the start of the last line to the cursor's place, and shows the cursor there. */
 function placeCursor(drawing: Drawing): string {
-  if (!drawing.isCursorShown) return '';
-  const column = sumWidths(readCells(drawing.beforeCursor));
-  return move(countLinesBelow(drawing), 'A') + move(column, 'C') + SHOW_CURSOR;
+  if (drawing.beforeCursor === undefined) return '';
+  return move(countLinesBelow(drawing), 'A') + move(measureText(drawing.beforeCursor), 'C') + SHOW_CURSOR;
 }
 
 /** The rows on screen above the cursor's, at the window's width now. */
-function countRowsAbove({ lines, cursorLine, beforeCursor }: Drawing, columns: number): number {
+function countRowsAbove({ lines, cursorLine, beforeCursor = '' }: Drawing, columns: number): number {
   const above = lines.slice(0, cursorLine).reduce((sum, line) => sum + countRewrappedRows(line, columns), 0);
   // The space stands for the character under the cursor, which can be the first on its row.
   return above + countRewrappedRows(`${beforeCursor} `, columns) - 1;

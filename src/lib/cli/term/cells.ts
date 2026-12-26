@@ -47,3 +47,8 @@ export function readCells(line: string): Cell[] {
 export function sumWidths(cells: readonly Cell[]): number {
   return cells.reduce((sum, cell) => sum + cell.width, 0);
 }
+
+/** The cells a line takes on screen. */
+export function measureText(line: string): number {
+  return sumWidths(readCells(line));
+}

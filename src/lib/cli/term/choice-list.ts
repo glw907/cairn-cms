@@ -1,9 +1,9 @@
 // cairn-cms: a list for setup's screens, where a person marks one of a few choices. The default choice
 // stands first and starts out marked, so Enter alone takes it.
-import { readCells, sumWidths } from './cells.js';
+import { measureText } from './cells.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawPointer, LABEL_WIDTH } from './rows.js';
+import { drawPointer, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
 import { MARGIN, type Row } from './text.js';
 
 /** One choice in a list. */
@@ -26,13 +26,12 @@ export function moveMark(marked: number, count: number, key: Key): number {
 
 /** Draws the choices, one under the other, with their descriptions in the column of the settings' values. */
 export function drawChoices(choices: readonly Choice<unknown>[], marked: number, look: Look): Row[] {
-  const measure = (label: string) => sumWidths(readCells(label));
-  const labelWidth = Math.max(LABEL_WIDTH - 2, ...choices.map(({ label }) => measure(label) + GAP));
+  const labelWidth = Math.max(LABEL_WIDTH - POINTER_WIDTH, ...choices.map(({ label }) => measureText(label) + GAP));
   return choices.map(({ label, description }, index) => {
     const isMarked = index === marked;
-    const lead = isMarked ? drawPointer(look) : `${MARGIN}  `;
+    const lead = isMarked ? drawPointer(look) : MARGIN + ' '.repeat(POINTER_WIDTH);
     const name = isMarked ? look.paint('title', label) : label;
     if (description === undefined) return { lead, text: name };
-    return { lead: lead + name + ' '.repeat(labelWidth - measure(label)), text: look.paint('muted', description) };
+    return { lead: lead + name + ' '.repeat(labelWidth - measureText(label)), text: look.paint('muted', description) };
   });
 }

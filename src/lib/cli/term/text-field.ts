@@ -1,9 +1,9 @@
 // cairn-cms: a one-line text field for setup's screens. A terminal sends some characters in parts: an
 // emoji and its variation selector arrive as two keys. So the field holds its value as one string, and
 // splits it into characters again on every change.
-import { readCells, type Cell } from './cells.js';
+import { readCells } from './cells.js';
 import type { Key } from './keys.js';
-import type { Row } from './text.js';
+import { joinCells, type Row } from './text.js';
 
 /** A field's value and the place in it where typing goes. */
 export interface TextField {
@@ -15,10 +15,8 @@ export interface TextField {
 /** What one line can't hold: line breaks, and every other control character. */
 const NOT_ON_A_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
 
-/** Makes a field with the cursor after its value. */
-export function createTextField(value = ''): TextField {
-  return { value, cursor: value.length };
-}
+/** A field with nothing typed. */
+export const EMPTY_FIELD: TextField = { value: '', cursor: 0 };
 
 /** Changes a field on a key. A key that means nothing to a field changes nothing. */
 export function updateTextField(field: TextField, key: Key): TextField {
@@ -63,7 +61,6 @@ function placeCursor(value: string, offset: number): TextField {
 export function drawTextField({ value, cursor }: TextField, columns: number): Pick<Row, 'text' | 'beforeCursor'> {
   const before = readCells(value.slice(0, cursor));
   const after = readCells(value.slice(cursor));
-  const read = (cells: readonly Cell[]) => cells.map(({ text }) => text).join('');
 
   let room = columns - 1;
   let from = before.length;
@@ -76,6 +73,6 @@ export function drawTextField({ value, cursor }: TextField, columns: number): Pi
     room -= after[to].width;
     to += 1;
   }
-  const beforeCursor = read(before.slice(from));
-  return { text: `${beforeCursor}${read(after.slice(0, to))} `, beforeCursor };
+  const beforeCursor = joinCells(before.slice(from));
+  return { text: `${beforeCursor}${joinCells(after.slice(0, to))} `, beforeCursor };
 }

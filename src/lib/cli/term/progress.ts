@@ -15,6 +15,7 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
+import { drawKeys, drawStage } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { clipText, MARGIN, wrapRow, type Row } from './text.js';
 
@@ -85,11 +86,10 @@ export async function showProgress(
 }
 
 /** The rows above the list. */
-function drawHead({ marks, paint }: Look, title: string, clock: string): Row[] {
+function drawHead(look: Look, title: string, clock: string): Row[] {
+  const { paint } = look;
   return [
-    { text: '' },
-    { lead: MARGIN, text: paint('muted', `4 of 4 ${marks.sep} Build`) },
-    { text: '' },
+    ...drawStage(4, 'Build', look),
     { lead: MARGIN, text: paint('title', title) + (clock && `  ${paint('muted', clock)}`) },
     { text: '' },
   ];
@@ -126,7 +126,7 @@ function drawRunning(state: ProgressState, siteName: string, look: Look, { colum
     clipText(text, { columns: columns - lead.length - after, lines, ellipsis: marks.ellipsis });
 
   const head = drawHead(look, clip(`Setting up ${siteName}`, MARGIN, NAME_LINES, clock.length + 2), clock);
-  const foot = [{ text: '' }, { lead: MARGIN, text: paint('muted', 'Ctrl+C stop') }];
+  const foot = drawKeys(['Ctrl+C stop'], look);
   const room = rows - countLines([...head, ...foot], columns);
 
   const frame = Math.floor(state.elapsed / FRAME_MS);

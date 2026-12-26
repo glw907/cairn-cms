@@ -12,7 +12,7 @@ type Ground = 'light' | 'dark' | 'unknown';
  */
 type Role = 'muted' | 'ok' | 'failing' | 'unknown' | 'accent';
 
-/** The signs the screens draw. Each is one cell wide, except the ellipsis in ASCII. */
+/** The signs the screens draw. Each is one cell wide, except the ellipsis in ASCII and the names of the arrow keys. */
 interface Marks {
   readonly pass: string;
   readonly failing: string;
@@ -21,11 +21,15 @@ interface Marks {
   readonly notStarted: string;
   /** Stands before what to do about a failure. */
   readonly fix: string;
+  /** Stands before the line a person's keys act on. */
+  readonly pointer: string;
   /** The frames a running step turns through. */
   readonly spinner: readonly string[];
   /** Stands between two facts on one line. */
   readonly sep: string;
   readonly ellipsis: string;
+  /** Names the Up and Down keys. */
+  readonly upDown: string;
 }
 
 /** How to draw on one terminal. */
@@ -46,9 +50,11 @@ const UNICODE_MARKS: Marks = {
   held: '◌',
   notStarted: '○',
   fix: '→',
+  pointer: '>',
   spinner: ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'],
   sep: '·',
   ellipsis: '…',
+  upDown: '↑↓',
 };
 
 const ASCII_MARKS: Marks = {
@@ -57,9 +63,11 @@ const ASCII_MARKS: Marks = {
   held: '=',
   notStarted: 'o',
   fix: '>',
+  pointer: '>',
   spinner: ['*'],
   sep: '-',
   ellipsis: '...',
+  upDown: 'Up/Down',
 };
 
 /** A color for a terminal with 24-bit color, and its number among the 256 colors for one without. */

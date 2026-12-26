@@ -3,3 +3,4 @@
 export { openTerminal, type Result, type Terminal, type TerminalStreams, type View } from './terminal.js';
 export { showWelcome } from './welcome.js';
 export { showProgress, type ProgressOptions } from './progress.js';
+export { showQuestions, type QuestionsOptions, type SiteAnswers } from './questions.js';

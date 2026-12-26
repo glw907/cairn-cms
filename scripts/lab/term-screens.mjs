@@ -88,6 +88,11 @@ const SAMPLES = {
     const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
     return result.kind === 'stopped' ? result : terminal.show(holdSample);
   },
+  questions: async (terminal, { showQuestions }) => {
+    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
+    const result = await showQuestions(terminal, { kinds: await readKindChoices() });
+    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+  },
   welcome: (terminal, { showWelcome }) => showWelcome(terminal),
 };
 

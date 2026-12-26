@@ -46,7 +46,14 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
     output,
     env,
     /** What one drawing shows, without the sequences that place it. */
-    lastLines: () => writes.filter((text) => text.includes('\x1b[J')).at(-1)?.split('\x1b[J')[1]?.replace(/\r$/, '').split('\r\n') ?? [],
+    lastLines: () => writes.filter((text) => text.includes('\x1b[J')).at(-1)?.split('\x1b[J')[1]?.replace(/\r(\x1b\[\??\d+[ACh])*$/, '').split('\r\n') ?? [],
+    /** Where the last drawing shows the cursor, as a line's index and a column, or nothing when it's hidden. */
+    readCursor() {
+      const drawing = writes.filter((text) => text.includes('\x1b[J')).at(-1) ?? '';
+      const [, up = '0', column = '0'] = /\r(?:\x1b\[(\d+)A)?(?:\x1b\[(\d+)C)?\x1b\[\?25h$/.exec(drawing) ?? [];
+      if (!drawing.endsWith(SHOW_CURSOR)) return undefined;
+      return { line: this.lastLines().length - 1 - Number(up), column: Number(column) };
+    },
     resize(size: { columns?: number; rows?: number }) {
       Object.assign(output, size);
       output.emit('resize');

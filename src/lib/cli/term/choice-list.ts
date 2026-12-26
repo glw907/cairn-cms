@@ -40,8 +40,9 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
 }
 
 /**
- * Draws the choices as lines for a narrow column, with each description under its label. Each line starts and
- * ends its own color, so a caller can put something to its right.
+ * Draws the choices as lines for a narrow column, with each description under its label and a blank line
+ * before the next one. Without color, only that line sets a label apart from the description above it. Each
+ * line starts and ends its own color, so a caller can put something to its right.
  */
 export function stackChoices(choices: readonly Choice<unknown>[], marked: number, columns: number, look: Look): string[] {
   const draw = (text: string, role: 'title' | 'muted' | undefined, lead = UNMARKED_LEAD) =>
@@ -49,6 +50,7 @@ export function stackChoices(choices: readonly Choice<unknown>[], marked: number
       (line, index) => (index === 0 ? lead : UNMARKED_LEAD) + (role ? look.paint(role, line) : line),
     );
   return choices.flatMap(({ label, description }, index) => [
+    ...(index > 0 && description !== undefined ? [''] : []),
     ...(index === marked ? draw(label, 'title', drawPointer(look)) : draw(label, undefined)),
     ...(description === undefined ? [] : draw(description, 'muted')),
   ]);

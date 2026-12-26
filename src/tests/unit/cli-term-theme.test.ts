@@ -150,7 +150,11 @@ describe('the sample', () => {
       const lastChoice = lines.findIndex((line) => line.includes('Teal'));
       const sampleTop = lines.map((line) => line.includes('Field Notes')).lastIndexOf(true);
       if (columns === 60) expect(sampleTop).toBeGreaterThan(lastChoice);
-      else expect(sampleTop).toBe(firstChoice);
+      else {
+        expect(sampleTop).toBe(firstChoice);
+        // The gap is what tells the next theme's name from the description above it.
+        expect(lines[lastChoice - 1].slice(0, 38).trim()).toBe('');
+      }
       await run.stop();
     }
   });

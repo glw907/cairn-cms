@@ -1,7 +1,7 @@
 # Approve round `setup-live`: `cairn new` creates a real site
 
 Initiative: cairn-setup
-Status: proposed
+Status: approved 2026-12-25 (Geoff: "approved", to the spec with all three questions at their drafted yes)
 
 This round makes `cairn new` do the real work. Today its screens run on sample data and the command is hidden.
 After this round a person runs `npx cairn new` in an empty folder, signs in to Cloudflare once, approves three
@@ -17,7 +17,7 @@ their tiers, nine records (0028 to 0036 today), the calls at the end, and the ba
 
 ## Questions for Geoff
 
-Each takes its drafted option unless you say otherwise.
+Geoff approved all three at their drafted option on 2026-12-25.
 
 1. **May the live run install a dev snapshot of the engine from npm?** GitHub's first workflow run installs the
    engine from npm, and no published engine has the `cairn` command (#841), so no local copy can prove the push.

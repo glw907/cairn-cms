@@ -9,7 +9,7 @@ import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { drawTextField, EMPTY_FIELD, updateTextField, type TextField } from './text-field.js';
+import { drawTextField, updateTextField, type TextField } from './text-field.js';
 import { MARGIN, type Row } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
 
@@ -32,13 +32,14 @@ export interface SiteAnswers {
 }
 
 /** A question, and the field or the list that answers it. */
-interface Question<State, Answer> {
+export interface Question<State, Answer> {
   readonly label: string;
   /** Lines that explain the question. */
   readonly help?: readonly string[];
   readonly initial: State;
   /** Draws the field or the list for the window's width. */
   drawInput(state: State, columns: number): readonly Row[];
+  /** The keys that work besides Enter. */
   readonly keys: readonly string[];
   update(state: State, key: Key): Next<State, Answer>;
   /** Says an answer in a few words, for the line that stays in the scrollback. */
@@ -63,14 +64,12 @@ export async function showQuestions(terminal: Terminal, { kinds }: QuestionsOpti
   const name = await ask(terminal, createNameQuestion(look), { above: drawStage(1, 'Site', look), later: [KIND, THEME, AI_CRAWLERS] });
   if (name.kind === 'stopped') return name;
 
-  const kindChoices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
-  const kind = await ask(terminal, createChoiceQuestion(look, { label: KIND, choices: kindChoices }), { later: [THEME, AI_CRAWLERS] });
+  const kind = await ask(terminal, createKindQuestion(look, kinds), { later: [THEME, AI_CRAWLERS] });
   if (kind.kind === 'stopped') return kind;
 
   const theme = await askTheme(terminal, name.answer, kind.answer.themes);
   if (theme.kind === 'stopped') return theme;
-  const aiQuestion = createChoiceQuestion(look, { label: AI_CRAWLERS, help: [AI_HELP], choices: AI_CHOICES });
-  const aiPosture = await ask(terminal, aiQuestion, { later: [] });
+  const aiPosture = await ask(terminal, createAiQuestion(look), { later: [] });
   if (aiPosture.kind === 'stopped') return aiPosture;
   return {
     kind: 'finished',
@@ -86,7 +85,7 @@ async function askTheme(terminal: Terminal, siteName: string, themes: readonly T
   const picked =
     themes.length === 1
       ? await showLine(terminal, drawSetting(THEME, `${themes[0].name} is the theme for this kind of site.`, look), themes[0])
-      : await ask(terminal, createThemeQuestion(look, siteName, themes), { later: [AI_CRAWLERS] });
+      : await ask(terminal, createThemeQuestion(look, { siteName, themes }), { later: [AI_CRAWLERS] });
   if (picked.kind === 'stopped') return picked;
   const theme = picked.answer;
 
@@ -110,35 +109,56 @@ function showLine<Answer>(terminal: Terminal, line: Row, answer: Answer): Promis
   });
 }
 
-function createThemeQuestion(look: Look, siteName: string, themes: readonly ThemeChoice[]): Question<number, ThemeChoice> {
+// Each question below starts at the answer it's given, or at its default without one.
+
+/** Asks for the kind of site. */
+export function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
+  const choices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
+  return createChoiceQuestion(look, { label: KIND, choices, chosen });
+}
+
+/** Asks whether AI companies can train on the site. */
+export function createAiQuestion(look: Look, chosen?: AiPosture): Question<number, AiPosture> {
+  return createChoiceQuestion(look, { label: AI_CRAWLERS, help: [AI_HELP], choices: AI_CHOICES, chosen });
+}
+
+/** Asks for the theme, beside a sample of the marked one. */
+export function createThemeQuestion(
+  look: Look,
+  { siteName, themes, chosen }: { readonly siteName: string; readonly themes: readonly ThemeChoice[]; readonly chosen?: ThemeChoice },
+): Question<number, ThemeChoice> {
   return createChoiceQuestion(look, {
     label: THEME,
     help: ['It controls how your site looks to readers.', 'See every theme at https://cairn.pub/themes'],
     choices: themes.map((theme) => ({ value: theme, label: theme.name, description: theme.description })),
+    chosen,
     sampleFor: (theme) => ({ siteName, theme, chosen: {} }),
   });
 }
 
-function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, sample: Sample): Question<number, string> {
+/** Asks for one of the theme's options. The sample shows the options already chosen, and may hold this one's answer. */
+export function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, sample: Sample): Question<number, string> {
   return createChoiceQuestion(look, {
     label,
     choices: values,
+    chosen: sample.chosen[key],
     sampleFor: (value) => ({ ...sample, chosen: { ...sample.chosen, [key]: value } }),
   });
 }
 
-function createNameQuestion(look: Look): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
+/** Asks for the site's name. */
+export function createNameQuestion(look: Look, name = ''): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
   return {
     label: NAME,
     help: ['It shows at the top of every page.'],
-    initial: { field: EMPTY_FIELD, isRefused: false },
+    initial: { field: { value: name, cursor: name.length }, isRefused: false },
     drawInput({ field, isRefused }, columns) {
       const lead = drawPointer(look);
       const input = { lead, ...drawTextField(field, columns - measureText(lead)) };
       const refusal = { lead: `${MARGIN}${look.paint('failing', look.marks.failing)} `, text: 'Enter a site name.' };
       return isRefused ? [input, refusal] : [input];
     },
-    keys: ['Enter continue'],
+    keys: [],
     update({ field }, key) {
       if (!isEnter(key)) return { state: { field: updateTextField(field, key), isRefused: false } };
       const answer = field.value.trim();
@@ -153,17 +173,20 @@ function createChoiceQuestion<Value>(
   look: Look,
   {
     choices,
+    chosen,
     sampleFor,
     ...words
   }: Pick<Question<number, Value>, 'label' | 'help'> & {
     readonly choices: readonly Choice<Value>[];
+    /** The choice marked first, in place of the default. */
+    readonly chosen?: Value;
     /** Gives what a sample shows for a choice. Without this, the list stands alone. */
     readonly sampleFor?: (value: Value) => Sample;
   },
 ): Question<number, Value> {
   return {
     ...words,
-    initial: 0,
+    initial: Math.max(0, choices.findIndex(({ value }) => value === chosen)),
     drawInput(marked, columns) {
       const sample = sampleFor?.(choices[marked].value);
       const list = sample
@@ -171,7 +194,7 @@ function createChoiceQuestion<Value>(
         : drawChoices(choices, marked, look);
       return [{ text: '' }, ...list];
     },
-    keys: [`${look.marks.upDown} choose`, 'Enter continue'],
+    keys: [`${look.marks.upDown} choose`],
     update: (marked, key) =>
       isEnter(key) ? { state: marked, answer: choices[marked].value } : { state: moveMark(marked, choices.length, key) },
     describe: (answer) => choices.find(({ value }) => value === answer)?.label ?? '',
@@ -182,6 +205,19 @@ function isEnter(key: Key): boolean {
   return key.kind === 'key' && key.name === 'enter';
 }
 
+/** Draws a question with its help, and the field or the list that answers it. The lead goes before the label and the help. */
+export function drawQuestion<State>(
+  { label, help = [], drawInput }: Pick<Question<State, unknown>, 'label' | 'help' | 'drawInput'>,
+  state: State,
+  { columns, look, lead = MARGIN }: { readonly columns: number; readonly look: Look; readonly lead?: string },
+): Row[] {
+  return [
+    { lead, text: look.paint('title', label) },
+    ...help.map((line) => ({ lead, text: look.paint('muted', line) })),
+    ...drawInput(state, columns),
+  ];
+}
+
 /** Asks one question, and names the later ones below it. The rows above stay above the answer, and end in the gap a question needs. */
 function ask<State, Answer>(
   terminal: Terminal,
@@ -189,7 +225,7 @@ function ask<State, Answer>(
   { above = [], later }: { readonly above?: readonly Row[]; readonly later: readonly string[] },
 ): Promise<Result<Answer>> {
   const { look } = terminal;
-  const { label, help = [], keys } = question;
+  const { label, keys } = question;
   const waiting = later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look));
   return terminal.show<{ readonly input: State; readonly answered?: string }, Answer>({
     initial: { input: question.initial },
@@ -197,11 +233,9 @@ function ask<State, Answer>(
       if (answered !== undefined) return [...above, drawSetting(label, answered, look)];
       return [
         ...(above.length > 0 ? above : [{ text: '' }]),
-        { lead: MARGIN, text: look.paint('title', label) },
-        ...help.map((line) => ({ lead: MARGIN, text: look.paint('muted', line) })),
-        ...question.drawInput(input, columns),
+        ...drawQuestion(question, input, { columns, look }),
         ...(waiting.length > 0 ? [{ text: '' }, ...waiting] : []),
-        ...drawKeys([...keys, 'Ctrl+C stop'], look),
+        ...drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look),
       ];
     },
     update({ input }, key) {

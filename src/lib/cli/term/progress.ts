@@ -17,7 +17,7 @@ import {
 } from './progress-state.js';
 import { drawKeys, drawSetting, drawStage, LABEL_WIDTH } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
-import { clipText, MARGIN, wrapRow, type Row } from './text.js';
+import { clipText, countLines, MARGIN, type Row } from './text.js';
 
 /** How long the spinner holds each frame, in milliseconds. */
 const FRAME_MS = 120;
@@ -144,11 +144,6 @@ function findCurrent(steps: readonly StepState[]): number {
   const underWay = steps.findIndex(isUnderWay);
   const current = underWay === -1 ? steps.findIndex(({ status }) => status !== 'done') : underWay;
   return current === -1 ? steps.length - 1 : current;
-}
-
-/** The lines rows take on screen. */
-function countLines(rows: readonly Row[], columns: number): number {
-  return rows.reduce((sum, row) => sum + wrapRow(row, columns).length, 0);
 }
 
 /** Leaves out steps until the list fits, first from the top and then from the bottom, and says how many. */

@@ -4,3 +4,4 @@ export { openTerminal, type Result, type Terminal, type TerminalStreams, type Vi
 export { showWelcome } from './welcome.js';
 export { showProgress, type ProgressOptions } from './progress.js';
 export { showQuestions, type QuestionsOptions, type SiteAnswers } from './questions.js';
+export { showReview, type AccountRow, type ReviewOptions } from './review.js';

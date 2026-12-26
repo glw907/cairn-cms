@@ -26,5 +26,7 @@ means deleting the list.
 The drop stops code that reads its own environment, and it is no sandbox. A child can still read a token in a file, such as the user's
 `.npmrc`, and on Linux, for example, it can read the environment that the parent process started with. The drop also doesn't reach code
 that cairn loads into its own process, such as the site's Vite and Cloudflare configs under `cairn manifest` and `cairn doctor`. That code
-has the whole environment, and so does any process it starts. The dev package's `cairn-media-seed` is a separate command. It starts `cf`
-itself, with the whole environment.
+has the whole environment, and so does any process it starts. The dev package's `cairn-media-seed` is a separate command. It can't
+import `child.ts`, so it holds a second copy of the list and drops the same names from the environment it starts `cf` with. A test fails when
+the two lists differ, so a new name must join both. Run without `--bucket`, it also loads the site's Cloudflare config into its own process, with the
+whole environment.

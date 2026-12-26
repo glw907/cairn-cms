@@ -111,6 +111,25 @@ describe('the stock index', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toMatch(/^\.cairn-stock\/index\.json doesn't match its schema at the top level: .*git restore --source=HEAD --staged --worktree \.cairn-stock`/);
   });
+
+  it("refuses an index whose copy or pristine path is not its page's own, with site.index-unreadable", async () => {
+    const first = await loadStockIndex(site, RECORD, ENGINE);
+    const own = { copy: 'src/theme/Home.svelte', module: 'themes/waymark/Home.svelte', engine: ENGINE, pristine: '.cairn-stock/src/theme/Home.svelte' };
+    put('.cairn-stock/index.json', JSON.stringify({ ...first, takenOver: { Home: own } }));
+    expect((await loadStockIndex(site, RECORD, ENGINE)).takenOver.Home).toEqual(own);
+    for (const [key, path] of [
+      ['copy', '../outside.svelte'],
+      ['copy', 'src/theme/Archive.svelte'],
+      ['pristine', '.cairn-stock/src/theme/Archive.svelte'],
+      ['pristine', own.copy],
+    ] as const) {
+      put('.cairn-stock/index.json', JSON.stringify({ ...first, takenOver: { Home: { ...own, [key]: path } } }));
+      const failure = await listPages(site, RECORD, ENGINE).catch((err: unknown) => err);
+      expect(failure, path).toBeInstanceOf(CairnError);
+      expect((failure as CairnError).conditionId).toBe('site.index-unreadable');
+      expect((failure as CairnError).message).toContain(`of Home at ${path}, but it belongs at ${own[key]}`);
+    }
+  });
 });
 
 describe('cairn pages', () => {

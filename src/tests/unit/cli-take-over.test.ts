@@ -3,7 +3,7 @@
 // byte as it was, the import rewrite over both themes, and the index each command saves. An installed site that
 // type-checks and builds with its copy is `site-copies.test.ts`.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,13 +11,16 @@ import { runCli } from '../../lib/cli/frame.js';
 import { pageChanges } from '../../lib/cli/site/changes.js';
 import { giveBackPage } from '../../lib/cli/site/give-back.js';
 import { listPages } from '../../lib/cli/site/pages.js';
-import { hashText, loadStockIndex } from '../../lib/cli/site/stock-index.js';
+import { hashText, loadStockIndex, writeStockIndex } from '../../lib/cli/site/stock-index.js';
 import { readStockSource } from '../../lib/cli/site/stock-source.js';
 import { takeOverPage } from '../../lib/cli/site/take-over.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
 import { shellFor, themePages } from '../../lib/scaffold/shell.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
+
+// The real module, watched, so that one test can fail the last write and lock a file.
+vi.mock('../../lib/cli/site/stock-index.js', { spy: true });
 
 const ROOT = process.cwd();
 const RECORD_TEXT = readFileSync(join(ROOT, 'examples/showcase/cairn-site.json'), 'utf8');
@@ -223,6 +226,63 @@ describe('cairn take-over', () => {
     const run = await runCli(['take-over']);
     expect(run.exitCode).toBe(2);
     expect(run.stderr).toMatch(/^cairn take-over: no page or part given\n\nUsage: cairn take-over <page>/);
+  });
+});
+
+describe('a cairn take-over that fails partway', () => {
+  it('a take-over that fails after its first write removes what it wrote', async () => {
+    const saved = '.cairn-stock/src/theme/ArticleView.svelte';
+    // The entry shell is rewritten before the preview shell, which can't be.
+    chmodSync(join(site, PREVIEW_SHELL), 0o444);
+    const before = snapshot();
+    const failed = await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    expect(failed).toEqual({ ok: false, problem: expect.stringContaining('EACCES'), left: [] });
+    expect(snapshot()).toEqual(before);
+    expect(existsSync(join(site, '.cairn-stock'))).toBe(false);
+
+    // A saved text an earlier run left is put back, not deleted.
+    put(saved, 'an older text\n');
+    await takeOverPage(site, RECORD, 'ArticleView', INSTALLED);
+    expect(snapshot()).toEqual({ ...before, [join(site, saved)]: 'an older text\n' });
+
+    // The last write, the index's, can fail too.
+    chmodSync(join(site, PREVIEW_SHELL), 0o644);
+    mkdirSync(join(site, '.cairn-stock/index.json.tmp'));
+    expect(await takeOverPage(site, RECORD, 'ArticleView', INSTALLED)).toMatchObject({ ok: false, left: [] });
+    expect(snapshot()).toEqual({ ...before, [join(site, saved)]: 'an older text\n' });
+  });
+
+  it('a take-over run again after that failure succeeds', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(site);
+    chmodSync(join(site, PREVIEW_SHELL), 0o444);
+    const failed = await runCli(['take-over', 'ArticleView']);
+    expect(failed.exitCode).toBe(1);
+    expect(failed.stderr).toMatch(/^The take-over of ArticleView stopped: EACCES.*\nEvery file is as it was\./);
+    chmodSync(join(site, PREVIEW_SHELL), 0o644);
+    const again = await runCli(['take-over', 'ArticleView']);
+    expect(again.exitCode, again.stderr).toBe(0);
+    const index = await loadStockIndex(site, RECORD, INSTALLED.version);
+    expect(Object.keys(index.takenOver)).toEqual(['ArticleView']);
+    for (const path of [ENTRY_SHELL, PREVIEW_SHELL]) {
+      expect(read(path), path).toBe(shellFor(path, RECORD, { takenOver: ['ArticleView'] }));
+      expect(index.files[path]?.sha256, path).toBe(hashText(read(path)));
+    }
+  });
+
+  it('names each file it could not put back, and puts back the rest', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(site);
+    const before = read(PREVIEW_SHELL);
+    vi.mocked(writeStockIndex).mockImplementationOnce(async () => {
+      chmodSync(join(site, ENTRY_SHELL), 0o444);
+      throw new Error('the disk is full');
+    });
+    const failed = await runCli(['take-over', 'ArticleView']);
+    expect(failed.exitCode).toBe(1);
+    expect(failed.stderr).toContain('stopped: the disk is full\n');
+    expect(failed.stderr).toContain(`These files couldn't be put back:\n  ${ENTRY_SHELL} couldn't be restored: EACCES`);
+    expect(read(PREVIEW_SHELL)).toBe(before);
+    expect(existsSync(join(site, 'src/theme/ArticleView.svelte'))).toBe(false);
+    expect(existsSync(join(site, '.cairn-stock'))).toBe(false);
   });
 });
 

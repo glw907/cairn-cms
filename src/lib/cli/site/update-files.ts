@@ -14,8 +14,8 @@ import { childOutput, runChild } from './child.js';
 import { droppedPaths, importedPages, isSameRoute } from './dropped-files.js';
 import { removeEmptyFolders, saveFile, type FileLedger } from './saved-files.js';
 import { diffStockText } from './stock-diff.js';
-import { hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
-import { copyLines, copyPaths, stockModule } from './take-over.js';
+import { copyPaths, hashText, readFileState, readStockState, type StockIndex } from './stock-index.js';
+import { copyLines, stockModule } from './take-over.js';
 
 /**
  * The child that reads the installed version. It takes the record and the taken-over pages as JSON

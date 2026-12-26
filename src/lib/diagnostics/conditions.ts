@@ -338,8 +338,8 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'site.index-unreadable',
     severity: 'blocker',
     title: "The site's stock index can't be read",
-    why: ".cairn-stock/index.json records what cairn last wrote into the site and which pages and parts the site took over. The file can't be read, isn't valid JSON, doesn't match its schema, or records a page or part the site's theme doesn't offer, so cairn can't tell an edited file from one it wrote. The command stops before it reads or writes a page.",
-    remediation: "Restore the folder from your last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If no commit holds the folder, delete .cairn-stock/index.json instead: cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.",
+    why: ".cairn-stock/index.json records what cairn last wrote into the site and which pages and parts the site took over. The file can't be read, isn't valid JSON, or doesn't match its schema. Otherwise, it records a page or part the site's theme doesn't offer, or the wrong path for a copy or its saved stock text. In each case, cairn can't rely on what the index says. The command stops before it reads or writes a page.",
+    remediation: "Restore the folder from your last commit with `git restore --source=HEAD --staged --worktree .cairn-stock`, then run the command again. If the same error comes back, that commit holds the same index, so restore from an earlier one. If no commit holds the folder, delete .cairn-stock/index.json instead: cairn then treats each file that differs from what it writes as edited, and never overwrites it. Don't edit the index by hand.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'site.unknown-page': {

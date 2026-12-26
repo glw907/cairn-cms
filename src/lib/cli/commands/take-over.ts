@@ -3,7 +3,7 @@
 // page's name and the site's record and turns the report into an outcome.
 import { usageError, type CommandInput, type Outcome } from '../command.js';
 import { requireSiteRecord } from '../site/site-record.js';
-import { formatTakeOver, installedPackage, takeOverPage } from '../site/take-over.js';
+import { formatTakeOver, formatTakeOverFailure, installedPackage, takeOverPage } from '../site/take-over.js';
 
 /** `take-over` takes no option beside the frame's `--help`. */
 export const options = {} as const;
@@ -47,5 +47,7 @@ export async function run({ positionals }: CommandInput): Promise<Outcome> {
   if (name === undefined) return usageError('cairn take-over: no page or part given', help);
   const root = process.cwd();
   const record = requireSiteRecord(root, 'take-over');
-  return { exitCode: 0, stdout: formatTakeOver(await takeOverPage(root, record, name, installedPackage())) };
+  const result = await takeOverPage(root, record, name, installedPackage());
+  if (!result.ok) return { exitCode: failureCode, stderr: formatTakeOverFailure(name, result.problem, result.left) };
+  return { exitCode: 0, stdout: formatTakeOver(result.report) };
 }

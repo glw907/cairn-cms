@@ -25,6 +25,14 @@ const WITHHELD = [
   'CAIRN_GH_READ_TOKEN',
 ] as const;
 
+/**
+ * The flags every npm install cairn runs on a site takes: no package's install script runs, dev
+ * packages are installed whatever `NODE_ENV` says, and npm skips its audit and funding reports. A
+ * site cairn makes works without install scripts, and a new release of any dependency could bring a
+ * hostile one.
+ */
+export const INSTALL_FLAGS = ['--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'] as const;
+
 /** What a finished process left behind. */
 export interface ChildResult {
   /** The exit code; 128 for a process a signal stopped. */

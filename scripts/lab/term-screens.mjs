@@ -1,0 +1,117 @@
+// cairn-cms: runs one of setup's terminal screens on sample data, so a person or a capture tool can see
+// it in a real terminal before `cairn new` ships. It creates nothing and calls no service. The engine
+// must be built (`npm run package`).
+//
+//   node scripts/lab/term-screens.mjs --list
+//   node scripts/lab/term-screens.mjs <name>
+
+import { setTimeout } from 'node:timers/promises';
+
+/** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
+/** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
+
+/** A sample that ends at Enter, with one line wide enough to wrap when an 80-column window narrows. */
+const drawSample = {
+  initial: undefined,
+  render: () => [
+    { text: '' },
+    { lead: '  ', text: 'This sample redraws in place when the window changes size.' },
+    { lead: '  ', text: 'Make the window narrower, and this line of 78 cells wraps under its first word' },
+    { lead: '  ', text: 'Enter continue · Ctrl+C stop' },
+  ],
+  update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
+};
+
+const PROGRESS = {
+  siteName: 'Field Notes',
+  steps: [
+    { id: 'files', label: 'Write the site files' },
+    { id: 'services', label: 'Set up the database, storage bucket, and email' },
+    { id: 'commit', label: 'Commit the site' },
+    { id: 'deploy-key', label: 'Store the deploy key in GitHub' },
+    { id: 'push', label: 'Push the site to GitHub' },
+    { id: 'deploy', label: 'Run the first deploy', detail: 'The first deploy takes a few minutes.' },
+    { id: 'address', label: 'Connect your address' },
+    { id: 'sign-in', label: 'Sign in to the admin' },
+  ],
+  stopLine: 'To resume, run cairn new again.',
+};
+
+/** Reports the steps before the first deploy, one each 150 ms, and then starts the deploy. */
+async function reportToDeploy(report, signal) {
+  for (const { id } of PROGRESS.steps) {
+    report({ kind: 'step_started', step: id });
+    if (id === 'deploy') return;
+    await setTimeout(150, undefined, { signal });
+    report({ kind: 'step_done', step: id });
+  }
+}
+
+/** A run that stays on the first deploy until Ctrl+C. */
+async function runUntilStopped(report, signal) {
+  await reportToDeploy(report, signal);
+  await setTimeout(3_600_000, undefined, { signal });
+}
+
+/** A run whose first deploy fails. */
+async function runToFailure(report, signal) {
+  await reportToDeploy(report, signal);
+  await setTimeout(300, undefined, { signal });
+  report({
+    kind: 'step_failed',
+    step: 'deploy',
+    failure: {
+      happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
+      did: 'Setup created the services and pushed the site to GitHub.',
+      left: 'The repository example/field-notes, the database, and the storage bucket.',
+      do: 'Run cairn new again. Setup resumes at the first deploy.',
+      detail: 'npm error code ETIMEDOUT\nnpm error network request to https://registry.example.com failed',
+    },
+  });
+}
+
+/** Keeps the window open after a sample that ends on its own, until Enter. */
+const holdSample = {
+  ...drawSample,
+  render: () => [{ text: '' }, { lead: '  ', text: 'The sample is over. Press Enter to close it.' }],
+};
+
+/**
+ * Each sample by name, as a function that runs it on an open terminal with the built screens.
+ *
+ * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
+ */
+const SAMPLES = {
+  draw: (terminal) => terminal.show(drawSample),
+  progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runUntilStopped }),
+  'progress-failed': async (terminal, { showProgress }) => {
+    const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
+    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+  },
+  welcome: (terminal, { showWelcome }) => showWelcome(terminal),
+};
+
+async function main() {
+  const [name] = process.argv.slice(2);
+  if (name === '--list') {
+    console.log(Object.keys(SAMPLES).join('\n'));
+    return;
+  }
+  if (name === undefined || !Object.hasOwn(SAMPLES, name)) {
+    console.error(`Name one sample: ${Object.keys(SAMPLES).join(', ')}.`);
+    process.exitCode = 2;
+    return;
+  }
+  const screens = await import('../../dist/cli/term/index.js');
+  const terminal = screens.openTerminal({ input: process.stdin, output: process.stdout, env: process.env });
+  if (terminal === undefined) {
+    console.error('This script needs a terminal that can move its cursor.');
+    process.exitCode = 1;
+    return;
+  }
+  console.log('Sample data. Nothing is created.');
+  const result = await SAMPLES[name](terminal, screens);
+  if (result.kind === 'stopped') process.exitCode = result.code;
+}
+
+await main();

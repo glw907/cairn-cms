@@ -15,10 +15,10 @@ import { basename, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
-import { childOutput, runChild, runNpm, type ChildResult } from './child.js';
-import { putBackFile, saveFile, type FileLedger } from './saved-files.js';
-import { INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
-import { copyLines, copyPaths } from './take-over.js';
+import { childOutput, INSTALL_FLAGS, runChild, runNpm, type ChildResult } from './child.js';
+import { messageOf, putBackFile, putBackFiles, saveFile, type FileLedger } from './saved-files.js';
+import { copyPaths, INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
+import { copyLines } from './take-over.js';
 import {
   applyFileChanges,
   formatFiles,
@@ -40,13 +40,6 @@ const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json'
 
 /** The files every update can change: the ones npm writes for an install, and the stock index. */
 const CHANGED_FILES = ['package.json', ...LOCKFILES, INDEX_PATH];
-
-/**
- * The flags of both installs. The checks need the site's dev packages, so a shell that sets
- * `NODE_ENV=production` must not leave them out. No package's install script runs: a site cairn makes
- * works without them, and a new release of any dependency could bring a hostile one.
- */
-const INSTALL_FLAGS = ['--ignore-scripts', '--include=dev', '--no-audit', '--no-fund'] as const;
 
 /** The signals that ask a running update to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
 const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
@@ -146,11 +139,6 @@ async function keepEdit(root: string, path: string, written: Buffer | null): Pro
   return kept;
 }
 
-/** What a failure says, for a message. */
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
 /**
  * Returns a site to where it was before the install, and reports anything that isn't. One file that
  * can't be put back never stops the others or the reinstall. Never throws.
@@ -159,18 +147,13 @@ function messageOf(err: unknown): string {
  * @param before - the versions installed before it
  */
 async function restoreSite(root: string, ledger: FileLedger, before: readonly (string | undefined)[]): Promise<RestoreReport> {
-  const problems: string[] = [];
   const edits = new Map<string, string>();
-  for (const [path, was] of ledger.saved) {
-    try {
-      const left = ledger.written.get(path);
-      const kept = left === undefined ? undefined : await keepEdit(root, path, left);
-      if (kept !== undefined) edits.set(path, kept);
-      await putBackFile(root, path, was);
-    } catch (err) {
-      problems.push(`${path} couldn't be put back: ${messageOf(err)}`);
-    }
-  }
+  const failures = await putBackFiles(root, ledger.saved, async (path) => {
+    const left = ledger.written.get(path);
+    const kept = left === undefined ? undefined : await keepEdit(root, path, left);
+    if (kept !== undefined) edits.set(path, kept);
+  });
+  const problems = failures.map(({ path, why }) => `${path} couldn't be put back: ${why}`);
   try {
     const install = await runNpm(['install', ...INSTALL_FLAGS], { cwd: root });
     // npm can write the lockfile again, or a first one, so the lockfiles alone go back a second time.
@@ -273,5 +256,5 @@ function formatRestore({ version, problems, edits }: RestoreReport): string {
     return `${first}\n${kept}`;
   }
   const lines = problems.map((problem) => `  ${problem.replace(/\n/g, '\n  ')}`);
-  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci to reinstall.\n${kept}`;
+  return `The update stopped, and the site isn't fully restored:\n${lines.join('\n')}\nRun git status to see which files changed, and restore them. Then run npm ci --ignore-scripts to reinstall.\n${kept}`;
 }

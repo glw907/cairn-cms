@@ -52,8 +52,10 @@ The redraw after a resize is proven on kitty only. To try the screens in Ghostty
 
 ### Open findings
 
-`findings.txt` holds 32 lines from the second grade. 6 are fixed in these captures and 26 are open. Each open line follows with its reason.
+`findings.txt` holds 32 lines from the second grade and the re-read after it. 5 are fixed in these captures and 27 are open. Each open line follows with its reason.
 
+- `COSMETIC | options-map-80-dark-named | All the answers so far vanish, though about three rows stay empty at the bottom; nothing says the options belong to Survey, and the rows come back on AI crawlers. Also options-ink at 80 and options-map, options-ink, theme at 60. Fix: drop answered rows one at a time, oldest first, so Theme stays longest.`
+  Partly fixed: at 80 columns the kind and theme now stay, and at 60 the latest answer stays. The Ink color question at 60 still drops the theme's name.
 - `COSMETIC | options-map-80-dark-novar | The sample's header bar almost disappears into the window: #33383f on #2e3440 is 1.06 to 1. Also in options-ink-80-dark-novar, both at 60 and 120, and both in ascii. Fix: a row of the sample's own ground above the header bar.`
   Not fixed: these are the theme's own colors, drawn as given. Also, term-shots' one fix round went to the structural faults, and no later change touched this.
 - `COSMETIC | options-organization-80-dark-named | The second swatch, "spruce", is nearly invisible: #0d2721 on #171012 is 1.19 to 1. Fix: a contrasting strip behind the swatches or a muted outline.`
@@ -79,7 +81,7 @@ The redraw after a resize is proven on kitty only. To try the screens in Ghostty
 - `COSMETIC | progress-waiting-80-light-novar | The waiting mark ◐ draws at about half the size of ● and ○, so the row that needs the reader is the faintest. Every progress-waiting capture. Fix: a glyph that fills the cell.`
   Not fixed: the mark's size comes from the font's ◐ glyph, and changing it means choosing another glyph. That is yours to call from the images.
 - `COSMETIC | progress-failed-60-dark-novar | The stage line and the title "Setup didn't finish 0:01" have scrolled off the top. Research 9 approves printing every line of a failure, and the lab lines use some rows. Fix: shorten the text or drop a blank line.`
-  Not fixed: research 9 approves printing every line of a failure, even past the top of a 24-row window. The text stays in the scrollback.
+  Not fixed: research 9 approves printing every line of a failure, since nothing redraws it.
 - `COSMETIC | too-small-50-dark-novar | Two plain lines, no bold lead and no key line; frame 9c has both. Research 7 approves this wording. Fix: bold first sentence and add "Ctrl+C stop".`
   Not fixed: research 7 approves this wording.
 - `COSMETIC | options-map-80-dark-novar | The Survey sample's header bar nearly vanishes into the window (rgb(51,56,63) on rgb(46,52,64), 1.06 to 1). Also options-map-120-dark-novar, review-theme-60-dark-novar; options-ink-80-dark-named is similar. Fix: one row of page color above the header.`
@@ -95,7 +97,7 @@ The redraw after a resize is proven on kitty only. To try the screens in Ghostty
 - `COSMETIC | options-ink-60-dark-novar | The "Ink color" question never names its theme: the only answer above it is "Map detail", and "Theme   Survey" is gone. Frame 4b keeps it, and the 80 and 120 captures show it. Fix: drop the unanswered rows before the Theme answer. Cosmetic because the spec requires the name only for a kind with one theme.`
   Not fixed: the spec requires the theme's name on screen only for a kind with one theme. The grader called it cosmetic for that reason.
 - `COSMETIC | options-map-60-dark-novar | The unanswered rows and the "Site name" and "Kind of site" answers are missing though two rows at the bottom are empty, and "AI crawlers" comes back on the next question. Departs from frame 4b. Fix: fill spare rows with the nearest earlier answers.`
-  Partly fixed: the theme now stays on screen. The site name and kind still give way at 60 columns. For the spare rows, term-shots' one fix round went to the structural faults, and no later change touched this.
+  Not fixed: at 60 columns the site name, the kind, and the unanswered rows still give way, and two rows stay empty. term-shots' one fix round went to the structural faults, and no later change touched this.
 - `COSMETIC | theme-60-dark-novar | Cramped: the first choice sits directly under the themes address, and the two wrapped descriptions run together. kind-60 has a blank line in both places. options-organization-60 likewise has no gap under "Colors". All 24 rows are used. Fix: at 60 columns drop a line, such as the second help line, for a blank above the list.`
   Not fixed: term-shots' one fix round went to the structural faults, and no later change touched this.
 - `COSMETIC | options-map-80-dark-novar | The Survey sample's title bar (#33383f) almost matches the window (#2e3440), 1.06 to 1. Every options-map and options-ink capture with a sample on a dark ground and no CAIRN_THEME. Fix: a row of the sample's page color above the bar.`

@@ -11,9 +11,15 @@ export interface Row {
   readonly lead?: string;
   /** The text. A line break in it starts a new line under the first. */
   readonly text: string;
+  /**
+   * The start of the text, up to where the cursor shows. The cursor must stand on a character of the text,
+   * since a terminal that rewraps the line keeps it there. The row must fit on one line.
+   */
+  readonly beforeCursor?: string;
 }
 
-function joinCells(cells: readonly Cell[]): string {
+/** Puts cells back together as text. */
+export function joinCells(cells: readonly Cell[]): string {
   return cells.map((cell) => cell.text).join('');
 }
 

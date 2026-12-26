@@ -24,7 +24,7 @@ export interface TerminalStreams {
 }
 
 /** A view's next state. An `answer` ends the view, after one last drawing of the new state. */
-type Next<State, Answer> = { readonly state: State } | { readonly state: State; readonly answer: Answer };
+export type Next<State, Answer> = { readonly state: State } | { readonly state: State; readonly answer: Answer };
 
 /** One screen, as plain functions of its state. */
 export interface View<State, Answer> {

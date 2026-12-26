@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from 'vitest';
-import { readCells, sumWidths } from '../../lib/cli/term/cells.js';
+export { measureText } from '../../lib/cli/term/cells.js';
 import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
 
 /** The environment of a terminal with every color and Unicode marks. */
@@ -12,11 +12,6 @@ export const ENTER = '\r';
 export const CTRL_C = '\x03';
 export const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
-
-/** The cells a line takes on screen. */
-export function measureText(line: string): number {
-  return sumWidths(readCells(line));
-}
 
 /** A terminal's two streams, with each write kept and the input's mode readable. */
 export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<string, string | undefined> } = {}) {
@@ -40,13 +35,21 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
       return true;
     },
   });
+  const readLastDrawing = () => writes.filter((text) => text.includes('\x1b[J')).at(-1) ?? '';
   return {
     writes,
     input,
     output,
     env,
     /** What one drawing shows, without the sequences that place it. */
-    lastLines: () => writes.filter((text) => text.includes('\x1b[J')).at(-1)?.split('\x1b[J')[1]?.replace(/\r$/, '').split('\r\n') ?? [],
+    lastLines: () => readLastDrawing().split('\x1b[J')[1]?.replace(/\r(\x1b\[\??\d+[ACh])*$/, '').split('\r\n') ?? [],
+    /** Where the last drawing shows the cursor, as a line's index and a column, or nothing when it's hidden. */
+    readCursor() {
+      const place = /\r(?:\x1b\[(\d+)A)?(?:\x1b\[(\d+)C)?\x1b\[\?25h$/.exec(readLastDrawing());
+      if (!place) return undefined;
+      const [, up = '0', column = '0'] = place;
+      return { line: this.lastLines().length - 1 - Number(up), column: Number(column) };
+    },
     resize(size: { columns?: number; rows?: number }) {
       Object.assign(output, size);
       output.emit('resize');

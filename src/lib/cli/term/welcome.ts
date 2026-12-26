@@ -1,6 +1,7 @@
 // cairn-cms: setup's first screen. It says the whole plan and what the plan needs before it asks for
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
 import type { Look } from './look.js';
+import { drawKeys } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { MARGIN, type Row } from './text.js';
 
@@ -21,10 +22,11 @@ const NEEDS = [
 const NAME_WIDTH = 12;
 
 /** Shows the Welcome screen until the person presses Enter or stops. */
-export function showWelcome(terminal: Terminal): Promise<Result<undefined>> {
-  return terminal.show<{ readonly isDone: boolean }, undefined>({
+export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>> {
+  return show<{ readonly isDone: boolean }, undefined>({
     initial: { isDone: false },
-    render: ({ isDone }) => [...drawPlan(terminal.look), ...(isDone ? [] : drawKeys(terminal.look))],
+    // What Enter leaves in the scrollback has no keys, since they no longer do anything.
+    render: ({ isDone }) => (isDone ? drawPlan(look) : [...drawPlan(look), ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]),
     update: (state, key) =>
       key.kind === 'key' && key.name === 'enter' ? { state: { isDone: true }, answer: undefined } : { state },
   });
@@ -45,9 +47,4 @@ function drawPlan({ paint }: Look): Row[] {
     { lead: MARGIN, text: paint('title', 'Have these ready') },
     ...NEEDS.map((need) => ({ lead: MARGIN, text: need })),
   ];
-}
-
-/** The keys that work here. The drawing that Enter leaves in the scrollback has none, since they no longer do anything. */
-function drawKeys({ marks, paint }: Look): Row[] {
-  return [{ text: '' }, { lead: MARGIN, text: paint('muted', `Enter continue ${marks.sep} Ctrl+C stop`) }];
 }

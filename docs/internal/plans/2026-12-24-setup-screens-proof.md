@@ -12,7 +12,7 @@ Two structural findings, and no row an exemplar won.
 | Line | End |
 | --- | --- |
 | `STRUCTURAL \| theme-60-dark-novar` At 60 columns the top of the screen scrolls out of the window, so "1 of 4 · Site" and the Site name row are gone. Also in the option questions and AI crawlers at 60. | Fixed by `d4ec73557`. The stage line is part of every question's drawing. |
-| `STRUCTURAL \| progress-stopped-80-dark-named` "Run the first deploy" was running at Ctrl+C, and the stopped screen gives it the mark of a step that never began. Also in every other `progress-stopped` capture. | Fixed by `d4ec73557`. The step gets the line "Stopped before it finished." |
+| `STRUCTURAL \| progress-stopped-80-dark-named` "Run the first deploy" was running at Ctrl+C, and the stopped screen gives it the mark of a step that never began. Also in every other `progress-stopped` capture. | Fixed by `d4ec73557`. The step gets a line under it, now "This step may not have finished.", since setup doesn't wait for the work it cuts short. |
 
 ### Second grade
 

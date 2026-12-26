@@ -214,7 +214,7 @@ describe('the Progress screen: a stop', () => {
     expect(read()).toContain('Setup stopped');
     expect(read()).toContain('Nothing else will change.');
     // The step it cut short says so, and the ones that never began don't.
-    expect(read().split('Stopped before it finished.')).toHaveLength(2);
+    expect(read().split('This step may not have finished.')).toHaveLength(2);
     const writes = fake.writes.length;
     work.reject(new Error('stopped too'));
     report({ kind: 'step_done', step: 'deploy' });

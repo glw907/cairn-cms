@@ -97,6 +97,15 @@ const holdSample = {
 };
 
 /**
+ * Holds a finished sample on screen until a key. A stopped one ends.
+ *
+ * @template {{ kind: string }} Shown
+ * @param {Terminal} terminal
+ * @param {Shown} result
+ */
+const thenHold = (terminal, result) => (result.kind === 'stopped' ? result : terminal.show(holdSample));
+
+/**
  * Each sample by name, as a function that runs it on an open terminal with the built screens.
  *
  * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
@@ -107,17 +116,17 @@ const SAMPLES = {
   'progress-done': async (terminal, { showProgress }) => {
     const run = (report, signal) => reportTo(undefined, report, signal);
     const result = await showProgress(terminal, { ...PROGRESS, run });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   'progress-failed': async (terminal, { showProgress }) => {
     const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   'progress-waiting': (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runToWaiting }),
   questions: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
     const result = await showQuestions(terminal, { kinds: await readKindChoices() });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   review: async (terminal, { showReview }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
@@ -129,7 +138,7 @@ const SAMPLES = {
       aiPosture: 'decline',
     };
     const result = await showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   theme: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
@@ -140,7 +149,7 @@ const SAMPLES = {
       await setImmediate();
     }
     const result = await asked;
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   welcome: (terminal, { showWelcome }) => showWelcome(terminal),
 };

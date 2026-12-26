@@ -6,7 +6,7 @@ import type { ReadStream, WriteStream } from 'node:tty';
 import { createPainter, findRoom, readSize, type Size } from './draw.js';
 import { listenForKeys, type Key } from './keys.js';
 import { readLook, type Look } from './look.js';
-import { MARGIN, type Row } from './text.js';
+import { BLANK, MARGIN, type Row } from './text.js';
 
 /** The smallest window a screen is drawn in. */
 const FLOOR: Size = { columns: 60, rows: 24 };
@@ -100,7 +100,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
     /** Draws the state. The last drawing stays in the scrollback, so it's made at any size. */
     function draw(isLast = false): void {
       const tooSmall = isTooSmall() && !isLast;
-      painter.paint(tooSmall ? [{ text: '' }, { lead: MARGIN, text: TOO_SMALL }] : view.render(state, findRoom(readSize(output))));
+      painter.paint(tooSmall ? [BLANK, { lead: MARGIN, text: TOO_SMALL }] : view.render(state, findRoom(readSize(output))));
     }
 
     function move(next: (state: State) => Next<State, Answer>): void {

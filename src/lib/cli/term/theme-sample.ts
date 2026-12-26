@@ -44,6 +44,7 @@ export function drawSampledChoices(
     .flatMap((note) => wrapRow({ text: note }, width))
     .map((line) => ({ lead, text: look.paint('muted', line) }));
   if (isBeside) return [...placeBeside(stackChoices(choices, marked, LIST_WIDTH - MARGIN.length, look), page), ...notes];
+  // With the sample under it, the list has no blank lines, since the shortest window has no room for them.
   return [...drawChoices(choices, marked, look), { text: '' }, ...page.map((text) => ({ lead, text })), ...notes];
 }
 

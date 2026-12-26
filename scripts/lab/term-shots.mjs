@@ -85,10 +85,10 @@ const TOO_SMALL = {
   ground: 'dark',
   columns: 50,
   env: {},
-  suffix: '50-dark-novar',
+  look: 'novar',
 };
 
-/** @typedef {{ sample: string, steps: readonly string[], ground: string, columns: number, env: Record<string, string>, suffix: string }} Run */
+/** @typedef {{ sample: string, steps: readonly string[], ground: string, columns: number, env: Record<string, string>, look: string }} Run */
 
 /** Every run of the runner, each in a window of its own. @type {readonly Run[]} */
 const RUNS = [
@@ -99,15 +99,20 @@ const RUNS = [
       ground,
       columns,
       env,
-      suffix: `${columns}-${ground}-${look}`,
+      look,
     })),
   ),
   TOO_SMALL,
 ];
 
+/** A run's steps, with each capture named for its window. @param {Run} run */
+function nameSteps({ steps, columns, ground, look }) {
+  return steps.map((step) => (step.startsWith('shot:') ? `${step}-${columns}-${ground}-${look}` : step));
+}
+
 /** The names of a run's captures. @param {Run} run */
-function listCaptures({ steps, suffix }) {
-  return steps.filter((step) => step.startsWith('shot:')).map((step) => `${step.slice('shot:'.length)}-${suffix}`);
+function listCaptures(run) {
+  return nameSteps(run).flatMap((step) => (step.startsWith('shot:') ? [step.slice('shot:'.length)] : []));
 }
 
 /** Captures one run into the folder. @param {Run} run @param {string} folder */
@@ -116,7 +121,7 @@ async function capture(run, folder) {
   const scratch = await mkdtemp(join(tmpdir(), 'term-shots-'));
   try {
     // Node runs outside the tool's container. These are the variables the screens read.
-    const unset = ['CAIRN_THEME', 'COLORFGBG', 'CAIRN_PLAIN', 'NO_COLOR', 'FORCE_COLOR', 'LC_ALL', 'LC_CTYPE'];
+    const unset = ['CAIRN_THEME', 'COLORFGBG', 'CAIRN_PLAIN', 'NO_COLOR', 'NODE_DISABLE_COLORS', 'FORCE_COLOR', 'TMUX', 'CI', 'LC_ALL', 'LC_CTYPE'];
     const env = { LANG: 'en_US.UTF-8', ...run.env };
     const command = [
       'distrobox-host-exec env',
@@ -124,9 +129,8 @@ async function capture(run, folder) {
       ...Object.entries(env).map(([name, value]) => `${name}=${value}`),
       `'${process.execPath}' '${RUNNER}' ${run.sample}`,
     ].join(' ');
-    const names = run.steps.map((step) => (step.startsWith('shot:') ? `${step}-${run.suffix}` : step));
     const window = ['-o', scratch, '-t', run.ground, '-s', `${run.columns}x24`, '-c', command];
-    await promisify(execFile)('kitty-headless-shot', [...window, START, ...names]);
+    await promisify(execFile)('kitty-headless-shot', [...window, START, ...nameSteps(run)]);
     for (const name of listCaptures(run)) {
       for (const file of [`${name}.png`, `${name}.ansi`]) await copyFile(join(scratch, file), join(folder, file));
     }

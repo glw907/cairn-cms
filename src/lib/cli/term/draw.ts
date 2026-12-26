@@ -37,12 +37,12 @@ export function createPainter(output: WriteStream): Painter {
 
   return {
     paint(rows) {
-      const { columns } = readSize(output);
-      const next = layOut(rows, findRoom({ columns }).columns);
+      const size = readSize(output);
+      const next = layOut(rows, findRoom(size).columns);
       const hide = drawn.beforeCursor === undefined ? '' : HIDE_CURSOR;
       // The return at the end puts the cursor in the first column, which a rewrap leaves on its row.
       const lines = `\r${ERASE_BELOW}${next.lines.join('\r\n')}\r`;
-      output.write(hide + move(countRowsAbove(drawn, columns), 'A') + lines + placeCursor(next));
+      output.write(hide + move(countRowsAbove(drawn, size.columns), 'A') + lines + placeCursor(next));
       drawn = next;
     },
     end() {
@@ -92,8 +92,8 @@ export function readSize(output: WriteStream): Size {
 }
 
 /** The part of a window a screen draws in, which leaves a margin at the right edge like the one at the left. */
-export function findRoom<Window extends Pick<Size, 'columns'>>(window: Window): Window {
-  return { ...window, columns: Math.max(1, window.columns - MARGIN.length) };
+export function findRoom({ columns, rows }: Size): Size {
+  return { columns: Math.max(1, columns - MARGIN.length), rows };
 }
 
 /** Takes the first drawing that fits the room, or the last one when none does. */

@@ -17,7 +17,7 @@ import {
 } from './questions.js';
 import { drawKeys, drawPointer, drawSetting, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { clipText, MARGIN, type Row } from './text.js';
+import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
 /** A name or an address setup will use, which the person can't change here. */
 export interface AccountRow {
@@ -72,7 +72,6 @@ interface ReviewState {
 
 const TITLE = 'Review the settings';
 const CREATE = 'Create the site';
-const BLANK: Row = { text: '' };
 /** The cells a label takes beside the pointer, which puts the values in the same column on every screen. */
 const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
 

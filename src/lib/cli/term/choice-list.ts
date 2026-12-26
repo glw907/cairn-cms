@@ -4,7 +4,7 @@ import { measureText } from './cells.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawPointer, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
-import { countLines, MARGIN, wrapRow, type Row } from './text.js';
+import { BLANK, countLines, MARGIN, wrapRow, type Row } from './text.js';
 
 /** One choice in a list. */
 export interface Choice<Value> {
@@ -42,7 +42,7 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
 /** Puts a blank line between the choices when one of them wraps, so that each still reads as one. */
 export function spaceChoices(choices: readonly Row[], columns: number): Row[] {
   if (countLines(choices, columns) === choices.length) return [...choices];
-  return choices.flatMap((choice, index) => (index > 0 ? [{ text: '' }, choice] : [choice]));
+  return choices.flatMap((choice, index) => (index > 0 ? [BLANK, choice] : [choice]));
 }
 
 /**

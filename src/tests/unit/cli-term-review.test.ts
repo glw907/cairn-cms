@@ -44,7 +44,7 @@ function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindC
     ...drive(fake, result),
     /** The value beside a label, or nothing when no row has the label. */
     readValue: (label: string) =>
-      readLines().flatMap((line) => (/^ +(?:> )?(.*)$/.exec(line.slice(0, 20))?.[1].trimEnd() === label ? [line.slice(20)] : []))[0],
+      readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(16)) ? [line.slice(20)] : []))[0],
     /** The marked row and what is marked inside it, or nothing while no question is open. */
     readOpen: () => {
       const marks = readLines().flatMap((line) => /^ +> (.+?)(?: {2}.*)?$/.exec(line)?.[1].trim() ?? []);
@@ -177,6 +177,18 @@ describe('the end of Review', () => {
     expect(run.readValue('Ink')).toBe('Sea ink');
     expect(run.readLines().join('\n')).not.toContain('Ctrl+C');
     expectGivenBack(run.fake);
+  });
+
+  it('Ctrl+C leaves the settings as they were kept, without the keys, also from an open question', async () => {
+    for (const typed of [[], [ENTER, ' 2']]) {
+      const run = start();
+      await run.send(...typed);
+      expect(run.readLines().join('\n')).toContain('Enter');
+      await run.stop();
+      expect(run.readValue('Site name')).toBe('Field Notes');
+      for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
+      expect(run.readLines().join('\n')).not.toMatch(/Ctrl\+C|Enter|Esc/);
+    }
   });
 
   it('the flow from Welcome to Review shows the cursor and leaves raw mode at its end', async () => {

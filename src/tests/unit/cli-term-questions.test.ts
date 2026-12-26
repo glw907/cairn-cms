@@ -207,6 +207,8 @@ describe('the questions', () => {
     expect(run.readScreen()).not.toContain('Kind of site');
     await run.stop();
     for (const label of ['Site name', 'Kind of site', 'Theme']) expect(run.readScreen()).toContain(`\n  ${label} `);
+    // Nor does it offer keys that no longer work.
+    expect(run.readScreen()).not.toMatch(/Ctrl\+C|Enter continue/);
   });
 
   it('a blank line parts the choices only when one of them wraps', async () => {

@@ -206,7 +206,7 @@ function createChoiceQuestion<Value>(
 /**
  * Asks one question, between the answers so far and the names of the later questions, and adds its answer to
  * `answered`. Where the window is too short for all of it, the oldest answers go first. The latest one stays
- * longest, since it says what an option belongs to.
+ * longest, since the first of a theme's options needs the theme's name above it.
  */
 async function ask<State, Answer>(
   terminal: Terminal,
@@ -229,7 +229,7 @@ async function ask<State, Answer>(
         ...(hasGap ? [BLANK] : []),
         ...question.drawInput(input, size.columns),
       ];
-      const foot = drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
+      const foot = isStopped ? [] : drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
       const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
         ...stage,
         ...(above.length > 0 ? [...above, BLANK] : []),
@@ -238,7 +238,7 @@ async function ask<State, Answer>(
         ...foot,
       ];
       const full = draw(answered, below);
-      // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback.
+      // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the keys.
       if (isStopped) return full;
       const latest = answered.slice(-1);
       const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));

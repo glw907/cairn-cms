@@ -39,6 +39,8 @@ describe('the Welcome screen', () => {
     const stopped = start();
     stopped.fake.input.write(CTRL_C);
     expect(await stopped.result).toEqual({ kind: 'stopped', code: 130 });
+    expect(readPlainLines(stopped.fake).join('\n')).toContain('Have these ready');
+    expect(readPlainLines(stopped.fake).join('\n')).not.toContain('Ctrl+C');
   });
 
   it.each([60, 80, 120])('fits 24 rows at 60, 80, and 120 columns (%i)', async (columns) => {

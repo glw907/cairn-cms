@@ -15,7 +15,7 @@ import {
   type Question,
   type SiteAnswers,
 } from './questions.js';
-import { drawKeys, drawPointer, drawSetting, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
@@ -67,6 +67,7 @@ interface ReviewState {
   /** A place among the rows that can change, or the one after them for the last row of the screen. */
   readonly marked: number;
   readonly editing?: { readonly draft: Draft; readonly question: OpenQuestion };
+  /** Whether the keys no longer work, because the person created the site or stopped. */
   readonly isDone?: boolean;
 }
 
@@ -86,6 +87,8 @@ export function showReview(terminal: Terminal, { kinds, answers, accounts }: Rev
       return state.editing ? drawEditing(state.editing, rows, accounts, size, look) : drawList(state, rows, accounts, size, look);
     },
     update: (state, key) => updateReview(state, key, (draft) => listSiteRows(draft, kinds, look)),
+    // An open question closes without its answer, so what stays is every setting as it was kept.
+    stop: ({ settings, marked }) => ({ settings, marked, isDone: true }),
   });
 }
 
@@ -211,7 +214,7 @@ function drawList(
     ...title,
     ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
     ...gap,
-    ...drawAccounts(accounts, look, valueColumns),
+    ...accounts.map((row) => drawRow(row, look, { valueColumns })),
     ...(isDone
       ? []
       : [
@@ -245,7 +248,7 @@ function drawEditing(
   const head = drawHead(look);
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
-  const all = [...below, BLANK, ...drawAccounts(accounts, look, countValueColumns(size))];
+  const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
   const stage = drawStage(3, 'Review', look);
   return pickFitting(
     [
@@ -271,25 +274,15 @@ function countValueColumns({ columns }: Size): number {
   return columns - UNMARKED_LEAD.length - ROW_LABEL_WIDTH;
 }
 
-/** Draws the account rows, which start left of the pointer's column because it never reaches them. */
-function drawAccounts(accounts: readonly AccountRow[], look: Look, valueColumns?: number): Row[] {
-  return accounts.map(({ label, value }) => drawSetting(label, fitValue(value, look, valueColumns), look));
-}
-
-/** Cuts a value to one line when it has a width to keep to. */
-function fitValue(value: string, { marks }: Look, columns?: number): string {
-  return columns ? clipText(value, { columns, lines: 1, ellipsis: marks.ellipsis }) : value;
-}
-
 /** Draws an answer with its label. With a width for the value, a longer one is cut to one line. */
 function drawRow(
-  { label, value = '' }: SiteRow,
+  { label, value = '' }: { readonly label: string; readonly value?: string },
   look: Look,
   { isMarked = false, valueColumns }: { readonly isMarked?: boolean; readonly valueColumns?: number } = {},
 ): Row {
   const name = look.paint(isMarked ? 'title' : 'muted', `${label.padEnd(ROW_LABEL_WIDTH - 1)} `);
   return {
     lead: (isMarked ? drawPointer(look) : UNMARKED_LEAD) + name,
-    text: fitValue(value, look, valueColumns),
+    text: valueColumns ? clipText(value, { columns: valueColumns, lines: 1, ellipsis: look.marks.ellipsis }) : value,
   };
 }

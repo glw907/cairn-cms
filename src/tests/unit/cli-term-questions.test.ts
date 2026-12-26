@@ -120,8 +120,15 @@ describe('the questions', () => {
     await run.send(ENTER);
     expect((await run.result).kind).toBe('finished');
     expectGivenBack(run.fake);
-    // What an answered question leaves in the scrollback has no keys, since they no longer work.
-    expect(run.readScreen()).toMatch(/^ {2}AI crawlers +Block AI training$/);
+    // What the questions leave in the scrollback is every answer, and no keys, since they no longer work.
+    const left = readPlainLines(run.fake).filter((line) => line !== '');
+    expect(left.map((line) => line.trim().split(/ {2,}/))).toEqual([
+      ['1 of 4 · Site'],
+      ['Site name', 'Field Notes'],
+      ['Kind of site', 'Journal'],
+      ['Theme', 'Plain is the theme for this kind of site.'],
+      ['AI crawlers', 'Block AI training'],
+    ]);
   });
 
   it('offers each kind it is handed with its label and description', async () => {
@@ -156,6 +163,7 @@ describe('the questions', () => {
         const expectFits = (label: string) => {
           const lines = run.fake.lastLines();
           expect(readPlainLines(run.fake)).toContain(`  ${label}`);
+          expect(readPlainLines(run.fake)).toContain('  1 of 4 · Site');
           expect(lines.length, `${label} of ${theme.name} at ${columns} columns`).toBeLessThanOrEqual(24);
           expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
         };
@@ -178,6 +186,28 @@ describe('the questions', () => {
         expectFits('AI crawlers');
         await run.stop();
       }
+    }
+  });
+
+  it('the answers so far stay above the question, in one drawing', async () => {
+    const run = start();
+    await run.send('Field Notes', ENTER, DOWN, ENTER);
+    const lines = readPlainLines(run.fake);
+    const places = ['1 of 4 · Site', 'Field Notes', 'Rowing club', '  AI crawlers'].map((text) => lines.findIndex((line) => line.includes(text)));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    await run.stop();
+  });
+
+  it('a blank line parts the choices only when one of them wraps', async () => {
+    for (const [kinds, isParted] of [[await readKindChoices(), true], [KINDS, false]] as const) {
+      const run = start({ columns: 60, kinds });
+      await run.send('F', ENTER);
+      const lines = readPlainLines(run.fake);
+      const second = lines.findIndex((line) => line.startsWith(`    ${kinds[1].label}`));
+      expect(second).toBeGreaterThan(0);
+      expect(lines[second - 1] === '').toBe(isParted);
+      await run.stop();
     }
   });
 

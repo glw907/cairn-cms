@@ -3,7 +3,7 @@
 // what the caller hands in, and they only show.
 import type { KindChoice, ThemeChoice } from '../setup/choices.js';
 import { moveMark, UNMARKED_LEAD } from './choice-list.js';
-import type { Size } from './draw.js';
+import { pickFitting, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import {
@@ -15,9 +15,9 @@ import {
   type Question,
   type SiteAnswers,
 } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawSetting, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { clipText, countLines, MARGIN, type Row } from './text.js';
+import { clipText, MARGIN, type Row } from './text.js';
 
 /** A name or an address setup will use, which the person can't change here. */
 export interface AccountRow {
@@ -48,7 +48,8 @@ type Draft = Omit<SiteSettings, 'theme'> & { readonly theme?: ThemeChoice };
 interface OpenQuestion {
   readonly label: string;
   readonly keys: readonly string[];
-  draw(columns: number): Row[];
+  /** Draws the question for the room it has. `isTight` leaves out the blank line above its list. */
+  draw(columns: number, isTight?: boolean): Row[];
   press(key: Key): OpenQuestion | { readonly draft: Draft };
 }
 
@@ -83,7 +84,7 @@ export function showReview(terminal: Terminal, { kinds, answers, accounts }: Rev
     initial: { settings: { ...answers, kind, theme: findChoice(kind.themes, answers.theme) }, marked: 0 },
     render(state, size) {
       const rows = listSiteRows(state.editing?.draft ?? state.settings, kinds, look);
-      return state.editing ? drawEditing(state.editing, rows, size, look) : drawList(state, rows, accounts, size, look);
+      return state.editing ? drawEditing(state.editing, rows, accounts, size, look) : drawList(state, rows, accounts, size, look);
     },
     update: (state, key) => updateReview(state, key, (draft) => listSiteRows(draft, kinds, look)),
   });
@@ -145,9 +146,10 @@ function openQuestion<State, Answer>(
   return {
     label: question.label,
     keys: question.keys,
-    draw: (columns) => [
+    draw: (columns, isTight = false) => [
       { lead: drawPointer(look), text: look.paint('title', question.label) },
       ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: look.paint('muted', line) })),
+      ...(question.hasGap && !isTight ? [BLANK] : []),
       ...question.drawInput(state, columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
     ],
     press(key) {
@@ -202,7 +204,7 @@ function drawList(
   accounts: readonly AccountRow[],
   size: Size,
   look: Look,
-): Row[] {
+): readonly Row[] {
   const changeable = listChangeable(siteRows);
   const markedRow = isDone ? undefined : changeable[marked];
   const draw = (gap: readonly Row[], { title = [], valueColumns }: { title?: readonly Row[]; valueColumns?: number } = {}) => [
@@ -210,7 +212,7 @@ function drawList(
     ...title,
     ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
     ...gap,
-    ...accounts.map((row) => drawRow(row, look, { valueColumns })),
+    ...drawAccounts(accounts, look, valueColumns),
     ...(isDone
       ? []
       : [
@@ -224,33 +226,38 @@ function drawList(
   return pickFitting([draw([BLANK], { title: [BLANK] }), draw([BLANK]), draw([]), draw([], { valueColumns: countValueColumns(size) })], size);
 }
 
-/** Draws the question in the place of its row. The other rows about the site show where there is room. */
+/** Draws the question in the place of its row. The other rows show where there is room, those about the site first. */
 function drawEditing(
   { question }: NonNullable<ReviewState['editing']>,
   siteRows: readonly SiteRow[],
+  accounts: readonly AccountRow[],
   size: Size,
   look: Look,
-): Row[] {
+): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const input = question.draw(size.columns);
-  const draw = (head: readonly Row[], above: readonly Row[], below: readonly Row[]) => [
+  const draw = (head: readonly Row[], above: readonly Row[], below: readonly Row[], isTight = false) => [
     ...head,
     ...above,
-    ...input,
+    ...question.draw(size.columns, isTight),
     ...below,
     ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look),
   ];
   const head = drawHead(look);
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
+  const all = [...below, BLANK, ...drawAccounts(accounts, look, countValueColumns(size))];
+  const stage = drawStage(3, 'Review', look);
   return pickFitting(
     [
+      draw([...head, BLANK], above, all),
+      draw(head, above, all),
       draw([...head, BLANK], above, below),
       draw(head, above, below),
       draw([...head, BLANK], [], []),
       draw(head, [], []),
-      draw(drawStage(3, 'Review', look), [], []),
+      draw(stage, [], []),
+      draw(stage, [], [], true),
     ],
     size,
   );
@@ -265,20 +272,25 @@ function countValueColumns({ columns }: Size): number {
   return columns - UNMARKED_LEAD.length - ROW_LABEL_WIDTH;
 }
 
-/** Draws a label with its value beside it. With a width for the value, a longer one is cut to one line. */
+/** Draws the account rows, which start left of the pointer's column because it never reaches them. */
+function drawAccounts(accounts: readonly AccountRow[], look: Look, valueColumns?: number): Row[] {
+  return accounts.map(({ label, value }) => drawSetting(label, fitValue(value, look, valueColumns), look));
+}
+
+/** Cuts a value to one line when it has a width to keep to. */
+function fitValue(value: string, { marks }: Look, columns?: number): string {
+  return columns ? clipText(value, { columns, lines: 1, ellipsis: marks.ellipsis }) : value;
+}
+
+/** Draws an answer with its label. With a width for the value, a longer one is cut to one line. */
 function drawRow(
-  { label, value = '' }: { readonly label: string; readonly value?: string },
+  { label, value = '' }: SiteRow,
   look: Look,
   { isMarked = false, valueColumns }: { readonly isMarked?: boolean; readonly valueColumns?: number } = {},
 ): Row {
   const name = look.paint(isMarked ? 'title' : 'muted', `${label.padEnd(ROW_LABEL_WIDTH - 1)} `);
   return {
     lead: (isMarked ? drawPointer(look) : UNMARKED_LEAD) + name,
-    text: valueColumns ? clipText(value, { columns: valueColumns, lines: 1, ellipsis: look.marks.ellipsis }) : value,
+    text: fitValue(value, look, valueColumns),
   };
-}
-
-/** Takes the first drawing that fits the window, or the last one when none does. */
-function pickFitting(drawings: readonly Row[][], { columns, rows }: Size): Row[] {
-  return drawings.find((drawing) => countLines(drawing, columns) <= rows) ?? drawings[drawings.length - 1];
 }

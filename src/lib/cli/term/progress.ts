@@ -174,8 +174,9 @@ function drawEnd(state: ProgressState, siteName: string, stopLine: string, look:
   const hasStopped = state.phase === 'stopped' && !isDone && failure === undefined;
   const title = isDone ? `${siteName} is set up` : hasStopped ? 'Setup stopped' : "Setup didn't finish";
   const steps = state.steps.flatMap((step): Row[] => {
+    const isCutShort = isUnderWay(step);
     // A step that was cut short has to run again.
-    const mark = isUnderWay(step)
+    const mark = isCutShort
       ? look.paint('muted', look.marks.notStarted)
       : step.status === 'done' && !isDone
         ? // Green would draw the eye from what went wrong.
@@ -184,6 +185,7 @@ function drawEnd(state: ProgressState, siteName: string, stopLine: string, look:
     const output = step.status === 'failed' ? step.failure.detail : undefined;
     return [
       { lead: `${MARGIN}${mark} `, text: step.label },
+      ...(isCutShort ? [{ lead: DETAIL_LEAD, text: look.paint('muted', 'Stopped before it finished.') }] : []),
       // The output is another program's, and may hold colors.
       ...(output ? [{ lead: DETAIL_LEAD, text: look.paint('muted', stripVTControlCharacters(output)) }] : []),
     ];

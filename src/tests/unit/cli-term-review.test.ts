@@ -44,7 +44,7 @@ function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindC
     ...drive(fake, result),
     /** The value beside a label, or nothing when no row has the label. */
     readValue: (label: string) =>
-      readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(16)) ? [line.slice(20)] : []))[0],
+      readLines().flatMap((line) => (/^ +(?:> )?(.*)$/.exec(line.slice(0, 20))?.[1].trimEnd() === label ? [line.slice(20)] : []))[0],
     /** The marked row and what is marked inside it, or nothing while no question is open. */
     readOpen: () => {
       const marks = readLines().flatMap((line) => /^ +> (.+?)(?: {2}.*)?$/.exec(line)?.[1].trim() ?? []);
@@ -68,6 +68,7 @@ describe('the rows of Review', () => {
     // The field opens on the name as it is, among the other rows.
     expect(run.readLines()).toContain('      > Field Notes ');
     expect(run.readValue('Kind of site')).toBe('Club');
+    for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
     await run.send(' 2', ENTER);
     expect(run.readValue('Site name')).toBe('Field Notes 2');
 

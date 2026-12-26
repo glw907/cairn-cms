@@ -3,7 +3,7 @@
 // the terminal back however the view ends. It reads no global and never exits: the caller hands it the
 // streams and gets a result.
 import type { ReadStream, WriteStream } from 'node:tty';
-import { createPainter, readSize, type Size } from './draw.js';
+import { createPainter, findRoom, readSize, type Size } from './draw.js';
 import { listenForKeys, type Key } from './keys.js';
 import { readLook, type Look } from './look.js';
 import { MARGIN, type Row } from './text.js';
@@ -29,7 +29,7 @@ export type Next<State, Answer> = { readonly state: State } | { readonly state: 
 /** One screen, as plain functions of its state. */
 export interface View<State, Answer> {
   readonly initial: State;
-  /** Draws the state. While the view runs, its rows must fit the window once wrapped. The last drawing may be longer. */
+  /** Draws the state for the room the window has. While the view runs, its rows must fit once wrapped. The last drawing may be longer. */
   render(state: State, size: Size): readonly Row[];
   /** Moves the state on a key. */
   update(state: State, key: Key): Next<State, Answer>;
@@ -100,7 +100,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
     /** Draws the state. The last drawing stays in the scrollback, so it's made at any size. */
     function draw(isLast = false): void {
       const tooSmall = isTooSmall() && !isLast;
-      painter.paint(tooSmall ? [{ lead: MARGIN, text: TOO_SMALL }] : view.render(state, readSize(output)));
+      painter.paint(tooSmall ? [{ text: '' }, { lead: MARGIN, text: TOO_SMALL }] : view.render(state, findRoom(readSize(output))));
     }
 
     function move(next: (state: State) => Next<State, Answer>): void {

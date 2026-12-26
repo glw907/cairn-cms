@@ -5,7 +5,7 @@
 // those rows are counted at the new width.
 import type { WriteStream } from 'node:tty';
 import { measureText } from './cells.js';
-import { countRewrappedRows, wrapRow, type Row } from './text.js';
+import { countLines, countRewrappedRows, MARGIN, wrapRow, type Row } from './text.js';
 
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
@@ -38,7 +38,7 @@ export function createPainter(output: WriteStream): Painter {
   return {
     paint(rows) {
       const { columns } = readSize(output);
-      const next = layOut(rows, columns);
+      const next = layOut(rows, findRoom({ columns }).columns);
       const hide = drawn.beforeCursor === undefined ? '' : HIDE_CURSOR;
       // The return at the end puts the cursor in the first column, which a rewrap leaves on its row.
       const lines = `\r${ERASE_BELOW}${next.lines.join('\r\n')}\r`;
@@ -89,4 +89,14 @@ export interface Size {
 /** Reads the window's size. Some terminals report zero until they're laid out, which reads as 80 by 24. */
 export function readSize(output: WriteStream): Size {
   return { columns: output.columns || 80, rows: output.rows || 24 };
+}
+
+/** The part of a window a screen draws in, which leaves a margin at the right edge like the one at the left. */
+export function findRoom<Window extends Pick<Size, 'columns'>>(window: Window): Window {
+  return { ...window, columns: Math.max(1, window.columns - MARGIN.length) };
+}
+
+/** Takes the first drawing that fits the room, or the last one when none does. */
+export function pickFitting(drawings: readonly (readonly Row[])[], { columns, rows }: Size): readonly Row[] {
+  return drawings.find((drawing) => countLines(drawing, columns) <= rows) ?? drawings[drawings.length - 1];
 }

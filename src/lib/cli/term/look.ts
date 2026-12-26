@@ -45,7 +45,7 @@ export interface Look {
 const UNICODE_MARKS: Marks = {
   pass: '●',
   failing: '■',
-  held: '◌',
+  held: '◐',
   notStarted: '○',
   fix: '→',
   spinner: ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'],

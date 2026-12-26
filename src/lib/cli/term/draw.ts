@@ -46,7 +46,7 @@ export function createPainter(output: WriteStream): Painter {
       drawn = next;
     },
     end() {
-      const toLastLine = move(countLinesBelow(drawn), 'B');
+      const toLastLine = move(drawn.lines.length - 1 - drawn.cursorLine, 'B');
       output.write(`${toLastLine}${drawn.lines.length > 0 ? '\r\n' : ''}${STOP_MARKING_PASTES}${SHOW_CURSOR}`);
     },
   };
@@ -67,14 +67,10 @@ function layOut(rows: readonly Row[], columns: number): Drawing {
   return { lines, cursorLine: wrapped.slice(0, field).flat().length, beforeCursor: `${lead}${beforeCursor}` };
 }
 
-function countLinesBelow({ lines, cursorLine }: Drawing): number {
-  return lines.length - 1 - cursorLine;
-}
-
 /** Goes from the start of the last line to the cursor's place, and shows the cursor there. */
-function placeCursor(drawing: Drawing): string {
-  if (drawing.beforeCursor === undefined) return '';
-  return move(countLinesBelow(drawing), 'A') + move(measureText(drawing.beforeCursor), 'C') + SHOW_CURSOR;
+function placeCursor({ lines, cursorLine, beforeCursor }: Drawing): string {
+  if (beforeCursor === undefined) return '';
+  return move(lines.length - 1 - cursorLine, 'A') + move(measureText(beforeCursor), 'C') + SHOW_CURSOR;
 }
 
 /** The rows on screen above the cursor's, at the window's width now. */

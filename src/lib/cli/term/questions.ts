@@ -5,7 +5,6 @@ import type { AiPosture } from '../../content/types.js';
 import type { KindChoice } from '../setup/choices.js';
 import { measureText } from './cells.js';
 import { drawChoices, moveMark, type Choice } from './choice-list.js';
-import type { Size } from './draw.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
@@ -29,22 +28,19 @@ export interface SiteAnswers {
 
 /** A question, and the field or the list that answers it. */
 interface Question<State, Answer> {
-  readonly label: string;
+  readonly label: (typeof ORDER)[number];
   readonly help?: string;
   readonly initial: State;
-  /** Draws the field or the list. */
-  drawInput(state: State, size: Size): readonly Row[];
+  /** Draws the field or the list for the window's width. */
+  drawInput(state: State, columns: number): readonly Row[];
   readonly keys: readonly string[];
   update(state: State, key: Key): Next<State, Answer>;
   /** Says an answer in a few words, for the line that stays in the scrollback. */
   describe(answer: Answer): string;
 }
 
-const NAME = 'Site name';
-const KIND = 'Kind of site';
-const AI_CRAWLERS = 'AI crawlers';
 /** The questions in the order they're asked. */
-const ORDER = [NAME, KIND, AI_CRAWLERS];
+const ORDER = ['Site name', 'Kind of site', 'AI crawlers'] as const;
 
 const AI_CHOICES: readonly Choice<AiPosture>[] = [
   { value: 'decline', label: 'Block AI training' },
@@ -59,23 +55,23 @@ export async function showQuestions(terminal: Terminal, { kinds }: QuestionsOpti
   const name = await ask(terminal, createNameQuestion(look));
   if (name.kind === 'stopped') return name;
   const kindChoices = kinds.map(({ id, label, description }) => ({ value: id, label, description }));
-  const kind = await ask(terminal, createChoiceQuestion(look, { label: KIND, choices: kindChoices }));
+  const kind = await ask(terminal, createChoiceQuestion(look, { label: 'Kind of site', choices: kindChoices }));
   if (kind.kind === 'stopped') return kind;
-  const aiPosture = await ask(terminal, createChoiceQuestion(look, { label: AI_CRAWLERS, help: AI_HELP, choices: AI_CHOICES }));
+  const aiPosture = await ask(terminal, createChoiceQuestion(look, { label: 'AI crawlers', help: AI_HELP, choices: AI_CHOICES }));
   if (aiPosture.kind === 'stopped') return aiPosture;
   return { kind: 'finished', answer: { name: name.answer, kind: kind.answer, aiPosture: aiPosture.answer } };
 }
 
 function createNameQuestion(look: Look): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
   return {
-    label: NAME,
+    label: 'Site name',
     help: 'It shows at the top of every page.',
     initial: { field: EMPTY_FIELD, isRefused: false },
-    drawInput({ field, isRefused }, { columns }) {
+    drawInput({ field, isRefused }, columns) {
       const lead = drawPointer(look);
       const input = { lead, ...drawTextField(field, columns - measureText(lead)) };
-      const mark = look.paint('failing', look.marks.failing);
-      return isRefused ? [input, { lead: `${MARGIN}${mark} `, text: 'Enter a site name.' }] : [input];
+      const refusal = { lead: `${MARGIN}${look.paint('failing', look.marks.failing)} `, text: 'Enter a site name.' };
+      return isRefused ? [input, refusal] : [input];
     },
     keys: ['Enter continue'],
     update({ field }, key) {
@@ -90,7 +86,7 @@ function createNameQuestion(look: Look): Question<{ readonly field: TextField; r
 /** Makes a question whose answer is one of a list of choices. */
 function createChoiceQuestion<Value>(
   look: Look,
-  { choices, ...words }: { readonly label: string; readonly help?: string; readonly choices: readonly Choice<Value>[] },
+  { choices, ...words }: Pick<Question<number, Value>, 'label' | 'help'> & { readonly choices: readonly Choice<Value>[] },
 ): Question<number, Value> {
   return {
     ...words,
@@ -116,13 +112,13 @@ function ask<State, Answer>(terminal: Terminal, question: Question<State, Answer
   const later = ORDER.slice(place + 1).map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look));
   return terminal.show<{ readonly input: State; readonly answered?: string }, Answer>({
     initial: { input: question.initial },
-    render({ input, answered }, size) {
+    render({ input, answered }, { columns }) {
       if (answered !== undefined) return [...stage, drawSetting(label, answered, look)];
       return [
         ...(stage.length > 0 ? stage : [{ text: '' }]),
         { lead: MARGIN, text: look.paint('title', label) },
         ...(help ? [{ lead: MARGIN, text: look.paint('muted', help) }] : []),
-        ...question.drawInput(input, size),
+        ...question.drawInput(input, columns),
         ...(later.length > 0 ? [{ text: '' }, ...later] : []),
         ...drawKeys([...keys, 'Ctrl+C stop'], look),
       ];

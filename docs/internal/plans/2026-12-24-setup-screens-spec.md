@@ -2,6 +2,7 @@
 
 Initiative: cairn-setup
 Status: approved 2026-12-24 (Geoff: "approved.", with both questions as drafted)
+Next: docs/internal/plans/2026-12-25-setup-live-spec.md
 
 This round builds the terminal screens of `cairn new` as finished, tested code, and ends with a page of real-terminal
 screenshots for you. The screens run on sample data, and `cairn new` stays hidden. Four small fixes ride beside them.

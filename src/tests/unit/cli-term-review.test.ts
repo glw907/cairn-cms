@@ -68,6 +68,7 @@ describe('the rows of Review', () => {
     // The field opens on the name as it is, among the other rows.
     expect(run.readLines()).toContain('      > Field Notes ');
     expect(run.readValue('Kind of site')).toBe('Club');
+    for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
     await run.send(' 2', ENTER);
     expect(run.readValue('Site name')).toBe('Field Notes 2');
 
@@ -176,6 +177,18 @@ describe('the end of Review', () => {
     expect(run.readValue('Ink')).toBe('Sea ink');
     expect(run.readLines().join('\n')).not.toContain('Ctrl+C');
     expectGivenBack(run.fake);
+  });
+
+  it('Ctrl+C leaves the settings as they were kept, without the keys, also from an open question', async () => {
+    for (const typed of [[], [ENTER, ' 2']]) {
+      const run = start();
+      await run.send(...typed);
+      expect(run.readLines().join('\n')).toContain('Enter');
+      await run.stop();
+      expect(run.readValue('Site name')).toBe('Field Notes');
+      for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
+      expect(run.readLines().join('\n')).not.toMatch(/Ctrl\+C|Enter|Esc/);
+    }
   });
 
   it('the flow from Welcome to Review shows the cursor and leaves raw mode at its end', async () => {

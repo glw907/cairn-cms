@@ -1,16 +1,17 @@
-// cairn-cms: setup's questions about the site. Each is a view of its own, and its last drawing is one
-// line with the answer, so the answers gather in the scrollback above the question being asked. There
-// is no way back to an earlier question: the Review screen is where an answer changes.
+// cairn-cms: setup's questions about the site. Each is a view of its own, drawn in the place of the one
+// before it, under the answers so far. The last one leaves every answer in the scrollback. There is no way
+// back to an earlier question: the Review screen is where an answer changes.
 import type { AiPosture } from '../../content/types.js';
 import type { KindChoice, ThemeChoice, ThemeOption } from '../setup/choices.js';
 import { measureText } from './cells.js';
-import { drawChoices, moveMark, type Choice } from './choice-list.js';
+import { drawChoices, moveMark, spaceChoices, type Choice } from './choice-list.js';
+import { pickFitting } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
-import { MARGIN, type Row } from './text.js';
+import { BLANK, MARGIN, type Row } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
 
 /** What the questions offer. */
@@ -44,7 +45,7 @@ export interface Question<State, Answer> {
   /** The keys that work besides Enter. */
   readonly keys: readonly string[];
   update(state: State, key: Key): Next<State, Answer>;
-  /** Says an answer in a few words, for the line that stays in the scrollback. */
+  /** Says an answer in a few words, for its line among the answers. */
   describe(answer: Answer): string;
 }
 
@@ -63,15 +64,16 @@ const AI_HELP =
 /** Asks about the site, one question at a time, until each has an answer or the person stops. */
 export async function showQuestions(terminal: Terminal, { kinds }: QuestionsOptions): Promise<Result<SiteAnswers>> {
   const { look } = terminal;
-  const name = await ask(terminal, createNameQuestion(look), { above: drawStage(1, 'Site', look), later: [KIND, THEME, AI_CRAWLERS] });
+  const answered: Row[] = [];
+  const name = await ask(terminal, createNameQuestion(look), { answered, later: [KIND, THEME, AI_CRAWLERS] });
   if (name.kind === 'stopped') return name;
 
-  const kind = await ask(terminal, createKindQuestion(look, kinds), { later: [THEME, AI_CRAWLERS] });
+  const kind = await ask(terminal, createKindQuestion(look, kinds), { answered, later: [THEME, AI_CRAWLERS] });
   if (kind.kind === 'stopped') return kind;
 
-  const theme = await askTheme(terminal, name.answer, kind.answer.themes);
+  const theme = await askTheme(terminal, name.answer, kind.answer.themes, answered);
   if (theme.kind === 'stopped') return theme;
-  const aiPosture = await ask(terminal, createAiQuestion(look), { later: [] });
+  const aiPosture = await ask(terminal, createAiQuestion(look), { answered, later: [] });
   if (aiPosture.kind === 'stopped') return aiPosture;
   return {
     kind: 'finished',
@@ -82,33 +84,30 @@ export async function showQuestions(terminal: Terminal, { kinds }: QuestionsOpti
 type ThemeAnswer = Pick<SiteAnswers, 'theme' | 'themeOptions'>;
 
 /** Asks for a theme and then for each of its options. A kind with one theme has no list to choose from. */
-async function askTheme(terminal: Terminal, siteName: string, themes: readonly ThemeChoice[]): Promise<Result<ThemeAnswer>> {
+async function askTheme(
+  terminal: Terminal,
+  siteName: string,
+  themes: readonly ThemeChoice[],
+  answered: Row[],
+): Promise<Result<ThemeAnswer>> {
   const { look } = terminal;
-  const picked =
-    themes.length === 1
-      ? await showLine(terminal, drawSetting(THEME, `${themes[0].name} is the theme for this kind of site.`, look), themes[0])
-      : await ask(terminal, createThemeQuestion(look, { siteName, themes }), { later: [AI_CRAWLERS] });
-  if (picked.kind === 'stopped') return picked;
-  const theme = picked.answer;
+  let [theme] = themes;
+  if (themes.length === 1) {
+    answered.push(drawSetting(THEME, `${theme.name} is the theme for this kind of site.`, look));
+  } else {
+    const picked = await ask(terminal, createThemeQuestion(look, { siteName, themes }), { answered, later: [AI_CRAWLERS] });
+    if (picked.kind === 'stopped') return picked;
+    theme = picked.answer;
+  }
 
   let themeOptions: ThemeAnswer['themeOptions'] = {};
   for (const [index, option] of theme.options.entries()) {
     const later = [...theme.options.slice(index + 1).map(({ label }) => label), AI_CRAWLERS];
-    const value = await ask(terminal, createOptionQuestion(look, option, { siteName, theme, chosen: themeOptions }), { later });
+    const value = await ask(terminal, createOptionQuestion(look, option, { siteName, theme, chosen: themeOptions }), { answered, later });
     if (value.kind === 'stopped') return value;
     themeOptions = { ...themeOptions, [option.key]: value.answer };
   }
   return { kind: 'finished', answer: { theme: theme.id, themeOptions } };
-}
-
-/** Leaves a line in the scrollback with nothing to ask, and gives back the answer it stands for. */
-function showLine<Answer>(terminal: Terminal, line: Row, answer: Answer): Promise<Result<Answer>> {
-  return terminal.show<undefined, Answer>({
-    initial: undefined,
-    render: () => [line],
-    update: (state) => ({ state }),
-    start: async (move) => move((state) => ({ state, answer })),
-  });
 }
 
 // Each question below starts at the answer it's given, or at its default without one.
@@ -195,7 +194,7 @@ function createChoiceQuestion<Value>(
       const sample = sampleFor?.(choices[marked].value);
       return sample
         ? drawSampledChoices({ choices, marked, sample }, columns, look)
-        : drawChoices(choices, marked, look);
+        : spaceChoices(drawChoices(choices, marked, look), columns);
     },
     keys: [`${look.marks.upDown} choose`],
     update: (marked, key) =>
@@ -204,33 +203,54 @@ function createChoiceQuestion<Value>(
   };
 }
 
-/** Asks one question, and names the later ones below it. The rows above stay above the answer, and end in the gap a question needs. */
-function ask<State, Answer>(
+/**
+ * Asks one question, between the answers so far and the names of the later questions, and adds its answer to
+ * `answered`. Where the window is too short for all of it, the oldest answers go first. The latest one stays
+ * longest, since the first of a theme's options needs the theme's name above it.
+ */
+async function ask<State, Answer>(
   terminal: Terminal,
   question: Question<State, Answer>,
-  { above = [], later }: { readonly above?: readonly Row[]; readonly later: readonly string[] },
+  { answered, later }: { readonly answered: Row[]; readonly later: readonly string[] },
 ): Promise<Result<Answer>> {
   const { look } = terminal;
   const { label, help = [], keys } = question;
-  const waiting = later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look));
-  return terminal.show<{ readonly input: State; readonly answered?: string }, Answer>({
+  const stage = drawStage(1, 'Site', look);
+  const drawAnswer = (answer: Answer) => drawSetting(label, question.describe(answer), look);
+  const below = later.length > 0 ? [BLANK, ...later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look))] : [];
+  const result = await terminal.show<{ readonly input: State; readonly answer?: Row; readonly isStopped?: boolean }, Answer>({
     initial: { input: question.initial },
-    render({ input, answered }, { columns }) {
-      if (answered !== undefined) return [...above, drawSetting(label, answered, look)];
-      return [
-        ...(above.length > 0 ? above : [{ text: '' }]),
+    render({ input, answer, isStopped = false }, size) {
+      // The next question takes this one's place. After the last one, the answers stay.
+      if (answer) return later.length > 0 ? [] : [...stage, ...answered, answer];
+      const drawAsked = (hasGap = question.hasGap) => [
         { lead: MARGIN, text: look.paint('title', label) },
         ...help.map((line) => ({ lead: MARGIN, text: look.paint('muted', line) })),
-        ...(question.hasGap ? [{ text: '' }] : []),
-        ...question.drawInput(input, columns),
-        ...(waiting.length > 0 ? [{ text: '' }, ...waiting] : []),
-        ...drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look),
+        ...(hasGap ? [BLANK] : []),
+        ...question.drawInput(input, size.columns),
       ];
+      const foot = isStopped ? [] : drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
+      const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
+        ...stage,
+        ...(above.length > 0 ? [...above, BLANK] : []),
+        ...asked,
+        ...after,
+        ...foot,
+      ];
+      const full = draw(answered, below);
+      // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the keys.
+      if (isStopped) return full;
+      const latest = answered.slice(-1);
+      const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
+      return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawAsked(false)), draw([], [])], size);
     },
     update({ input }, key) {
       const next = question.update(input, key);
       if (!('answer' in next)) return { state: { input: next.state } };
-      return { state: { input: next.state, answered: question.describe(next.answer) }, answer: next.answer };
+      return { state: { input: next.state, answer: drawAnswer(next.answer) }, answer: next.answer };
     },
+    stop: (state) => ({ ...state, isStopped: true }),
   });
+  if (result.kind === 'finished') answered.push(drawAnswer(result.answer));
+  return result;
 }

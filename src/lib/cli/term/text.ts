@@ -18,6 +18,9 @@ export interface Row {
   readonly beforeCursor?: string;
 }
 
+/** A row with nothing on it, which sets a screen's parts apart. */
+export const BLANK: Row = { text: '' };
+
 /** Puts cells back together as text. */
 export function joinCells(cells: readonly Cell[]): string {
   return cells.map((cell) => cell.text).join('');

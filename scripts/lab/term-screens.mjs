@@ -37,11 +37,11 @@ const PROGRESS = {
   stopLine: 'To resume, run cairn new again.',
 };
 
-/** Reports the steps before the first deploy, one each 150 ms, and then starts the deploy. */
-async function reportToDeploy(report, signal) {
+/** Reports the steps before the named one, one each 150 ms, and then starts it. Without a name it reports every step. */
+async function reportTo(last, report, signal) {
   for (const { id } of PROGRESS.steps) {
     report({ kind: 'step_started', step: id });
-    if (id === 'deploy') return;
+    if (id === last) return;
     await setTimeout(150, undefined, { signal });
     report({ kind: 'step_done', step: id });
   }
@@ -49,13 +49,20 @@ async function reportToDeploy(report, signal) {
 
 /** A run that stays on the first deploy until Ctrl+C. */
 async function runUntilStopped(report, signal) {
-  await reportToDeploy(report, signal);
+  await reportTo('deploy', report, signal);
+  await setTimeout(3_600_000, undefined, { signal });
+}
+
+/** A run that waits for the person to sign in until Ctrl+C. */
+async function runToWaiting(report, signal) {
+  await reportTo('sign-in', report, signal);
+  report({ kind: 'waiting', step: 'sign-in', sentence: 'Open the link in the email sent to sam@example.com.' });
   await setTimeout(3_600_000, undefined, { signal });
 }
 
 /** A run whose first deploy fails. */
 async function runToFailure(report, signal) {
-  await reportToDeploy(report, signal);
+  await reportTo('deploy', report, signal);
   await setTimeout(300, undefined, { signal });
   report({
     kind: 'step_failed',
@@ -90,6 +97,15 @@ const holdSample = {
 };
 
 /**
+ * Holds a finished sample on screen until a key. A stopped one ends.
+ *
+ * @template {{ kind: string }} Shown
+ * @param {Terminal} terminal
+ * @param {Shown} result
+ */
+const thenHold = (terminal, result) => (result.kind === 'stopped' ? result : terminal.show(holdSample));
+
+/**
  * Each sample by name, as a function that runs it on an open terminal with the built screens.
  *
  * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
@@ -97,14 +113,20 @@ const holdSample = {
 const SAMPLES = {
   draw: (terminal) => terminal.show(drawSample),
   progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runUntilStopped }),
+  'progress-done': async (terminal, { showProgress }) => {
+    const run = (report, signal) => reportTo(undefined, report, signal);
+    const result = await showProgress(terminal, { ...PROGRESS, run });
+    return thenHold(terminal, result);
+  },
   'progress-failed': async (terminal, { showProgress }) => {
     const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
+  'progress-waiting': (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runToWaiting }),
   questions: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
     const result = await showQuestions(terminal, { kinds: await readKindChoices() });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   review: async (terminal, { showReview }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
@@ -116,7 +138,7 @@ const SAMPLES = {
       aiPosture: 'decline',
     };
     const result = await showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   theme: async (terminal, { showQuestions }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
@@ -127,7 +149,7 @@ const SAMPLES = {
       await setImmediate();
     }
     const result = await asked;
-    return result.kind === 'stopped' ? result : terminal.show(holdSample);
+    return thenHold(terminal, result);
   },
   welcome: (terminal, { showWelcome }) => showWelcome(terminal),
 };

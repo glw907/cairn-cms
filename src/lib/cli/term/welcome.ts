@@ -26,9 +26,10 @@ const NAME_WIDTH = 12;
 export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>> {
   return show<{ readonly isDone: boolean }, undefined>({
     initial: { isDone: false },
-    // What Enter leaves in the scrollback has no keys, since they no longer do anything.
+    // What the screen leaves in the scrollback has no keys, since they no longer do anything.
     render: ({ isDone }) => (isDone ? drawPlan(look) : [...drawPlan(look), ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]),
     update: (state, key) => (isKey(key, 'enter') ? { state: { isDone: true }, answer: undefined } : { state }),
+    stop: () => ({ isDone: true }),
   });
 }
 

@@ -4,7 +4,7 @@ import { measureText } from './cells.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawPointer, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
-import { MARGIN, wrapRow, type Row } from './text.js';
+import { BLANK, countLines, MARGIN, wrapRow, type Row } from './text.js';
 
 /** One choice in a list. */
 export interface Choice<Value> {
@@ -39,19 +39,26 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
   });
 }
 
+/** Puts a blank line between the choices when one of them wraps, so that each still reads as one. */
+export function spaceChoices(choices: readonly Row[], columns: number): Row[] {
+  if (countLines(choices, columns) === choices.length) return [...choices];
+  return choices.flatMap((choice, index) => (index > 0 ? [BLANK, choice] : [choice]));
+}
+
 /**
- * Draws the choices as lines for a narrow column, with each description under its label and a blank line
- * before the next one. Without color, only that line sets a label apart from the description above it. Each
- * line starts and ends its own color, so a caller can put something to its right.
+ * Draws the choices as lines for a narrow column, with each description under its label. When a choice takes
+ * more than one line, a blank line stands before the next one: without color, nothing else sets them apart.
+ * Each line starts and ends its own color, so a caller can put something to its right.
  */
 export function stackChoices(choices: readonly Choice<unknown>[], marked: number, columns: number, look: Look): string[] {
   const draw = (text: string, role: 'title' | 'muted' | undefined, lead = UNMARKED_LEAD) =>
     wrapRow({ text }, columns - UNMARKED_LEAD.length).map(
       (line, index) => (index === 0 ? lead : UNMARKED_LEAD) + (role ? look.paint(role, line) : line),
     );
-  return choices.flatMap(({ label, description }, index) => [
-    ...(index > 0 && description !== undefined ? [''] : []),
+  const blocks = choices.map(({ label, description }, index) => [
     ...(index === marked ? draw(label, 'title', drawPointer(look)) : draw(label, undefined)),
     ...(description === undefined ? [] : draw(description, 'muted')),
   ]);
+  const hasGaps = blocks.some((lines) => lines.length > 1);
+  return blocks.flatMap((lines, index) => (hasGaps && index > 0 ? ['', ...lines] : lines));
 }

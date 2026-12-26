@@ -131,10 +131,16 @@ describe('the sample', () => {
   });
 
   it('with fewer than 256 colors the sample is left out and the screen says so', async () => {
-    for (const env of [{ TERM: 'xterm' }, { ...TRUE_COLOR, NO_COLOR: '1' }]) {
+    const limited = "This terminal can't show the theme's colors.";
+    const off = "Setup isn't using color, so there's no sample.";
+    for (const [env, reason] of [
+      [{ TERM: 'xterm' }, limited],
+      [{ ...TRUE_COLOR, NO_COLOR: '1' }, off],
+      [{ ...TRUE_COLOR, CAIRN_PLAIN: '1' }, off],
+    ] as const) {
       const run = start({ kinds: [PAPER], env });
       await run.send('F', ENTER, ENTER);
-      expect(run.readScreen()).toContain("This terminal can't show the theme's colors.");
+      expect(run.readScreen()).toContain(reason);
       expect(run.readScreen()).not.toContain('A heading');
       expect(run.readPainted()).not.toContain('\x1b[48');
       await run.stop();

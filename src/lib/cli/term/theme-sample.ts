@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { SampleColors, ThemeChoice } from '../setup/choices.js';
 import { measureText } from './cells.js';
-import { drawChoices, stackChoices, type Choice } from './choice-list.js';
+import { drawChoices, spaceChoices, stackChoices, type Choice } from './choice-list.js';
 import { DEPTH_256, startColor, type Look } from './look.js';
 import { clipText, MARGIN, wrapRow, type Row } from './text.js';
 
@@ -16,10 +16,10 @@ export interface Sample {
   readonly chosen: Readonly<Record<string, string>>;
 }
 
-/** The narrowest window with the sample beside the list. In a narrower one it stands under the list. */
-const BESIDE_COLUMNS = 76;
+/** The least room with the sample beside the list. With less it stands under the list. */
+const BESIDE_COLUMNS = 74;
 /** The cells the list takes when the sample stands beside it, with the gap between them. */
-const LIST_WIDTH = 38;
+const LIST_WIDTH = 36;
 /** The widest a sample gets. */
 const MAX_WIDTH = 56;
 
@@ -30,20 +30,23 @@ export function drawSampledChoices(
   look: Look,
 ): Row[] {
   if (look.depth < DEPTH_256) {
+    // One ink can come from the terminal or from the person's settings, so the line blames neither.
+    const reason = look.depth === 1 ? "Setup isn't using color, so there's no sample." : "This terminal can't show the theme's colors.";
     return [
-      ...drawChoices(choices, marked, look),
+      ...spaceChoices(drawChoices(choices, marked, look), columns),
       { text: '' },
-      { lead: MARGIN, text: look.paint('muted', "This terminal can't show the theme's colors.") },
+      { lead: MARGIN, text: look.paint('muted', reason) },
     ];
   }
   const isBeside = columns >= BESIDE_COLUMNS;
   const lead = isBeside ? ' '.repeat(LIST_WIDTH) : MARGIN;
-  const width = Math.min(columns - lead.length - MARGIN.length, MAX_WIDTH);
+  const width = Math.min(columns - lead.length, MAX_WIDTH);
   const page = drawPage(sample, width, look);
   const notes = listNotes(sample)
     .flatMap((note) => wrapRow({ text: note }, width))
     .map((line) => ({ lead, text: look.paint('muted', line) }));
   if (isBeside) return [...placeBeside(stackChoices(choices, marked, LIST_WIDTH - MARGIN.length, look), page), ...notes];
+  // With the sample under it, the list has no blank lines, since the shortest window has no room for them.
   return [...drawChoices(choices, marked, look), { text: '' }, ...page.map((text) => ({ lead, text })), ...notes];
 }
 

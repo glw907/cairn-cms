@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
@@ -14,6 +15,8 @@ import {
   type FakeTerminal,
 } from './_fake-terminal.js';
 
+
+const ESCAPE: Key = { kind: 'key', name: 'escape' };
 
 function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
   return open(fake).show(view);
@@ -73,6 +76,71 @@ describe('text: what a line takes in cells', () => {
 
   it('a control character in the text never reaches the terminal', () => {
     expect(wrapRow({ lead: '\t- ', text: 'a\tb\x1b[2Jc\x07' }, 80)).toEqual([' - a b[2Jc']);
+  });
+});
+
+/** The sequences a screen writes around a link's text, and a tinted span's. */
+const ADDRESS = 'https://dash.cloudflare.com/profile/api-tokens';
+const END_LINK = '\x1b]8;;\x1b\\';
+const startLink = (id: string, end = '\x1b\\') => `\x1b]8;id=${id};${ADDRESS}${end}`;
+const tint = (text: string) => `\x1b[1m\x1b[48;2;59;54;80m${text}\x1b[49m\x1b[22m`;
+
+describe('text: links, styles, and marks across lines', () => {
+  it('a link measures its shown text and never its address', () => {
+    expect(measureText(`${startLink('a')}Open the sign-in page now${END_LINK}`)).toBe(25);
+    expect(measureText(`${startLink('a', '\x07')}Open the sign-in page now\x1b]8;;\x07`)).toBe(25);
+  });
+
+  it('each wrapped line closes the styles it opened, and the next line opens them again', () => {
+    const bold = 'plain \x1b[1mone two\x1b[22m three';
+    expect(wrapRow({ lead: '  ', text: bold }, 11)).toEqual(['  plain \x1b[1mone\x1b[22m', '  \x1b[1mtwo\x1b[22m three']);
+
+    // A second color replaces the first, dim joins bold, and a line break in the text counts as a wrap.
+    const mixed = '\x1b[31m\x1b[1mone\x1b[38;2;1;2;3m\x1b[2m\ntwo\x1b[0m\nthree';
+    expect(wrapRow({ text: mixed }, 80)).toEqual([
+      '\x1b[31m\x1b[1mone\x1b[38;2;1;2;3m\x1b[2m\x1b[39m\x1b[22m',
+      '\x1b[38;2;1;2;3m\x1b[1m\x1b[2mtwo\x1b[0m',
+      'three',
+    ]);
+  });
+
+  it('the pieces of one wrapped link share an id', () => {
+    const start = startLink('sign-in');
+    expect(wrapRow({ text: `Go: ${start}open the page${END_LINK} now` }, 9)).toEqual([
+      `Go: ${start}open${END_LINK}`,
+      `${start}the page${END_LINK}`,
+      'now',
+    ]);
+  });
+
+  it('a tinted span that fits a line is never split', () => {
+    const command = tint('npx cf auth delete cairn-setup');
+    const text = `To remove the token, run ${command}, then start again.`;
+    const lines = wrapRow({ text }, 44);
+    expect(lines.map((line) => stripVTControlCharacters(line))).toEqual([
+      'To remove the token, run',
+      'npx cf auth delete cairn-setup, then start',
+      'again.',
+    ]);
+    expect(lines[1]).toContain('\x1b[48;2;59;54;80mnpx cf auth delete cairn-setup\x1b[49m');
+    // One that is wider than a line breaks at its spaces.
+    expect(wrapRow({ text: command }, 20).map((line) => stripVTControlCharacters(line))).toEqual(['npx cf auth delete', 'cairn-setup']);
+  });
+
+  it('an address wider than the room breaks at the cell limit and stays one link', () => {
+    const lines = wrapRow({ lead: '  ', text: `${startLink('a')}${ADDRESS}${END_LINK}` }, 22);
+    expect(lines).toEqual(
+      ['https://dash.cloudfl', 'are.com/profile/api-', 'tokens'].map((piece) => `  ${startLink('a')}${piece}${END_LINK}`),
+    );
+  });
+
+  it('a margin mark repeats on every wrapped line', () => {
+    const mark = '\x1b[33m▌\x1b[39m';
+    expect(wrapRow({ lead: '  ', mark, text: 'one two three\n\nfour' }, 9)).toEqual(
+      ['one two', 'three', '', 'four'].map((line) => `${mark} ${line}`),
+    );
+    // A sign in the lead stands on the first line alone.
+    expect(wrapRow({ lead: '  ■ ', mark, text: 'one two' }, 8)).toEqual([`${mark} ■ one`, `${mark}   two`]);
   });
 });
 
@@ -206,8 +274,46 @@ describe('keys: what a view is handed', () => {
 
   it('typed text arrives as text, and a key with no use here arrives as nothing', async () => {
     expect(await readKeysOf('u', ' ', '界', 'é')).toEqual(['u', ' ', '界', 'é'].map((text) => ({ kind: 'text', text })));
-    // Ctrl+A, F1, Alt+B, and Shift+Tab.
-    expect(await readKeysOf('\x01', '\x1bOP', '\x1bb', '\x1b[Z')).toEqual([]);
+    // Ctrl+A, F1, and Shift+Tab.
+    expect(await readKeysOf('\x01', '\x1bOP', '\x1b[Z')).toEqual([]);
+  });
+
+  it('a lone Escape arrives 100 ms after it is typed', async () => {
+    const fake = fakeTerminal();
+    const order: string[] = [];
+    const view: View<null, Key> = {
+      initial: null,
+      render: () => [],
+      update(state, key) {
+        order.push('key');
+        return { state, answer: key };
+      },
+    };
+    const result = show(fake, view);
+    // Node runs timers in the order they're due, so a slow machine can't change this order.
+    const after = new Promise<void>((resolve) => {
+      setTimeout(() => order.push('90 ms'), 90);
+      fake.input.write('\x1b');
+      setTimeout(() => {
+        order.push('120 ms');
+        resolve();
+      }, 120);
+    });
+    expect(await result).toEqual({ kind: 'finished', answer: ESCAPE });
+    await after;
+    expect(order).toEqual(['90 ms', 'key', '120 ms']);
+  });
+
+  it('Escape with another key in the same read arrives as Escape alone', async () => {
+    expect(await readKeysOf(`\x1b${ENTER}`, '\x1ba', '\x1b\x7f')).toEqual([ESCAPE, ESCAPE, ESCAPE]);
+    // Ctrl+C still stops, and an Escape inside a paste is no key press.
+    expect(await readKeysOf('\x1b\x03', 'x')).toEqual([]);
+    expect(await readKeysOf('\x1b[200~a\x1bb\x1b[201~')).toEqual([{ kind: 'text', text: expect.stringMatching(/^a/) }]);
+  });
+
+  it('Escape then an arrow arrives as Escape alone', async () => {
+    expect(await readKeysOf('\x1b\x1b[A', '\x1b\x1b[B')).toEqual([ESCAPE, ESCAPE]);
+    expect(await readKeysOf('\x1b[A')).toEqual([{ kind: 'key', name: 'up' }]);
   });
 });
 

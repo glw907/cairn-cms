@@ -1,14 +1,18 @@
 // cairn-cms: how much room text takes in a terminal. A terminal draws in cells: most characters take
-// one, a CJK letter or an emoji takes two, and a color sequence takes none. A string's length counts
-// none of that, so everything that wraps a line or finds the cursor measures here.
+// one, a CJK letter or an emoji takes two, and a color or link sequence takes none. A string's length
+// counts none of that, so everything that wraps a line or finds the cursor measures here.
 
-/** One character as a reader sees it, or one color sequence, which takes no cells. */
+/** One character as a reader sees it, or one color or link sequence, which takes no cells. */
 export interface Cell {
   readonly text: string;
   readonly width: number;
 }
 
-const COLOR_SEQUENCE = /(\x1b\[[\d;]*m)/;
+/**
+ * A color or style, or the start or end of a link (OSC 8), whose address the terminal never shows. A link's
+ * sequence ends in `ESC \` or in BEL.
+ */
+const SEQUENCE = /(\x1b\[[\d;]*m|\x1b\]8;[^;\x07\x1b]*;[^\x07\x1b]*(?:\x07|\x1b\\))/;
 
 const characters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
@@ -35,7 +39,7 @@ function characterWidth(character: string): number {
  * would move the cursor without the drawing code knowing.
  */
 export function readCells(line: string): Cell[] {
-  return line.split(COLOR_SEQUENCE).flatMap((part, index) => {
+  return line.split(SEQUENCE).flatMap((part, index) => {
     // `split` puts what the group matched at the odd places.
     if (index % 2 === 1) return [{ text: part, width: 0 }];
     const plain = part.replaceAll('\t', ' ').replace(/\p{Cc}/gu, '');

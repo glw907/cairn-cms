@@ -893,7 +893,7 @@ Swept first. Each sweep places these items or drops them.
   While `pendingEntries` streams (`src/lib/sveltekit/content-routes-shell.ts:158,242`), an error page is sent with status 200 (sveltejs/kit#12987).
   Placement: unplaced.
 - [ ] **#887** Stop the dev backend replacing a site's `APP_DB` and media `#bug` `#cairn-cms` *(2026-12-26)*
-  `packages/cairn-cms-dev/src/handle.ts:229-230` puts its doubles over the site's bindings: `APP_DB` on admin routes, `MEDIA_BUCKET` on every route. A site's admin screens can't read its local data, and no page can read its seeded images. The old roadmap records a ruling to keep the in-memory media double, so read it first (`e7beda8b7:ROADMAP.md`).
+  `packages/cairn-cms-dev/src/handle.ts:229-230` puts its doubles over the site's bindings: `APP_DB` on admin routes, `MEDIA_BUCKET` on admin, media, and preview routes. A site's admin screens can't read its local data, and its seeded images don't load. The old roadmap records a ruling to keep the in-memory media double, so read it first (`e7beda8b7:ROADMAP.md`).
   Placement: unplaced.
 - [ ] **#888** Build a Worker that imports each server-only entry point `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
   The showcase imports neither `/auth-crypto` nor `/cloudflare`, so no Workers build covers them. Also check that `sideEffects` in `package.json` matches every `dist/**/browser.js` stub.
@@ -926,7 +926,7 @@ Swept first. Each sweep places these items or drops them.
   Geoff, 2026-09-24: a short section on theming a site so that it doesn't read as stock daisyUI, linking to daisyUI's theme docs. It was meant for the designer's theme guide, which the packaged skills now cover.
   Placement: unplaced.
 - [ ] **#900** Check the gate's leftover cost and coverage gaps `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
-  Filed 2026-10-08 to 2026-10-10 and not rechecked in full: select node tests with `vitest --changed`, build `dist` once per gate and once in CI, and keep a package README from running the component project. Two are still in the code: `gate-tier.mjs --pin` returns before `--class` applies (`scripts/checks/gate-tier.mjs:538`), so a pinned `auth-data` task drops the sign-in browser tests, and `.github/actions/` is missing from `gate-table.json`.
+  Filed 2026-10-08 to 2026-10-10 and not rechecked in full: select node tests with `vitest --changed`, build `dist` once per gate and once in CI, and keep a package README from running the component project. Two are still in the code: `gate-tier.mjs --pin` returns before `--class` applies (`scripts/checks/gate-tier.mjs:538`), so a pinned `auth-data` task drops the sign-in browser tests, and `.github/actions/` is missing from the `protected` list in `gate-table.json`.
   Placement: unplaced.
 - [ ] **#849** Find why `scripts/catalog/archive.test.mjs` sometimes never exits `#bug` `#cairn-cms` `#tooling` *(2026-12-26)*
   Its tests pass, but the process stays open, and the `theme-catalog` job of `test.yml` stops at its 600-second limit. It turned the job red on pull requests 491 and 495 and on `main` at `50360337d`, and passed when run again. The cause isn't known. Found by pull request 491.

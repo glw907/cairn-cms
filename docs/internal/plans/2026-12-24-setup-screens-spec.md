@@ -1,7 +1,7 @@
 # Approve round `setup-screens`: the screens of `cairn new`, on sample data
 
 Initiative: cairn-setup
-Status: approved 2026-12-24 (Geoff: "approved.", with both questions as drafted)
+Status: done 2026-12-26, approved 2026-12-24 (Geoff: "approved.", with both questions as drafted)
 Next: docs/internal/plans/2026-12-26-setup-format-spec.md
 
 This round builds the terminal screens of `cairn new` as finished, tested code, and ends with a page of real-terminal

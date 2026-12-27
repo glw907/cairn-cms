@@ -2,6 +2,24 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#845** Share one list of npm install flags between setup and update `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24 → 2026-12-26)*
+  `src/lib/cli/setup/install.ts:39` repeats the private `INSTALL_FLAGS` of `src/lib/cli/site/update.ts:49`, so a change to one, `--ignore-scripts` included, can miss the other. Found by pull request 478.
+  Done: pull request 489 (`INSTALL_FLAGS`, `src/lib/cli/site/child.ts`).
+- [x] **#840** Say `npm ci --ignore-scripts` in the failed-restore message `#bug` `#cairn-cms` *(2026-12-24 → 2026-12-26)*
+  `src/lib/cli/site/update.ts:276` tells the owner to run `npm ci`, which runs install scripts that `cairn update` itself keeps off. Found by pull request 483.
+  Done: pull request 489.
+- [x] **#834** Start `cf` from `cairn-media-seed` with a cleaned environment and a name Windows can run `#bug` `#cairn-cms` *(2026-12-24 → 2026-12-26)*
+  `packages/cairn-cms-dev/src/media-seed/run.ts:151` starts `npx cf` with the whole environment, and by a name that likely fails on Windows, as #810 did. Found by pull request 474.
+  Done: pull request 486 (`packages/cairn-cms-dev/src/media-seed/child.ts`). Not run on Windows.
+- [x] **#815** Undo a take-over that fails partway through its writes `#bug` `#cairn-cms` *(2026-12-23 → 2026-12-26)*
+  `takeOverPage` (`src/lib/cli/site/take-over.ts`) writes the copy, the saved text, and the shells before the index. A disk failure in between leaves a copy with no index entry, and a rerun refuses until the owner restores the files with Git. No edit is lost. Found by `take-over` (#456).
+  Done: pull request 487.
+- [x] **#813** Refuse a stock index whose `copy` or `pristine` path doesn't match its page `#bug` `#cairn-cms` *(2026-12-23 → 2026-12-26)*
+  The schema types both paths as free strings (`schema/cairn-stock-index.schema.json`), and `loadStockIndex` checks only the page names. `cairn pages` then prints whatever path a hand-edited index holds, as does the `site.page-taken-over` message. Writes and deletes are safe, since they build paths from the name. Found by `site-index` (#455) and `give-back` (#458).
+  Done: pull request 487.
+- [x] **#464** Consider a full-screen installer for the setup TUI `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-10 → 2026-12-26)* *(swept 2026-12-20)*
+  Geoff, after the 2026-11-10 rehearsal, verbatim: "We might be able to improve the design by making it a full-screen app." And: "A full screen would allow use a step-by-step status with instructions and education for the user in each step." The rehearsal's TUI screens, redacted, are `t01-shell` to `t20-done` in `~/.local/state/cairn-rehearsal/2611110552/tui-redacted/` (private, outside every repository). No design is proposed here. The print-and-exit half of the original item is covered by round `tui-language`.
+  Done: pull request 485 (record 0025: Geoff picked the inline flow on 2026-12-24).
 - [x] **#809** Make `cairn give-back` handle a route that the new version dropped `#bug` `#cairn-cms` *(2026-12-23 → 2026-12-24)*
   Fix before release, and before the first version that drops a route. When a new version drops a route whose shell imports a taken-over copy, `cairn update` keeps the shell. `giveBackPage` (`src/lib/cli/site/give-back.ts`) rewrites only the shells the installed version lists for the page, so giving that page back can fail, or delete a copy the kept shell still imports, which breaks the site's build. Found by `update-files` (#461).
   Done: pull request 477 (`cairn give-back` deletes a dropped route with the copy it imports).

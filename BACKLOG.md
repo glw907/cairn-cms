@@ -58,9 +58,6 @@ In the order they run. A milestone's spec sweeps its items at design.
 - [ ] **#463** The App name doubles when the site name starts with "Cairn" `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-12-20)*
   Setup names the GitHub App `cairn-<site name>`, so a site named "Cairn gate 2611110552" gets the App `cairn-cairn-gate-2611110552`. Cosmetic: the App name is a label the owner can change on the Create page.
   Placement: milestone setup design.
-- [ ] **#464** Consider a full-screen installer for the setup TUI `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-12-20)*
-  Geoff, after the 2026-11-10 rehearsal, verbatim: "We might be able to improve the design by making it a full-screen app." And: "A full screen would allow use a step-by-step status with instructions and education for the user in each step." The rehearsal's TUI screens, redacted, are `t01-shell` to `t20-done` in `~/.local/state/cairn-rehearsal/2611110552/tui-redacted/` (private, outside every repository). No design is proposed here. The print-and-exit half of the original item is covered by round `tui-language`.
-  Placement: milestone setup design.
 - [ ] **#453** A scripted run's grade has no HTTPS-wait time `#improvement` `#cairn-cms` `#harness` `#initiative:cairn-setup` *(2026-11-10)* *(swept 2026-12-20)*
   A scripted leg writes no setup events, so `grade` reports "the HTTPS wait is missing: no finished domains step in setup events". The interval from the `watch` screen to the `done` screen in `scripted.jsonl` covers setup's whole "Setting up" step, the first deploy and the HTTPS wait together, so reporting it as the wait would mislabel it, and the deploy phases are read separately from GitHub, so subtracting them would be a guess.
   Placement: milestone setup design.
@@ -177,6 +174,24 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#853** Start `cf` from `cairn-media-seed` with `npx --no-install` `#improvement` `#cairn-cms` *(2026-12-26)*
+  In a folder without `cf`, `npx` can install it from the registry with only a warning, and then runs it with the token (`packages/cairn-cms-dev/src/media-seed/run.ts`). #837 covers the generated deploy step only. Found by pull request 486.
+  Placement: on touch `packages/cairn-cms-dev/src/media-seed/run.ts`.
+- [ ] **#852** Correct what the setup pages say about Ctrl+C and the welcome screen `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-26)*
+  `docs/admin/setup-recovery.md:41` and `:79` and `docs/admin/set-up-with-an-agent.md:159` give exit code 2 for Ctrl+C, and the new screens return 130. `docs/admin/create-your-site.md:32` says the welcome screen names four browser approvals and stops over SSH, and the new one does neither. The pages are wrong once `cairn new` ships. Found by pull requests 490 and 491.
+  Placement: on touch `docs/admin/setup-recovery.md`.
+- [ ] **#851** Pass the stop signal to the npm and git commands setup starts `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-26)*
+  Ctrl+C on a setup screen sends no signal to a running step's child, so an `npm install` keeps running after setup says it stopped. The comment at `src/lib/cli/setup/run.ts:57` assumes the child ends too. Round `setup-live` gives `child.ts` a `signal` option, but its spec doesn't say that the five local steps pass one. Found by pull requests 491 and 495.
+  Placement: on touch `src/lib/cli/setup/step.ts`.
+- [ ] **#850** Withhold two more Cloudflare credential names from child processes `#bug` `#cairn-cms` *(2026-12-26)*
+  `cf` 1.2.0 also reads `CLOUDFLARE_ACCESS_CLIENT_SECRET` and `WRANGLER_CF_AUTHORIZATION_TOKEN`. Neither `WITHHELD` in `src/lib/cli/site/child.ts` nor its copy in `packages/cairn-cms-dev/src/media-seed/child.ts` holds them, so every child gets them. Round `setup-live` adds the third such name, `CLOUDFLARE_API_HEADERS`. Found by pull request 486.
+  Placement: on touch `src/lib/cli/site/child.ts`.
+- [ ] **#848** Keep the renderer-model test of `check-surface-leaks` inside its time limit `#bug` `#cairn-cms` `#tooling` *(2026-12-26)*
+  "holds no renderer-model entry for a union inlined across subpaths" (`src/tests/unit/check-surface-leaks.test.ts`) ran 65 seconds against its 60-second limit once on CI, and 24 to 38 seconds in three other runs. A slow runner fails an unrelated branch. Found by pull request 484.
+  Placement: on touch `src/tests/unit/check-surface-leaks.test.ts`.
+- [ ] **#847** Share one function that lists the package's theme folders `#improvement` `#cairn-cms` *(2026-12-26)*
+  `src/lib/site/record.ts:108`, `src/lib/cli/setup/state.ts:46`, and `src/lib/cli/setup/choices.ts:149` each read `src/lib/themes` themselves, so a change to what counts as a theme can miss one. Found by pull request 484.
+  Placement: on touch `src/lib/site/record.ts`.
 - [ ] **#841** Publish a release that has the `cairn` command before setup is offered `#bug` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
   The published `0.99.0-rc.4` has no `cairn` command, so in a site that installs it from npm the `manifest` step of setup (`src/lib/cli/setup/manifest.ts`) fails with `could not determine executable to run`. Found by pull request 478.
   Placement: trigger the first release after the `cairn new` rounds.
@@ -189,15 +204,9 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#844** Keep a long `siteName` on one line when an editor saves `#improvement` `#cairn-cms` *(2026-12-24)*
   `setMenu`, `setTidy`, and `setVocabulary` in `src/lib/nav/site-config.ts` fold a `siteName` over 80 characters onto two lines at the first save, a change the editor did not make. Found by pull request 475.
   Placement: on touch `src/lib/nav/site-config.ts`.
-- [ ] **#845** Share one list of npm install flags between setup and update `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24)*
-  `src/lib/cli/setup/install.ts:39` repeats the private `INSTALL_FLAGS` of `src/lib/cli/site/update.ts:49`, so a change to one, `--ignore-scripts` included, can miss the other. Found by pull request 478.
-  Placement: on touch `src/lib/cli/site/update.ts`.
 - [ ] **#846** Correct the `site-copies` comment in `test.yml` `#improvement` `#cairn-cms` *(2026-12-24)*
   The comment at `.github/workflows/test.yml:108` says each site test copies the showcase, and the newest one does not. Found by pull request 480.
   Placement: on touch `.github/workflows/test.yml`.
-- [ ] **#834** Start `cf` from `cairn-media-seed` with a cleaned environment and a name Windows can run `#bug` `#cairn-cms` *(2026-12-24)*
-  `packages/cairn-cms-dev/src/media-seed/run.ts:151` starts `npx cf` with the whole environment, and by a name that likely fails on Windows, as #810 did. Found by pull request 474.
-  Placement: on touch `packages/cairn-cms-dev/src/media-seed/run.ts`.
 - [ ] **#835** Make the child-process lint rule catch the other ways to reach `child_process` `#improvement` `#cairn-cms` *(2026-12-24)*
   The rule reads only a quoted string in a dynamic import. A template literal, `require`, or `process.getBuiltinModule` passes. No file in the command does that today. Found by pull request 476.
   Placement: on touch `eslint.config.js`.
@@ -213,9 +222,6 @@ Each item fires when a task changes the path it names, or when the event it name
 - [ ] **#839** Drop the two notes that say a new site starts with no lockfile `#improvement` `#cairn-cms` *(2026-12-24)*
   `docs/decisions/0015` line 50 and `examples/showcase/scaffold-exceptions.json` line 1484 still say so. Found by pull request 481.
   Placement: on touch `examples/showcase/scaffold-exceptions.json`.
-- [ ] **#840** Say `npm ci --ignore-scripts` in the failed-restore message `#bug` `#cairn-cms` *(2026-12-24)*
-  `src/lib/cli/site/update.ts:276` tells the owner to run `npm ci`, which runs install scripts that `cairn update` itself keeps off. Found by pull request 483.
-  Placement: on touch `src/lib/cli/site/update.ts`.
 - [ ] **#818** Give Waymark's home page a headline that is the site's own `#bug` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
   `src/lib/themes/waymark/Home.svelte` shows the fixed line "Notes, stacked one stone at a time." on every site. Found in the round `survey` research.
   Placement: on touch `src/lib/themes/waymark/Home.svelte`.
@@ -253,15 +259,9 @@ Each item fires when a task changes the path it names, or when the event it name
   The stock index keeps the old theme's hashes, so `take-over` refuses with `site.shell-edited`, `update` can list shells as edited, and `cairn changes <page>` (`src/lib/cli/site/changes.ts`) compares the old theme's saved page with the new one's. Read in the code, not run. Found by `survey-land` (#471).
   Placement: on touch `src/lib/cli/site/changes.ts`.
 
-- [ ] **#813** Refuse a stock index whose `copy` or `pristine` path doesn't match its page `#bug` `#cairn-cms` *(2026-12-23)*
-  The schema types both paths as free strings (`schema/cairn-stock-index.schema.json`), and `loadStockIndex` checks only the page names. `cairn pages` then prints whatever path a hand-edited index holds, as does the `site.page-taken-over` message. Writes and deletes are safe, since they build paths from the name. Found by `site-index` (#455) and `give-back` (#458).
-  Placement: on touch `src/lib/cli/site/stock-index.ts`.
 - [ ] **#814** Name the site record when its theme has no shell table `#bug` `#cairn-cms` *(2026-12-23)*
   `themeProblem` (`src/lib/site/record.ts`) accepts any theme folder in the package, but `shellFor` draws only the themes in its own `THEMES` set (`src/lib/scaffold/shell.ts`). A theme added to one and not the other makes `cairn pages` fail with `shellFor`'s plain error, which names no condition and no fix. Found by `site-index` (#455).
   Placement: on touch `src/lib/scaffold/shell.ts`.
-- [ ] **#815** Undo a take-over that fails partway through its writes `#bug` `#cairn-cms` *(2026-12-23)*
-  `takeOverPage` (`src/lib/cli/site/take-over.ts`) writes the copy, the saved text, and the shells before the index. A disk failure in between leaves a copy with no index entry, and a rerun refuses until the owner restores the files with Git. No edit is lost. Found by `take-over` (#456).
-  Placement: on touch `src/lib/cli/site/take-over.ts`.
 - [ ] **#816** Make the `ancestorConflicts` test pass when `TMPDIR` is under `$HOME` `#bug` `#cairn-cms` `#tooling` *(2026-12-23)*
   The test in `.claude/skills/cairn-writing-docs/evals/run.test.mjs` builds its fake home in the temporary folder. When that folder sits under the real `$HOME`, the walk up meets the real `$HOME/.claude` and the test fails. The `site-copies` instructions set such a `TMPDIR`, so a gate run with the same override goes red. Found by `changes` (#459).
   Placement: on touch `.claude/skills/cairn-writing-docs/evals/run.test.mjs`.
@@ -759,6 +759,9 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#849** Find why `scripts/catalog/archive.test.mjs` sometimes never exits `#bug` `#cairn-cms` `#tooling` *(2026-12-26)*
+  Its tests pass, but the process stays open, and the `theme-catalog` job of `test.yml` stops at its 600-second limit. It turned the job red on pull requests 491 and 495 and on `main` at `50360337d`, and passed when run again. The cause isn't known. Found by pull request 491.
+  Placement: unplaced.
 - [ ] **#830** Nest a block inside an alert on a conformance page `#improvement` `#cairn-cms` `#initiative:theme-garden` *(2026-12-23)*
   No page does, so no frame would catch an unsized nested icon again. Found by `survey-directives` (#466).
   Placement: unplaced.

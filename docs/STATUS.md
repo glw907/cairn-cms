@@ -6,24 +6,21 @@ Present tense only; history lives in git and PR bodies, orientation in `CLAUDE.m
 
 Published stable: **`0.98.0`** on npm `latest` (`@glw907/cairn-cms`, `@glw907/cairn-cms-dev`).
 The `cairn` command lives in the engine package, and `cairn help` lists what it runs. The parts of `cairn new` that
-need no account are built, and the account steps aren't.
+need no account are built, its screens included, and the account steps aren't.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
-- The chain of `docs/internal/plans/2026-12-24-setup-screens-spec.md` is done: all 13 tasks merged by 2026-12-26.
-
 ## Immediate next action
 
-Round `setup-screens` is approved (Geoff, 2026-12-24) and builds the screens of `cairn new` on sample data. Its chain
-runs in a tab of its own and merges 13 tasks; Geoff merges `term-look`, which approves the look. If no chain tab is
-open, `claude-as chain` in this checkout starts one with the line below, which says 85 in place of 95 after the weekly
-usage reset, 2026-12-25 at 11pm Anchorage time:
+Round `setup-format` is approved (Geoff, 2026-12-26) and gives the setup screens their final look and an Esc key that
+goes back. Its chain runs in a tab of its own, and Geoff merges `format-look`, which approves the look. If no chain
+tab is open, `claude-as chain` in this checkout starts one with this line:
 ```text
-Start the chain for docs/internal/plans/2026-12-24-setup-screens-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 95 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-24-setup-screens-spec.md, by building-from-specs "Chains".`
+Start the chain for docs/internal/plans/2026-12-26-setup-format-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-26-setup-format-spec.md, by building-from-specs "Chains".`
 ```
 
-Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. The `setup-screens`
-closeout starts it (Geoff, 2026-12-26), or the line below does if no tab opened. Geoff merges `live-look`, `live-run`, and `live-paths`:
+Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. The `setup-format`
+closeout starts it, or this line does if no tab opened. Geoff merges `live-look`, `live-run`, and `live-paths`:
 ```text
 Start the chain for docs/internal/plans/2026-12-25-setup-live-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-25-setup-live-spec.md, by building-from-specs "Chains".`
 ```

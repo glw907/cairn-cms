@@ -1,8 +1,8 @@
 name: tsgo
 
 # Advisory only: TypeScript 7 has no programmatic compiler API until 7.1 (October 2026), so
-# svelte-check, svelte2tsx, and typescript-estree still pin typescript@^6 (see ROADMAP.md,
-# "TypeScript 7 is held on the toolchain"). This job installs the side-by-side layout
+# svelte-check, svelte2tsx, and typescript-estree still pin typescript@^6 (see BACKLOG.md
+# #332). This job installs the side-by-side layout
 # svelte-check's own README documents (typescript@^6 plus @typescript/native@npm:typescript@7,
 # `--no-save --no-package-lock` so neither package.json nor the lockfile moves) and compares two
 # svelte-check runs over the same tsconfig: a TypeScript 6 baseline (`--incremental`, the closest
@@ -21,7 +21,7 @@ name: tsgo
 # are svelte-check artifacts that TypeScript 6 reports identically; they are not signal for "is
 # TypeScript 7 a bump". Diffing against the TS6 baseline is what makes the job report only what
 # TypeScript 7 actually adds. A green run is the signal that the 7.x edges have closed and the
-# bump in ROADMAP.md is ready to run.
+# bump in BACKLOG.md #332 is ready to run.
 #
 # `--config ./svelte.config.js` pins the Svelte config svelte-check applies to every file it
 # finds, matching `npm run check`'s scope, in both the TS6 baseline and TS7 runs below. Without

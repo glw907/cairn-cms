@@ -13,7 +13,7 @@
 Live defects, worked before the next milestone.
 
 - [ ] **#854** Stop an entry delete or rename from overwriting a change published at the same moment `#bug` `#cairn-cms` *(2026-12-26)*
-  `src/lib/sveltekit/content-routes-entry-destructive.ts:252,509` commit with no `expectedHead`, so `commitFiles` (`src/lib/github/repo.ts`) retries on the new head. The commit then writes the manifest, and for a rename the entry text, as they were read before that change landed. Publish, settings, and media deletes pass the head and refuse instead. Read in the code, not reproduced. Write the failing test first.
+  `src/lib/sveltekit/content-routes-entry-destructive.ts:252,509` commit with no `expectedHead`, so `commitFiles` (`src/lib/github/repo.ts`) retries on the new head. The commit then writes the manifest, and for a rename the entry text, as they were read before that change landed. Publish, settings, and media deletes pass the head and refuse instead. File reads name the branch and not the head commit (`src/lib/github/repo.ts:60`), so check that a stale read can't pass the guard. Read in the code, not reproduced. Write the failing test first.
   Placement: now.
 - [ ] **#833** Teach the proving-run grader that a deploy installs with `npm ci` `#bug` `#cairn-cms` *(2026-12-24)*
   `scripts/gate/grade.mjs:54` finds the install step of a deploy by the words `npm install`, so it now reports the step missing and fails the run. Its fixtures in `gate-grade.test.ts` and its README need the same edit, and the change needs a live run. Fix before the next proving run. Found by pull request 481.
@@ -160,6 +160,9 @@ support, and naming terms, and `check:version` changes to match it.
 - [ ] **#855** Rehearse a first site from the public docs alone before the beta cut `#improvement` `#cairn-cms` *(2026-12-26)*
   A fresh machine or account, no project knowledge, and only the public docs, through to a deployed site with a working admin. An agent runs the steps that need no account, and Geoff sits in for the Cloudflare and GitHub ones.
   Placement: milestone release.
+- [ ] **#897** Make `cairn doctor` and `cairn audit` the first commands to run when something is wrong `#docs` `#cairn-cms` *(2026-12-26)*
+  Geoff, 2026-08-01, before the beta. The packaged agent brief (`claude/CLAUDE.md`) names neither. Confirm that `cairn audit` runs cleanly from a consumer site, then name both in the brief and the docs.
+  Placement: milestone release.
 - [ ] **#856** Publish the package under the unscoped name `cairn-cms` on beta day `#improvement` `#cairn-cms` *(2026-12-26)*
   Ruling `beta-terms` names it. The name was free on npm on 2026-12-26, and Geoff publishes a placeholder first, since npm sign-in needs a passkey. The rename reaches every import in the docs, skills, showcase, and generated sites.
   Placement: milestone release.
@@ -222,7 +225,7 @@ Nothing is filed yet.
 4. The docs are live on cairn.pub, and the items below are closed.
 
 - [ ] **#861** Harden the repository for public use `#improvement` `#cairn-cms` `#security` *(2026-12-26)*
-  The repository is already public, with `main` protected and private vulnerability reporting on. Still owed: a secrets scan of the whole git history, a review of what `docs/internal/` exposes, and a check of what a fork's pull request can reach in CI.
+  The repository is already public, with `main` protected and private vulnerability reporting on. Still owed: a secrets scan of the whole git history, a check of what a fork's pull request can reach in CI, and an exposure review. Geoff widened that review on 2026-08-01 to the plans, specs, `STATUS` archives, and `CLAUDE.md`, with a ruling on whether internal docs may name the ASC site. `SECURITY.md:11` still says private vulnerability reporting is off.
   Placement: milestone 1.0.0.
 - [ ] **#862** Check every factual claim in the published docs against the code `#improvement` `#cairn-cms` *(2026-12-26)*
   A sweep of the whole docs corpus, after `1.0.0-beta.1` and before `1.0.0`. It blocks the final release (Geoff, 2026-08-02).
@@ -235,6 +238,9 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#896** Hide unreachable drafts in the refusal that blocks a rename `#bug` `#cairn-cms` `#security` *(2026-12-26)*
+  `conflictBranches` (`src/lib/sveltekit/content-routes-entry-destructive.ts:374`) names every branch that references the entry, and the fragment refusal below it does the same. Neither checks `canReach`, so a role denied a concept learns its unpublished draft ids. `publishAllAction` filters the same data. Show a bare count for the ones out of reach.
+  Placement: on touch `src/lib/sveltekit/content-routes-entry-destructive.ts`.
 - [ ] **#865** Correct the doc comment on who commits an editor's change `#bug` `#cairn-cms` *(2026-12-26)*
   `CommitAuthor` says "The committer is left to the App", and `src/lib/github/repo.ts:254` repeats it. GitHub fills an omitted committer from the author. Confirm against a real commit, then fix both.
   Placement: on touch `src/lib/github/types.ts`.
@@ -272,7 +278,7 @@ Each item fires when a task changes the path it names, or when the event it name
   The rename rewriter, the reference index, and the delete checks all need to reach nested fields.
   Placement: trigger a site that needs a nested reference.
 - [ ] **#877** Map an identity provider's groups to cairn roles `#feature` `#cairn-cms` *(2026-12-26)*
-  `IdentityResolver` returns an email only. A verifier for Cloudflare Access is ruled on separately in `identity-seam-access-verifier`.
+  `IdentityResolver` returns an email and an advisory display name, with no groups. A verifier for Cloudflare Access is ruled on separately in `identity-seam-access-verifier`.
   Placement: trigger a site that needs group-to-role mapping.
 - [ ] **#878** Let `createD1AuditSink` join a caller's `db.batch()` `#improvement` `#cairn-cms` *(2026-12-26)*
   A site can't write its change and the audit row in one transaction.
@@ -871,8 +877,8 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
-- [ ] **#882** Keep field edits when a save is refused `#bug` `#cairn-cms` *(2026-12-26)*
-  A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. An editor who retitles an entry and then trips a validation error loses the new title.
+- [ ] **#882** Keep field edits when a save posted without JavaScript is refused `#bug` `#cairn-cms` *(2026-12-26)*
+  A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. A page with JavaScript applies the refusal in place and keeps every field. Without it, the page reloads the stored record, so a new title is lost.
   Placement: unplaced.
 - [ ] **#883** Show a missing required image or reference before the save `#bug` `#cairn-cms` *(2026-12-26)*
   Both submit through hidden inputs (`MediaHeroField.svelte:486`, `ReferenceField.svelte:88,116`), which browser validation ignores, so the editor hears of it only from the server.
@@ -886,8 +892,8 @@ Swept first. Each sweep places these items or drops them.
 - [ ] **#886** Return the real status when an admin load fails `#bug` `#cairn-cms` *(2026-12-26)*
   While `pendingEntries` streams (`src/lib/sveltekit/content-routes-shell.ts:158,242`), an error page is sent with status 200 (sveltejs/kit#12987).
   Placement: unplaced.
-- [ ] **#887** Stop the dev backend replacing a site's `APP_DB` and media on admin routes `#bug` `#cairn-cms` *(2026-12-26)*
-  `packages/cairn-cms-dev/src/handle.ts:229-230` puts its doubles over the site's bindings, so a site's admin screens can't read its local data or its seeded images.
+- [ ] **#887** Stop the dev backend replacing a site's `APP_DB` and media `#bug` `#cairn-cms` *(2026-12-26)*
+  `packages/cairn-cms-dev/src/handle.ts:229-230` puts its doubles over the site's bindings: `APP_DB` on admin routes, `MEDIA_BUCKET` on every route. A site's admin screens can't read its local data, and no page can read its seeded images. The old roadmap records a ruling to keep the in-memory media double, so read it first (`e7beda8b7:ROADMAP.md`).
   Placement: unplaced.
 - [ ] **#888** Build a Worker that imports each server-only entry point `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
   The showcase imports neither `/auth-crypto` nor `/cloudflare`, so no Workers build covers them. Also check that `sideEffects` in `package.json` matches every `dist/**/browser.js` stub.
@@ -908,10 +914,19 @@ Swept first. Each sweep places these items or drops them.
   The delete check covers reference fields across every branch, and body links on the main branch only.
   Placement: unplaced.
 - [ ] **#894** Let an owner restrict the media purge alone `#feature` `#cairn-cms` *(2026-12-26)*
-  The purge shares the `media` permission with uploads and edits (`src/lib/sveltekit/content-routes-media-library.ts:67`). Editors keep it by default (Geoff, 2026-09-29).
+  The purge shares the `media` permission with uploads and edits (`mediaOrphanPurgeAction`, `src/lib/sveltekit/content-routes-media-delete.ts:417`). Editors keep it by default (Geoff, 2026-09-29).
   Placement: unplaced.
 - [ ] **#895** Work through what is left of the ambient-defaults audit `#improvement` `#cairn-cms` *(2026-12-26)*
   `html_handling`, minimum TLS, a DMARC and SPF check, headers on guard redirects, and the prerender and charset checks. The list is the [2026-08-03 report](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-03-ambient-defaults-audit.md). Check each against today's code first.
+  Placement: unplaced.
+- [ ] **#898** Clear the leftovers of the August setup spikes `#chore` `#cairn-cms` `#security` *(2026-12-26)*
+  The old roadmap listed these as Geoff's hand steps, and nobody has checked which are done: delete the scratch GitHub Apps `cairn-t4b-live-03cd31`, `cairn-t5-scratch`, and `cairn-cairn-capture-scratch`; revoke the T4c spike token and three Cloudflare tokens named for `create-cairn-site`; confirm Workers Paid; and fix 907.life's push-to-deploy.
+  Placement: unplaced.
+- [ ] **#899** Teach a theme builder to give a daisyUI site its own identity `#docs` `#cairn-cms` *(2026-12-26)*
+  Geoff, 2026-09-24: a short section on theming a site so that it doesn't read as stock daisyUI, linking to daisyUI's theme docs. It was meant for the designer's theme guide, which the packaged skills now cover.
+  Placement: unplaced.
+- [ ] **#900** Check the gate's leftover cost and coverage gaps `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
+  Filed 2026-10-08 to 2026-10-10 and not rechecked in full: select node tests with `vitest --changed`, build `dist` once per gate and once in CI, and keep a package README from running the component project. Two are still in the code: `gate-tier.mjs --pin` returns before `--class` applies (`scripts/checks/gate-tier.mjs:538`), so a pinned `auth-data` task drops the sign-in browser tests, and `.github/actions/` is missing from `gate-table.json`.
   Placement: unplaced.
 - [ ] **#849** Find why `scripts/catalog/archive.test.mjs` sometimes never exits `#bug` `#cairn-cms` `#tooling` *(2026-12-26)*
   Its tests pass, but the process stays open, and the `theme-catalog` job of `test.yml` stops at its 600-second limit. It turned the job red on pull requests 491 and 495 and on `main` at `50360337d`, and passed when run again. The cause isn't known. Found by pull request 491.

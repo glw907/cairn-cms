@@ -1027,8 +1027,7 @@ and #560. Research 12 gives the reason and the task for each.
 The closeout lands those verdicts and files three items: the gate's sweep script expects the doubled app name
 this round removes (`scripts/gate/sweep.mjs:18`); the event schema and the gate's grader still name the
 all-repositories approval that no longer happens; and setup is proven on Linux only, so macOS and Windows wait.
-It rewrites `ROADMAP.md:75-76`, which says a Go tool replaces the wizard, marks route rounds `access` and `setup`
-done for a person at a terminal, and rewrites the next action in `docs/STATUS.md`. A full backlog sweep is due
+It marks route rounds `access` and `setup` done for a person at a terminal, and rewrites the next action in `docs/STATUS.md`. A full backlog sweep is due
 (`check-backlog --due`), in a separate session.
 
 ## Calls Claude made

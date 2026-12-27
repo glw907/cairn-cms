@@ -7,7 +7,7 @@ description: The facts a session needs to build a task in the cairn-cms engine: 
 
 `building-from-specs` owns the process: the spec, the task session, the review, the pull request, and the merge. This skill holds only what is specific to this repository.
 
-State lives in `docs/STATUS.md` (the rolling now, with the next action), `BACKLOG.md` (open items), and `ROADMAP.md` (what comes next). Cross-repo specs live with their initiative, not here. The planning record up to 2026-10-31 is at the `pre-agent-first` tag.
+State lives in `docs/STATUS.md` (the rolling now, with the next action) and `BACKLOG.md` (open items, with the order of what comes next under `## Milestones`). Cross-repo specs live with their initiative, not here. The planning record up to 2026-10-31 is at the `pre-agent-first` tag.
 
 ## Set up a worktree
 

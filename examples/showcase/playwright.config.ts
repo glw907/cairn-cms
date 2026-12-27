@@ -58,8 +58,8 @@ export default defineConfig({
   // page at 1440). So a green screenshot run is not evidence that a small-footprint
   // defect class is absent. A defect whose whole footprint fits under the floor needs a
   // gate that measures geometry; for vertical alignment that gate is the library's
-  // src/tests/component/vertical-alignment-recipes.test.ts. Re-costing this number is a
-  // ROADMAP item, since it moves every baseline decision in the suite at once.
+  // src/tests/component/vertical-alignment-recipes.test.ts. Changing this number
+  // moves every baseline decision in the suite at once.
   expect: { toHaveScreenshot: { maxDiffPixels: 120 } },
   testDir: 'e2e',
   // The dev backend (the fake-github recorder, the fake R2 bucket) is module-level singleton state

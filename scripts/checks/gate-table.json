@@ -55,7 +55,6 @@
     "CONTRIBUTING.md",
     "MIGRATION-NOTES.md",
     "README.md",
-    "ROADMAP.md",
     ".vale/",
     ".vale.ini",
     ".tellgrader.json"

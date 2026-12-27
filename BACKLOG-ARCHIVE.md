@@ -2,6 +2,9 @@
 
 > Closed items from `BACKLOG.md`, newest first. A closed item moves here from the backlog.
 
+- [x] **#558** `ROADMAP.md:79` cites a `cairn-releasing` section that no longer exists `#bug` `#cairn-cms` *(2026-11-17 → 2026-12-26)* *(swept 2026-11-30)*
+  The line points at "The launcher and its platform packages" in `cairn-releasing`, which the Go tool deletion (PR #260) removed with the tool's release. A reader following it lands on nothing. `ROADMAP.md` is outside that pass, so the route design repoints or drops the line when it rewrites the roadmap's tool paragraph.
+  Done: `ROADMAP.md` is retired, and its open work moved to `BACKLOG.md`.
 - [x] **#845** Share one list of npm install flags between setup and update `#improvement` `#cairn-cms` `#initiative:cairn-setup` *(2026-12-24 → 2026-12-26)*
   `src/lib/cli/setup/install.ts:39` repeats the private `INSTALL_FLAGS` of `src/lib/cli/site/update.ts:49`, so a change to one, `--ignore-scripts` included, can miss the other. Found by pull request 478.
   Done: pull request 489 (`INSTALL_FLAGS`, `src/lib/cli/site/child.ts`).

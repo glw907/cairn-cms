@@ -18,7 +18,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join, relative, sep, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, runCheck } from './shared.mjs';
-const ROOT_DOCS = ['README.md', 'SECURITY.md', 'ROADMAP.md', 'CHANGELOG.md', 'MIGRATION-NOTES.md', 'CONTRIBUTING.md'];
+const ROOT_DOCS = ['README.md', 'SECURITY.md', 'CHANGELOG.md', 'MIGRATION-NOTES.md', 'CONTRIBUTING.md'];
 // Captured third-party pages keep their original links, so the link gate skips them.
 // Planning records are write-once history, so their links are never repaired. Matched by path
 // from the repo root, never by directory name, so a published `research` folder would be scanned.

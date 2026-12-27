@@ -312,8 +312,7 @@ for (const width of WIDTH_BAR) {
 // `maxDiffPixels` was widened for had one cause, daisyUI leaving the open panel compositor-
 // promoted, and `cairn-admin.css` now closes it (the drawer `will-change` rule, guarded by
 // computed style in admin-shell-sidebar.spec.ts). The local allowance stays for now rather than
-// dropping to the suite floor: re-costing it moves every baseline this block owns, which is filed
-// with the regen-preset decision in ROADMAP.md's Next tier.
+// dropping to the suite floor: re-costing it moves every baseline this block owns.
 for (const width of WIDTH_BAR) {
   test(`admin drawer overlay — light — ${width}px`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });

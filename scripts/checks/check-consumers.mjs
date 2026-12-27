@@ -20,8 +20,8 @@
 // whose examples/showcase/node_modules still shares the root's symlinked node_modules with the
 // main checkout (never locally installed inside examples/showcase) can instead surface a known,
 // unrelated dual vite/kit install collision: two physical copies of @sveltejs/kit/vite in the
-// type-resolution graph produce spurious node_modules-only duplicate-identifier errors (ROADMAP
-// "Small DX debt"; https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/plans/2026-06-04-cairn-dx-a-ergonomics.md). This script does
+// type-resolution graph produce spurious node_modules-only duplicate-identifier errors
+// (https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/plans/2026-06-04-cairn-dx-a-ergonomics.md). This script does
 // not attempt to distinguish that noise from a real showcase src/ error automatically; instead,
 // on a showcase failure it prints the raw svelte-check output plus this note and still exits
 // non-zero, so a worktree run fails LOUD with a concrete next step (`cd examples/showcase && npm
@@ -59,7 +59,7 @@ function checkConsumers() {
       '\nThe showcase typecheck failed. If this is a feature worktree whose ' +
         'examples/showcase/node_modules still shares the root symlink (never locally `npm ' +
         'install`-ed inside examples/showcase), the errors above may be the known dual vite/kit ' +
-        'install collision (ROADMAP "Small DX debt") rather than a real regression: run `cd ' +
+        'install collision rather than a real regression: run `cd ' +
         'examples/showcase && npm install` and retry, or trust a clean checkout / CI. This script ' +
         'does not suppress the failure either way.'
     );

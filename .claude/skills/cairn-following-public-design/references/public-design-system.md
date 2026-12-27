@@ -305,8 +305,7 @@ its component recipes) never cross over, with one named exception: the corner la
 uncolored-outline hairline edge are shared family geometry and edge grammar, not admin values
 (ruling 2, the 2026-09-26 theme identity design). The starter takes the admin's own three radius
 tokens and the same hairline-outline mechanism, each keeping its own palette; see "The starter
-template's design" in `admin-design-system.md`. The Waymark/chassis alignment pass in ROADMAP
-executes the wider application; until it runs, these are the standard new theme work is held to:
+template's design" in `admin-design-system.md`. These are the standard new theme work is held to:
 
 - **The proximity spacing scale.** Vertical gaps come from one named 4/8px scale where the SIZE
   carries the structure: a small step (8px) hugs elements within a group, a medium step (12px)

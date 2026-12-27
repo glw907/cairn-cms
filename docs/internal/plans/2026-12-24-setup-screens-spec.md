@@ -2,7 +2,7 @@
 
 Initiative: cairn-setup
 Status: approved 2026-12-24 (Geoff: "approved.", with both questions as drafted)
-Next: docs/internal/plans/2026-12-25-setup-live-spec.md
+Next: docs/internal/plans/2026-12-26-setup-format-spec.md
 
 This round builds the terminal screens of `cairn new` as finished, tested code, and ends with a page of real-terminal
 screenshots for you. The screens run on sample data, and `cairn new` stays hidden. Four small fixes ride beside them.
@@ -145,7 +145,7 @@ Rows every table names by these words:
 
 ## Tasks
 
-Stops: `term-look`, your merge. Nothing waits on it.
+Stops: none.
 
 `term-draw`, `site-choices`, `seed-env`, and `site-fixes` launch at the first tick. The screens follow `term-draw`
 one after another, since each adds to `term/index.ts`. The longest path is 575 planned minutes, about 9.3 hours at
@@ -367,29 +367,8 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 ### Show Geoff the screens
 
-Name: term-look
-Tier: ask
-Files: `docs/internal/plans/2026-12-24-setup-screens-proof.md`
-Parent: term-shots
-Launch: Sonnet at medium
-
-Minutes: 30, time clause 60. Risk class `ordinary`; Ask, since merging it is your approval of the look. It captures
-the matrix again from `main` and builds one local page. It publishes nothing. The session you talk to opens the page
-with `dev-browser`. "Send back" with what is wrong starts a fix. Once you merge, the next round's first task records
-each screen's exact text in a test.
-
-```text
-Load `cairn-pass`. Build task term-look of docs/internal/plans/2026-12-24-setup-screens-spec.md under its "Every task" rules. Each row holds on the final commit.
-| # | Claim | Command | Today | Holds |
-| --- | --- | --- | --- | --- |
-| 1 | Captures | after `npm run package`, `node scripts/lab/term-shots.mjs $S/shots`; `ls $S/shots/*.png \| wc -l` | no script | exit 0; 70 or more |
-| 2 | The page | `$S/look/index.html` shows every image of `$S/shots` under its screen's name, light beside dark, with the images of `R` beside the progress screen; `grep -o '<img' $S/look/index.html \| wc -l` | no file | the count of row 1 plus 8 |
-| 3 | Findings | the page and `P` list each open line of `$S/findings.txt` with its reason | - | present |
-| 4 | Nothing public | the page is a local file with no remote script, font, or image; `grep -cE 'src="https?:' $S/look/index.html` | - | 0 |
-| 5 | Report | `P` gives the page's path, says that merging approves the look, and says what a sent-back look starts; `git diff --name-only <base>...HEAD` | - | present; `P` alone |
-| 6 | Review, CI | the named rows | - | hold |
-The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 60 minutes.
-```
+Dropped on approval of `docs/internal/plans/2026-12-26-setup-format-spec.md`. That round changes the look, and its
+task `format-look` shows Geoff the new one. Pull request 498 closed unmerged.
 
 ### Close the round's records
 

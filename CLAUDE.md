@@ -22,7 +22,7 @@ before a task builds on it.
 ## Working here
 
 - `docs/STATUS.md` holds the current state and the next action. `BACKLOG.md` holds open items,
-  `ROADMAP.md` what comes next.
+  and its `## Milestones` list is the plan for what comes next.
 - Build each piece of work from a spec, per `building-from-specs`, in a worktree off `main` so `main`
   stays releasable. The `cairn-build` skill has the setup command, the gate, the risk classes, and the
   close checklist. CI on the pull request carries the whole suites. A fresh `standards:diff-reviewer`
@@ -34,7 +34,7 @@ before a task builds on it.
 - A task never bumps the version or publishes. It finalizes its `CHANGELOG.md` entry under
   `## Unreleased` and stops. Publishing is a separate act with two triggers: a consumer site needs the
   change now, or a coherent capability has landed. Default to holding. The `cairn-releasing` skill is
-  the procedure; the path to `1.0` is in `ROADMAP.md` ("Toward 1.0").
+  the procedure; the path to `1.0` is the `## Milestones` list in `BACKLOG.md`.
 
 ## Skills, agents, and rules in this repo
 
@@ -88,8 +88,8 @@ vocabulary, not a bare `console` call, and updates the table. `createLogger` is 
 
 Manage a follow-up by what can detect its trigger. A code condition becomes a gate, test, or hook; an
 external or time trigger becomes a scheduled agent; a next-time-you-touch-X note becomes a co-located
-`// WATCH:` comment; a milestone trend becomes a `ROADMAP.md` entry. Prose in a backlog is the weakest
-form.
+`// WATCH:` comment; work for a milestone becomes a `BACKLOG.md` item placed on it. Prose in a
+backlog is the weakest form.
 
 ## Visual work
 

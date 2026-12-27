@@ -73,7 +73,6 @@ export const IGNORED = Object.freeze([
   'examples/showcase/e2e/**',
   'docs/STATUS.md',
   'BACKLOG.md',
-  'ROADMAP.md',
   'docs/internal/**'
 ]);
 

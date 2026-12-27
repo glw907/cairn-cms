@@ -1,4 +1,4 @@
-// The getPlatformProxy media-delivery smoke (ROADMAP "Now" item, born 2026-07-08). The
+// The getPlatformProxy media-delivery smoke. The
 // vitest-plugin integration project and the showcase's previewed e2e both bind R2 natively (no RPC
 // boundary), so neither drives the media route through the same magic-proxy RPC boundary a
 // consumer's `vite dev` does. Two miniflare serialization bugs (a live Headers object passed into a

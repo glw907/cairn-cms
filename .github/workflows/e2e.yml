@@ -86,7 +86,7 @@ jobs:
         # script-size limits are measured against.
         #
         # The 5 MiB HARD budget is picked with roughly 60% headroom over the size measured when this
-        # gate was added (about 3.1 MB gzipped); the narrowed manifest-backed resolver (ROADMAP)
+        # gate was added (about 3.1 MB gzipped); the narrowed manifest-backed resolver
         # replaces the full corpus with a per-entry read when this budget starts to bite. It sits
         # well under Workers Paid's own 10 MiB script limit, which is the ceiling that binds cairn:
         # a cairn site runs on Workers Paid, so free-tier fitness is not a goal this gate chases.

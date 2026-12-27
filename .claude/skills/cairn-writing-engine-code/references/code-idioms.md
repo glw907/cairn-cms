@@ -199,7 +199,7 @@ elsewhere (`check:comments`) and not restated here.
   every-second-cluster cadence.
 - **`CairnMediaLibrary.svelte` is NOT split this pass.** Component splits couple template,
   state, and focus behavior (the phase-3a lesson); the S3 extractions remove several hundred
-  script lines instead, and a component split is filed to ROADMAP as its own future pass.
+  script lines instead, and a component split is filed in `BACKLOG.md` as #867.
 - **Showcase**: the near-identical `feed.xml`/`feed.json` routes share one items helper in
   `$lib`; the five-times-copied dev-gate boolean becomes one named `$lib` helper;
   `fake-app-db.ts` joins the dev package barrel; showcase components converge on S1.

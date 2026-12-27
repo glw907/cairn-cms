@@ -145,7 +145,7 @@ a regen, this workstation's Chromium renders a few surfaces a few pixels differe
 the 20 home and archive2 files from `4de378ec`), so a local `CI=1 test:e2e` fails on exactly
 those files and cannot go green without committing a locally biased baseline, which is
 forbidden. A local gate is green when its only visual failures are exactly the files the latest
-regen commit rewrote; anything else is a real red. Lasting fix, a ROADMAP chore: pin the local
+regen commit rewrote; anything else is a real red. Lasting fix, filed as #890: pin the local
 e2e to the runner's Chromium build and fonts, or run it in a matching container.
 
 ## Vite 8 ships TypeScript in dist `.svelte`
@@ -189,7 +189,7 @@ sublayer pinned after daisyUI's (`@layer utilities.daisyui, utilities.cairn-idio
 From 2026-09-21 the component project's parallel browser pages stopped reaching the Vite
 server on this workstation: every page prints `Cannot connect to the server in 60 seconds`
 (`@vitest/browser` `client.js:433`), and the stock `npm test` hangs while holding the heavy gate
-lock, because `cairn-run-gate` has no silence watchdog yet (ROADMAP chore). Three files in
+lock, because `cairn-run-gate` has no silence watchdog. Three files in
 parallel pass, twelve fail, and serial runs are clean. Ruled out with evidence: the Playwright
 version, the gate's memory scope, orphaned headless shells, inotify, socket, file and process
 limits, conntrack, and `localhost` resolving to `::1`. During a failing run the Vite server

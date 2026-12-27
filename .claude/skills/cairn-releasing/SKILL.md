@@ -161,7 +161,7 @@ cheap to catch.
 Beware the Tailwind-scans-docs gotcha: an arbitrary-value class written in CHANGELOG or doc prose with a
 non-value placeholder inside the brackets (an ASCII `...`, a `*`, or a `|`) compiles to malformed CSS and
 breaks `npm run package`. Write the concrete token. A quick check:
-`grep -rnE '[a-z-]+-\[[^]]*(\||\*|\.\.\.)[^]]*\]' docs/ CHANGELOG.md ROADMAP.md`.
+`grep -rnE '[a-z-]+-\[[^]]*(\||\*|\.\.\.)[^]]*\]' docs/ CHANGELOG.md`.
 
 ## 6. Cut the candidate
 
@@ -360,8 +360,8 @@ npm exec --package=@glw907/cairn-cms@<new version> -- cairn audit
 The command writes no `package.json` or lockfile. Record, per site, the advisory count from
 `public-literals`, `theme-conformance`, and `theme-contrast`, plus the site's installed `daisyui` and
 `tailwindcss` versions against the engine's peer ranges (`daisyui` `^5`, `tailwindcss` `^4`). The counts
-are the evidence for the roadmap's promotion entry ("Toward 1.0": promote the two theme rules to error
-at the first minor cut after every site reports zero).
+are the evidence for ruling `theme-rules-to-error` in `docs/internal/engine-rulings.md`, which promotes
+the two theme rules to error at the first minor cut after every site reports zero.
 
 Then update `docs/STATUS.md` to the shipped state.
 
@@ -383,5 +383,5 @@ were filed, how many of those were fixed before the stable, and the backlog numb
 - The release rule: `CLAUDE.md`, "Working here".
 - The commands: `scripts/release/` (each file's header states its interface), and `.github/workflows/publish.yml`.
 - The gate harness: `scripts/gate/README.md`.
-- The path to 1.0 and its readiness checklist: `ROADMAP.md` ("Toward 1.0").
+- The path to 1.0 and its readiness checklist: `BACKLOG.md`, under `## Milestones`.
 - The task that produces the held window, and the carve-out for harness-only fixes: `cairn-build`.

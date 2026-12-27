@@ -18,8 +18,7 @@ for (const width of [320, 360, 390]) {
     const wordmark = page.locator('.site-header a[href="/"] span');
     await expect(wordmark).toBeVisible();
     // The showcase is Waymark's dev home; the masthead names the template, not a stale
-    // "Cairn Showcase" placeholder (docs/ROADMAP.md, "Scaffold content is self-documenting
-    // placeholder").
+    // "Cairn Showcase" placeholder.
     await expect(wordmark).toHaveText('Waymark');
     expect(await wordmark.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap');
 

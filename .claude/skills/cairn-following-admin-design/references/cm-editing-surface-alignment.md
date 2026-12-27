@@ -25,7 +25,7 @@ the remaining accessibility gaps the popover pass surfaced but did not touch: a 
 region, `F8`/`Shift-F8` traversal, fold-control disclosure semantics, and an accessible name on the
 `.cm-content` textbox. See "What shipped" for both passes. The broader chrome-alignment vision this doc
 originally framed, autocomplete and the search/replace panel rendered the same way, remains deferred; it
-is filed in `ROADMAP.md` under `## Considering` (find/replace and the autocomplete tint). This doc stays
+is filed in `BACKLOG.md` as #879. This doc stays
 the home for the writing-surface/chrome principle and for that remaining scope.
 
 ## The problem
@@ -159,7 +159,7 @@ The rule above (theme the writing surface, render chrome through the public API)
 surfaces neither pass touched:
 
 1. **Autocomplete and the search/replace panel** are still CodeMirror's stock chrome, skinned rather than
-   replaced. Filed in `ROADMAP.md` under `## Considering` (find/replace and the autocomplete tint).
+   replaced. Filed in `BACKLOG.md` as #879.
 2. **The upgrade rehearsal** should extend to bump the lint, autocomplete, and search packages
    independently of `@codemirror/state` / `view` (they version separately) and re-validate the public-API
    calls plus any new recipe DOM, mirroring the admin sweep's upgrade rehearsal. `check:cm-internals` is

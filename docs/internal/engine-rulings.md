@@ -318,9 +318,7 @@ A `decline` or `retire` entry with a live reopen condition is a heading and its 
 One entry per audited item, generated from the adjudicated audit run. The full
 per-item arguments live in
 [record/2026-08-26-any-site-audit.md](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-26-any-site-audit.md) and its
-artifact directory; each entry links its subsystem's ranking file. Reshape and retire
-verdicts are pending execution via the ROADMAP remediation entry; their entries close
-when the remediation pass lands.
+artifact directory; each entry links its subsystem's ranking file.
 
 ## audit-auth-createauthchannel: `createAuthChannel`  (retire, 2026-11-01, cleanup design 20261101T122027-138291)
 
@@ -610,3 +608,23 @@ when the remediation pass lands.
 - **Verdict:** accept. Record 0015 makes a made site a `cf` project, so the setup command, the showcase, and the repo's writer need one text for its `cloudflare.config.ts`, and the package serves it as it serves `wranglerConfig` under `scaffold-published-entry`. Geoff approved the `cf` spec on 2026-12-17.
 - **Shape:** `src/lib/scaffold/cloudflare.ts` exports `cloudflareConfig(record, resources)`, which returns the file's text with each value serialized by `JSON.stringify`, and `CloudflareResources`, each tagged `@beta`. The config declares the GitHub key as a secret and writes `ANTHROPIC_API_KEY` as a comment, since a first `cf deploy` refuses a declared secret left unset. It carries `accountId` when the resources name one. `SiteRecord` stays unnamed under `surface-leak-rule`.
 - **Reopens on:** a `cf` release that lets a declared secret be optional, or a deploy token that needs a config shape the writer can't express, shown in a run.
+
+## breaks-until-beta: Public seams may break until the public beta  (accept, 2026-07-30, Geoff)
+
+- **Verdict:** accept. A breaking change to a public seam ships with its `Consumers must:` line and isn't argued again in each task, because `0.x` exists so that a public seam can move when the move improves the engine.
+- **Reopens on:** the cut of `1.0.0-beta.1`.
+
+## no-aliases-until-live: A rename or removal ships with no alias  (accept, 2026-09-27, Geoff)
+
+- **Verdict:** accept. Every consumer site is being rebuilt, so a clean break costs no migration, and an alias would be dead weight.
+- **Reopens on:** the first rebuilt site going live. Check with Geoff then.
+
+## theme-rules-to-error: Promote `theme-conformance` and `theme-contrast` to error  (accept, 2026-09-29, theme identity pass C)
+
+- **Verdict:** accept. Both become errors at the first minor cut after ecxc.ski, 907.life, aksailingclub.org, and cairn.pub all report zero findings, as `cairn-releasing` counts them. `public-literals` stays advisory. This is an intent, not a published promise.
+- **Reopens on:** a site that can't reach zero without giving up a design Geoff approved.
+
+## beta-terms: Version, support, and naming terms for the beta  (accept, 2026-07-02, Geoff, updated 2026-12-20)
+
+- **Verdict:** accept. Betas are `1.0.0-beta.N`, and each publishes to the npm `gate` tag and moves to `next` when it passes the release gate. From beta day the version number states compatibility, and a breaking bump carries `Consumers must:` lines. Only the latest beta is supported, with no backports, and `SECURITY.md` changes to say so when the project goes public. From `1.0.0`, breaking changes batch into majors, and a release candidate exists only ahead of a major. The package takes the unscoped name `cairn-cms` on beta day, and the repository keeps its name. The docs and the issue tracker open to the public at `1.0.0`.
+- **Reopens on:** a consumer outside Geoff's sites, or the name `cairn-cms` being taken on npm.

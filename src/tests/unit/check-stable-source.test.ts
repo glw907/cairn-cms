@@ -148,7 +148,6 @@ describe('check-stable-source', () => {
       entry('packages/cairn-cms-dev/test/x.test.ts', 'D'),
       entry('docs/STATUS.md'),
       entry('BACKLOG.md'),
-      entry('ROADMAP.md'),
       entry('docs/internal/x.md', 'A', '100644 100755')
     );
     const r = check(w);

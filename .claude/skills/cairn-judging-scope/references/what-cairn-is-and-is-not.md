@@ -139,7 +139,7 @@ are not derivable from the code and still hold.
   the engine, so a fix reaches every site on a version bump. Copied site code holds presentation
   only: the component registry, icons, CSS, the adapter, and thin route shims.
 - **Classic `load` and form actions are the production path.** SvelteKit's remote functions stay out
-  while experimental; `ROADMAP.md` "Toward 1.0" decides at their stable release.
+  while experimental; the `1.0.0` milestone in `BACKLOG.md` decides at their stable release.
 - **Server code holds no module-level state.** Construct heavy objects inside the request handler,
   never at module scope: Workers cap startup CPU at one second, and a module-level store leaks
   between requests. Read `$app/state`, not `$app/stores`.

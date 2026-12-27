@@ -12,21 +12,32 @@
 
 Live defects, worked before the next milestone.
 
+- [ ] **#854** Stop an entry delete or rename from overwriting a change published at the same moment `#bug` `#cairn-cms` *(2026-12-26)*
+  `src/lib/sveltekit/content-routes-entry-destructive.ts:252,509` commit with no `expectedHead`, so `commitFiles` (`src/lib/github/repo.ts`) retries on the new head. The commit then writes the manifest, and for a rename the entry text, as they were read before that change landed. Publish, settings, and media deletes pass the head and refuse instead. File reads name the branch and not the head commit (`src/lib/github/repo.ts:60`), so check that a stale read can't pass the guard. Read in the code, not reproduced. Write the failing test first.
+  Placement: now.
 - [ ] **#833** Teach the proving-run grader that a deploy installs with `npm ci` `#bug` `#cairn-cms` *(2026-12-24)*
   `scripts/gate/grade.mjs:54` finds the install step of a deploy by the words `npm install`, so it now reports the step missing and fails the run. Its fixtures in `gate-grade.test.ts` and its README need the same edit, and the change needs a live run. Fix before the next proving run. Found by pull request 481.
   Placement: now.
 
 ## Milestones
 
-In the order they run. A milestone's spec sweeps its items at design.
+In the order they run. This list is the project's plan, and each entry says what done means. A
+milestone's spec sweeps its items at design.
 
-1. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and
-   `setup`.
-2. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `features`, `basics`, `access`,
-   and `survey`. The 907.life installer step may get its own spec.
-3. `release`: route round `release` and the stable cut it makes.
+1. `setup design`: the rebuilt `cairn` command, route rounds `command`, `site-cmds`, and `setup`.
+   Done when `cairn new` takes a person at a terminal to a deployed site.
+2. `theme rounds`: route rounds `stock`, `themes`, `made-site`, `access`, and `survey`. Rounds
+   `features` and `basics` wait until after the beta (Geoff, 2026-12-23). Done when 907.life can
+   install its theme. That installer step may get its own spec.
+3. `release`: route round `release`, which cuts `1.0.0-beta.1`. Done when the beta is on npm and
+   907.life, the first production site, runs on it.
+4. `cairn.pub rebuild`: a full redesign. Done when cairn.pub runs on the latest beta.
+5. `ecxc.ski rebuild`: done when ecxc.ski runs on the latest beta.
+6. `1.0.0`: the public release. Done when the checks under `### 1.0.0` hold. aksailingclub.org is
+   then built on it.
 
-
+Each site rebuild feeds fixes back, and an engine update, `1.0.0-beta.N`, ships before the next site
+starts (Geoff, 2026-12-20).
 
 ### setup design
 
@@ -37,7 +48,7 @@ In the order they run. A milestone's spec sweeps its items at design.
   `vite build` verifies a committed `src/content/.cairn/index.json` (`src/lib/vite/internal.ts:67`, `:251`), and `siteFiles` writes none, so a fresh site's first `npm run build` exits 1 with `ENOENT: no such file or directory, open '/src/content/.cairn/index.json'`. After `npx cairn manifest`, a blog site, whose starter set holds no content, still fails prerendering: `prerender_unseen_routes` names `/(site)/[...path=md]`, which the generated `handleUnseenRoutes` (`src/lib/scaffold/generated.ts:124`) excuses only for `/(site)/archive/[page]`. An organization site, whose set carries posts and pages, builds after `cairn manifest`. Either `siteFiles` writes the manifest and setup writes nothing after it, or setup runs `cairn manifest`; and an empty blog either builds or gets a first post. Found by `cf-final`'s made-site deploy.
   Placement: milestone setup design.
 - [ ] **#808** Give the generated deploy workflow's first run the GitHub key `#bug` `#cairn-cms` *(2026-12-21)*
-  The generated `deploy.yml` runs `npx cf deploy --prebuilt` (`src/lib/scaffold/generated.ts:298`). On a Worker that doesn't exist yet, cf refuses while the declared `GITHUB_APP_PRIVATE_KEY_B64` is unset (`cf-account` fact (a)), and `cf workers secrets update` refuses too (`[10007] This Worker does not exist on your account`, `cf-final`'s made-site deploy), so a made site's first push fails unless something has deployed the Worker first. `cf deploy --prebuilt --secrets-file <file>` creates it with the key, and a later plain deploy keeps the key. ROADMAP's "Give a made site's first deploy its GitHub key" holds the measured order. Found by `cf-final`.
+  The generated `deploy.yml` runs `npx cf deploy --prebuilt` (`src/lib/scaffold/generated.ts:298`). On a Worker that doesn't exist yet, cf refuses while the declared `GITHUB_APP_PRIVATE_KEY_B64` is unset (`cf-account` fact (a)), and `cf workers secrets update` refuses too (`[10007] This Worker does not exist on your account`, `cf-final`'s made-site deploy), so a made site's first push fails unless something has deployed the Worker first. `cf deploy --prebuilt --secrets-file <file>` creates it with the key, and a later plain deploy keeps the key. A key set after the first deploy is live with no redeploy. Found by `cf-final`.
   Placement: milestone setup design.
 - [ ] **#792** Keep the shell from overriding the GitHub key on a made site's first deploy `#bug` `#cairn-cms` *(2026-12-19)* *(swept 2026-12-20)*
   `cf deploy --prebuilt --secrets-file <file>` uploads a declared secret's value from the process environment when the environment holds the name, and the file's value is dropped ("What else the runs showed", item 1, of `docs/internal/plans/2026-12-17-cf-account-proof.md`). A first deploy run where `GITHUB_APP_PRIVATE_KEY_B64` is already exported, as `cf-account` met with `~/.local/secrets`, ships the wrong key with no warning. Setup's first deploy should run with the name unset, and the deploy docs should say so. Found by `cf-account`.
@@ -142,11 +153,30 @@ In the order they run. A milestone's spec sweeps its items at design.
 
 ### release
 
+`@glw907/cairn-cms-dev` publishes in the same cut as the engine, because a made site can't build
+without it. The dress rehearsal (#855) runs before the cut. Ruling `beta-terms` holds the version,
+support, and naming terms, and `check:version` changes to match it.
+
+- [ ] **#855** Rehearse a first site from the public docs alone before the beta cut `#improvement` `#cairn-cms` *(2026-12-26)*
+  A fresh machine or account, no project knowledge, and only the public docs, through to a deployed site with a working admin. An agent runs the steps that need no account, and Geoff sits in for the Cloudflare and GitHub ones.
+  Placement: milestone release.
+- [ ] **#897** Make `cairn doctor` and `cairn audit` the first commands to run when something is wrong `#docs` `#cairn-cms` *(2026-12-26)*
+  Geoff, 2026-08-01, before the beta. The packaged agent brief (`claude/CLAUDE.md`) names neither. Confirm that `cairn audit` runs cleanly from a consumer site, then name both in the brief and the docs.
+  Placement: milestone release.
+- [ ] **#856** Publish the package under the unscoped name `cairn-cms` on beta day `#improvement` `#cairn-cms` *(2026-12-26)*
+  Ruling `beta-terms` names it. The name was free on npm on 2026-12-26, and Geoff publishes a placeholder first, since npm sign-in needs a passkey. The rename reaches every import in the docs, skills, showcase, and generated sites.
+  Placement: milestone release.
+- [ ] **#857** Check that a stranger can act on every engine error message `#improvement` `#cairn-cms` *(2026-12-26)*
+  One pass over each `throw` and `fail(...)` string in `src/lib` (Geoff, 2026-08-01). It pairs with the dress rehearsal.
+  Placement: milestone release.
+- [ ] **#858** Prove that a new site runs locally with no accounts, then open the tutorial with it `#improvement` `#cairn-cms` *(2026-12-26)*
+  The dev backend already runs without a GitHub App. Check scaffold, local admin, edit, and preview with no GitHub, Cloudflare, or email account, then teach that path first (Geoff, 2026-08-01).
+  Placement: milestone release.
+- [ ] **#863** Read the front door as a stranger, and show the product in the README `#improvement` `#cairn-cms` *(2026-12-26)*
+  A reader with no project knowledge goes from the README to a first deploy and lists what the pages assume. The README shows no picture of the admin today (Geoff, 2026-08-01).
+  Placement: milestone release.
 - [ ] **#805** Retire the dropped `cairn doctor` checks from the report page `#improvement` `#cairn-cms` *(2026-12-21)*
   `docs/admin/is-it-working.md` still credits `cairn doctor` with checks the rebuilt doctor folded or dropped (`src/lib/cli/doctor/checks.ts:12-19` runs six). The "Find a check by its title" table says it checks Media bucket binding and PUBLIC_ORIGIN, which now fail under its site record check, and AI posture and Custom /admin mount, which rulings `doctor-drop-ai-posture-effective` and `doctor-drop-admin-mount-shape` dropped. Line 67 says it fetches `robots.txt`, and the `auth.role-wiring-missing` section describes a SKIP on a dropped check. A reader follows a table row to a check no report prints. The page is bannered and waits for round `release-1`. Found by `cf-docs-admin`'s fact-check.
-  Placement: milestone release.
-- [ ] **#558** `ROADMAP.md:79` cites a `cairn-releasing` section that no longer exists `#bug` `#cairn-cms` *(2026-11-17)* *(swept 2026-11-30)*
-  The line points at "The launcher and its platform packages" in `cairn-releasing`, which the Go tool deletion (PR #260) removed with the tool's release. A reader following it lands on nothing. `ROADMAP.md` is outside that pass, so the route design repoints or drops the line when it rewrites the roadmap's tool paragraph.
   Placement: milestone release.
 - [ ] **#368** Make `bump.mjs` read the version when `--date` is absent `#bug` `#cairn-cms` `#tooling` *(2026-11-07)* *(swept 2026-11-13)*
   `scripts/release/bump.mjs:112-114`: with no `--date`, `dateAt` is -1, so `i !== dateAt + 1` excludes index 0 and `version` reads as `''`, which is the positional version. `node scripts/release/bump.mjs 0.99.0-rc.4` therefore fails unless `--date` is passed. Left alone, every cut that omits the flag fails its first step. Fix: test `dateAt >= 0 && i === dateAt + 1`. Source: rc.4 release retro.
@@ -170,10 +200,98 @@ In the order they run. A milestone's spec sweeps its items at design.
   The docs quote a `doctor` report from a recorded transcript, and a check holds the quoted blocks and the recording together. The rebuilt command needs both again: a fresh recording that includes the `config.site-record` check, and a check that fails when the quoted blocks and the recording differ. Found in round `foundation` pass 3 (plan Decisions 16).
   Placement: milestone release.
 
+### cairn.pub rebuild
+
+- [ ] **#859** Give cairn.pub the admin's design register and leave Waymark neutral `#improvement` `#cairn-cms` *(2026-12-26)*
+  cairn.pub takes the Warm Stone tokens, type, and recipes as a public reading surface. Waymark stays the plain starter that every site reskins (Geoff, 2026-09-13).
+  Placement: milestone cairn.pub rebuild.
+- [ ] **#860** Build the documentation template, Topo, and move cairn's docs onto it `#feature` `#cairn-cms` *(2026-12-26)*
+  A concept sidebar, an in-page table of contents, previous and next links, and search across the docs. It starts from Waymark and adds only what documentation needs.
+  Placement: milestone cairn.pub rebuild.
+
+### ecxc.ski rebuild
+
+Nothing is filed yet.
+
+### 1.0.0
+
+1. The public seams have held across an initiative or two with no breaking change, and none is
+   pending: the adapter and field schema, `render`, the admin mount, `createPublicRoutes`, the admin
+   design vocabulary, the log event names, `/log`, and `/admin-toolkit`.
+2. `check:surface`, `check:tiers`, `check:package`, and the packaging boundary test pass, and the
+   surface they list is the whole intended API.
+3. Every export states its contract in its doc comment, and the packaged skills and migration notes
+   are current.
+4. The docs are live on cairn.pub, and the items below are closed.
+
+- [ ] **#861** Harden the repository for public use `#improvement` `#cairn-cms` `#security` *(2026-12-26)*
+  The repository is already public, with `main` protected and private vulnerability reporting on. Still owed: a secrets scan of the whole git history, a check of what a fork's pull request can reach in CI, and an exposure review. Geoff widened that review on 2026-08-01 to the plans, specs, `STATUS` archives, and `CLAUDE.md`, with a ruling on whether internal docs may name the ASC site. `SECURITY.md:11` still says private vulnerability reporting is off.
+  Placement: milestone 1.0.0.
+- [ ] **#862** Check every factual claim in the published docs against the code `#improvement` `#cairn-cms` *(2026-12-26)*
+  A sweep of the whole docs corpus, after `1.0.0-beta.1` and before `1.0.0`. It blocks the final release (Geoff, 2026-08-02).
+  Placement: milestone 1.0.0.
+- [ ] **#864** Decide on SvelteKit's remote functions `#improvement` `#cairn-cms` *(2026-12-26)*
+  They are experimental in SvelteKit 3. When they are stable, adopt them before `1.0.0` or leave them for the first major after it.
+  Placement: milestone 1.0.0.
+
 ## On touch
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#896** Hide unreachable drafts in the refusal that blocks a rename `#bug` `#cairn-cms` `#security` *(2026-12-26)*
+  `conflictBranches` (`src/lib/sveltekit/content-routes-entry-destructive.ts:374`) names every branch that references the entry, and the fragment refusal below it does the same. Neither checks `canReach`, so a role denied a concept learns its unpublished draft ids. `publishAllAction` filters the same data. Show a bare count for the ones out of reach.
+  Placement: on touch `src/lib/sveltekit/content-routes-entry-destructive.ts`.
+- [ ] **#865** Correct the doc comment on who commits an editor's change `#bug` `#cairn-cms` *(2026-12-26)*
+  `CommitAuthor` says "The committer is left to the App", and `src/lib/github/repo.ts:254` repeats it. GitHub fills an omitted committer from the author. Confirm against a real commit, then fix both.
+  Placement: on touch `src/lib/github/types.ts`.
+- [ ] **#866** Replace only the selection when the editor inserts a link or image `#bug` `#cairn-cms` *(2026-12-26)*
+  `transformSelection` (`src/lib/admin/MarkdownEditor.svelte:1159`) replaces the whole document, which coarsens undo and remaps every decoration.
+  Placement: on touch `src/lib/admin/MarkdownEditor.svelte`.
+- [ ] **#867** Split `CairnMediaLibrary.svelte` `#improvement` `#cairn-cms` *(2026-12-26)*
+  It was left whole on purpose, because a split couples template, state, and focus. It needs its own design, checked against the visual baselines and the media end-to-end suite.
+  Placement: trigger the release of `1.0.0-beta.1`.
+- [ ] **#868** Read the manifest, not the whole corpus, in `loadPreview` `#improvement` `#cairn-cms` *(2026-12-26)*
+  The preview route bundles every entry into the Worker. `.github/workflows/e2e.yml` fails the build when the bundle passes its budget.
+  Placement: trigger a site or the showcase nearing the Worker bundle budget.
+- [ ] **#869** Add a photo gallery component and inline icons `#feature` `#cairn-cms` *(2026-12-26)*
+  Component attributes accept no image list, and repeatable slots show plain text inputs, so the gallery needs a new form widget. Deferred past launch (Geoff, 2026-07-03).
+  Placement: trigger the aksailingclub.org rebuild.
+- [ ] **#870** Package a skill for writing content components `#feature` `#cairn-cms` *(2026-12-26)*
+  It should come from what several sites did, not restate the docs (Geoff, 2026-08-01).
+  Placement: trigger the site rebuilds having each defined components.
+- [ ] **#871** Let returning people sign in with a passkey `#feature` `#cairn-cms` *(2026-12-26)*
+  After 1.0 (Geoff, 2026-08-04). It was designed on `createAuthChannel`, which is gone, so it needs a new design.
+  Placement: trigger the release of `1.0.0`.
+- [ ] **#872** Design how agents keep the published docs right as they work `#improvement` `#cairn-cms` *(2026-12-26)*
+  It settles which pages an agent may edit, which gates it runs, and how a fix reaches cairn.pub between releases (Geoff, 2026-09-29).
+  Placement: trigger the first draft of the published docs being complete.
+- [ ] **#873** Let an editor restore a deleted entry `#feature` `#cairn-cms` *(2026-12-26)*
+  A delete removes the file and its manifest row, so no screen can name the entry. Today the way back is git.
+  Placement: trigger an editor asking to restore an entry.
+- [ ] **#874** Send a test sign-in email from the admin `#feature` `#cairn-cms` *(2026-12-26)*
+  It answers an editor who reports, months after setup, that no link arrived.
+  Placement: trigger a site reporting that sign-in email stopped.
+- [ ] **#875** Let a sign-in link open on a second device `#feature` `#cairn-cms` *(2026-12-26)*
+  The link works only in the browser that asked for it. A short code shown there and asked for on the other device would keep that protection.
+  Placement: trigger a report of the cross-device refusal stopping an editor.
+- [ ] **#876** Allow reference fields inside objects and arrays `#feature` `#cairn-cms` *(2026-12-26)*
+  The rename rewriter, the reference index, and the delete checks all need to reach nested fields.
+  Placement: trigger a site that needs a nested reference.
+- [ ] **#877** Map an identity provider's groups to cairn roles `#feature` `#cairn-cms` *(2026-12-26)*
+  `IdentityResolver` returns an email and an advisory display name, with no groups. A verifier for Cloudflare Access is ruled on separately in `identity-seam-access-verifier`.
+  Placement: trigger a site that needs group-to-role mapping.
+- [ ] **#878** Let `createD1AuditSink` join a caller's `db.batch()` `#improvement` `#cairn-cms` *(2026-12-26)*
+  A site can't write its change and the audit row in one transaction.
+  Placement: trigger a site that needs the two written together.
+- [ ] **#879** Replace CodeMirror's stock search panel and autocomplete list `#improvement` `#cairn-cms` *(2026-12-26)*
+  Both are skinned, not rendered in the admin's own chrome (`cm-editing-surface-alignment.md`).
+  Placement: trigger an editor asking for find and replace, or the next CodeMirror search or autocomplete upgrade.
+- [ ] **#880** Import content from another CMS `#feature` `#cairn-cms` *(2026-12-26)*
+  It is a separate design, outside `cairn new`.
+  Placement: trigger an owner asking for it, or a second site rebuild that needs an importer.
+- [ ] **#881** Set up a site under a GitHub organization `#feature` `#cairn-cms` *(2026-12-26)*
+  `cairn new` covers a personal account. An organization needs the App manifest's organization path and an owner's approval.
+  Placement: trigger the first site that belongs to an organization.
 - [ ] **#853** Start `cf` from `cairn-media-seed` with `npx --no-install` `#improvement` `#cairn-cms` *(2026-12-26)*
   In a folder without `cf`, `npx` can install it from the registry with only a warning, and then runs it with the token (`packages/cairn-cms-dev/src/media-seed/run.ts`). #837 covers the generated deploy step only. Found by pull request 486.
   Placement: on touch `packages/cairn-cms-dev/src/media-seed/run.ts`.
@@ -575,7 +693,7 @@ Each item fires when a task changes the path it names, or when the event it name
   `scripts/release/preflight.mjs:60-61` refuses a non-stable cut with "## Unreleased is missing or empty; there is nothing to release" once the window was folded into a version section, and there is no mode that accepts a recut of the same candidate (lines 53-55 also refuse a version already published). Left alone, a recut after a failed publish or a late fix has no supported path and the maintainer edits the changelog to satisfy the check. Proposed: a `--recut` flag that checks the folded section for the version instead of `## Unreleased`. Source: rc.4 release retro.
   Placement: trigger a recut of a version already cut.
 - [ ] **#374** Reword "friction" as "backlog" across the repo `#improvement` `#cairn-cms` `#docs-process` *(2026-11-07)* *(swept 2026-11-13)*
-  Geoff (2026-11-07): "Any reference to friction should be removed it. should be backlog." The uses left: `docs/internal/record/2026-11-07-dependency-sweep.md:62`, and the open items in `ROADMAP.md` and `BACKLOG.md`. The proving loop's "friction list" (`.claude/skills/cairn-proving-setup/SKILL.md`, `references/owner-card.md:5`) becomes "backlog list" (Geoff, 2026-11-13). The grader's `## Friction` heading (`scripts/gate/grade.mjs:881`) and its tests are renamed in the same change, so the whole rename waits for the next task that changes `scripts/gate/`, which owes the #349 gate run. Leave quoted Done and Won't do text, URLs that name `docs-friction-log.md`, plain English ("low-friction tooling"), and the spellcheck dictionary. Source: Geoff's ruling.
+  Geoff (2026-11-07): "Any reference to friction should be removed it. should be backlog." The uses left: `docs/internal/record/2026-11-07-dependency-sweep.md:62`, and the open items in `BACKLOG.md`. The proving loop's "friction list" (`.claude/skills/cairn-proving-setup/SKILL.md`, `references/owner-card.md:5`) becomes "backlog list" (Geoff, 2026-11-13). The grader's `## Friction` heading (`scripts/gate/grade.mjs:881`) and its tests are renamed in the same change, so the whole rename waits for the next task that changes `scripts/gate/`, which owes the #349 gate run. Leave quoted Done and Won't do text, URLs that name `docs-friction-log.md`, plain English ("low-friction tooling"), and the spellcheck dictionary. Source: Geoff's ruling.
   Placement: on touch `scripts/gate/`.
 - [ ] **#327** Stop `npm update --save` rewriting a workspace's peer ranges `#improvement` `#tooling` *(2026-11-02)* *(swept 2026-11-13)*
   On the root manifest, `npm update --save` rewrote `packages/cairn-cms-dev`'s `peerDependencies` (`"*"` to `file:../..`, `^3` to `^3.1.1`), and a failing `prepare` (`npm run package`) rolled the install back with a SyntaxError and no hint of the cause. `standards:dependency-upgrade` step 4 should say to run `--ignore-scripts` first and to diff every workspace `package.json`. Recurred at the 0.99.0-rc.4 pre-cut sweep: `npm update --save` rewrote the `packages/cairn-cms-dev` peers again (the peer ranges at `packages/cairn-cms-dev/package.json:28-31` are the ones at risk). The same sweep's vitest major also hit ERESOLVE on the old exact `@vitest/browser` peer pins; vitest, `@vitest/browser`, and `@vitest/browser-playwright` now move together at `^5.1.0` (#331), so the lesson for the skill is to bump a major with its peers in one edit.
@@ -584,7 +702,7 @@ Each item fires when a task changes the path it names, or when the event it name
   The scoped `installationToken` (`repositories` plus `contents: write`, `src/lib/github/signing.ts:99`) is the only token the engine mints. Its comment (`:96-98`) claims Contents write covers every engine route because the engine never commits under `.github/workflows`. The App that `skills/cairn-extending-a-site/references/adopt-cairn.md:119` teaches holds Contents alone, and no gate leg or real install has published through one. Every install so far used the deleted Go `cairn new` App, which held more. Publish an entry from an adopted site with a Contents-only App. If a ref write is refused, stop for Geoff with the cause in hand. Found by pass 1a.
   Placement: trigger the next adopt-path real install.
 - [ ] **#332** Take the held major typescript 7 `#improvement` `#deps` *(2026-11-02)* *(swept 2026-11-29)*
-  Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: `tsgo.yml` runs green on 7, SvelteKit's peer admits `^7`, and a tsdoc lint path admits `^7`.
+  Held at the release sitting (Geoff, 2026-11-02). Unblock trigger: `tsgo.yml` runs green on 7, SvelteKit's peer admits `^7`, and a tsdoc lint path admits `^7`. A green weekly `tsgo.yml` run is the first sign. Settle it before the beta, or expect to stay on 6 for a long time (Geoff).
   Placement: trigger the next dependency sweep.
 - [ ] **#333** Take the held major @types/node 26 when Geoff lifts the Node 24 hold `#improvement` `#deps` *(2026-11-02)* *(swept 2026-11-29)*
   Held at the release sitting (Geoff, 2026-11-02, and again 2026-11-07: "Hold Node 24 for now"). Sites now deploy through GitHub Actions, and `actions/setup-node` installs any version there, so no build image blocks Node 26 (Workers Builds is gone, per Won't do #350). Node 26 entered Active LTS on 2026-10-28, so the condition STATUS set has tripped and the hold is Geoff's alone. He holds it through the cleanup and decides at the release sitting (Geoff, 2026-11-29). When it lifts, these move together: the Node floor, `@types/node` (`^24.19.2` in the root, showcase, and template), every engine workflow's `node-version: 24`, and the site workflows (`scripts/build/setup-overlay/.github/workflows/deploy.yml:21` and its `check.yml`, `templates/waymark/.github/workflows/check.yml:16`).
@@ -759,6 +877,57 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#882** Keep field edits when a save posted without JavaScript is refused `#bug` `#cairn-cms` *(2026-12-26)*
+  A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. A page with JavaScript applies the refusal in place and keeps every field. Without it, the page reloads the stored record, so a new title is lost.
+  Placement: unplaced.
+- [ ] **#883** Show a missing required image or reference before the save `#bug` `#cairn-cms` *(2026-12-26)*
+  Both submit through hidden inputs (`MediaHeroField.svelte:486`, `ReferenceField.svelte:88,116`), which browser validation ignores, so the editor hears of it only from the server.
+  Placement: unplaced.
+- [ ] **#884** Declare the page language in the preview frame `#bug` `#cairn-cms` *(2026-12-26)*
+  `src/lib/admin/preview-doc.ts:93` writes `<html>` with no `lang` (WCAG 3.1.1, Level A).
+  Placement: unplaced.
+- [ ] **#885** Fix three accessibility gaps in the admin toolkit `#bug` `#cairn-cms` *(2026-12-26)*
+  The scrolling region in `AdminTable.svelte` can't take keyboard focus and has no name. `Pagination.svelte:103` shows the current page by color alone. The toolbar select and facet edges in `ListToolbar.svelte` measure about 1.2:1 against the 3:1 floor, and a unit test pins those numbers until the edges are fixed or ruled an exception.
+  Placement: unplaced.
+- [ ] **#886** Return the real status when an admin load fails `#bug` `#cairn-cms` *(2026-12-26)*
+  While `pendingEntries` streams (`src/lib/sveltekit/content-routes-shell.ts:158,242`), an error page is sent with status 200 (sveltejs/kit#12987).
+  Placement: unplaced.
+- [ ] **#887** Stop the dev backend replacing a site's `APP_DB` and media `#bug` `#cairn-cms` *(2026-12-26)*
+  `packages/cairn-cms-dev/src/handle.ts:229-230` puts its doubles over the site's bindings: `APP_DB` on admin routes, `MEDIA_BUCKET` on admin, media, and preview routes. A site's admin screens can't read its local data, and its seeded images don't load. The old roadmap records a ruling to keep the in-memory media double, so read it first (`e7beda8b7:ROADMAP.md`).
+  Placement: unplaced.
+- [ ] **#888** Build a Worker that imports each server-only entry point `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
+  The showcase imports neither `/auth-crypto` nor `/cloudflare`, so no Workers build covers them. Also check that `sideEffects` in `package.json` matches every `dist/**/browser.js` stub.
+  Placement: unplaced.
+- [ ] **#889** Close three gaps in `cairn audit` `#bug` `#cairn-cms` *(2026-12-26)*
+  It takes no path (`src/lib/cli/commands/audit.ts:17`). `radius-scale` passes `rounded-full` side forms on a badge. The generated config names `dist/admin/cairn-admin.css` (`src/lib/scaffold/generated.ts:223`). Check too whether it misses class names held in `.ts` files.
+  Placement: unplaced.
+- [ ] **#890** Make the visual suite catch small shifts and run the same everywhere `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
+  `maxDiffPixels: 120` passes a 1.5-pixel shift on an icon, and the drawer cases allow 1000. The CI regeneration skips a baseline that still passes, so it can go stale. Local Chromium also differs from the runner's. Changing the number moves every baseline at once.
+  Placement: unplaced.
+- [ ] **#891** Limit the length of the `?title=` a new entry opens with `#bug` `#cairn-cms` *(2026-12-26)*
+  `src/lib/sveltekit/content-routes-entry-read.ts:391` takes any length.
+  Placement: unplaced.
+- [ ] **#892** Make `/healthz` check that the App can reach the repository `#improvement` `#cairn-cms` *(2026-12-26)*
+  It checks the signing key only, so a site whose App was never installed on its repository reports healthy while every save fails. Weigh it with #735.
+  Placement: unplaced.
+- [ ] **#893** Refuse to delete an entry that an open draft links to in its body `#bug` `#cairn-cms` *(2026-12-26)*
+  The delete check covers reference fields across every branch, and body links on the main branch only.
+  Placement: unplaced.
+- [ ] **#894** Let an owner restrict the media purge alone `#feature` `#cairn-cms` *(2026-12-26)*
+  The purge shares the `media` permission with uploads and edits (`mediaOrphanPurgeAction`, `src/lib/sveltekit/content-routes-media-delete.ts:417`). Editors keep it by default (Geoff, 2026-09-29).
+  Placement: unplaced.
+- [ ] **#895** Work through what is left of the ambient-defaults audit `#improvement` `#cairn-cms` *(2026-12-26)*
+  `html_handling`, minimum TLS, a DMARC and SPF check, headers on guard redirects, and the prerender and charset checks. The list is the [2026-08-03 report](https://github.com/glw907/cairn-cms/blob/pre-agent-first/docs/internal/record/2026-08-03-ambient-defaults-audit.md). Check each against today's code first.
+  Placement: unplaced.
+- [ ] **#898** Clear the leftovers of the August setup spikes `#chore` `#cairn-cms` `#security` *(2026-12-26)*
+  The old roadmap listed these as Geoff's hand steps, and nobody has checked which are done: delete the scratch GitHub Apps `cairn-t4b-live-03cd31`, `cairn-t5-scratch`, and `cairn-cairn-capture-scratch`; revoke the T4c spike token and three Cloudflare tokens named for `create-cairn-site`; confirm Workers Paid; and fix 907.life's push-to-deploy.
+  Placement: unplaced.
+- [ ] **#899** Teach a theme builder to give a daisyUI site its own identity `#docs` `#cairn-cms` *(2026-12-26)*
+  Geoff, 2026-09-24: a short section on theming a site so that it doesn't read as stock daisyUI, linking to daisyUI's theme docs. It was meant for the designer's theme guide, which the packaged skills now cover.
+  Placement: unplaced.
+- [ ] **#900** Check the gate's leftover cost and coverage gaps `#improvement` `#cairn-cms` `#tooling` *(2026-12-26)*
+  Filed 2026-10-08 to 2026-10-10 and not rechecked in full: select node tests with `vitest --changed`, build `dist` once per gate and once in CI, and keep a package README from running the component project. Two are still in the code: `gate-tier.mjs --pin` returns before `--class` applies (`scripts/checks/gate-tier.mjs:538`), so a pinned `auth-data` task drops the sign-in browser tests, and `.github/actions/` is missing from the `protected` list in `gate-table.json`.
+  Placement: unplaced.
 - [ ] **#849** Find why `scripts/catalog/archive.test.mjs` sometimes never exits `#bug` `#cairn-cms` `#tooling` *(2026-12-26)*
   Its tests pass, but the process stays open, and the `theme-catalog` job of `test.yml` stops at its 600-second limit. It turned the job red on pull requests 491 and 495 and on `main` at `50360337d`, and passed when run again. The cause isn't known. Found by pull request 491.
   Placement: unplaced.

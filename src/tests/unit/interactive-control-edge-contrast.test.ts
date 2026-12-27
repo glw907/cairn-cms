@@ -220,11 +220,12 @@ describe('unfocused field-family edge contrast', () => {
   });
 }, 60_000);
 
-// The recorded edge contrast of `.toolkit-toolbar-select` and `.toolkit-toolbar-facet`: both are `ListToolbar.svelte`'s own Svelte-scoped rules, so
-// a bare `buildAdminCss()` page (this file's usual substrate) never applies them; the rules are
-// reproduced verbatim below, appended after the compiled sheet the same way the falsifiability
-// cases above append an override. This pins the exact measured numbers, not a >= 3:1 floor:
-// both edges are BELOW that floor today, so a floor assertion here would fail.
+// The recorded edge contrast of `.toolkit-toolbar-select` and `.toolkit-toolbar-facet`: both are
+// `ListToolbar.svelte`'s own Svelte-scoped rules, so a bare `buildAdminCss()` page (this file's
+// usual substrate) never applies them; the rules are reproduced verbatim below, appended after the
+// compiled sheet the same way the falsifiability cases above append an override. This pins the
+// exact measured numbers, not a >= 3:1 floor: both edges are BELOW that floor today, so a floor
+// assertion here would fail.
 describe('recorded below-floor edges: .toolkit-toolbar-select / .toolkit-toolbar-facet edge contrast', () => {
   const TOOLKIT_TOOLBAR_SCOPED_CSS = `
     .toolkit-toolbar-select { --input-color: var(--cairn-card-border); }

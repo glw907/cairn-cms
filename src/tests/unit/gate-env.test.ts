@@ -35,7 +35,7 @@ describe('run-gate.sh environment', () => {
     dirs.push(home);
     const bin = join(home, 'bin');
     mkdirSync(bin);
-    writeFileSync(join(bin, 'node'), '#!/bin/sh\nenv >> "$HOME/env-dump"\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'node'), '#!/bin/sh\nprintenv >> "$HOME/env-dump"\n', { mode: 0o755 });
     const script = resolve('scripts/gate/run-gate.sh');
     const result = spawnSync('bash', [script, '--stub-mode'], { env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, ...parent }, encoding: 'utf8' });
     expect(result.status).toBe(0);

@@ -5,6 +5,7 @@ import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
 import {
   CTRL_C,
+  DOWN,
   ENTER,
   expectGivenBack,
   fakeTerminal,
@@ -12,6 +13,7 @@ import {
   measureText,
   open,
   tryOpen,
+  UP,
   type FakeTerminal,
 } from './_fake-terminal.js';
 
@@ -307,13 +309,13 @@ describe('keys: what a view is handed', () => {
   it('Escape with another key in the same read arrives as Escape alone', async () => {
     expect(await readKeysOf(`\x1b${ENTER}`, '\x1ba', '\x1b\x7f')).toEqual([ESCAPE, ESCAPE, ESCAPE]);
     // Ctrl+C still stops, and an Escape inside a paste is no key press.
-    expect(await readKeysOf('\x1b\x03', 'x')).toEqual([]);
+    expect(await readKeysOf(`\x1b${CTRL_C}`, 'x')).toEqual([]);
     expect(await readKeysOf('\x1b[200~a\x1bb\x1b[201~')).toEqual([{ kind: 'text', text: expect.stringMatching(/^a/) }]);
   });
 
   it('Escape then an arrow arrives as Escape alone', async () => {
-    expect(await readKeysOf('\x1b\x1b[A', '\x1b\x1b[B')).toEqual([ESCAPE, ESCAPE]);
-    expect(await readKeysOf('\x1b[A')).toEqual([{ kind: 'key', name: 'up' }]);
+    expect(await readKeysOf(`\x1b${UP}`, `\x1b${DOWN}`)).toEqual([ESCAPE, ESCAPE]);
+    expect(await readKeysOf(UP)).toEqual([{ kind: 'key', name: 'up' }]);
   });
 });
 

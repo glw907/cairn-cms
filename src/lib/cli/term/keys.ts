@@ -49,7 +49,7 @@ export function listenForKeys(input: ReadStream, { onKey, onStop }: KeyHandlers)
     const { name, shift, sequence } = key;
     // Node calls the Enter key `return`. Shift+Tab does nothing, since Escape is the key for the way back.
     const wanted = name === 'return' ? 'enter' : name;
-    const known = shift && name === 'tab' ? undefined : KEY_NAMES.find((known) => known === wanted);
+    const known = shift && name === 'tab' ? undefined : KEY_NAMES.find((candidate) => candidate === wanted);
     // Behind an ESC byte Node gives Ctrl+C no name, so its byte is what tells it.
     if (sequence?.endsWith('\x03')) {
       onStop();

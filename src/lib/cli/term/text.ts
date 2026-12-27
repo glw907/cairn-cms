@@ -89,10 +89,11 @@ function wrapLine(line: string, room: number): string[] {
  * Wraps a row to the window's width. No text is dropped, each line after the first starts at the text's
  * column, and each line closes the styles it opens.
  */
-export function wrapRow({ lead = '', mark, text }: Row, columns: number): string[] {
-  const firstLead = mark === undefined ? joinCells(readCells(lead)) : mark + joinCells(readCells(lead).slice(1));
+export function wrapRow({ lead = '', mark = '', text }: Row, columns: number): string[] {
+  const leadCells = readCells(lead);
+  const firstLead = mark + joinCells(mark ? leadCells.slice(1) : leadCells);
   const leadWidth = measureText(firstLead);
-  const nextLead = (mark ?? '') + ' '.repeat(leadWidth - measureText(mark ?? ''));
+  const nextLead = mark + ' '.repeat(leadWidth - measureText(mark));
   const room = Math.max(1, columns - leadWidth);
   // The text's lines are closed before they're wrapped, so that a span across a line break is two whole ones.
   const lines = closeLines(text.split(/\r\n|\r|\n/)).flatMap((line) => wrapLine(line, room));

@@ -10,6 +10,8 @@ need no account are built, and the account steps aren't.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
+- The chain of `docs/internal/plans/2026-12-24-setup-screens-spec.md` is done: all 13 tasks merged by 2026-12-26.
+
 ## Immediate next action
 
 Round `setup-screens` is approved (Geoff, 2026-12-24) and builds the screens of `cairn new` on sample data. Its chain

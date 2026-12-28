@@ -338,7 +338,7 @@ dotenv file.
 
 Deleting the file doesn't revoke the key, since the Worker holds the same key as its secret. The finished screen
 and `docs/admin/rotate-the-github-app-key.md` say so. On Windows a mode has no effect and the user folder's access
-list applies, which record 0029 states. The key reaches one repository with contents, workflows, and secrets
+list applies, which record 0032 states. The key reaches one repository with contents, workflows, and secrets
 write, and the file lives for minutes.
 
 The app's ids are written to the run file before the key file. A run that dies between the two has ids and no
@@ -521,6 +521,24 @@ The voice is the one in the running chain's research 7: Microsoft's UI-text voic
 that needs a string this section lacks writes it in the same voice and lists it in its pull request. Words in
 braces are filled in.
 
+### The page
+
+Round `setup-format` built the page every screen shares, and its research file
+(`docs/internal/plans/2026-12-26-setup-format-research.md`, sections 1, 5, and 6) holds the rules. In short: a
+title in capitals with the place at the right end of its row, and never the site's name in it; the stage line
+under it; a section heading in Title Case; a muted label and a value at one column; a callout with a mark in
+the margin, amber for what needs the owner and red for a failure or a refused answer; a link on a line of its
+own, clickable; a sign-in code or a command as a code span; and a key line with three spaces between keys. The
+mocks in `~/.local/state/cairn-setup-screens/mocks` bind layout, marks, and color for every screen of this
+round, and this section binds the words. Where a mock is wrong, that research file's section 6 says so.
+
+The account, the domain, and the address are one sequence on `runSequence`. Esc goes back one choice and stops
+at the first choice after the sign-in. A choice that wasn't asked is skipped going back. The key line of a
+choice is `↑↓ choose   Enter continue   Esc back   Ctrl+C stop`, without `Esc back` on the first. A list longer
+than its room scrolls, with `↑ n more` and `↓ n more`. The sign-in link and the link of a waiting step are
+clickable links, and the sign-in code and each command are code spans. A waiting step's sentence and the notice
+about old records each sit in a callout with the amber mark.
+
 ### Welcome
 
 `STAGES` in `welcome.ts` becomes:
@@ -538,7 +556,7 @@ in `~/.config/cairn`, where `tripwire.env` also lives.
 
 ### Sign in to Cloudflare
 
-Stage line `2 of 4 · Accounts`. Title "Sign in to Cloudflare".
+Title "SIGN IN TO CLOUDFLARE", with `2 of 4 · Accounts` at the right end of its row.
 
 - "Open this link in your browser and enter the code."
 - The link on its own line, then "Code  {code}".
@@ -549,15 +567,15 @@ Stage line `2 of 4 · Accounts`. Title "Sign in to Cloudflare".
 - Switch off: "Cloudflare signed you in without permission to create API tokens. Press Enter to sign in again, and
   turn on the API tokens switch before you approve."
 - After approval: "Checking what Cloudflare granted."
-- Keys: `Enter new code · Ctrl+C stop`.
+- Keys: `Enter new code   Ctrl+C stop`. The sign-in has no Esc.
 
 The switch's exact label on Cloudflare's page wasn't recorded. `live-run` reads it and corrects the sentence.
 
 ### Account and domain
 
-- Several accounts: title "Choose a Cloudflare account", line "You belong to more than one account. Choose the one
+- Several accounts: title "CHOOSE A CLOUDFLARE ACCOUNT", line "You belong to more than one account. Choose the one
   that holds your domain."
-- Domain: title "Choose a domain", line "These domains are active in {account}." The first row starts selected,
+- Domain: title "CHOOSE A DOMAIN", line "These domains are active in {account}." The first row starts selected,
   like every other list in setup (#462). Review is the safeguard, since nothing is created before it.
 - Address: label "Address", hint "The site's address. Use the domain itself or a name under it, such as
   www.{domain}."
@@ -608,17 +626,17 @@ value is escaped.
 
 ### Finished, stopped, and resumed
 
-Finished. Title "{site name} is live".
+Finished. Title "YOUR SITE IS LIVE". The first row is "Site name  {site name}".
 
 - "Address  https://{host}"
 - "Sign in  {link}" then "The link works once, for 10 minutes. Setup opened it in your browser."
-- Heading "What setup left in place".
+- Heading "What Setup Left in Place".
 - "Deploy token {name}. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and
   database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account."
 - "GitHub App {slug}, installed on {repository}. The site saves your edits through it. To remove it, go to
   github.com/settings/apps/{slug}."
 - "Setup deleted the app's key file and signed out of Cloudflare. The site keeps its own copy of the key."
-- Heading "Needs attention", only when `attention` or `leftBehind` holds something:
+- Heading "Needs Attention", only when `attention` or `leftBehind` holds something:
   - "GitHub's first deploy failed. The site is live from this computer's deploy. See {run link}."
   - "GitHub's first deploy is still running. See {run link}."
   - "Cloudflare didn't accept the first mail. Sign in with the link above."
@@ -633,8 +651,8 @@ app's key is in .cairn/app-key.json. Setup needs it to continue. To abandon this
 app." For the sign-in: "This computer is still signed in to Cloudflare. To sign out, run npx cf auth delete
 cairn-setup."
 
-Resumed. Title "Continue setting up {site name}". Lines: "Setup stopped earlier. It finished {n} of 12 steps."
-then "Press Enter to continue from {next row's label}." Keys: `Enter continue · Ctrl+C stop`. The questions and
+Resumed. Title "CONTINUE SETTING UP". The first row is "Site name  {site name}". Lines: "Setup stopped earlier. It finished {n} of 12 steps."
+then "Press Enter to continue from {next row's label}." Keys: `Enter continue   Ctrl+C stop`. The questions and
 Review don't show again, since the run file holds the answers. The sign-in screen shows only when `whoami` says
 the session is gone.
 
@@ -672,7 +690,7 @@ section named.
 
 ### The failures table (#400, #405)
 
-A failed step shows "What happened. What setup did. Left in place. What to do." `happened` is the condition's
+A failed step shows the rows "What happened", "What setup did", and "Left in place" beside a failing margin, then the heading "What to Do". `happened` is the condition's
 `title` and `do` is its `remediation`. `did` comes from one table in `src/lib/cli/setup/failures.ts`, keyed by
 condition id, and `left` from the function that lists what exists. No call site holds a failure sentence. The
 `did` sentences: for `setup.provider-unreachable` and `setup.provider-refused`, "Setup stopped at this step and
@@ -713,9 +731,9 @@ goal table.
 Each choice was held against the seven tests in `building-from-specs`: high value or risk, a stakeholder's
 concern, a quality well beyond today's, an outside dependency, a cut across many parts, a first of its kind, and
 trouble before. Nine meet one or more, and `live-records` writes each file below word for word before any code
-lands. Records run to 0027 today.
+lands. Records run to 0030 today.
 
-`docs/decisions/0028-setup-keeps-what-a-run-learns-in-a-run-file.md` (it cuts across every step and adds to 0022):
+`docs/decisions/0031-setup-keeps-what-a-run-learns-in-a-run-file.md` (it cuts across every step and adds to 0022):
 
 ```markdown
 # Setup keeps what a run learns in `.cairn/run.json`
@@ -744,7 +762,7 @@ find by name. To undo, fold the fields into `setup.json` in one module. Task `li
 damaged file.
 ```
 
-`docs/decisions/0029-the-app-key-lives-in-one-private-file-until-the-site-is-live.md` (high risk, and Geoff's
+`docs/decisions/0032-the-app-key-lives-in-one-private-file-until-the-site-is-live.md` (high risk, and Geoff's
 condition):
 
 ```markdown
@@ -774,7 +792,7 @@ Worker holds a copy. On Windows a mode has no effect, and the user folder's acce
 undo, move the key behind the keychain in `key-file.ts`. `live-state` tests each rule.
 ```
 
-`docs/decisions/0030-setup-creates-the-deploy-token-and-it-reaches-the-whole-account.md` (high risk, and Geoff's
+`docs/decisions/0033-setup-creates-the-deploy-token-and-it-reaches-the-whole-account.md` (high risk, and Geoff's
 ruling):
 
 ```markdown
@@ -805,7 +823,7 @@ that token by id or name and creates another. To undo, swap the policy in `cloud
 2026-12-25: the pair applied the migrations and redeployed.
 ```
 
-`docs/decisions/0031-github-is-set-up-by-the-owners-repository-and-the-app-alone.md` (high risk, and an outside
+`docs/decisions/0034-github-is-set-up-by-the-owners-repository-and-the-app-alone.md` (high risk, and an outside
 dependency):
 
 ```markdown
@@ -835,7 +853,7 @@ reach until a later round. Only `src/lib/cli/setup/github/` holds a GitHub crede
 folder. Measured on 2026-12-25 (setup-live research 3, G1 to G8).
 ```
 
-`docs/decisions/0032-the-cf-profile-is-setups-cloudflare-session-and-setup-ends-it.md` (an outside dependency,
+`docs/decisions/0035-the-cf-profile-is-setups-cloudflare-session-and-setup-ends-it.md` (an outside dependency,
 and a first of its kind):
 
 ```markdown
@@ -865,7 +883,7 @@ reruns those tests and, for a sign-in change, a live run. To undo, replace `clou
 2026-12-25 with `cf` 1.4.0 (setup-live research 3, C1 to C8).
 ```
 
-`docs/decisions/0033-the-first-deploy-runs-on-the-owners-computer-before-the-push.md` (it sets the order of
+`docs/decisions/0036-the-first-deploy-runs-on-the-owners-computer-before-the-push.md` (it sets the order of
 every step after the commit):
 
 ```markdown
@@ -894,7 +912,7 @@ code, so a stop between the two leaves a site whose repository is empty, and a r
 step table. Measured on 2026-12-25 (setup-live research 3, C4, C6, G6).
 ```
 
-`docs/decisions/0034-setup-looks-the-address-up-over-https-before-it-waits-for-the-site.md` (trouble before,
+`docs/decisions/0037-setup-looks-the-address-up-over-https-before-it-waits-for-the-site.md` (trouble before,
 #470):
 
 ```markdown
@@ -924,7 +942,7 @@ One request goes to a second Cloudflare host and carries only the site's name. T
 `live-https` tests both paths. The time from deploy to HTTPS is unmeasured, and `live-run` records it.
 ```
 
-`docs/decisions/0035-setup-writes-the-owners-first-sign-in-into-the-database.md` (a sign-in path, and a first of
+`docs/decisions/0038-setup-writes-the-owners-first-sign-in-into-the-database.md` (a sign-in path, and a first of
 its kind):
 
 ```markdown
@@ -954,7 +972,7 @@ a change. Whoever holds the Cloudflare session could already write these rows, s
 undo, delete the step and keep option 1.
 ```
 
-`docs/decisions/0036-every-provider-call-goes-through-one-client-and-one-scrubber.md` (it cuts across every
+`docs/decisions/0039-every-provider-call-goes-through-one-client-and-one-scrubber.md` (it cuts across every
 credential module):
 
 ```markdown
@@ -995,7 +1013,7 @@ closes #424.
   a computer with no keychain and for an unattended run.
 - **Shape:** one environment variable, with no flag, file, or stored copy. Setup checks the token before it
   creates anything, uses it for every Cloudflare call, and uses it to create the separate deploy token of record
-  0030. The supplied token is never stored: only the deploy token becomes the repository's secret. It must be
+  0033. The supplied token is never stored: only the deploy token becomes the repository's secret. It must be
   able to create account tokens, so it is as wide as a signed-in session, which is why setup holds it only for
   the run.
 - **Reopens on:** a request for a second way to supply the token, or for setup to store the supplied token.
@@ -1004,7 +1022,7 @@ closes #424.
 Screened out, since none meets a test and each costs one module to undo: `libsodium-wrappers` for the sealed box;
 names with no suffix; the command hidden from the help until the live run; the author's noreply address; the
 shared `runSteps` loop; the failures table; and the 15-minute and 10-minute limits. `cf` as a runtime dependency
-and the local page are inside records 0032 and 0031.
+and the local page are inside records 0035 and 0034.
 
 ## 10. Notes for each task
 
@@ -1119,7 +1137,7 @@ and show the countdown in the last five minutes. New: `finished.ts` (`showFinish
 running chain's research 9 says, so it may be longer than the window.
 
 **`live-flow`.** `flow.ts`: `runLiveSetup({ root, streams, env, endpoints?, signal? })` returns an exit code. It
-holds the default endpoints, opens the terminal, shows the screens in order, runs the three step groups under
+holds the default endpoints, awaits `openTerminal`, shows `showSite` and then the other screens in order, runs the three step groups under
 `showProgress`, maps `onStep` and each step's `report` to events, turns a thrown error into a `StepFailure` with
 `failureFor`, and ends on the finished or stopped screen. The test `cli-setup-flow.test.ts` runs the whole flow
 against both stand-ins, then stops it at each of the twelve rows in turn and runs it again.
@@ -1243,7 +1261,7 @@ Read in `BACKLOG.md` at the SHA. The closeout session makes these edits, never a
 | #400 failure sentences from one table | finished | `live-failures` |
 | #468 the approval countdown | finished | `live-screens-finish` |
 | #408 old wizard records | finished | `live-state`, `live-screens-accounts` |
-| #470 the HTTPS wait | finished, by another design (record 0034) | `live-https` |
+| #470 the HTTPS wait | finished, by another design (record 0037) | `live-https` |
 | #473 the install stays off all repositories | finished | `live-gh-install` |
 | #422 check a supplied token first | finished | `live-cf-session` |
 | #424 the deploy secret is the whole setup token | finished | `live-records`, `live-cf-token` |
@@ -1318,19 +1336,20 @@ Launch checks, each of which must print the value shown before the first tick:
 
 ```text
 ls src/lib/cli/term/review.ts scripts/lab/term-shots.mjs                      both exist
-gh pr list --state merged --head worktree-term-look --json number --jq length     1
+gh pr list --state merged --head worktree-format-look --json number --jq length   1
 gh pr list --state merged --head worktree-term-close --json number --jq length    1
+gh pr list --state merged --head worktree-format-close --json number --jq length  1
 npm run package && node dist/cli/bin.js --help | grep -ciE '^ +new '          0
-ls docs/decisions | grep -cE '^00(2[89]|3[0-6])-'                             0
+ls docs/decisions | grep -cE '^00(3[1-9])-'                             0
 grep -c "toHaveLength(53)" src/tests/unit/conditions.test.ts                  1
 grep -c '"cf": "1.2.0"' package.json                                          1
 ```
 
 The goal of `live-records` counts from `<base>` and takes the next free record numbers, so a count other than
-53 or a record newer than 0027 changes nothing in the spec. The session that launches says so in its report when
+53 or a record newer than 0030 changes nothing in the spec. The session that launches says so in its report when
 either differs. This spec assumes four things of the
 running chain's unmerged tasks: `term-review` exports a Review screen whose account rows are data the caller
-hands in; `term-shots` leaves `scripts/lab/term-shots.mjs` with a `--list` flag; `term-look` merged, which is
+hands in; `term-shots` leaves `scripts/lab/term-shots.mjs` with a `--list` flag; `format-look` merged, which is
 Geoff's approval of the look these screens extend; and `term-close` left the command hidden.
 
 ## 14. Planning misses and the denials log
@@ -1394,7 +1413,7 @@ time and commits no file of that name.
 How the key file meets Geoff's condition. A private file that git ignores is the practice two vendors document
 for a local secret: Cloudflare's own secrets file, and the plain file `gh` falls back to. GitHub ranks a file or
 an environment variable below a vault. This design narrows the gap three ways: the key reaches one repository,
-the file lives for minutes, and setup deletes it. The keychain stays the stronger store, and record 0029 says
+the file lives for minutes, and setup deletes it. The keychain stays the stronger store, and record 0032 says
 what moving to it costs.
 
 ## 16. Departures from the brief, and what wasn't run

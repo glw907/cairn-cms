@@ -90,7 +90,7 @@ export function drawPointer({ paint }: Look): string {
 }
 
 /** Says how many lines of a list are left out on one side, such as `↑ 4 more`. */
-export function formatCount(count: number, side: 'above' | 'below', { marks }: Look): string {
+function formatCount(count: number, side: 'above' | 'below', { marks }: Look): string {
   const arrow = marks[side];
   return arrow ? `${arrow} ${count} more` : `${marks.ellipsis} ${count} more ${side}`;
 }

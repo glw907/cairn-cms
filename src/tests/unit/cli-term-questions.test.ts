@@ -227,7 +227,7 @@ describe('the questions', () => {
   it('ASCII marks name the arrow keys in words', async () => {
     const run = await start({ env: { ...TRUE_COLOR, LANG: 'C' } });
     await run.send('F', ENTER);
-    expect(run.readScreen()).toContain('Up/Down choose   Enter continue   Ctrl+C stop');
+    expect(run.readScreen()).toContain('Up/Down choose   Enter continue   Esc back   Ctrl+C stop');
     expect(run.readScreen()).toMatch(/^[\x20-\x7e\n]*$/);
     await run.stop();
   });

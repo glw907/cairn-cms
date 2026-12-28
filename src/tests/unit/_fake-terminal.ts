@@ -14,6 +14,8 @@ export const ENTER = '\r';
 export const UP = '\x1b[A';
 export const DOWN = '\x1b[B';
 export const CTRL_C = '\x03';
+/** Escape with an arrow right behind it, which reads as Escape alone without the wait for the rest of a sequence. */
+export const ESCAPE = `\x1b${UP}`;
 export const HIDE_CURSOR = '\x1b[?25l';
 /** The request for the background color. */
 export const ASK_BACKGROUND = '\x1b]11;?\x1b\\';
@@ -121,7 +123,7 @@ export function drive(fake: FakeTerminal, result: Promise<unknown>) {
   return {
     send: (...inputs: string[]) => sendKeys(fake, inputs),
     /** The label on the marked row. */
-    readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?)(?: {2}.*)?$/.exec(line)?.[1] ?? []),
+    readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?) ?(?: {2}.*)?$/.exec(line)?.[1] ?? []),
     async stop() {
       fake.input.write(CTRL_C);
       expect(await result).toEqual({ kind: 'stopped', code: 130 });

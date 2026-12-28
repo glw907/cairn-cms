@@ -154,25 +154,28 @@ A GitHub token over a public repository can't prove its Contents permission, bec
 
 ## Set how cairn prints in a terminal
 
-Three environment variables change how `cairn` prints in a terminal. None holds a credential, and none can make a command fail.
+Four environment variables change how `cairn` prints in a terminal. None holds a credential, and none can make a command fail.
+
+The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and these variables have no effect until it ships.
 
 | Variable | Value | Effect |
 | --- | --- | --- |
-| `CAIRN_PLAIN` | `1` | Prints with no color, no bold, and no moving parts, and draws every mark in ASCII. Use it with a screen reader. Any other value, including `true`, does nothing. |
-| `CAIRN_THEME` | `dark` or `light` | Names your terminal's background, and `cairn` picks the colors that read on it. |
-| `COLORFGBG` | A pair such as `0;15` | `cairn` reads the last field as the background color: `7` or `15` means a light background, and any other number means a dark one. |
+| `CAIRN_PLAIN` | `1` | Prints with no color, no bold, and no animation, and draws every mark in ASCII. The screens still redraw in place. Any other value, including `true`, does nothing. |
+| `NO_COLOR` | Any value that isn't empty | Prints with no color and no bold. |
+| `CAIRN_THEME` | `dark` or `light` | Says whether your terminal's background is dark or light. `cairn` then uses the set of colors for that background. |
+| `COLORFGBG` | A pair such as `0;15` | `cairn` takes the last field as the background color: `7` or `15` means a light background, and any other number means a dark one. |
 
-`cairn` learns your terminal's background from the first of these that names it:
+`cairn` takes your terminal's background from the first of these sources that gives it:
 
-1. `CAIRN_THEME`.
-2. Your terminal's answer. `cairn` asks the terminal for its background color, and waits up to 1 second for the answer.
-3. `COLORFGBG`.
+1. The value of `CAIRN_THEME`.
+2. The terminal's answer when `cairn` asks for its background color. `cairn` waits up to 1 second for it.
+3. The value of `COLORFGBG`.
 
-When none of them names it, `cairn` uses a look that reads on either background. When the terminal answers with a middle tone that neither the dark nor the light colors read on, `cairn` prints without color.
+`cairn` doesn't ask the terminal when color is off or when the terminal has 16 colors or fewer. With so few, the terminal's own palette sets the colors, and the background makes no difference. `cairn` ignores a `CAIRN_THEME` value other than `dark` or `light`, and a `COLORFGBG` value whose last field isn't a number.
 
-`cairn` ignores a `CAIRN_THEME` value other than `dark` or `light`, and a `COLORFGBG` value whose last field isn't a number, and moves to the next source. It doesn't ask the terminal when `CAIRN_THEME` names the background, when `CAIRN_PLAIN` or `NO_COLOR` turns color off, or when the terminal has 16 colors or fewer. The three variables don't change `--json` output or output to a pipe or a file.
+If no source gives the background, `cairn` uses colors that are legible on both dark and light backgrounds. If the terminal answers with a middle tone, where neither set of colors is legible, `cairn` prints without color.
 
-Body text uses your terminal's own foreground color, so it reads on any background.
+These variables don't change `--json` output or output to a pipe or a file. Body text uses your terminal's own foreground color, so it's legible on any background.
 
 ## Replace a token before it expires
 

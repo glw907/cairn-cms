@@ -5,9 +5,8 @@
 //   node scripts/lab/term-shots.mjs --list
 //   node scripts/lab/term-shots.mjs <folder>
 //
-// Each capture is `<screen>-<columns>-<ground>-<look>.png`, with the terminal's own text beside it as
-// `.ansi`. The ground is the window's background. The look says how the screens learned about it:
-// `named` sets CAIRN_THEME, and `novar` sets nothing.
+// Each capture is `<state>-<look>.png`, with the terminal's own text beside it as `.ansi`. The state is what
+// the screen shows. The look is the window, and how the screens learn about its colors.
 
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
@@ -21,119 +20,88 @@ const RUNNER = fileURLToPath(new URL('./term-screens.mjs', import.meta.url));
 /** How many windows are open at once. Each draws with the processor, not a graphics card. */
 const WINDOWS = 4;
 /** Gives Node time to start and draw the first screen. */
-const START = 'sleep:2';
+const START = 'sleep:3';
+
+/** Goes from the name question to the next one. */
+const NAMED = ['type:Field Notes', 'key:enter'];
 
 /**
- * Each sample of the runner with the steps that drive it through its screens. A `shot:` step names the
- * screen it captures.
+ * Each state as the sample of the runner that shows it, with the keys that lead to it.
  *
- * @type {readonly { sample: string, steps: readonly string[] }[]}
+ * @type {Readonly<Record<string, readonly [sample: string, ...keys: string[]]>>}
  */
-const JOURNEYS = [
-  { sample: 'welcome', steps: ['shot:welcome', 'key:enter', 'shot:welcome-done'] },
-  {
-    sample: 'questions',
-    steps: [
-      ...['shot:name', 'key:enter', 'shot:name-refused', 'type:Field Notes', 'key:enter', 'shot:kind'],
-      ...['key:down', 'key:enter', 'shot:options-organization'],
-    ],
-  },
-  {
-    sample: 'theme',
-    steps: [
-      ...['shot:theme', 'key:down', 'key:enter', 'shot:options-map', 'key:enter', 'shot:options-ink'],
-      ...['key:enter', 'shot:ai-crawlers'],
-    ],
-  },
-  {
-    sample: 'review',
-    steps: [
-      ...['shot:review', 'key:enter', 'shot:review-name', 'key:escape', 'sleep:1'],
-      ...['key:down', 'key:down', 'key:enter', 'shot:review-theme'],
-    ],
-  },
-  { sample: 'progress', steps: ['shot:progress', 'key:ctrl+c', 'shot:progress-stopped'] },
-  { sample: 'progress-waiting', steps: ['shot:progress-waiting'] },
-  { sample: 'progress-failed', steps: ['shot:progress-failed'] },
-  { sample: 'progress-done', steps: ['shot:progress-done'] },
-];
-
-const ALL = JOURNEYS.map(({ sample }) => sample);
-const MARKED = ['theme', 'progress'];
-
-/**
- * The windows to capture. `env` holds what the screens read, on top of a terminal that says nothing.
- *
- * @type {readonly { look: string, ground: 'dark' | 'light', columns: number, env?: Record<string, string>, samples: readonly string[] }[]}
- */
-const SETTINGS = [
-  { look: 'named', ground: 'dark', columns: 80, env: { CAIRN_THEME: 'dark' }, samples: ALL },
-  { look: 'named', ground: 'light', columns: 80, env: { CAIRN_THEME: 'light' }, samples: ALL },
-  { look: 'novar', ground: 'dark', columns: 80, samples: ALL },
-  { look: 'novar', ground: 'light', columns: 80, samples: ALL },
-  { look: 'novar', ground: 'dark', columns: 60, samples: ALL },
-  { look: 'novar', ground: 'dark', columns: 120, samples: ALL },
-  { look: 'no-color', ground: 'dark', columns: 80, env: { NO_COLOR: '1' }, samples: MARKED },
-  { look: 'ascii', ground: 'dark', columns: 80, env: { LC_ALL: 'C' }, samples: MARKED },
-  { look: 'plain', ground: 'dark', columns: 80, env: { CAIRN_PLAIN: '1' }, samples: MARKED },
-];
-
-/** A window below the smallest size, where every screen is the same sentence. */
-const TOO_SMALL = {
-  sample: 'welcome',
-  steps: ['shot:too-small'],
-  ground: 'dark',
-  columns: 50,
-  env: {},
-  look: 'novar',
+const STATES = {
+  welcome: ['welcome'],
+  name: ['questions', 'key:enter'],
+  question: ['questions', ...NAMED],
+  theme: ['theme'],
+  onetheme: ['questions', ...NAMED, 'key:down', 'key:enter', 'key:enter'],
+  options: ['theme', 'key:down', 'key:enter'],
+  review: ['review'],
+  review10: ['review-ten'],
+  editname: ['review', 'key:enter'],
+  building: ['progress-waiting'],
+  twelve: ['progress-twelve'],
+  waiting12: ['progress-twelve-waiting'],
+  failed: ['progress-failed'],
+  stopped: ['progress-twelve', 'key:ctrl+c'],
+  finished: ['progress-done'],
+  small: ['welcome'],
 };
 
-/** @typedef {{ sample: string, steps: readonly string[], ground: string, columns: number, env: Record<string, string>, look: string }} Run */
+/** The width that shows the sentence about a window below the smallest size. */
+const SMALL_COLUMNS = 50;
 
-/** Every run of the runner, each in a window of its own. @type {readonly Run[]} */
-const RUNS = [
-  ...SETTINGS.flatMap(({ look, ground, columns, env = {}, samples }) =>
-    JOURNEYS.filter(({ sample }) => samples.includes(sample)).map(({ sample, steps }) => ({
-      sample,
-      steps,
-      ground,
-      columns,
-      env,
-      look,
-    })),
-  ),
-  TOO_SMALL,
-];
+const ALL = Object.keys(STATES);
+/** The states that show every color and mark at least once. */
+const MARKED = ['welcome', 'question', 'theme', 'review', 'failed', 'finished'];
 
-/** A run's steps, with each capture named for its window. @param {Run} run */
-function nameSteps({ steps, columns, ground, look }) {
-  return steps.map((step) => (step.startsWith('shot:') ? `${step}-${columns}-${ground}-${look}` : step));
-}
+/**
+ * @typedef {object} Look
+ * @property {'dark' | 'light'} [ground] The window's background, dark unless it says otherwise.
+ * @property {number} [columns] The window's width, 80 unless it says otherwise.
+ * @property {string} [flags] What the runner is told about the ground.
+ * @property {string} [env] What the screens read, on top of an environment that says nothing.
+ * @property {readonly string[]} states
+ */
 
-/** The names of a run's captures. @param {Run} run */
-function listCaptures(run) {
-  return nameSteps(run).flatMap((step) => (step.startsWith('shot:') ? [step.slice('shot:'.length)] : []));
-}
+/** The windows to capture. @type {Readonly<Record<string, Look>>} */
+const LOOKS = {
+  dark: { flags: '--query', states: ALL },
+  light: { ground: 'light', flags: '--query', states: ALL },
+  narrow: { columns: 60, flags: '--query', states: ALL.filter((state) => state !== 'small') },
+  'no-color': { env: 'NO_COLOR=1', states: [...MARKED, 'name', 'building'] },
+  plain: { env: 'CAIRN_PLAIN=1', states: ALL.filter((state) => state !== 'building' && state !== 'name') },
+  'narrow-plain': { columns: 60, env: 'CAIRN_PLAIN=1', states: [...MARKED, 'options', 'waiting12'] },
+  unknown: { states: MARKED },
+  mid: { flags: '--ground mid', states: MARKED },
+};
 
-/** Captures one run into the folder. @param {Run} run @param {string} folder */
-async function capture(run, folder) {
+/** Every capture, each in a window of its own. */
+const CAPTURES = Object.entries(LOOKS).flatMap(([name, look]) =>
+  look.states.map((state) => ({ name: `${state}-${name}`, state, look })),
+);
+
+/** The variables the screens read. A capture starts without any of them. */
+const UNSET = ['CAIRN_THEME', 'COLORFGBG', 'CAIRN_PLAIN', 'NO_COLOR', 'NODE_DISABLE_COLORS', 'FORCE_COLOR', 'TMUX', 'CI', 'LC_ALL', 'LC_CTYPE'];
+
+/** Makes one capture in the folder. @param {typeof CAPTURES[number]} capture @param {string} folder */
+async function takeCapture({ name, state, look }, folder) {
+  const { ground = 'dark', columns = 80, flags = '', env = '' } = look;
+  const [sample, ...keys] = STATES[state];
   // The tool writes logs beside its captures, so each window gets a folder of its own.
   const scratch = await mkdtemp(join(tmpdir(), 'term-shots-'));
   try {
-    // Node runs outside the tool's container. These are the variables the screens read.
-    const unset = ['CAIRN_THEME', 'COLORFGBG', 'CAIRN_PLAIN', 'NO_COLOR', 'NODE_DISABLE_COLORS', 'FORCE_COLOR', 'TMUX', 'CI', 'LC_ALL', 'LC_CTYPE'];
-    const env = { LANG: 'en_US.UTF-8', ...run.env };
+    // Node runs outside the tool's container.
     const command = [
       'distrobox-host-exec env',
-      ...unset.map((name) => `-u ${name}`),
-      ...Object.entries(env).map(([name, value]) => `${name}=${value}`),
-      `'${process.execPath}' '${RUNNER}' ${run.sample}`,
+      ...UNSET.map((variable) => `-u ${variable}`),
+      `LANG=en_US.UTF-8 ${env} '${process.execPath}' '${RUNNER}' ${sample} --bare ${flags}`,
     ].join(' ');
-    const window = ['-o', scratch, '-t', run.ground, '-s', `${run.columns}x24`, '-c', command];
-    await promisify(execFile)('kitty-headless-shot', [...window, START, ...nameSteps(run)]);
-    for (const name of listCaptures(run)) {
-      for (const file of [`${name}.png`, `${name}.ansi`]) await copyFile(join(scratch, file), join(folder, file));
-    }
+    const size = `${state === 'small' ? SMALL_COLUMNS : columns}x24`;
+    const window = ['-o', scratch, '-t', ground, '-s', size, '-c', command];
+    await promisify(execFile)('kitty-headless-shot', [...window, START, ...keys, `shot:${name}`]);
+    for (const file of [`${name}.png`, `${name}.ansi`]) await copyFile(join(scratch, file), join(folder, file));
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
@@ -141,9 +109,9 @@ async function capture(run, folder) {
 
 async function main() {
   const [folder] = process.argv.slice(2);
-  const captures = RUNS.flatMap(listCaptures);
+  const names = CAPTURES.map(({ name }) => name);
   if (folder === '--list') {
-    console.log(captures.join('\n'));
+    console.log(names.join('\n'));
     return;
   }
   if (folder === undefined) {
@@ -152,18 +120,18 @@ async function main() {
     return;
   }
   await mkdir(folder, { recursive: true });
-  const others = (await readdir(folder)).filter((file) => file.endsWith('.png') && !captures.includes(file.slice(0, -4)));
+  const others = (await readdir(folder)).filter((file) => file.endsWith('.png') && !names.includes(file.slice(0, -4)));
   if (others.length > 0) {
     console.error(`The folder holds images this script doesn't make: ${others.join(', ')}. Remove them or name another folder.`);
     process.exitCode = 2;
     return;
   }
 
-  const waiting = [...RUNS];
+  const waiting = [...CAPTURES];
   const work = async () => {
-    for (let run = waiting.shift(); run; run = waiting.shift()) {
-      await capture(run, folder);
-      console.log(listCaptures(run).join('\n'));
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      await takeCapture(next, folder);
+      console.log(next.name);
     }
   };
   await Promise.all(Array.from({ length: WINDOWS }, work));

@@ -3,10 +3,11 @@
 // must be built (`npm run package`).
 //
 //   node scripts/lab/term-screens.mjs --list
-//   node scripts/lab/term-screens.mjs <name> [--query] [--ground dark|light|mid]
+//   node scripts/lab/term-screens.mjs <name> [--query] [--ground dark|light|mid] [--bare]
 //
 // `--query` asks the terminal for its background color, as setup does. `--ground` draws as if it had
-// answered with that ground. Without either, only the environment names the ground.
+// answered with that ground. Without either, only the environment names the ground. `--bare` shows only what
+// setup draws, and holds a sample's last drawing until the window closes.
 
 import { setImmediate, setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
@@ -38,12 +39,31 @@ const PROGRESS = {
     { id: 'address', label: 'Connect your address' },
     { id: 'sign-in', label: 'Sign in to the admin' },
   ],
-  stopLine: 'To resume, run `cairn new` again.',
+  stopLine: 'Run `npx cairn new` in this folder to continue.',
+};
+
+/** A list of steps long enough to fold in the shortest window. */
+const TWELVE = {
+  ...PROGRESS,
+  steps: [
+    { id: 'services', label: 'Create the database, storage bucket, and email' },
+    { id: 'app', label: 'Create the repository and the GitHub App' },
+    { id: 'install', label: 'Install the app on the repository' },
+    { id: 'files', label: 'Write the site files' },
+    { id: 'build', label: 'Build the site', detail: 'Installing packages' },
+    { id: 'tables', label: 'Set up the database tables' },
+    { id: 'deploy', label: 'Deploy the site' },
+    { id: 'address', label: 'Connect your address' },
+    { id: 'token', label: 'Store the deploy token in GitHub' },
+    { id: 'push', label: 'Push the site to GitHub' },
+    { id: 'sign-in', label: 'Create your sign-in' },
+    { id: 'finish', label: 'Finish' },
+  ],
 };
 
 /** Reports the steps before the named one, one each 150 ms, and then starts it. Without a name it reports every step. */
-async function reportTo(last, report, signal) {
-  for (const { id } of PROGRESS.steps) {
+async function reportTo(steps, last, report, signal) {
+  for (const { id } of steps) {
     report({ kind: 'step_started', step: id });
     if (id === last) return;
     await setTimeout(150, undefined, { signal });
@@ -51,27 +71,19 @@ async function reportTo(last, report, signal) {
   }
 }
 
-/** A run that stays on the first deploy until Ctrl+C. */
-async function runUntilStopped(report, signal) {
-  await reportTo('deploy', report, signal);
+/** Makes a run that stays on one step until Ctrl+C. With a sentence, the step waits for the person. */
+const runTo = ({ steps }, step, sentence) => async (report, signal) => {
+  await reportTo(steps, step, report, signal);
+  if (sentence) report({ kind: 'waiting', step, sentence });
   await setTimeout(3_600_000, undefined, { signal });
-}
+};
 
-/** A run that waits for the person to approve the GitHub App until Ctrl+C. */
-async function runToWaiting(report, signal) {
-  await reportTo('app', report, signal);
-  report({
-    kind: 'waiting',
-    step: 'app',
-    sentence:
-      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9',
-  });
-  await setTimeout(3_600_000, undefined, { signal });
-}
+/** A list of steps short enough that an 80-column window of 24 rows shows a whole failure. */
+const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => id !== 'commit' && id !== 'app') };
 
 /** A run whose first deploy fails. */
 async function runToFailure(report, signal) {
-  await reportTo('deploy', report, signal);
+  await reportTo(FAILING.steps, 'deploy', report, signal);
   await setTimeout(300, undefined, { signal });
   report({
     kind: 'step_failed',
@@ -80,8 +92,8 @@ async function runToFailure(report, signal) {
       happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
       did: 'Setup created the services and pushed the site to GitHub.',
       left: 'The repository example/field-notes, the database, and the storage bucket.',
-      do: 'Run `cairn new` again. Setup resumes at the first deploy.',
-      detail: 'npm error code ETIMEDOUT\nnpm error network request to https://registry.example.com failed',
+      do: 'Run `npx cairn new` again. Setup resumes at the first deploy.',
+      detail: 'npm error code ETIMEDOUT',
     },
   });
 }
@@ -99,20 +111,14 @@ const ACCOUNTS = [
   { label: 'Folder', value: '~/field-notes-2' },
 ];
 
+/** The tenth account row, which only some sites need. */
+const DEPLOY_TOKEN = { label: 'Deploy token', value: 'All Workers and databases in this account' };
+
 /** Keeps the window open after a sample that ends on its own, until Enter. */
 const holdSample = {
   ...drawSample,
   render: () => [{ text: '' }, { lead: '  ', text: 'The sample is over. Press Enter to close it.' }],
 };
-
-/**
- * Holds a finished sample on screen until a key. A stopped one ends.
- *
- * @template {{ kind: string }} Shown
- * @param {Terminal} terminal
- * @param {Shown} result
- */
-const thenHold = (terminal, result) => (result.kind === 'stopped' ? result : terminal.show(holdSample));
 
 /**
  * Runs Welcome and the site questions, and passes the first ones as if the person had typed each input.
@@ -128,7 +134,26 @@ async function showSiteAfter(terminal, { showSite }, inputs) {
     process.stdin.emit('data', typed);
     await setImmediate();
   }
-  return thenHold(terminal, await asked);
+  return asked;
+}
+
+/**
+ * Shows Review with these account rows.
+ *
+ * @param {Terminal} terminal
+ * @param {Screens} screens
+ * @param {readonly { label: string, value: string }[]} accounts
+ */
+async function showReviewWith(terminal, { showReview }, accounts) {
+  const { readKindChoices } = await import('../../dist/cli/setup/index.js');
+  const answers = {
+    name: PROGRESS.siteName,
+    kind: 'blog',
+    theme: 'survey',
+    themeOptions: { 'map-detail': 'survey-sheet', ink: 'water-blue' },
+    aiPosture: 'decline',
+  };
+  return showReview(terminal, { kinds: await readKindChoices(), answers, accounts });
 }
 
 /**
@@ -138,30 +163,27 @@ async function showSiteAfter(terminal, { showSite }, inputs) {
  */
 const SAMPLES = {
   draw: (terminal) => terminal.show(drawSample),
-  progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runUntilStopped }),
-  'progress-done': async (terminal, { showProgress }) => {
-    const run = (report, signal) => reportTo(undefined, report, signal);
-    const result = await showProgress(terminal, { ...PROGRESS, run });
-    return thenHold(terminal, result);
+  progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runTo(PROGRESS, 'deploy') }),
+  'progress-done': (terminal, { showProgress }) => {
+    const run = (report, signal) => reportTo(PROGRESS.steps, undefined, report, signal);
+    return showProgress(terminal, { ...PROGRESS, run });
   },
-  'progress-failed': async (terminal, { showProgress }) => {
-    const result = await showProgress(terminal, { ...PROGRESS, run: runToFailure });
-    return thenHold(terminal, result);
+  'progress-failed': (terminal, { showProgress }) => showProgress(terminal, { ...FAILING, run: runToFailure }),
+  'progress-twelve': (terminal, { showProgress }) => showProgress(terminal, { ...TWELVE, run: runTo(TWELVE, 'build') }),
+  'progress-twelve-waiting': (terminal, { showProgress }) => {
+    // Long enough that the list folds at 80 columns too.
+    const sentence =
+      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github';
+    return showProgress(terminal, { ...TWELVE, run: runTo(TWELVE, 'deploy', sentence) });
   },
-  'progress-waiting': (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runToWaiting }),
+  'progress-waiting': (terminal, { showProgress }) => {
+    const sentence =
+      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9';
+    return showProgress(terminal, { ...PROGRESS, run: runTo(PROGRESS, 'app', sentence) });
+  },
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
-  review: async (terminal, { showReview }) => {
-    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
-    const answers = {
-      name: PROGRESS.siteName,
-      kind: 'blog',
-      theme: 'survey',
-      themeOptions: { 'map-detail': 'survey-sheet', ink: 'water-blue' },
-      aiPosture: 'decline',
-    };
-    const result = await showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
-    return thenHold(terminal, result);
-  },
+  review: (terminal, screens) => showReviewWith(terminal, screens, ACCOUNTS),
+  'review-ten': (terminal, screens) => showReviewWith(terminal, screens, [...ACCOUNTS, DEPLOY_TOKEN]),
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),
@@ -170,9 +192,9 @@ const SAMPLES = {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { list: { type: 'boolean' }, query: { type: 'boolean', default: false }, ground: { type: 'string' } },
+    options: { list: { type: 'boolean' }, query: { type: 'boolean', default: false }, ground: { type: 'string' }, bare: { type: 'boolean' } },
   });
-  const { query, ground } = values;
+  const { query, ground, bare } = values;
   const [name] = positionals;
   if (values.list) {
     console.log(Object.keys(SAMPLES).join('\n'));
@@ -198,8 +220,10 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('Sample data. Nothing is created.');
+  if (!bare) console.log('Sample data. Nothing is created.');
   const result = await SAMPLES[name](terminal, screens);
+  if (bare) await setTimeout(3_600_000);
+  else if (result.kind !== 'stopped' && name !== 'draw') await terminal.show(holdSample);
   if (result.kind === 'stopped') process.exitCode = result.code;
 }
 

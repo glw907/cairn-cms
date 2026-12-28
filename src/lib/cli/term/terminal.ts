@@ -25,8 +25,19 @@ export interface TerminalStreams {
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
-/** A view's next state. An `answer` ends the view, after one last drawing of the new state. */
-export type Next<State, Answer> = { readonly state: State } | { readonly state: State; readonly answer: Answer };
+/**
+ * Work that moves a view without a key, such as a clock or a request. The signal aborts when the view ends or other
+ * work takes this one's place, and a move after that does nothing. A rejection before that ends the view.
+ */
+export type Work<State, Answer> = (move: (next: (state: State) => Next<State, Answer>) => void, signal: AbortSignal) => Promise<void>;
+
+/**
+ * A view's next state. `work` starts after the state is drawn, in place of the work under way. An `answer` ends the
+ * view, after one last drawing of the new state.
+ */
+export type Next<State, Answer> =
+  | { readonly state: State; readonly work?: Work<State, Answer> }
+  | { readonly state: State; readonly answer: Answer };
 
 /** One screen, as plain functions of its state. */
 export interface View<State, Answer> {
@@ -35,11 +46,8 @@ export interface View<State, Answer> {
   render(state: State, size: Size): readonly Row[];
   /** Moves the state on a key. */
   update(state: State, key: Key): Next<State, Answer>;
-  /**
-   * Starts work that moves the state without a key, such as a clock, after the first drawing. The signal
-   * aborts when the view ends, and a move after that does nothing. A rejection ends the view.
-   */
-  start?(move: (next: (state: State) => Next<State, Answer>) => void, signal: AbortSignal): Promise<void>;
+  /** The work to start after the first drawing. */
+  readonly start?: Work<State, Answer>;
   /** The state to draw last when the person stops the view. Without it, the state stays as it is. */
   stop?(state: State): State;
 }
@@ -103,11 +111,13 @@ function showView<State, Answer>(
   return new Promise((resolve, reject) => {
     const painter = createPainter(output);
     const ending = new AbortController();
+    let working = new AbortController();
     let state = view.initial;
 
     /** Gives the terminal back, then settles. */
     function end(settle: () => void): void {
       ending.abort();
+      working.abort();
       stopListening();
       output.off('resize', onResize);
       painter.end();
@@ -143,6 +153,7 @@ function showView<State, Answer>(
         state = moved.state;
         draw(hasAnswer);
         if (hasAnswer) end(() => resolve({ kind: 'finished', answer: moved.answer }));
+        else if (moved.work) void startWork(moved.work);
       });
     }
 
@@ -161,17 +172,22 @@ function showView<State, Answer>(
       if (!isTooSmall()) move((current) => view.update(current, key));
     }
 
-    async function start(): Promise<void> {
+    async function startWork(work: Work<State, Answer>): Promise<void> {
+      working.abort();
+      working = new AbortController();
+      const { signal } = working;
       try {
-        await view.start?.(move, ending.signal);
+        await work((next) => {
+          if (!signal.aborted) move(next);
+        }, signal);
       } catch (err) {
-        if (!ending.signal.aborted) end(() => reject(err));
+        if (!signal.aborted) end(() => reject(err));
       }
     }
 
     const stopListening = keys.listen({ onKey, onStop });
     output.on('resize', onResize);
     onResize();
-    if (!ending.signal.aborted) void start();
+    if (!ending.signal.aborted && view.start) void startWork(view.start);
   });
 }

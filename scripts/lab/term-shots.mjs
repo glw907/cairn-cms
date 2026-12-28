@@ -38,7 +38,6 @@ const STATES = {
   onetheme: ['questions', ...NAMED, 'key:down', 'key:enter', 'key:enter'],
   options: ['theme', 'key:down', 'key:enter'],
   review: ['review'],
-  review10: ['review-ten'],
   editname: ['review', 'key:enter'],
   building: ['progress-waiting'],
   twelve: ['progress-twelve'],

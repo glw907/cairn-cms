@@ -1,21 +1,29 @@
 // cairn-cms: setup's Review screen. It lists every setting before anything is created. A person changes
-// an answer about the site right in the list, with the question that asked for it. The account rows are
-// what the caller hands in, and they only show.
+// an answer about the site right in the list, with the question that asked for it. Of the names and addresses setup
+// will use, only the sign-in email can change here.
 import type { KindChoice } from '../setup/choices.js';
 import { moveMark } from './choice-list.js';
 import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
+import { completeDraft, createTextQuestion, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
 import { drawCount, drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH, UNMARKED_LEAD } from './rows.js';
-import type { OpenQuestion, Step } from './sequence.js';
+import { createStep, type OpenQuestion, type Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
 
-/** A name or an address setup will use, which the person can't change here. */
-export interface AccountRow {
-  readonly label: string;
-  readonly value: string;
+/** The names and addresses setup will use. */
+export interface AccountSettings {
+  readonly domain: string;
+  readonly address: string;
+  /** Who can sign in first. Empty when setup knows no address, and Review then asks for one. */
+  readonly email: string;
+  readonly repository: string;
+  readonly worker: string;
+  readonly database: string;
+  readonly bucket: string;
+  readonly app: string;
+  readonly folder: string;
 }
 
 /** What the Review screen lists. */
@@ -24,42 +32,81 @@ export interface ReviewOptions {
   readonly kinds: readonly KindChoice[];
   /** What the person said. A kind or a theme that isn't among the choices shows as the default. */
   readonly answers: SiteAnswers;
-  /** Up to ten rows, so that the screen fits the smallest window. */
-  readonly accounts: readonly AccountRow[];
+  readonly accounts: AccountSettings;
 }
 
-type SiteStep = Step<SiteDraft>;
-type SiteQuestion = OpenQuestion<SiteDraft>;
-type ChangeableStep = SiteStep & { readonly question: SiteQuestion };
+/** The settings a person can change on Review, as they are when it ends. */
+export interface ReviewAnswers extends SiteAnswers {
+  readonly email: string;
+}
+
+type ReviewDraft = SiteDraft & Pick<ReviewAnswers, 'email'>;
+type ReviewStep = Step<ReviewDraft>;
+type ReviewQuestion = OpenQuestion<ReviewDraft>;
+type ChangeableStep = ReviewStep & { readonly question: ReviewQuestion };
+
+/** The rows of the list, in its two groups. */
+interface Rows {
+  readonly site: readonly ReviewStep[];
+  readonly accounts: readonly ReviewStep[];
+}
 
 interface ReviewState {
-  readonly settings: SiteSettings;
+  readonly settings: ReviewDraft & SiteSettings;
   /** A place among the rows that can change, or the one after them for the last row of the screen. */
   readonly marked: number;
-  readonly editing?: { readonly draft: SiteDraft; readonly question: SiteQuestion };
+  readonly editing?: { readonly draft: ReviewDraft; readonly question: ReviewQuestion };
   /** Whether the keys no longer work, because the person created the site or stopped. */
   readonly isDone?: boolean;
 }
 
+/** What the deploy token can change. Cloudflare can't limit one to a single Worker or database. */
+const TOKEN_REACH = 'All Workers and databases in this account';
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CREATE = 'Create the site';
 const CREATE_NOTE = 'Nothing is created before this.';
 /** The cells a label takes beside the pointer, which puts the values in the same column on every screen. */
 const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
 
 /** Shows the settings until the person creates the site, with the answers as they are then, or stops. */
-export function showReview(terminal: Terminal, { kinds, answers, accounts }: ReviewOptions): Promise<Result<SiteAnswers>> {
+export function showReview(terminal: Terminal, { kinds, answers, accounts }: ReviewOptions): Promise<Result<ReviewAnswers>> {
   const { look } = terminal;
   const kind = findChoice(kinds, answers.kind);
-  return terminal.show<ReviewState, SiteAnswers>({
-    initial: { settings: { ...answers, kind, theme: findChoice(kind.themes, answers.theme) }, marked: 0 },
+  const listRows = (draft: ReviewDraft): Rows => ({
+    site: listSiteSteps(draft, kinds, look),
+    accounts: listAccountSteps(draft, accounts, look),
+  });
+  return terminal.show<ReviewState, ReviewAnswers>({
+    initial: { settings: { ...answers, email: accounts.email, kind, theme: findChoice(kind.themes, answers.theme) }, marked: 0 },
     render(state, size) {
-      const rows = listSiteSteps(state.editing?.draft ?? state.settings, kinds, look);
-      return state.editing ? drawEditing(state.editing, rows, accounts, size, look) : drawList(state, rows, accounts, size, look);
+      const rows = listRows(state.editing?.draft ?? state.settings);
+      return state.editing ? drawEditing(state.editing, rows, size, look) : drawList(state, rows, size, look);
     },
-    update: (state, key) => updateReview(state, key, (draft) => listSiteSteps(draft, kinds, look)),
+    update: (state, key) => updateReview(state, key, listRows),
     // An open question closes without its answer, so what stays is every setting as it was kept.
     stop: ({ settings, marked }) => ({ settings, marked, isDone: true }),
   });
+}
+
+/** Lists the names and addresses. The email's question is the one that opens. */
+function listAccountSteps(draft: ReviewDraft, accounts: AccountSettings, look: Look): ReviewStep[] {
+  const email = createTextQuestion(look, {
+    label: 'Sign-in email',
+    value: draft.email,
+    refuse: (answer) => (EMAIL.test(answer) ? undefined : 'Enter an email address.'),
+  });
+  return [
+    { label: 'Domain', value: accounts.domain },
+    { label: 'Address', value: accounts.address },
+    createStep(email, draft.email, (answer) => ({ ...draft, email: answer })),
+    { label: 'Repository', value: accounts.repository },
+    { label: 'Worker', value: accounts.worker },
+    { label: 'Database', value: accounts.database },
+    { label: 'Bucket', value: accounts.bucket },
+    { label: 'GitHub App', value: accounts.app },
+    { label: 'Folder', value: accounts.folder },
+    { label: 'Deploy token', value: TOKEN_REACH },
+  ];
 }
 
 function findChoice<T extends { readonly id: string }>(choices: readonly T[], id: string): T {
@@ -67,11 +114,11 @@ function findChoice<T extends { readonly id: string }>(choices: readonly T[], id
 }
 
 /** The rows the pointer goes through. */
-function listChangeable(rows: readonly SiteStep[]): ChangeableStep[] {
-  return rows.filter((row): row is ChangeableStep => row.question !== undefined);
+function listChangeable({ site, accounts }: Rows): ChangeableStep[] {
+  return [...site, ...accounts].filter((row): row is ChangeableStep => row.question !== undefined);
 }
 
-function updateReview(state: ReviewState, key: Key, listRows: (draft: SiteDraft) => SiteStep[]): Next<ReviewState, SiteAnswers> {
+function updateReview(state: ReviewState, key: Key, listRows: (draft: ReviewDraft) => Rows): Next<ReviewState, ReviewAnswers> {
   const { settings, marked, editing } = state;
   if (editing) {
     if (isKey(key, 'escape')) return { state: { settings, marked } };
@@ -82,35 +129,40 @@ function updateReview(state: ReviewState, key: Key, listRows: (draft: SiteDraft)
   const changeable = listChangeable(listRows(settings));
   if (!isKey(key, 'enter')) return { state: { settings, marked: moveMark(marked, changeable.length + 1, key) } };
   if (marked < changeable.length) return { state: openRow(state, settings, changeable[marked]) };
+  // An empty email, or one the caller got wrong, opens with the reason it can't stay.
+  const emailPlace = changeable.length - 1;
+  const checked = changeable[emailPlace].question.press(key);
+  if (!('draft' in checked)) return { state: { settings, marked: emailPlace, editing: { draft: settings, question: checked } } };
   return { state: { settings, marked, isDone: true }, answer: toAnswers(settings) };
 }
 
 /** Opens the next question the draft waits on, or keeps the draft when it has every answer. */
-function takeDraft(state: ReviewState, draft: SiteDraft, listRows: (draft: SiteDraft) => SiteStep[]): ReviewState {
+function takeDraft(state: ReviewState, draft: ReviewDraft, listRows: (draft: ReviewDraft) => Rows): ReviewState {
   const waiting = listChangeable(listRows(draft)).find(({ value }) => value === undefined);
   if (waiting) return openRow(state, draft, waiting);
   return { settings: completeDraft(draft), marked: state.marked };
 }
 
-function openRow(state: ReviewState, draft: SiteDraft, { question }: ChangeableStep): ReviewState {
+function openRow(state: ReviewState, draft: ReviewDraft, { question }: ChangeableStep): ReviewState {
   return { ...state, editing: { draft, question } };
 }
 
 /** Draws the settings. In a window too short for all of them the blank lines go first, and then the ends of long values. */
 function drawList(
   { marked, isDone = false }: ReviewState,
-  siteRows: readonly SiteStep[],
-  accounts: readonly AccountRow[],
+  rows: Rows,
   size: Size,
   look: Look,
 ): readonly Row[] {
-  const changeable = listChangeable(siteRows);
+  const changeable = listChangeable(rows);
   const markedRow = isDone ? undefined : changeable[marked];
+  const drawAll = (steps: readonly ReviewStep[], valueColumns?: number) =>
+    steps.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns }));
   const draw = (gap: readonly Row[], valueColumns?: number) => [
     ...drawTop(size, look),
-    ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
+    ...drawAll(rows.site, valueColumns),
     ...gap,
-    ...accounts.map((row) => drawRow(row, look, { valueColumns })),
+    ...drawAll(rows.accounts, valueColumns),
     ...(isDone
       ? []
       : [
@@ -145,18 +197,23 @@ interface Neighbors {
  */
 function drawEditing(
   { question }: NonNullable<ReviewState['editing']>,
-  siteRows: readonly SiteStep[],
-  accounts: readonly AccountRow[],
+  rows: Rows,
   size: Size,
   look: Look,
 ): readonly Row[] {
-  const place = siteRows.findIndex((row) => row.label === question.label);
-  const drawOthers = (rows: readonly (SiteStep | AccountRow)[]) =>
-    rows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const above = drawOthers(siteRows.slice(0, place));
-  const siteBelow = drawOthers(siteRows.slice(place + 1));
-  const accountRows = drawOthers(accounts);
-  const whole = { above, below: [...siteBelow, ...accountRows] };
+  const all = [...rows.site, ...rows.accounts];
+  const place = all.findIndex((row) => row.label === question.label);
+  // The email's row is never the first of its group, so the blank line always has a row to stand above.
+  const drawOthers = (others: readonly ReviewStep[], hasGap = false) =>
+    others.flatMap((row) => {
+      const drawn = drawRow(row, look, { valueColumns: countValueColumns(size) });
+      return hasGap && row === rows.accounts[0] ? [BLANK, drawn] : [drawn];
+    });
+  const drawAround = (hasGap?: boolean): Neighbors => ({
+    above: drawOthers(all.slice(0, place), hasGap),
+    below: drawOthers(all.slice(place + 1), hasGap),
+  });
+  const whole = drawAround();
   const folds = [whole, ...foldRows(whole, look)];
 
   const foot = drawKeys(['Enter keep', 'Esc cancel'], look);
@@ -165,7 +222,7 @@ function drawEditing(
     after: [...neighbors.below, ...foot],
   });
   const frames = [
-    frame({ above, below: [...siteBelow, BLANK, ...accountRows] }),
+    frame(drawAround(true)),
     ...folds.map((neighbors) => frame(neighbors)),
     frame(folds[folds.length - 1], true),
     frame({ above: [], below: [] }, true),
@@ -201,7 +258,7 @@ function countRows(rows: readonly Row[], side: 'above' | 'below', look: Look): r
 }
 
 /** Draws an open question's name under the pointer, with its help. `isTight` leaves out the blank line above a list. */
-function drawWords({ label, help = [], hasGap }: SiteQuestion, look: Look, isTight: boolean): Row[] {
+function drawWords({ label, help = [], hasGap }: ReviewQuestion, look: Look, isTight: boolean): Row[] {
   return [
     { lead: drawPointer(look), text: look.paint('heading', label) },
     ...help.map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice } from '../../lib/cli/setup/index.js';
-import { showReview, showSite, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
+import { showReview, showSite, type AccountSettings, type SiteAnswers } from '../../lib/cli/term/index.js';
 import { INK, makeTheme } from './_fake-questions.js';
 import { DARK, DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, sendKeys, TRUE_COLOR, UP, VIOLET } from './_fake-terminal.js';
 
 const ESCAPE = '\x1b';
+/** Backspaces enough to empty a field. */
+const CLEAR = '\x7f'.repeat(40);
 
 const PAPER_SIZE = { key: 'size', label: 'Paper size', values: [{ value: 'a4', label: 'A4 sheet' }, { value: 'a5', label: 'A5 sheet' }] };
 const KINDS: KindChoice[] = [
@@ -15,28 +17,41 @@ const CLUB: SiteAnswers = { name: 'Field Notes', kind: 'club', theme: 'slate', t
 const PAPER: SiteAnswers = { ...CLUB, kind: 'paper', theme: 'teal', themeOptions: { ink: 'moss', size: 'a5' }, aiPosture: 'invite' };
 
 /** The names setup would use when the plain ones are taken. */
-const ACCOUNTS: AccountRow[] = [
-  { label: 'Domain', value: 'example.com' },
-  { label: 'Address', value: 'field-notes-2.example.com' },
-  { label: 'Sign-in email', value: 'sam@example.com' },
-  { label: 'Repository', value: 'example/field-notes-2' },
-  { label: 'Worker', value: 'field-notes-2' },
-  { label: 'Database', value: 'field-notes-2-auth' },
-  { label: 'Bucket', value: 'field-notes-2-media' },
-  { label: 'GitHub App', value: 'field-notes-2-cairn' },
-  { label: 'Folder', value: '~/field-notes-2' },
+const SETTINGS: AccountSettings = {
+  domain: 'example.com',
+  address: 'field-notes-2.example.com',
+  email: 'sam@example.com',
+  repository: 'example/field-notes-2',
+  worker: 'field-notes-2',
+  database: 'field-notes-2-auth',
+  bucket: 'field-notes-2-media',
+  app: 'field-notes-2-cairn',
+  folder: '~/field-notes-2',
+};
+/** The rows they make, without the deploy token's. */
+const ACCOUNTS = [
+  { label: 'Domain', value: SETTINGS.domain },
+  { label: 'Address', value: SETTINGS.address },
+  { label: 'Sign-in email', value: SETTINGS.email },
+  { label: 'Repository', value: SETTINGS.repository },
+  { label: 'Worker', value: SETTINGS.worker },
+  { label: 'Database', value: SETTINGS.database },
+  { label: 'Bucket', value: SETTINGS.bucket },
+  { label: 'GitHub App', value: SETTINGS.app },
+  { label: 'Folder', value: SETTINGS.folder },
 ];
+const TOKEN = { label: 'Deploy token', value: 'All Workers and databases in this account' };
 
 interface StartOptions {
   kinds?: KindChoice[];
   answers?: SiteAnswers;
-  accounts?: AccountRow[];
+  accounts?: AccountSettings;
   columns?: number;
   env?: Record<string, string>;
 }
 
 /** Shows the screen on a fake terminal, which holds the first drawing. */
-async function start({ kinds = KINDS, answers = PAPER, accounts = ACCOUNTS, columns = 80, env = TRUE_COLOR }: StartOptions = {}) {
+async function start({ kinds = KINDS, answers = PAPER, accounts = SETTINGS, columns = 80, env = TRUE_COLOR }: StartOptions = {}) {
   const fake = fakeTerminal({ env, columns });
   const result = showReview(await open(fake), { kinds, answers, accounts });
   const readLines = () => readPlainLines(fake);
@@ -133,7 +148,49 @@ describe('the rows of Review', () => {
       await run.send(DOWN);
       marked.push(...run.readMarked());
     }
-    expect([...new Set(marked)]).toEqual(['Site name', 'Kind of site', 'Theme', 'Ink', 'Paper size', 'AI crawlers', 'Create the site']);
+    expect([...new Set(marked)]).toEqual(['Site name', 'Kind of site', 'Theme', 'Ink', 'Paper size', 'AI crawlers', 'Sign-in email', 'Create the site']);
+    await run.stop();
+  });
+
+  it('shows the Deploy token row and what the token reaches', async () => {
+    const run = await start();
+    expect(run.readValue(TOKEN.label)).toBe(TOKEN.value);
+    await run.stop();
+  });
+
+  it('Enter on Sign-in email edits it, and an address without @ and a dot is refused', async () => {
+    const run = await start({ answers: CLUB });
+    await run.send(DOWN, DOWN, DOWN, ENTER);
+    expect(run.readLines()).toContain('    > sam@example.com ');
+    for (const refused of ['', 'sam', 'sam@example', 'sam.lee@example', '@example.com', 'sam lee@example.com']) {
+      await run.send(CLEAR, refused, ENTER);
+      expect(run.readLines().join('\n'), refused).toContain('Enter an email address.');
+    }
+    await run.send(CLEAR, 'ada@example.org', ENTER);
+    expect(run.readValue('Sign-in email')).toBe('ada@example.org');
+    expect(run.readMarked()).toEqual(['Sign-in email']);
+    await run.send(DOWN, ENTER);
+    expect(await run.result).toEqual({ kind: 'finished', answer: { ...CLUB, email: 'ada@example.org' } });
+  });
+
+  it('Create the site asks for the email when there is none', async () => {
+    const run = await start({ answers: CLUB, accounts: { ...SETTINGS, email: '' } });
+    await run.send(...Array<string>(4).fill(DOWN), ENTER);
+    expect(run.readOpen()?.[0]).toBe('Sign-in email');
+    expect(run.readLines().join('\n')).toContain('Enter an email address.');
+    await run.send('ada@example.org', ENTER, DOWN, ENTER);
+    expect(await run.result).toEqual({ kind: 'finished', answer: { ...CLUB, email: 'ada@example.org' } });
+  });
+
+  it('no other account row can be changed', async () => {
+    const run = await start();
+    const labels = [...ACCOUNTS, TOKEN].map(({ label }) => label);
+    const marked = new Set<string>();
+    while (!marked.has('Create the site')) {
+      for (const label of run.readMarked()) marked.add(label);
+      await run.send(DOWN);
+    }
+    expect(labels.filter((label) => marked.has(label))).toEqual(['Sign-in email']);
     await run.stop();
   });
 });
@@ -143,7 +200,7 @@ describe('the layout of Review', () => {
     const run = await start({ env: DARK });
     const note = `  ${MUTED}Nothing is created before this.\x1b[39m`;
     expect(run.fake.lastLines()).toContain(`    \x1b[1mCreate the site\x1b[22m${note}`);
-    await run.send(...Array<string>(6).fill(DOWN));
+    await run.send(...Array<string>(7).fill(DOWN));
     expect(run.fake.lastLines()).toContain(`  ${VIOLET}>\x1b[39m \x1b[1m${VIOLET}Create the site\x1b[39m\x1b[22m${note}`);
     await run.stop();
   });
@@ -164,14 +221,13 @@ describe('the layout of Review', () => {
 
 describe('the size of Review', () => {
   it('ten account rows fit 24 rows at 80 and at 60 columns', async () => {
-    const token = { label: 'Deploy token', value: 'All Workers and databases in this account' };
     for (const columns of [80, 60]) {
-      const run = await start({ columns, accounts: [...ACCOUNTS, token] });
+      const run = await start({ columns });
       const lines = run.readLines();
       expect(lines.length, `${columns} columns`).toBeLessThanOrEqual(24);
       for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
       // The narrower window wraps this one.
-      expect(lines.join(' ').replaceAll(/ +/g, ' ')).toContain(`${token.label} ${token.value}`);
+      expect(lines.join(' ').replaceAll(/ +/g, ' ')).toContain(`${TOKEN.label} ${TOKEN.value}`);
       expect(lines.join('\n')).toContain('Create the site');
       await run.stop();
     }
@@ -180,7 +236,7 @@ describe('the size of Review', () => {
   it('an open question folds the far rows into counts above and below', async () => {
     const run = await start();
     const labels = run.readLines().flatMap((line) => /^ {2}[> ] (\S.*?) {2,}\S/.exec(line)?.[1] ?? []).slice(0, -1);
-    expect(labels).toHaveLength(6 + ACCOUNTS.length);
+    expect(labels).toHaveLength(6 + ACCOUNTS.length + 1);
     await run.send(...Array<string>(4).fill(DOWN), ENTER);
     expect(run.readOpen()).toEqual(['Paper size', 'A5 sheet']);
     const lines = run.readLines();
@@ -202,7 +258,7 @@ describe('the size of Review', () => {
     for (let count = 0; count <= 10; count += 1) {
       const options = Array.from({ length: count }, (_, index) => ({ ...INK, key: `ink-${index}`, label: `Ink ${index}` }));
       const kinds = [{ ...KINDS[1], themes: [makeTheme('Teal', options), makeTheme('Amber')] }];
-      const run = await start({ kinds, columns: 60, accounts: ACCOUNTS.slice(0, 1), answers: { ...PAPER, themeOptions: {} } });
+      const run = await start({ kinds, columns: 60, answers: { ...PAPER, themeOptions: {} } });
       await run.send(DOWN, DOWN, ENTER);
       expect(run.readOpen()).toEqual(['Theme', 'Teal']);
       const lines = run.readLines();
@@ -251,11 +307,11 @@ describe('the size of Review', () => {
 describe('the end of Review', () => {
   it('Create the site resolves with the answers', async () => {
     const run = await start();
-    await run.send(DOWN, DOWN, DOWN, ENTER, UP, ENTER, ...Array<string>(3).fill(DOWN));
+    await run.send(DOWN, DOWN, DOWN, ENTER, UP, ENTER, ...Array<string>(4).fill(DOWN));
     expect(run.readMarked()).toEqual(['Create the site']);
     expect(run.readLines().join('\n')).toContain('Enter create');
     await run.send(ENTER);
-    expect(await run.result).toEqual({ kind: 'finished', answer: { ...PAPER, themeOptions: { ink: 'sea', size: 'a5' } } });
+    expect(await run.result).toEqual({ kind: 'finished', answer: { ...PAPER, themeOptions: { ink: 'sea', size: 'a5' }, email: SETTINGS.email } });
     // The settings stay in the scrollback, without the keys that no longer work.
     expect(run.readValue('Ink')).toBe('Sea ink');
     expect(run.readLines().join('\n')).not.toContain('Ctrl+C');
@@ -282,9 +338,9 @@ describe('the end of Review', () => {
     const questions = await asked;
     if (questions.kind !== 'finished') throw new Error('the questions stopped');
 
-    const reviewed = showReview(terminal, { kinds: KINDS, answers: questions.answer, accounts: ACCOUNTS });
+    const reviewed = showReview(terminal, { kinds: KINDS, answers: questions.answer, accounts: SETTINGS });
     fake.input.write(UP + DOWN.repeat(9) + ENTER);
-    expect(await reviewed).toEqual({ kind: 'finished', answer: CLUB });
+    expect(await reviewed).toEqual({ kind: 'finished', answer: { ...CLUB, email: SETTINGS.email } });
     expectGivenBack(fake);
   });
 });

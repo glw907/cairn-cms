@@ -1,9 +1,10 @@
 // cairn-cms: runs the screens of one stage of setup as one view, so that Escape has a step to go back to. The
 // caller lists the steps from a draft of the answers. The draft stays whole on the way back, and a step says for
 // itself what a new answer does to the ones that depended on it. Review asks the same steps in its list.
-import { fitInput, type Frame, type InputRoom, type Size } from './draw.js';
+import { fitInput, pickFitting, type Frame, type InputRoom, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
+import { animate, drawWork } from './motion.js';
 import { drawHeading, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintHelp, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
@@ -11,6 +12,8 @@ import { BLANK, clipText, MARGIN, type Row } from './text.js';
 /** A question, and the field or the list that answers it. */
 export interface Question<State, Answer> {
   readonly label: string;
+  /** The screen's title while the question is open, in place of the sequence's. */
+  readonly title?: string;
   /** Lines that explain the question. */
   readonly help?: readonly string[];
   readonly initial: State;
@@ -26,7 +29,7 @@ export interface Question<State, Answer> {
 }
 
 /** A question on screen, with what the person has typed or marked in it. */
-export interface OpenQuestion<Draft> extends Pick<Question<unknown, unknown>, 'label' | 'help' | 'hasGap' | 'keys'> {
+export interface OpenQuestion<Draft> extends Pick<Question<unknown, unknown>, 'label' | 'title' | 'help' | 'hasGap' | 'keys'> {
   drawInput(room: InputRoom): readonly Row[];
   /** Gives the question's next state, or the draft with its answer. */
   press(key: Key): OpenQuestion<Draft> | { readonly draft: Draft };
@@ -51,6 +54,7 @@ export function createStep<State, Answer, Draft>(
 ): Step<Draft> {
   const open = (state: State): OpenQuestion<Draft> => ({
     label: question.label,
+    title: question.title,
     help: question.help,
     hasGap: question.hasGap,
     keys: question.keys,
@@ -67,16 +71,31 @@ export function createStep<State, Answer, Draft>(
   };
 }
 
+/** Something a draft needs before the next question, such as a lookup. */
+export interface DraftWork<Draft> {
+  /** What setup is doing, for the line beside the spinner. */
+  readonly words: string;
+  /**
+   * Gives the draft with what the work found. A draft without the last answer asks for it again. A rejection rejects
+   * the sequence.
+   */
+  run(signal: AbortSignal): Promise<Draft>;
+}
+
 /** The steps of a stage, and what they make. */
 export interface SequenceOptions<Draft, Answer> {
   readonly title: string;
   readonly stage: StageName;
   /** Draws a page to read before the first question. Without it, the first question opens the sequence. */
   readonly drawOpening?: (columns: number) => readonly Row[];
+  /** Whether the stage had a screen before this one. The stage line then counts the open question as done, too. */
+  readonly isLater?: boolean;
   readonly initial: Draft;
   /** Lists the steps of a draft, with one or more to ask. An answer may change only the steps below its own. */
   listSteps(draft: Draft): readonly Step<Draft>[];
-  /** Makes the sequence's answer from a draft in which every step has one. */
+  /** Finds the work a draft waits for. It must find none in a draft that has what the work gives. */
+  findWork?(draft: Draft): DraftWork<Draft> | undefined;
+  /** Makes the sequence's answer from a draft in which every step that could be asked has one. */
   finish(draft: Draft): Answer;
 }
 
@@ -90,6 +109,8 @@ interface SequenceState<Draft> {
   readonly draft: Draft;
   /** Missing on the opening page, and once the last step has its answer. */
   readonly asked?: Asked<Draft>;
+  /** The work under way since the last answer. Only Ctrl+C works meanwhile. */
+  readonly waiting?: { readonly words: string; readonly elapsed: number };
   /** How the sequence ended, for its last drawing. */
   readonly end?: 'finished' | 'stopped';
 }
@@ -100,36 +121,70 @@ interface SequenceState<Draft> {
  */
 export function runSequence<Draft, Answer>(
   { look, show }: Terminal,
-  { title, stage, drawOpening, initial, listSteps, finish }: SequenceOptions<Draft, Answer>,
+  { title, stage, drawOpening, isLater = false, initial, listSteps, findWork, finish }: SequenceOptions<Draft, Answer>,
 ): Promise<Result<Answer>> {
-  const findNext = (draft: Draft, place: number) => listAskable(listSteps(draft)).find((step) => step.place > place);
+  type Moved = Next<SequenceState<Draft>, Answer>;
+
+  /** Goes on from the question just answered: to the work the draft waits for, to the next question, or to the end. */
+  function advance(draft: Draft, asked?: Asked<Draft>): Moved {
+    const work = findWork?.(draft);
+    if (work) {
+      const wait = (elapsed: number): Moved => ({ state: { draft, asked, waiting: { words: work.words, elapsed } } });
+      return {
+        ...wait(0),
+        async work(move, signal) {
+          const stop = animate(look, signal, (elapsed) => move(() => wait(elapsed)));
+          const found = await work.run(signal);
+          stop();
+          move(() => advance(found, asked));
+        },
+      };
+    }
+    const steps = listSteps(draft);
+    const from = asked?.place ?? -1;
+    const next = listAskable(steps).find(({ place }) => place > from || (place === from && steps[place].value === undefined));
+    if (next) return { state: { draft, asked: next } };
+    return { state: { draft, end: 'finished' }, answer: finish(draft) };
+  }
 
   function findBefore(draft: Draft, { place }: Asked<Draft>): SequenceState<Draft> | undefined {
     const asked = listAskable(listSteps(draft)).filter((step) => step.place < place).at(-1);
     return asked || drawOpening ? { draft, asked } : undefined;
   }
 
+  const first: Moved = drawOpening ? { state: { draft: initial } } : advance(initial);
   return show<SequenceState<Draft>, Answer>({
-    initial: { draft: initial, asked: drawOpening ? undefined : findNext(initial, -1) },
-    render({ draft, asked, end }, size) {
-      const drawTop = (share: number) => drawStage({ title, stage: { name: stage, share }, columns: size.columns }, look);
+    initial: first.state,
+    start: 'work' in first ? first.work : undefined,
+    render({ draft, asked, waiting, end }, size) {
+      const drawTop = (share: number) =>
+        drawStage({ title: asked?.question.title ?? title, stage: { name: stage, share }, columns: size.columns }, look);
       const steps = listSteps(draft);
-      if (end === 'finished') return [...drawTop(1), ...steps.map((step) => drawStep(step, look))];
-      if (!asked) return [...(drawOpening?.(size.columns) ?? []), ...(end ? [] : drawKeys(['Enter continue', 'Ctrl+C stop'], look))];
+      const answered = steps.filter(({ value }) => value !== undefined).map((step) => drawStep(step, look));
+      if (end === 'finished') return [...drawTop(1), ...answered];
+      const share = ((asked?.place ?? 0) + (isLater ? 1 : 0)) / steps.length;
+      if (waiting) {
+        const above = [...drawTop(share), ...answered];
+        if (end) return above;
+        return pickFitting([[...above, ...(answered.length > 0 ? [BLANK] : []), ...drawWork(waiting.words, waiting.elapsed, look)]], size);
+      }
+      if (!asked) {
+        const opening = drawOpening?.(size.columns) ?? [];
+        return end ? opening : pickFitting([[...opening, ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]], size);
+      }
       const back = findBefore(draft, asked) ? ['Esc back'] : [];
       const foot = drawKeys([...asked.question.keys, 'Enter continue', ...back, 'Ctrl+C stop'], look);
-      const top = drawTop(asked.place / steps.length);
+      const top = drawTop(share);
       return drawAsked({ top, steps, asked, foot, isStopped: end === 'stopped' }, size, look);
     },
     update(state, key) {
-      const { draft, asked } = state;
+      const { draft, asked, waiting } = state;
+      if (waiting) return { state };
       if (isKey(key, 'escape')) return { state: (asked && findBefore(draft, asked)) ?? state };
-      if (!asked) return { state: isKey(key, 'enter') ? { draft, asked: findNext(draft, -1) } : state };
+      if (!asked) return isKey(key, 'enter') ? advance(draft) : { state };
       const pressed = asked.question.press(key);
       if (!('draft' in pressed)) return { state: { draft, asked: { ...asked, question: pressed } } };
-      const next = findNext(pressed.draft, asked.place);
-      if (next) return { state: { draft: pressed.draft, asked: next } };
-      return { state: { draft: pressed.draft, end: 'finished' }, answer: finish(pressed.draft) };
+      return advance(pressed.draft, asked);
     },
     stop: (state) => ({ ...state, end: 'stopped' }),
   });

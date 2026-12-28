@@ -12,12 +12,14 @@ import type { Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
 import { BLANK, MARGIN } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
-import { drawWelcome } from './welcome.js';
+import { drawWelcome, type OldRecords } from './welcome.js';
 
 /** What the questions about the site offer. */
 export interface SiteOptions {
   /** The kinds of site to choose from, with the default first. */
   readonly kinds: readonly KindChoice[];
+  /** What an earlier version of cairn left. The Welcome page then says that Enter deletes it, and the caller does so. */
+  readonly oldRecords?: OldRecords;
 }
 
 /** What a person said about the site. */
@@ -57,20 +59,20 @@ const AI_HELP =
  * Shows the Welcome page, and then asks about the site, one question at a time, until each has an answer or the
  * person stops.
  */
-export function showSite(terminal: Terminal, { kinds }: SiteOptions): Promise<Result<SiteAnswers>> {
+export function showSite(terminal: Terminal, { kinds, oldRecords }: SiteOptions): Promise<Result<SiteAnswers>> {
   const { look } = terminal;
   return runSequence<SiteDraft, SiteAnswers>(terminal, {
     title: 'Describe the site',
     stage: 'Site',
-    drawOpening: (columns) => drawWelcome(columns, look),
+    drawOpening: (columns) => drawWelcome(columns, look, oldRecords),
     initial: { themeOptions: {} },
     listSteps: (draft) => listSiteSteps(draft, kinds, look),
     finish: (draft) => toAnswers(completeDraft(draft)),
   });
 }
 
-/** Lists the answers about the site in the order the questions ask for them. */
-export function listSiteSteps(draft: SiteDraft, kinds: readonly KindChoice[], look: Look): Step<SiteDraft>[] {
+/** Lists the answers about the site in the order the questions ask for them. What else a draft holds stays in it. */
+export function listSiteSteps<Draft extends SiteDraft>(draft: Draft, kinds: readonly KindChoice[], look: Look): Step<Draft>[] {
   const { name, kind, theme, aiPosture } = draft;
   return [
     createStep(createNameQuestion(look, name), name, (answer) => ({ ...draft, name: answer })),
@@ -82,7 +84,7 @@ export function listSiteSteps(draft: SiteDraft, kinds: readonly KindChoice[], lo
 }
 
 /** Makes the step for the theme. It has no question before there's a kind, or for a kind with one theme. */
-function createThemeStep(look: Look, draft: SiteDraft): Step<SiteDraft> {
+function createThemeStep<Draft extends SiteDraft>(look: Look, draft: Draft): Step<Draft> {
   const { name = '', kind, theme } = draft;
   if (kind === undefined) return { label: THEME };
   const [only] = kind.themes;
@@ -91,7 +93,12 @@ function createThemeStep(look: Look, draft: SiteDraft): Step<SiteDraft> {
   return createStep(question, theme, (answer) => changeTheme(draft, answer));
 }
 
-function createOptionStep(look: Look, option: ThemeOption, theme: ThemeChoice, draft: SiteDraft): Step<SiteDraft> {
+function createOptionStep<Draft extends SiteDraft>(
+  look: Look,
+  option: ThemeOption,
+  theme: ThemeChoice,
+  draft: Draft,
+): Step<Draft> {
   const { name = '', themeOptions } = draft;
   const question = createOptionQuestion(look, option, { siteName: name, theme, chosen: themeOptions });
   return createStep(question, themeOptions[option.key], (answer) => ({
@@ -101,23 +108,23 @@ function createOptionStep(look: Look, option: ThemeOption, theme: ThemeChoice, d
 }
 
 /** Takes a kind of site. Another kind has themes of its own, so the theme and its options are asked again. */
-function changeKind(draft: SiteDraft, kind: KindChoice): SiteDraft {
+function changeKind<Draft extends SiteDraft>(draft: Draft, kind: KindChoice): Draft {
   if (kind === draft.kind) return draft;
   return { ...draft, kind, theme: kind.themes.length === 1 ? kind.themes[0] : undefined, themeOptions: {} };
 }
 
 /** Takes a theme. Another theme has options of its own, so they are asked again. */
-function changeTheme(draft: SiteDraft, theme: ThemeChoice): SiteDraft {
+function changeTheme<Draft extends SiteDraft>(draft: Draft, theme: ThemeChoice): Draft {
   return theme === draft.theme ? draft : { ...draft, theme, themeOptions: {} };
 }
 
 /** Takes a draft in which every step has a value, which the type of a draft can't say. */
-export function completeDraft(draft: SiteDraft): SiteSettings {
-  return draft as SiteSettings;
+export function completeDraft<Draft extends SiteDraft>(draft: Draft): Draft & SiteSettings {
+  return draft as Draft & SiteSettings;
 }
 
 /** Puts the ids of the kind and the theme in the answers. */
-export function toAnswers(settings: SiteSettings): SiteAnswers {
+export function toAnswers<Settings extends SiteSettings>(settings: Settings): Omit<Settings, 'kind' | 'theme'> & SiteAnswers {
   return { ...settings, kind: settings.kind.id, theme: settings.theme.id };
 }
 
@@ -159,38 +166,68 @@ function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, s
 }
 
 /** Asks for the site's name. */
-function createNameQuestion(look: Look, name = ''): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
-  return {
+function createNameQuestion(look: Look, name = ''): Question<TextState, string> {
+  return createTextQuestion(look, {
     label: NAME,
     help: ['It shows at the top of every page.'],
-    initial: { field: { value: name, cursor: name.length }, isRefused: false },
+    value: name,
+    refuse: (answer) => (answer === '' ? 'Enter a site name.' : undefined),
+  });
+}
+
+/** A text field, and why the last answer in it was refused. */
+export interface TextState {
+  readonly field: TextField;
+  readonly refusal?: string;
+}
+
+/** Makes a question with a text field, which asks again while `refuse` gives a reason. The answer has no spaces around it. */
+export function createTextQuestion(
+  look: Look,
+  {
+    value,
+    refusal: initialRefusal,
+    refuse,
+    ...words
+  }: Pick<Question<TextState, string>, 'label' | 'help'> & {
+    /** What the field holds at first. */
+    readonly value: string;
+    /** Why that value was refused already. */
+    readonly refusal?: string;
+    refuse(answer: string): string | undefined;
+  },
+): Question<TextState, string> {
+  return {
+    ...words,
+    initial: { field: { value, cursor: value.length }, refusal: initialRefusal },
     hasGap: false,
-    drawInput({ field, isRefused }, { columns }) {
+    drawInput({ field, refusal }, { columns }) {
       const lead = drawPointer(look);
       const input = { lead, ...drawTextField(field, columns - measureText(lead)) };
-      if (!isRefused) return [input];
-      const refusal = { lead: `${MARGIN}${look.paint('failing', look.marks.failing)} `, text: 'Enter a site name.' };
-      return [input, BLANK, ...drawCallout('failing', [refusal], look)];
+      if (refusal === undefined) return [input];
+      const row = { lead: `${MARGIN}${look.paint('failing', look.marks.failing)} `, text: refusal };
+      return [input, BLANK, ...drawCallout('failing', [row], look)];
     },
     keys: [],
     update({ field }, key) {
-      if (!isKey(key, 'enter')) return { state: { field: updateTextField(field, key), isRefused: false } };
+      if (!isKey(key, 'enter')) return { state: { field: updateTextField(field, key) } };
       const answer = field.value.trim();
-      return answer === '' ? { state: { field, isRefused: true } } : { state: { field, isRefused: false }, answer };
+      const refusal = refuse(answer);
+      return refusal === undefined ? { state: { field }, answer } : { state: { field, refusal } };
     },
     describe: (answer) => answer,
   };
 }
 
 /** Makes a question whose answer is one of a list of choices. */
-function createChoiceQuestion<Value>(
+export function createChoiceQuestion<Value>(
   look: Look,
   {
     choices,
     chosen,
     sampleFor,
     ...words
-  }: Pick<Question<number, Value>, 'label' | 'help'> & {
+  }: Pick<Question<number, Value>, 'label' | 'title' | 'help'> & {
     readonly choices: readonly Choice<Value>[];
     /** The choice marked first, in place of the default. */
     readonly chosen?: Value;

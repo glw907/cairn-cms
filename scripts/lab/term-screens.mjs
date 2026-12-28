@@ -103,20 +103,46 @@ async function runToFailure(steps, report, signal) {
 }
 
 /** The names setup would use for the sample site. They end in 2, as they do when the plain name is taken. */
-const ACCOUNTS = [
-  { label: 'Domain', value: 'example.com' },
-  { label: 'Address', value: 'field-notes-2.example.com' },
-  { label: 'Sign-in email', value: 'sam@example.com' },
-  { label: 'Repository', value: 'example/field-notes-2' },
-  { label: 'Worker', value: 'field-notes-2' },
-  { label: 'Database', value: 'field-notes-2-auth' },
-  { label: 'Bucket', value: 'field-notes-2-media' },
-  { label: 'GitHub App', value: 'field-notes-2-cairn' },
-  { label: 'Folder', value: '~/field-notes-2' },
-];
+const ACCOUNTS = {
+  domain: 'example.com',
+  address: 'field-notes-2.example.com',
+  email: 'sam@example.com',
+  repository: 'example/field-notes-2',
+  worker: 'field-notes-2',
+  database: 'field-notes-2-auth',
+  bucket: 'field-notes-2-media',
+  app: 'field-notes-2-cairn',
+  folder: '~/field-notes-2',
+};
 
-/** The tenth account row, which only some sites need. */
-const DEPLOY_TOKEN = { label: 'Deploy token', value: 'All Workers and databases in this account' };
+/**
+ * What stands in for Cloudflare on the account screens. The first code expires after 15 seconds, the second sign-in
+ * grants too little, and the third passes. An address that starts with `www.` is in use.
+ */
+const CLOUDFLARE = {
+  accounts: [
+    { id: '1', name: 'Example Studio' },
+    { id: '2', name: 'Sam Lee' },
+  ],
+  domains: ['example.com', 'example.net', 'field-notes.example', 'harbor-club.example', 'north-trail.example'],
+  makeSignIn() {
+    let codes = 0;
+    return {
+      async start(signal) {
+        codes += 1;
+        const life = codes === 1 ? 15_000 : 600_000;
+        await setTimeout(500, undefined, { signal });
+        return {
+          link: 'https://dash.cloudflare.com/oauth2/device',
+          code: 'WDJB-MJHT',
+          deadline: new Date(Date.now() + life),
+          outcome: codes === 1 ? setTimeout(life, 'expired', { signal }) : setTimeout(5000, 'signed-in', { signal }),
+        };
+      },
+      check: (signal) => setTimeout(1000, codes > 2 ? { id: 'sample' } : undefined, { signal }),
+    };
+  },
+};
 
 /** Keeps the window open after a sample that ends on its own, until Enter. */
 const holdSample = {
@@ -142,13 +168,12 @@ async function showSiteAfter(terminal, { showSite }, inputs) {
 }
 
 /**
- * Shows Review with these account rows.
+ * Shows Review of the sample site.
  *
  * @param {Terminal} terminal
  * @param {Screens} screens
- * @param {readonly { label: string, value: string }[]} accounts
  */
-async function showReviewWith(terminal, { showReview }, accounts) {
+async function showSampleReview(terminal, { showReview }) {
   const { readKindChoices } = await import('../../dist/cli/setup/index.js');
   const answers = {
     name: PROGRESS.siteName,
@@ -157,7 +182,7 @@ async function showReviewWith(terminal, { showReview }, accounts) {
     themeOptions: { 'map-detail': 'survey-sheet', ink: 'water-blue' },
     aiPosture: 'decline',
   };
-  return showReview(terminal, { kinds: await readKindChoices(), answers, accounts });
+  return showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
 }
 
 /**
@@ -166,6 +191,12 @@ async function showReviewWith(terminal, { showReview }, accounts) {
  * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
  */
 const SAMPLES = {
+  domain: (terminal, { showChoose }) =>
+    showChoose(terminal, {
+      accounts: CLOUDFLARE.accounts.slice(0, 1),
+      listDomains: async () => CLOUDFLARE.domains,
+      checkAddress: (choice, signal) => setTimeout(500, choice.address.startsWith('www.') ? 'in-use' : 'free', { signal }),
+    }),
   draw: (terminal) => terminal.show(drawSample),
   progress: progressOf(PROGRESS, stayOn('deploy')),
   'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),
@@ -187,8 +218,8 @@ const SAMPLES = {
     ),
   ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
-  review: (terminal, screens) => showReviewWith(terminal, screens, ACCOUNTS),
-  'review-ten': (terminal, screens) => showReviewWith(terminal, screens, [...ACCOUNTS, DEPLOY_TOKEN]),
+  review: showSampleReview,
+  'sign-in': (terminal, { showSignIn }) => showSignIn(terminal, CLOUDFLARE.makeSignIn()),
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),

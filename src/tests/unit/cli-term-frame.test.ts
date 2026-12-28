@@ -18,7 +18,17 @@ async function startWelcome(options: Options = {}) {
 
 async function startReview(options: Options = {}) {
   const fake = fakeTerminal({ env: DARK, ...options });
-  const accounts = [{ label: 'Domain', value: 'example.com' }];
+  const accounts = {
+    domain: 'example.com',
+    address: 'example.com',
+    email: 'sam@example.com',
+    repository: 'example/field-notes',
+    worker: 'field-notes',
+    database: 'field-notes-auth',
+    bucket: 'field-notes-media',
+    app: 'field-notes-cairn',
+    folder: '~/field-notes',
+  };
   return { fake, ...drive(fake, showReview(await open(fake), { kinds: KINDS, answers: ANSWERS, accounts })) };
 }
 
@@ -134,7 +144,7 @@ describe('the parts of a screen', () => {
     const review = await startReview();
     const failed = await finishProgress(failAt(1));
     const values: [FakeTerminal, string[]][] = [
-      [welcome.fake, ['Name the site', 'Approve access', 'Check every', 'Create the site']],
+      [welcome.fake, ['Name the site', 'Sign in to Cloudflare', 'Check every', 'Approve three']],
       [questions.fake, ['Field Notes', 'Dated entries.', 'Pages about']],
       [review.fake, ['Field Notes', 'Journal', 'Plain', 'Block AI', 'example.com']],
       [failed, ['Field Notes', FAILURE.happened, FAILURE.did, FAILURE.left]],

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { showSite } from '../../lib/cli/term/index.js';
+import { showSite, type OldRecords } from '../../lib/cli/term/index.js';
 import { LABEL_WIDTH } from '../../lib/cli/term/rows.js';
 import { KINDS } from './_fake-questions.js';
 import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** Runs setup's first stage on a fake terminal, which holds Welcome. */
-async function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
+async function start({ oldRecords, ...options }: Parameters<typeof fakeTerminal>[0] & { oldRecords?: OldRecords } = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
-  return { fake, result: showSite(await open(fake), { kinds: KINDS }) };
+  return { fake, result: showSite(await open(fake), { kinds: KINDS, oldRecords }) };
 }
 
 describe('the Welcome screen', () => {
@@ -59,7 +59,7 @@ describe('the Welcome screen', () => {
   it('the stage text starts at the label column', async () => {
     const { fake, result } = await start();
     const lines = readPlainLines(fake);
-    for (const text of ['Name the site', 'Approve access', 'Check every', 'Create the site']) {
+    for (const text of ['Name the site', 'Sign in to Cloudflare', 'Check every', 'Approve three']) {
       const line = lines.find((drawn) => drawn.includes(text)) ?? '';
       expect(measureText(line.slice(0, line.indexOf(text))), text).toBe(2 + LABEL_WIDTH);
     }
@@ -93,6 +93,24 @@ describe('the Welcome screen', () => {
     expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
     fake.input.write(CTRL_C);
     await result;
+  });
+
+  it('shows the old-records notice only when it is handed one', async () => {
+    const readNotice = async (oldRecords?: OldRecords) => {
+      const { fake, result } = await start({ oldRecords, columns: 60 });
+      const lines = readPlainLines(fake);
+      expect(lines.length).toBeLessThanOrEqual(24);
+      expect(lines.at(-1)).toContain('Enter continue');
+      fake.input.write(CTRL_C);
+      await result;
+      return lines.flatMap((line) => (line.startsWith('▌') ? [line.slice(1).trim()] : [])).join(' ');
+    };
+    expect(await readNotice()).toBe('');
+    const folder = '~/.local/state/cairn';
+    expect(await readNotice({ count: 3, folder })).toBe(
+      `Setup found 3 records from an earlier version of cairn in ${folder}. They hold secrets. Setup deletes them when you continue.`,
+    );
+    expect(await readNotice({ count: 1, folder })).toContain('Setup found 1 record from');
   });
 
   it('ASCII marks and one ink draw the same rows', async () => {

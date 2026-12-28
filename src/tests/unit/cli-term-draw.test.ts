@@ -160,14 +160,14 @@ describe('drawing: a screen in place', () => {
     const view: View<number, string> = {
       initial: 3,
       render: (count) => Array.from({ length: count }, (_, index) => ({ text: `row ${index}` })),
-      update: (count) => (count === 1 ? { state: count, answer: 'done' } : { state: count - 2 }),
+      update: (count) => (count === 2 ? { state: 1, answer: 'done' } : { state: count - 1 }),
     };
     const { result } = await show(fake, view);
     fake.input.write('x');
     // The cursor rests on the third of three rows, so the first is two up.
-    expect(fake.writes.at(-1)).toBe('\x1b[2A\r\x1b[Jrow 0\r');
+    expect(fake.writes.at(-1)).toBe('\x1b[2A\r\x1b[Jrow 0\r\nrow 1\r');
     fake.input.write('x');
-    expect(fake.writes).toContain('\r\x1b[Jrow 0\r');
+    expect(fake.writes).toContain('\x1b[1A\r\x1b[Jrow 0\r');
     await result;
   });
 

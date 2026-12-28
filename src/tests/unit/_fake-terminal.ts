@@ -19,6 +19,8 @@ export const MUTED = '\x1b[38;2;168;164;158m';
 export const ENTER = '\r';
 export const UP = '\x1b[A';
 export const DOWN = '\x1b[B';
+/** Backspaces enough to empty a field. */
+export const CLEAR = '\x7f'.repeat(40);
 export const CTRL_C = '\x03';
 /** Escape with an arrow right behind it, which reads as Escape alone without the wait for the rest of a sequence. */
 export const ESCAPE = `\x1b${UP}`;
@@ -88,6 +90,11 @@ export function readPlainLines({ lastLines }: FakeTerminal): string[] {
   return lastLines().map((line) => stripVTControlCharacters(line));
 }
 
+/** The screen on one line, so that a wrapped sentence reads whole. */
+export function readSentences(fake: FakeTerminal): string {
+  return readPlainLines(fake).join(' ').replaceAll(/[\s▌]+/g, ' ');
+}
+
 /** Opens the screens' terminal on the fake streams, or returns nothing when they don't pass for a terminal. */
 export function tryOpen({ input, output, env, isAsked }: FakeTerminal, options: TerminalOptions = {}): Promise<Terminal | undefined> {
   // The fakes carry only the members the module reads, not a whole tty stream.
@@ -130,6 +137,8 @@ export function drive(fake: FakeTerminal, result: Promise<unknown>) {
     send: (...inputs: string[]) => sendKeys(fake, inputs),
     /** The label on the marked row. */
     readMarked: () => readPlainLines(fake).flatMap((line) => /^ {2}> (.+?) ?(?: {2}.*)?$/.exec(line)?.[1] ?? []),
+    /** The label of the question being asked, which is the first line in bold under the title. */
+    readAsked: () => readPlainLines(fake).filter((_, index) => fake.lastLines()[index].includes('\x1b[1m'))[1]?.trim(),
     async stop() {
       fake.input.write(CTRL_C);
       expect(await result).toEqual({ kind: 'stopped', code: 130 });

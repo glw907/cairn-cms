@@ -4,6 +4,7 @@
 // the rows above it. When the window's width changes, the terminal rewraps the lines on screen, and
 // those rows are counted at the new width.
 import type { WriteStream } from 'node:tty';
+import { isDeepStrictEqual } from 'node:util';
 import { measureText } from './cells.js';
 import { BLANK, countLines, countRewrappedRows, MARGIN, wrapRow, type Row } from './text.js';
 
@@ -24,7 +25,10 @@ interface Drawing {
 
 /** Draws one screen on an output. */
 export interface Painter {
-  /** Draws the rows in place of the last ones drawn. */
+  /**
+   * Draws the rows in place of the last ones drawn. A drawing that would change nothing writes nothing, so a clock
+   * doesn't clear the link a person is selecting.
+   */
   paint(rows: readonly Row[]): void;
   /** Leaves the last drawing in the scrollback, and shows the cursor on the line below it. */
   end(): void;
@@ -33,17 +37,20 @@ export interface Painter {
 /** Hides the cursor and starts a drawing at its line, which must be empty. A caller must call `end`. */
 export function createPainter(output: WriteStream): Painter {
   let drawn: Drawing = layOut([], 1);
+  let drawnSize: Size | undefined;
   output.write(HIDE_CURSOR + MARK_PASTES);
 
   return {
     paint(rows) {
       const size = readSize(output);
       const next = layOut(rows, findRoom(size).columns);
+      if (isDeepStrictEqual([next, size], [drawn, drawnSize])) return;
       const hide = drawn.beforeCursor === undefined ? '' : HIDE_CURSOR;
       // The return at the end puts the cursor in the first column, which a rewrap leaves on its row.
       const lines = `\r${ERASE_BELOW}${next.lines.join('\r\n')}\r`;
       output.write(hide + move(countRowsAbove(drawn, size.columns), 'A') + lines + placeCursor(next));
       drawn = next;
+      drawnSize = size;
     },
     end() {
       const toLastLine = move(drawn.lines.length - 1 - drawn.cursorLine, 'B');

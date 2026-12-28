@@ -362,9 +362,10 @@ const HOSTNAME_ALLOWED_HOSTS = new Set([
 
 // Not hostnames: dotted identifiers or ids that happen to collide with the HOSTNAME_SHAPE_PATTERN
 // TLD list. `github.app` is the diagnostic condition id declared at
-// src/lib/diagnostics/conditions.ts (`id: 'github.app'`), not a URL cairn's code or docs ever
+// src/lib/diagnostics/conditions.ts (`id: 'github.app'`), and `setup.app` is the start of the
+// setup condition ids such as `setup.app-key-lost`. Neither is a URL cairn's code or docs ever
 // dereference.
-const DOTTED_IDENTIFIER_ALLOWANCES = new Set(['github.app']);
+const DOTTED_IDENTIFIER_ALLOWANCES = new Set(['github.app', 'setup.app']);
 
 /**
  * Every 1-based line number in `source` naming a hostname shape absent from both

@@ -163,7 +163,9 @@ describe('the questions', () => {
         const run = await start({ columns, kinds });
         const expectFits = (label: string) => {
           const lines = run.fake.lastLines();
-          expect(readPlainLines(run.fake)).toContain(`  ${label}`);
+          const at = readPlainLines(run.fake).indexOf(`  ${label}`);
+          expect(at).toBeGreaterThan(-1);
+          expect(readPlainLines(run.fake)[at + 1], `the row under ${label} at ${columns} columns`).toBe('');
           expect(readPlainLines(run.fake)).toContainEqual(expect.stringMatching(/^ {2}DESCRIBE THE SITE .*1 of 4 · Site$/));
           expect(lines.length, `${label} of ${theme.name} at ${columns} columns`).toBeLessThanOrEqual(24);
           expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);

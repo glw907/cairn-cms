@@ -4,9 +4,9 @@
 import { fitInput, type Frame, type InputRoom, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawHeading, drawKeys, drawSetting, drawStage, paintHelp, type StageName } from './rows.js';
+import { drawHeading, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintHelp, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { BLANK, MARGIN, type Row } from './text.js';
+import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
 /** A question, and the field or the list that answers it. */
 export interface Question<State, Answer> {
@@ -140,9 +140,11 @@ function listAskable<Draft>(steps: readonly Step<Draft>[]): Asked<Draft>[] {
   return steps.flatMap(({ question }, place) => (question ? [{ place, question }] : []));
 }
 
-/** Draws a step's answer beside its label. */
-function drawStep<Draft>({ label, value = '', note = value }: Step<Draft>, look: Look): Row {
-  return drawSetting(label, note, look);
+/** Draws a step's answer beside its label. With the window's width, a longer answer is cut to one line. */
+function drawStep<Draft>({ label, value = '', note = value }: Step<Draft>, look: Look, columns?: number): Row {
+  if (columns === undefined) return drawSetting(label, note, look);
+  const room = columns - MARGIN.length - LABEL_WIDTH;
+  return drawSetting(label, clipText(note, { columns: room, lines: 1, ellipsis: look.marks.ellipsis }), look);
 }
 
 /** Names the questions still to come on one line, or draws nothing when there are none. */
@@ -160,7 +162,7 @@ function lowerFirst(label: string): string {
 /**
  * Draws the question between the answers above it and the line that names the ones to come. A window too short for
  * all of it loses the blank line above the title first, then the "Next:" line, and then the answers, oldest first.
- * The latest answer outlasts the blank line above the field or the list, since a question can build on it.
+ * The last answer is cut to one line before it goes, since a question can build on it.
  */
 function drawAsked<Draft>(
   {
@@ -193,7 +195,7 @@ function drawAsked<Draft>(
   const frames: Frame[] = [
     { before: drawAbove(answered), after: [...drawNext(later, look), ...foot] },
     ...answered.map((_, dropped) => ({ before: drawAbove(answered.slice(dropped)), after: foot })),
-    { before: drawAbove(answered.slice(-1)).slice(0, -1), after: foot },
+    ...steps.slice(0, place).slice(-1).map((step) => ({ before: drawAbove([drawStep(step, look, size.columns)]), after: foot })),
     { before: drawAbove([]), after: foot },
     { before: drawAbove([]).slice(0, -1), after: foot },
   ];

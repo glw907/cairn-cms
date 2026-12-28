@@ -126,7 +126,7 @@ export function toAnswers(settings: SiteSettings): SiteAnswers {
 /** Asks for the kind of site. */
 function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
   const choices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
-  return createChoiceQuestion(look, { label: KIND, choices, chosen });
+  return createChoiceQuestion(look, { label: KIND, help: ['It sets your starter pages and the themes on offer.'], choices, chosen });
 }
 
 /** Asks whether AI companies can train on the site. */

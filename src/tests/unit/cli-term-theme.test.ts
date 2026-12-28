@@ -1,7 +1,8 @@
+import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice, type SampleColors, type ThemeChoice } from '../../lib/cli/setup/index.js';
 import { fillColors, KINDS, start } from './_fake-questions.js';
-import { DOWN, ENTER, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { DARK, DOWN, ENTER, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** A theme in one color, or in a color for each value of its `ink` option. */
 function paintTheme(name: string, color: string, inks: Record<string, string> = {}): ThemeChoice {
@@ -97,6 +98,18 @@ describe('the theme question', () => {
     await run.send('F', ENTER, ENTER);
     expect(run.readScreen()).toContain('https://cairn.pub/themes');
     await run.stop();
+  });
+
+  it('the themes address is one clickable link', async () => {
+    for (const columns of [60, 80]) {
+      const run = await start({ columns, kinds: [PAPER], env: DARK });
+      await run.send('F', ENTER, ENTER);
+      const links = [...run.readPainted().matchAll(/\x1b\]8;([^;]*);([^\x1b]+)\x1b\\(.*?)\x1b\]8;;\x1b\\/g)];
+      expect(links.map(([, id, address, text]) => [id, address, stripVTControlCharacters(text)])).toEqual([
+        [expect.stringMatching(/^id=./), 'https://cairn.pub/themes', 'https://cairn.pub/themes'],
+      ]);
+      await run.stop();
+    }
   });
 });
 

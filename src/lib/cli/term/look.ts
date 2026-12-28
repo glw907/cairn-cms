@@ -40,6 +40,10 @@ interface Marks {
   /** Stands between two facts on one line. */
   readonly sep: string;
   readonly ellipsis: string;
+  /** Stands before the count of choices left out above. Missing in ASCII, where words say which side. */
+  readonly above?: string;
+  /** Stands before the count of choices left out below. */
+  readonly below?: string;
   /** Names the Up and Down keys. */
   readonly upDown: string;
   /** One cell of the stage line where the work is done. */
@@ -74,6 +78,8 @@ const UNICODE_MARKS: Marks = {
   bullet: '•',
   sep: '·',
   ellipsis: '…',
+  above: '↑',
+  below: '↓',
   upDown: '↑↓',
   heavy: '━',
   thin: '─',

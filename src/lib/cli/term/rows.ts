@@ -67,11 +67,7 @@ function drawStageLine(stage: Stage | undefined, width: number, { marks, paint }
   }).join(' ');
 }
 
-// WATCH: only a test calls this until a screen has a heading again. Drop the `@internal` tag then.
-/**
- * Draws the heading of a part of a screen, with a blank line under it.
- * @internal
- */
+/** Draws the heading of a part of a screen, with a blank line under it. */
 export function drawHeading(text: string, { paint }: Look): Row[] {
   return [{ lead: MARGIN, text: paint('heading', text) }, BLANK];
 }
@@ -87,6 +83,12 @@ export const POINTER_WIDTH = 2;
 /** Draws the margin and the sign before the line a person's keys act on. */
 export function drawPointer({ paint }: Look): string {
   return `${MARGIN}${paint('accent', '>')} `;
+}
+
+/** Says how many lines of a list are left out on one side, such as `↑ 4 more`. */
+export function formatCount(count: number, side: 'above' | 'below', { marks }: Look): string {
+  const arrow = marks[side];
+  return arrow ? `${arrow} ${count} more` : `${marks.ellipsis} ${count} more ${side}`;
 }
 
 /** Draws a setting on one line: its label, and its value beside it. */

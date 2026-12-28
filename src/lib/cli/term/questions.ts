@@ -3,14 +3,14 @@
 import type { AiPosture } from '../../content/types.js';
 import type { KindChoice, ThemeChoice, ThemeOption } from '../setup/choices.js';
 import { measureText } from './cells.js';
-import { drawChoices, moveMark, spaceChoices, type Choice } from './choice-list.js';
+import { drawChoices, moveMark, type Choice } from './choice-list.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawPointer } from './rows.js';
+import { drawCallout, drawPointer } from './rows.js';
 import { createStep, runSequence, type Question, type Step } from './sequence.js';
 import type { Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
-import { MARGIN } from './text.js';
+import { BLANK, MARGIN } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
 import { drawWelcome } from './welcome.js';
 
@@ -126,7 +126,7 @@ export function toAnswers(settings: SiteSettings): SiteAnswers {
 /** Asks for the kind of site. */
 function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
   const choices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
-  return createChoiceQuestion(look, { label: KIND, choices, chosen });
+  return createChoiceQuestion(look, { label: KIND, help: ['It sets your starter pages and the themes on offer.'], choices, chosen });
 }
 
 /** Asks whether AI companies can train on the site. */
@@ -165,11 +165,12 @@ function createNameQuestion(look: Look, name = ''): Question<{ readonly field: T
     help: ['It shows at the top of every page.'],
     initial: { field: { value: name, cursor: name.length }, isRefused: false },
     hasGap: false,
-    drawInput({ field, isRefused }, columns) {
+    drawInput({ field, isRefused }, { columns }) {
       const lead = drawPointer(look);
       const input = { lead, ...drawTextField(field, columns - measureText(lead)) };
+      if (!isRefused) return [input];
       const refusal = { lead: `${MARGIN}${look.paint('failing', look.marks.failing)} `, text: 'Enter a site name.' };
-      return isRefused ? [input, refusal] : [input];
+      return [input, BLANK, ...drawCallout('failing', [refusal], look)];
     },
     keys: [],
     update({ field }, key) {
@@ -201,11 +202,11 @@ function createChoiceQuestion<Value>(
     ...words,
     initial: Math.max(0, choices.findIndex(({ value }) => value === chosen)),
     hasGap: true,
-    drawInput(marked, columns) {
+    drawInput(marked, room) {
       const sample = sampleFor?.(choices[marked].value);
       return sample
-        ? drawSampledChoices({ choices, marked, sample }, columns, look)
-        : spaceChoices(drawChoices(choices, marked, look), columns);
+        ? drawSampledChoices({ choices, marked, sample }, room, look)
+        : drawChoices(choices, marked, room, look);
     },
     keys: [`${look.marks.upDown} choose`],
     update: (marked, key) =>

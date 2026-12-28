@@ -10,6 +10,11 @@ import type { Key } from '../../lib/cli/term/keys.js';
 
 /** The environment of a terminal with every color and Unicode marks. */
 export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
+/** The dark look, with the start of text in its colors. */
+export const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
+export const VIOLET = '\x1b[38;2;185;165;251m';
+export const RED = '\x1b[38;2;255;142;134m';
+export const MUTED = '\x1b[38;2;168;164;158m';
 export const ENTER = '\r';
 export const UP = '\x1b[A';
 export const DOWN = '\x1b[B';

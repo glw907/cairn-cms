@@ -3,12 +3,12 @@
 // what the caller hands in, and they only show.
 import type { KindChoice } from '../setup/choices.js';
 import { moveMark, UNMARKED_LEAD } from './choice-list.js';
-import { pickFitting, type Size } from './draw.js';
+import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
-import { drawWords, type OpenQuestion, type Step } from './sequence.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
+import type { OpenQuestion, Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
 
@@ -133,24 +133,27 @@ function drawEditing(
 ): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const draw = (above: readonly Row[], below: readonly Row[], isTight = false) => [
-    ...drawTop(size, look),
-    ...above,
-    ...drawQuestion(question, size.columns, look, isTight),
-    ...below,
-    ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look),
-  ];
+  const foot = drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look);
+  const frame = (above: readonly Row[], below: readonly Row[], isTight = false): Frame => ({
+    before: [...drawTop(size, look), ...above, ...drawWords(question, look, isTight)],
+    after: [...below, ...foot],
+  });
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
   const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
-  return pickFitting([draw(above, all), draw(above, below), draw([], []), draw([], [], true)], size);
+  return fitInput([frame(above, all), frame(above, below), frame([], []), frame([], [], true)], size, (room) =>
+    question
+      .drawInput({ ...room, columns: room.columns - UNMARKED_LEAD.length })
+      .map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+  );
 }
 
-/** Draws an open question under the pointer. `isTight` leaves out the blank line above its list. */
-function drawQuestion(question: SiteQuestion, columns: number, look: Look, isTight: boolean): Row[] {
+/** Draws an open question's name under the pointer, with its help. `isTight` leaves out the blank line above a list. */
+function drawWords({ label, help = [], hasGap }: SiteQuestion, look: Look, isTight: boolean): Row[] {
   return [
-    ...drawWords(question, look, { lead: drawPointer(look), helpLead: UNMARKED_LEAD, isTight }),
-    ...question.drawInput(columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+    { lead: drawPointer(look), text: look.paint('heading', label) },
+    ...help.map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
+    ...(hasGap && !isTight ? [BLANK] : []),
   ];
 }
 

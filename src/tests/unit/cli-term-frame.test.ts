@@ -3,12 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { showProgress, showReview, showSite, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { drawHeading } from '../../lib/cli/term/rows.js';
 import { KINDS, start as startQuestions } from './_fake-questions.js';
-import { DOWN, drive, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
+import { DARK, DOWN, drive, ENTER, fakeTerminal, measureText, MUTED, open, readPlainLines, RED, TRUE_COLOR, VIOLET, type FakeTerminal } from './_fake-terminal.js';
 
-const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
-const VIOLET = '\x1b[38;2;185;165;251m';
-const RED = '\x1b[38;2;255;142;134m';
-const MUTED = '\x1b[38;2;168;164;158m';
 const ANSWERS = { name: 'Field Notes', kind: 'journal', theme: 'plain', themeOptions: {}, aiPosture: 'decline' } as const;
 const STEPS = ['files', 'services', 'deploy', 'sign-in'].map((id) => ({ id, label: `Step ${id}` }));
 const FAILURE = { happened: 'The build stopped.', did: 'Setup pushed the site.', left: 'The repository.', do: 'Run it again.' };

@@ -91,6 +91,12 @@ export function readSize(output: WriteStream): Size {
   return { columns: output.columns || 80, rows: output.rows || 24 };
 }
 
+/** The room for a field or a list, with the rest of its screen already counted. */
+export interface InputRoom extends Size {
+  /** True once the screen has nothing else to give up. A list may then drop its sample, or show fewer choices. */
+  readonly isLastTry?: boolean;
+}
+
 /** The part of a window a screen draws in, which leaves a margin at the right edge like the one at the left. */
 export function findRoom({ columns, rows }: Size): Size {
   return { columns: Math.max(1, columns - MARGIN.length), rows };
@@ -103,4 +109,27 @@ export function findRoom({ columns, rows }: Size): Size {
 export function pickFitting(drawings: readonly (readonly Row[])[], { columns, rows }: Size): readonly Row[] {
   const tight = drawings.map((drawing) => (drawing[0] === BLANK ? drawing.slice(1) : drawing));
   return [drawings[0], ...tight].find((drawing) => countLines(drawing, columns) <= rows) ?? tight[tight.length - 1];
+}
+
+/** The rows above and below a field or a list. */
+export interface Frame {
+  readonly before: readonly Row[];
+  readonly after: readonly Row[];
+}
+
+/**
+ * Draws a field or a list in the first frame that leaves it enough room, or in the last one when none does. The frames
+ * go from the fullest to the emptiest. The blank line above the title goes first, as in {@link pickFitting}. Each
+ * drawing waits for the ones before it to fail, since a long list is slow to measure.
+ */
+export function fitInput(frames: readonly Frame[], { columns, rows }: Size, drawInput: (room: InputRoom) => readonly Row[]): readonly Row[] {
+  const tight = frames.map(({ before, after }) => ({ before: before[0] === BLANK ? before.slice(1) : before, after }));
+  const tries = [frames[0], ...tight];
+  let drawn: readonly Row[] = [];
+  for (const [index, { before, after }] of tries.entries()) {
+    const left = rows - countLines([...before, ...after], columns);
+    drawn = [...before, ...drawInput({ columns, rows: left, isLastTry: index === tries.length - 1 }), ...after];
+    if (countLines(drawn, columns) <= rows) break;
+  }
+  return drawn;
 }

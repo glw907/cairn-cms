@@ -4,6 +4,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { pickFitting, type Size } from './draw.js';
 import type { Look } from './look.js';
+import { animate, drawSpinner, formatClock } from './motion.js';
 import {
   applyEvent,
   createProgress,
@@ -18,9 +19,6 @@ import {
 import { drawCallout, drawHeading, drawKeys, drawSetting, drawStage, foldAround, paintCommands, splitAddresses } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
-
-/** How long the spinner holds each frame, in milliseconds. */
-const FRAME_MS = 120;
 
 /** Where the text under a step starts: below the step's label. */
 const DETAIL_LEAD = `${MARGIN}  `;
@@ -64,10 +62,7 @@ export async function showProgress(
     update: (state) => ({ state }),
     stop: (state) => ({ ...setClock(state), phase: 'stopped' }),
     async start(move, signal) {
-      if (look.hasMotion) {
-        const timer = setInterval(() => move((state) => ({ state: setClock(state) })), FRAME_MS);
-        signal.addEventListener('abort', () => clearInterval(timer));
-      }
+      animate(look, signal, () => move((state) => ({ state: setClock(state) })));
       try {
         await run((event) => move((state) => ({ state: applyEvent(state, event) })), signal);
       } catch (err) {
@@ -93,19 +88,14 @@ function drawTop(
   return drawStage({ title, stage: { name: 'Build', share, hasFailed, clock }, columns }, look);
 }
 
-/** Minutes and seconds, such as `5:12`. */
-function formatClock(elapsed: number): string {
-  const seconds = Math.floor(elapsed / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 /** The mark before a step's label. */
-function drawMark({ status }: StepState, { marks, paint }: Look, frame: number): string {
+function drawMark({ status }: StepState, look: Look, elapsed: number): string {
+  const { marks, paint } = look;
   switch (status) {
     case 'not started':
       return paint('muted', marks.notStarted);
     case 'running':
-      return paint('muted', marks.spinner[frame % marks.spinner.length]);
+      return drawSpinner(elapsed, look);
     case 'waiting':
       return paint('unknown', marks.held);
     case 'done':
@@ -139,11 +129,10 @@ function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row
   // Steps are left out only once the blank line above the title is gone.
   const room = rows - countLines([...head.slice(1), ...foot], columns);
 
-  const frame = Math.floor(state.elapsed / FRAME_MS);
   // Two lines are kept back to count the steps left out above and below.
   const detailLines = room - NAME_LINES - 2;
   const drawn = state.steps.map((step, index): Row[] => {
-    const row = drawStep(step, clip(step.label, NAME_LINES), drawMark(step, look, frame), look);
+    const row = drawStep(step, clip(step.label, NAME_LINES), drawMark(step, look, state.elapsed), look);
     if (step.status === 'waiting') {
       // A blank line parts the callout from the steps. The last step has the one above the keys.
       const gap = index < state.steps.length - 1 ? [BLANK] : [];

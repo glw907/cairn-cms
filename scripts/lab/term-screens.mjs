@@ -71,8 +71,12 @@ async function reportTo(steps, last, report, signal) {
   }
 }
 
+/** Makes a sample of Progress from a list of steps and a run that gets those steps. */
+const progressOf = (list, run) => (terminal, { showProgress }) =>
+  showProgress(terminal, { ...list, run: (report, signal) => run(list.steps, report, signal) });
+
 /** Makes a run that stays on one step until Ctrl+C. With a sentence, the step waits for the person. */
-const runTo = ({ steps }, step, sentence) => async (report, signal) => {
+const stayOn = (step, sentence) => async (steps, report, signal) => {
   await reportTo(steps, step, report, signal);
   if (sentence) report({ kind: 'waiting', step, sentence });
   await setTimeout(3_600_000, undefined, { signal });
@@ -82,8 +86,8 @@ const runTo = ({ steps }, step, sentence) => async (report, signal) => {
 const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => id !== 'commit' && id !== 'app') };
 
 /** A run whose first deploy fails. */
-async function runToFailure(report, signal) {
-  await reportTo(FAILING.steps, 'deploy', report, signal);
+async function runToFailure(steps, report, signal) {
+  await reportTo(steps, 'deploy', report, signal);
   await setTimeout(300, undefined, { signal });
   report({
     kind: 'step_failed',
@@ -163,24 +167,25 @@ async function showReviewWith(terminal, { showReview }, accounts) {
  */
 const SAMPLES = {
   draw: (terminal) => terminal.show(drawSample),
-  progress: (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runTo(PROGRESS, 'deploy') }),
-  'progress-done': (terminal, { showProgress }) => {
-    const run = (report, signal) => reportTo(PROGRESS.steps, undefined, report, signal);
-    return showProgress(terminal, { ...PROGRESS, run });
-  },
-  'progress-failed': (terminal, { showProgress }) => showProgress(terminal, { ...FAILING, run: runToFailure }),
-  'progress-twelve': (terminal, { showProgress }) => showProgress(terminal, { ...TWELVE, run: runTo(TWELVE, 'build') }),
-  'progress-twelve-waiting': (terminal, { showProgress }) => {
-    // Long enough that the list folds at 80 columns too.
-    const sentence =
-      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github';
-    return showProgress(terminal, { ...TWELVE, run: runTo(TWELVE, 'deploy', sentence) });
-  },
-  'progress-waiting': (terminal, { showProgress }) => {
-    const sentence =
-      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9';
-    return showProgress(terminal, { ...PROGRESS, run: runTo(PROGRESS, 'app', sentence) });
-  },
+  progress: progressOf(PROGRESS, stayOn('deploy')),
+  'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),
+  'progress-failed': progressOf(FAILING, runToFailure),
+  'progress-twelve': progressOf(TWELVE, stayOn('build')),
+  // The sentence is long enough that the list folds at 80 columns too.
+  'progress-twelve-waiting': progressOf(
+    TWELVE,
+    stayOn(
+      'deploy',
+      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
+    ),
+  ),
+  'progress-waiting': progressOf(
+    PROGRESS,
+    stayOn(
+      'app',
+      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9',
+    ),
+  ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
   review: (terminal, screens) => showReviewWith(terminal, screens, ACCOUNTS),
   'review-ten': (terminal, screens) => showReviewWith(terminal, screens, [...ACCOUNTS, DEPLOY_TOKEN]),
@@ -223,8 +228,8 @@ async function main() {
   if (!bare) console.log('Sample data. Nothing is created.');
   const result = await SAMPLES[name](terminal, screens);
   if (bare) await setTimeout(3_600_000);
-  else if (result.kind !== 'stopped' && name !== 'draw') await terminal.show(holdSample);
-  if (result.kind === 'stopped') process.exitCode = result.code;
+  else if (result.kind === 'stopped') process.exitCode = result.code;
+  else if (name !== 'draw') await terminal.show(holdSample);
 }
 
 await main();

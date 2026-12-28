@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { SampleColors, ThemeChoice } from '../setup/choices.js';
 import { measureText } from './cells.js';
 import { drawChoices, stackChoices, type Choice } from './choice-list.js';
-import type { InputRoom } from './draw.js';
+import { pickFitting, type InputRoom } from './draw.js';
 import { DEPTH_256, startColor, type Look } from './look.js';
 import { BLANK, clipText, countLines, MARGIN, wrapRow, type Row } from './text.js';
 
@@ -29,7 +29,7 @@ export function drawSampledChoices(
   { choices, marked, sample }: { readonly choices: readonly Choice<unknown>[]; readonly marked: number; readonly sample: Sample },
   room: InputRoom,
   look: Look,
-): Row[] {
+): readonly Row[] {
   const { columns, rows, isLastTry } = room;
   const isBeside = columns >= BESIDE_COLUMNS;
   const listColumns = isBeside ? LIST_WIDTH - MARGIN.length : columns;
@@ -54,8 +54,7 @@ export function drawSampledChoices(
     ? placeBeside(drawList(notes.length), page)
     : [...drawList(1 + page.length + notes.length, true), BLANK, ...page.map((text) => ({ lead, text }))];
   // The gap above the notes takes only a line that nothing else needs.
-  const hasGap = countLines([...shown, BLANK, ...notes], columns) <= rows;
-  const drawn = [...shown, ...(hasGap ? [BLANK] : []), ...notes];
+  const drawn = pickFitting([[...shown, BLANK, ...notes], [...shown, ...notes]], room);
   // The sample is the last thing to go.
   return isLastTry && countLines(drawn, columns) > rows ? drawChoices(choices, marked, room, look) : drawn;
 }

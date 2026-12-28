@@ -119,14 +119,17 @@ export interface Frame {
 
 /**
  * Draws a field or a list in the first frame that leaves it enough room, or in the last one when none does. The frames
- * go from the fullest to the emptiest, and {@link pickFitting} says what becomes of the blank line above the title.
+ * go from the fullest to the emptiest. The blank line above the title goes first, as in {@link pickFitting}. Each
+ * drawing waits for the ones before it to fail, since a long list is slow to measure.
  */
 export function fitInput(frames: readonly Frame[], { columns, rows }: Size, drawInput: (room: InputRoom) => readonly Row[]): readonly Row[] {
-  const drawings = frames.map(({ before, after }, index) => {
-    // The blank line goes from every frame after the first, so the input can have its room.
-    const top = index > 0 && before[0] === BLANK ? before.slice(1) : before;
-    const left = rows - countLines([...top, ...after], columns);
-    return [...top, ...drawInput({ columns, rows: left, isLastTry: index === frames.length - 1 }), ...after];
-  });
-  return pickFitting(drawings, { columns, rows });
+  const tight = frames.map(({ before, after }) => ({ before: before[0] === BLANK ? before.slice(1) : before, after }));
+  const tries = [frames[0], ...tight];
+  let drawn: readonly Row[] = [];
+  for (const [index, { before, after }] of tries.entries()) {
+    const left = rows - countLines([...before, ...after], columns);
+    drawn = [...before, ...drawInput({ columns, rows: left, isLastTry: index === tries.length - 1 }), ...after];
+    if (countLines(drawn, columns) <= rows) break;
+  }
+  return drawn;
 }

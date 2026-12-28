@@ -171,12 +171,12 @@ const SAMPLES = {
   'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),
   'progress-failed': progressOf(FAILING, runToFailure),
   'progress-twelve': progressOf(TWELVE, stayOn('build')),
-  // The sentence is long enough that the list folds at 80 columns too.
+  // The sentence is long enough that an 80-column window of 24 rows leaves out steps above and below.
   'progress-twelve-waiting': progressOf(
     TWELVE,
     stayOn(
       'deploy',
-      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
+      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. Setup goes on by itself once the page says that the deploy is approved. The page may ask you to sign in to Cloudflare first. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
     ),
   ),
   'progress-waiting': progressOf(

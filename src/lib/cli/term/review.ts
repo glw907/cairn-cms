@@ -7,7 +7,7 @@ import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawStage, formatCount, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { OpenQuestion, Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
@@ -24,7 +24,7 @@ export interface ReviewOptions {
   readonly kinds: readonly KindChoice[];
   /** What the person said. A kind or a theme that isn't among the choices shows as the default. */
   readonly answers: SiteAnswers;
-  /** Up to nine rows, so that the screen fits the smallest window. */
+  /** Up to ten rows, so that the screen fits the smallest window. */
   readonly accounts: readonly AccountRow[];
 }
 
@@ -42,6 +42,7 @@ interface ReviewState {
 }
 
 const CREATE = 'Create the site';
+const CREATE_NOTE = 'Nothing is created before this.';
 /** The cells a label takes beside the pointer, which puts the values in the same column on every screen. */
 const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
 
@@ -114,7 +115,7 @@ function drawList(
       ? []
       : [
           ...gap,
-          markedRow === undefined ? { lead: drawPointer(look), text: look.paint('heading', CREATE) } : { lead: UNMARKED_LEAD, text: CREATE },
+          drawCreate(markedRow === undefined, look),
           ...drawKeys([`${look.marks.upDown} choose`, markedRow ? 'Enter change' : 'Enter create', 'Ctrl+C stop'], look),
         ]),
   ];
@@ -123,7 +124,25 @@ function drawList(
   return pickFitting([draw([BLANK]), draw([]), draw([], countValueColumns(size))], size);
 }
 
-/** Draws the question in the place of its row. The other rows show where there is room, those about the site first. */
+/** Draws the row that creates the site, which says that nothing exists until then. */
+function drawCreate(isMarked: boolean, look: Look): Row {
+  return {
+    lead: isMarked ? drawPointer(look) : UNMARKED_LEAD,
+    text: `${look.paint(isMarked ? 'heading' : 'strong', CREATE)}  ${look.paint('muted', CREATE_NOTE)}`,
+  };
+}
+
+/** The rows on each side of an open question. */
+interface Neighbors {
+  readonly above: readonly Row[];
+  readonly below: readonly Row[];
+}
+
+/**
+ * Draws the question in the place of its row, among the other rows. A window too short for all of them loses the
+ * blank line between the groups, and then the rows farthest from the question, which it counts. A theme's sample is
+ * the last thing to go.
+ */
 function drawEditing(
   { question }: NonNullable<ReviewState['editing']>,
   siteRows: readonly SiteStep[],
@@ -132,20 +151,53 @@ function drawEditing(
   look: Look,
 ): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
-  const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const foot = drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look);
-  const frame = (above: readonly Row[], below: readonly Row[], isTight = false): Frame => ({
-    before: [...drawTop(size, look), ...above, ...drawWords(question, look, isTight)],
-    after: [...below, ...foot],
+  const drawOthers = (rows: readonly (SiteStep | AccountRow)[]) =>
+    rows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
+  const above = drawOthers(siteRows.slice(0, place));
+  const siteBelow = drawOthers(siteRows.slice(place + 1));
+  const accountRows = drawOthers(accounts);
+  const whole = { above, below: [...siteBelow, ...accountRows] };
+  const folds = [whole, ...foldRows(whole, look)];
+
+  const foot = drawKeys(['Enter keep', 'Esc cancel'], look);
+  const frame = (neighbors: Neighbors, isTight = false): Frame => ({
+    before: [...drawTop(size, look), ...neighbors.above, ...drawWords(question, look, isTight)],
+    after: [...neighbors.below, ...foot],
   });
-  const above = others.slice(0, place);
-  const below = others.slice(place + 1);
-  const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
-  return fitInput([frame(above, all), frame(above, below), frame([], []), frame([], [], true)], size, (room) =>
+  const frames = [
+    frame({ above, below: [...siteBelow, BLANK, ...accountRows] }),
+    ...folds.map((neighbors) => frame(neighbors)),
+    frame(folds[folds.length - 1], true),
+    frame({ above: [], below: [] }, true),
+  ];
+  // The field or the list starts below the question's name, right of the pointer.
+  const indent = ' '.repeat(POINTER_WIDTH);
+  return fitInput(frames, size, (room) =>
     question
-      .drawInput({ ...room, columns: room.columns - UNMARKED_LEAD.length })
-      .map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+      .drawInput({ ...room, columns: room.columns - POINTER_WIDTH })
+      .map((row) => ({ ...row, lead: indent + (row.lead ?? '') })),
   );
+}
+
+/** Lists what is left of the rows as the farthest ones go, one at a time, until only the counts of them are left. */
+function foldRows({ above, below }: Neighbors, look: Look): Neighbors[] {
+  const folds: Neighbors[] = [];
+  let from = 0;
+  let to = below.length;
+  while (from < above.length || to > 0) {
+    if (above.length - from > to) from += 1;
+    else to -= 1;
+    folds.push({
+      above: [...countRows(above.slice(0, from), 'above', look), ...above.slice(from)],
+      below: [...below.slice(0, to), ...countRows(below.slice(to), 'below', look)],
+    });
+  }
+  return folds;
+}
+
+/** Draws a count in place of the rows. A single row stays, since its count would take as much room. */
+function countRows(rows: readonly Row[], side: 'above' | 'below', look: Look): readonly Row[] {
+  return rows.length > 1 ? [{ lead: UNMARKED_LEAD, text: look.paint('muted', formatCount(rows.length, side, look)) }] : rows;
 }
 
 /** Draws an open question's name under the pointer, with its help. `isTight` leaves out the blank line above a list. */

@@ -238,6 +238,14 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#901** Drop `--color never` from the agent setup page's dry-run example `#bug` `#cairn-cms` *(2026-12-28)*
+  `docs/admin/set-up-with-an-agent.md:134` passes `--color never`, a flag no command has, so an agent that copies the line gets a usage error. The page is under a rebuild note. Found by #502.
+  Placement: on touch `docs/admin/set-up-with-an-agent.md`.
+
+- [ ] **#902** Stop naming Map detail as missing from the sample once it is answered `#bug` `#cairn-cms` *(2026-12-28)*
+  After Map detail is answered, the Ink color question still prints "Map detail doesn't appear in the sample." (`src/lib/cli/term/theme-sample.ts:70`), which reads as a note about the question on screen. No capture stops there. Found by #510.
+  Placement: on touch `src/lib/cli/term/theme-sample.ts`.
+
 - [ ] **#896** Hide unreachable drafts in the refusal that blocks a rename `#bug` `#cairn-cms` `#security` *(2026-12-26)*
   `conflictBranches` (`src/lib/sveltekit/content-routes-entry-destructive.ts:374`) names every branch that references the entry, and the fragment refusal below it does the same. Neither checks `canReach`, so a role denied a concept learns its unpublished draft ids. `publishAllAction` filters the same data. Show a bare count for the ones out of reach.
   Placement: on touch `src/lib/sveltekit/content-routes-entry-destructive.ts`.

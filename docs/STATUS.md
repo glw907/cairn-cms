@@ -10,16 +10,9 @@ need no account are built, its screens included, and the account steps aren't.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
-- The chain of `docs/internal/plans/2026-12-26-setup-format-spec.md` is done: all 13 tasks merged by 2026-12-28.
+- Round `setup-format` is done (2026-12-28): the setup screens have their final look, and Esc goes back.
 
 ## Immediate next action
-
-Round `setup-format` is approved (Geoff, 2026-12-26) and gives the setup screens their final look and an Esc key that
-goes back. Its chain runs in a tab of its own, and Geoff merges `format-look`, which approves the look. If no chain
-tab is open, `claude-as chain` in this checkout starts one with this line:
-```text
-Start the chain for docs/internal/plans/2026-12-26-setup-format-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-26-setup-format-spec.md, by building-from-specs "Chains".`
-```
 
 Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. The `setup-format`
 closeout starts it, or this line does if no tab opened. Geoff merges `live-look`, `live-run`, and `live-paths`:

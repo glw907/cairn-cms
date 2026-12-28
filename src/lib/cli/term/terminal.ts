@@ -4,8 +4,9 @@
 // streams and gets a result.
 import type { ReadStream, WriteStream } from 'node:tty';
 import { createPainter, findRoom, readSize, type Size } from './draw.js';
-import { listenForKeys, type Key } from './keys.js';
-import { readLook, type Look } from './look.js';
+import { askBackground, pickGround } from './ground.js';
+import { createKeyReader, type Key, type KeyReader } from './keys.js';
+import { DEPTH_256, readLook, readNamedGround, type Ground, type Look } from './look.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
 /** The smallest window a screen is drawn in. */
@@ -58,16 +59,41 @@ export interface Terminal {
   show<State, Answer>(view: View<State, Answer>): Promise<Result<Answer>>;
 }
 
-/**
- * Opens the terminal for setup's screens. It writes nothing, and it returns `undefined` when there's no
- * terminal to draw on: a stream is a pipe or a file, or `TERM` is `dumb`, which can't move its cursor.
- */
-export function openTerminal(streams: TerminalStreams): Terminal | undefined {
-  if (!streams.input.isTTY || !streams.output.isTTY || streams.env.TERM === 'dumb') return undefined;
-  return { look: readLook(streams), show: (view) => showView(streams, view) };
+/** How to learn the terminal's background. */
+export interface TerminalOptions {
+  /** Whether to ask the terminal for its background color. False writes nothing before the first screen. */
+  readonly query?: boolean;
+  /** The ground to draw on as if the terminal had answered with it, for a capture. The terminal isn't asked. */
+  readonly ground?: Exclude<Ground, 'unknown'>;
 }
 
-function showView<State, Answer>({ input, output }: TerminalStreams, view: View<State, Answer>): Promise<Result<Answer>> {
+/**
+ * Opens the terminal for setup's screens. It resolves to `undefined`, with nothing written, when there's no
+ * terminal to draw on: a stream is a pipe or a file, or `TERM` is `dumb`, which can't move its cursor.
+ *
+ * It asks the terminal for its background color, unless `CAIRN_THEME` names the ground or there are too few
+ * colors for the answer to matter. A terminal that answers nothing takes 1 second. Keys typed meanwhile go to
+ * the first screen. After Ctrl+C meanwhile, every `show` resolves at once as stopped.
+ */
+export async function openTerminal(
+  streams: TerminalStreams,
+  { query = true, ground }: TerminalOptions = {},
+): Promise<Terminal | undefined> {
+  const { input, output, env } = streams;
+  if (!input.isTTY || !output.isTTY || env.TERM === 'dumb') return undefined;
+  const keys = createKeyReader(input);
+  const show: Terminal['show'] = (view) => showView(output, keys, view);
+  const look = readLook(streams, ground);
+  const canAsk = query && ground === undefined && readNamedGround(env) === undefined && look.depth >= DEPTH_256;
+  if (!canAsk) return { look, show };
+
+  const { background, isStopped } = await askBackground(output, keys);
+  if (isStopped) return { look, show: async () => ({ kind: 'stopped', code: STOPPED_CODE }) };
+  if (background === undefined) return { look, show };
+  return { look: readLook(streams, pickGround(background, look.depth)), show };
+}
+
+function showView<State, Answer>(output: WriteStream, keys: KeyReader, view: View<State, Answer>): Promise<Result<Answer>> {
   return new Promise((resolve, reject) => {
     const painter = createPainter(output);
     const ending = new AbortController();
@@ -136,7 +162,7 @@ function showView<State, Answer>({ input, output }: TerminalStreams, view: View<
       }
     }
 
-    const stopListening = listenForKeys(input, { onKey, onStop });
+    const stopListening = keys.listen({ onKey, onStop });
     output.on('resize', onResize);
     onResize();
     if (!ending.signal.aborted) void start();

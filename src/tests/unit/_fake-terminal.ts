@@ -5,7 +5,7 @@ import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from 'vitest';
 export { measureText } from '../../lib/cli/term/cells.js';
-import { openTerminal, type Terminal } from '../../lib/cli/term/index.js';
+import { openTerminal, type Terminal, type TerminalOptions } from '../../lib/cli/term/index.js';
 
 /** The environment of a terminal with every color and Unicode marks. */
 export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
@@ -14,10 +14,20 @@ export const UP = '\x1b[A';
 export const DOWN = '\x1b[B';
 export const CTRL_C = '\x03';
 export const HIDE_CURSOR = '\x1b[?25l';
+/** The request for the background color. */
+export const ASK_BACKGROUND = '\x1b]11;?\x1b\\';
 const SHOW_CURSOR = '\x1b[?25h';
 
+interface FakeOptions {
+  columns?: number;
+  rows?: number;
+  env?: Record<string, string | undefined>;
+  /** What the terminal sends when it's asked for its background, each in a read of its own. Without it, nobody asks. */
+  reply?: readonly string[];
+}
+
 /** A terminal's two streams, with each write kept and the input's mode readable. */
-export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<string, string | undefined> } = {}) {
+export function fakeTerminal({ columns = 80, rows = 24, env = {}, reply }: FakeOptions = {}) {
   const writes: string[] = [];
   const input = Object.assign(new PassThrough(), {
     isTTY: true,
@@ -35,6 +45,7 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
     rows,
     write(text: string) {
       writes.push(text);
+      if (text.includes(ASK_BACKGROUND)) for (const read of reply ?? []) input.write(read);
       return true;
     },
   });
@@ -44,6 +55,7 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {} as Record<strin
     input,
     output,
     env,
+    isAsked: reply !== undefined,
     /** What one drawing shows, without the sequences that place it. */
     lastLines: () => readLastDrawing().split('\x1b[J')[1]?.replace(/\r(\x1b\[\??\d+[ACh])*$/, '').split('\r\n') ?? [],
     /** Where the last drawing shows the cursor, as a line's index and a column, or nothing when it's hidden. */
@@ -68,14 +80,15 @@ export function readPlainLines({ lastLines }: FakeTerminal): string[] {
 }
 
 /** Opens the screens' terminal on the fake streams, or returns nothing when they don't pass for a terminal. */
-export function tryOpen({ input, output, env }: FakeTerminal): Terminal | undefined {
+export function tryOpen({ input, output, env, isAsked }: FakeTerminal, options: TerminalOptions = {}): Promise<Terminal | undefined> {
   // The fakes carry only the members the module reads, not a whole tty stream.
-  return openTerminal({ input: input as unknown as ReadStream, output: output as unknown as WriteStream, env });
+  const streams = { input: input as unknown as ReadStream, output: output as unknown as WriteStream, env };
+  return openTerminal(streams, { query: isAsked, ...options });
 }
 
 /** Opens the screens' terminal on the fake streams, for a test that needs one. */
-export function open(fake: FakeTerminal): Terminal {
-  const terminal = tryOpen(fake);
+export async function open(fake: FakeTerminal): Promise<Terminal> {
+  const terminal = await tryOpen(fake);
   if (terminal === undefined) throw new Error('the fake terminal did not open');
   return terminal;
 }
@@ -110,5 +123,5 @@ export function expectGivenBack(fake: FakeTerminal): void {
   expect(fake.input.isRaw).toBe(false);
   expect(fake.input.isPaused()).toBe(true);
   expect(fake.output.listenerCount('resize')).toBe(0);
-  expect(fake.input.listenerCount('keypress')).toBe(0);
+  expect(fake.input.listenerCount('data')).toBe(0);
 }

@@ -31,7 +31,7 @@ function sequence(layer: 38 | 48, hex: string): string {
 
 describe('the theme question', () => {
   it('offers only the themes of the kind chosen', async () => {
-    const run = start({ kinds: [SHOP, PAPER] });
+    const run = await start({ kinds: [SHOP, PAPER] });
     await run.send('F', ENTER, DOWN, ENTER);
     expect(run.readAsked()).toBe('Theme');
     expect(run.readScreen()).toContain('Amber');
@@ -41,14 +41,14 @@ describe('the theme question', () => {
   });
 
   it('a kind with one theme skips the list, names the theme, and still asks its options', async () => {
-    const run = start({ kinds: [{ ...PAPER, themes: [PAPER.themes[1]] }] });
+    const run = await start({ kinds: [{ ...PAPER, themes: [PAPER.themes[1]] }] });
     await run.send('F', ENTER, ENTER);
     expect(run.fake.writes.join('')).toContain('Teal is the theme for this kind of site.');
     expect(run.readAsked()).toBe('Ink');
     await run.send(DOWN, ENTER, ENTER);
     expect(await run.result).toMatchObject({ answer: { theme: 'teal', themeOptions: { ink: 'moss' } } });
 
-    const plain = start({ kinds: [SHOP] });
+    const plain = await start({ kinds: [SHOP] });
     await plain.send('F', ENTER, ENTER);
     expect(plain.fake.writes.join('')).toContain('Slate is the theme for this kind of site.');
     expect(plain.readAsked()).toBe('AI crawlers');
@@ -59,7 +59,7 @@ describe('the theme question', () => {
     const kinds = await readKindChoices();
     for (const { themes, ...kind } of kinds) {
       for (const theme of themes) {
-        const run = start({ kinds: [{ ...kind, themes: [theme] }] });
+        const run = await start({ kinds: [{ ...kind, themes: [theme] }] });
         await run.send('F', ENTER, ENTER);
         for (const { label, values } of theme.options) {
           expect(run.readAsked()).toBe(label);
@@ -78,7 +78,7 @@ describe('the theme question', () => {
   });
 
   it('asks the name, the kind, the theme, its options, and the AI crawlers', async () => {
-    const run = start({ kinds: [PAPER, SHOP] });
+    const run = await start({ kinds: [PAPER, SHOP] });
     const asked = [run.readAsked()];
     for (const input of [['F', ENTER], [ENTER], [DOWN, ENTER], [DOWN, ENTER]]) {
       await run.send(...input);
@@ -93,7 +93,7 @@ describe('the theme question', () => {
   });
 
   it('names https://cairn.pub/themes', async () => {
-    const run = start({ kinds: [PAPER] });
+    const run = await start({ kinds: [PAPER] });
     await run.send('F', ENTER, ENTER);
     expect(run.readScreen()).toContain('https://cairn.pub/themes');
     await run.stop();
@@ -103,7 +103,7 @@ describe('the theme question', () => {
 describe('the sample', () => {
   it("the sample uses the marked theme's colors", async () => {
     for (const [ground, base] of [['light', '#fafafa'], ['dark', '#0a0a0a']]) {
-      const run = start({ kinds: [PAPER], env: { ...TRUE_COLOR, CAIRN_THEME: ground } });
+      const run = await start({ kinds: [PAPER], env: { ...TRUE_COLOR, CAIRN_THEME: ground } });
       await run.send('Field Notes', ENTER, ENTER);
       expect(run.readPainted()).toContain(sequence(48, base));
       expect(run.readPainted()).toContain(`${sequence(38, '#aa5500')}\x1b[4mA link.`);
@@ -114,14 +114,14 @@ describe('the sample', () => {
     }
 
     // With 256 colors, a color of the fixed cube is itself: teal is 0, 1, 1 of six levels each.
-    const run = start({ kinds: [PAPER], env: { TERM: 'xterm-256color' } });
+    const run = await start({ kinds: [PAPER], env: { TERM: 'xterm-256color' } });
     await run.send('F', ENTER, ENTER, DOWN);
     expect(run.readPainted()).toContain('\x1b[38;5;23m\x1b[4mA link.');
     await run.stop();
   });
 
   it('changing a color option changes the sample', async () => {
-    const run = start({ kinds: [PAPER] });
+    const run = await start({ kinds: [PAPER] });
     await run.send('F', ENTER, ENTER, DOWN, ENTER);
     expect(run.readPainted()).toContain(sequence(38, '#005f5f'));
     await run.send(DOWN);
@@ -138,7 +138,7 @@ describe('the sample', () => {
       [{ ...TRUE_COLOR, NO_COLOR: '1' }, off],
       [{ ...TRUE_COLOR, CAIRN_PLAIN: '1' }, off],
     ] as const) {
-      const run = start({ kinds: [PAPER], env });
+      const run = await start({ kinds: [PAPER], env });
       await run.send('F', ENTER, ENTER);
       expect(run.readScreen()).toContain(reason);
       expect(run.readScreen()).not.toContain('A heading');
@@ -149,7 +149,7 @@ describe('the sample', () => {
 
   it('the sample sits under the list at 60 columns and beside it at 80 and 120', async () => {
     for (const columns of [60, 80, 120]) {
-      const run = start({ columns, kinds: [PAPER] });
+      const run = await start({ columns, kinds: [PAPER] });
       await run.send('Field Notes', ENTER, ENTER);
       const lines = readPlainLines(run.fake);
       const firstChoice = lines.findIndex((line) => line.includes('> Amber'));
@@ -167,7 +167,7 @@ describe('the sample', () => {
 
   it('says the sample shows colors only, and for Survey that map detail does not appear', async () => {
     const [blog] = (await readKindChoices()).filter(({ themes }) => themes.some(({ name }) => name === 'Survey'));
-    const run = start({ columns: 120, kinds: [blog] });
+    const run = await start({ columns: 120, kinds: [blog] });
     await run.send('F', ENTER, ENTER);
     expect(run.readScreen()).toContain('The sample shows colors only. Fonts appear on your site.');
     expect(run.readScreen()).not.toContain("doesn't appear in the sample.");

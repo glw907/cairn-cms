@@ -3,9 +3,13 @@
 // must be built (`npm run package`).
 //
 //   node scripts/lab/term-screens.mjs --list
-//   node scripts/lab/term-screens.mjs <name>
+//   node scripts/lab/term-screens.mjs <name> [--query] [--ground dark|light|mid]
+//
+// `--query` asks the terminal for its background color, as setup does. `--ground` draws as if it had
+// answered with that ground. Without either, only the environment names the ground.
 
 import { setImmediate, setTimeout } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
@@ -155,8 +159,13 @@ const SAMPLES = {
 };
 
 async function main() {
-  const [name] = process.argv.slice(2);
-  if (name === '--list') {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { list: { type: 'boolean' }, query: { type: 'boolean', default: false }, ground: { type: 'string' } },
+  });
+  const { query, ground } = values;
+  const [name] = positionals;
+  if (values.list) {
     console.log(Object.keys(SAMPLES).join('\n'));
     return;
   }
@@ -165,8 +174,16 @@ async function main() {
     process.exitCode = 2;
     return;
   }
+  if (ground !== undefined && ground !== 'dark' && ground !== 'light' && ground !== 'mid') {
+    console.error('Name one ground: dark, light, or mid.');
+    process.exitCode = 2;
+    return;
+  }
   const screens = await import('../../dist/cli/term/index.js');
-  const terminal = screens.openTerminal({ input: process.stdin, output: process.stdout, env: process.env });
+  const terminal = await screens.openTerminal(
+    { input: process.stdin, output: process.stdout, env: process.env },
+    { query, ground },
+  );
   if (terminal === undefined) {
     console.error('This script needs a terminal that can move its cursor.');
     process.exitCode = 1;

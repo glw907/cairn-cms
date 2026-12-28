@@ -20,8 +20,10 @@ import {
 
 const ESCAPE: Key = { kind: 'key', name: 'escape' };
 
-function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
-  return open(fake).show(view);
+/** Starts a view. Its result is a member, since a promise of a promise would wait for the view to end. */
+async function show<State, Answer>(fake: FakeTerminal, view: View<State, Answer>) {
+  const terminal = await open(fake);
+  return { result: terminal.show(view) };
 }
 
 /** Draws the same rows until Enter. */
@@ -45,7 +47,7 @@ async function readKeysOf(...chunks: string[]): Promise<Key[]> {
       return { state };
     },
   };
-  const result = show(fake, view);
+  const { result } = await show(fake, view);
   for (const chunk of chunks) fake.input.write(chunk);
   fake.input.write(CTRL_C);
   await result;
@@ -151,7 +153,7 @@ describe('drawing: a screen in place', () => {
     const fake = fakeTerminal({ columns });
     const words = 'Setup writes the site files, 山と川と海, and 🏔\ufe0f then the rest. '.repeat(6).trim();
     const path = 'a-path-with-no-space/'.repeat(12);
-    const result = show(fake, fixedView({ lead: '  ● ', text: words }, { lead: '    ', text: path }));
+    const { result } = await show(fake, fixedView({ lead: '  ● ', text: words }, { lead: '    ', text: path }));
     const lines = fake.lastLines();
     expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
     const shown = lines.map((line) => line.replace('●', ' ').trim()).join('');
@@ -167,7 +169,7 @@ describe('drawing: a screen in place', () => {
       render: (count) => Array.from({ length: count }, (_, index) => ({ text: `row ${index}` })),
       update: (count) => (count === 1 ? { state: count, answer: 'done' } : { state: count - 2 }),
     };
-    const result = show(fake, view);
+    const { result } = await show(fake, view);
     fake.input.write('x');
     // The cursor rests on the third of three rows, so the first is two up.
     expect(fake.writes.at(-1)).toBe('\x1b[2A\r\x1b[Jrow 0\r');
@@ -180,7 +182,7 @@ describe('drawing: a screen in place', () => {
     const fake = fakeTerminal({ columns: 120 });
     // At 60 columns the terminal has put the first line on two rows and the second on three: 119 cells
     // of two-cell letters leave one cell over on each row.
-    const result = show(fake, fixedView({ text: 'a'.repeat(100) }, { text: `b${'界'.repeat(59)}c` }, { text: 'last' }));
+    const { result } = await show(fake, fixedView({ text: 'a'.repeat(100) }, { text: `b${'界'.repeat(59)}c` }, { text: 'last' }));
     fake.resize({ columns: 60 });
     expect(fake.writes.at(-1)).toMatch(/^\x1b\[5A\r\x1b\[J/);
     fake.input.write(ENTER);
@@ -189,7 +191,7 @@ describe('drawing: a screen in place', () => {
 
   it('a resize writes no clear-screen sequence', async () => {
     const fake = fakeTerminal();
-    const result = show(fake, fixedView({ text: 'a'.repeat(78) }, { text: 'last' }));
+    const { result } = await show(fake, fixedView({ text: 'a'.repeat(78) }, { text: 'last' }));
     for (const size of [{ columns: 60 }, { columns: 50 }, { columns: 120 }, { rows: 40 }]) fake.resize(size);
     fake.input.write(ENTER);
     await result;
@@ -201,7 +203,7 @@ describe('drawing: a screen in place', () => {
 describe('ending: the terminal is given back', () => {
   it('finishing, stopping, and a thrown error each show the cursor and leave raw mode', async () => {
     const finished = fakeTerminal();
-    const finishing = show(finished, fixedView({ text: 'row' }));
+    const { result: finishing } = await show(finished, fixedView({ text: 'row' }));
     expect(finished.input.isRaw).toBe(true);
     expect(finished.writes.join('')).toContain(HIDE_CURSOR);
     finished.input.write(ENTER);
@@ -209,27 +211,28 @@ describe('ending: the terminal is given back', () => {
     expectGivenBack(finished);
 
     const stopped = fakeTerminal();
-    const stopping = show(stopped, fixedView({ text: 'row' }));
+    const { result: stopping } = await show(stopped, fixedView({ text: 'row' }));
     stopped.input.write(CTRL_C);
     await stopping;
     expectGivenBack(stopped);
 
     const broken = { ...fixedView({ text: 'row' }), update: () => { throw new Error('broken update'); } };
     const threw = fakeTerminal();
-    const throwing = show(threw, broken);
+    const { result: throwing } = await show(threw, broken);
     threw.input.write('x');
     await expect(throwing).rejects.toThrow('broken update');
     expectGivenBack(threw);
 
     const neverDrew = fakeTerminal();
-    await expect(show(neverDrew, { ...broken, render: () => { throw new Error('broken render'); } })).rejects.toThrow('broken render');
+    const { result: undrawn } = await show(neverDrew, { ...broken, render: () => { throw new Error('broken render'); } });
+    await expect(undrawn).rejects.toThrow('broken render');
     expectGivenBack(neverDrew);
   });
 
   it('Ctrl+C resolves as stopped with code 130 and never calls process.exit', async () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('process.exit was called'); });
     const fake = fakeTerminal();
-    const result = show(fake, fixedView({ text: 'row' }));
+    const { result } = await show(fake, fixedView({ text: 'row' }));
     fake.input.write(CTRL_C);
     expect(await result).toEqual({ kind: 'stopped', code: 130 });
     expect(exit).not.toHaveBeenCalled();
@@ -238,12 +241,12 @@ describe('ending: the terminal is given back', () => {
   it('keys after the answer in the same read do nothing, and a second view runs on the same streams', async () => {
     const fake = fakeTerminal();
     const update = vi.fn(fixedView().update);
-    const first = show(fake, { ...fixedView({ text: 'row' }), update });
+    const { result: first } = await show(fake, { ...fixedView({ text: 'row' }), update });
     fake.input.write(`${ENTER}xyz`);
     await first;
     expect(update).toHaveBeenCalledTimes(1);
 
-    const second = show(fake, fixedView({ text: 'row' }));
+    const { result: second } = await show(fake, fixedView({ text: 'row' }));
     fake.input.write(ENTER);
     expect(await second).toEqual({ kind: 'finished', answer: 'done' });
     expectGivenBack(fake);
@@ -269,7 +272,7 @@ describe('keys: what a view is handed', () => {
 
     const fake = fakeTerminal();
     const view: View<null, Key> = { initial: null, render: () => [], update: (state, key) => ({ state, answer: key }) };
-    const result = show(fake, view);
+    const { result } = await show(fake, view);
     fake.input.write('\x1b');
     expect(await result).toEqual({ kind: 'finished', answer: { kind: 'key', name: 'escape' } });
   });
@@ -291,7 +294,7 @@ describe('keys: what a view is handed', () => {
         return { state, answer: key };
       },
     };
-    const result = show(fake, view);
+    const { result } = await show(fake, view);
     // Node runs timers in the order they're due, so a slow machine can't change this order.
     const after = new Promise<void>((resolve) => {
       setTimeout(() => order.push('90 ms'), 90);
@@ -326,7 +329,7 @@ describe('floors: a terminal the screens cannot use', () => {
   ])('below 60 columns or 24 rows the screen is one sentence that names both ($columns by $rows)', async (size) => {
     const fake = fakeTerminal();
     const update = vi.fn(fixedView().update);
-    const result = show(fake, { ...fixedView({ text: 'row' }), update });
+    const { result } = await show(fake, { ...fixedView({ text: 'row' }), update });
     fake.resize(size);
     const shown = fake.lastLines().map((line) => line.trim()).join(' ');
     expect(shown).toMatch(/window larger.*60 columns.*24 rows/);
@@ -340,7 +343,7 @@ describe('floors: a terminal the screens cannot use', () => {
     expect(await result).toMatchObject({ kind: 'finished' });
   });
 
-  it('a stream that is no terminal, or TERM=dumb, gives the no-terminal result and writes nothing', () => {
+  it('a stream that is no terminal, or TERM=dumb, gives the no-terminal result and writes nothing', async () => {
     const pipedIn = fakeTerminal();
     pipedIn.input.isTTY = false;
     const pipedOut = fakeTerminal();
@@ -348,7 +351,7 @@ describe('floors: a terminal the screens cannot use', () => {
     const dumb = fakeTerminal();
     dumb.env.TERM = 'dumb';
     for (const fake of [pipedIn, pipedOut, dumb]) {
-      expect(tryOpen(fake)).toBeUndefined();
+      expect(await tryOpen(fake)).toBeUndefined();
       expect(fake.writes).toEqual([]);
       expect(fake.input.isRaw).toBe(false);
     }

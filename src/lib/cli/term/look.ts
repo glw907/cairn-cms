@@ -1,10 +1,13 @@
-// cairn-cms: how setup's screens look on this terminal. kitty and Ghostty don't say whether their
-// background is light or dark, so the ground can be unknown. There the screens write all text in the
+// cairn-cms: how setup's screens look on this terminal. A terminal that names its background nowhere
+// and doesn't answer when asked leaves the ground unknown. There the screens write all text in the
 // terminal's own color, and only the marks carry color, in tones that read on both.
 import type { TerminalStreams } from './terminal.js';
 
-/** The terminal's background, or `unknown` when nothing in the environment names it. */
-type Ground = 'light' | 'dark' | 'unknown';
+/**
+ * The terminal's background. On `mid` neither the dark colors nor the light ones read, so the screens draw in
+ * one ink. It's `unknown` when neither the terminal nor the environment names it.
+ */
+export type Ground = 'light' | 'dark' | 'mid' | 'unknown';
 
 /**
  * What a color means. `muted` is for a label, or for a mark that needs no attention. The others are for
@@ -95,12 +98,15 @@ const FIXED_COLORS: readonly (readonly number[])[] = [
   ...Array.from({ length: 24 }, (_, index) => Array<number>(3).fill(8 + 10 * index)),
 ];
 
-/** Reads the look from the environment the screens run in. It asks the terminal nothing. */
-export function readLook({ output, env }: TerminalStreams): Look {
+/**
+ * Reads the look from the environment the screens run in. It asks the terminal nothing: `answered` is the
+ * ground a caller learned by asking, and only `CAIRN_THEME` comes ahead of it.
+ */
+export function readLook({ output, env }: TerminalStreams, answered?: Ground): Look {
   const isPlain = env.CAIRN_PLAIN === '1';
-  const ground = readGround(env);
+  const ground = readNamedGround(env) ?? answered ?? readListedGround(env);
   // Node lets FORCE_COLOR win over NO_COLOR, so NO_COLOR is read here first.
-  const depth = isPlain || env.NO_COLOR ? 1 : output.getColorDepth(env);
+  const depth = isPlain || env.NO_COLOR || ground === 'mid' ? 1 : output.getColorDepth(env);
   return {
     ground,
     depth,
@@ -115,8 +121,12 @@ export function readLook({ output, env }: TerminalStreams): Look {
   };
 }
 
-function readGround({ CAIRN_THEME, COLORFGBG }: TerminalStreams['env']): Ground {
-  if (CAIRN_THEME === 'light' || CAIRN_THEME === 'dark') return CAIRN_THEME;
+/** The ground the person named with `CAIRN_THEME`, or nothing when it names none. */
+export function readNamedGround({ CAIRN_THEME }: TerminalStreams['env']): Ground | undefined {
+  return CAIRN_THEME === 'light' || CAIRN_THEME === 'dark' ? CAIRN_THEME : undefined;
+}
+
+function readListedGround({ COLORFGBG }: TerminalStreams['env']): Ground {
   // The value is the text color and then the background, each a number in the 16-color palette, where
   // 7 and 15 are the whites.
   const background = COLORFGBG?.split(';').at(-1) ?? '';
@@ -131,10 +141,26 @@ function isUtf8Locale(env: TerminalStreams['env']): boolean {
   return locale ? /utf-?8/i.test(locale) : env.OS === 'Windows_NT';
 }
 
+/** Each color of a ground's set as `#rrggbb`, the way a terminal of this depth draws it. */
+export function listColors(ground: 'light' | 'dark', depth: number): { color: string; isText: boolean }[] {
+  return Object.entries(COLORS).flatMap(([role, { [ground]: color }]) => {
+    if (color === undefined) return [];
+    const [red, green, blue, among256] = color;
+    const channels = depth > DEPTH_256 ? [red, green, blue] : FIXED_COLORS[among256 - FIRST_FIXED];
+    // A label is the one text that takes a color. Every other role is for marks.
+    return [{ color: formatHex(channels), isText: role === 'muted' }];
+  });
+}
+
 function findColorCode(role: Role, ground: Ground, depth: number): string | undefined {
   if (depth < DEPTH_256) return COLORS[role].among16?.toString();
   const color = COLORS[role][ground];
   return color && formatColor('text', color, depth);
+}
+
+/** Writes a red, a green, and a blue from 0 to 255 as `#rrggbb`. */
+export function formatHex(channels: readonly number[]): string {
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** The sequence that starts a `#rrggbb` color, or the nearest one there is on a terminal with 256 colors. */

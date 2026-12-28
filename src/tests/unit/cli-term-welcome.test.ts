@@ -3,14 +3,14 @@ import { showWelcome } from '../../lib/cli/term/index.js';
 import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** Runs the screen on a fake terminal, which holds the first drawing. */
-function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
+async function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
-  return { fake, result: showWelcome(open(fake)) };
+  return { fake, result: showWelcome(await open(fake)) };
 }
 
 describe('the Welcome screen', () => {
   it('lists the four stages and the three things to have ready', async () => {
-    const { fake, result } = start();
+    const { fake, result } = await start();
     const lines = readPlainLines(fake);
     const stages = lines.flatMap((line) => /^ {2}(\d) {2}(\w+) +\S/.exec(line)?.slice(1).join(' ') ?? []);
     expect(stages).toEqual(['1 Site', '2 Accounts', '3 Review', '4 Build']);
@@ -27,7 +27,7 @@ describe('the Welcome screen', () => {
   });
 
   it('Enter moves on and Ctrl+C stops with code 130', async () => {
-    const finished = start();
+    const finished = await start();
     finished.fake.input.write('x \x1b[B\t');
     expect(readPlainLines(finished.fake).at(-1)).toContain('Enter continue');
     finished.fake.input.write(ENTER);
@@ -36,7 +36,7 @@ describe('the Welcome screen', () => {
     expect(readPlainLines(finished.fake).join('\n')).toContain('Have these ready');
     expect(readPlainLines(finished.fake).join('\n')).not.toContain('Ctrl+C');
 
-    const stopped = start();
+    const stopped = await start();
     stopped.fake.input.write(CTRL_C);
     expect(await stopped.result).toEqual({ kind: 'stopped', code: 130 });
     expect(readPlainLines(stopped.fake).join('\n')).toContain('Have these ready');
@@ -44,7 +44,7 @@ describe('the Welcome screen', () => {
   });
 
   it.each([60, 80, 120])('fits 24 rows at 60, 80, and 120 columns (%i)', async (columns) => {
-    const { fake, result } = start({ columns });
+    const { fake, result } = await start({ columns });
     const lines = fake.lastLines();
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.length).toBeLessThanOrEqual(24);
@@ -54,7 +54,7 @@ describe('the Welcome screen', () => {
   });
 
   it('ASCII marks and one ink draw the same rows', async () => {
-    const color = start();
+    const color = await start();
     const expected = readPlainLines(color.fake);
     expect(expected.at(-1)).toContain('·');
     color.fake.input.write(ENTER);
@@ -66,7 +66,7 @@ describe('the Welcome screen', () => {
       { env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' }, isAscii: true, isOneInk: true },
     ];
     for (const { env, isAscii, isOneInk } of cases) {
-      const { fake, result } = start({ env });
+      const { fake, result } = await start({ env });
       expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('·', '-')) : expected);
       expect(fake.lastLines().join('').includes('\x1b')).toBe(!isOneInk);
       expect(/^[\x20-\x7e]*$/.test(readPlainLines(fake).join(''))).toBe(isAscii);

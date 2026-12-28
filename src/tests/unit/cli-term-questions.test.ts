@@ -9,7 +9,7 @@ const BACKSPACE = '\x7f';
 const FIELD_START = 4;
 
 /** The field's value as the screen shows it, up to the cell the cursor needs. */
-function readField({ fake }: ReturnType<typeof start>): string {
+function readField({ fake }: Awaited<ReturnType<typeof start>>): string {
   const line = readPlainLines(fake).find((text) => text.startsWith('  > '));
   return line?.slice(FIELD_START).replace(/ $/, '') ?? '';
 }
@@ -23,7 +23,7 @@ describe('the text field', () => {
       { typed: '🏔\ufe0f', width: 2 },
     ];
     for (const { typed, width } of cases) {
-      const run = start();
+      const run = await start();
       await run.send(...typed);
       expect(readField(run)).toBe(typed);
       const cursor = run.fake.readCursor();
@@ -36,7 +36,7 @@ describe('the text field', () => {
   });
 
   it('Backspace removes an emoji that arrived as two key events', async () => {
-    const run = start();
+    const run = await start();
     await run.send('a', '🏔', '\ufe0f', 'b', LEFT, BACKSPACE);
     expect(readField(run)).toBe('ab');
     expect(run.fake.readCursor()?.column).toBe(FIELD_START + 1);
@@ -44,14 +44,14 @@ describe('the text field', () => {
   });
 
   it('a paste lands whole with its line breaks dropped', async () => {
-    const run = start();
+    const run = await start();
     await run.send('A!', LEFT, '\x1b[200~ Field\r\nNotes\tby\n山\x1b[201~');
     expect(readField(run)).toBe('A FieldNotesby山!');
     await run.stop();
   });
 
   it('an empty name shows Enter a site name. and stays', async () => {
-    const run = start();
+    const run = await start();
     expect(run.readScreen()).not.toContain('Enter a site name.');
     for (const typed of ['', '  ']) {
       await run.send(typed, ENTER);
@@ -64,7 +64,7 @@ describe('the text field', () => {
   });
 
   it('a name wider than the window keeps the cursor on one line, also after the window narrows', async () => {
-    const run = start({ columns: 80 });
+    const run = await start({ columns: 80 });
     await run.send(`${'山'.repeat(60)}end`);
     expect(readField(run)).toMatch(/^山+end$/);
     const cursor = run.fake.readCursor();
@@ -78,7 +78,7 @@ describe('the text field', () => {
 
 describe('the choice list', () => {
   it('Up on the first row and Down on the last stay put', async () => {
-    const run = start();
+    const run = await start();
     await run.send('F', ENTER, UP);
     expect(run.readMarked()).toEqual(['Journal']);
     await run.send(DOWN, DOWN, DOWN, DOWN);
@@ -89,7 +89,7 @@ describe('the choice list', () => {
   });
 
   it('the default is marked first, and Enter takes the marked row', async () => {
-    const byDefault = start();
+    const byDefault = await start();
     await byDefault.send('Field Notes', ENTER);
     expect(byDefault.readMarked()).toEqual(['Journal']);
     await byDefault.send(ENTER);
@@ -100,7 +100,7 @@ describe('the choice list', () => {
       answer: { name: 'Field Notes', kind: 'journal', theme: 'plain', themeOptions: {}, aiPosture: 'decline' },
     });
 
-    const moved = start();
+    const moved = await start();
     await moved.send(' Field Notes ', ENTER, DOWN, ENTER, DOWN, ENTER);
     expect(await moved.result).toEqual({
       kind: 'finished',
@@ -111,7 +111,7 @@ describe('the choice list', () => {
 
 describe('the questions', () => {
   it('asks the name, then the kind, and the AI crawlers last', async () => {
-    const run = start();
+    const run = await start();
     expect(run.readAsked()).toBe('Site name');
     await run.send('Field Notes', ENTER);
     expect(run.readAsked()).toBe('Kind of site');
@@ -132,7 +132,7 @@ describe('the questions', () => {
   });
 
   it('offers each kind it is handed with its label and description', async () => {
-    const run = start();
+    const run = await start();
     await run.send('F', ENTER);
     const lines = readPlainLines(run.fake);
     for (const { label, description } of KINDS) {
@@ -143,7 +143,7 @@ describe('the questions', () => {
 
   it('takes the kinds the real reader returns', async () => {
     const kinds = await readKindChoices();
-    const run = start({ kinds });
+    const run = await start({ kinds });
     await run.send('F', ENTER);
     expect(run.readMarked()).toEqual([kinds[0].label]);
     await run.send(...kinds.slice(1).map(() => DOWN), ENTER);
@@ -159,7 +159,7 @@ describe('the questions', () => {
     const themes = kinds.flatMap((kind, kindIndex) => kind.themes.map((theme, index) => ({ kind, kindIndex, theme, index })));
     for (const columns of [60, 80, 120]) {
       for (const { kind, kindIndex, theme, index } of themes) {
-        const run = start({ columns, kinds });
+        const run = await start({ columns, kinds });
         const expectFits = (label: string) => {
           const lines = run.fake.lastLines();
           expect(readPlainLines(run.fake)).toContain(`  ${label}`);
@@ -192,7 +192,7 @@ describe('the questions', () => {
   });
 
   it('the answers so far stay above the question, in one drawing', async () => {
-    const run = start();
+    const run = await start();
     await run.send('Field Notes', ENTER, DOWN, ENTER);
     const lines = readPlainLines(run.fake);
     const places = ['1 of 4 · Site', 'Field Notes', 'Rowing club', '  AI crawlers'].map((text) => lines.findIndex((line) => line.includes(text)));
@@ -202,7 +202,7 @@ describe('the questions', () => {
   });
 
   it('Ctrl+C leaves every answer so far, in a window with no room for them too', async () => {
-    const run = start({ columns: 60, kinds: await readKindChoices() });
+    const run = await start({ columns: 60, kinds: await readKindChoices() });
     await run.send('Field Notes', ENTER, ENTER, DOWN, ENTER);
     expect(run.readScreen()).not.toContain('Kind of site');
     await run.stop();
@@ -213,7 +213,7 @@ describe('the questions', () => {
 
   it('a blank line parts the choices only when one of them wraps', async () => {
     for (const [kinds, isParted] of [[await readKindChoices(), true], [KINDS, false]] as const) {
-      const run = start({ columns: 60, kinds });
+      const run = await start({ columns: 60, kinds });
       await run.send('F', ENTER);
       const lines = readPlainLines(run.fake);
       const second = lines.findIndex((line) => line.startsWith(`    ${kinds[1].label}`));
@@ -224,7 +224,7 @@ describe('the questions', () => {
   });
 
   it('ASCII marks name the arrow keys in words', async () => {
-    const run = start({ env: { ...TRUE_COLOR, LANG: 'C' } });
+    const run = await start({ env: { ...TRUE_COLOR, LANG: 'C' } });
     await run.send('F', ENTER);
     expect(run.readScreen()).toContain('Up/Down choose - Enter continue - Ctrl+C stop');
     expect(run.readScreen()).toMatch(/^[\x20-\x7e\n]*$/);

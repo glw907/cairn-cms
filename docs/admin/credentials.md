@@ -158,18 +158,19 @@ Three environment variables change how `cairn` prints in a terminal. None holds 
 
 | Variable | Value | Effect |
 | --- | --- | --- |
-| `CAIRN_PLAIN` | `1` | Prints the plain output that a pipe receives, with no progress line and ASCII marks, and no color unless you pass `--color always`. Use it with a screen reader. `cairn new` still opens its terminal view. Any other value, including `true`, does nothing. |
-| `CAIRN_THEME` | `dark` or `light` | Picks the palette for your terminal's background. |
+| `CAIRN_PLAIN` | `1` | Prints with no color, no bold, and no moving parts, and draws every mark in ASCII. Use it with a screen reader. Any other value, including `true`, does nothing. |
+| `CAIRN_THEME` | `dark` or `light` | Names your terminal's background, and `cairn` picks the colors that read on it. |
 | `COLORFGBG` | A pair such as `0;15` | `cairn` reads the last field as the background color: `7` or `15` means a light background, and any other number means a dark one. |
 
-`cairn` chooses the palette from the first of these that names one:
+`cairn` learns your terminal's background from the first of these that names it:
 
-1. The `--theme` flag.
-2. `CAIRN_THEME`.
+1. `CAIRN_THEME`.
+2. Your terminal's answer. `cairn` asks the terminal for its background color, and waits up to 1 second for the answer.
 3. `COLORFGBG`.
-4. Dark.
 
-`cairn` ignores a `CAIRN_THEME` value other than `dark` or `light`, and a `COLORFGBG` value whose last field isn't a number, and moves to the next source. An unknown `--theme` value is an error. The three variables don't change `--json` output or output to a pipe or a file.
+When none of them names it, `cairn` uses a look that reads on either background. When the terminal answers with a middle tone that neither the dark nor the light colors read on, `cairn` prints without color.
+
+`cairn` ignores a `CAIRN_THEME` value other than `dark` or `light`, and a `COLORFGBG` value whose last field isn't a number, and moves to the next source. It doesn't ask the terminal when `CAIRN_THEME` names the background, when `CAIRN_PLAIN` or `NO_COLOR` turns color off, or when the terminal has 16 colors or fewer. The three variables don't change `--json` output or output to a pipe or a file.
 
 Body text uses your terminal's own foreground color, so it reads on any background.
 

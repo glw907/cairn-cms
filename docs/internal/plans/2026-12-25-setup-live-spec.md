@@ -11,7 +11,7 @@ without you. Three wait for you: `live-look`, a page of the new screens; `live-r
 runs on `gate.carin-test.org` in your own Cloudflare account and on the `glw907-test` GitHub account, and you
 approve Cloudflare's page twice; and `live-paths`, one line in a file
 under `.claude/`. The docs and the line in `cairn --help` wait on the live run. Approval covers the tasks and
-their tiers, nine records (0028 to 0036 today), the calls at the end, and the backlog and roadmap edits.
+their tiers, nine records (0031 to 0039 today), the calls at the end, and the backlog and roadmap edits.
 `2026-12-25-setup-live-research.md` ("research") holds the evidence, measured at
 `5c5f088c663041ed1d7eced435fd0d6a2d3f3f6c`.
 
@@ -143,7 +143,7 @@ Windows meet no task, and the closeout files an item.
 
 ## Records
 
-From research 9, each `Accepted`. `live-records` writes nine under the next free numbers, 0028 to 0036 today:
+From research 9, each `Accepted`. `live-records` writes nine under the next free numbers, 0031 to 0039 today:
 the run file, which adds to record 0022; the app's key file; the deploy token and its reach; GitHub set up by the
 owner's repository and the app alone; the `cf` profile as setup's session; the first deploy from the owner's
 computer; the address lookup over HTTPS; the owner's first sign-in; and one client and one scrubber for every
@@ -175,6 +175,9 @@ changes an Ask-only path, and it is an Ask task, so this spec needs no merge ter
   that exists or commits a file named in research 14.
 - Each new module in `src/lib/cli/term/` is exported from its `index.ts`. A screen takes functions and starts no
   program.
+- Each screen follows research 8, "The page", which round `setup-format` built. The title row, stage line, key
+  line, heading, callout, link, and code span come from `rows.ts` and the look, and no screen draws its own.
+  `openTerminal` returns a promise.
 - No task changes `scripts/checks/**`, `scripts/gate/**`, `scripts/release/**`, `.github/**`, `schema/**`,
   `src/lib/github/**`, `src/lib/auth/**`, or a migration. No code task changes a page under `docs/admin/**` or
   `docs/editors/**`. None writes `BACKLOG.md` or `docs/STATUS.md`, and only `live-close` writes `CHANGELOG.md` or
@@ -650,10 +653,11 @@ Exempt: `src/tests/**`, `scripts/lab/**`
 Parent: none
 Launch: Opus at medium
 
-Minutes: 85, time clause 170. Risk class `ordinary`. Research 8 has each screen's words. Two new screens ask for
-the Cloudflare sign-in and for the account and domain. Review gains the Deploy token row and an editable sign-in
-email, and Welcome gains the notice about old records (#408) and the three GitHub pages. The domain list starts
-on its first row (#462). A screen takes functions, so none of this reaches a provider.
+Minutes: 85, time clause 170. Risk class `ordinary`. Research 8 has each screen's words. Two new screens ask for the
+Cloudflare sign-in and for the account and domain. The account, the domain, and the address are one sequence on
+`runSequence`, so Esc goes back within the Accounts stage and never out of it. Review gains the Deploy token row and
+an editable sign-in email, and Welcome gains the notice about old records (#408) and the three GitHub pages. The
+domain list starts on its first row (#462). A screen takes functions, so none of this reaches a provider.
 
 ```text
 Load `cairn-pass`. Build task live-screens-accounts of docs/internal/plans/2026-12-25-setup-live-spec.md under its "Every task" rules. Each row holds on the final commit.
@@ -664,9 +668,10 @@ Load `cairn-pass`. Build task live-screens-accounts of docs/internal/plans/2026-
 | 3 | Review | in `src/tests/unit/cli-term-review.test.ts`, titles 'shows the Deploy token row and what the token reaches', 'Enter on Sign-in email edits it, and an address without @ and a dot is refused' (Revert proof), 'no other account row can be changed' | from `term-review`; 0 each | 1 each, and the whole file passes |
 | 4 | Welcome | in `src/tests/unit/cli-term-welcome.test.ts`, title 'shows the old-records notice only when it is handed one' (Revert proof); `grep -c 'Approve three GitHub pages' src/lib/cli/term/welcome.ts` | 0; 0 | 1, and the whole file passes; 1 |
 | 5 | No program | `grep -cE "child_process\|from '../setup" src/lib/cli/term/sign-in.ts src/lib/cli/term/choose.ts` | no file | 0 each |
-| 6 | Shot `sign-in` | words 'Sign in to Cloudflare' | no such screen | holds |
-| 7 | Shot `domain` | words 'Choose a domain' | no such screen | holds |
-| 8 | Checks, Pages, Gate, Guards, Review, Body, CI | the named rows | - | hold |
+| 6 | Shot `sign-in` | words 'SIGN IN TO CLOUDFLARE' | no such screen | holds |
+| 7 | Shot `domain` | words 'CHOOSE A DOMAIN' | no such screen | holds |
+| 8 | Back | in `src/tests/unit/cli-term-choose.test.ts`, titles 'Escape on the address goes back to the domain and keeps it', 'Escape on the first choice after sign-in does nothing', 'an account that was not asked is skipped on the way back' (Revert proof) | no file | 1 each, and all pass |
+| 9 | Checks, Pages, Gate, Guards, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 170 minutes.
 ```
 
@@ -693,8 +698,8 @@ Load `cairn-pass`. Build task live-screens-finish of docs/internal/plans/2026-12
 | 3 | Stopped | in `src/tests/unit/cli-term-progress.test.ts`, title 'a stopped run lists every line it is handed under the stop line' (Revert proof) | 0 | 1, and it passes |
 | 4 | Resumed | in `src/tests/unit/cli-term-resume.test.ts`, titles 'says how many of the 12 steps finished and which row is next', 'Enter continues and Ctrl+C stops' | no file | 1 each, and both pass |
 | 5 | Labels | the Progress sample of `scripts/lab/term-screens.mjs` against the twelve labels of research 5 | eight old labels | equal, in order, and the body lists them |
-| 6 | Shot `finished` | words 'is live' | no such screen | holds |
-| 7 | Shot `resume` | words 'Continue setting up' | no such screen | holds |
+| 6 | Shot `finished` | words 'YOUR SITE IS LIVE' | no such screen | holds |
+| 7 | Shot `resume` | words 'CONTINUE SETTING UP' | no such screen | holds |
 | 8 | Checks, Pages, Gate, Guards, Review, Body, CI | the named rows | - | hold |
 The goal is met when each item holds or is listed unmet with its reason in the pull request, and the pull request is marked ready or is a draft that says what remains, or stop after 160 minutes.
 ```
@@ -791,7 +796,7 @@ Launch: Opus at medium
 
 Minutes: 75, time clause 150. Risk class `ordinary`. Research 10, "live-shots". It adds each new screen and state
 to the capture matrix of `scripts/lab/term-shots.mjs`, captures the four local pages at two widths, and has
-fresh graders on Opus read every capture against research 8 and the look you approved. It gets one fix round,
+fresh graders on Opus read every capture against research 8 and the mocks of research 8, "The page". It gets one fix round,
 and each structural finding ends in a commit or a reason.
 
 ```text
@@ -1002,7 +1007,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 The chain starts after `setup-screens` closes, on your word. The weekly usage wasn't read for this spec. Before
 the start:
 
-1. Each launch check of research 13 prints the value shown there. They hold that `term-look` and `term-close`
+1. Each launch check of research 13 prints the value shown there. They hold that `format-look` and `format-close`
    merged, that the command is still hidden, and that the numbers this spec measured haven't moved.
 2. `claude-worktree-busy ~/Projects/cairn-cms` exits 0.
 3. The newest completed run of each workflow on `main` passed.

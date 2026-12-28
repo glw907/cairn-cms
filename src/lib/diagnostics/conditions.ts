@@ -562,7 +562,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'setup.approval-timed-out',
     severity: 'blocker',
     title: "A browser approval wasn't finished in time",
-    why: 'Setup opens a local page for the approvals you finish on GitHub. When 15 minutes pass without the next one, setup closes the page and stops.',
+    why: 'Setup opens a local page for the steps on GitHub, then waits for GitHub to send back each approval of the app. When 15 minutes pass without the next one, setup closes the page and stops.',
     remediation: 'Run the command again and finish the page setup opens.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },

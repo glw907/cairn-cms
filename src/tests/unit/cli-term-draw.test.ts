@@ -4,6 +4,7 @@ import type { View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
 import {
+  AMBER,
   collectKeys,
   CTRL_C,
   DOWN,
@@ -337,7 +338,7 @@ describe('floors: a terminal the screens cannot use', () => {
 
   it('a window under 60 by 24 shows the callout with its mark on both lines', async () => {
     for (const [env, mark] of [
-      [{ ...TRUE_COLOR, CAIRN_THEME: 'dark' }, '\x1b[38;2;247;172;77m▌\x1b[39m'],
+      [{ ...TRUE_COLOR, CAIRN_THEME: 'dark' }, `${AMBER}▌\x1b[39m`],
       [{ ...TRUE_COLOR, CAIRN_PLAIN: '1' }, '|'],
     ] as const) {
       const fake = fakeTerminal({ env, columns: 50 });

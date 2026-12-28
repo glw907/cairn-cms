@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showProgress, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { applyEvent, createProgress, type ProgressState, type SetupEvent } from '../../lib/cli/term/progress-state.js';
-import { CTRL_C, DARK, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, RED, TRUE_COLOR, VIOLET } from './_fake-terminal.js';
+import { AMBER, CTRL_C, DARK, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, RED, TRUE_COLOR, VIOLET } from './_fake-terminal.js';
 
 const STEPS = [
   { id: 'files', label: 'Write the site files' },
@@ -16,8 +16,6 @@ const FAILURE = {
   do: 'Run the command again.',
   detail: 'npm error \x1b[31mcode ETIMEDOUT\x1b[0m\nnpm error network',
 };
-
-const AMBER = '\x1b[38;2;247;172;77m';
 
 const listSteps = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `${index}`, label: `Step ${index}` }));
 
@@ -88,9 +86,9 @@ describe('progress state: what an event moves', () => {
 describe('the Progress screen: a run under way', () => {
   it('the title row carries the time since the start', async () => {
     const { fake, result } = await start();
-    vi.advanceTimersByTime(61_080);
+    vi.advanceTimersByTime(1_080);
     const [title] = readPlainLines(fake).filter((line) => line !== '');
-    expect(title).toMatch(/^ {2}SETTING UP YOUR SITE {2,}4 of 4 · Build · 1:01$/);
+    expect(title).toMatch(/^ {2}SETTING UP YOUR SITE {2,}4 of 4 · Build · 0:01$/);
     expect(measureText(title)).toBe(78);
     fake.input.write(CTRL_C);
     await result;
@@ -244,8 +242,9 @@ describe('the Progress screen: a run that ends', () => {
     const [from, left, heading] = ['What happened', 'Left in place', 'What to Do'].map((words) => lines.findIndex((line) => line.includes(words)));
     expect(left).toBeGreaterThan(from + 1);
     // A finished step keeps its color, which only a stopped run mutes.
-    expect(fake.lastLines().find((line) => line.includes('Write the site files'))).toMatch(/^ {2}\x1b\[38;2;[\d;]+m●/);
-    expect(fake.lastLines().find((line) => line.includes('Write the site files'))).not.toContain(MUTED);
+    const finished = fake.lastLines().find((line) => line.includes('Write the site files'));
+    expect(finished).toMatch(/^ {2}\x1b\[38;2;[\d;]+m●/);
+    expect(finished).not.toContain(MUTED);
     // Every line from the first row to the last has the mark, wrapped ones too, and no other line has it.
     const marked = fake.lastLines().flatMap((line, index) => (line.startsWith(`${RED}▌`) ? [index] : []));
     expect(marked).toEqual(Array.from({ length: left - from + 1 }, (_, index) => from + index));

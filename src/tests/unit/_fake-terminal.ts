@@ -14,6 +14,7 @@ export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: '
 export const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
 export const VIOLET = '\x1b[38;2;185;165;251m';
 export const RED = '\x1b[38;2;255;142;134m';
+export const AMBER = '\x1b[38;2;247;172;77m';
 export const MUTED = '\x1b[38;2;168;164;158m';
 export const ENTER = '\r';
 export const UP = '\x1b[A';

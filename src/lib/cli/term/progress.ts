@@ -2,7 +2,6 @@
 // what it says at the end stays in the scrollback. The list must fit the window while it's redrawn, so
 // a long one folds around the current step. The last drawing prints everything.
 import { stripVTControlCharacters } from 'node:util';
-import { drawCount, foldAround } from './choice-list.js';
 import { pickFitting, type Size } from './draw.js';
 import type { Look } from './look.js';
 import {
@@ -16,7 +15,7 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
-import { drawCallout, drawHeading, drawKeys, drawSetting, drawStage, paintCommands } from './rows.js';
+import { drawCallout, drawHeading, drawKeys, drawSetting, drawStage, foldAround, paintCommands, splitAddresses } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
 
@@ -28,9 +27,6 @@ const DETAIL_LEAD = `${MARGIN}  `;
 
 /** The most lines a step's label takes while the list is redrawn. */
 const NAME_LINES = 2;
-
-/** An address in a sentence, with the spaces around it. A period or a comma after it isn't part of it. */
-const ADDRESS = /\s*(https?:\/\/\S+?)[.,]?(?:\s+|$)/;
 
 /** What the Progress screen shows, and the work it shows. */
 export interface ProgressOptions {
@@ -144,19 +140,20 @@ function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row
   const room = rows - countLines([...head.slice(1), ...foot], columns);
 
   const frame = Math.floor(state.elapsed / FRAME_MS);
-  // Two more lines are kept back to count the steps left out above and below.
+  // Two lines are kept back to count the steps left out above and below.
   const detailLines = room - NAME_LINES - 2;
   const drawn = state.steps.map((step, index): Row[] => {
     const row = drawStep(step, clip(step.label, NAME_LINES), drawMark(step, look, frame), look);
     if (step.status === 'waiting') {
       // A blank line parts the callout from the steps. The last step has the one above the keys.
       const gap = index < state.steps.length - 1 ? [BLANK] : [];
-      return [row, BLANK, ...drawWait(step.sentence, { columns, rows: detailLines - 2 }, look), ...gap];
+      return [row, BLANK, ...drawWait(step.sentence, { columns, rows: detailLines - 1 - gap.length }, look), ...gap];
     }
     if (step.status !== 'running' || !step.detail) return [row];
     return [row, { lead: DETAIL_LEAD, text: paint('muted', clip(step.detail, detailLines)) }];
   });
-  const fitted = fitSteps(drawn, findCurrent(state.steps), { columns, rows: room }, look);
+  const fold = { count: drawn.length, kept: findCurrent(state.steps), least: 1, lead: MARGIN };
+  const fitted = foldAround(fold, { columns, rows: room }, look, (from, to) => drawn.slice(from, to).flat());
   return pickFitting([[...head, ...fitted, ...foot]], size);
 }
 
@@ -167,34 +164,21 @@ function findCurrent(steps: readonly StepState[]): number {
   return current === -1 ? steps.length - 1 : current;
 }
 
-/** Leaves out the steps farthest from the current one until the list fits, and says how many are above and below. */
-function fitSteps(steps: readonly Row[][], current: number, room: Size, look: Look): Row[] {
-  // The count's sign stands in the column of the steps' marks.
-  const countSteps = (count: number, side: 'above' | 'below') => (count > 0 ? [{ ...drawCount(count, side, look), lead: MARGIN }] : []);
-  return foldAround({ count: steps.length, kept: current, least: 1 }, room, (from, to) => [
-    ...countSteps(from, 'above'),
-    ...steps.slice(from, to).flat(),
-    ...countSteps(steps.length - to, 'below'),
-  ]);
-}
-
 /**
  * Draws what a step waits for as a callout, with each address in the sentence as a link on a line of its own. A
  * sentence too long for the lines is cut, and an address never is.
  */
 function drawWait(sentence: string, { columns, rows }: Size, look: Look): Row[] {
-  const parts = sentence.split(ADDRESS).filter((part) => part !== '');
-  const isAddress = (part: string) => /^https?:/.test(part);
-  const drawPart = (text: string): Row => ({ lead: MARGIN, text });
-  const links = parts.filter(isAddress);
-  const taken = countLines(links.map(drawPart), columns) + parts.length - 1;
-  const lines = Math.max(1, Math.floor((rows - taken) / Math.max(1, parts.length - links.length)));
+  const parts = splitAddresses(sentence)
+    // The punctuation and the spaces beside an address go with the line break.
+    .map(({ text, isAddress }) => ({ text: isAddress ? text : text.replace(/^[.,]?\s*/, '').trimEnd(), isAddress }))
+    .filter(({ text }) => text !== '');
+  const links = parts.filter(({ isAddress }) => isAddress);
+  const taken = countLines(links.map(({ text }) => ({ lead: MARGIN, text })), columns) + parts.length - 1;
+  const lines = Math.max(1, Math.floor((rows - taken) / (parts.length - links.length)));
   const clip = (text: string) => clipText(text, { columns: columns - MARGIN.length, lines, ellipsis: look.marks.ellipsis });
-  const drawn = parts.flatMap((part, index) => [
-    ...(index > 0 ? [drawPart('')] : []),
-    drawPart(isAddress(part) ? look.link(part) : clip(part)),
-  ]);
-  return drawCallout('unknown', drawn, look);
+  const text = parts.map((part) => (part.isAddress ? look.link(part.text) : clip(part.text))).join('\n\n');
+  return drawCallout('unknown', [{ lead: MARGIN, text }], look);
 }
 
 /** Draws how a run ended, with every line of it. */

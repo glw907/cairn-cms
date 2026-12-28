@@ -2,12 +2,12 @@
 // an answer about the site right in the list, with the question that asked for it. The account rows are
 // what the caller hands in, and they only show.
 import type { KindChoice } from '../setup/choices.js';
-import { drawCount, moveMark, UNMARKED_LEAD } from './choice-list.js';
+import { moveMark } from './choice-list.js';
 import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
+import { drawCount, drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH, UNMARKED_LEAD } from './rows.js';
 import type { OpenQuestion, Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';

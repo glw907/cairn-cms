@@ -137,7 +137,7 @@ describe('the parts of a screen', () => {
       [welcome.fake, ['Name the site', 'Approve access', 'Check every', 'Create the site']],
       [questions.fake, ['Field Notes', 'Dated entries.', 'Pages about']],
       [review.fake, ['Field Notes', 'Journal', 'Plain', 'Block AI', 'example.com']],
-      [failed, ['Field Notes', FAILURE.happened, FAILURE.did, FAILURE.left, FAILURE.do]],
+      [failed, ['Field Notes', FAILURE.happened, FAILURE.did, FAILURE.left]],
     ];
     for (const [fake, texts] of values) {
       for (const text of texts) {

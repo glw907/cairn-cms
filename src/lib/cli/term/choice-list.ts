@@ -1,7 +1,7 @@
 // cairn-cms: a list for setup's screens, where a person marks one of a few choices. The default choice
 // stands first and starts out marked, so Enter alone takes it.
 import { measureText } from './cells.js';
-import type { InputRoom } from './draw.js';
+import type { InputRoom, Size } from './draw.js';
 import type { Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawPointer, formatCount, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
@@ -79,18 +79,34 @@ function scrollChoices(
 ): Row[] {
   // A blank line parts the choices once one of them takes more than one line, so that each still reads as one.
   const hasGaps = !isDense && blocks.some((block) => countLines(block, columns) > 1);
-  let from = 0;
-  let to = blocks.length;
   const countChoices = (count: number, side: 'above' | 'below') => (count > 0 ? [drawCount(count, side, look)] : []);
-  const draw = () => [
+  const draw = (from: number, to: number) => [
     ...countChoices(from, 'above'),
     ...blocks.slice(from, to).flatMap((block, index) => (hasGaps && index > 0 ? [BLANK, ...block] : block)),
     ...countChoices(blocks.length - to, 'below'),
   ];
-  const least = isLastTry ? 1 : LEAST_CHOICES;
-  while (to - from > least && countLines(draw(), columns) > rows) {
-    if (marked - from >= to - 1 - marked) from += 1;
+  return foldAround({ count: blocks.length, kept: marked, least: isLastTry ? 1 : LEAST_CHOICES }, { columns, rows }, draw);
+}
+
+/** A list to fold: how many items it has, the one that stays in view, and the fewest it shows. */
+interface Fold {
+  readonly count: number;
+  readonly kept: number;
+  readonly least: number;
+}
+
+/**
+ * Draws a list with the items farthest from the kept one left out, one at a time, until it fits the room or shows
+ * its fewest. `draw` gets the first item to show and the one after the last, and draws the counts of the rest.
+ */
+export function foldAround({ count, kept, least }: Fold, { columns, rows }: Size, draw: (from: number, to: number) => Row[]): Row[] {
+  let from = 0;
+  let to = count;
+  let drawn = draw(from, to);
+  while (to - from > least && countLines(drawn, columns) > rows) {
+    if (kept - from >= to - 1 - kept) from += 1;
     else to -= 1;
+    drawn = draw(from, to);
   }
-  return draw();
+  return drawn;
 }

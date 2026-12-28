@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showProgress, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { applyEvent, createProgress, type ProgressState, type SetupEvent } from '../../lib/cli/term/progress-state.js';
-import { CTRL_C, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { CTRL_C, DARK, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, RED, TRUE_COLOR, VIOLET } from './_fake-terminal.js';
 
 const STEPS = [
   { id: 'files', label: 'Write the site files' },
@@ -16,6 +16,10 @@ const FAILURE = {
   do: 'Run the command again.',
   detail: 'npm error \x1b[31mcode ETIMEDOUT\x1b[0m\nnpm error network',
 };
+
+const AMBER = '\x1b[38;2;247;172;77m';
+
+const listSteps = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `${index}`, label: `Step ${index}` }));
 
 const readStatuses = ({ steps }: ProgressState) => steps.map(({ status }) => status);
 
@@ -81,6 +85,90 @@ describe('progress state: what an event moves', () => {
   });
 });
 
+describe('the Progress screen: a run under way', () => {
+  it('the title row carries the time since the start', async () => {
+    const { fake, result } = await start();
+    vi.advanceTimersByTime(61_080);
+    const [title] = readPlainLines(fake).filter((line) => line !== '');
+    expect(title).toMatch(/^ {2}SETTING UP YOUR SITE {2,}4 of 4 · Build · 1:01$/);
+    expect(measureText(title)).toBe(78);
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
+  it('the build stage fills by the share of steps done, and a failure turns it to the failing color', async () => {
+    const { fake, result, report, work } = await start({ env: DARK }, { steps: listSteps(4) });
+    // The last of the four segments, as the cells drawn heavy and the color they take.
+    const readBuild = () => {
+      const [segment] = fake.lastLines().find((line) => line.includes('━'))?.split(' ').slice(-1) ?? [];
+      const [, color, heavy] = /^(\x1b\[38[;\d]*m)(━+)/.exec(segment ?? '') ?? [];
+      return { color, share: heavy.length / (segment?.match(/[━─]/g) ?? []).length };
+    };
+    report({ kind: 'step_done', step: '0' });
+    expect(readBuild().color).toBe(VIOLET);
+    expect(readBuild().share).toBeCloseTo(1 / 4, 1);
+    report({ kind: 'step_done', step: '1' });
+    expect(readBuild().share).toBeCloseTo(2 / 4, 1);
+    report({ kind: 'step_failed', step: '2', failure: FAILURE });
+    work.resolve();
+    await result;
+    expect(readBuild().color).toBe(RED);
+    expect(readBuild().share).toBeCloseTo(2 / 4, 1);
+  });
+
+  it('steps out of room fold into counts above and below the running step', async () => {
+    for (const running of [0, 5, 20, 39]) {
+      const { fake, result, report } = await start({}, { steps: listSteps(40) });
+      const readList = () => {
+        const lines = readPlainLines(fake);
+        const shown = lines.flatMap((line) => /Step (\d+)$/.exec(line)?.[1] ?? []).map(Number);
+        const readCount = (sign: string) => Number(lines.find((line) => line.startsWith(`  ${sign} `))?.match(/(\d+) more$/)?.[1] ?? 0);
+        return { shown, above: readCount('↑'), below: readCount('↓') };
+      };
+      report({ kind: 'resumed', step: `${running}` });
+      report({ kind: 'step_started', step: `${running}` });
+      const { shown, above, below } = readList();
+      expect(shown, `step ${running}`).toContain(running);
+      // The counts stand for every step that isn't in view.
+      expect([above, below], `step ${running}`).toEqual([shown[0], 39 - shown[shown.length - 1]]);
+      expect(fake.lastLines(), `step ${running}`).toHaveLength(24);
+      // The steps in view are the ones nearest to the running step.
+      if (running === 20) expect(Math.abs(running - shown[0] - (shown[shown.length - 1] - running))).toBeLessThanOrEqual(1);
+      // A callout takes rows too, and the steps give way to it.
+      report({ kind: 'waiting', step: `${running}`, sentence: 'Approve the page. '.repeat(30) });
+      expect(readList().shown, `step ${running}`).toContain(running);
+      expect(readList().shown.length, `step ${running}`).toBeLessThan(shown.length);
+      expect(fake.lastLines().length, `step ${running}`).toBeLessThanOrEqual(24);
+      fake.input.write(CTRL_C);
+      await result;
+    }
+  });
+
+  it('a step that waits for the owner shows a callout with the waiting mark in the margin on every line', async () => {
+    const { fake, result, report } = await start({ env: DARK, columns: 60 });
+    const address = 'https://github.com/settings/apps/new?state=k3f9';
+    const sentence = `Approve the page GitHub opened in your browser. If the page closed, open this link: ${address}.`;
+    report({ kind: 'waiting', step: 'deploy', sentence });
+    const lines = readPlainLines(fake);
+    const step = lines.findIndex((line) => line.includes('Run the first deploy'));
+    expect(lines.slice(step, step + 8)).toEqual([
+      '  ◐ Run the first deploy',
+      '',
+      '▌ Approve the page GitHub opened in your browser. If the',
+      '▌ page closed, open this link:',
+      '▌ ',
+      `▌ ${address}`,
+      '',
+      '  ○ Sign in to the admin',
+    ]);
+    const callout = fake.lastLines().slice(step + 2, step + 6);
+    for (const line of callout) expect(line.startsWith(`${AMBER}▌`)).toBe(true);
+    expect(callout[3]).toContain(`;${address}\x1b\\`);
+    fake.input.write(CTRL_C);
+    await result;
+  });
+});
+
 describe('the Progress screen: motion', () => {
   it('the clock shows the minutes and seconds since the start', async () => {
     const { fake, result, read } = await start();
@@ -132,16 +220,57 @@ describe('the Progress screen: a run that ends', () => {
     report({ kind: 'step_failed', step: 'deploy', failure: FAILURE });
     work.resolve();
     expect(await result).toEqual({ kind: 'finished', answer: FAILURE });
-    const parts = ['What happened', 'What setup did', 'Left in place', 'What to do'];
-    const values = [FAILURE.happened, FAILURE.did, FAILURE.left, FAILURE.do];
+    const parts = ['What happened', 'What setup did', 'Left in place', 'What to Do'];
+    const values = [FAILURE.happened, FAILURE.did, FAILURE.left];
     const lines = read().split('\n');
     const shown = parts.map((part) => lines.findIndex((line) => line.includes(part)));
     expect(shown).toEqual([...shown].sort((a, b) => a - b));
-    // Each text starts in the same column.
-    const columns = shown.map((at, index) => lines[at].indexOf(values[index]));
+    // Each text beside a label starts in the same column.
+    const columns = values.map((value, index) => lines[shown[index]].indexOf(value));
     expect(new Set(columns)).toEqual(new Set([19]));
+    expect(lines.slice(shown[3] + 1)).toEqual(['', `  ${FAILURE.do}`]);
     expect(read()).toContain('    npm error code ETIMEDOUT\n    npm error network');
     expect(read()).not.toContain('Ctrl+C');
+  });
+
+  it('a failure shows What happened and Left in place beside a failing margin, then What to Do with the command as code', async () => {
+    const { fake, result, report, work } = await start({ env: DARK });
+    report({ kind: 'step_done', step: 'files' });
+    const happened = 'The build stopped while it installed the packages. '.repeat(3).trim();
+    report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, happened, do: 'Run `setup again` now.' } });
+    work.resolve();
+    await result;
+    const lines = readPlainLines(fake);
+    const [from, left, heading] = ['What happened', 'Left in place', 'What to Do'].map((words) => lines.findIndex((line) => line.includes(words)));
+    expect(left).toBeGreaterThan(from + 1);
+    // A finished step keeps its color, which only a stopped run mutes.
+    expect(fake.lastLines().find((line) => line.includes('Write the site files'))).toMatch(/^ {2}\x1b\[38;2;[\d;]+m●/);
+    expect(fake.lastLines().find((line) => line.includes('Write the site files'))).not.toContain(MUTED);
+    // Every line from the first row to the last has the mark, wrapped ones too, and no other line has it.
+    const marked = fake.lastLines().flatMap((line, index) => (line.startsWith(`${RED}▌`) ? [index] : []));
+    expect(marked).toEqual(Array.from({ length: left - from + 1 }, (_, index) => from + index));
+    expect(heading).toBe(left + 2);
+    expect(fake.lastLines()[heading]).toContain(`\x1b[1m${VIOLET}What to Do`);
+    expect(fake.lastLines()[heading + 2]).toMatch(/Run \x1b\[1m\x1b\[48;2;59;54;80msetup again\x1b/);
+    expect(lines[heading + 2]).toBe('  Run setup again now.');
+  });
+
+  it('each ending shows the site name as its first row', async () => {
+    const failed = await start();
+    failed.report({ kind: 'step_failed', step: 'deploy', failure: FAILURE });
+    failed.work.resolve();
+    const finished = await start();
+    finished.report({ kind: 'summary' });
+    finished.work.resolve();
+    const stopped = await start();
+    expect(stopped.read()).not.toContain('Site name');
+    stopped.fake.input.write(CTRL_C);
+    for (const { fake, result } of [failed, finished, stopped]) {
+      await result;
+      const lines = readPlainLines(fake);
+      const stageLine = lines.findIndex((line) => line.includes('━'));
+      expect(lines.slice(stageLine + 1, stageLine + 4)).toEqual(['', '  Site name        Field Notes', '']);
+    }
   });
 
   it('a command between backticks is drawn in bold, without the backticks', async () => {
@@ -164,7 +293,7 @@ describe('the Progress screen: a run that ends', () => {
     report({ kind: 'step_failed', step: 'deploy', failure });
     work.resolve();
     await result;
-    expect(read()).toContain('What to do');
+    expect(read()).toContain('What to Do');
     expect(read()).not.toContain('Left in place');
     expect(read()).toMatch(/Run the first deploy\n.*Sign in to the admin\n\n/);
   });
@@ -182,23 +311,22 @@ describe('the Progress screen: a run that ends', () => {
       expect(Math.max(...fake.lastLines().map(measureText))).toBeLessThanOrEqual(60);
       expect(read()).toContain(`Step ${id} `);
       expect(read()).toContain('Ctrl+C stop');
-      expect(read()).toMatch(/\d more steps? (above|below)/);
+      expect(read()).toMatch(/[↑↓] \d+ more/);
       report({ kind: 'step_done', step: id });
     }
     work.resolve();
     expect(await result).toEqual({ kind: 'finished', answer: undefined });
     for (const { id } of steps) expect(read()).toContain(`Step ${id} `);
-    expect(read()).not.toMatch(/more steps?/);
+    expect(read()).not.toMatch(/\d more/);
     expect(read()).toContain('YOUR SITE IS SET UP');
   });
 
   it('a list one row too tall gives up the blank row above the title before it leaves out a step', async () => {
-    const listSteps = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `${index}`, label: `Step ${index}` }));
     for (const [count, isSpaced, isCut] of [[18, true, false], [19, false, false], [20, false, true]] as const) {
       const { fake, result, read } = await start({}, { steps: listSteps(count) });
       expect(fake.lastLines(), `${count} steps`).toHaveLength(24);
       expect(read().startsWith('\n'), `${count} steps`).toBe(isSpaced);
-      expect(/more steps?/.test(read()), `${count} steps`).toBe(isCut);
+      expect(/\d more/.test(read()), `${count} steps`).toBe(isCut);
       fake.input.write(CTRL_C);
       await result;
     }
@@ -230,6 +358,22 @@ describe('the Progress screen: a run that ends', () => {
 });
 
 describe('the Progress screen: a stop', () => {
+  it('a stopped run draws its finished steps muted and marks the step that was cut short', async () => {
+    const { fake, result, report } = await start({ env: DARK });
+    report({ kind: 'step_done', step: 'files' });
+    report({ kind: 'step_started', step: 'deploy' });
+    fake.input.write(CTRL_C);
+    await result;
+    const lines = fake.lastLines();
+    const files = lines.findIndex((line) => line.includes('Write the site files'));
+    expect(lines.slice(files, files + 4)).toEqual([
+      `  ${MUTED}●\x1b[39m Write the site files`,
+      `  ${MUTED}○\x1b[39m \x1b[1mRun the first deploy\x1b[22m`,
+      `    ${MUTED}This step may not have finished.\x1b[39m`,
+      `  ${MUTED}○\x1b[39m ${MUTED}Sign in to the admin\x1b[39m`,
+    ]);
+  });
+
   it('Ctrl+C during a run shows Setup stopped and resolves with code 130', async () => {
     const { fake, result, report, signal, work, read } = await start();
     report({ kind: 'step_started', step: 'deploy' });

@@ -1,7 +1,8 @@
 // cairn-cms: setup's Progress screen. It lists the steps with a clock while the caller's run works, and
 // what it says at the end stays in the scrollback. The list must fit the window while it's redrawn, so
-// a long one shows the steps around the current one. The last drawing prints everything.
+// a long one folds around the current step. The last drawing prints everything.
 import { stripVTControlCharacters } from 'node:util';
+import { drawCount, foldAround } from './choice-list.js';
 import { pickFitting, type Size } from './draw.js';
 import type { Look } from './look.js';
 import {
@@ -15,7 +16,7 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
-import { drawCallout, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintCommands } from './rows.js';
+import { drawCallout, drawHeading, drawKeys, drawSetting, drawStage, paintCommands } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
 
@@ -27,6 +28,9 @@ const DETAIL_LEAD = `${MARGIN}  `;
 
 /** The most lines a step's label takes while the list is redrawn. */
 const NAME_LINES = 2;
+
+/** An address in a sentence, with the spaces around it. A period or a comma after it isn't part of it. */
+const ADDRESS = /\s*(https?:\/\/\S+?)[.,]?(?:\s+|$)/;
 
 /** What the Progress screen shows, and the work it shows. */
 export interface ProgressOptions {
@@ -115,6 +119,16 @@ function drawMark({ status }: StepState, { marks, paint }: Look, frame: number):
   }
 }
 
+/**
+ * Draws a step's mark and label. The label of a step a person looks for is bold: one under way, cut short, or
+ * failed. A step to come is muted.
+ */
+function drawStep(step: StepState, label: string, mark: string, { paint }: Look): Row {
+  const lead = `${MARGIN}${mark} `;
+  if (isUnderWay(step) || step.status === 'failed') return { lead, text: paint('strong', label) };
+  return { lead, text: step.status === 'not started' ? paint('muted', label) : label };
+}
+
 /** Draws a run in rows that fit the window. */
 function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row[] {
   const { columns, rows } = size;
@@ -130,14 +144,17 @@ function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row
   const room = rows - countLines([...head.slice(1), ...foot], columns);
 
   const frame = Math.floor(state.elapsed / FRAME_MS);
-  const drawn = state.steps.map((step): Row[] => {
-    const label = clip(step.label, NAME_LINES);
-    const row = { lead: `${MARGIN}${drawMark(step, look, frame)} `, text: label };
-    // The two lines kept back count the steps left out above and below.
-    const clipDetail = (detail: string) => clip(detail, room - NAME_LINES - 2);
-    if (step.status === 'waiting') return [row, { lead: DETAIL_LEAD, text: clipDetail(step.sentence) }];
+  // Two more lines are kept back to count the steps left out above and below.
+  const detailLines = room - NAME_LINES - 2;
+  const drawn = state.steps.map((step, index): Row[] => {
+    const row = drawStep(step, clip(step.label, NAME_LINES), drawMark(step, look, frame), look);
+    if (step.status === 'waiting') {
+      // A blank line parts the callout from the steps. The last step has the one above the keys.
+      const gap = index < state.steps.length - 1 ? [BLANK] : [];
+      return [row, BLANK, ...drawWait(step.sentence, { columns, rows: detailLines - 2 }, look), ...gap];
+    }
     if (step.status !== 'running' || !step.detail) return [row];
-    return [row, { lead: DETAIL_LEAD, text: paint('muted', clipDetail(step.detail)) }];
+    return [row, { lead: DETAIL_LEAD, text: paint('muted', clip(step.detail, detailLines)) }];
   });
   const fitted = fitSteps(drawn, findCurrent(state.steps), { columns, rows: room }, look);
   return pickFitting([[...head, ...fitted, ...foot]], size);
@@ -150,24 +167,34 @@ function findCurrent(steps: readonly StepState[]): number {
   return current === -1 ? steps.length - 1 : current;
 }
 
-/** Leaves out steps until the list fits, first from the top and then from the bottom, and says how many. */
-function fitSteps(steps: readonly Row[][], current: number, room: Size, { marks, paint }: Look): Row[] {
-  let from = 0;
-  let to = steps.length;
-  const drawCount = (count: number, where: string): Row => ({
-    lead: MARGIN,
-    text: paint('muted', `${marks.ellipsis} ${count} more ${count === 1 ? 'step' : 'steps'} ${where}`),
-  });
-  const draw = (): Row[] => [
-    ...(from > 0 ? [drawCount(from, 'above')] : []),
+/** Leaves out the steps farthest from the current one until the list fits, and says how many are above and below. */
+function fitSteps(steps: readonly Row[][], current: number, room: Size, look: Look): Row[] {
+  // The count's sign stands in the column of the steps' marks.
+  const countSteps = (count: number, side: 'above' | 'below') => (count > 0 ? [{ ...drawCount(count, side, look), lead: MARGIN }] : []);
+  return foldAround({ count: steps.length, kept: current, least: 1 }, room, (from, to) => [
+    ...countSteps(from, 'above'),
     ...steps.slice(from, to).flat(),
-    ...(to < steps.length ? [drawCount(steps.length - to, 'below')] : []),
-  ];
-  while (countLines(draw(), room.columns) > room.rows && to - from > 1) {
-    if (from < current) from += 1;
-    else to -= 1;
-  }
-  return draw();
+    ...countSteps(steps.length - to, 'below'),
+  ]);
+}
+
+/**
+ * Draws what a step waits for as a callout, with each address in the sentence as a link on a line of its own. A
+ * sentence too long for the lines is cut, and an address never is.
+ */
+function drawWait(sentence: string, { columns, rows }: Size, look: Look): Row[] {
+  const parts = sentence.split(ADDRESS).filter((part) => part !== '');
+  const isAddress = (part: string) => /^https?:/.test(part);
+  const drawPart = (text: string): Row => ({ lead: MARGIN, text });
+  const links = parts.filter(isAddress);
+  const taken = countLines(links.map(drawPart), columns) + parts.length - 1;
+  const lines = Math.max(1, Math.floor((rows - taken) / Math.max(1, parts.length - links.length)));
+  const clip = (text: string) => clipText(text, { columns: columns - MARGIN.length, lines, ellipsis: look.marks.ellipsis });
+  const drawn = parts.flatMap((part, index) => [
+    ...(index > 0 ? [drawPart('')] : []),
+    drawPart(isAddress(part) ? look.link(part) : clip(part)),
+  ]);
+  return drawCallout('unknown', drawn, look);
 }
 
 /** Draws how a run ended, with every line of it. */
@@ -187,13 +214,13 @@ function drawEnd(
     // The screen doesn't wait for a step it cuts short, so it can't say whether the step's work finished.
     const mark = isCutShort
       ? look.paint('muted', look.marks.notStarted)
-      : step.status === 'done' && !isDone
-        ? // Green would draw the eye from what went wrong.
+      : step.status === 'done' && hasStopped
+        ? // Green would draw the eye from what to do next.
           look.paint('muted', look.marks.pass)
         : drawMark(step, look, 0);
     const output = step.status === 'failed' ? step.failure.detail : undefined;
     return [
-      { lead: `${MARGIN}${mark} `, text: step.label },
+      drawStep(step, step.label, mark, look),
       ...(isCutShort ? [{ lead: DETAIL_LEAD, text: look.paint('muted', 'This step may not have finished.') }] : []),
       // The output is another program's, and may hold colors.
       ...(output ? [{ lead: DETAIL_LEAD, text: look.paint('muted', stripVTControlCharacters(output)) }] : []),
@@ -205,12 +232,11 @@ function drawEnd(
     BLANK,
     ...steps,
     ...(failure ? drawFailure(failure, look) : []),
-    ...(hasStopped ? [BLANK, { lead: MARGIN, text: paintCommands(stopLine, look) }] : []),
+    ...(hasStopped ? drawToDo(stopLine, look) : []),
   ];
 }
 
 function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
-  const { marks, paint } = look;
   return [
     BLANK,
     ...drawCallout(
@@ -222,6 +248,11 @@ function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look)
       ],
       look,
     ),
-    { lead: `${MARGIN}${paint('accent', marks.fix)} ${paint('muted', 'What to do'.padEnd(LABEL_WIDTH - 2))}`, text: paintCommands(toDo, look) },
+    ...drawToDo(toDo, look),
   ];
+}
+
+/** Draws what the person can do next under its heading. */
+function drawToDo(sentence: string, look: Look): Row[] {
+  return [BLANK, ...drawHeading('What to Do', look), { lead: MARGIN, text: paintCommands(sentence, look) }];
 }

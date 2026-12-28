@@ -106,12 +106,12 @@ const ITALIC = [3, 23] as const;
 const UNDERLINE = [4, 24] as const;
 
 /** Each style as the codes that start and end it, with the role whose color it takes. */
-const STYLES: Record<Style, { readonly codes: readonly [start: number, end: number]; readonly role?: Role; readonly isTinted?: boolean }> = {
+const STYLES: Record<Style, { readonly codes: readonly [start: number, end: number]; readonly role?: Role }> = {
   heading: { codes: BOLD, role: 'accent' },
   strong: { codes: BOLD },
   help: { codes: ITALIC, role: 'muted' },
   link: { codes: UNDERLINE, role: 'accent' },
-  code: { codes: BOLD, isTinted: true },
+  code: { codes: BOLD },
   key: { codes: BOLD },
 };
 
@@ -138,10 +138,10 @@ export function readLook({ output, env }: TerminalStreams, answered?: Ground): L
   const paint: Look['paint'] = (as, text) => {
     if (depth === 1) return text;
     if (!isStyle(as)) return wrapIn(findColorCode(as, ground, depth), 39, text);
-    const { codes, role, isTinted } = STYLES[as];
+    const { codes, role } = STYLES[as];
     // On an unknown ground the colors are for marks, and don't hold enough contrast for text.
     const color = role && ground !== 'unknown' ? findColorCode(role, ground, depth) : undefined;
-    const tint = isTinted && depth >= DEPTH_256 ? TINT[ground] : undefined;
+    const tint = as === 'code' && depth >= DEPTH_256 ? TINT[ground] : undefined;
     return wrapIn(codes[0], codes[1], wrapIn(tint && formatColor('background', tint, depth), 49, wrapIn(color, 39, text)));
   };
   return {
@@ -192,8 +192,9 @@ function isUtf8Locale(env: TerminalStreams['env']): boolean {
 export function listColors(ground: 'light' | 'dark', depth: number): { color: string; isText: boolean }[] {
   return Object.entries(COLORS).map(([role, { [ground]: [red, green, blue, among256] }]) => {
     const channels = depth > DEPTH_256 ? [red, green, blue] : FIXED_COLORS[among256 - FIRST_FIXED];
-    // These two color text: labels and help, and headings and links. Every other role is for marks.
-    return { color: `rgb(${channels.join(' ')})`, isText: role === 'muted' || role === 'accent' };
+    // Labels are muted text. Every other role colors text only where a style takes it.
+    const isText = role === 'muted' || Object.values(STYLES).some((style) => style.role === role);
+    return { color: `rgb(${channels.join(' ')})`, isText };
   });
 }
 

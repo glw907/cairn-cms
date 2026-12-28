@@ -28,6 +28,14 @@ export function paintCommands(sentence: string, { paint }: Look): string {
   return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command));
 }
 
+/** Paints a line of help, with each address in it as a link. An address ends at a space or at the end of the line. */
+export function paintHelp(line: string, { paint, link }: Look): string {
+  return line
+    .split(/(https:\/\/\S+)/)
+    .map((part) => (part.startsWith('https://') ? link(part) : part && paint('help', part)))
+    .join('');
+}
+
 /** Draws the keys that work on a screen, below a blank line. Each action starts with its key, such as `Enter continue`. */
 export function drawKeys(actions: readonly string[], { marks, paint }: Look): Row[] {
   const drawn = actions.map((action) => {

@@ -15,7 +15,7 @@ import {
   type Question,
   type SiteAnswers,
 } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
@@ -150,7 +150,7 @@ function openQuestion<State, Answer>(
     keys: question.keys,
     draw: (columns, isTight = false) => [
       { lead: drawPointer(look), text: look.paint('heading', question.label) },
-      ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: line })),
+      ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
       ...(question.hasGap && !isTight ? [BLANK] : []),
       ...question.drawInput(state, columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
     ],

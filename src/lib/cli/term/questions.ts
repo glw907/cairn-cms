@@ -8,7 +8,7 @@ import { drawChoices, moveMark, spaceChoices, type Choice } from './choice-list.
 import { pickFitting } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
+import { drawKeys, drawPointer, drawSetting, drawStage, paintHelp } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
 import { BLANK, MARGIN, type Row } from './text.js';
@@ -35,7 +35,7 @@ export interface SiteAnswers {
 /** A question, and the field or the list that answers it. */
 export interface Question<State, Answer> {
   readonly label: string;
-  /** Lines that explain the question, already painted. */
+  /** Lines that explain the question. */
   readonly help?: readonly string[];
   readonly initial: State;
   /** Whether a blank line sets the field or the list apart from the words above it. */
@@ -120,7 +120,7 @@ export function createKindQuestion(look: Look, kinds: readonly KindChoice[], cho
 
 /** Asks whether AI companies can train on the site. */
 export function createAiQuestion(look: Look, chosen?: AiPosture): Question<number, AiPosture> {
-  return createChoiceQuestion(look, { label: AI_CRAWLERS, help: [look.paint('help', AI_HELP)], choices: AI_CHOICES, chosen });
+  return createChoiceQuestion(look, { label: AI_CRAWLERS, help: [AI_HELP], choices: AI_CHOICES, chosen });
 }
 
 /** Asks for the theme, beside a sample of the marked one. */
@@ -130,10 +130,7 @@ export function createThemeQuestion(
 ): Question<number, ThemeChoice> {
   return createChoiceQuestion(look, {
     label: THEME,
-    help: [
-      look.paint('help', 'It controls how your site looks to readers.'),
-      look.paint('help', 'See every theme at ') + look.link('https://cairn.pub/themes'),
-    ],
+    help: ['It controls how your site looks to readers.', 'See every theme at https://cairn.pub/themes'],
     choices: themes.map((theme) => ({ value: theme, label: theme.name, description: theme.description })),
     chosen,
     sampleFor: (theme) => ({ siteName, theme, chosen: {} }),
@@ -154,7 +151,7 @@ export function createOptionQuestion(look: Look, { key, label, values }: ThemeOp
 export function createNameQuestion(look: Look, name = ''): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
   return {
     label: NAME,
-    help: [look.paint('help', 'It shows at the top of every page.')],
+    help: ['It shows at the top of every page.'],
     initial: { field: { value: name, cursor: name.length }, isRefused: false },
     hasGap: false,
     drawInput({ field, isRefused }, columns) {
@@ -228,7 +225,7 @@ async function ask<State, Answer>(
       if (answer) return later.length > 0 ? [] : [...stage, ...answered, answer];
       const drawAsked = (hasGap = question.hasGap) => [
         { lead: MARGIN, text: look.paint('heading', label) },
-        ...help.map((line) => ({ lead: MARGIN, text: line })),
+        ...help.map((line) => ({ lead: MARGIN, text: paintHelp(line, look) })),
         ...(hasGap ? [BLANK] : []),
         ...question.drawInput(input, size.columns),
       ];

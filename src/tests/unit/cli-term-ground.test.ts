@@ -5,13 +5,12 @@ import type { Look } from '../../lib/cli/term/look.js';
 import { fakeTerminal, open, TRUE_COLOR } from './_fake-terminal.js';
 
 type Env = Record<string, string | undefined>;
-type Style = 'heading' | 'strong' | 'help' | 'link' | 'code' | 'key';
-type Role = Exclude<Parameters<Look['paint']>[0], Style>;
+const STYLES = ['heading', 'strong', 'help', 'link', 'code', 'key'] as const;
+type Role = Exclude<Parameters<Look['paint']>[0], (typeof STYLES)[number]>;
 
 const LIGHT_GROUND = '#E4E7EC';
 const DARK_GROUND = '#2e3440';
 const ROLES: Role[] = ['muted', 'ok', 'failing', 'unknown', 'accent'];
-const STYLES: Style[] = ['heading', 'strong', 'help', 'link', 'code', 'key'];
 const MARK_ROLES = ROLES.filter((role) => role !== 'muted');
 
 const COLORS_256 = { TERM: 'xterm-256color', LANG: 'en_US.UTF-8' };

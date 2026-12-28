@@ -44,7 +44,7 @@ async function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?:
     ...drive(fake, result),
     /** The value beside a label, or nothing when no row has the label. */
     readValue: (label: string) =>
-      readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(16)) ? [line.slice(20)] : []))[0],
+      readLines().flatMap((line) => (line.slice(4).startsWith(label.padEnd(15)) ? [line.slice(19)] : []))[0],
     /** The marked row and what is marked inside it, or nothing while no question is open. */
     readOpen: () => {
       const marks = readLines().flatMap((line) => /^ +> (.+?)(?: {2}.*)?$/.exec(line)?.[1].trim() ?? []);

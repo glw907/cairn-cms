@@ -84,11 +84,11 @@ describe('progress state: what an event moves', () => {
 describe('the Progress screen: motion', () => {
   it('the clock shows the minutes and seconds since the start', async () => {
     const { fake, result, read } = await start();
-    expect(read()).toContain('Setting up Field Notes  0:00');
+    expect(read()).toContain('4 of 4 · Build · 0:00');
     vi.advanceTimersByTime(65_040);
-    expect(read()).toContain('Setting up Field Notes  1:05');
+    expect(read()).toContain('4 of 4 · Build · 1:05');
     vi.advanceTimersByTime(660_000);
-    expect(read()).toContain('Setting up Field Notes  12:05');
+    expect(read()).toContain('4 of 4 · Build · 12:05');
     fake.input.write(CTRL_C);
     await result;
   });
@@ -121,7 +121,7 @@ describe('the Progress screen: motion', () => {
     expect(drawn).not.toMatch(/\d:\d\d|[\u2800-\u28ff]/);
     fake.input.write(CTRL_C);
     await result;
-    expect(read()).toContain('Setup stopped  1:00');
+    expect(read()).toMatch(/SETUP STOPPED .*1:00\n/);
   });
 });
 
@@ -139,7 +139,7 @@ describe('the Progress screen: a run that ends', () => {
     expect(shown).toEqual([...shown].sort((a, b) => a - b));
     // Each text starts in the same column.
     const columns = shown.map((at, index) => lines[at].indexOf(values[index]));
-    expect(new Set(columns)).toEqual(new Set([20]));
+    expect(new Set(columns)).toEqual(new Set([19]));
     expect(read()).toContain('    npm error code ETIMEDOUT\n    npm error network');
     expect(read()).not.toContain('Ctrl+C');
   });
@@ -189,7 +189,7 @@ describe('the Progress screen: a run that ends', () => {
     expect(await result).toEqual({ kind: 'finished', answer: undefined });
     for (const { id } of steps) expect(read()).toContain(`Step ${id} `);
     expect(read()).not.toMatch(/more steps?/);
-    expect(read()).toContain('is set up');
+    expect(read()).toContain('YOUR SITE IS SET UP');
   });
 
   it.each([
@@ -203,7 +203,7 @@ describe('the Progress screen: a run that ends', () => {
     report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, detail } });
     work[settle](new Error('broken run'));
     await result.catch(() => undefined);
-    expect(fake.writes.filter((text) => text.includes("Setup didn't finish"))).toHaveLength(1);
+    expect(fake.writes.filter((text) => text.includes("SETUP DIDN'T FINISH"))).toHaveLength(1);
     expect(read()).toContain('output 39');
   });
 
@@ -211,7 +211,7 @@ describe('the Progress screen: a run that ends', () => {
     const { fake, result, work, read } = await start();
     work.reject(new Error('broken run'));
     await expect(result).rejects.toThrow('broken run');
-    expect(read()).toContain("Setup didn't finish");
+    expect(read()).toContain("SETUP DIDN'T FINISH");
     expect(read()).not.toContain('Ctrl+C');
     expectGivenBack(fake);
   });
@@ -225,7 +225,7 @@ describe('the Progress screen: a stop', () => {
     fake.input.write(CTRL_C);
     expect(await result).toEqual({ kind: 'stopped', code: 130 });
     expect(signal.aborted).toBe(true);
-    expect(read()).toContain('Setup stopped');
+    expect(read()).toContain('SETUP STOPPED');
     expect(read()).toContain('Nothing else will change.');
     // The step it cut short says so, and the ones that never began don't.
     expect(read().split('This step may not have finished.')).toHaveLength(2);
@@ -237,8 +237,8 @@ describe('the Progress screen: a stop', () => {
   });
 
   it.each([
-    [{ kind: 'step_failed', step: 'deploy', failure: FAILURE }, "Setup didn't finish"],
-    [{ kind: 'summary' }, 'Field Notes is set up'],
+    [{ kind: 'step_failed', step: 'deploy', failure: FAILURE }, "SETUP DIDN'T FINISH"],
+    [{ kind: 'summary' }, 'YOUR SITE IS SET UP'],
   ] satisfies [SetupEvent, string][])('Ctrl+C after the last event keeps the ending it had (%#)', async (event, title) => {
     const { fake, result, report, read } = await start();
     report(event);

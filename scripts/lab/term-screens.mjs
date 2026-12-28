@@ -21,7 +21,7 @@ const drawSample = {
     { text: '' },
     { lead: '  ', text: 'This sample redraws in place when the window changes size.' },
     { lead: '  ', text: 'Make the window narrower, and this line of 78 cells wraps under its first word' },
-    { lead: '  ', text: 'Enter continue · Ctrl+C stop' },
+    { lead: '  ', text: 'Enter continue   Ctrl+C stop' },
   ],
   update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
 };

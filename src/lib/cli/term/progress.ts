@@ -15,9 +15,9 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
-import { drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintCommands } from './rows.js';
+import { drawCallout, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintCommands } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
-import { clipText, countLines, MARGIN, type Row } from './text.js';
+import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
 
 /** How long the spinner holds each frame, in milliseconds. */
 const FRAME_MS = 120;
@@ -25,7 +25,7 @@ const FRAME_MS = 120;
 /** Where the text under a step starts: below the step's label. */
 const DETAIL_LEAD = `${MARGIN}  `;
 
-/** The most lines a title or a step's label takes while the list is redrawn. */
+/** The most lines a step's label takes while the list is redrawn. */
 const NAME_LINES = 2;
 
 /** What the Progress screen shows, and the work it shows. */
@@ -60,7 +60,7 @@ export async function showProgress(
   const result = await terminal.show<ProgressState, StepFailure | undefined>({
     initial: createProgress(steps),
     render: (state, size) =>
-      state.phase === 'running' ? drawRunning(state, siteName, look, size) : drawEnd(state, siteName, stopLine, look),
+      state.phase === 'running' ? drawRunning(state, look, size) : drawEnd(state, { siteName, stopLine }, look, size),
     update: (state) => ({ state }),
     stop: (state) => ({ ...setClock(state), phase: 'stopped' }),
     async start(move, signal) {
@@ -82,14 +82,15 @@ export async function showProgress(
   return result;
 }
 
-/** The rows above the list. */
-function drawHead(look: Look, title: string, clock: string): Row[] {
-  const { paint } = look;
-  return [
-    ...drawStage(4, 'Build', look),
-    { lead: MARGIN, text: paint('heading', title) + (clock && `  ${paint('muted', clock)}`) },
-    { text: '' },
-  ];
+/** Draws the title and the stage line, which fills as the steps finish. */
+function drawTop(
+  { steps }: ProgressState,
+  { title, clock, hasFailed }: { readonly title: string; readonly clock?: string; readonly hasFailed?: boolean },
+  columns: number,
+  look: Look,
+): Row[] {
+  const share = steps.filter(({ status }) => status === 'done').length / steps.length;
+  return drawStage({ title, stage: { place: 4, name: 'Build', share, hasFailed, clock }, columns }, look);
 }
 
 /** Minutes and seconds, such as `5:12`. */
@@ -115,14 +116,14 @@ function drawMark({ status }: StepState, { marks, paint }: Look, frame: number):
 }
 
 /** Draws a run in rows that fit the window. */
-function drawRunning(state: ProgressState, siteName: string, look: Look, { columns, rows }: Size): Row[] {
+function drawRunning(state: ProgressState, look: Look, { columns, rows }: Size): Row[] {
   const { marks, hasMotion, paint } = look;
   // Plain output has no moving clock. The last drawing says how long the run took.
-  const clock = hasMotion ? formatClock(state.elapsed) : '';
-  const clip = (text: string, lead: string, lines: number, after = 0) =>
-    clipText(text, { columns: columns - lead.length - after, lines, ellipsis: marks.ellipsis });
+  const clock = hasMotion ? formatClock(state.elapsed) : undefined;
+  const clip = (text: string, lead: string, lines: number) =>
+    clipText(text, { columns: columns - lead.length, lines, ellipsis: marks.ellipsis });
 
-  const head = drawHead(look, clip(`Setting up ${siteName}`, MARGIN, NAME_LINES, clock.length + 2), clock);
+  const head = drawTop(state, { title: 'Setting up your site', clock }, columns, look);
   const foot = drawKeys(['Ctrl+C stop'], look);
   const room = rows - countLines([...head, ...foot], columns);
 
@@ -167,12 +168,17 @@ function fitSteps(steps: readonly Row[][], current: number, room: Size, { marks,
 }
 
 /** Draws how a run ended, with every line of it. */
-function drawEnd(state: ProgressState, siteName: string, stopLine: string, look: Look): Row[] {
+function drawEnd(
+  state: ProgressState,
+  { siteName, stopLine }: Pick<ProgressOptions, 'siteName' | 'stopLine'>,
+  look: Look,
+  { columns }: Size,
+): Row[] {
   const failure = findFailure(state);
   const isDone = state.steps.every(({ status }) => status === 'done');
   // Ctrl+C can come after the last step, or after a failure, and then it isn't what ended setup.
   const hasStopped = state.phase === 'stopped' && !isDone && failure === undefined;
-  const title = isDone ? `${siteName} is set up` : hasStopped ? 'Setup stopped' : "Setup didn't finish";
+  const title = isDone ? 'Your site is set up' : hasStopped ? 'Setup stopped' : "Setup didn't finish";
   const steps = state.steps.flatMap((step): Row[] => {
     const isCutShort = isUnderWay(step);
     // The screen doesn't wait for a step it cuts short, so it can't say whether the step's work finished.
@@ -191,20 +197,28 @@ function drawEnd(state: ProgressState, siteName: string, stopLine: string, look:
     ];
   });
   return [
-    ...drawHead(look, title, formatClock(state.elapsed)),
+    ...drawTop(state, { title, clock: formatClock(state.elapsed), hasFailed: !isDone && !hasStopped }, columns, look),
+    drawSetting('Site name', siteName, look),
+    BLANK,
     ...steps,
     ...(failure ? drawFailure(failure, look) : []),
-    ...(hasStopped ? [{ text: '' }, { lead: MARGIN, text: paintCommands(stopLine, look) }] : []),
+    ...(hasStopped ? [BLANK, { lead: MARGIN, text: paintCommands(stopLine, look) }] : []),
   ];
 }
 
 function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
   const { marks, paint } = look;
   return [
-    { text: '' },
-    drawSetting('What happened', happened, look),
-    drawSetting('What setup did', did, look),
-    ...(left ? [drawSetting('Left in place', left, look)] : []),
+    BLANK,
+    ...drawCallout(
+      'failing',
+      [
+        drawSetting('What happened', happened, look),
+        drawSetting('What setup did', did, look),
+        ...(left ? [drawSetting('Left in place', left, look)] : []),
+      ],
+      look,
+    ),
     { lead: `${MARGIN}${paint('accent', marks.fix)} ${paint('muted', 'What to do'.padEnd(LABEL_WIDTH - 2))}`, text: paintCommands(toDo, look) },
   ];
 }

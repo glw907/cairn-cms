@@ -46,7 +46,7 @@ export async function start({ kinds = KINDS, ...options }: Parameters<typeof fak
     readScreen: () => readPlainLines(fake).join('\n'),
     /** The screen with its colors. */
     readPainted: () => fake.lastLines().join('\n'),
-    /** The label of the question being asked, which is the first line in bold. */
-    readAsked: () => readPlainLines(fake)[fake.lastLines().findIndex((line) => line.includes('\x1b[1m'))]?.trim(),
+    /** The label of the question being asked, which is the first line in bold under the title. */
+    readAsked: () => readPlainLines(fake).filter((_, index) => fake.lastLines()[index].includes('\x1b[1m'))[1]?.trim(),
   };
 }

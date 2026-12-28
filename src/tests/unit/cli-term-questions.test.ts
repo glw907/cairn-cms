@@ -70,8 +70,8 @@ describe('the text field', () => {
     const cursor = run.fake.readCursor();
     expect(cursor?.column).toBeLessThan(80);
     run.fake.resize({ columns: 60 });
-    // The field's full line now takes two rows, with the cursor on the second, and every line above takes one.
-    expect(run.fake.writes.at(-1)).toContain(`\x1b[${(cursor?.line ?? 0) + 1}A\r\x1b[J`);
+    // The title, the stage line, and the field's full line now take two rows each, with the cursor on the field's second.
+    expect(run.fake.writes.at(-1)).toContain(`\x1b[${(cursor?.line ?? 0) + 3}A\r\x1b[J`);
     await run.stop();
   });
 });
@@ -123,7 +123,8 @@ describe('the questions', () => {
     // What the questions leave in the scrollback is every answer, and no keys, since they no longer work.
     const left = readPlainLines(run.fake).filter((line) => line !== '');
     expect(left.map((line) => line.trim().split(/ {2,}/))).toEqual([
-      ['1 of 4 · Site'],
+      ['DESCRIBE THE SITE', '1 of 4 · Site'],
+      [expect.stringMatching(/^[━ ]+─/)],
       ['Site name', 'Field Notes'],
       ['Kind of site', 'Journal'],
       ['Theme', 'Plain is the theme for this kind of site.'],
@@ -163,7 +164,7 @@ describe('the questions', () => {
         const expectFits = (label: string) => {
           const lines = run.fake.lastLines();
           expect(readPlainLines(run.fake)).toContain(`  ${label}`);
-          expect(readPlainLines(run.fake)).toContain('  1 of 4 · Site');
+          expect(readPlainLines(run.fake)).toContainEqual(expect.stringMatching(/^ {2}DESCRIBE THE SITE .*1 of 4 · Site$/));
           expect(lines.length, `${label} of ${theme.name} at ${columns} columns`).toBeLessThanOrEqual(24);
           expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
         };
@@ -226,7 +227,7 @@ describe('the questions', () => {
   it('ASCII marks name the arrow keys in words', async () => {
     const run = await start({ env: { ...TRUE_COLOR, LANG: 'C' } });
     await run.send('F', ENTER);
-    expect(run.readScreen()).toContain('Up/Down choose - Enter continue - Ctrl+C stop');
+    expect(run.readScreen()).toContain('Up/Down choose   Enter continue   Ctrl+C stop');
     expect(run.readScreen()).toMatch(/^[\x20-\x7e\n]*$/);
     await run.stop();
   });

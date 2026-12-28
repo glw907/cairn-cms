@@ -17,7 +17,7 @@ import {
 } from './questions.js';
 import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { BLANK, clipText, MARGIN, type Row } from './text.js';
+import { BLANK, clipText, type Row } from './text.js';
 
 /** A name or an address setup will use, which the person can't change here. */
 export interface AccountRow {
@@ -71,7 +71,6 @@ interface ReviewState {
   readonly isDone?: boolean;
 }
 
-const TITLE = 'Review the settings';
 const CREATE = 'Create the site';
 /** The cells a label takes beside the pointer, which puts the values in the same column on every screen. */
 const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
@@ -209,9 +208,8 @@ function drawList(
 ): readonly Row[] {
   const changeable = listChangeable(siteRows);
   const markedRow = isDone ? undefined : changeable[marked];
-  const draw = (gap: readonly Row[], { title = [], valueColumns }: { title?: readonly Row[]; valueColumns?: number } = {}) => [
-    ...drawHead(look),
-    ...title,
+  const draw = (gap: readonly Row[], { hasTopGap = false, valueColumns }: { hasTopGap?: boolean; valueColumns?: number } = {}) => [
+    ...drawTop(size, look, hasTopGap),
     ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
     ...gap,
     ...accounts.map((row) => drawRow(row, look, { valueColumns })),
@@ -224,8 +222,8 @@ function drawList(
         ]),
   ];
   // The last drawing stays in the scrollback, where nothing limits its height.
-  if (isDone) return draw([BLANK], { title: [BLANK] });
-  return pickFitting([draw([BLANK], { title: [BLANK] }), draw([BLANK]), draw([]), draw([], { valueColumns: countValueColumns(size) })], size);
+  if (isDone) return draw([BLANK], { hasTopGap: true });
+  return pickFitting([draw([BLANK], { hasTopGap: true }), draw([BLANK]), draw([]), draw([], { valueColumns: countValueColumns(size) })], size);
 }
 
 /** Draws the question in the place of its row. The other rows show where there is room, those about the site first. */
@@ -238,35 +236,35 @@ function drawEditing(
 ): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const draw = (head: readonly Row[], above: readonly Row[], below: readonly Row[], isTight = false) => [
-    ...head,
+  const draw = (top: readonly Row[], above: readonly Row[], below: readonly Row[], isTight = false) => [
+    ...top,
     ...above,
     ...question.draw(size.columns, isTight),
     ...below,
     ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look),
   ];
-  const head = drawHead(look);
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
   const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
-  const stage = drawStage(3, 'Review', look);
+  const spaced = drawTop(size, look);
+  const tight = drawTop(size, look, false);
   return pickFitting(
     [
-      draw([...head, BLANK], above, all),
-      draw(head, above, all),
-      draw([...head, BLANK], above, below),
-      draw(head, above, below),
-      draw([...head, BLANK], [], []),
-      draw(head, [], []),
-      draw(stage, [], []),
-      draw(stage, [], [], true),
+      draw(spaced, above, all),
+      draw(tight, above, all),
+      draw(spaced, above, below),
+      draw(tight, above, below),
+      draw(spaced, [], []),
+      draw(tight, [], []),
+      draw(tight, [], [], true),
     ],
     size,
   );
 }
 
-function drawHead(look: Look): Row[] {
-  return [...drawStage(3, 'Review', look), { lead: MARGIN, text: look.paint('heading', TITLE) }];
+/** Draws the title and the stage line. The stage's segment is full, since every question has its answer. */
+function drawTop({ columns }: Size, look: Look, hasGap = true): Row[] {
+  return drawStage({ title: 'Review the settings', stage: { place: 3, name: 'Review', share: 1 }, columns, hasGap }, look);
 }
 
 /** The room for a value on its label's line. */

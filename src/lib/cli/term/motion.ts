@@ -43,6 +43,11 @@ export function drawWork(words: string, elapsed: number, look: Look): Row[] {
   return [{ lead: `${MARGIN}${drawSpinner(elapsed, look)} `, text: words }, ...drawKeys(['Ctrl+C stop'], look)];
 }
 
+/** Counts the milliseconds left until a deadline, and none once it has passed. */
+export function countLeft(deadline: Date, now: number): number {
+  return Math.max(0, deadline.getTime() - now);
+}
+
 /** Writes a time as minutes and seconds, such as `5:12`. */
 export function formatClock(elapsed: number): string {
   const seconds = Math.floor(elapsed / 1000);

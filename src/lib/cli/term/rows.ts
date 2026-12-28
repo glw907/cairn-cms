@@ -166,17 +166,19 @@ export function paintSentence(sentence: string, look: Look): string {
     .join('\n');
 }
 
-/** The things setup leaves that a person may want to remove, in bold where a line opens with one. */
-const KEPT_THING = /^(?:Deploy token|GitHub App)(?= )/;
+/** Draws one entry of a bulleted list. */
+export function drawBullet(text: string, { marks, paint }: Look): Row {
+  return { lead: `${MARGIN}${paint('accent', marks.bullet)} `, text };
+}
 
-/** Draws what setup left in place under its heading, a bullet for each line. Without lines it draws nothing. */
+/**
+ * Draws what setup left in place under its heading, a bullet for each line. A command stands between backticks, and
+ * a name to show in bold between double asterisks. Without lines it draws nothing.
+ */
 export function drawLeft(lines: readonly string[], look: Look): Row[] {
   if (lines.length === 0) return [];
-  const lead = `${MARGIN}${look.paint('accent', look.marks.bullet)} `;
-  const drawn = lines.map((line) => {
-    const text = paintSentence(line, look).replace(KEPT_THING, (thing) => look.paint('strong', thing));
-    return { lead, text };
-  });
+  const paintNames = (text: string) => text.replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => look.paint('strong', name));
+  const drawn = lines.map((line) => drawBullet(paintNames(paintSentence(line, look)), look));
   return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
 }
 

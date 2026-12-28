@@ -8,7 +8,7 @@ const SITE: FinishedOptions = {
   siteName: 'Field Notes',
   address: 'https://www.example.com',
   signInLink: 'https://www.example.com/admin/auth/confirm?token=k3f9',
-  left: ['Deploy token cairn-field-notes. It is stored in GitHub.', 'GitHub App field-notes-cairn, installed on example/field-notes.'],
+  left: ['**Deploy token** cairn-field-notes. It is stored in GitHub.', '**GitHub App** field-notes-cairn, installed on example/field-notes.'],
   attention: [],
 };
 
@@ -32,7 +32,7 @@ describe('the finished screen', () => {
     expect(lines).toContain(`  ${SITE.signInLink}`);
     expect(readSentences(fake)).toContain('The link works once, for 10 minutes. Setup opened it in your browser.');
     const heading = lines.indexOf('  What Setup Left in Place');
-    expect(lines.slice(heading + 1)).toEqual(['', ...SITE.left.map((line) => `  • ${line}`)]);
+    expect(lines.slice(heading + 1)).toEqual(['', ...SITE.left.map((line) => `  • ${line.replaceAll('*', '')}`)]);
     expect(fake.lastLines()[heading + 2]).toBe(`  ${VIOLET}•\x1b[39m \x1b[1mDeploy token\x1b[22m cairn-field-notes. It is stored in GitHub.`);
     expect(lines.join()).not.toMatch(/Enter|Ctrl/);
   });

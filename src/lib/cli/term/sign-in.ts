@@ -4,7 +4,7 @@
 import { pickFitting, type Size } from './draw.js';
 import { isKey } from './keys.js';
 import type { Look } from './look.js';
-import { animateUntil, drawWork, formatClock } from './motion.js';
+import { animateUntil, countLeft, drawWork, formatClock } from './motion.js';
 import { drawCallout, drawKeys, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal, Work } from './terminal.js';
 import { BLANK, MARGIN, type Row } from './text.js';
@@ -57,7 +57,7 @@ export function showSignIn<Session>(
     const outcome = await showWhile(asked.outcome, () => ({
       phase: 'waiting',
       signIn: asked,
-      left: Math.max(0, asked.deadline.getTime() - Date.now()),
+      left: countLeft(asked.deadline, Date.now()),
     }));
     // A person who wants another code has left this one, so there's nothing to check.
     if (signal.aborted) return;

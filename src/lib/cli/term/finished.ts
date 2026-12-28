@@ -14,7 +14,7 @@ export interface FinishedOptions {
   readonly address: string;
   /** The full address that signs the owner in once. */
   readonly signInLink: string;
-  /** What setup left in place, a line for each thing. */
+  /** What setup left in place, a line for each thing. A name to show in bold stands between double asterisks. */
   readonly left: readonly string[];
   /** What the person still has to look at, a line for each thing. */
   readonly attention: readonly string[];

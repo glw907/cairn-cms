@@ -54,13 +54,15 @@ export interface ProgressState {
   readonly steps: readonly StepState[];
   /** Milliseconds since the run started. */
   readonly elapsed: number;
+  /** The time of day at the last move of the clock, in milliseconds, and 0 before the first. */
+  readonly now: number;
   /** `ended` means the run is over, whether its steps finished or one failed. */
   readonly phase: 'running' | 'ended' | 'stopped';
 }
 
 /** The state before the first event. */
 export function createProgress(steps: readonly ProgressStep[]): ProgressState {
-  return { steps: steps.map((step) => ({ ...step, status: 'not started' })), elapsed: 0, phase: 'running' };
+  return { steps: steps.map((step) => ({ ...step, status: 'not started' })), elapsed: 0, now: 0, phase: 'running' };
 }
 
 /** Moves the steps on one event. An event for a step the list lacks changes nothing. */
@@ -84,10 +86,8 @@ function moveStep(step: StepState, event: Exclude<SetupEvent, { readonly kind: '
       return { ...step, status: 'done' };
     case 'step_failed':
       return { ...step, status: 'failed', failure: event.failure };
-    case 'waiting': {
-      const { sentence, link, until } = event;
-      return { ...step, status: 'waiting', wait: { sentence, link, until } };
-    }
+    case 'waiting':
+      return { ...step, status: 'waiting', wait: event };
   }
 }
 

@@ -64,6 +64,8 @@ const SMALL_COLUMNS = 50;
 const ALL = Object.keys(STATES);
 /** The states that show every color and mark at least once. */
 const MARKED = ['welcome', 'question', 'theme', 'review', 'failed', 'finished'];
+/** The states whose point is motion or a cursor, which plain output has none of. */
+const MOVING = ['building', 'countdown', 'name'];
 
 /**
  * @typedef {object} Look
@@ -80,7 +82,7 @@ const LOOKS = {
   light: { ground: 'light', flags: '--query', states: ALL },
   narrow: { columns: 60, flags: '--query', states: ALL.filter((state) => state !== 'small') },
   'no-color': { env: 'NO_COLOR=1', states: [...MARKED, 'name', 'building'] },
-  plain: { env: 'CAIRN_PLAIN=1', states: ALL.filter((state) => state !== 'building' && state !== 'countdown' && state !== 'name') },
+  plain: { env: 'CAIRN_PLAIN=1', states: ALL.filter((state) => !MOVING.includes(state)) },
   'narrow-plain': { columns: 60, env: 'CAIRN_PLAIN=1', states: [...MARKED, 'options', 'waiting12'] },
   unknown: { states: MARKED },
   mid: { flags: '--ground mid', states: MARKED },

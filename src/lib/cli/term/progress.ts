@@ -4,7 +4,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { pickFitting, type Size } from './draw.js';
 import type { Look } from './look.js';
-import { animate, drawSpinner, formatClock } from './motion.js';
+import { animate, countLeft, drawSpinner, formatClock } from './motion.js';
 import {
   applyEvent,
   createProgress,
@@ -38,7 +38,7 @@ export interface ProgressOptions {
   /** What a person who stops setup needs to know, such as how to go on later. A command stands between backticks. */
   readonly stopLine: string;
   /**
-   * Lists what the run has left in place so far, a line for each thing. It's called when the person stops setup,
+   * Lists what the run has left in place so far, a line for each thing, marked up as `drawLeft` reads it. It's called when the person stops setup,
    * and its lines stand under the stop line.
    */
   listLeft?(): readonly string[];
@@ -59,7 +59,7 @@ export async function showProgress(
   const { look } = terminal;
   const { steps, run } = options;
   const startedAt = performance.now();
-  const setClock = (state: ProgressState): ProgressState => ({ ...state, elapsed: performance.now() - startedAt });
+  const setClock = (state: ProgressState): ProgressState => ({ ...state, elapsed: performance.now() - startedAt, now: Date.now() });
 
   // What the run rejected with, kept until the ending is drawn.
   const faults: unknown[] = [];
@@ -128,7 +128,7 @@ function drawStep(step: StepState, label: string, mark: string, { paint }: Look)
 function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row[] {
   const { columns, rows } = size;
   const { marks, hasMotion, paint } = look;
-  // Plain output has no moving clock. The last drawing says how long the run took.
+  // Plain output has no moving clock, and no countdown either. The last drawing says how long the run took.
   const clock = hasMotion ? formatClock(state.elapsed) : undefined;
   const clip = (text: string, lines: number) =>
     clipText(text, { columns: columns - DETAIL_LEAD.length, lines, ellipsis: marks.ellipsis });
@@ -145,7 +145,7 @@ function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row
     if (step.status === 'waiting') {
       // A blank line parts the callout from the steps. The last step has the one above the keys.
       const gap = index < state.steps.length - 1 ? [BLANK] : [];
-      return [row, BLANK, ...drawWait(step.wait, { columns, rows: detailLines - 1 - gap.length }, look), ...gap];
+      return [row, BLANK, ...drawWait(step.wait, hasMotion ? state.now : undefined, { columns, rows: detailLines - 1 - gap.length }, look), ...gap];
     }
     if (step.status !== 'running' || !step.detail) return [row];
     return [row, { lead: DETAIL_LEAD, text: paint('muted', clip(step.detail, detailLines)) }];
@@ -164,26 +164,22 @@ function findCurrent(steps: readonly StepState[]): number {
 
 /**
  * Draws what a step waits for as a callout, with each address as a link on a line of its own, and the time left once
- * it's short. A sentence too long for the lines is cut, and an address never is.
+ * it's short. Without a time of day there's no time left to show. A sentence too long for the lines is cut, and an address never is.
  */
-function drawWait({ sentence, link, until }: Wait, { columns, rows }: Size, look: Look): Row[] {
+function drawWait({ sentence, link, until }: Wait, now: number | undefined, { columns, rows }: Size, look: Look): Row[] {
   const named = splitLines(sentence);
   const parts = link === undefined || named.some(({ text }) => text === link) ? named : [...named, { text: link, isAddress: true }];
   const links = parts.filter(({ isAddress }) => isAddress);
-  const countdown = drawCountdown(until, look);
-  const blanks = parts.length - 1 + countdown.length;
-  const taken = countLines([...links, ...countdown].map(({ text }) => ({ lead: MARGIN, text })), columns) + blanks;
+  const left = until && now !== undefined ? countLeft(until, now) : Infinity;
+  const countdown = left <= COUNTDOWN_MS ? [`${look.paint('strong', formatClock(left))} left`] : [];
+  // A blank line stands between any two parts.
+  const blanks = parts.length + countdown.length - 1;
+  const taken = countLines([...links.map(({ text }) => text), ...countdown].map((text) => ({ lead: MARGIN, text })), columns) + blanks;
   const lines = Math.max(1, Math.floor((rows - taken) / (parts.length - links.length)));
   const clip = (text: string) => clipText(text, { columns: columns - MARGIN.length, lines, ellipsis: look.marks.ellipsis });
   const drawn = parts.map((part) => (part.isAddress ? look.link(part.text) : clip(part.text)));
-  const text = [...drawn, ...countdown.map((row) => row.text)].join('\n\n');
+  const text = [...drawn, ...countdown].join('\n\n');
   return drawCallout('unknown', [{ lead: MARGIN, text }], look);
-}
-
-/** Draws the time left to approve, in its last minutes. Without motion the time would stand still, so there's none. */
-function drawCountdown(until: Date | undefined, { hasMotion, paint }: Look): Row[] {
-  const left = until ? Math.max(0, until.getTime() - Date.now()) : Infinity;
-  return hasMotion && left <= COUNTDOWN_MS ? [{ text: `${paint('strong', formatClock(left))} left` }] : [];
 }
 
 /** Draws how a run ended, with every line of it. */

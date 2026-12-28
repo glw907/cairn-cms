@@ -1,7 +1,7 @@
 // cairn-cms: the page setup opens with. It says the whole plan and what the plan needs before it asks for
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
 import type { Look } from './look.js';
-import { drawCallout, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
+import { drawBullet, drawCallout, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
 /** What the person or setup does in each stage. */
@@ -28,7 +28,7 @@ export interface OldRecords {
 
 /** Draws the Welcome page, without its keys. A notice about old records comes last, since Enter below it deletes them. */
 export function drawWelcome(columns: number, look: Look, oldRecords?: OldRecords): Row[] {
-  const { marks, paint } = look;
+  const { paint } = look;
   return [
     ...drawStage({ title: 'Set up a new site', columns }, look),
     { lead: MARGIN, text: 'Setup has four stages:' },
@@ -43,7 +43,7 @@ export function drawWelcome(columns: number, look: Look, oldRecords?: OldRecords
     BLANK,
     { lead: MARGIN, text: 'Have these ready:' },
     BLANK,
-    ...NEEDS.map((need) => ({ lead: `${MARGIN}${paint('accent', marks.bullet)} `, text: need })),
+    ...NEEDS.map((need) => drawBullet(need, look)),
     ...(oldRecords ? [BLANK, ...drawCallout('unknown', [{ lead: MARGIN, text: writeNotice(oldRecords) }], look)] : []),
   ];
 }

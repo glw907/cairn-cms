@@ -34,8 +34,8 @@ const LEFT = {
     'This computer is still signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup`.',
   ],
   finished: [
-    'Deploy token cairn-field-notes. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
-    'GitHub App field-notes-cairn, installed on example/field-notes. The site saves your edits through it. To remove it, go to github.com/settings/apps/field-notes-cairn.',
+    '**Deploy token** cairn-field-notes. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
+    '**GitHub App** field-notes-cairn, installed on example/field-notes. The site saves your edits through it. To remove it, go to github.com/settings/apps/field-notes-cairn.',
     "Setup deleted the app's key file and signed out of Cloudflare. The site keeps its own copy of the key.",
   ],
 };

@@ -553,11 +553,16 @@ artifact directory; each entry links its subsystem's ranking file.
 - **Shape:** out of scope are a marketplace for outside themes and per-theme content or directives. A theme's views ship from the package under `stock-published-paths`.
 - **Reopens on:** closed. Ratified with the theme-garden design (2026-11-08), which names no evidence that would reopen it; filed by theme-garden pass G1.
 
-## scope-verdict-setup-token: `cairn new` takes a Cloudflare token from one environment variable  (accept, 2026-11-09, setup-tooling-2)
+## scope-verdict-setup-token: `cairn new` takes a Cloudflare token from one environment variable  (accept, 2026-12-25, setup-live)
 
-- **Verdict:** accept. A Cloudflare API token in `CAIRN_CF_SETUP_TOKEN` stands in for the Cloudflare approval. It belongs to the operator's tool, `cairn new`, and serves owners who run setup from CI.
-- **Shape:** the leanest form is one environment variable, with no flag, file, stored copy, or mint. Setup uses the supplied token for every Cloudflare call and stores it as the site's deploy key. That keeps the option free of token management: a token that could mint tokens could mint any token on the account, so setup asks for none.
-- **Reopens on:** a request for a second way to supply the token, or for setup to mint a narrower one.
+- **Verdict:** accept. A Cloudflare API token in `CAIRN_CF_SETUP_TOKEN` stands in for the Cloudflare sign-in, for
+  a computer with no keychain and for an unattended run.
+- **Shape:** one environment variable, with no flag, file, or stored copy. Setup checks the token before it
+  creates anything, uses it for every Cloudflare call, and uses it to create the separate deploy token of record
+  0033. The supplied token is never stored: only the deploy token becomes the repository's secret. It must be
+  able to create account tokens, so it is as wide as a signed-in session, which is why setup holds it only for
+  the run.
+- **Reopens on:** a request for a second way to supply the token, or for setup to store the supplied token.
 
 ## scope-verdict-cards: the chassis vocabulary carries a `cards` block  (keep, 2026-11-15, packet 20261115-041501-ead5c5)
 

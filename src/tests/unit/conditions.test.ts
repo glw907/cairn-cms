@@ -137,8 +137,9 @@ describe('condition registry', () => {
     // plus setup.folder-not-empty, a folder that holds something setup doesn't expect.
     // plus the three failures of setup's runner: saved inputs that can't be read, an input it can't use,
     // and a failed step.
+    // plus the sixteen refusals and failures of a setup run that reaches Cloudflare and GitHub.
     // Grow this count only with a registry change.
-    expect(allConditions()).toHaveLength(53);
+    expect(allConditions()).toHaveLength(69);
   });
 
   it('resolves the eight conditions a typed throw names, each with a checklist anchor', () => {

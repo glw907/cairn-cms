@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ThemeChoice } from '../../lib/cli/setup/index.js';
 import { runSequence, type SiteOptions } from '../../lib/cli/term/index.js';
 import { createStep, type Question } from '../../lib/cli/term/sequence.js';
-import { fillColors, KINDS, start } from './_fake-questions.js';
+import { fillColors, start } from './_fake-questions.js';
 import { DOWN, drive, ENTER, ESCAPE, fakeTerminal, open, readPlainLines, TRUE_COLOR, UP } from './_fake-terminal.js';
 
 type Run = Awaited<ReturnType<typeof start>>;
@@ -18,11 +18,11 @@ const makeTheme = (name: string): ThemeChoice => ({
   sampleColors: () => fillColors({}),
 });
 
-/** Two kinds with the same two themes, each with an option, and a kind with one plain theme. */
+const THEMES = [makeTheme('Amber'), makeTheme('Teal')];
+/** Two kinds with the same two themes, each with an option, so only the rule can drop the theme. */
 const THEMED: SiteOptions['kinds'] = [
-  { id: 'paper', label: 'Paper', description: 'A paper.', themes: [makeTheme('Amber'), makeTheme('Teal')] },
-  { id: 'zine', label: 'Zine', description: 'A zine.', themes: [makeTheme('Amber'), makeTheme('Teal')] },
-  KINDS[0],
+  { id: 'paper', label: 'Paper', description: 'A paper.', themes: THEMES },
+  { id: 'zine', label: 'Zine', description: 'A zine.', themes: THEMES },
 ];
 
 /** Answers up to the AI question: Field Notes, Paper, Teal, and Moss ink. */

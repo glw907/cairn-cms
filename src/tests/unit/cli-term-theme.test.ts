@@ -188,6 +188,26 @@ describe('the sample', () => {
     }
   });
 
+  it('a blank line parts the sample from its note only when the window has a line to spare', async () => {
+    for (const columns of [60, 80]) {
+      const run = await start({ columns, kinds: [PAPER] });
+      await run.send('F', ENTER, ENTER);
+      const seen = new Set<boolean>();
+      for (let rows = 40; rows >= 20; rows -= 1) {
+        run.fake.resize({ rows });
+        const lines = readPlainLines(run.fake);
+        const note = lines.findIndex((line) => line.includes('The sample shows colors only.'));
+        if (note < 0) break;
+        // The sample ends in painted spaces, so only the gap is empty.
+        const isParted = lines[note - 1] === '';
+        seen.add(isParted);
+        if (!isParted) expect(lines.length).toBe(rows);
+      }
+      expect([...seen]).toEqual([true, false]);
+      await run.stop();
+    }
+  });
+
   it('says the sample shows colors only, and for Survey that map detail does not appear', async () => {
     const [blog] = (await readKindChoices()).filter(({ themes }) => themes.some(({ name }) => name === 'Survey'));
     const run = await start({ columns: 120, kinds: [blog] });

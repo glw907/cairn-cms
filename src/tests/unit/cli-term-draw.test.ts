@@ -14,6 +14,7 @@ import {
   measureText,
   open,
   tryOpen,
+  TRUE_COLOR,
   UP,
   type FakeTerminal,
 } from './_fake-terminal.js';
@@ -322,7 +323,7 @@ describe('floors: a terminal the screens cannot use', () => {
     const update = vi.fn(fixedView().update);
     const { result } = await show(fake, { ...fixedView({ text: 'row' }), update });
     fake.resize(size);
-    const shown = fake.lastLines().map((line) => line.trim()).join(' ');
+    const shown = fake.lastLines().map((line) => stripVTControlCharacters(line).replace('▌', '').trim()).join(' ');
     expect(shown).toMatch(/window larger.*60 columns.*24 rows/);
     expect(shown).not.toContain('row ');
     fake.input.write(ENTER);
@@ -332,6 +333,21 @@ describe('floors: a terminal the screens cannot use', () => {
     expect(fake.lastLines()).toEqual(['row']);
     fake.input.write(ENTER);
     expect(await result).toMatchObject({ kind: 'finished' });
+  });
+
+  it('a window under 60 by 24 shows the callout with its mark on both lines', async () => {
+    for (const [env, mark] of [
+      [{ ...TRUE_COLOR, CAIRN_THEME: 'dark' }, '\x1b[38;2;247;172;77m▌\x1b[39m'],
+      [{ ...TRUE_COLOR, CAIRN_PLAIN: '1' }, '|'],
+    ] as const) {
+      const fake = fakeTerminal({ env, columns: 50 });
+      const { result } = await show(fake, fixedView({ text: 'row' }));
+      const lines = fake.lastLines().filter((line) => line !== '');
+      expect(lines).toHaveLength(2);
+      for (const line of lines) expect(line.startsWith(`${mark} `), line).toBe(true);
+      fake.input.write(CTRL_C);
+      await result;
+    }
   });
 
   it('a stream that is no terminal, or TERM=dumb, gives the no-terminal result and writes nothing', async () => {

@@ -2,7 +2,7 @@
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
 import { isKey } from './keys.js';
 import type { Look } from './look.js';
-import { drawHeading, drawKeys, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
+import { drawKeys, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
@@ -32,20 +32,21 @@ export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>
 }
 
 function drawPlan(columns: number, look: Look): Row[] {
-  const { paint } = look;
+  const { marks, paint } = look;
   return [
     ...drawStage({ title: 'Set up a new site', columns }, look),
-    { lead: MARGIN, text: 'Setup has four stages.' },
+    { lead: MARGIN, text: 'Setup has four stages:' },
     BLANK,
     ...STAGE_NAMES.map((name, index) => {
-      const number = `${index + 1}  `;
+      const number = `${index + 1}.`;
       return {
-        lead: MARGIN + paint('accent', number) + paint('strong', name.padEnd(LABEL_WIDTH - number.length)),
+        lead: `${MARGIN}${paint('accent', number)} ${paint('strong', name.padEnd(LABEL_WIDTH - number.length - 1))}`,
         text: STAGE_WORK[name],
       };
     }),
     BLANK,
-    ...drawHeading('Have these ready', look),
-    ...NEEDS.map((need) => ({ lead: MARGIN, text: need })),
+    { lead: MARGIN, text: 'Have these ready:' },
+    BLANK,
+    ...NEEDS.map((need) => ({ lead: `${MARGIN}${paint('accent', marks.bullet)} `, text: need })),
   ];
 }

@@ -23,7 +23,16 @@ export function drawSetting(label: string, value: string, { paint }: Look): Row 
   return { lead: MARGIN + paint('muted', label.padEnd(LABEL_WIDTH)), text: value };
 }
 
-/** Draws the keys that work on a screen, below a blank line. */
+/** Paints each command a sentence names between backticks, and leaves the backticks out. */
+export function paintCommands(sentence: string, { paint }: Look): string {
+  return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command));
+}
+
+/** Draws the keys that work on a screen, below a blank line. Each action starts with its key, such as `Enter continue`. */
 export function drawKeys(actions: readonly string[], { marks, paint }: Look): Row[] {
-  return [{ text: '' }, { lead: MARGIN, text: paint('muted', actions.join(` ${marks.sep} `)) }];
+  const drawn = actions.map((action) => {
+    const keyEnd = action.indexOf(' ');
+    return paint('key', action.slice(0, keyEnd)) + paint('muted', action.slice(keyEnd));
+  });
+  return [{ text: '' }, { lead: MARGIN, text: drawn.join(paint('muted', ` ${marks.sep} `)) }];
 }

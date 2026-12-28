@@ -144,6 +144,20 @@ describe('the Progress screen: a run that ends', () => {
     expect(read()).not.toContain('Ctrl+C');
   });
 
+  it('a command between backticks is drawn in bold, without the backticks', async () => {
+    const stopLine = 'To go on, run `setup again`.';
+    const failed = await start({}, { stopLine });
+    failed.report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, do: 'Run `setup again` now.' } });
+    failed.work.resolve();
+    await failed.result;
+    expect(failed.fake.lastLines().join('\n')).toContain('Run \x1b[1msetup again\x1b[22m now.');
+
+    const stopped = await start({}, { stopLine });
+    stopped.fake.input.write(CTRL_C);
+    await stopped.result;
+    expect(stopped.fake.lastLines().join('\n')).toContain('To go on, run \x1b[1msetup again\x1b[22m.');
+  });
+
   it('a failure with nothing left and no detail leaves those lines out', async () => {
     const { result, report, work, read } = await start();
     const { left: _left, detail: _detail, ...failure } = FAILURE;

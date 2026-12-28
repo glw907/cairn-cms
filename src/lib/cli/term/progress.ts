@@ -15,7 +15,7 @@ import {
   type StepFailure,
   type StepState,
 } from './progress-state.js';
-import { drawKeys, drawSetting, drawStage, LABEL_WIDTH } from './rows.js';
+import { drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintCommands } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { clipText, countLines, MARGIN, type Row } from './text.js';
 
@@ -33,7 +33,7 @@ export interface ProgressOptions {
   readonly siteName: string;
   /** Every step of the run, in order. */
   readonly steps: readonly ProgressStep[];
-  /** What a person who stops setup needs to know, such as how to go on later. */
+  /** What a person who stops setup needs to know, such as how to go on later. A command stands between backticks. */
   readonly stopLine: string;
   /**
    * Does the work, reports each event, and resolves when it's over. A step that fails is reported as
@@ -87,7 +87,7 @@ function drawHead(look: Look, title: string, clock: string): Row[] {
   const { paint } = look;
   return [
     ...drawStage(4, 'Build', look),
-    { lead: MARGIN, text: paint('title', title) + (clock && `  ${paint('muted', clock)}`) },
+    { lead: MARGIN, text: paint('heading', title) + (clock && `  ${paint('muted', clock)}`) },
     { text: '' },
   ];
 }
@@ -194,7 +194,7 @@ function drawEnd(state: ProgressState, siteName: string, stopLine: string, look:
     ...drawHead(look, title, formatClock(state.elapsed)),
     ...steps,
     ...(failure ? drawFailure(failure, look) : []),
-    ...(hasStopped ? [{ text: '' }, { lead: MARGIN, text: stopLine }] : []),
+    ...(hasStopped ? [{ text: '' }, { lead: MARGIN, text: paintCommands(stopLine, look) }] : []),
   ];
 }
 
@@ -205,6 +205,6 @@ function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look)
     drawSetting('What happened', happened, look),
     drawSetting('What setup did', did, look),
     ...(left ? [drawSetting('Left in place', left, look)] : []),
-    { lead: `${MARGIN}${paint('accent', marks.fix)} ${paint('muted', 'What to do'.padEnd(LABEL_WIDTH - 2))}`, text: toDo },
+    { lead: `${MARGIN}${paint('accent', marks.fix)} ${paint('muted', 'What to do'.padEnd(LABEL_WIDTH - 2))}`, text: paintCommands(toDo, look) },
   ];
 }

@@ -120,6 +120,15 @@ describe('the sample', () => {
     await run.stop();
   });
 
+  it("a middle ground still shows the sample in the theme's colors", async () => {
+    const run = await start({ kinds: [PAPER], reply: ['\x1b]11;rgb:8080/8080/8080\x1b\\\x1b[?62;52;c'] });
+    await run.send('F', ENTER, ENTER);
+    expect(run.readPainted()).toContain('\x1b[1mTheme\x1b[22m');
+    expect(run.readPainted()).toContain(sequence(48, '#fafafa'));
+    expect(run.readPainted()).toContain(sequence(38, '#aa5500'));
+    await run.stop();
+  });
+
   it('changing a color option changes the sample', async () => {
     const run = await start({ kinds: [PAPER] });
     await run.send('F', ENTER, ENTER, DOWN, ENTER);

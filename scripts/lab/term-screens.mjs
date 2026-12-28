@@ -38,7 +38,7 @@ const PROGRESS = {
     { id: 'address', label: 'Connect your address' },
     { id: 'sign-in', label: 'Sign in to the admin' },
   ],
-  stopLine: 'To resume, run cairn new again.',
+  stopLine: 'To resume, run `cairn new` again.',
 };
 
 /** Reports the steps before the named one, one each 150 ms, and then starts it. Without a name it reports every step. */
@@ -75,7 +75,7 @@ async function runToFailure(report, signal) {
       happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
       did: 'Setup created the services and pushed the site to GitHub.',
       left: 'The repository example/field-notes, the database, and the storage bucket.',
-      do: 'Run cairn new again. Setup resumes at the first deploy.',
+      do: 'Run `cairn new` again. Setup resumes at the first deploy.',
       detail: 'npm error code ETIMEDOUT\nnpm error network request to https://registry.example.com failed',
     },
   });

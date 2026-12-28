@@ -539,6 +539,46 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **Setup answers the Escape key after 100 ms.** Its screens can also draw links and shaded spans that wrap. No command shows these screens yet.
+
+  Consumers must: nothing.
+
+- **Setup asks the terminal for its background color.** It picks the colors for a dark or a light background with no variable set. `CAIRN_THEME` overrides the terminal's answer, and the answer overrides `COLORFGBG`. Setup doesn't ask when color is off or the terminal has 16 colors or fewer.
+
+  Consumers must: nothing.
+
+- **Setup's screens use a violet that is legible as text.** They also style headings, help, links, keys, and commands. On a middle-tone background their text and marks use bold, italic, and underline with no color, and the theme sample keeps the theme's colors.
+
+  Consumers must: nothing.
+
+- **Setup's screens share one frame.** Each has a title row, a four-part stage line, and one style of key line, and the values of their settings start in the same column.
+
+  Consumers must: nothing.
+
+- **Setup's Welcome screen lists its stages and needs.** The screen for a window that is too small is a callout.
+
+  Consumers must: nothing.
+
+- **Escape goes back one question in setup's first stage.** Your answers are kept.
+
+  Consumers must: nothing.
+
+- **Setup's questions use the same screen layout.** A long list scrolls.
+
+  Consumers must: nothing.
+
+- **Setup's Review screen fits ten account rows.** While a setting is open, the screen counts the hidden rows where there's room.
+
+  Consumers must: nothing.
+
+- **Setup's progress screen shows the elapsed time.** A long list of steps folds, and a wait or a failure shows in a callout.
+
+  Consumers must: nothing.
+
+- **Setup's screens leave a blank line under the theme sample.** The line separates the sample from its note when the window has room.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

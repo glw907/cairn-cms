@@ -354,6 +354,8 @@ Consumers must: nothing.
 
 A `cairn take-over`, `changes`, `give-back`, `pages`, or `update` run now refuses a stock index that records the wrong path for a taken-over page. [Is it working?](https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#fix-what-the-error-message-names) says how to restore the index.
 
+No command shows setup's terminal screens yet, so their layout and color changes need nothing from your site.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

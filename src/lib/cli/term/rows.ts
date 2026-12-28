@@ -145,7 +145,7 @@ export function paintCommands(sentence: string, { paint }: Look): string {
 }
 
 /** Splits a sentence at its addresses. A period or a comma after an address isn't part of it. */
-export function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
+function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
   return sentence
     .split(/(https?:\/\/\S+?)(?=[.,]?(?:\s|$))/)
     .map((text, index) => ({ text, isAddress: index % 2 === 1 }))

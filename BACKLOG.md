@@ -238,6 +238,14 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#903** Keep a theme question from crashing in a narrow window `#bug` `#cairn-cms` *(2026-12-28)*
+  `drawPage` in `src/lib/cli/term/theme-sample.ts` pads each sample line with `' '.repeat(width - MARGIN.length - measureText(text))`, which goes negative in a window under about 39 columns and throws `RangeError: Invalid count value`. `drawSampledChoices` calls it before its fallback to a list with no sample, so setup exits with a stack trace. Seen on Ctrl+C at a theme or option question. Found by #507.
+  Placement: on touch `src/lib/cli/term/theme-sample.ts`.
+
+- [ ] **#904** Give a theme option's values a short name and a description `#improvement` `#cairn-cms` *(2026-12-28)*
+  `ThemeOption.values` holds only a `label` (`src/lib/cli/setup/choices.ts:33`), so Survey's options print as one long wrapped label, such as "Survey sheet: map details throughout" (`src/lib/themes/survey/cairn-theme.json:24`), where the setup mock shows a name over a description. Left alone, the option screens stay harder to scan than the theme list. Found by #510.
+  Placement: on touch `src/lib/cli/setup/choices.ts`.
+
 - [ ] **#901** Drop `--color never` from the agent setup page's dry-run example `#bug` `#cairn-cms` *(2026-12-28)*
   `docs/admin/set-up-with-an-agent.md:134` passes `--color never`, a flag no command has, so an agent that copies the line gets a usage error. The page is under a rebuild note. Found by #502.
   Placement: on touch `docs/admin/set-up-with-an-agent.md`.

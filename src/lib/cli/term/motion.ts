@@ -19,6 +19,19 @@ export function animate({ hasMotion }: Look, signal: AbortSignal, onFrame: (elap
   return stop;
 }
 
+/** Waits for a promise, and calls `onFrame` as `animate` does until it settles. */
+export async function animateUntil<T>(
+  promise: Promise<T>,
+  { look, signal, onFrame }: { readonly look: Look; readonly signal: AbortSignal; readonly onFrame: (elapsed: number) => void },
+): Promise<T> {
+  const stop = animate(look, signal, onFrame);
+  try {
+    return await promise;
+  } finally {
+    stop();
+  }
+}
+
 /** Draws the spinner's frame for a time since the start. */
 export function drawSpinner(elapsed: number, { marks, paint }: Look): string {
   return paint('muted', marks.spinner[Math.floor(elapsed / FRAME_MS) % marks.spinner.length]);

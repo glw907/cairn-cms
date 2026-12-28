@@ -68,7 +68,7 @@ function findLookup(draft: ChooseDraft, { listDomains, checkAddress }: ChooseOpt
   const { account, domains, domain, address, isFree } = draft;
   if (account && !domains) {
     return {
-      words: 'Finding the domains in this account.',
+      words: 'Looking for active domains in this account.',
       run: async (signal) => ({ ...draft, domains: await listDomains(account, signal) }),
     };
   }

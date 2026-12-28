@@ -129,10 +129,11 @@ function updateReview(state: ReviewState, key: Key, listRows: (draft: ReviewDraf
   const changeable = listChangeable(listRows(settings));
   if (!isKey(key, 'enter')) return { state: { settings, marked: moveMark(marked, changeable.length + 1, key) } };
   if (marked < changeable.length) return { state: openRow(state, settings, changeable[marked]) };
-  // An empty email, or one the caller got wrong, opens with the reason it can't stay.
-  const emailPlace = changeable.length - 1;
-  const checked = changeable[emailPlace].question.press(key);
-  if (!('draft' in checked)) return { state: { settings, marked: emailPlace, editing: { draft: settings, question: checked } } };
+  // A setting that its own question refuses, such as an empty email, opens with the reason.
+  for (const [place, row] of changeable.entries()) {
+    const checked = row.question.press(key);
+    if (!('draft' in checked)) return { state: { settings, marked: place, editing: { draft: settings, question: checked } } };
+  }
   return { state: { settings, marked, isDone: true }, answer: toAnswers(settings) };
 }
 

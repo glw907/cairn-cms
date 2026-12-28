@@ -4,7 +4,7 @@
 import { fitInput, pickFitting, type Frame, type InputRoom, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { animate, drawWork } from './motion.js';
+import { animateUntil, drawWork } from './motion.js';
 import { drawHeading, drawKeys, drawSetting, drawStage, LABEL_WIDTH, paintHelp, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
@@ -133,9 +133,8 @@ export function runSequence<Draft, Answer>(
       return {
         ...wait(0),
         async work(move, signal) {
-          const stop = animate(look, signal, (elapsed) => move(() => wait(elapsed)));
-          const found = await work.run(signal);
-          stop();
+          const onFrame = (elapsed: number) => move(() => wait(elapsed));
+          const found = await animateUntil(work.run(signal), { look, signal, onFrame });
           move(() => advance(found, asked));
         },
       };

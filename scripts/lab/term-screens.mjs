@@ -186,17 +186,28 @@ async function showSampleReview(terminal, { showReview }) {
 }
 
 /**
+ * Asks for the account, when there are several, and for the domain and the address.
+ *
+ * @param {Terminal} terminal
+ * @param {Screens} screens
+ * @param {{ id: string, name: string }[]} accounts
+ */
+function showSampleChoose(terminal, { showChoose }, accounts) {
+  return showChoose(terminal, {
+    accounts,
+    listDomains: async () => CLOUDFLARE.domains,
+    checkAddress: ({ address }, signal) => setTimeout(500, address.startsWith('www.') ? 'in-use' : 'free', { signal }),
+  });
+}
+
+/**
  * Each sample by name, as a function that runs it on an open terminal with the built screens.
  *
  * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
  */
 const SAMPLES = {
-  domain: (terminal, { showChoose }) =>
-    showChoose(terminal, {
-      accounts: CLOUDFLARE.accounts.slice(0, 1),
-      listDomains: async () => CLOUDFLARE.domains,
-      checkAddress: (choice, signal) => setTimeout(500, choice.address.startsWith('www.') ? 'in-use' : 'free', { signal }),
-    }),
+  account: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts),
+  domain: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts.slice(0, 1)),
   draw: (terminal) => terminal.show(drawSample),
   progress: progressOf(PROGRESS, stayOn('deploy')),
   'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),

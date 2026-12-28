@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showSignIn, type SignInCode } from '../../lib/cli/term/index.js';
-import { drive, ENTER, expectGivenBack, fakeTerminal, open, readPlainLines, sendKeys, TRUE_COLOR } from './_fake-terminal.js';
+import { drive, ENTER, expectGivenBack, fakeTerminal, open, readPlainLines, readSentences, sendKeys, TRUE_COLOR } from './_fake-terminal.js';
 
 const LINK = 'https://dash.example.com/device';
 const TEN_MINUTES = 600_000;
@@ -66,6 +66,17 @@ describe('the sign-in screen', () => {
     await run.stop();
   });
 
+  it('writes nothing while the time left reads the same', async () => {
+    const run = await start();
+    vi.advanceTimersByTime(120);
+    const before = run.fake.writes.length;
+    vi.advanceTimersByTime(800);
+    expect(run.fake.writes.length).toBe(before);
+    vi.advanceTimersByTime(1000);
+    expect(run.fake.writes.length).toBe(before + 1);
+    await run.stop();
+  });
+
   it('an expired code offers a new one on Enter', async () => {
     const run = await start();
     await run.finish('expired');
@@ -91,7 +102,7 @@ describe('the sign-in screen', () => {
   it('a sign-in without the API tokens switch says so and signs in again on Enter', async () => {
     const run = await start();
     await run.finish('signed-in', undefined);
-    expect(run.read().replaceAll(/[\s▌]+/g, ' ')).toContain('without permission to create API tokens');
+    expect(readSentences(run.fake)).toContain('without permission to create API tokens');
     await run.send(ENTER);
     expect(run.read()).toContain('CODE-2');
     await run.finish('signed-in', 'session');

@@ -4,7 +4,7 @@
 import { pickFitting, type Size } from './draw.js';
 import { isKey } from './keys.js';
 import type { Look } from './look.js';
-import { animate, drawWork, formatClock } from './motion.js';
+import { animateUntil, drawWork, formatClock } from './motion.js';
 import { drawCallout, drawKeys, drawSetting, drawStage } from './rows.js';
 import type { Next, Result, Terminal, Work } from './terminal.js';
 import { BLANK, MARGIN, type Row } from './text.js';
@@ -47,14 +47,10 @@ export function showSignIn<Session>(
 
   const signIn: Work<SignInState, Session> = async (move, signal) => {
     /** Shows a state that changes with the time, until the promise settles. */
-    async function showWhile<T>(promise: Promise<T>, draw: (elapsed: number) => SignInState): Promise<T> {
-      move(() => ({ state: draw(0) }));
-      const stop = animate(look, signal, (elapsed) => move(() => ({ state: draw(elapsed) })));
-      try {
-        return await promise;
-      } finally {
-        stop();
-      }
+    function showWhile<T>(promise: Promise<T>, draw: (elapsed: number) => SignInState): Promise<T> {
+      const onFrame = (elapsed: number) => move(() => ({ state: draw(elapsed) }));
+      onFrame(0);
+      return animateUntil(promise, { look, signal, onFrame });
     }
 
     const asked = await showWhile(start(signal), (elapsed) => ({ ...asking, elapsed }));

@@ -110,13 +110,13 @@ function showView<State, Answer>(
 ): Promise<Result<Answer>> {
   return new Promise((resolve, reject) => {
     const painter = createPainter(output);
-    const ending = new AbortController();
+    let hasEnded = false;
     let working = new AbortController();
     let state = view.initial;
 
     /** Gives the terminal back, then settles. */
     function end(settle: () => void): void {
-      ending.abort();
+      hasEnded = true;
       working.abort();
       stopListening();
       output.off('resize', onResize);
@@ -126,7 +126,7 @@ function showView<State, Answer>(
 
     /** Runs one event's work. A throw ends the view, and an event after the end does nothing. */
     function handle(work: () => void): void {
-      if (ending.signal.aborted) return;
+      if (hasEnded) return;
       try {
         work();
       } catch (err) {
@@ -188,6 +188,6 @@ function showView<State, Answer>(
     const stopListening = keys.listen({ onKey, onStop });
     output.on('resize', onResize);
     onResize();
-    if (!ending.signal.aborted && view.start) void startWork(view.start);
+    if (!hasEnded && view.start) void startWork(view.start);
   });
 }

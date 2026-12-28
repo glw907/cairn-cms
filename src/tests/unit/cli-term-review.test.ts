@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice } from '../../lib/cli/setup/index.js';
 import { showReview, showSite, type AccountSettings, type SiteAnswers } from '../../lib/cli/term/index.js';
 import { INK, makeTheme } from './_fake-questions.js';
-import { DARK, DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, sendKeys, TRUE_COLOR, UP, VIOLET } from './_fake-terminal.js';
+import { CLEAR, DARK, DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, sendKeys, TRUE_COLOR, UP, VIOLET } from './_fake-terminal.js';
 
 const ESCAPE = '\x1b';
-/** Backspaces enough to empty a field. */
-const CLEAR = '\x7f'.repeat(40);
 
 const PAPER_SIZE = { key: 'size', label: 'Paper size', values: [{ value: 'a4', label: 'A4 sheet' }, { value: 'a5', label: 'A5 sheet' }] };
 const KINDS: KindChoice[] = [

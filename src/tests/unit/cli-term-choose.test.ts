@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { showChoose, type ChooseOptions } from '../../lib/cli/term/index.js';
-import { DOWN, drive, ENTER, ESCAPE, expectGivenBack, fakeTerminal, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { CLEAR, DOWN, drive, ENTER, ESCAPE, expectGivenBack, fakeTerminal, open, readSentences, TRUE_COLOR } from './_fake-terminal.js';
 
 const STUDIO = { id: '1', name: 'Example Studio' };
 const CLUB = { id: '2', name: 'Rowing Club' };
 const DOMAINS: Record<string, string[]> = { 1: ['example.com', 'example.net'], 2: ['club.example'] };
-/** Backspaces enough to empty a field. */
-const CLEAR = '\x7f'.repeat(40);
 
 /** Shows the questions on a fake terminal, which holds the first one. An address in `used` has a DNS record. */
 async function start({ used = [], ...options }: Partial<ChooseOptions> & { used?: string[] } = {}) {
@@ -23,16 +21,12 @@ async function start({ used = [], ...options }: Partial<ChooseOptions> & { used?
   });
   const run = drive(fake, result);
   await run.send('');
-  /** The screen on one line, so that a wrapped sentence reads whole. */
-  const read = () => readPlainLines(fake).join(' ').replaceAll(/[\s▌]+/g, ' ');
   return {
     fake,
     result,
     checked,
     ...run,
-    read,
-    /** The question's label, which is the only bold line under the title. */
-    readAsked: () => readPlainLines(fake).filter((_, index) => fake.lastLines()[index].includes('\x1b[1m'))[1]?.trim(),
+    read: () => readSentences(fake),
   };
 }
 
@@ -74,9 +68,9 @@ describe('the account and the domain', () => {
       },
     });
     const waiting = run.read();
-    expect(waiting).toContain('Finding the domains in this account. Ctrl+C stop');
+    expect(waiting).toContain('Looking for active domains in this account. Ctrl+C stop');
     await run.send(ENTER, ESCAPE);
-    expect(run.read()).toContain('Finding the domains');
+    expect(run.read()).toContain('Looking for active domains');
     await run.stop();
     expect(signal?.aborted).toBe(true);
     expect(run.read()).not.toContain('Ctrl+C');

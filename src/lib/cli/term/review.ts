@@ -15,7 +15,7 @@ import {
   type Question,
   type SiteAnswers,
 } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, MARGIN, type Row } from './text.js';
 
@@ -149,8 +149,8 @@ function openQuestion<State, Answer>(
     label: question.label,
     keys: question.keys,
     draw: (columns, isTight = false) => [
-      { lead: drawPointer(look), text: look.paint('title', question.label) },
-      ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: look.paint('muted', line) })),
+      { lead: drawPointer(look), text: look.paint('heading', question.label) },
+      ...(question.help ?? []).map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
       ...(question.hasGap && !isTight ? [BLANK] : []),
       ...question.drawInput(state, columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
     ],
@@ -219,7 +219,7 @@ function drawList(
       ? []
       : [
           ...gap,
-          markedRow === undefined ? { lead: drawPointer(look), text: look.paint('title', CREATE) } : { lead: UNMARKED_LEAD, text: CREATE },
+          markedRow === undefined ? { lead: drawPointer(look), text: look.paint('heading', CREATE) } : { lead: UNMARKED_LEAD, text: CREATE },
           ...drawKeys([`${look.marks.upDown} choose`, markedRow ? 'Enter change' : 'Enter create', 'Ctrl+C stop'], look),
         ]),
   ];
@@ -266,7 +266,7 @@ function drawEditing(
 }
 
 function drawHead(look: Look): Row[] {
-  return [...drawStage(3, 'Review', look), { lead: MARGIN, text: look.paint('title', TITLE) }];
+  return [...drawStage(3, 'Review', look), { lead: MARGIN, text: look.paint('heading', TITLE) }];
 }
 
 /** The room for a value on its label's line. */
@@ -280,7 +280,7 @@ function drawRow(
   look: Look,
   { isMarked = false, valueColumns }: { readonly isMarked?: boolean; readonly valueColumns?: number } = {},
 ): Row {
-  const name = look.paint(isMarked ? 'title' : 'muted', `${label.padEnd(ROW_LABEL_WIDTH - 1)} `);
+  const name = look.paint(isMarked ? 'heading' : 'muted', `${label.padEnd(ROW_LABEL_WIDTH - 1)} `);
   return {
     lead: (isMarked ? drawPointer(look) : UNMARKED_LEAD) + name,
     text: valueColumns ? clipText(value, { columns: valueColumns, lines: 1, ellipsis: look.marks.ellipsis }) : value,

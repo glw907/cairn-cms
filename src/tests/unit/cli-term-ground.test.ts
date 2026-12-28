@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { dualGamutRatio } from '../../lib/audit/contrast.js';
+import { pickGround } from '../../lib/cli/term/ground.js';
 import type { Look } from '../../lib/cli/term/look.js';
 import { fakeTerminal, open, TRUE_COLOR } from './_fake-terminal.js';
 
 type Env = Record<string, string | undefined>;
-type Role = Exclude<Parameters<Look['paint']>[0], 'title'>;
+const STYLES = ['heading', 'strong', 'help', 'link', 'code', 'key'] as const;
+type Role = Exclude<Parameters<Look['paint']>[0], (typeof STYLES)[number]>;
 
 const LIGHT_GROUND = '#E4E7EC';
 const DARK_GROUND = '#2e3440';
@@ -20,7 +22,7 @@ const readLook = async (env: Env): Promise<Look> => (await open(fakeTerminal({ e
 const readGround = async (env: Env) => (await readLook({ ...TRUE_COLOR, ...env })).ground;
 
 /** Everything a look can paint. */
-const paintAll = ({ paint }: Look) => [...ROLES, 'title' as const].map((style) => paint(style, 'text')).join('');
+const paintAll = ({ paint, link }: Look) => [...ROLES, ...STYLES].map((as) => paint(as, 'text')).join('') + link('https://example.com');
 
 /** One of xterm's colors from 16 up, a six-step cube and then a ramp of grays. */
 function readXtermColor(index: number): string {
@@ -56,7 +58,7 @@ describe('the ground: what the environment says of the background', () => {
       const { ground, paint } = await readLook(env);
       expect(ground).toBe('unknown');
       expect(paint('muted', 'label')).toBe('label');
-      expect(paint('title', 'title')).toBe('\x1b[1mtitle\x1b[22m');
+      expect(paint('heading', 'title')).toBe('\x1b[1mtitle\x1b[22m');
       for (const role of MARK_ROLES) expect(paint(role, '●')).toMatch(/^\x1b\[3[\d;]+m●\x1b\[39m$/);
     }
   });
@@ -135,6 +137,80 @@ describe('color: what reads on the ground', () => {
     }
   });
 
+  it('every text color holds 4.5 to 1 and every mark 3 to 1 on the grounds its set is chosen for', async () => {
+    const named = { dark: ['#000000', DARK_GROUND, '#002b36', '#1e1e2e'], light: ['#ffffff', '#fdf6e3', '#fbf1c7'] };
+    const grays = Array.from({ length: 256 }, (_, level) => `rgb(${level} ${level} ${level})`);
+    for (const env of [TRUE_COLOR, COLORS_256]) {
+      for (const CAIRN_THEME of ['dark', 'light'] as const) {
+        const { depth, paint, link } = await readLook({ ...env, CAIRN_THEME });
+        for (const ground of named[CAIRN_THEME]) expect(pickGround(ground, depth), ground).toBe(CAIRN_THEME);
+        const texts = [paint('muted', 'text'), paint('heading', 'text'), paint('help', 'text'), link('https://example.com')];
+        const marks = MARK_ROLES.map((role) => paint(role, '●'));
+        const chosenFor = grays.filter((gray) => pickGround(gray, depth) === CAIRN_THEME);
+        for (const ground of [...named[CAIRN_THEME], ...chosenFor]) {
+          for (const [painted, least] of [...texts.map((text) => [text, 4.5] as const), ...marks.map((mark) => [mark, 3] as const)]) {
+            const color = readPaintedColor(painted) ?? 'none';
+            expect(dualGamutRatio(color, ground).srgb, `${color} on ${ground}`).toBeGreaterThanOrEqual(least);
+          }
+        }
+      }
+    }
+  });
+
+  it('the violet is b9a5fb on dark and 6a3cc9 on light, and 256 colors use 147 and 62', async () => {
+    const cases = [
+      [TRUE_COLOR, 'dark', '38;2;185;165;251'],
+      [TRUE_COLOR, 'light', '38;2;106;60;201'],
+      [COLORS_256, 'dark', '38;5;147'],
+      [COLORS_256, 'light', '38;5;62'],
+    ] as const;
+    for (const [env, CAIRN_THEME, violet] of cases) {
+      const { paint } = await readLook({ ...env, CAIRN_THEME });
+      expect(paint('accent', '>')).toBe(`\x1b[${violet}m>\x1b[39m`);
+      expect(paint('heading', 'Theme')).toBe(`\x1b[1m\x1b[${violet}mTheme\x1b[39m\x1b[22m`);
+    }
+  });
+
+  it('a code span carries the tint and bold, and 16 colors carry bold alone', async () => {
+    const cases = [
+      [TRUE_COLOR, 'dark', '48;2;59;54;80'],
+      [TRUE_COLOR, 'light', '48;2;220;214;240'],
+      [COLORS_256, 'dark', '48;5;238'],
+      [COLORS_256, 'light', '48;5;189'],
+    ] as const;
+    for (const [env, CAIRN_THEME, tint] of cases) {
+      const { paint } = await readLook({ ...env, CAIRN_THEME });
+      expect(paint('code', 'cairn new')).toBe(`\x1b[1m\x1b[${tint}mcairn new\x1b[49m\x1b[22m`);
+    }
+    for (const CAIRN_THEME of ['dark', 'light']) {
+      expect((await readLook({ ...COLORS_16, CAIRN_THEME })).paint('code', 'cairn new')).toBe('\x1b[1mcairn new\x1b[22m');
+    }
+  });
+
+  it('a link is violet and underlined, and help is muted italic', async () => {
+    const address = 'https://cairn.pub/themes';
+    const { paint, link } = await readLook({ ...TRUE_COLOR, CAIRN_THEME: 'dark' });
+    expect(paint('help', 'Skip this.')).toBe('\x1b[3m\x1b[38;2;168;164;158mSkip this.\x1b[39m\x1b[23m');
+    const shown = `\x1b[4m\x1b[38;2;185;165;251m${address}\x1b[39m\x1b[24m`;
+    const [, params, target, text] = /^\x1b\]8;([^;]*);([^\x1b]*)\x1b\\(.*)\x1b\]8;;\x1b\\$/.exec(link(address)) ?? [];
+    expect(params).toMatch(/^id=[^:;]+$/);
+    expect([target, text]).toEqual([address, shown]);
+    // A terminal that names no ground still opens the link, in its own color. One ink prints the address.
+    expect((await readLook(TRUE_COLOR)).link(address)).toContain(`;${address}\x1b\\\x1b[4m${address}\x1b[24m`);
+    expect((await readLook({ ...TRUE_COLOR, NO_COLOR: '1' })).link(address)).toBe(address);
+  });
+
+  it('a middle ground writes bold and underline and no color', async () => {
+    for (const env of COLOR_TIERS) {
+      const { look } = await open(fakeTerminal({ env }), { ground: 'mid' });
+      expect(look.marks.pass).toBe('●');
+      expect(look.paint('heading', 'Theme')).toBe('\x1b[1mTheme\x1b[22m');
+      expect(look.link('https://example.com')).toBe('\x1b[4mhttps://example.com\x1b[24m');
+      const codes = [...paintAll(look).matchAll(/\x1b\[([\d;]*)m/g)].map(([, code]) => code);
+      expect(new Set(codes)).toEqual(new Set(['1', '22', '3', '23', '4', '24']));
+    }
+  });
+
   it('body text carries no color code on any ground', async () => {
     for (const env of COLOR_TIERS) {
       for (const CAIRN_THEME of ['light', 'dark', undefined]) {
@@ -144,7 +220,7 @@ describe('color: what reads on the ground', () => {
         const result = terminal.show({
           initial: null,
           render: () => [
-            { text: paint('title', 'Title') },
+            { text: paint('heading', 'Title') },
             { lead: `  ${paint('ok', marks.pass)} `, text: 'body' },
             { text: `${paint('muted', 'Label')}  body` },
           ],

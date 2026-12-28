@@ -36,16 +36,16 @@ export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>
 function drawPlan({ paint }: Look): Row[] {
   return [
     { text: '' },
-    { lead: MARGIN, text: paint('title', 'Set up a new cairn site') },
+    { lead: MARGIN, text: paint('heading', 'Set up a new cairn site') },
     { text: '' },
     { lead: MARGIN, text: 'Setup has four stages.' },
     { text: '' },
     ...STAGES.map(({ name, does }, index) => ({
-      lead: `${MARGIN}${paint('accent', String(index + 1))}  ${paint('title', name.padEnd(NAME_WIDTH))}`,
+      lead: `${MARGIN}${paint('accent', String(index + 1))}  ${paint('strong', name.padEnd(NAME_WIDTH))}`,
       text: does,
     })),
     { text: '' },
-    { lead: MARGIN, text: paint('title', 'Have these ready') },
+    { lead: MARGIN, text: paint('heading', 'Have these ready') },
     ...NEEDS.map((need) => ({ lead: MARGIN, text: need })),
   ];
 }

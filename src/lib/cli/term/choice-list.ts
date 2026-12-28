@@ -33,7 +33,7 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
   return choices.map(({ label, description }, index) => {
     const isMarked = index === marked;
     const lead = isMarked ? drawPointer(look) : UNMARKED_LEAD;
-    const name = isMarked ? look.paint('title', label) : label;
+    const name = isMarked ? look.paint('heading', label) : label;
     if (description === undefined) return { lead, text: name };
     return { lead: lead + name + ' '.repeat(labelWidth - measureText(label)), text: look.paint('muted', description) };
   });
@@ -51,12 +51,12 @@ export function spaceChoices(choices: readonly Row[], columns: number): Row[] {
  * Each line starts and ends its own color, so a caller can put something to its right.
  */
 export function stackChoices(choices: readonly Choice<unknown>[], marked: number, columns: number, look: Look): string[] {
-  const draw = (text: string, role: 'title' | 'muted' | undefined, lead = UNMARKED_LEAD) =>
+  const draw = (text: string, role: 'heading' | 'muted' | undefined, lead = UNMARKED_LEAD) =>
     wrapRow({ text }, columns - UNMARKED_LEAD.length).map(
       (line, index) => (index === 0 ? lead : UNMARKED_LEAD) + (role ? look.paint(role, line) : line),
     );
   const blocks = choices.map(({ label, description }, index) => [
-    ...(index === marked ? draw(label, 'title', drawPointer(look)) : draw(label, undefined)),
+    ...(index === marked ? draw(label, 'heading', drawPointer(look)) : draw(label, undefined)),
     ...(description === undefined ? [] : draw(description, 'muted')),
   ]);
   const hasGaps = blocks.some((lines) => lines.length > 1);

@@ -85,9 +85,9 @@ function drawPage({ siteName, theme, chosen }: Sample, width: number, look: Look
     (hex) => `${startColor('background', hex, look)}${' '.repeat(6)}${on('color-base-100')}${MARGIN}`,
   );
   return [
-    drawLine(write('color-neutral-content', look.paint('title', name)), 'color-neutral'),
+    drawLine(write('color-neutral-content', look.paint('strong', name)), 'color-neutral'),
     drawLine(),
-    drawLine(write('color-base-content', look.paint('title', 'A heading'))),
+    drawLine(write('color-base-content', look.paint('strong', 'A heading'))),
     drawLine(
       `${write('color-base-content', 'Body text looks like this. ')}${write('color-primary', '\x1b[4mA link.\x1b[24m')}`,
     ),

@@ -17,6 +17,7 @@ export interface StepFailure {
   readonly did: string;
   /** What setup leaves in place. Absent when it leaves nothing. */
   readonly left?: string;
+  /** What the person can do now. A command stands between backticks. */
   readonly do: string;
   /** The last lines of the failed step's own output. */
   readonly detail?: string;

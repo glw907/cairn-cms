@@ -8,7 +8,7 @@ import { drawChoices, moveMark, spaceChoices, type Choice } from './choice-list.
 import { pickFitting } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawKeys, drawPointer, drawSetting, drawStage } from './rows.js';
+import { drawKeys, drawPointer, drawSetting, drawStage, paintHelp } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
 import { BLANK, MARGIN, type Row } from './text.js';
@@ -224,8 +224,8 @@ async function ask<State, Answer>(
       // The next question takes this one's place. After the last one, the answers stay.
       if (answer) return later.length > 0 ? [] : [...stage, ...answered, answer];
       const drawAsked = (hasGap = question.hasGap) => [
-        { lead: MARGIN, text: look.paint('title', label) },
-        ...help.map((line) => ({ lead: MARGIN, text: look.paint('muted', line) })),
+        { lead: MARGIN, text: look.paint('heading', label) },
+        ...help.map((line) => ({ lead: MARGIN, text: paintHelp(line, look) })),
         ...(hasGap ? [BLANK] : []),
         ...question.drawInput(input, size.columns),
       ];

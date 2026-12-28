@@ -88,8 +88,8 @@ export function tryOpen({ input, output, env, isAsked }: FakeTerminal, options: 
 }
 
 /** Opens the screens' terminal on the fake streams, for a test that needs one. */
-export async function open(fake: FakeTerminal): Promise<Terminal> {
-  const terminal = await tryOpen(fake);
+export async function open(fake: FakeTerminal, options?: TerminalOptions): Promise<Terminal> {
+  const terminal = await tryOpen(fake, options);
   if (terminal === undefined) throw new Error('the fake terminal did not open');
   return terminal;
 }

@@ -18,10 +18,12 @@ const NEEDS = [
   'A domain that is active on Cloudflare.',
 ];
 
-/** What an earlier version of cairn left on the computer, which setup deletes once the person continues. */
+/** What an earlier version of cairn left on the computer. */
 export interface OldRecords {
   readonly count: number;
   readonly folder: string;
+  /** Deletes the records. It's called once, when Enter leaves the page, and a rejection rejects the stage. */
+  remove(): Promise<void>;
 }
 
 /** Draws the Welcome page, without its keys. A notice about old records comes last, since Enter below it deletes them. */

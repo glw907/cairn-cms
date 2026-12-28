@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { showSite, type OldRecords } from '../../lib/cli/term/index.js';
 import { LABEL_WIDTH } from '../../lib/cli/term/rows.js';
 import { KINDS } from './_fake-questions.js';
-import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
+import { CTRL_C, ENTER, ESCAPE, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** Runs setup's first stage on a fake terminal, which holds Welcome. */
 async function start({ oldRecords, ...options }: Parameters<typeof fakeTerminal>[0] & { oldRecords?: OldRecords } = {}) {
@@ -96,8 +96,8 @@ describe('the Welcome screen', () => {
   });
 
   it('shows the old-records notice only when it is handed one', async () => {
-    const readNotice = async (oldRecords?: OldRecords) => {
-      const { fake, result } = await start({ oldRecords, columns: 60 });
+    const readNotice = async (found?: Omit<OldRecords, 'remove'>) => {
+      const { fake, result } = await start({ oldRecords: found && { ...found, remove: async () => {} }, columns: 60 });
       const lines = readPlainLines(fake);
       expect(lines.length).toBeLessThanOrEqual(24);
       expect(lines.at(-1)).toContain('Enter continue');
@@ -113,6 +113,39 @@ describe('the Welcome screen', () => {
     expect(await readNotice({ count: 1, folder })).toContain('Setup found 1 record from');
     const longFolder = '/Users/samantha.lee/Library/Application Support/cairn/sites';
     expect(await readNotice({ count: 3, folder: longFolder })).toContain('Setup deletes them when you continue.');
+  });
+
+  it('Enter deletes the old records once, before the first question', async () => {
+    const remove = vi.fn(async () => {});
+    const { fake, result } = await start({ oldRecords: { count: 3, folder: '~/.config/cairn/sites', remove } });
+    expect(remove).not.toHaveBeenCalled();
+    fake.input.write(ENTER);
+    expect(readPlainLines(fake).join('\n')).toContain('Deleting records from an earlier version of cairn.');
+    await vi.waitFor(() => expect(readPlainLines(fake)).toContain('  Site name'));
+
+    fake.input.write(ESCAPE);
+    expect(readPlainLines(fake).join('\n')).toContain('Have these ready');
+    expect(readPlainLines(fake).join('\n')).not.toContain('Setup found');
+    fake.input.write(ENTER);
+    expect(readPlainLines(fake)).toContain('  Site name');
+    fake.input.write(CTRL_C);
+    expect(await result).toEqual({ kind: 'stopped', code: 130 });
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('Ctrl+C on Welcome deletes no old record, and a failed deletion rejects', async () => {
+    const remove = vi.fn(async () => {
+      throw new Error('no permission');
+    });
+    const oldRecords = { count: 3, folder: '~/.config/cairn/sites', remove };
+    const stopped = await start({ oldRecords });
+    stopped.fake.input.write(CTRL_C);
+    await stopped.result;
+    expect(remove).not.toHaveBeenCalled();
+
+    const failed = await start({ oldRecords });
+    failed.fake.input.write(ENTER);
+    await expect(failed.result).rejects.toThrow('no permission');
   });
 
   it('ASCII marks and one ink draw the same rows', async () => {

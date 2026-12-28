@@ -18,7 +18,7 @@ import { drawWelcome, type OldRecords } from './welcome.js';
 export interface SiteOptions {
   /** The kinds of site to choose from, with the default first. */
   readonly kinds: readonly KindChoice[];
-  /** What an earlier version of cairn left. The Welcome page then says that Enter deletes it, and the caller does so. */
+  /** What an earlier version of cairn left. The Welcome page then says so, and Enter there deletes it. */
   readonly oldRecords?: OldRecords;
 }
 
@@ -43,6 +43,9 @@ export interface SiteSettings extends Omit<SiteAnswers, 'kind' | 'theme'> {
 /** The answers so far. A new kind or theme leaves the theme or its options out until they're asked again. */
 export type SiteDraft = Partial<SiteSettings> & Pick<SiteSettings, 'themeOptions'>;
 
+/** The draft while Welcome can still offer to delete the old records. */
+type OpeningDraft = SiteDraft & Pick<SiteOptions, 'oldRecords'>;
+
 const NAME = 'Site name';
 const KIND = 'Kind of site';
 const THEME = 'Theme';
@@ -61,11 +64,20 @@ const AI_HELP =
  */
 export function showSite(terminal: Terminal, { kinds, oldRecords }: SiteOptions): Promise<Result<SiteAnswers>> {
   const { look } = terminal;
-  return runSequence<SiteDraft, SiteAnswers>(terminal, {
+  return runSequence<OpeningDraft, SiteAnswers>(terminal, {
     title: 'Describe the site',
     stage: 'Site',
-    drawOpening: (columns) => drawWelcome(columns, look, oldRecords),
-    initial: { themeOptions: {} },
+    drawOpening: (columns, draft) => drawWelcome(columns, look, draft.oldRecords),
+    initial: { themeOptions: {}, oldRecords },
+    // The deletion happens before the first question, so a stop at any question can't undo what Enter confirmed.
+    findWork: ({ oldRecords: found, ...draft }) =>
+      found && {
+        words: 'Deleting records from an earlier version of cairn.',
+        async run() {
+          await found.remove();
+          return draft;
+        },
+      },
     listSteps: (draft) => listSiteSteps(draft, kinds, look),
     finish: (draft) => toAnswers(completeDraft(draft)),
   });

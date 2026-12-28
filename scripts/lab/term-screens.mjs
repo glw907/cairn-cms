@@ -156,7 +156,7 @@ const holdSample = {
  * @param {Terminal} terminal
  * @param {Screens} screens
  * @param {readonly string[]} inputs
- * @param {{ count: number, folder: string }} [oldRecords]
+ * @param {{ count: number, folder: string, remove: () => Promise<void> }} [oldRecords]
  */
 async function showSiteAfter(terminal, { showSite }, inputs, oldRecords) {
   const { readKindChoices } = await import('../../dist/cli/setup/index.js');
@@ -235,7 +235,7 @@ const SAMPLES = {
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),
-  'welcome-records': (terminal, screens) => showSiteAfter(terminal, screens, [], { count: 2, folder: '~/.config/cairn/sites' }),
+  'welcome-records': (terminal, screens) => showSiteAfter(terminal, screens, [], { count: 2, folder: '~/.config/cairn/sites', remove: async () => {} }),
 };
 
 async function main() {

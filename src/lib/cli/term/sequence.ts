@@ -87,7 +87,7 @@ export interface SequenceOptions<Draft, Answer> {
   readonly title: string;
   readonly stage: StageName;
   /** Draws a page to read before the first question. Without it, the first question opens the sequence. */
-  readonly drawOpening?: (columns: number) => readonly Row[];
+  readonly drawOpening?: (columns: number, draft: Draft) => readonly Row[];
   /** Whether the stage had a screen before this one. The stage line then counts the open question as done, too. */
   readonly isLater?: boolean;
   readonly initial: Draft;
@@ -168,7 +168,7 @@ export function runSequence<Draft, Answer>(
         return pickFitting([[...above, ...(answered.length > 0 ? [BLANK] : []), ...drawWork(waiting.words, waiting.elapsed, look)]], size);
       }
       if (!asked) {
-        const opening = drawOpening?.(size.columns) ?? [];
+        const opening = drawOpening?.(size.columns, draft) ?? [];
         if (end) return opening;
         const keys = drawKeys(['Enter continue', 'Ctrl+C stop'], look);
         // A long page gives up its blank rows before its first lines.

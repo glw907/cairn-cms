@@ -1,9 +1,7 @@
-// cairn-cms: setup's first screen. It says the whole plan and what the plan needs before it asks for
+// cairn-cms: the page setup opens with. It says the whole plan and what the plan needs before it asks for
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
-import { isKey } from './keys.js';
 import type { Look } from './look.js';
-import { drawKeys, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
-import type { Result, Terminal } from './terminal.js';
+import { drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
 /** What the person or setup does in each stage. */
@@ -20,18 +18,8 @@ const NEEDS = [
   'A domain that is active on Cloudflare.',
 ];
 
-/** Shows the Welcome screen until the person presses Enter or stops. */
-export function showWelcome({ look, show }: Terminal): Promise<Result<undefined>> {
-  return show<{ readonly isDone: boolean }, undefined>({
-    initial: { isDone: false },
-    // What the screen leaves in the scrollback has no keys, since they no longer do anything.
-    render: ({ isDone }, { columns }) => [...drawPlan(columns, look), ...(isDone ? [] : drawKeys(['Enter continue', 'Ctrl+C stop'], look))],
-    update: (state, key) => (isKey(key, 'enter') ? { state: { isDone: true }, answer: undefined } : { state }),
-    stop: () => ({ isDone: true }),
-  });
-}
-
-function drawPlan(columns: number, look: Look): Row[] {
+/** Draws the Welcome page, without its keys. */
+export function drawWelcome(columns: number, look: Look): Row[] {
   const { marks, paint } = look;
   return [
     ...drawStage({ title: 'Set up a new site', columns }, look),

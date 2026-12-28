@@ -1,21 +1,21 @@
-// cairn-cms: setup's questions about the site. Each is a view of its own, drawn in the place of the one
-// before it, under the answers so far. The last one leaves every answer in the scrollback. There is no way
-// back to an earlier question: the Review screen is where an answer changes.
+// cairn-cms: setup's first stage: the Welcome page, and then the questions about the site. The steps are listed
+// from a draft of the answers, and Review lists the same ones, so a changed answer follows one rule on both.
 import type { AiPosture } from '../../content/types.js';
 import type { KindChoice, ThemeChoice, ThemeOption } from '../setup/choices.js';
 import { measureText } from './cells.js';
 import { drawChoices, moveMark, spaceChoices, type Choice } from './choice-list.js';
-import { pickFitting } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawKeys, drawPointer, drawSetting, drawStage, paintHelp } from './rows.js';
-import type { Next, Result, Terminal } from './terminal.js';
+import { drawPointer } from './rows.js';
+import { createStep, runSequence, type Question, type Step } from './sequence.js';
+import type { Result, Terminal } from './terminal.js';
 import { drawTextField, updateTextField, type TextField } from './text-field.js';
-import { BLANK, MARGIN, type Row } from './text.js';
+import { MARGIN } from './text.js';
 import { drawSampledChoices, type Sample } from './theme-sample.js';
+import { drawWelcome } from './welcome.js';
 
-/** What the questions offer. */
-export interface QuestionsOptions {
+/** What the questions about the site offer. */
+export interface SiteOptions {
   /** The kinds of site to choose from, with the default first. */
   readonly kinds: readonly KindChoice[];
 }
@@ -32,22 +32,14 @@ export interface SiteAnswers {
   readonly aiPosture: AiPosture;
 }
 
-/** A question, and the field or the list that answers it. */
-export interface Question<State, Answer> {
-  readonly label: string;
-  /** Lines that explain the question. */
-  readonly help?: readonly string[];
-  readonly initial: State;
-  /** Whether a blank line sets the field or the list apart from the words above it. */
-  readonly hasGap: boolean;
-  /** Draws the field or the list for the room it has. */
-  drawInput(state: State, columns: number): readonly Row[];
-  /** The keys that work besides Enter. */
-  readonly keys: readonly string[];
-  update(state: State, key: Key): Next<State, Answer>;
-  /** Says an answer in a few words, for its line among the answers. */
-  describe(answer: Answer): string;
+/** The answers about the site, with the kind and the theme in place of their ids. */
+export interface SiteSettings extends Omit<SiteAnswers, 'kind' | 'theme'> {
+  readonly kind: KindChoice;
+  readonly theme: ThemeChoice;
 }
+
+/** The answers so far. A new kind or theme leaves the theme or its options out until they're asked again. */
+export type SiteDraft = Partial<SiteSettings> & Pick<SiteSettings, 'themeOptions'>;
 
 const NAME = 'Site name';
 const KIND = 'Kind of site';
@@ -61,70 +53,89 @@ const AI_CHOICES: readonly Choice<AiPosture>[] = [
 const AI_HELP =
   "Choose whether AI companies can use your content to train their models. This setting doesn't affect search engines.";
 
-/** Asks about the site, one question at a time, until each has an answer or the person stops. */
-export async function showQuestions(terminal: Terminal, { kinds }: QuestionsOptions): Promise<Result<SiteAnswers>> {
+/**
+ * Shows the Welcome page, and then asks about the site, one question at a time, until each has an answer or the
+ * person stops.
+ */
+export function showSite(terminal: Terminal, { kinds }: SiteOptions): Promise<Result<SiteAnswers>> {
   const { look } = terminal;
-  const answered: Row[] = [];
-  const name = await ask(terminal, createNameQuestion(look), { answered, later: [KIND, THEME, AI_CRAWLERS] });
-  if (name.kind === 'stopped') return name;
-
-  const kind = await ask(terminal, createKindQuestion(look, kinds), { answered, later: [THEME, AI_CRAWLERS] });
-  if (kind.kind === 'stopped') return kind;
-
-  const theme = await askTheme(terminal, name.answer, kind.answer.themes, answered);
-  if (theme.kind === 'stopped') return theme;
-  const aiPosture = await ask(terminal, createAiQuestion(look), { answered, later: [] });
-  if (aiPosture.kind === 'stopped') return aiPosture;
-  return {
-    kind: 'finished',
-    answer: { name: name.answer, kind: kind.answer.id, ...theme.answer, aiPosture: aiPosture.answer },
-  };
+  return runSequence<SiteDraft, SiteAnswers>(terminal, {
+    title: 'Describe the site',
+    stage: 'Site',
+    drawOpening: (columns) => drawWelcome(columns, look),
+    initial: { themeOptions: {} },
+    listSteps: (draft) => listSiteSteps(draft, kinds, look),
+    finish: (draft) => toAnswers(completeDraft(draft)),
+  });
 }
 
-type ThemeAnswer = Pick<SiteAnswers, 'theme' | 'themeOptions'>;
+/** Lists the answers about the site in the order the questions ask for them. */
+export function listSiteSteps(draft: SiteDraft, kinds: readonly KindChoice[], look: Look): Step<SiteDraft>[] {
+  const { name, kind, theme, aiPosture } = draft;
+  return [
+    createStep(createNameQuestion(look, name), name, (answer) => ({ ...draft, name: answer })),
+    createStep(createKindQuestion(look, kinds, kind), kind, (answer) => changeKind(draft, answer)),
+    createThemeStep(look, draft),
+    ...(theme ? theme.options.map((option) => createOptionStep(look, option, theme, draft)) : []),
+    createStep(createAiQuestion(look, aiPosture), aiPosture, (answer) => ({ ...draft, aiPosture: answer })),
+  ];
+}
 
-/** Asks for a theme and then for each of its options. A kind with one theme has no list to choose from. */
-async function askTheme(
-  terminal: Terminal,
-  siteName: string,
-  themes: readonly ThemeChoice[],
-  answered: Row[],
-): Promise<Result<ThemeAnswer>> {
-  const { look } = terminal;
-  let [theme] = themes;
-  if (themes.length === 1) {
-    answered.push(drawSetting(THEME, `${theme.name} is the theme for this kind of site.`, look));
-  } else {
-    const picked = await ask(terminal, createThemeQuestion(look, { siteName, themes }), { answered, later: [AI_CRAWLERS] });
-    if (picked.kind === 'stopped') return picked;
-    theme = picked.answer;
-  }
+/** Makes the step for the theme. It has no question before there's a kind, or for a kind with one theme. */
+function createThemeStep(look: Look, draft: SiteDraft): Step<SiteDraft> {
+  const { name = '', kind, theme } = draft;
+  if (kind === undefined) return { label: THEME };
+  const [only] = kind.themes;
+  if (kind.themes.length === 1) return { label: THEME, value: only.name, note: `${only.name} is the theme for this kind of site.` };
+  const question = createThemeQuestion(look, { siteName: name, themes: kind.themes, chosen: theme });
+  return createStep(question, theme, (answer) => changeTheme(draft, answer));
+}
 
-  let themeOptions: ThemeAnswer['themeOptions'] = {};
-  for (const [index, option] of theme.options.entries()) {
-    const later = [...theme.options.slice(index + 1).map(({ label }) => label), AI_CRAWLERS];
-    const value = await ask(terminal, createOptionQuestion(look, option, { siteName, theme, chosen: themeOptions }), { answered, later });
-    if (value.kind === 'stopped') return value;
-    themeOptions = { ...themeOptions, [option.key]: value.answer };
-  }
-  return { kind: 'finished', answer: { theme: theme.id, themeOptions } };
+function createOptionStep(look: Look, option: ThemeOption, theme: ThemeChoice, draft: SiteDraft): Step<SiteDraft> {
+  const { name = '', themeOptions } = draft;
+  const question = createOptionQuestion(look, option, { siteName: name, theme, chosen: themeOptions });
+  return createStep(question, themeOptions[option.key], (answer) => ({
+    ...draft,
+    themeOptions: { ...themeOptions, [option.key]: answer },
+  }));
+}
+
+/** Takes a kind of site. Another kind has themes of its own, so the theme and its options are asked again. */
+function changeKind(draft: SiteDraft, kind: KindChoice): SiteDraft {
+  if (kind === draft.kind) return draft;
+  return { ...draft, kind, theme: kind.themes.length === 1 ? kind.themes[0] : undefined, themeOptions: {} };
+}
+
+/** Takes a theme. Another theme has options of its own, so they are asked again. */
+function changeTheme(draft: SiteDraft, theme: ThemeChoice): SiteDraft {
+  return theme === draft.theme ? draft : { ...draft, theme, themeOptions: {} };
+}
+
+/** Takes a draft in which every step has a value, which the type of a draft can't say. */
+export function completeDraft(draft: SiteDraft): SiteSettings {
+  return draft as SiteSettings;
+}
+
+/** Puts the ids of the kind and the theme in the answers. */
+export function toAnswers(settings: SiteSettings): SiteAnswers {
+  return { ...settings, kind: settings.kind.id, theme: settings.theme.id };
 }
 
 // Each question below starts at the answer it's given, or at its default without one.
 
 /** Asks for the kind of site. */
-export function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
+function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
   const choices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
   return createChoiceQuestion(look, { label: KIND, choices, chosen });
 }
 
 /** Asks whether AI companies can train on the site. */
-export function createAiQuestion(look: Look, chosen?: AiPosture): Question<number, AiPosture> {
+function createAiQuestion(look: Look, chosen?: AiPosture): Question<number, AiPosture> {
   return createChoiceQuestion(look, { label: AI_CRAWLERS, help: [AI_HELP], choices: AI_CHOICES, chosen });
 }
 
 /** Asks for the theme, beside a sample of the marked one. */
-export function createThemeQuestion(
+function createThemeQuestion(
   look: Look,
   { siteName, themes, chosen }: { readonly siteName: string; readonly themes: readonly ThemeChoice[]; readonly chosen?: ThemeChoice },
 ): Question<number, ThemeChoice> {
@@ -138,7 +149,7 @@ export function createThemeQuestion(
 }
 
 /** Asks for one of the theme's options. The sample shows the options already chosen, and may hold this one's answer. */
-export function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, sample: Sample): Question<number, string> {
+function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, sample: Sample): Question<number, string> {
   return createChoiceQuestion(look, {
     label,
     choices: values,
@@ -148,7 +159,7 @@ export function createOptionQuestion(look: Look, { key, label, values }: ThemeOp
 }
 
 /** Asks for the site's name. */
-export function createNameQuestion(look: Look, name = ''): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
+function createNameQuestion(look: Look, name = ''): Question<{ readonly field: TextField; readonly isRefused: boolean }, string> {
   return {
     label: NAME,
     help: ['It shows at the top of every page.'],
@@ -201,59 +212,4 @@ function createChoiceQuestion<Value>(
       isKey(key, 'enter') ? { state: marked, answer: choices[marked].value } : { state: moveMark(marked, choices.length, key) },
     describe: (answer) => choices.find(({ value }) => value === answer)?.label ?? '',
   };
-}
-
-/**
- * Asks one question, between the answers so far and the names of the later questions, and adds its answer to
- * `answered`. Where the window is too short for all of it, the blank line above the title goes first, and then the
- * oldest answers. The latest one stays longest, since the first of a theme's options needs the theme's name above it.
- */
-async function ask<State, Answer>(
-  terminal: Terminal,
-  question: Question<State, Answer>,
-  { answered, later }: { readonly answered: Row[]; readonly later: readonly string[] },
-): Promise<Result<Answer>> {
-  const { look } = terminal;
-  const { label, help = [], keys } = question;
-  const drawAnswer = (answer: Answer) => drawSetting(label, question.describe(answer), look);
-  const below = later.length > 0 ? [BLANK, ...later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look))] : [];
-  const result = await terminal.show<{ readonly input: State; readonly answer?: Row; readonly isStopped?: boolean }, Answer>({
-    initial: { input: question.initial },
-    render({ input, answer, isStopped = false }, size) {
-      const drawTop = (done: number) => {
-        const share = done / (answered.length + 1 + later.length);
-        return drawStage({ title: 'Describe the site', stage: { name: 'Site', share }, columns: size.columns }, look);
-      };
-      // The next question takes this one's place. After the last one, the answers stay.
-      if (answer) return later.length > 0 ? [] : [...drawTop(answered.length + 1), ...answered, answer];
-      const drawAsked = (hasGap = question.hasGap) => [
-        { lead: MARGIN, text: look.paint('heading', label) },
-        ...help.map((line) => ({ lead: MARGIN, text: paintHelp(line, look) })),
-        ...(hasGap ? [BLANK] : []),
-        ...question.drawInput(input, size.columns),
-      ];
-      const foot = isStopped ? [] : drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
-      const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
-        ...drawTop(answered.length),
-        ...(above.length > 0 ? [...above, BLANK] : []),
-        ...asked,
-        ...after,
-        ...foot,
-      ];
-      const full = draw(answered, below);
-      // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the keys.
-      if (isStopped) return full;
-      const latest = answered.slice(-1);
-      const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
-      return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawAsked(false)), draw([], [])], size);
-    },
-    update({ input }, key) {
-      const next = question.update(input, key);
-      if (!('answer' in next)) return { state: { input: next.state } };
-      return { state: { input: next.state, answer: drawAnswer(next.answer) }, answer: next.answer };
-    },
-    stop: (state) => ({ ...state, isStopped: true }),
-  });
-  if (result.kind === 'finished') answered.push(drawAnswer(result.answer));
-  return result;
 }

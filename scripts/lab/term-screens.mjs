@@ -110,6 +110,23 @@ const holdSample = {
 const thenHold = (terminal, result) => (result.kind === 'stopped' ? result : terminal.show(holdSample));
 
 /**
+ * Runs Welcome and the site questions, and passes the first ones as if the person had typed each input.
+ *
+ * @param {Terminal} terminal
+ * @param {Screens} screens
+ * @param {readonly string[]} inputs
+ */
+async function showSiteAfter(terminal, { showSite }, inputs) {
+  const { readKindChoices } = await import('../../dist/cli/setup/index.js');
+  const asked = showSite(terminal, { kinds: await readKindChoices() });
+  for (const typed of inputs) {
+    process.stdin.emit('data', typed);
+    await setImmediate();
+  }
+  return thenHold(terminal, await asked);
+}
+
+/**
  * Each sample by name, as a function that runs it on an open terminal with the built screens.
  *
  * @type {Record<string, (terminal: Terminal, screens: Screens) => Promise<{ kind: string, code?: number }>>}
@@ -127,11 +144,7 @@ const SAMPLES = {
     return thenHold(terminal, result);
   },
   'progress-waiting': (terminal, { showProgress }) => showProgress(terminal, { ...PROGRESS, run: runToWaiting }),
-  questions: async (terminal, { showQuestions }) => {
-    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
-    const result = await showQuestions(terminal, { kinds: await readKindChoices() });
-    return thenHold(terminal, result);
-  },
+  questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
   review: async (terminal, { showReview }) => {
     const { readKindChoices } = await import('../../dist/cli/setup/index.js');
     const answers = {
@@ -144,18 +157,9 @@ const SAMPLES = {
     const result = await showReview(terminal, { kinds: await readKindChoices(), answers, accounts: ACCOUNTS });
     return thenHold(terminal, result);
   },
-  theme: async (terminal, { showQuestions }) => {
-    const { readKindChoices } = await import('../../dist/cli/setup/index.js');
-    const asked = showQuestions(terminal, { kinds: await readKindChoices() });
-    // Answers the first two questions as if typed: the site's name, and the kind that has a list of themes.
-    for (const typed of [PROGRESS.siteName, '\r', '\r']) {
-      process.stdin.emit('data', typed);
-      await setImmediate();
-    }
-    const result = await asked;
-    return thenHold(terminal, result);
-  },
-  welcome: (terminal, { showWelcome }) => showWelcome(terminal),
+  // The site's name, and the first kind, which has a list of themes.
+  theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
+  welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),
 };
 
 async function main() {

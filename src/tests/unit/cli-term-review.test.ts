@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice, type ThemeChoice } from '../../lib/cli/setup/index.js';
-import { showQuestions, showReview, showWelcome, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
+import { showReview, showSite, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
 import { fillColors } from './_fake-questions.js';
 import { DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, sendKeys, TRUE_COLOR, UP } from './_fake-terminal.js';
 
@@ -194,12 +194,8 @@ describe('the end of Review', () => {
   it('the flow from Welcome to Review shows the cursor and leaves raw mode at its end', async () => {
     const fake = fakeTerminal({ env: TRUE_COLOR });
     const terminal = await open(fake);
-    const welcomed = showWelcome(terminal);
-    fake.input.write(ENTER);
-    expect(await welcomed).toMatchObject({ kind: 'finished' });
-
-    const asked = showQuestions(terminal, { kinds: KINDS });
-    await sendKeys(fake, ['Field Notes', ENTER, ENTER, ENTER]);
+    const asked = showSite(terminal, { kinds: KINDS });
+    await sendKeys(fake, [ENTER, 'Field Notes', ENTER, ENTER, ENTER]);
     const questions = await asked;
     if (questions.kind !== 'finished') throw new Error('the questions stopped');
 

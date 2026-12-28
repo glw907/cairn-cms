@@ -1,6 +1,6 @@
 // What setup's screens share: the title, the stage line, the keys, a heading, and the column of the values.
 import { describe, expect, it } from 'vitest';
-import { showProgress, showReview, showWelcome, type ProgressOptions } from '../../lib/cli/term/index.js';
+import { showProgress, showReview, showSite, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { drawHeading } from '../../lib/cli/term/rows.js';
 import { KINDS, start as startQuestions } from './_fake-questions.js';
 import { DOWN, drive, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
@@ -17,7 +17,7 @@ type Options = Parameters<typeof fakeTerminal>[0];
 
 async function startWelcome(options: Options = {}) {
   const fake = fakeTerminal({ env: DARK, ...options });
-  return { fake, ...drive(fake, showWelcome(await open(fake))) };
+  return { fake, ...drive(fake, showSite(await open(fake), { kinds: KINDS })) };
 }
 
 async function startReview(options: Options = {}) {

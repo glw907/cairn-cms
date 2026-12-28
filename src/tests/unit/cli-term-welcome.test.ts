@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { showWelcome } from '../../lib/cli/term/index.js';
+import { showSite } from '../../lib/cli/term/index.js';
 import { LABEL_WIDTH } from '../../lib/cli/term/rows.js';
+import { KINDS } from './_fake-questions.js';
 import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
-/** Runs the screen on a fake terminal, which holds the first drawing. */
+/** Runs setup's first stage on a fake terminal, which holds Welcome. */
 async function start(options: Parameters<typeof fakeTerminal>[0] = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
-  return { fake, result: showWelcome(await open(fake)) };
+  return { fake, result: showSite(await open(fake), { kinds: KINDS }) };
 }
 
 describe('the Welcome screen', () => {
@@ -67,18 +68,19 @@ describe('the Welcome screen', () => {
   });
 
   it('Enter moves on and Ctrl+C stops with code 130', async () => {
-    const finished = await start();
-    finished.fake.input.write('x \x1b[B\t');
-    expect(readPlainLines(finished.fake).at(-1)).toContain('Enter continue');
-    finished.fake.input.write(ENTER);
-    expect(await finished.result).toEqual({ kind: 'finished', answer: undefined });
-    // What stays in the scrollback is the plan, without the keys that no longer work.
-    expect(readPlainLines(finished.fake).join('\n')).toContain('Have these ready');
-    expect(readPlainLines(finished.fake).join('\n')).not.toContain('Ctrl+C');
+    const passed = await start();
+    passed.fake.input.write('x \x1b[B\t');
+    expect(readPlainLines(passed.fake).at(-1)).toContain('Enter continue');
+    passed.fake.input.write(ENTER);
+    expect(readPlainLines(passed.fake)).toContain('  Site name');
+    expect(readPlainLines(passed.fake).join('\n')).not.toContain('Have these ready');
+    passed.fake.input.write(CTRL_C);
+    await passed.result;
 
     const stopped = await start();
     stopped.fake.input.write(CTRL_C);
     expect(await stopped.result).toEqual({ kind: 'stopped', code: 130 });
+    // What stays in the scrollback is the plan, without the keys that no longer work.
     expect(readPlainLines(stopped.fake).join('\n')).toContain('Have these ready');
     expect(readPlainLines(stopped.fake).join('\n')).not.toContain('Ctrl+C');
   });
@@ -89,7 +91,7 @@ describe('the Welcome screen', () => {
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.length).toBeLessThanOrEqual(24);
     expect(Math.max(...lines.map(measureText))).toBeLessThanOrEqual(columns);
-    fake.input.write(ENTER);
+    fake.input.write(CTRL_C);
     await result;
   });
 
@@ -97,7 +99,7 @@ describe('the Welcome screen', () => {
     const color = await start();
     const expected = readPlainLines(color.fake);
     expect(expected.join('')).toContain('─');
-    color.fake.input.write(ENTER);
+    color.fake.input.write(CTRL_C);
     await color.result;
 
     const cases = [
@@ -110,7 +112,7 @@ describe('the Welcome screen', () => {
       expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('─', '-').replaceAll('•', '-')) : expected);
       expect(fake.lastLines().join('').includes('\x1b')).toBe(!isOneInk);
       expect(/^[\x20-\x7e]*$/.test(readPlainLines(fake).join(''))).toBe(isAscii);
-      fake.input.write(ENTER);
+      fake.input.write(CTRL_C);
       await result;
     }
   });

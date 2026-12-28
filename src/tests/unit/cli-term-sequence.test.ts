@@ -1,24 +1,13 @@
 // The way through setup's first stage and back, on the runner that a stage's steps share.
 import { describe, expect, it } from 'vitest';
-import type { ThemeChoice } from '../../lib/cli/setup/index.js';
 import { runSequence, type SiteOptions } from '../../lib/cli/term/index.js';
 import { createStep, type Question } from '../../lib/cli/term/sequence.js';
-import { fillColors, start } from './_fake-questions.js';
+import { INK, makeTheme, start } from './_fake-questions.js';
 import { DOWN, drive, ENTER, ESCAPE, fakeTerminal, open, readPlainLines, TRUE_COLOR, UP } from './_fake-terminal.js';
 
 type Run = Awaited<ReturnType<typeof start>>;
 
-const INK = { key: 'ink', label: 'Ink', values: [{ value: 'sea', label: 'Sea ink' }, { value: 'moss', label: 'Moss ink' }] };
-
-const makeTheme = (name: string): ThemeChoice => ({
-  id: name.toLowerCase(),
-  name,
-  description: `${name} description.`,
-  options: [INK],
-  sampleColors: () => fillColors({}),
-});
-
-const THEMES = [makeTheme('Amber'), makeTheme('Teal')];
+const THEMES = [makeTheme('Amber', [INK]), makeTheme('Teal', [INK])];
 /** Two kinds with the same two themes, each with an option, so only the rule can drop the theme. */
 const THEMED: SiteOptions['kinds'] = [
   { id: 'paper', label: 'Paper', description: 'A paper.', themes: THEMES },

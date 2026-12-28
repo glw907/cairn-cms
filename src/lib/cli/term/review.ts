@@ -7,8 +7,8 @@ import { pickFitting, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
-import type { OpenQuestion, Step } from './sequence.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, POINTER_WIDTH } from './rows.js';
+import { drawWords, type OpenQuestion, type Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
 
@@ -147,12 +147,10 @@ function drawEditing(
 }
 
 /** Draws an open question under the pointer. `isTight` leaves out the blank line above its list. */
-function drawQuestion({ label, help = [], hasGap, drawInput }: SiteQuestion, columns: number, look: Look, isTight: boolean): Row[] {
+function drawQuestion(question: SiteQuestion, columns: number, look: Look, isTight: boolean): Row[] {
   return [
-    { lead: drawPointer(look), text: look.paint('heading', label) },
-    ...help.map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
-    ...(hasGap && !isTight ? [BLANK] : []),
-    ...drawInput(columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+    ...drawWords(question, look, { lead: drawPointer(look), helpLead: UNMARKED_LEAD, isTight }),
+    ...question.drawInput(columns - UNMARKED_LEAD.length).map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
   ];
 }
 

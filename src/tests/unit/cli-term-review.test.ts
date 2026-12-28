@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readKindChoices, type KindChoice, type ThemeChoice } from '../../lib/cli/setup/index.js';
+import { readKindChoices, type KindChoice } from '../../lib/cli/setup/index.js';
 import { showReview, showSite, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
-import { fillColors } from './_fake-questions.js';
+import { INK, makeTheme } from './_fake-questions.js';
 import { DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, sendKeys, TRUE_COLOR, UP } from './_fake-terminal.js';
 
 const ESCAPE = '\x1b';
 
-function makeTheme(name: string, options: ThemeChoice['options'] = []): ThemeChoice {
-  return { id: name.toLowerCase(), name, description: `${name} description.`, options, sampleColors: () => fillColors({}) };
-}
-
-const INK = { key: 'ink', label: 'Ink', values: [{ value: 'sea', label: 'Sea ink' }, { value: 'moss', label: 'Moss ink' }] };
 const PAPER_SIZE = { key: 'size', label: 'Paper size', values: [{ value: 'a4', label: 'A4 sheet' }, { value: 'a5', label: 'A5 sheet' }] };
 const KINDS: KindChoice[] = [
   { id: 'club', label: 'Club', description: 'A club.', themes: [makeTheme('Slate')] },

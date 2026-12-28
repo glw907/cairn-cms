@@ -48,7 +48,7 @@ export function createStep<State, Answer, Draft>(
   question: Question<State, Answer>,
   answer: Answer | undefined,
   save: (answer: Answer) => Draft,
-): Step<Draft> & { readonly question: OpenQuestion<Draft> } {
+): Step<Draft> {
   const open = (state: State): OpenQuestion<Draft> => ({
     label: question.label,
     help: question.help,
@@ -145,10 +145,23 @@ function drawStep<Draft>({ label, value, note = value }: Step<Draft>, look: Look
   return drawSetting(label, note ?? look.paint('muted', look.marks.sep), look);
 }
 
+/** Draws a question's label and help. `isTight` leaves out the blank line that sets a list apart from them. */
+export function drawWords(
+  { label, help = [], hasGap }: Pick<OpenQuestion<unknown>, 'label' | 'help' | 'hasGap'>,
+  look: Look,
+  { lead, helpLead, isTight }: { readonly lead: string; readonly helpLead: string; readonly isTight: boolean },
+): Row[] {
+  return [
+    { lead, text: look.paint('heading', label) },
+    ...help.map((line) => ({ lead: helpLead, text: paintHelp(line, look) })),
+    ...(hasGap && !isTight ? [BLANK] : []),
+  ];
+}
+
 /**
  * Draws the question between the answers above it and the names of the steps below. Where the window is too short
  * for all of it, the blank line above the title goes first, and then the oldest answers. The latest one stays
- * longest, since the first of a theme's options needs the theme's name above it.
+ * longest, since a question can build on the answer just above it.
  */
 function drawAsked<Draft>(
   {
@@ -171,10 +184,8 @@ function drawAsked<Draft>(
   // A step below can have an answer from before the person went back. Only a stop shows it, since it's asked again.
   const later = steps.slice(place + 1).map((step) => drawStep(isStopped ? step : { label: step.label }, look));
   const below = later.length > 0 ? [BLANK, ...later] : [];
-  const drawQuestion = (hasGap = question.hasGap) => [
-    { lead: MARGIN, text: look.paint('heading', question.label) },
-    ...(question.help ?? []).map((line) => ({ lead: MARGIN, text: paintHelp(line, look) })),
-    ...(hasGap ? [BLANK] : []),
+  const drawQuestion = (isTight = false) => [
+    ...drawWords(question, look, { lead: MARGIN, helpLead: MARGIN, isTight }),
     ...question.drawInput(size.columns),
   ];
   const draw = (above: readonly Row[], after: readonly Row[], middle = drawQuestion()) => [
@@ -189,5 +200,5 @@ function drawAsked<Draft>(
   if (isStopped) return full;
   const latest = answered.slice(-1);
   const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
-  return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawQuestion(false)), draw([], [])], size);
+  return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawQuestion(true)), draw([], [])], size);
 }

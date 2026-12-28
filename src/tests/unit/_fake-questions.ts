@@ -19,6 +19,14 @@ export function fillColors(colors: Partial<SampleColors>): SampleColors {
   };
 }
 
+/** An option for a theme. */
+export const INK = { key: 'ink', label: 'Ink', values: [{ value: 'sea', label: 'Sea ink' }, { value: 'moss', label: 'Moss ink' }] };
+
+/** A theme whose colors are all black. */
+export function makeTheme(name: string, options: ThemeChoice['options'] = []): ThemeChoice {
+  return { id: name.toLowerCase(), name, description: `${name} description.`, options, sampleColors: () => fillColors({}) };
+}
+
 /** A theme with no options, whose colors are all black. */
 const PLAIN: ThemeChoice = {
   id: 'plain',

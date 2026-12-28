@@ -1,7 +1,7 @@
 # Approve round `setup-format`: the setup screens drawn like a well-formatted Markdown page
 
 Initiative: cairn-setup
-Status: approved 2026-12-26 (Geoff: "approved", with the three questions as drafted)
+Status: done 2026-12-28, approved 2026-12-26 (Geoff: "approved", with the three questions as drafted)
 Next: docs/internal/plans/2026-12-25-setup-live-spec.md
 
 This round redraws the screens of `cairn new` that exist today (Welcome, the site questions, Review, and Progress

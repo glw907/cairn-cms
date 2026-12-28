@@ -4,7 +4,7 @@
 import type { WriteStream } from 'node:tty';
 import { dualGamutRatio } from '../../audit/contrast.js';
 import type { KeyReader } from './keys.js';
-import { formatHex, listColors, type Ground } from './look.js';
+import { listColors, type Ground } from './look.js';
 
 const ASK_BACKGROUND = '\x1b]11;?\x1b\\';
 const ASK_ATTRIBUTES = '\x1b[c';
@@ -21,7 +21,7 @@ const MARK_CONTRAST = 3;
 
 /** What came of asking. */
 export interface Asked {
-  /** The background as `#rrggbb`, or nothing when the terminal didn't say. */
+  /** The background as `rgb(red green blue)`, or nothing when the terminal didn't say. */
   readonly background?: string;
   /** Whether the person pressed Ctrl+C during the wait. */
   readonly isStopped: boolean;
@@ -54,7 +54,7 @@ function parseBackground(reply: string): string | undefined {
   const channels = BACKGROUND.exec(reply)?.slice(1);
   // Each channel is a share of the largest number its digits can write.
   const bytes = channels?.map((digits) => Math.round((Number.parseInt(digits, 16) / (16 ** digits.length - 1)) * 255));
-  return bytes && formatHex(bytes);
+  return bytes && `rgb(${bytes.join(' ')})`;
 }
 
 /** Names the ground whose colors read on a background, or `mid` when neither set does. */

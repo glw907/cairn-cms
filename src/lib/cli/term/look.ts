@@ -79,7 +79,7 @@ type Color = readonly [red: number, green: number, blue: number, among256: numbe
  * Each role's color on each ground, and its code among the 16 colors a terminal's own palette sets.
  * A role with no entry takes the terminal's own color.
  */
-const COLORS: Record<Role, Partial<Record<Ground, Color>> & { readonly among16?: number }> = {
+const COLORS: Record<Role, Record<'light' | 'dark', Color> & Partial<Record<Ground, Color>> & { readonly among16?: number }> = {
   muted: { light: [0x61, 0x5d, 0x57, 241], dark: [0xa8, 0xa4, 0x9e, 248] },
   ok: { light: [0x19, 0x70, 0x37, 22], dark: [0x7c, 0xcd, 0x8e, 114], unknown: [0x2a, 0x90, 0x4b, 65], among16: 32 },
   failing: { light: [0xb7, 0x18, 0x24, 124], dark: [0xff, 0x8e, 0x86, 210], unknown: [0xda, 0x53, 0x4f, 196], among16: 31 },
@@ -141,14 +141,12 @@ function isUtf8Locale(env: TerminalStreams['env']): boolean {
   return locale ? /utf-?8/i.test(locale) : env.OS === 'Windows_NT';
 }
 
-/** Each color of a ground's set as `#rrggbb`, the way a terminal of this depth draws it. */
+/** Each color of a ground's set as `rgb(red green blue)`, the way a terminal of this depth draws it. */
 export function listColors(ground: 'light' | 'dark', depth: number): { color: string; isText: boolean }[] {
-  return Object.entries(COLORS).flatMap(([role, { [ground]: color }]) => {
-    if (color === undefined) return [];
-    const [red, green, blue, among256] = color;
+  return Object.entries(COLORS).map(([role, { [ground]: [red, green, blue, among256] }]) => {
     const channels = depth > DEPTH_256 ? [red, green, blue] : FIXED_COLORS[among256 - FIRST_FIXED];
     // A label is the one text that takes a color. Every other role is for marks.
-    return [{ color: formatHex(channels), isText: role === 'muted' }];
+    return { color: `rgb(${channels.join(' ')})`, isText: role === 'muted' };
   });
 }
 
@@ -156,11 +154,6 @@ function findColorCode(role: Role, ground: Ground, depth: number): string | unde
   if (depth < DEPTH_256) return COLORS[role].among16?.toString();
   const color = COLORS[role][ground];
   return color && formatColor('text', color, depth);
-}
-
-/** Writes a red, a green, and a blue from 0 to 255 as `#rrggbb`. */
-export function formatHex(channels: readonly number[]): string {
-  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** The sequence that starts a `#rrggbb` color, or the nearest one there is on a terminal with 256 colors. */

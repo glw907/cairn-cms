@@ -4,6 +4,7 @@ import type { View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
 import {
+  collectKeys,
   CTRL_C,
   DOWN,
   ENTER,
@@ -16,7 +17,6 @@ import {
   UP,
   type FakeTerminal,
 } from './_fake-terminal.js';
-
 
 const ESCAPE: Key = { kind: 'key', name: 'escape' };
 
@@ -38,16 +38,7 @@ function fixedView(...rows: Row[]): View<null, string> {
 /** Sends the input in one read, and collects the keys a view gets for it. */
 async function readKeysOf(...chunks: string[]): Promise<Key[]> {
   const fake = fakeTerminal();
-  const keys: Key[] = [];
-  const view: View<null, never> = {
-    initial: null,
-    render: () => [{ text: '' }],
-    update(state, key) {
-      keys.push(key);
-      return { state };
-    },
-  };
-  const { result } = await show(fake, view);
+  const { keys, result } = collectKeys(await open(fake));
   for (const chunk of chunks) fake.input.write(chunk);
   fake.input.write(CTRL_C);
   await result;

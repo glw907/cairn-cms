@@ -1,7 +1,18 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Terminal, TerminalOptions, View } from '../../lib/cli/term/index.js';
+import type { Terminal, TerminalOptions } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
-import { ASK_BACKGROUND, CTRL_C, expectGivenBack, fakeTerminal, open, TRUE_COLOR, tryOpen, type FakeTerminal } from './_fake-terminal.js';
+import {
+  ASK_BACKGROUND,
+  collectKeys,
+  CTRL_C,
+  expectGivenBack,
+  fakeTerminal,
+  open,
+  TRUE_COLOR,
+  tryOpen,
+  type FakeTerminal,
+} from './_fake-terminal.js';
 
 /** What a terminal sends for the device attributes, which ends the wait. */
 const ATTRIBUTES = '\x1b[?62;52;c';
@@ -18,21 +29,6 @@ function openSilent(options: TerminalOptions = {}) {
   return { fake, opening: tryOpen(fake, options) as Promise<Terminal> };
 }
 
-/** Opens a view and keeps the keys it's handed. */
-function collectKeys(terminal: Terminal) {
-  const keys: Key[] = [];
-  const view: View<null, never> = {
-    initial: null,
-    render: () => [{ text: 'row' }],
-    update(state, key) {
-      keys.push(key);
-      return { state };
-    },
-  };
-  return { keys, result: terminal.show(view) };
-}
-
-const wait = (milliseconds: number) => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
 const text = (typed: string): Key[] => [...typed].map((letter) => ({ kind: 'text', text: letter }));
 const isAsked = (fake: FakeTerminal) => fake.writes.join('').includes(ASK_BACKGROUND);
 

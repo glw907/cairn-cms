@@ -5,7 +5,8 @@ import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from 'vitest';
 export { measureText } from '../../lib/cli/term/cells.js';
-import { openTerminal, type Terminal, type TerminalOptions } from '../../lib/cli/term/index.js';
+import { openTerminal, type Terminal, type TerminalOptions, type View } from '../../lib/cli/term/index.js';
+import type { Key } from '../../lib/cli/term/keys.js';
 
 /** The environment of a terminal with every color and Unicode marks. */
 export const TRUE_COLOR = { TERM: 'xterm-kitty', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8' };
@@ -99,6 +100,20 @@ export async function sendKeys({ input }: FakeTerminal, inputs: readonly string[
     input.write(text);
     await setImmediate();
   }
+}
+
+/** Shows a view that never answers, and collects the keys it's handed. */
+export function collectKeys(terminal: Terminal) {
+  const keys: Key[] = [];
+  const view: View<null, never> = {
+    initial: null,
+    render: () => [{ text: '' }],
+    update(state, key) {
+      keys.push(key);
+      return { state };
+    },
+  };
+  return { keys, result: terminal.show(view) };
 }
 
 /** What a test does with a screen that holds the terminal until it has an answer. */

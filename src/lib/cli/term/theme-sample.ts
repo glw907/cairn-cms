@@ -34,12 +34,14 @@ export function drawSampledChoices(
   const isBeside = columns >= BESIDE_COLUMNS;
   const listColumns = isBeside ? LIST_WIDTH - MARGIN.length : columns;
   const drawList = (used: number, isDense = false) =>
-    stackChoices(choices, marked, { columns: listColumns, rows: rows - used, isLastTry, isDense }, look).flatMap((row) => wrapRow(row, listColumns));
+    stackChoices(choices, marked, { columns: listColumns, rows: rows - used, isLastTry, isDense }, look)
+      .flatMap((row) => wrapRow(row, listColumns))
+      .map((text) => ({ text }));
   if (look.depth < DEPTH_256) {
     // One ink can come from the terminal or from the person's settings, so the line blames neither.
     const reason = look.depth === 1 ? "Setup isn't using color, so there's no sample." : "This terminal can't show the theme's colors.";
     const foot = [BLANK, { lead: MARGIN, text: look.paint('muted', reason) }];
-    return [...drawList(countLines(foot, columns)).map((text) => ({ text })), ...foot];
+    return [...drawList(countLines(foot, columns)), ...foot];
   }
   const lead = isBeside ? ' '.repeat(LIST_WIDTH) : MARGIN;
   const width = Math.min(columns - lead.length, MAX_WIDTH);
@@ -50,7 +52,7 @@ export function drawSampledChoices(
   // With the sample under it, the list has no blank lines, since the shortest window has no room for them.
   const drawn = isBeside
     ? [...placeBeside(drawList(notes.length), page), ...notes]
-    : [...drawList(1 + page.length + notes.length, true).map((text) => ({ text })), BLANK, ...page.map((text) => ({ lead, text })), ...notes];
+    : [...drawList(1 + page.length + notes.length, true), BLANK, ...page.map((text) => ({ lead, text })), ...notes];
   // The sample is the last thing to go.
   return isLastTry && countLines(drawn, columns) > rows ? drawChoices(choices, marked, room, look) : drawn;
 }
@@ -68,9 +70,9 @@ function listNotes({ theme }: Sample): string[] {
 }
 
 /** Puts the page's lines to the right of the list's. */
-function placeBeside(list: readonly string[], page: readonly string[]): Row[] {
+function placeBeside(list: readonly Row[], page: readonly string[]): Row[] {
   return Array.from({ length: Math.max(list.length, page.length) }, (_, index) => {
-    const line = list[index] ?? '';
+    const line = list[index]?.text ?? '';
     return { text: line + ' '.repeat(LIST_WIDTH - measureText(line)) + (page[index] ?? '') };
   });
 }

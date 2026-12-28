@@ -3,14 +3,14 @@
 // what the caller hands in, and they only show.
 import type { KindChoice } from '../setup/choices.js';
 import { moveMark, UNMARKED_LEAD } from './choice-list.js';
-import { pickFitting, type InputRoom, type Size } from './draw.js';
+import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
 import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { OpenQuestion, Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { BLANK, clipText, countLines, type Row } from './text.js';
+import { BLANK, clipText, type Row } from './text.js';
 
 /** A name or an address setup will use, which the person can't change here. */
 export interface AccountRow {
@@ -133,28 +133,28 @@ function drawEditing(
 ): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const draw = (above: readonly Row[], below: readonly Row[], isLastTry = false) => {
-    const before = [...drawTop(size, look), ...above];
-    const after = [...below, ...drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look)];
-    const rows = size.rows - countLines([...before, ...after], size.columns);
-    return [...before, ...drawQuestion(question, { columns: size.columns, rows, isLastTry }, look), ...after];
-  };
+  const foot = drawKeys([...question.keys, 'Enter keep', 'Esc cancel'], look);
+  const frame = (above: readonly Row[], below: readonly Row[], isTight = false): Frame => ({
+    before: [...drawTop(size, look), ...above, ...drawWords(question, look, isTight)],
+    after: [...below, ...foot],
+  });
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
   const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
-  return pickFitting([draw(above, all), draw(above, below), draw([], []), draw([], [], true)], size);
+  return fitInput([frame(above, all), frame(above, below), frame([], []), frame([], [], true)], size, (room) =>
+    question
+      .drawInput({ ...room, columns: room.columns - UNMARKED_LEAD.length })
+      .map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') })),
+  );
 }
 
-/** Draws an open question under the pointer. The last try leaves out the blank line above its list. */
-function drawQuestion({ label, help = [], hasGap, drawInput }: SiteQuestion, room: InputRoom, look: Look): Row[] {
-  const words = [
+/** Draws an open question's name under the pointer, with its help. `isTight` leaves out the blank line above a list. */
+function drawWords({ label, help = [], hasGap }: SiteQuestion, look: Look, isTight: boolean): Row[] {
+  return [
     { lead: drawPointer(look), text: look.paint('heading', label) },
     ...help.map((line) => ({ lead: UNMARKED_LEAD, text: paintHelp(line, look) })),
-    ...(hasGap && !room.isLastTry ? [BLANK] : []),
+    ...(hasGap && !isTight ? [BLANK] : []),
   ];
-  const columns = room.columns - UNMARKED_LEAD.length;
-  const input = drawInput({ ...room, columns, rows: room.rows - countLines(words, room.columns) });
-  return [...words, ...input.map((row) => ({ ...row, lead: UNMARKED_LEAD + (row.lead ?? '') }))];
 }
 
 /** Draws the title and the stage line. The stage's segment is full, since every question has its answer. */

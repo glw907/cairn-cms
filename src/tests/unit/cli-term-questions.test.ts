@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices } from '../../lib/cli/setup/index.js';
 import { INK, KINDS, makeTheme, start } from './_fake-questions.js';
-import { DOWN, ENTER, expectGivenBack, measureText, readPlainLines, TRUE_COLOR, UP } from './_fake-terminal.js';
+import { DARK, DOWN, ENTER, expectGivenBack, measureText, MUTED, readPlainLines, RED, TRUE_COLOR, UP, VIOLET } from './_fake-terminal.js';
 
 const LEFT = '\x1b[D';
 const BACKSPACE = '\x7f';
 /** The cells left of a field's value: the margin, the pointer, and a space. */
 const FIELD_START = 4;
-
-const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
-/** The colors of the dark look that these tests read. */
-const VIOLET = '\x1b[38;2;185;165;251m';
-const MUTED = '\x1b[38;2;168;164;158m';
-const RED = '\x1b[38;2;255;142;134m';
 
 /** The field's value as the screen shows it, up to the cell the cursor needs. */
 function readField({ fake }: Awaited<ReturnType<typeof start>>): string {

@@ -39,24 +39,21 @@ export function drawChoices(choices: readonly Choice<unknown>[], marked: number,
     if (about === undefined) return [{ lead, text: name }];
     return [{ lead: lead + name + ' '.repeat(labelWidth - measureText(label)), text: about }];
   });
-  return scrollChoices(blocks, marked, { ...room, hasGaps: hasWrapped(blocks, room.columns) }, look);
+  return scrollChoices(blocks, marked, room, look);
 }
 
-/**
- * Draws the choices for a narrow column, with each description under its label. `isDense` leaves out the blank
- * lines between them. A long list scrolls.
- */
-export function stackChoices(
-  choices: readonly Choice<unknown>[],
-  marked: number,
-  { isDense = false, ...room }: InputRoom & { readonly isDense?: boolean },
-  look: Look,
-): Row[] {
+/** The room for a list. A dense one has no blank lines between its choices. */
+interface ListRoom extends InputRoom {
+  readonly isDense?: boolean;
+}
+
+/** Draws the choices for a narrow column, with each description under its label. A long list scrolls. */
+export function stackChoices(choices: readonly Choice<unknown>[], marked: number, room: ListRoom, look: Look): Row[] {
   const blocks = choices.map(({ label, description }, index) => {
     const { lead, name, about } = paintChoice(label, description, index === marked, look);
     return [{ lead, text: name }, ...(about === undefined ? [] : [{ lead: UNMARKED_LEAD, text: about }])];
   });
-  return scrollChoices(blocks, marked, { ...room, hasGaps: !isDense && hasWrapped(blocks, room.columns) }, look);
+  return scrollChoices(blocks, marked, room, look);
 }
 
 /** Paints a choice's label and description. The marked one has the pointer, and its description isn't muted. */
@@ -65,21 +62,18 @@ function paintChoice(label: string, description: string | undefined, isMarked: b
   return { lead: UNMARKED_LEAD, name: label, about: description && look.paint('muted', description) };
 }
 
-/** Whether a choice takes more than one line. A blank line then parts the choices, so that each still reads as one. */
-function hasWrapped(blocks: readonly (readonly Row[])[], columns: number): boolean {
-  return blocks.some((block) => countLines(block, columns) > 1);
-}
-
 /**
  * Leaves out the choices farthest from the marked one until the rest fit, and says how many are above and below.
- * It keeps {@link LEAST_CHOICES}, so the list can still be too tall.
+ * It keeps {@link LEAST_CHOICES}, or only the marked one on the last try, so the list can still be too tall.
  */
 function scrollChoices(
   blocks: readonly (readonly Row[])[],
   marked: number,
-  { columns, rows, isLastTry, hasGaps }: InputRoom & { readonly hasGaps: boolean },
+  { columns, rows, isLastTry, isDense }: ListRoom,
   look: Look,
 ): Row[] {
+  // A blank line parts the choices once one of them takes more than one line, so that each still reads as one.
+  const hasGaps = !isDense && blocks.some((block) => countLines(block, columns) > 1);
   let from = 0;
   let to = blocks.length;
   const drawCount = (count: number, side: 'above' | 'below'): Row[] =>

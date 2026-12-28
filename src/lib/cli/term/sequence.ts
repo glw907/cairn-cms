@@ -1,12 +1,12 @@
 // cairn-cms: runs the screens of one stage of setup as one view, so that Escape has a step to go back to. The
 // caller lists the steps from a draft of the answers. The draft stays whole on the way back, and a step says for
 // itself what a new answer does to the ones that depended on it. Review asks the same steps in its list.
-import { pickFitting, type InputRoom, type Size } from './draw.js';
+import { fitInput, type Frame, type InputRoom, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { drawHeading, drawKeys, drawSetting, drawStage, paintHelp, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { BLANK, countLines, MARGIN, type Row } from './text.js';
+import { BLANK, MARGIN, type Row } from './text.js';
 
 /** A question, and the field or the list that answers it. */
 export interface Question<State, Answer> {
@@ -181,28 +181,21 @@ function drawAsked<Draft>(
 ): readonly Row[] {
   const help = (question.help ?? []).map((line) => ({ lead: MARGIN, text: paintHelp(line, look) }));
   const words = [...drawHeading(question.label, look), ...(help.length > 0 ? [...help, BLANK] : [])];
-  const draw = (first: readonly Row[], above: readonly Row[], after: readonly Row[], { isTight = false, isLastTry = false } = {}) => {
-    const before = [...first, ...(above.length > 0 ? [...above, BLANK] : []), ...(isTight ? words.slice(0, -1) : words)];
-    const rows = size.rows - countLines([...before, ...after], size.columns);
-    return [...before, ...question.drawInput({ columns: size.columns, rows, isLastTry }), ...after];
-  };
   const answered = steps.slice(0, place).map((step) => drawStep(step, look));
   const later = steps.slice(place + 1);
+  const drawAbove = (answers: readonly Row[]) => [...top, ...(answers.length > 0 ? [...answers, BLANK] : []), ...words];
   if (isStopped) {
     // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the
     // keys. A step below can have an answer from before the person went back.
     const kept = later.filter(({ value }) => value !== undefined).map((step) => drawStep(step, look));
-    return draw(top, answered, kept.length > 0 ? [BLANK, ...kept] : []);
+    return [...drawAbove(answered), ...question.drawInput(size), ...(kept.length > 0 ? [BLANK, ...kept] : [])];
   }
-  const short = top.slice(1);
-  return pickFitting(
-    [
-      draw(top, answered, [...drawNext(later, look), ...foot]),
-      ...answered.map((_, dropped) => draw(short, answered.slice(dropped), foot)),
-      draw(short, answered.slice(-1), foot, { isTight: true }),
-      draw(short, [], foot),
-      draw(short, [], foot, { isTight: true, isLastTry: true }),
-    ],
-    size,
-  );
+  const frames: Frame[] = [
+    { before: drawAbove(answered), after: [...drawNext(later, look), ...foot] },
+    ...answered.map((_, dropped) => ({ before: drawAbove(answered.slice(dropped)), after: foot })),
+    { before: drawAbove(answered.slice(-1)).slice(0, -1), after: foot },
+    { before: drawAbove([]), after: foot },
+    { before: drawAbove([]).slice(0, -1), after: foot },
+  ];
+  return fitInput(frames, size, question.drawInput);
 }

@@ -110,3 +110,23 @@ export function pickFitting(drawings: readonly (readonly Row[])[], { columns, ro
   const tight = drawings.map((drawing) => (drawing[0] === BLANK ? drawing.slice(1) : drawing));
   return [drawings[0], ...tight].find((drawing) => countLines(drawing, columns) <= rows) ?? tight[tight.length - 1];
 }
+
+/** The rows above and below a field or a list. */
+export interface Frame {
+  readonly before: readonly Row[];
+  readonly after: readonly Row[];
+}
+
+/**
+ * Draws a field or a list in the first frame that leaves it enough room, or in the last one when none does. The frames
+ * go from the fullest to the emptiest, and {@link pickFitting} says what becomes of the blank line above the title.
+ */
+export function fitInput(frames: readonly Frame[], { columns, rows }: Size, drawInput: (room: InputRoom) => readonly Row[]): readonly Row[] {
+  const drawings = frames.map(({ before, after }, index) => {
+    // The blank line goes from every frame after the first, so the input can have its room.
+    const top = index > 0 && before[0] === BLANK ? before.slice(1) : before;
+    const left = rows - countLines([...top, ...after], columns);
+    return [...top, ...drawInput({ columns, rows: left, isLastTry: index === frames.length - 1 }), ...after];
+  });
+  return pickFitting(drawings, { columns, rows });
+}

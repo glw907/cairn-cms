@@ -62,6 +62,11 @@ function paintChoice(label: string, description: string | undefined, isMarked: b
   return { lead: UNMARKED_LEAD, name: label, about: description && look.paint('muted', description) };
 }
 
+/** Draws the line that stands for the rows a short window leaves out on one side. */
+export function drawCount(count: number, side: 'above' | 'below', look: Look): Row {
+  return { lead: UNMARKED_LEAD, text: look.paint('muted', formatCount(count, side, look)) };
+}
+
 /**
  * Leaves out the choices farthest from the marked one until the rest fit, and says how many are above and below.
  * It keeps {@link LEAST_CHOICES}, or only the marked one on the last try, so the list can still be too tall.
@@ -76,12 +81,11 @@ function scrollChoices(
   const hasGaps = !isDense && blocks.some((block) => countLines(block, columns) > 1);
   let from = 0;
   let to = blocks.length;
-  const drawCount = (count: number, side: 'above' | 'below'): Row[] =>
-    count > 0 ? [{ lead: UNMARKED_LEAD, text: look.paint('muted', formatCount(count, side, look)) }] : [];
+  const countChoices = (count: number, side: 'above' | 'below') => (count > 0 ? [drawCount(count, side, look)] : []);
   const draw = () => [
-    ...drawCount(from, 'above'),
+    ...countChoices(from, 'above'),
     ...blocks.slice(from, to).flatMap((block, index) => (hasGaps && index > 0 ? [BLANK, ...block] : block)),
-    ...drawCount(blocks.length - to, 'below'),
+    ...countChoices(blocks.length - to, 'below'),
   ];
   const least = isLastTry ? 1 : LEAST_CHOICES;
   while (to - from > least && countLines(draw(), columns) > rows) {

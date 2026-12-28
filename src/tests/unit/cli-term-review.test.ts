@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readKindChoices, type KindChoice } from '../../lib/cli/setup/index.js';
 import { showReview, showSite, type AccountRow, type SiteAnswers } from '../../lib/cli/term/index.js';
 import { INK, makeTheme } from './_fake-questions.js';
-import { DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, open, readPlainLines, sendKeys, TRUE_COLOR, UP } from './_fake-terminal.js';
+import { DARK, DOWN, drive, ENTER, expectGivenBack, fakeTerminal, measureText, MUTED, open, readPlainLines, sendKeys, TRUE_COLOR, UP, VIOLET } from './_fake-terminal.js';
 
 const ESCAPE = '\x1b';
 
@@ -27,10 +27,18 @@ const ACCOUNTS: AccountRow[] = [
   { label: 'Folder', value: '~/field-notes-2' },
 ];
 
+interface StartOptions {
+  kinds?: KindChoice[];
+  answers?: SiteAnswers;
+  accounts?: AccountRow[];
+  columns?: number;
+  env?: Record<string, string>;
+}
+
 /** Shows the screen on a fake terminal, which holds the first drawing. */
-async function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindChoice[]; answers?: SiteAnswers; columns?: number } = {}) {
-  const fake = fakeTerminal({ env: TRUE_COLOR, columns });
-  const result = showReview(await open(fake), { kinds, answers, accounts: ACCOUNTS });
+async function start({ kinds = KINDS, answers = PAPER, accounts = ACCOUNTS, columns = 80, env = TRUE_COLOR }: StartOptions = {}) {
+  const fake = fakeTerminal({ env, columns });
+  const result = showReview(await open(fake), { kinds, answers, accounts });
   const readLines = () => readPlainLines(fake);
   return {
     fake,
@@ -61,7 +69,7 @@ describe('the rows of Review', () => {
     const run = await start({ answers: CLUB });
     await run.send(ENTER);
     // The field opens on the name as it is, among the other rows.
-    expect(run.readLines()).toContain('      > Field Notes ');
+    expect(run.readLines()).toContain('    > Field Notes ');
     expect(run.readValue('Kind of site')).toBe('Club');
     for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
     await run.send(' 2', ENTER);
@@ -130,7 +138,87 @@ describe('the rows of Review', () => {
   });
 });
 
+describe('the layout of Review', () => {
+  it('Create the site is bold and says Nothing is created before this. beside it', async () => {
+    const run = await start({ env: DARK });
+    const note = `  ${MUTED}Nothing is created before this.\x1b[39m`;
+    expect(run.fake.lastLines()).toContain(`    \x1b[1mCreate the site\x1b[22m${note}`);
+    await run.send(...Array<string>(6).fill(DOWN));
+    expect(run.fake.lastLines()).toContain(`  ${VIOLET}>\x1b[39m \x1b[1m${VIOLET}Create the site\x1b[39m\x1b[22m${note}`);
+    await run.stop();
+  });
+
+  it('the key line names Esc only while a question is open', async () => {
+    const run = await start();
+    expect(run.readLines().at(-1)).toBe('  ↑↓ choose   Enter change   Ctrl+C stop');
+    // A field, and then a list.
+    for (const down of [[], [DOWN]]) {
+      await run.send(...down, ENTER);
+      expect(run.readLines().at(-1)).toBe('  Enter keep   Esc cancel');
+      await run.send(ENTER);
+      expect(run.readLines().join('\n')).not.toContain('Esc');
+    }
+    await run.stop();
+  });
+});
+
 describe('the size of Review', () => {
+  it('ten account rows fit 24 rows at 80 and at 60 columns', async () => {
+    const token = { label: 'Deploy token', value: 'All Workers and databases in this account' };
+    for (const columns of [80, 60]) {
+      const run = await start({ columns, accounts: [...ACCOUNTS, token] });
+      const lines = run.readLines();
+      expect(lines.length, `${columns} columns`).toBeLessThanOrEqual(24);
+      for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
+      // The narrower window wraps this one.
+      expect(lines.join(' ').replaceAll(/ +/g, ' ')).toContain(`${token.label} ${token.value}`);
+      expect(lines.join('\n')).toContain('Create the site');
+      await run.stop();
+    }
+  });
+
+  it('an open question folds the far rows into counts above and below', async () => {
+    const run = await start();
+    const labels = run.readLines().flatMap((line) => /^ {2}[> ] (\S.*?) {2,}\S/.exec(line)?.[1] ?? []).slice(0, -1);
+    expect(labels).toHaveLength(6 + ACCOUNTS.length);
+    await run.send(...Array<string>(4).fill(DOWN), ENTER);
+    expect(run.readOpen()).toEqual(['Paper size', 'A5 sheet']);
+    const lines = run.readLines();
+    const readCount = (arrow: string) => Number(lines.flatMap((line) => new RegExp(`^ {4}${arrow} (\\d+) more$`).exec(line)?.[1] ?? [])[0]);
+    const above = readCount('↑');
+    const below = readCount('↓');
+    expect(above).toBeGreaterThan(1);
+    expect(below).toBeGreaterThan(1);
+    // What the counts leave is every row next to the open one, and nothing else.
+    const isShown = labels.map((label) => lines.some((line) => /^ {2}[> ] /.test(line) && line.slice(4).startsWith(label)));
+    expect(isShown).toEqual(labels.map((_, index) => index >= above && index < labels.length - below));
+    expect(isShown.filter(Boolean).length).toBeGreaterThan(1);
+    await run.stop();
+  });
+
+  it('the theme sample is the last thing a short window drops', async () => {
+    const drawings: { hasSample: boolean; hasRows: boolean }[] = [];
+    // The sample gets a line longer with each option that it says it can't show.
+    for (let count = 0; count <= 10; count += 1) {
+      const options = Array.from({ length: count }, (_, index) => ({ ...INK, key: `ink-${index}`, label: `Ink ${index}` }));
+      const kinds = [{ ...KINDS[1], themes: [makeTheme('Teal', options), makeTheme('Amber')] }];
+      const run = await start({ kinds, columns: 60, accounts: ACCOUNTS.slice(0, 1), answers: { ...PAPER, themeOptions: {} } });
+      await run.send(DOWN, DOWN, ENTER);
+      expect(run.readOpen()).toEqual(['Theme', 'Teal']);
+      const lines = run.readLines();
+      expect(lines.length, `${count} options`).toBeLessThanOrEqual(24);
+      drawings.push({
+        hasSample: lines.some((line) => line.includes('Body text looks like this.')),
+        hasRows: lines.some((line) => /^ {4}(Site name|Kind of site|AI crawlers|Domain|Ink \d+|[↑↓] \d+ more)/.test(line)),
+      });
+      await run.stop();
+    }
+    // The sample outlasts the other rows, and it goes once it's too tall by itself.
+    expect(drawings).toContainEqual({ hasSample: true, hasRows: false });
+    expect(drawings).toContainEqual({ hasSample: false, hasRows: false });
+    expect(drawings).not.toContainEqual({ hasSample: false, hasRows: true });
+  });
+
   it('fits 24 rows at 60, 80, and 120 columns with the longest sample names', async () => {
     const kinds = await readKindChoices();
     const sites = kinds.flatMap((kind) => kind.themes.map((theme) => ({ kind, theme })));

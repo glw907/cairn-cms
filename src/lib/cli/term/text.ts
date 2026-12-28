@@ -1,6 +1,7 @@
 // cairn-cms: the rows a screen is made of, wrapped to the window's width. Wrapping here, and not in the
 // terminal, keeps each wrapped line in its own column.
-import { readCells, sumWidths, type Cell } from './cells.js';
+import { measureText, readCells, sumWidths, type Cell } from './cells.js';
+import { hasBackground, trackStyles, type OpenStyles } from './styles.js';
 
 /** The space each screen leaves at the window's left edge. */
 export const MARGIN = '  ';
@@ -9,6 +10,11 @@ export const MARGIN = '  ';
 export interface Row {
   /** What stands left of the text, such as a margin and a mark. A wrapped line continues to the right of it. */
   readonly lead?: string;
+  /**
+   * A sign one cell wide that stands in place of the lead's first cell, on every wrapped line. The lead
+   * must start with a margin.
+   */
+  readonly mark?: string;
   /** The text. A line break in it starts a new line under the first. */
   readonly text: string;
   /**
@@ -26,11 +32,45 @@ export function joinCells(cells: readonly Cell[]): string {
   return cells.map((cell) => cell.text).join('');
 }
 
+/**
+ * Makes each line hold its own styles: what is open at a line's end is closed there and opened again at the
+ * start of the next. A link opens again with the same sequence, so its pieces keep its id.
+ */
+function closeLines(lines: readonly string[]): string[] {
+  const open: OpenStyles = new Map();
+  return lines.map((line) => {
+    const opening = [...open.values()].join('');
+    for (const cell of readCells(line)) trackStyles(open, cell);
+    return opening + line + [...open.keys()].join('');
+  });
+}
+
+/** Makes one cell of each span on a background color that fits the room, so that no line break falls inside it. */
+function joinTinted(cells: readonly Cell[], room: number): Cell[] {
+  const joined: Cell[] = [];
+  const open: OpenStyles = new Map();
+  let span: Cell[] = [];
+  for (const cell of cells) {
+    const wasTinted = hasBackground(open);
+    trackStyles(open, cell);
+    if (!wasTinted && !hasBackground(open)) {
+      joined.push(cell);
+      continue;
+    }
+    span.push(cell);
+    if (hasBackground(open)) continue;
+    const width = sumWidths(span);
+    joined.push(...(width <= room ? [{ text: joinCells(span), width }] : span));
+    span = [];
+  }
+  return [...joined, ...span];
+}
+
 /** Breaks one line at its last space that fits, or inside a word that is wider than the room. */
 function wrapLine(line: string, room: number): string[] {
   const lines: string[] = [];
   let current: Cell[] = [];
-  for (const cell of readCells(line)) {
+  for (const cell of joinTinted(readCells(line), room)) {
     const isSpace = cell.text === ' ';
     while (current.length > 0 && sumWidths(current) + cell.width > room) {
       // A space that doesn't fit is itself the break.
@@ -45,15 +85,19 @@ function wrapLine(line: string, room: number): string[] {
   return [...lines, joinCells(current)];
 }
 
-/** Wraps a row to the window's width. No text is dropped, and each line after the first starts at the text's column. */
-export function wrapRow({ lead = '', text }: Row, columns: number): string[] {
+/**
+ * Wraps a row to the window's width. No text is dropped, each line after the first starts at the text's
+ * column, and each line closes the styles it opens.
+ */
+export function wrapRow({ lead = '', mark = '', text }: Row, columns: number): string[] {
   const leadCells = readCells(lead);
-  const leadWidth = sumWidths(leadCells);
+  const firstLead = mark + joinCells(mark ? leadCells.slice(1) : leadCells);
+  const leadWidth = measureText(firstLead);
+  const nextLead = mark + ' '.repeat(leadWidth - measureText(mark));
   const room = Math.max(1, columns - leadWidth);
-  return text
-    .split(/\r\n|\r|\n/)
-    .flatMap((line) => wrapLine(line, room))
-    .map((line, index) => (index === 0 ? joinCells(leadCells) : ' '.repeat(leadWidth)) + line);
+  // The text's lines are closed before they're wrapped, so that a span across a line break is two whole ones.
+  const lines = closeLines(text.split(/\r\n|\r|\n/)).flatMap((line) => wrapLine(line, room));
+  return closeLines(lines).map((line, index) => (index === 0 ? firstLead : nextLead) + line);
 }
 
 /** The lines rows take on screen. */

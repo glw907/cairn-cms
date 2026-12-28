@@ -2,6 +2,7 @@
 
 Initiative: cairn-setup
 Status: approved 2026-12-25 (Geoff: "approved", to the spec with all three questions at their drafted yes)
+Merge rule: deviation
 
 This round makes `cairn new` do the real work. Today its screens run on sample data and the command is hidden.
 After this round a person runs `npx cairn new` in an empty folder, signs in to Cloudflare once, approves three
@@ -817,6 +818,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: live-look
 Tier: ask
+Wait: the page of new setup screens.
 Files: `docs/internal/plans/2026-12-25-setup-live-proof.md`
 Parent: live-shots
 Launch: Sonnet at medium
@@ -842,6 +844,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: live-run
 Tier: ask
+Wait: the sitting that runs setup on your Cloudflare and test GitHub accounts.
 Files: `docs/internal/plans/2026-12-25-setup-live-run.md`
 Parent: live-command
 Launch: Opus at medium
@@ -955,6 +958,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 Name: live-paths
 Tier: ask
+Wait: the path map line under .claude/.
 Files: `.claude/skills/cairn-build/SKILL.md`
 Parent: live-run
 Launch: Sonnet at medium

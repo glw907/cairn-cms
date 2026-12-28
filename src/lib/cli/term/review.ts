@@ -2,12 +2,12 @@
 // an answer about the site right in the list, with the question that asked for it. The account rows are
 // what the caller hands in, and they only show.
 import type { KindChoice } from '../setup/choices.js';
-import { moveMark, UNMARKED_LEAD } from './choice-list.js';
+import { drawCount, moveMark, UNMARKED_LEAD } from './choice-list.js';
 import { fitInput, pickFitting, type Frame, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
 import { completeDraft, listSiteSteps, toAnswers, type SiteAnswers, type SiteDraft, type SiteSettings } from './questions.js';
-import { drawKeys, drawPointer, drawStage, formatCount, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
+import { drawKeys, drawPointer, drawStage, LABEL_WIDTH, paintHelp, POINTER_WIDTH } from './rows.js';
 import type { OpenQuestion, Step } from './sequence.js';
 import type { Next, Result, Terminal } from './terminal.js';
 import { BLANK, clipText, type Row } from './text.js';
@@ -197,7 +197,7 @@ function foldRows({ above, below }: Neighbors, look: Look): Neighbors[] {
 
 /** Draws a count in place of the rows. A single row stays, since its count would take as much room. */
 function countRows(rows: readonly Row[], side: 'above' | 'below', look: Look): readonly Row[] {
-  return rows.length > 1 ? [{ lead: UNMARKED_LEAD, text: look.paint('muted', formatCount(rows.length, side, look)) }] : rows;
+  return rows.length > 1 ? [drawCount(rows.length, side, look)] : rows;
 }
 
 /** Draws an open question's name under the pointer, with its help. `isTight` leaves out the blank line above a list. */

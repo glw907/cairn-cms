@@ -31,8 +31,6 @@ interface Marks {
   /** A step that waits on the person. */
   readonly held: string;
   readonly notStarted: string;
-  /** Stands before what to do about a failure. */
-  readonly fix: string;
   /** The frames a running step turns through. */
   readonly spinner: readonly string[];
   /** Stands before each item of a list whose order doesn't matter. */
@@ -73,7 +71,6 @@ const UNICODE_MARKS: Marks = {
   failing: '■',
   held: '◐',
   notStarted: '○',
-  fix: '→',
   spinner: ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'],
   bullet: '•',
   sep: '·',
@@ -91,7 +88,6 @@ const ASCII_MARKS: Marks = {
   failing: '!',
   held: '=',
   notStarted: 'o',
-  fix: '>',
   spinner: ['*'],
   bullet: '-',
   sep: '-',

@@ -32,7 +32,7 @@ const PROGRESS = {
     { id: 'files', label: 'Write the site files' },
     { id: 'services', label: 'Set up the database, storage bucket, and email' },
     { id: 'commit', label: 'Commit the site' },
-    { id: 'deploy-key', label: 'Store the deploy key in GitHub' },
+    { id: 'app', label: 'Create the GitHub App' },
     { id: 'push', label: 'Push the site to GitHub' },
     { id: 'deploy', label: 'Run the first deploy', detail: 'The first deploy takes a few minutes.' },
     { id: 'address', label: 'Connect your address' },
@@ -57,10 +57,15 @@ async function runUntilStopped(report, signal) {
   await setTimeout(3_600_000, undefined, { signal });
 }
 
-/** A run that waits for the person to sign in until Ctrl+C. */
+/** A run that waits for the person to approve the GitHub App until Ctrl+C. */
 async function runToWaiting(report, signal) {
-  await reportTo('sign-in', report, signal);
-  report({ kind: 'waiting', step: 'sign-in', sentence: 'Open the link in the email sent to sam@example.com.' });
+  await reportTo('app', report, signal);
+  report({
+    kind: 'waiting',
+    step: 'app',
+    sentence:
+      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9',
+  });
   await setTimeout(3_600_000, undefined, { signal });
 }
 

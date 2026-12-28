@@ -1,7 +1,8 @@
 // cairn-cms: the rows more than one of setup's screens draws, so that each looks the same on all of them.
 import { measureText } from './cells.js';
+import type { Size } from './draw.js';
 import type { Look } from './look.js';
-import { BLANK, MARGIN, type Row } from './text.js';
+import { BLANK, countLines, MARGIN, type Row } from './text.js';
 
 /** The cells a setting's label takes, with the gap before its value. */
 export const LABEL_WIDTH = 17;
@@ -80,15 +81,57 @@ export function drawCallout(role: 'unknown' | 'failing', rows: readonly Row[], {
 /** The cells the pointer takes, with the space after it. */
 export const POINTER_WIDTH = 2;
 
+/** Stands before a line that isn't marked, in place of the pointer. */
+export const UNMARKED_LEAD = MARGIN + ' '.repeat(POINTER_WIDTH);
+
 /** Draws the margin and the sign before the line a person's keys act on. */
 export function drawPointer({ paint }: Look): string {
   return `${MARGIN}${paint('accent', '>')} `;
 }
 
 /** Says how many lines of a list are left out on one side, such as `↑ 4 more`. */
-export function formatCount(count: number, side: 'above' | 'below', { marks }: Look): string {
+function formatCount(count: number, side: 'above' | 'below', { marks }: Look): string {
   const arrow = marks[side];
   return arrow ? `${arrow} ${count} more` : `${marks.ellipsis} ${count} more ${side}`;
+}
+
+/** Draws the line that stands for the rows a short window leaves out on one side. */
+export function drawCount(count: number, side: 'above' | 'below', look: Look, lead = UNMARKED_LEAD): Row {
+  return { lead, text: look.paint('muted', formatCount(count, side, look)) };
+}
+
+/** A list to fold. */
+interface Fold {
+  readonly count: number;
+  /** The item that stays in view. */
+  readonly kept: number;
+  /** The fewest items to show, even when they don't fit. */
+  readonly least: number;
+  /** Stands before each count, so that its sign is in the column of the items' signs. */
+  readonly lead: string;
+}
+
+/**
+ * Leaves out the items farthest from the kept one, one at a time, until the list fits or shows its fewest, and says
+ * how many are above and below. `draw` gets the first item to show and the one after the last.
+ */
+export function foldAround(
+  { count, kept, least, lead }: Fold,
+  { columns, rows }: Size,
+  look: Look,
+  draw: (from: number, to: number) => readonly Row[],
+): Row[] {
+  const countItems = (left: number, side: 'above' | 'below') => (left > 0 ? [drawCount(left, side, look, lead)] : []);
+  const drawFold = (from: number, to: number) => [...countItems(from, 'above'), ...draw(from, to), ...countItems(count - to, 'below')];
+  let from = 0;
+  let to = count;
+  let drawn = drawFold(from, to);
+  while (to - from > least && countLines(drawn, columns) > rows) {
+    if (kept - from >= to - 1 - kept) from += 1;
+    else to -= 1;
+    drawn = drawFold(from, to);
+  }
+  return drawn;
 }
 
 /** Draws a setting on one line: its label, and its value beside it. */
@@ -101,11 +144,18 @@ export function paintCommands(sentence: string, { paint }: Look): string {
   return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command));
 }
 
-/** Paints a line of help, with each address in it as a link. An address ends at a space or at the end of the line. */
+/** Splits a sentence at its addresses. A period or a comma after an address isn't part of it. */
+export function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
+  return sentence
+    .split(/(https?:\/\/\S+?)(?=[.,]?(?:\s|$))/)
+    .map((text, index) => ({ text, isAddress: index % 2 === 1 }))
+    .filter(({ text }) => text !== '');
+}
+
+/** Paints a line of help, with each address in it as a link. */
 export function paintHelp(line: string, { paint, link }: Look): string {
-  return line
-    .split(/(https:\/\/\S+)/)
-    .map((part) => (part.startsWith('https://') ? link(part) : part && paint('help', part)))
+  return splitAddresses(line)
+    .map(({ text, isAddress }) => (isAddress ? link(text) : paint('help', text)))
     .join('');
 }
 

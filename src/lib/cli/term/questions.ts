@@ -205,8 +205,8 @@ function createChoiceQuestion<Value>(
 
 /**
  * Asks one question, between the answers so far and the names of the later questions, and adds its answer to
- * `answered`. Where the window is too short for all of it, the oldest answers go first. The latest one stays
- * longest, since the first of a theme's options needs the theme's name above it.
+ * `answered`. Where the window is too short for all of it, the blank line above the title goes first, and then the
+ * oldest answers. The latest one stays longest, since the first of a theme's options needs the theme's name above it.
  */
 async function ask<State, Answer>(
   terminal: Terminal,
@@ -215,14 +215,17 @@ async function ask<State, Answer>(
 ): Promise<Result<Answer>> {
   const { look } = terminal;
   const { label, help = [], keys } = question;
-  const stage = drawStage(1, 'Site', look);
   const drawAnswer = (answer: Answer) => drawSetting(label, question.describe(answer), look);
   const below = later.length > 0 ? [BLANK, ...later.map((name) => drawSetting(name, look.paint('muted', look.marks.sep), look))] : [];
   const result = await terminal.show<{ readonly input: State; readonly answer?: Row; readonly isStopped?: boolean }, Answer>({
     initial: { input: question.initial },
     render({ input, answer, isStopped = false }, size) {
+      const drawTop = (done: number) => {
+        const share = done / (answered.length + 1 + later.length);
+        return drawStage({ title: 'Describe the site', stage: { name: 'Site', share }, columns: size.columns }, look);
+      };
       // The next question takes this one's place. After the last one, the answers stay.
-      if (answer) return later.length > 0 ? [] : [...stage, ...answered, answer];
+      if (answer) return later.length > 0 ? [] : [...drawTop(answered.length + 1), ...answered, answer];
       const drawAsked = (hasGap = question.hasGap) => [
         { lead: MARGIN, text: look.paint('heading', label) },
         ...help.map((line) => ({ lead: MARGIN, text: paintHelp(line, look) })),
@@ -231,7 +234,7 @@ async function ask<State, Answer>(
       ];
       const foot = isStopped ? [] : drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
       const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
-        ...stage,
+        ...drawTop(answered.length),
         ...(above.length > 0 ? [...above, BLANK] : []),
         ...asked,
         ...after,

@@ -40,6 +40,12 @@ interface Marks {
   readonly ellipsis: string;
   /** Names the Up and Down keys. */
   readonly upDown: string;
+  /** One cell of the stage line where the work is done. */
+  readonly heavy: string;
+  /** One cell of the stage line where work is left. */
+  readonly thin: string;
+  /** Stands in the first column beside each line of a callout. */
+  readonly margin: string;
 }
 
 /** How to draw on one terminal. */
@@ -66,6 +72,9 @@ const UNICODE_MARKS: Marks = {
   sep: '·',
   ellipsis: '…',
   upDown: '↑↓',
+  heavy: '━',
+  thin: '─',
+  margin: '▌',
 };
 
 const ASCII_MARKS: Marks = {
@@ -78,6 +87,9 @@ const ASCII_MARKS: Marks = {
   sep: '-',
   ellipsis: '...',
   upDown: 'Up/Down',
+  heavy: '=',
+  thin: '-',
+  margin: '|',
 };
 
 /** The color depth, in bits, of a terminal with 256 colors. */

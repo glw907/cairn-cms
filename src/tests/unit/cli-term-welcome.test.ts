@@ -16,7 +16,7 @@ describe('the Welcome screen', () => {
     expect(stages).toEqual(['1 Site', '2 Accounts', '3 Review', '4 Build']);
 
     const heading = lines.indexOf('  Have these ready');
-    const needs = lines.slice(heading + 1, lines.indexOf('', heading));
+    const needs = lines.slice(heading + 2, lines.indexOf('', heading + 2));
     expect(needs).toEqual([
       expect.stringContaining('GitHub account'),
       expect.stringContaining('Workers Paid plan'),
@@ -56,7 +56,7 @@ describe('the Welcome screen', () => {
   it('ASCII marks and one ink draw the same rows', async () => {
     const color = await start();
     const expected = readPlainLines(color.fake);
-    expect(expected.at(-1)).toContain('·');
+    expect(expected.join('')).toContain('─');
     color.fake.input.write(ENTER);
     await color.result;
 
@@ -67,7 +67,7 @@ describe('the Welcome screen', () => {
     ];
     for (const { env, isAscii, isOneInk } of cases) {
       const { fake, result } = await start({ env });
-      expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('·', '-')) : expected);
+      expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('─', '-')) : expected);
       expect(fake.lastLines().join('').includes('\x1b')).toBe(!isOneInk);
       expect(/^[\x20-\x7e]*$/.test(readPlainLines(fake).join(''))).toBe(isAscii);
       fake.input.write(ENTER);

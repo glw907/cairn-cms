@@ -33,9 +33,9 @@ const ACCOUNTS: AccountRow[] = [
 ];
 
 /** Shows the screen on a fake terminal, which holds the first drawing. */
-function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindChoice[]; answers?: SiteAnswers; columns?: number } = {}) {
+async function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindChoice[]; answers?: SiteAnswers; columns?: number } = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, columns });
-  const result = showReview(open(fake), { kinds, answers, accounts: ACCOUNTS });
+  const result = showReview(await open(fake), { kinds, answers, accounts: ACCOUNTS });
   const readLines = () => readPlainLines(fake);
   return {
     fake,
@@ -55,7 +55,7 @@ function start({ kinds = KINDS, answers = PAPER, columns = 80 }: { kinds?: KindC
 
 describe('the rows of Review', () => {
   it('shows every site answer and every account row it is handed', async () => {
-    const run = start();
+    const run = await start();
     const site = { 'Site name': 'Field Notes', 'Kind of site': 'Paper', Theme: 'Teal', Ink: 'Moss ink', 'Paper size': 'A5 sheet', 'AI crawlers': 'Allow AI training' };
     for (const [label, value] of Object.entries(site)) expect(run.readValue(label), label).toBe(value);
     for (const { label, value } of ACCOUNTS) expect(run.readValue(label), label).toBe(value);
@@ -63,7 +63,7 @@ describe('the rows of Review', () => {
   });
 
   it('Enter on a site row changes it in place', async () => {
-    const run = start({ answers: CLUB });
+    const run = await start({ answers: CLUB });
     await run.send(ENTER);
     // The field opens on the name as it is, among the other rows.
     expect(run.readLines()).toContain('      > Field Notes ');
@@ -82,7 +82,7 @@ describe('the rows of Review', () => {
   });
 
   it('an open question starts at the answer it has', async () => {
-    const run = start();
+    const run = await start();
     await run.send(DOWN, DOWN, DOWN, ENTER);
     expect(run.readOpen()).toEqual(['Ink', 'Moss ink']);
     await run.send(ENTER);
@@ -91,7 +91,7 @@ describe('the rows of Review', () => {
   });
 
   it('changing the kind asks the theme and its options again', async () => {
-    const run = start({ answers: CLUB });
+    const run = await start({ answers: CLUB });
     await run.send(DOWN, ENTER, DOWN, ENTER);
     expect(run.readOpen()).toEqual(['Theme', 'Amber']);
     await run.send(DOWN, ENTER);
@@ -111,7 +111,7 @@ describe('the rows of Review', () => {
   });
 
   it('Escape leaves every answer as it was, also partway through a new kind', async () => {
-    const run = start({ answers: CLUB });
+    const run = await start({ answers: CLUB });
     const before = run.readLines();
     await run.send(DOWN, ENTER, DOWN, ENTER);
     expect(run.readOpen()).toContain('Theme');
@@ -124,7 +124,7 @@ describe('the rows of Review', () => {
   });
 
   it('an account row cannot be changed', async () => {
-    const run = start();
+    const run = await start();
     const marked = run.readMarked();
     for (let press = 0; press < 20; press += 1) {
       await run.send(DOWN);
@@ -143,7 +143,7 @@ describe('the size of Review', () => {
       for (const { kind, theme } of sites) {
         for (const name of ['Field Notes', 'a long name '.repeat(40).trim()]) {
           const themeOptions = Object.fromEntries(theme.options.map(({ key, values }) => [key, values[0].value]));
-          const run = start({ kinds, columns, answers: { ...CLUB, name, kind: kind.id, theme: theme.id, themeOptions } });
+          const run = await start({ kinds, columns, answers: { ...CLUB, name, kind: kind.id, theme: theme.id, themeOptions } });
           const expectFits = (what: string) => {
             const lines = run.fake.lastLines();
             expect(lines.length, `${what} of ${theme.name} at ${columns} columns`).toBeLessThanOrEqual(24);
@@ -167,7 +167,7 @@ describe('the size of Review', () => {
 
 describe('the end of Review', () => {
   it('Create the site resolves with the answers', async () => {
-    const run = start();
+    const run = await start();
     await run.send(DOWN, DOWN, DOWN, ENTER, UP, ENTER, ...Array<string>(3).fill(DOWN));
     expect(run.readMarked()).toEqual(['Create the site']);
     expect(run.readLines().join('\n')).toContain('Enter create');
@@ -181,7 +181,7 @@ describe('the end of Review', () => {
 
   it('Ctrl+C leaves the settings as they were kept, without the keys, also from an open question', async () => {
     for (const typed of [[], [ENTER, ' 2']]) {
-      const run = start();
+      const run = await start();
       await run.send(...typed);
       expect(run.readLines().join('\n')).toContain('Enter');
       await run.stop();
@@ -193,7 +193,7 @@ describe('the end of Review', () => {
 
   it('the flow from Welcome to Review shows the cursor and leaves raw mode at its end', async () => {
     const fake = fakeTerminal({ env: TRUE_COLOR });
-    const terminal = open(fake);
+    const terminal = await open(fake);
     const welcomed = showWelcome(terminal);
     fake.input.write(ENTER);
     expect(await welcomed).toMatchObject({ kind: 'finished' });

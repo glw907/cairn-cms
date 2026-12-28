@@ -20,7 +20,7 @@ const FAILURE = {
 const readStatuses = ({ steps }: ProgressState) => steps.map(({ status }) => status);
 
 /** Starts the screen with a run the test reports for and settles. */
-function start(size: Parameters<typeof fakeTerminal>[0] = {}, options: Partial<ProgressOptions> = {}) {
+async function start(size: Parameters<typeof fakeTerminal>[0] = {}, options: Partial<ProgressOptions> = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, ...size });
   let work!: { resolve: () => void; reject: (reason: Error) => void };
   const working = new Promise<void>((resolve, reject) => {
@@ -28,7 +28,7 @@ function start(size: Parameters<typeof fakeTerminal>[0] = {}, options: Partial<P
   });
   let report!: (event: SetupEvent) => void;
   let signal!: AbortSignal;
-  const result = showProgress(open(fake), {
+  const result = showProgress(await open(fake), {
     siteName: 'Field Notes',
     steps: STEPS,
     stopLine: 'Nothing else will change.',
@@ -83,7 +83,7 @@ describe('progress state: what an event moves', () => {
 
 describe('the Progress screen: motion', () => {
   it('the clock shows the minutes and seconds since the start', async () => {
-    const { fake, result, read } = start();
+    const { fake, result, read } = await start();
     expect(read()).toContain('Setting up Field Notes  0:00');
     vi.advanceTimersByTime(65_040);
     expect(read()).toContain('Setting up Field Notes  1:05');
@@ -94,7 +94,7 @@ describe('the Progress screen: motion', () => {
   });
 
   it('the spinner moves one frame each 120 ms', async () => {
-    const { fake, result, report } = start();
+    const { fake, result, report } = await start();
     report({ kind: 'step_started', step: 'deploy' });
     const readMark = () => readPlainLines(fake).find((line) => line.includes('Run the first deploy'))?.trim()[0];
     const marks = [readMark()];
@@ -111,7 +111,7 @@ describe('the Progress screen: motion', () => {
   });
 
   it('plain mode draws no spinner frame and no moving clock', async () => {
-    const { fake, result, report, read } = start({ env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' } });
+    const { fake, result, report, read } = await start({ env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' } });
     report({ kind: 'step_started', step: 'deploy' });
     const drawn = read();
     const writes = fake.writes.length;
@@ -127,7 +127,7 @@ describe('the Progress screen: motion', () => {
 
 describe('the Progress screen: a run that ends', () => {
   it('a failed step shows what happened, what setup did, what is left in place, and what to do', async () => {
-    const { result, report, work, read } = start();
+    const { result, report, work, read } = await start();
     report({ kind: 'step_done', step: 'files' });
     report({ kind: 'step_failed', step: 'deploy', failure: FAILURE });
     work.resolve();
@@ -145,7 +145,7 @@ describe('the Progress screen: a run that ends', () => {
   });
 
   it('a failure with nothing left and no detail leaves those lines out', async () => {
-    const { result, report, work, read } = start();
+    const { result, report, work, read } = await start();
     const { left: _left, detail: _detail, ...failure } = FAILURE;
     report({ kind: 'step_failed', step: 'deploy', failure });
     work.resolve();
@@ -161,7 +161,7 @@ describe('the Progress screen: a run that ends', () => {
       label: `Step ${index} ${'with a long name '.repeat(8)}`,
       detail: 'A long sentence about the step. '.repeat(60),
     }));
-    const { fake, result, report, work, read } = start({ columns: 60 }, { steps, siteName: '山と川 '.repeat(40) });
+    const { fake, result, report, work, read } = await start({ columns: 60 }, { steps, siteName: '山と川 '.repeat(40) });
     for (const { id } of steps) {
       report({ kind: 'step_started', step: id });
       expect(fake.lastLines().length).toBeLessThanOrEqual(24);
@@ -184,7 +184,7 @@ describe('the Progress screen: a run that ends', () => {
     // Too small a window for the list.
     ['reject', 20],
   ] as const)('an ending taller than the window is drawn once (%s, %i rows)', async (settle, rows) => {
-    const { fake, result, report, work, read } = start({ rows });
+    const { fake, result, report, work, read } = await start({ rows });
     const detail = Array.from({ length: 40 }, (_, index) => `output ${index}`).join('\n');
     report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, detail } });
     work[settle](new Error('broken run'));
@@ -194,7 +194,7 @@ describe('the Progress screen: a run that ends', () => {
   });
 
   it('a run that rejects gives the terminal back and rejects with its error', async () => {
-    const { fake, result, work, read } = start();
+    const { fake, result, work, read } = await start();
     work.reject(new Error('broken run'));
     await expect(result).rejects.toThrow('broken run');
     expect(read()).toContain("Setup didn't finish");
@@ -205,7 +205,7 @@ describe('the Progress screen: a run that ends', () => {
 
 describe('the Progress screen: a stop', () => {
   it('Ctrl+C during a run shows Setup stopped and resolves with code 130', async () => {
-    const { fake, result, report, signal, work, read } = start();
+    const { fake, result, report, signal, work, read } = await start();
     report({ kind: 'step_started', step: 'deploy' });
     expect(signal.aborted).toBe(false);
     fake.input.write(CTRL_C);
@@ -226,7 +226,7 @@ describe('the Progress screen: a stop', () => {
     [{ kind: 'step_failed', step: 'deploy', failure: FAILURE }, "Setup didn't finish"],
     [{ kind: 'summary' }, 'Field Notes is set up'],
   ] satisfies [SetupEvent, string][])('Ctrl+C after the last event keeps the ending it had (%#)', async (event, title) => {
-    const { fake, result, report, read } = start();
+    const { fake, result, report, read } = await start();
     report(event);
     fake.input.write(CTRL_C);
     expect(await result).toEqual({ kind: 'stopped', code: 130 });
@@ -235,13 +235,13 @@ describe('the Progress screen: a stop', () => {
   });
 
   it('a failure and a stop each show the cursor and leave raw mode', async () => {
-    const failed = start();
+    const failed = await start();
     failed.report({ kind: 'step_failed', step: 'deploy', failure: FAILURE });
     failed.work.resolve();
     await failed.result;
     expectGivenBack(failed.fake);
 
-    const stopped = start();
+    const stopped = await start();
     stopped.fake.input.write(CTRL_C);
     await stopped.result;
     expectGivenBack(stopped.fake);

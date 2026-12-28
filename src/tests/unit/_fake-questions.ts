@@ -36,9 +36,9 @@ export const KINDS: QuestionsOptions['kinds'] = [
 ];
 
 /** Asks the questions on a fake terminal, which holds the first one. */
-export function start({ kinds = KINDS, ...options }: Parameters<typeof fakeTerminal>[0] & Partial<QuestionsOptions> = {}) {
+export async function start({ kinds = KINDS, ...options }: Parameters<typeof fakeTerminal>[0] & Partial<QuestionsOptions> = {}) {
   const fake = fakeTerminal({ env: TRUE_COLOR, ...options });
-  const result = showQuestions(open(fake), { kinds });
+  const result = showQuestions(await open(fake), { kinds });
   return {
     fake,
     result,

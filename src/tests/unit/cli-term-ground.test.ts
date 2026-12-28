@@ -15,9 +15,9 @@ const COLORS_256 = { TERM: 'xterm-256color', LANG: 'en_US.UTF-8' };
 const COLORS_16 = { TERM: 'xterm', LANG: 'en_US.UTF-8' };
 const COLOR_TIERS = [TRUE_COLOR, COLORS_256, COLORS_16];
 
-const readLook = (env: Env): Look => open(fakeTerminal({ env })).look;
+const readLook = async (env: Env): Promise<Look> => (await open(fakeTerminal({ env }))).look;
 
-const readGround = (env: Env) => readLook({ ...TRUE_COLOR, ...env }).ground;
+const readGround = async (env: Env) => (await readLook({ ...TRUE_COLOR, ...env })).ground;
 
 /** Everything a look can paint. */
 const paintAll = ({ paint }: Look) => [...ROLES, 'title' as const].map((style) => paint(style, 'text')).join('');
@@ -39,21 +39,21 @@ function readPaintedColor(painted: string): string | undefined {
 }
 
 describe('the ground: what the environment says of the background', () => {
-  it('CAIRN_THEME names the ground ahead of COLORFGBG', () => {
-    expect(readGround({ CAIRN_THEME: 'light', COLORFGBG: '15;0' })).toBe('light');
-    expect(readGround({ CAIRN_THEME: 'dark', COLORFGBG: '0;15' })).toBe('dark');
-    expect(readGround({ CAIRN_THEME: 'sepia', COLORFGBG: '0;15' })).toBe('light');
+  it('CAIRN_THEME names the ground ahead of COLORFGBG', async () => {
+    expect(await readGround({ CAIRN_THEME: 'light', COLORFGBG: '15;0' })).toBe('light');
+    expect(await readGround({ CAIRN_THEME: 'dark', COLORFGBG: '0;15' })).toBe('dark');
+    expect(await readGround({ CAIRN_THEME: 'sepia', COLORFGBG: '0;15' })).toBe('light');
   });
 
-  it('COLORFGBG ending in 7 or 15 is a light ground', () => {
-    for (const value of ['0;7', '0;15', '0;default;15']) expect(readGround({ COLORFGBG: value })).toBe('light');
-    for (const value of ['15;0', '7;8', '15;17']) expect(readGround({ COLORFGBG: value })).toBe('dark');
-    for (const value of ['', '15;', '15;default']) expect(readGround({ COLORFGBG: value })).toBe('unknown');
+  it('COLORFGBG ending in 7 or 15 is a light ground', async () => {
+    for (const value of ['0;7', '0;15', '0;default;15']) expect(await readGround({ COLORFGBG: value })).toBe('light');
+    for (const value of ['15;0', '7;8', '15;17']) expect(await readGround({ COLORFGBG: value })).toBe('dark');
+    for (const value of ['', '15;', '15;default']) expect(await readGround({ COLORFGBG: value })).toBe('unknown');
   });
 
-  it('no variable leaves the ground unknown, and only the marks carry color', () => {
+  it('no variable leaves the ground unknown, and only the marks carry color', async () => {
     for (const env of COLOR_TIERS) {
-      const { ground, paint } = readLook(env);
+      const { ground, paint } = await readLook(env);
       expect(ground).toBe('unknown');
       expect(paint('muted', 'label')).toBe('label');
       expect(paint('title', 'title')).toBe('\x1b[1mtitle\x1b[22m');
@@ -61,53 +61,53 @@ describe('the ground: what the environment says of the background', () => {
     }
   });
 
-  it('an unknown ground writes no dim sequence', () => {
+  it('an unknown ground writes no dim sequence', async () => {
     for (const env of COLOR_TIERS) {
       // A 24-bit color has a 2 of its own, so the colors come out first.
-      const weights = paintAll(readLook(env)).replaceAll(/38;(?:2;\d+;\d+;\d+|5;\d+)/g, '39');
+      const weights = paintAll(await readLook(env)).replaceAll(/38;(?:2;\d+;\d+;\d+|5;\d+)/g, '39');
       expect(weights).not.toMatch(/\x1b\[(?:\d*;)*2[;m]/);
     }
   });
 });
 
 describe('the tier: how much the terminal can show', () => {
-  it('one ink writes no color or weight sequence', () => {
+  it('one ink writes no color or weight sequence', async () => {
     for (const env of [{ ...TRUE_COLOR, NO_COLOR: '1' }, { ...TRUE_COLOR, CAIRN_PLAIN: '1' }, { ...TRUE_COLOR, FORCE_COLOR: '0' }]) {
       for (const CAIRN_THEME of ['light', 'dark', undefined]) {
-        expect(paintAll(readLook({ ...env, CAIRN_THEME }))).not.toContain('\x1b');
+        expect(paintAll(await readLook({ ...env, CAIRN_THEME }))).not.toContain('\x1b');
       }
     }
   });
 
-  it('NO_COLOR set and not empty is one ink', () => {
-    expect(readLook({ ...TRUE_COLOR, NO_COLOR: '0' }).depth).toBe(1);
-    expect(readLook({ ...TRUE_COLOR, NO_COLOR: '1', FORCE_COLOR: '3' }).depth).toBe(1);
-    expect(readLook({ ...TRUE_COLOR, NO_COLOR: '' }).depth).toBe(24);
+  it('NO_COLOR set and not empty is one ink', async () => {
+    expect((await readLook({ ...TRUE_COLOR, NO_COLOR: '0' })).depth).toBe(1);
+    expect((await readLook({ ...TRUE_COLOR, NO_COLOR: '1', FORCE_COLOR: '3' })).depth).toBe(1);
+    expect((await readLook({ ...TRUE_COLOR, NO_COLOR: '' })).depth).toBe(24);
   });
 
-  it('CAIRN_PLAIN counts only as exactly 1', () => {
-    const plain = readLook({ ...TRUE_COLOR, CAIRN_PLAIN: '1' });
+  it('CAIRN_PLAIN counts only as exactly 1', async () => {
+    const plain = await readLook({ ...TRUE_COLOR, CAIRN_PLAIN: '1' });
     expect(plain).toMatchObject({ depth: 1, hasMotion: false, marks: { pass: '+' } });
     for (const CAIRN_PLAIN of ['true', '0', '', ' 1', undefined]) {
-      expect(readLook({ ...TRUE_COLOR, CAIRN_PLAIN })).toMatchObject({ depth: 24, hasMotion: true, marks: { pass: '●' } });
+      expect(await readLook({ ...TRUE_COLOR, CAIRN_PLAIN })).toMatchObject({ depth: 24, hasMotion: true, marks: { pass: '●' } });
     }
   });
 
-  it('a locale that is not UTF-8 draws ASCII marks', () => {
-    const readMarks = (env: Env) => Object.values(readLook({ ...TRUE_COLOR, LANG: undefined, ...env }).marks).flat().join('');
+  it('a locale that is not UTF-8 draws ASCII marks', async () => {
+    const readMarks = async (env: Env) => Object.values((await readLook({ ...TRUE_COLOR, LANG: undefined, ...env })).marks).flat().join('');
     for (const env of [{}, { LANG: 'C' }, { LANG: 'en_US.ISO-8859-1' }, { LC_ALL: 'C', LANG: 'en_US.UTF-8' }, { LC_CTYPE: 'C', LANG: 'en_US.UTF-8' }]) {
-      expect(readMarks(env)).toMatch(/^[\x21-\x7e]+$/);
+      expect(await readMarks(env)).toMatch(/^[\x21-\x7e]+$/);
     }
     for (const env of [{ LANG: 'en_US.utf8' }, { LC_ALL: '', LANG: 'C.UTF-8' }, { LC_CTYPE: 'C.UTF-8', LANG: 'C' }, { OS: 'Windows_NT' }]) {
-      expect(readMarks(env)).toContain('●');
+      expect(await readMarks(env)).toContain('●');
     }
     // The locale decides the marks alone.
-    expect(readLook({ ...TRUE_COLOR, LANG: 'C' }).depth).toBe(24);
+    expect((await readLook({ ...TRUE_COLOR, LANG: 'C' })).depth).toBe(24);
   });
 
-  it('each state has its own mark, so none depends on color', () => {
+  it('each state has its own mark, so none depends on color', async () => {
     for (const LANG of ['C', 'C.UTF-8']) {
-      const { pass, failing, held, notStarted, spinner } = readLook({ ...TRUE_COLOR, LANG }).marks;
+      const { pass, failing, held, notStarted, spinner } = (await readLook({ ...TRUE_COLOR, LANG })).marks;
       const states = [pass, failing, held, notStarted, ...spinner];
       expect(new Set(states).size).toBe(states.length);
     }
@@ -115,7 +115,7 @@ describe('the tier: how much the terminal can show', () => {
 });
 
 describe('color: what reads on the ground', () => {
-  it('every color holds 3 to 1 on the ground it is drawn on', () => {
+  it('every color holds 3 to 1 on the ground it is drawn on', async () => {
     const cases = [
       { CAIRN_THEME: 'light', roles: ROLES, grounds: [LIGHT_GROUND] },
       { CAIRN_THEME: 'dark', roles: ROLES, grounds: [DARK_GROUND] },
@@ -123,7 +123,7 @@ describe('color: what reads on the ground', () => {
     ];
     for (const { CAIRN_THEME, roles, grounds } of cases) {
       for (const env of [TRUE_COLOR, COLORS_256]) {
-        const { paint } = readLook({ ...env, CAIRN_THEME });
+        const { paint } = await readLook({ ...env, CAIRN_THEME });
         for (const role of roles) {
           const color = readPaintedColor(paint(role, '●'));
           expect(color, `${role} has a color`).toBeDefined();
@@ -139,7 +139,7 @@ describe('color: what reads on the ground', () => {
     for (const env of COLOR_TIERS) {
       for (const CAIRN_THEME of ['light', 'dark', undefined]) {
         const fake = fakeTerminal({ env: { ...env, CAIRN_THEME } });
-        const terminal = open(fake);
+        const terminal = await open(fake);
         const { paint, marks } = terminal.look;
         const result = terminal.show({
           initial: null,

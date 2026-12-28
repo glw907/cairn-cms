@@ -49,3 +49,77 @@ closed the first grade's finding in `theme-dark`, `theme-light`, `theme-unknown`
 
 "Map detail doesn't appear in the sample." shows on the Ink color question too, after Map detail is answered. No
 capture stops there, so no reader graded it. It's still open.
+
+## Open lines of the findings file
+
+These are the 29 lines of `~/.local/state/cairn-setup-format/findings.txt`, all still open. Each group's reason is
+given in full above.
+
+**The time.** Plain output has no ticking clock, by record 0026.
+
+```text
+STRUCTURAL | twelve-plain | The title row's place reads "4 of 4 - Build" with no time since the start; the mock shows "4 of 4 - Build - 0:48"
+STRUCTURAL | waiting12-plain | The title row's place reads "4 of 4 - Build" with no time since the start; the mock shows "4 of 4 - Build - 2:10"
+STRUCTURAL | waiting12-narrow-plain | The title row's place reads "4 of 4 - Build" with no time since the start, though the 60-column row has room; the mock shows "4 of 4 - Build - 2:10"
+STRUCTURAL | twelve-plain | The title row ends at "4 of 4 - Build" with no time since the start. The mock shows "4 of 4 - Build - 0:48".
+STRUCTURAL | waiting12-narrow-plain | The title row ends at "4 of 4 - Build" with no time since the start. The mock shows "4 of 4 - Build - 2:10".
+STRUCTURAL | waiting12-plain | The title row reads "4 of 4 - Build" with no time since the start; the mock reads "4 of 4 - Build - 2:10".
+STRUCTURAL | waiting12-narrow-plain | The title row reads "4 of 4 - Build" with no time since the start; the mock reads "4 of 4 - Build - 2:10".
+```
+
+**The blank row.** The mocks disagree by width, and the list follows the number of lines in a choice.
+
+```text
+STRUCTURAL | theme-narrow-plain | A blank row parts the two choices (Waymark, Survey), though neither description wraps at 60 columns. The mock has no blank row there, and theme-narrow draws the same two choices with none.
+```
+
+**The `◐` mark.** The font draws it small, and the mocks show the same.
+
+```text
+COSMETIC | building-dark | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | building-light | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | building-narrow | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | building-no-color | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | waiting12-dark | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | waiting12-light | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | waiting12-narrow | The ◐ mark draws small beside ● and ○ (known item; the mock shows the same)
+COSMETIC | building-light | Known item: `◐` draws much smaller than the `●` and `○` around it, on the one step that needs the person.
+COSMETIC | waiting12-dark | Known item: `◐` draws much smaller than the `●` and `○` around it.
+COSMETIC | waiting12-dark | The amber ◐ beside "Deploy the site" draws much smaller than the ● and ○ marks (known item; the mock shows the same).
+COSMETIC | waiting12-light | The amber ◐ beside "Deploy the site" draws much smaller than the ● and ○ marks (known item; the mock shows the same).
+COSMETIC | waiting12-narrow | The amber ◐ beside "Deploy the site" draws much smaller than the ● and ○ marks (known item; the mock shows the same).
+```
+
+**The long labels.** The words come from the Survey theme's file.
+
+```text
+COSMETIC | options-dark | Each choice is one run-on label ("Survey sheet: map details throughout"), so the marked one is two wrapped lines of bold violet. The Theme and Kind of site lists, and this mock, show a short name with a separate description.
+COSMETIC | options-narrow | Same run-on choice labels, with no separate description as on the theme list.
+```
+
+**The sample's note.** All 24 rows are in use.
+
+```text
+COSMETIC | theme-narrow | The sample's note touches the sample's bottom edge, with no blank row between (known item; all 24 rows are in use).
+COSMETIC | options-dark | The sample's note touches the sample's bottom edge, with no blank row between (known item; all 24 rows are in use).
+COSMETIC | options-light | The sample's note touches the sample's bottom edge, with no blank row between (known item; all 24 rows are in use).
+COSMETIC | options-narrow | The sample's note touches the sample's bottom edge, with no blank row between (known item; all 24 rows are in use).
+COSMETIC | options-dark | Known item: the sample's note touches the sample's bottom edge. It shows more now, because theme-dark has a gap there.
+COSMETIC | options-narrow | Known item: the sample's note touches the sample's bottom edge.
+COSMETIC | theme-narrow | Known item: the sample's note touches the sample's bottom edge.
+```
+
+## What no reader reported
+
+In `failed-narrow` and `failed-narrow-plain` the title row and stage line have scrolled off the top of a 60-column
+window. The ending shows two rows its mock leaves out, the site's name and "What setup did". Section 6 of the research
+lets an ending run longer than the window, since it's printed once and scrolls.
+
+## The page you approve
+
+All 89 were captured again on `main` at `97b84b861`. The page `~/.local/state/cairn-setup-format/look/index.html`, on
+pavilion, shows each capture beside its mock, grouped by look with `dark` first, and lists the open lines. It loads
+nothing from the network.
+
+**Merging this pull request approves the look.** If you send it back and say what's wrong, a fresh task session starts
+on this branch with your words in its goal and fixes it. The round's closeout and `setup-live` wait until then.

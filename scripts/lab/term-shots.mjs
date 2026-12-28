@@ -32,6 +32,11 @@ const NAMED = ['type:Field Notes', 'key:enter'];
  */
 const STATES = {
   welcome: ['welcome'],
+  records: ['welcome-records'],
+  signin: ['sign-in'],
+  account: ['account'],
+  domain: ['domain'],
+  address: ['domain', 'key:enter'],
   name: ['questions', 'key:enter'],
   question: ['questions', ...NAMED],
   theme: ['theme'],
@@ -39,6 +44,7 @@ const STATES = {
   options: ['theme', 'key:down', 'key:enter'],
   review: ['review'],
   editname: ['review', 'key:enter'],
+  editemail: ['review', ...Array(6).fill('key:down'), 'key:enter'],
   building: ['progress-waiting'],
   twelve: ['progress-twelve'],
   waiting12: ['progress-twelve-waiting'],

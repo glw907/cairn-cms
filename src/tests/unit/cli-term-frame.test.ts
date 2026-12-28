@@ -1,7 +1,6 @@
 // What setup's screens share: the title, the stage line, the keys, a heading, and the column of the values.
 import { describe, expect, it } from 'vitest';
 import { showProgress, showReview, showWelcome, type ProgressOptions } from '../../lib/cli/term/index.js';
-import { readLook } from '../../lib/cli/term/look.js';
 import { drawHeading } from '../../lib/cli/term/rows.js';
 import { KINDS, start as startQuestions } from './_fake-questions.js';
 import { DOWN, drive, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
@@ -153,8 +152,8 @@ describe('the parts of a screen', () => {
     for (const run of [welcome, questions, review]) await run.stop();
   });
 
-  it('a heading is bold with a blank row under it', () => {
-    const look = readLook(fakeTerminal({ env: DARK }));
+  it('a heading is bold with a blank row under it', async () => {
+    const { look } = await open(fakeTerminal({ env: DARK }));
     expect(drawHeading('What to Do', look)).toEqual([{ lead: '  ', text: `\x1b[1m${VIOLET}What to Do\x1b[39m\x1b[22m` }, { text: '' }]);
   });
 

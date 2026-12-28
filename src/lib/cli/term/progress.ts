@@ -2,7 +2,7 @@
 // what it says at the end stays in the scrollback. The list must fit the window while it's redrawn, so
 // a long one shows the steps around the current one. The last drawing prints everything.
 import { stripVTControlCharacters } from 'node:util';
-import type { Size } from './draw.js';
+import { pickFitting, type Size } from './draw.js';
 import type { Look } from './look.js';
 import {
   applyEvent,
@@ -90,7 +90,7 @@ function drawTop(
   look: Look,
 ): Row[] {
   const share = steps.filter(({ status }) => status === 'done').length / steps.length;
-  return drawStage({ title, stage: { place: 4, name: 'Build', share, hasFailed, clock }, columns }, look);
+  return drawStage({ title, stage: { name: 'Build', share, hasFailed, clock }, columns }, look);
 }
 
 /** Minutes and seconds, such as `5:12`. */
@@ -116,28 +116,31 @@ function drawMark({ status }: StepState, { marks, paint }: Look, frame: number):
 }
 
 /** Draws a run in rows that fit the window. */
-function drawRunning(state: ProgressState, look: Look, { columns, rows }: Size): Row[] {
+function drawRunning(state: ProgressState, look: Look, size: Size): readonly Row[] {
+  const { columns, rows } = size;
   const { marks, hasMotion, paint } = look;
   // Plain output has no moving clock. The last drawing says how long the run took.
   const clock = hasMotion ? formatClock(state.elapsed) : undefined;
-  const clip = (text: string, lead: string, lines: number) =>
-    clipText(text, { columns: columns - lead.length, lines, ellipsis: marks.ellipsis });
+  const clip = (text: string, lines: number) =>
+    clipText(text, { columns: columns - DETAIL_LEAD.length, lines, ellipsis: marks.ellipsis });
 
   const head = drawTop(state, { title: 'Setting up your site', clock }, columns, look);
   const foot = drawKeys(['Ctrl+C stop'], look);
-  const room = rows - countLines([...head, ...foot], columns);
+  // Steps are left out only once the blank line above the title is gone.
+  const room = rows - countLines([...head.slice(1), ...foot], columns);
 
   const frame = Math.floor(state.elapsed / FRAME_MS);
   const drawn = state.steps.map((step): Row[] => {
-    const label = clip(step.label, DETAIL_LEAD, NAME_LINES);
+    const label = clip(step.label, NAME_LINES);
     const row = { lead: `${MARGIN}${drawMark(step, look, frame)} `, text: label };
     // The two lines kept back count the steps left out above and below.
-    const clipDetail = (detail: string) => clip(detail, DETAIL_LEAD, room - NAME_LINES - 2);
+    const clipDetail = (detail: string) => clip(detail, room - NAME_LINES - 2);
     if (step.status === 'waiting') return [row, { lead: DETAIL_LEAD, text: clipDetail(step.sentence) }];
     if (step.status !== 'running' || !step.detail) return [row];
     return [row, { lead: DETAIL_LEAD, text: paint('muted', clipDetail(step.detail)) }];
   });
-  return [...head, ...fitSteps(drawn, findCurrent(state.steps), { columns, rows: room }, look), ...foot];
+  const fitted = fitSteps(drawn, findCurrent(state.steps), { columns, rows: room }, look);
+  return pickFitting([[...head, ...fitted, ...foot]], size);
 }
 
 /** The step a person looks for: the one under way, or the next one. */

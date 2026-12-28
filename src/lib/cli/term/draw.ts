@@ -5,7 +5,7 @@
 // those rows are counted at the new width.
 import type { WriteStream } from 'node:tty';
 import { measureText } from './cells.js';
-import { countLines, countRewrappedRows, MARGIN, wrapRow, type Row } from './text.js';
+import { BLANK, countLines, countRewrappedRows, MARGIN, wrapRow, type Row } from './text.js';
 
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
@@ -96,7 +96,11 @@ export function findRoom({ columns, rows }: Size): Size {
   return { columns: Math.max(1, columns - MARGIN.length), rows };
 }
 
-/** Takes the first drawing that fits the room, or the last one when none does. */
+/**
+ * Takes the first drawing that fits the room, or the last one when none does. A drawing after the first has less in it,
+ * so the blank line above the title goes before anything else: only the first drawing can keep it.
+ */
 export function pickFitting(drawings: readonly (readonly Row[])[], { columns, rows }: Size): readonly Row[] {
-  return drawings.find((drawing) => countLines(drawing, columns) <= rows) ?? drawings[drawings.length - 1];
+  const tight = drawings.map((drawing) => (drawing[0] === BLANK ? drawing.slice(1) : drawing));
+  return [drawings[0], ...tight].find((drawing) => countLines(drawing, columns) <= rows) ?? tight[tight.length - 1];
 }

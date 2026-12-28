@@ -6,14 +6,15 @@ import { BLANK, MARGIN, type Row } from './text.js';
 /** The cells a setting's label takes, with the gap before its value. */
 export const LABEL_WIDTH = 17;
 
-/** The stages setup has. The stage line draws a segment for each. */
-const STAGE_COUNT = 4;
+/** The stages of setup, in order. The stage line draws a segment for each. */
+export const STAGE_NAMES = ['Site', 'Accounts', 'Review', 'Build'] as const;
+
+/** One of the stages of setup. */
+export type StageName = (typeof STAGE_NAMES)[number];
 
 /** Where a screen is in setup. */
 interface Stage {
-  /** The stage's place among the stages, from 1. */
-  readonly place: number;
-  readonly name: string;
+  readonly name: StageName;
   /** How much of the stage is done, from 0 to 1. */
   readonly share: number;
   readonly hasFailed?: boolean;
@@ -28,24 +29,22 @@ interface StageOptions {
   readonly stage?: Stage;
   /** The cells the screen draws in, with the margin at the left. */
   readonly columns: number;
-  /** Whether a blank line stands above the title. A window that is too short does without it. */
-  readonly hasGap?: boolean;
 }
 
 /**
  * Draws the top of a screen: its title in capitals, with the stage's place at the right end of the row, such as
- * `1 of 4 · Site`, and the stage line below it. A blank line follows.
+ * `1 of 4 · Site`, and the stage line below it. A blank line stands above and below.
  */
-export function drawStage({ title, stage, columns, hasGap = true }: StageOptions, look: Look): Row[] {
+export function drawStage({ title, stage, columns }: StageOptions, look: Look): Row[] {
   const { marks, paint } = look;
   const width = columns - MARGIN.length;
   const name = title.toUpperCase();
-  const facts = stage ? [`${stage.place} of ${STAGE_COUNT}`, stage.name, ...(stage.clock ? [stage.clock] : [])] : [];
+  const facts = stage ? [`${STAGE_NAMES.indexOf(stage.name) + 1} of ${STAGE_NAMES.length}`, stage.name, ...(stage.clock ? [stage.clock] : [])] : [];
   const place = facts.join(` ${marks.sep} `);
   // A last drawing can be in a window too narrow for both. The place then wraps under the title.
   const gap = ' '.repeat(Math.max(2, width - measureText(name) - measureText(place)));
   return [
-    ...(hasGap ? [BLANK] : []),
+    BLANK,
     { lead: MARGIN, text: paint('heading', name) + (place && gap + paint('muted', place)) },
     { lead: MARGIN, text: drawStageLine(stage, width, look) },
     BLANK,
@@ -54,15 +53,16 @@ export function drawStage({ title, stage, columns, hasGap = true }: StageOptions
 
 /** Draws a segment for each stage, one space apart. The first ones take the cells left over. */
 function drawStageLine(stage: Stage | undefined, width: number, { marks, paint }: Look): string {
-  const room = width - (STAGE_COUNT - 1);
-  return Array.from({ length: STAGE_COUNT }, (_, index) => {
-    const cells = Math.max(1, Math.floor((room + STAGE_COUNT - 1 - index) / STAGE_COUNT));
-    const at = index + 1;
-    const isCurrent = at === stage?.place;
+  const count = STAGE_NAMES.length;
+  const room = width - (count - 1);
+  const current = stage ? STAGE_NAMES.indexOf(stage.name) : -1;
+  return STAGE_NAMES.map((_, index) => {
+    const cells = Math.max(1, Math.floor((room + count - 1 - index) / count));
+    const isCurrent = index === current;
     // The current stage shows at least one cell, so that it differs from a stage that hasn't started.
-    const started = isCurrent ? Math.max(1, Math.round(cells * stage.share)) : cells;
-    const done = stage && at <= stage.place ? started : 0;
-    const role = isCurrent && stage.hasFailed ? 'failing' : 'accent';
+    const started = isCurrent && stage ? Math.max(1, Math.round(cells * stage.share)) : cells;
+    const done = index <= current ? started : 0;
+    const role = isCurrent && stage?.hasFailed ? 'failing' : 'accent';
     return (done > 0 ? paint(role, marks.heavy.repeat(done)) : '') + (done < cells ? paint('muted', marks.thin.repeat(cells - done)) : '');
   }).join(' ');
 }

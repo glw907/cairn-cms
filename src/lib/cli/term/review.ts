@@ -208,8 +208,8 @@ function drawList(
 ): readonly Row[] {
   const changeable = listChangeable(siteRows);
   const markedRow = isDone ? undefined : changeable[marked];
-  const draw = (gap: readonly Row[], { hasTopGap = false, valueColumns }: { hasTopGap?: boolean; valueColumns?: number } = {}) => [
-    ...drawTop(size, look, hasTopGap),
+  const draw = (gap: readonly Row[], valueColumns?: number) => [
+    ...drawTop(size, look),
     ...siteRows.map((row) => drawRow(row, look, { isMarked: row === markedRow, valueColumns })),
     ...gap,
     ...accounts.map((row) => drawRow(row, look, { valueColumns })),
@@ -222,8 +222,8 @@ function drawList(
         ]),
   ];
   // The last drawing stays in the scrollback, where nothing limits its height.
-  if (isDone) return draw([BLANK], { hasTopGap: true });
-  return pickFitting([draw([BLANK], { hasTopGap: true }), draw([BLANK]), draw([]), draw([], { valueColumns: countValueColumns(size) })], size);
+  if (isDone) return draw([BLANK]);
+  return pickFitting([draw([BLANK]), draw([]), draw([], countValueColumns(size))], size);
 }
 
 /** Draws the question in the place of its row. The other rows show where there is room, those about the site first. */
@@ -236,8 +236,8 @@ function drawEditing(
 ): readonly Row[] {
   const place = siteRows.findIndex((row) => row.label === question.label);
   const others = siteRows.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }));
-  const draw = (top: readonly Row[], above: readonly Row[], below: readonly Row[], isTight = false) => [
-    ...top,
+  const draw = (above: readonly Row[], below: readonly Row[], isTight = false) => [
+    ...drawTop(size, look),
     ...above,
     ...question.draw(size.columns, isTight),
     ...below,
@@ -246,25 +246,12 @@ function drawEditing(
   const above = others.slice(0, place);
   const below = others.slice(place + 1);
   const all = [...below, BLANK, ...accounts.map((row) => drawRow(row, look, { valueColumns: countValueColumns(size) }))];
-  const spaced = drawTop(size, look);
-  const tight = drawTop(size, look, false);
-  return pickFitting(
-    [
-      draw(spaced, above, all),
-      draw(tight, above, all),
-      draw(spaced, above, below),
-      draw(tight, above, below),
-      draw(spaced, [], []),
-      draw(tight, [], []),
-      draw(tight, [], [], true),
-    ],
-    size,
-  );
+  return pickFitting([draw(above, all), draw(above, below), draw([], []), draw([], [], true)], size);
 }
 
 /** Draws the title and the stage line. The stage's segment is full, since every question has its answer. */
-function drawTop({ columns }: Size, look: Look, hasGap = true): Row[] {
-  return drawStage({ title: 'Review the settings', stage: { place: 3, name: 'Review', share: 1 }, columns, hasGap }, look);
+function drawTop({ columns }: Size, look: Look): Row[] {
+  return drawStage({ title: 'Review the settings', stage: { name: 'Review', share: 1 }, columns }, look);
 }
 
 /** The room for a value on its label's line. */

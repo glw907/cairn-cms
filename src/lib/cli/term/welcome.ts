@@ -2,16 +2,17 @@
 // anything, so a person who is missing an account or a domain can stop here with nothing made.
 import { isKey } from './keys.js';
 import type { Look } from './look.js';
-import { drawHeading, drawKeys, drawStage, LABEL_WIDTH } from './rows.js';
+import { drawHeading, drawKeys, drawStage, LABEL_WIDTH, STAGE_NAMES, type StageName } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
-const STAGES = [
-  { name: 'Site', does: 'Name the site and choose its look.' },
-  { name: 'Accounts', does: 'Approve access to GitHub and Cloudflare in your browser.' },
-  { name: 'Review', does: 'Check every setting.' },
-  { name: 'Build', does: 'Create the site and run the first deploy.' },
-];
+/** What the person or setup does in each stage. */
+const STAGE_WORK: Readonly<Record<StageName, string>> = {
+  Site: 'Name the site and choose its look.',
+  Accounts: 'Approve access to GitHub and Cloudflare in your browser.',
+  Review: 'Check every setting.',
+  Build: 'Create the site and run the first deploy.',
+};
 
 const NEEDS = [
   'A personal GitHub account.',
@@ -36,11 +37,11 @@ function drawPlan(columns: number, look: Look): Row[] {
     ...drawStage({ title: 'Set up a new site', columns }, look),
     { lead: MARGIN, text: 'Setup has four stages.' },
     BLANK,
-    ...STAGES.map(({ name, does }, index) => {
+    ...STAGE_NAMES.map((name, index) => {
       const number = `${index + 1}  `;
       return {
         lead: MARGIN + paint('accent', number) + paint('strong', name.padEnd(LABEL_WIDTH - number.length)),
-        text: does,
+        text: STAGE_WORK[name],
       };
     }),
     BLANK,

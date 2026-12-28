@@ -192,6 +192,18 @@ describe('the Progress screen: a run that ends', () => {
     expect(read()).toContain('YOUR SITE IS SET UP');
   });
 
+  it('a list one row too tall gives up the blank row above the title before it leaves out a step', async () => {
+    const listSteps = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `${index}`, label: `Step ${index}` }));
+    for (const [count, isSpaced, isCut] of [[18, true, false], [19, false, false], [20, false, true]] as const) {
+      const { fake, result, read } = await start({}, { steps: listSteps(count) });
+      expect(fake.lastLines(), `${count} steps`).toHaveLength(24);
+      expect(read().startsWith('\n'), `${count} steps`).toBe(isSpaced);
+      expect(/more steps?/.test(read()), `${count} steps`).toBe(isCut);
+      fake.input.write(CTRL_C);
+      await result;
+    }
+  });
+
   it.each([
     ['resolve', 24],
     ['reject', 24],

@@ -220,9 +220,9 @@ async function ask<State, Answer>(
   const result = await terminal.show<{ readonly input: State; readonly answer?: Row; readonly isStopped?: boolean }, Answer>({
     initial: { input: question.initial },
     render({ input, answer, isStopped = false }, size) {
-      const drawTop = (done: number, hasGap = true) => {
+      const drawTop = (done: number) => {
         const share = done / (answered.length + 1 + later.length);
-        return drawStage({ title: 'Describe the site', stage: { place: 1, name: 'Site', share }, columns: size.columns, hasGap }, look);
+        return drawStage({ title: 'Describe the site', stage: { name: 'Site', share }, columns: size.columns }, look);
       };
       // The next question takes this one's place. After the last one, the answers stay.
       if (answer) return later.length > 0 ? [] : [...drawTop(answered.length + 1), ...answered, answer];
@@ -233,19 +233,19 @@ async function ask<State, Answer>(
         ...question.drawInput(input, size.columns),
       ];
       const foot = isStopped ? [] : drawKeys([...keys, 'Enter continue', 'Ctrl+C stop'], look);
-      const draw = (above: readonly Row[], after: readonly Row[], { hasTopGap = false, asked = drawAsked() } = {}) => [
-        ...drawTop(answered.length, hasTopGap),
+      const draw = (above: readonly Row[], after: readonly Row[], asked = drawAsked()) => [
+        ...drawTop(answered.length),
         ...(above.length > 0 ? [...above, BLANK] : []),
         ...asked,
         ...after,
         ...foot,
       ];
-      const full = draw(answered, below, { hasTopGap: true });
+      const full = draw(answered, below);
       // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the keys.
       if (isStopped) return full;
       const latest = answered.slice(-1);
       const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
-      return pickFitting([full, draw(answered, below), ...shorter, draw(latest, []), draw(latest, [], { asked: drawAsked(false) }), draw([], [])], size);
+      return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawAsked(false)), draw([], [])], size);
     },
     update({ input }, key) {
       const next = question.update(input, key);

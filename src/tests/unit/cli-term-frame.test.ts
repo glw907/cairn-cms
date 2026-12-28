@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { showProgress, showReview, showWelcome, type ProgressOptions } from '../../lib/cli/term/index.js';
 import { KINDS, start as startQuestions } from './_fake-questions.js';
-import { CTRL_C, DOWN, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
+import { DOWN, drive, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
 
 const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
 const VIOLET = '\x1b[38;2;185;165;251m';
@@ -16,13 +16,13 @@ type Options = Parameters<typeof fakeTerminal>[0];
 
 async function startWelcome(options: Options = {}) {
   const fake = fakeTerminal({ env: DARK, ...options });
-  return { fake, result: showWelcome(await open(fake)) };
+  return { fake, ...drive(fake, showWelcome(await open(fake))) };
 }
 
 async function startReview(options: Options = {}) {
   const fake = fakeTerminal({ env: DARK, ...options });
   const accounts = [{ label: 'Domain', value: 'example.com' }];
-  return { fake, result: showReview(await open(fake), { kinds: KINDS, answers: ANSWERS, accounts }) };
+  return { fake, ...drive(fake, showReview(await open(fake), { kinds: KINDS, answers: ANSWERS, accounts })) };
 }
 
 /** Runs the Progress screen until the run has ended and left its last drawing. */
@@ -38,11 +38,6 @@ const failAt = (at: number): ProgressOptions['run'] => async (report) => {
 };
 
 const finishAll: ProgressOptions['run'] = async (report) => report({ kind: 'summary' });
-
-async function stop({ fake, result }: { fake: FakeTerminal; result: Promise<unknown> }) {
-  fake.input.write(CTRL_C);
-  await result;
-}
 
 /** The index of the title, which is the first line that isn't blank. */
 const findTitle = (fake: FakeTerminal) => readPlainLines(fake).findIndex((line) => line !== '');
@@ -77,18 +72,18 @@ describe('the top of a screen', () => {
         // The right margin is as wide as the left one.
         expect(measureText(row)).toBe(columns - 2);
       }
-      await stop(questions);
-      await stop(review);
+      await questions.stop();
+      await review.stop();
     }
     const welcome = await startWelcome();
     expect(readPlainLines(welcome.fake)[findTitle(welcome.fake)]).toBe('  SET UP A NEW SITE');
-    await stop(welcome);
+    await welcome.stop();
   });
 
   it('the stage line has four segments, and the current one fills by the share done', async () => {
     const welcome = await startWelcome();
     expect(readSegments(welcome.fake)).toEqual([[0, 19], [0, 18], [0, 18], [0, 18]]);
-    await stop(welcome);
+    await welcome.stop();
 
     // The kind's only theme counts as done with the kind, so three of the four questions are asked.
     const questions = await startQuestions();
@@ -106,7 +101,7 @@ describe('the top of a screen', () => {
     const [done, , , left] = readPaintedStageLine(review.fake).trim().split(' ');
     expect(done).toContain(`${VIOLET}━`);
     expect(left).toContain(`${MUTED}─`);
-    await stop(review);
+    await review.stop();
 
     expect(readSegments(await finishProgress(failAt(2)))[3]).toEqual([9, 9]);
     expect(readSegments(await finishProgress(finishAll))[3]).toEqual([18, 0]);
@@ -132,7 +127,7 @@ describe('the parts of a screen', () => {
     expect(review.fake.lastLines().at(-1)).toBe(
       `  ${drawKey('↑↓', 'choose')}   ${drawKey('Enter', 'change')}   ${drawKey('Ctrl+C', 'stop')}`,
     );
-    await stop(review);
+    await review.stop();
   });
 
   it('every table value starts at the same column', async () => {
@@ -153,7 +148,7 @@ describe('the parts of a screen', () => {
         expect(measureText(line.slice(0, line.indexOf(text))), text).toBe(19);
       }
     }
-    for (const run of [welcome, questions, review]) await stop(run);
+    for (const run of [welcome, questions, review]) await run.stop();
   });
 
   it('a heading is bold with a blank row under it', async () => {
@@ -162,7 +157,7 @@ describe('the parts of a screen', () => {
     expect(welcome.fake.lastLines()[at]).toBe(`  \x1b[1m${VIOLET}Have these ready\x1b[39m\x1b[22m`);
     expect(readPlainLines(welcome.fake)[at + 1]).toBe('');
     expect(readPlainLines(welcome.fake)[at + 2]).not.toBe('');
-    await stop(welcome);
+    await welcome.stop();
   });
 
   it('ASCII marks draw the stage line and the separators in ASCII', async () => {

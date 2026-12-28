@@ -90,21 +90,22 @@ export function showReview(terminal: Terminal, { kinds, answers, accounts }: Rev
 
 /** Lists the names and addresses. The email's question is the one that opens. */
 function listAccountSteps(draft: ReviewDraft, accounts: AccountSettings, look: Look): ReviewStep[] {
+  const { domain, address, repository, worker, database, bucket, app, folder } = accounts;
   const email = createTextQuestion(look, {
     label: 'Sign-in email',
     value: draft.email,
     refuse: (answer) => (EMAIL.test(answer) ? undefined : 'Enter an email address.'),
   });
   return [
-    { label: 'Domain', value: accounts.domain },
-    { label: 'Address', value: accounts.address },
+    { label: 'Domain', value: domain },
+    { label: 'Address', value: address },
     createStep(email, draft.email, (answer) => ({ ...draft, email: answer })),
-    { label: 'Repository', value: accounts.repository },
-    { label: 'Worker', value: accounts.worker },
-    { label: 'Database', value: accounts.database },
-    { label: 'Bucket', value: accounts.bucket },
-    { label: 'GitHub App', value: accounts.app },
-    { label: 'Folder', value: accounts.folder },
+    { label: 'Repository', value: repository },
+    { label: 'Worker', value: worker },
+    { label: 'Database', value: database },
+    { label: 'Bucket', value: bucket },
+    { label: 'GitHub App', value: app },
+    { label: 'Folder', value: folder },
     { label: 'Deploy token', value: TOKEN_REACH },
   ];
 }

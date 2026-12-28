@@ -11,7 +11,8 @@ const FRAME_MS = 120;
  * aborts or the function it returns is called. A look without motion gets no calls.
  */
 export function animate({ hasMotion }: Look, signal: AbortSignal, onFrame: (elapsed: number) => void): () => void {
-  if (!hasMotion) return () => {};
+  // A signal that has aborted sends no event to stop the timer.
+  if (!hasMotion || signal.aborted) return () => {};
   const startedAt = performance.now();
   const timer = setInterval(() => onFrame(performance.now() - startedAt), FRAME_MS);
   const stop = () => clearInterval(timer);

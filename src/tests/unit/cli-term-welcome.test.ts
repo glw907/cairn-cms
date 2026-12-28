@@ -111,6 +111,8 @@ describe('the Welcome screen', () => {
       `Setup found 3 records from an earlier version of cairn in ${folder}. They hold secrets. Setup deletes them when you continue.`,
     );
     expect(await readNotice({ count: 1, folder })).toContain('Setup found 1 record from');
+    const longFolder = '/Users/samantha.lee/Library/Application Support/cairn/sites';
+    expect(await readNotice({ count: 3, folder: longFolder })).toContain('Setup deletes them when you continue.');
   });
 
   it('ASCII marks and one ink draw the same rows', async () => {

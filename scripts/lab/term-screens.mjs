@@ -235,7 +235,7 @@ const SAMPLES = {
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),
-  'welcome-records': (terminal, screens) => showSiteAfter(terminal, screens, [], { count: 2, folder: '~/.config/cairn' }),
+  'welcome-records': (terminal, screens) => showSiteAfter(terminal, screens, [], { count: 2, folder: '~/.config/cairn/sites' }),
 };
 
 async function main() {

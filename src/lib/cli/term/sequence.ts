@@ -169,7 +169,10 @@ export function runSequence<Draft, Answer>(
       }
       if (!asked) {
         const opening = drawOpening?.(size.columns) ?? [];
-        return end ? opening : pickFitting([[...opening, ...drawKeys(['Enter continue', 'Ctrl+C stop'], look)]], size);
+        if (end) return opening;
+        const keys = drawKeys(['Enter continue', 'Ctrl+C stop'], look);
+        // A long page gives up its blank rows before its first lines.
+        return pickFitting([[...opening, ...keys], [...opening.filter((row) => row !== BLANK), ...keys]], size);
       }
       const back = findBefore(draft, asked) ? ['Esc back'] : [];
       const foot = drawKeys([...asked.question.keys, 'Enter continue', ...back, 'Ctrl+C stop'], look);

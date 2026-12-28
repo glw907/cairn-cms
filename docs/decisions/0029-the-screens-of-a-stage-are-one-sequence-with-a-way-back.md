@@ -6,9 +6,13 @@ Accepted. Adds to 0025, which stands.
 
 ## Context
 
+<!-- vale Google.Quotes = NO -->
+
 Each question was a view of its own, and Review was the only place an answer changed. On 2026-12-26 Geoff
 approved "Esc goes back a question and keeps your answers". GOV.UK's question pages put a Back link on every
 question.
+
+<!-- vale Google.Quotes = YES -->
 
 ## Decision
 

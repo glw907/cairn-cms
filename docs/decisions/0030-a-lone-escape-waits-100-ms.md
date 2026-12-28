@@ -1,4 +1,8 @@
+<!-- vale Cairn.TwoHeadedHeading = NO -->
+
 # A lone Escape waits 100 ms, and Escape with another key is Escape
+
+<!-- vale Cairn.TwoHeadedHeading = YES -->
 
 ## Status
 

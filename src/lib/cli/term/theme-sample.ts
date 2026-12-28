@@ -50,9 +50,12 @@ export function drawSampledChoices(
     .flatMap((note) => wrapRow({ text: note }, width))
     .map((line) => ({ lead, text: look.paint('muted', line) }));
   // With the sample under it, the list has no blank lines, since the shortest window has no room for them.
-  const drawn = isBeside
-    ? [...placeBeside(drawList(notes.length), page), ...notes]
-    : [...drawList(1 + page.length + notes.length, true), BLANK, ...page.map((text) => ({ lead, text })), ...notes];
+  const shown = isBeside
+    ? placeBeside(drawList(notes.length), page)
+    : [...drawList(1 + page.length + notes.length, true), BLANK, ...page.map((text) => ({ lead, text }))];
+  // The gap above the notes takes only a line that nothing else needs.
+  const hasGap = countLines([...shown, BLANK, ...notes], columns) <= rows;
+  const drawn = [...shown, ...(hasGap ? [BLANK] : []), ...notes];
   // The sample is the last thing to go.
   return isLastTry && countLines(drawn, columns) > rows ? drawChoices(choices, marked, room, look) : drawn;
 }

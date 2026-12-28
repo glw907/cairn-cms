@@ -6,8 +6,12 @@ Accepted.
 
 ## Context
 
+<!-- vale Google.Quotes = NO -->
+
 Setup needs a repository, a GitHub App the site saves through, and a first push. A user token with `repo` scope
 would reach every repository the owner has. GitHub's install page starts on "All repositories".
+
+<!-- vale Google.Quotes = YES -->
 
 ## Decision
 

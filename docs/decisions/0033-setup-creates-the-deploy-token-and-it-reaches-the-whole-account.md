@@ -1,4 +1,8 @@
+<!-- vale Cairn.TwoHeadedHeading = NO -->
+
 # Setup creates the deploy token, and it reaches the whole account
+
+<!-- vale Cairn.TwoHeadedHeading = YES -->
 
 ## Status
 
@@ -6,9 +10,13 @@ Accepted.
 
 ## Context
 
+<!-- vale Google.Quotes = NO -->
+
 GitHub Actions deploys the site, so the repository needs a Cloudflare token. Cloudflare refuses a token policy
 that names one Worker (code 1001). Geoff chose that setup creates the token, knowing it "covers every Worker in
 the account".
+
+<!-- vale Google.Quotes = YES -->
 
 ## Decision
 

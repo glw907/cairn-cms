@@ -6,9 +6,13 @@ Accepted.
 
 ## Context
 
+<!-- vale Google.Quotes = NO -->
+
 GitHub returns the app's private key once. Setup acts as the app with it, `cf deploy` needs it as the Worker's
 secret, and a stopped run must continue. GitHub prefers a key vault and allows an environment variable.
 Geoff chose a private file, "assuming that's reasonable security practice".
+
+<!-- vale Google.Quotes = YES -->
 
 ## Decision
 

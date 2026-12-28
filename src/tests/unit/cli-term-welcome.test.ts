@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { showWelcome } from '../../lib/cli/term/index.js';
+import { LABEL_WIDTH } from '../../lib/cli/term/rows.js';
 import { CTRL_C, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR } from './_fake-terminal.js';
 
 /** Runs the screen on a fake terminal, which holds the first drawing. */
@@ -12,16 +13,55 @@ describe('the Welcome screen', () => {
   it('lists the four stages and the three things to have ready', async () => {
     const { fake, result } = await start();
     const lines = readPlainLines(fake);
-    const stages = lines.flatMap((line) => /^ {2}(\d) {2}(\w+) +\S/.exec(line)?.slice(1).join(' ') ?? []);
+    const stages = lines.flatMap((line) => /^ {2}(\d)\. (\w+) +\S/.exec(line)?.slice(1).join(' ') ?? []);
     expect(stages).toEqual(['1 Site', '2 Accounts', '3 Review', '4 Build']);
 
-    const heading = lines.indexOf('  Have these ready');
+    const heading = lines.indexOf('  Have these ready:');
     const needs = lines.slice(heading + 2, lines.indexOf('', heading + 2));
     expect(needs).toEqual([
       expect.stringContaining('GitHub account'),
       expect.stringContaining('Workers Paid plan'),
       expect.stringContaining('domain'),
     ]);
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
+  it('each list opens with a line that ends in a colon, with a blank row under it', async () => {
+    const { fake, result } = await start();
+    const lines = readPlainLines(fake);
+    for (const [opening, first] of [
+      ['  Setup has four stages:', /^ {2}1\. Site/],
+      ['  Have these ready:', /^ {2}• /],
+    ] as const) {
+      const at = lines.indexOf(opening);
+      expect(at, opening).toBeGreaterThan(-1);
+      expect(lines.slice(at + 1, at + 3)).toEqual(['', expect.stringMatching(first)]);
+    }
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
+  it('the stages are numbered and the things to have ready are bulleted', async () => {
+    const { fake, result } = await start({ env: { ...TRUE_COLOR, CAIRN_THEME: 'dark' } });
+    const lines = readPlainLines(fake);
+    expect(lines.filter((line) => /^ {2}\d\. /.test(line)).map((line) => line.trim().split(' ')[0])).toEqual(['1.', '2.', '3.', '4.']);
+    expect(lines.filter((line) => line.startsWith('  • '))).toHaveLength(3);
+    // The numbers and the bullets are violet, and the stage names are bold.
+    const painted = fake.lastLines().join('\n');
+    expect(painted).toContain('\x1b[38;2;185;165;251m1.\x1b[39m \x1b[1mSite');
+    expect(painted).toContain('\x1b[38;2;185;165;251m•\x1b[39m ');
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
+  it('the stage text starts at the label column', async () => {
+    const { fake, result } = await start();
+    const lines = readPlainLines(fake);
+    for (const text of ['Name the site', 'Approve access', 'Check every', 'Create the site']) {
+      const line = lines.find((drawn) => drawn.includes(text)) ?? '';
+      expect(measureText(line.slice(0, line.indexOf(text))), text).toBe(2 + LABEL_WIDTH);
+    }
     fake.input.write(CTRL_C);
     await result;
   });
@@ -67,7 +107,7 @@ describe('the Welcome screen', () => {
     ];
     for (const { env, isAscii, isOneInk } of cases) {
       const { fake, result } = await start({ env });
-      expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('─', '-')) : expected);
+      expect(readPlainLines(fake)).toEqual(isAscii ? expected.map((line) => line.replaceAll('─', '-').replaceAll('•', '-')) : expected);
       expect(fake.lastLines().join('').includes('\x1b')).toBe(!isOneInk);
       expect(/^[\x20-\x7e]*$/.test(readPlainLines(fake).join(''))).toBe(isAscii);
       fake.input.write(ENTER);

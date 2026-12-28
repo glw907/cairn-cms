@@ -35,6 +35,8 @@ interface Marks {
   readonly fix: string;
   /** The frames a running step turns through. */
   readonly spinner: readonly string[];
+  /** Stands before each item of a list whose order doesn't matter. */
+  readonly bullet: string;
   /** Stands between two facts on one line. */
   readonly sep: string;
   readonly ellipsis: string;
@@ -69,6 +71,7 @@ const UNICODE_MARKS: Marks = {
   notStarted: '○',
   fix: '→',
   spinner: ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'],
+  bullet: '•',
   sep: '·',
   ellipsis: '…',
   upDown: '↑↓',
@@ -84,6 +87,7 @@ const ASCII_MARKS: Marks = {
   notStarted: 'o',
   fix: '>',
   spinner: ['*'],
+  bullet: '-',
   sep: '-',
   ellipsis: '...',
   upDown: 'Up/Down',

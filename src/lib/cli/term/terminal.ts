@@ -7,6 +7,7 @@ import { createPainter, findRoom, readSize, type Size } from './draw.js';
 import { askBackground, pickGround } from './ground.js';
 import { createKeyReader, type Key, type KeyReader } from './keys.js';
 import { DEPTH_256, readLook, readNamedGround, type Ground, type Look } from './look.js';
+import { drawCallout } from './rows.js';
 import { BLANK, MARGIN, type Row } from './text.js';
 
 /** The smallest window a screen is drawn in. */
@@ -82,18 +83,23 @@ export async function openTerminal(
   const { input, output, env } = streams;
   if (!input.isTTY || !output.isTTY || env.TERM === 'dumb') return undefined;
   const keys = createKeyReader(input);
-  const show: Terminal['show'] = (view) => showView(output, keys, view);
+  const openWith = (drawn: Look): Terminal => ({ look: drawn, show: (view) => showView(output, keys, drawn, view) });
   const look = readLook(streams, ground);
   const canAsk = query && ground === undefined && readNamedGround(env) === undefined && look.depth >= DEPTH_256;
-  if (!canAsk) return { look, show };
+  if (!canAsk) return openWith(look);
 
   const { background, isStopped } = await askBackground(output, keys);
   if (isStopped) return { look, show: async () => ({ kind: 'stopped', code: STOPPED_CODE }) };
-  if (background === undefined) return { look, show };
-  return { look: readLook(streams, pickGround(background, look.depth)), show };
+  if (background === undefined) return openWith(look);
+  return openWith(readLook(streams, pickGround(background, look.depth)));
 }
 
-function showView<State, Answer>(output: WriteStream, keys: KeyReader, view: View<State, Answer>): Promise<Result<Answer>> {
+function showView<State, Answer>(
+  output: WriteStream,
+  keys: KeyReader,
+  look: Look,
+  view: View<State, Answer>,
+): Promise<Result<Answer>> {
   return new Promise((resolve, reject) => {
     const painter = createPainter(output);
     const ending = new AbortController();
@@ -126,7 +132,8 @@ function showView<State, Answer>(output: WriteStream, keys: KeyReader, view: Vie
     /** Draws the state. The last drawing stays in the scrollback, so it's made at any size. */
     function draw(isLast = false): void {
       const tooSmall = isTooSmall() && !isLast;
-      painter.paint(tooSmall ? [BLANK, { lead: MARGIN, text: TOO_SMALL }] : view.render(state, findRoom(readSize(output))));
+      const callout = () => [BLANK, ...drawCallout('unknown', [{ lead: MARGIN, text: TOO_SMALL }], look)];
+      painter.paint(tooSmall ? callout() : view.render(state, findRoom(readSize(output))));
     }
 
     function move(next: (state: State) => Next<State, Answer>): void {

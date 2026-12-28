@@ -67,7 +67,11 @@ function drawStageLine(stage: Stage | undefined, width: number, { marks, paint }
   }).join(' ');
 }
 
-/** Draws the heading of a part of a screen, with a blank line under it. */
+// WATCH: only a test calls this until a screen has a heading again. Drop the `@internal` tag then.
+/**
+ * Draws the heading of a part of a screen, with a blank line under it.
+ * @internal
+ */
 export function drawHeading(text: string, { paint }: Look): Row[] {
   return [{ lead: MARGIN, text: paint('heading', text) }, BLANK];
 }

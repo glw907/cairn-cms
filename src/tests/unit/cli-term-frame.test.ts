@@ -1,6 +1,7 @@
 // What setup's screens share: the title, the stage line, the keys, a heading, and the column of the values.
 import { describe, expect, it } from 'vitest';
 import { showProgress, showReview, showWelcome, type ProgressOptions } from '../../lib/cli/term/index.js';
+import { drawHeading } from '../../lib/cli/term/rows.js';
 import { KINDS, start as startQuestions } from './_fake-questions.js';
 import { DOWN, drive, ENTER, fakeTerminal, measureText, open, readPlainLines, TRUE_COLOR, type FakeTerminal } from './_fake-terminal.js';
 
@@ -152,12 +153,8 @@ describe('the parts of a screen', () => {
   });
 
   it('a heading is bold with a blank row under it', async () => {
-    const welcome = await startWelcome();
-    const at = readPlainLines(welcome.fake).indexOf('  Have these ready');
-    expect(welcome.fake.lastLines()[at]).toBe(`  \x1b[1m${VIOLET}Have these ready\x1b[39m\x1b[22m`);
-    expect(readPlainLines(welcome.fake)[at + 1]).toBe('');
-    expect(readPlainLines(welcome.fake)[at + 2]).not.toBe('');
-    await welcome.stop();
+    const { look } = await open(fakeTerminal({ env: DARK }));
+    expect(drawHeading('What to Do', look)).toEqual([{ lead: '  ', text: `\x1b[1m${VIOLET}What to Do\x1b[39m\x1b[22m` }, { text: '' }]);
   });
 
   it('ASCII marks draw the stage line and the separators in ASCII', async () => {

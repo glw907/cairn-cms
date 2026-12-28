@@ -23,20 +23,29 @@ export interface StepFailure {
   readonly detail?: string;
 }
 
+/** What a step waits for. */
+export interface Wait {
+  readonly sentence: string;
+  /** The page to open. A sentence that names the same address shows it once. */
+  readonly link?: string;
+  /** When the approval stops working. */
+  readonly until?: Date;
+}
+
 /** What a run reports, as the parts of the schema's events this screen draws. */
 export type SetupEvent =
   | { readonly kind: 'step_started' | 'step_done'; readonly step: string }
   | { readonly kind: 'step_failed'; readonly step: string; readonly failure: StepFailure }
-  | { readonly kind: 'waiting'; readonly step: string; readonly sentence: string }
+  | ({ readonly kind: 'waiting'; readonly step: string } & Wait)
   /** The run goes on with an unfinished site, at the named step. */
   | { readonly kind: 'resumed'; readonly step?: string }
   | { readonly kind: 'summary' };
 
-/** A step and how far it is. A waiting step holds the sentence that says what it waits for. */
+/** A step and how far it is. */
 export type StepState = ProgressStep &
   (
     | { readonly status: 'not started' | 'running' | 'done' }
-    | { readonly status: 'waiting'; readonly sentence: string }
+    | { readonly status: 'waiting'; readonly wait: Wait }
     | { readonly status: 'failed'; readonly failure: StepFailure }
   );
 
@@ -75,8 +84,10 @@ function moveStep(step: StepState, event: Exclude<SetupEvent, { readonly kind: '
       return { ...step, status: 'done' };
     case 'step_failed':
       return { ...step, status: 'failed', failure: event.failure };
-    case 'waiting':
-      return { ...step, status: 'waiting', sentence: event.sentence };
+    case 'waiting': {
+      const { sentence, link, until } = event;
+      return { ...step, status: 'waiting', wait: { sentence, link, until } };
+    }
   }
 }
 

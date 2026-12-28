@@ -152,6 +152,34 @@ export function splitAddresses(sentence: string): { readonly text: string; reado
     .filter(({ text }) => text !== '');
 }
 
+/** Splits a sentence so that each address gets a line of its own. The punctuation and the spaces beside it go with the break. */
+export function splitLines(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
+  return splitAddresses(sentence)
+    .map(({ text, isAddress }) => ({ text: isAddress ? text : text.replace(/^[.,]?\s*/, '').trimEnd(), isAddress }))
+    .filter(({ text }) => text !== '');
+}
+
+/** Paints a sentence of an ending, with each command as code and each address as a link on a line of its own. */
+export function paintSentence(sentence: string, look: Look): string {
+  return splitLines(sentence)
+    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintCommands(text, look)))
+    .join('\n');
+}
+
+/** The things setup leaves that a person may want to remove, in bold where a line opens with one. */
+const KEPT_THING = /^(?:Deploy token|GitHub App)(?= )/;
+
+/** Draws what setup left in place under its heading, a bullet for each line. Without lines it draws nothing. */
+export function drawLeft(lines: readonly string[], look: Look): Row[] {
+  if (lines.length === 0) return [];
+  const lead = `${MARGIN}${look.paint('accent', look.marks.bullet)} `;
+  const drawn = lines.map((line) => {
+    const text = paintSentence(line, look).replace(KEPT_THING, (thing) => look.paint('strong', thing));
+    return { lead, text };
+  });
+  return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
+}
+
 /** Paints a line of help, with each address in it as a link. */
 export function paintHelp(line: string, { paint, link }: Look): string {
   return splitAddresses(line)

@@ -27,24 +27,21 @@ const drawSample = {
   update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
 };
 
-const PROGRESS = {
-  siteName: 'Field Notes',
-  steps: [
-    { id: 'files', label: 'Write the site files' },
-    { id: 'services', label: 'Set up the database, storage bucket, and email' },
-    { id: 'commit', label: 'Commit the site' },
-    { id: 'app', label: 'Create the GitHub App' },
-    { id: 'push', label: 'Push the site to GitHub' },
-    { id: 'deploy', label: 'Run the first deploy', detail: 'The first deploy takes a few minutes.' },
-    { id: 'address', label: 'Connect your address' },
-    { id: 'sign-in', label: 'Sign in to the admin' },
+/** What setup left behind, as the stopped and finished screens list it. */
+const LEFT = {
+  stopped: [
+    "The app's key is in .cairn/app-key.json. Setup needs it to continue. To abandon this site, delete the file and the app.",
+    'This computer is still signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup`.',
   ],
-  stopLine: 'Run `npx cairn new` in this folder to continue.',
+  finished: [
+    'Deploy token cairn-field-notes. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
+    'GitHub App field-notes-cairn, installed on example/field-notes. The site saves your edits through it. To remove it, go to github.com/settings/apps/field-notes-cairn.',
+    "Setup deleted the app's key file and signed out of Cloudflare. The site keeps its own copy of the key.",
+  ],
 };
 
-/** A list of steps long enough to fold in the shortest window. */
-const TWELVE = {
-  ...PROGRESS,
+const PROGRESS = {
+  siteName: 'Field Notes',
   steps: [
     { id: 'services', label: 'Create the database, storage bucket, and email' },
     { id: 'app', label: 'Create the repository and the GitHub App' },
@@ -59,7 +56,25 @@ const TWELVE = {
     { id: 'sign-in', label: 'Create your sign-in' },
     { id: 'finish', label: 'Finish' },
   ],
+  stopLine: 'Run `npx cairn new` in this folder to continue.',
+  listLeft: () => LEFT.stopped,
 };
+
+/** What the finished screen shows. */
+const LIVE = {
+  siteName: PROGRESS.siteName,
+  address: 'https://www.example.com',
+  signInLink: 'https://www.example.com/admin/auth/confirm?token=k3f9Qm2vX7pLr8sWdN4tYb6hJc1gZaEu5oKiRf0wTxM',
+  left: LEFT.finished,
+  attention: [],
+  elapsed: 456_000,
+};
+
+/** The lines that need attention after a run that finished with trouble. */
+const ATTENTION = [
+  "GitHub's first deploy failed. The site is live from this computer's deploy. See https://github.com/example/field-notes/actions/runs/81.",
+  "Setup couldn't sign out of Cloudflare. Run `npx cf auth delete cairn-setup`.",
+];
 
 /** Reports the steps before the named one, one each 150 ms, and then starts it. Without a name it reports every step. */
 async function reportTo(steps, last, report, signal) {
@@ -75,15 +90,21 @@ async function reportTo(steps, last, report, signal) {
 const progressOf = (list, run) => (terminal, { showProgress }) =>
   showProgress(terminal, { ...list, run: (report, signal) => run(list.steps, report, signal) });
 
-/** Makes a run that stays on one step until Ctrl+C. With a sentence, the step waits for the person. */
-const stayOn = (step, sentence) => async (steps, report, signal) => {
+/** Makes a run that stays on one step until Ctrl+C. With a wait, the step waits for the person, for `minutes` at most. */
+const stayOn = (step, wait) => async (steps, report, signal) => {
   await reportTo(steps, step, report, signal);
-  if (sentence) report({ kind: 'waiting', step, sentence });
+  if (wait) report({ kind: 'waiting', step, ...wait, until: new Date(Date.now() + wait.minutes * 60_000) });
   await setTimeout(3_600_000, undefined, { signal });
 };
 
+/** What the step that creates the app waits for. */
+const APPROVAL = {
+  sentence: 'Waiting for you in the browser. If no page opened, go to http://127.0.0.1:49152/app.',
+  link: 'http://127.0.0.1:49152/app',
+};
+
 /** A list of steps short enough that an 80-column window of 24 rows shows a whole failure. */
-const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => id !== 'commit' && id !== 'app') };
+const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => ['services', 'app', 'files', 'deploy', 'push', 'finish'].includes(id)) };
 
 /** A run whose first deploy fails. */
 async function runToFailure(steps, report, signal) {
@@ -94,9 +115,9 @@ async function runToFailure(steps, report, signal) {
     step: 'deploy',
     failure: {
       happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
-      did: 'Setup created the services and pushed the site to GitHub.',
+      did: 'Setup created the services and wrote the site files.',
       left: 'The repository example/field-notes, the database, and the storage bucket.',
-      do: 'Run `npx cairn new` again. Setup resumes at the first deploy.',
+      do: 'Run `npx cairn new` again. Setup resumes at the deploy.',
       detail: 'npm error code ETIMEDOUT',
     },
   });
@@ -210,26 +231,25 @@ const SAMPLES = {
   account: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts),
   domain: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts.slice(0, 1)),
   draw: (terminal) => terminal.show(drawSample),
+  finished: (terminal, { showFinished }) => showFinished(terminal, LIVE),
+  'finished-attention': (terminal, { showFinished }) => showFinished(terminal, { ...LIVE, attention: ATTENTION }),
   progress: progressOf(PROGRESS, stayOn('deploy')),
   'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),
   'progress-failed': progressOf(FAILING, runToFailure),
-  'progress-twelve': progressOf(TWELVE, stayOn('build')),
+  'progress-building': progressOf(PROGRESS, stayOn('build')),
+  'progress-waiting': progressOf(PROGRESS, stayOn('app', { ...APPROVAL, minutes: 60 })),
+  'progress-countdown': progressOf(PROGRESS, stayOn('app', { ...APPROVAL, minutes: 5 })),
   // The sentence is long enough that an 80-column window of 24 rows leaves out steps above and below.
-  'progress-twelve-waiting': progressOf(
-    TWELVE,
-    stayOn(
-      'deploy',
-      'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. Setup goes on by itself once the page says that the deploy is approved. The page may ask you to sign in to Cloudflare first. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
-    ),
-  ),
-  'progress-waiting': progressOf(
+  'progress-waiting-long': progressOf(
     PROGRESS,
-    stayOn(
-      'app',
-      'Approve the page GitHub opened in your browser. If the page closed, open this link: https://github.com/settings/apps/new?state=k3f9',
-    ),
+    stayOn('deploy', {
+      minutes: 5,
+      sentence:
+        'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. Setup goes on by itself once the page says that the deploy is approved. The page may ask you to sign in to Cloudflare first. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
+    }),
   ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
+  resume: (terminal, { showResume }) => showResume(terminal, { ...PROGRESS, finished: 4 }),
   review: showSampleReview,
   'sign-in': (terminal, { showSignIn }) => showSignIn(terminal, CLOUDFLARE.makeSignIn()),
   // The site's name, and the first kind, which has a list of themes.
@@ -271,7 +291,8 @@ async function main() {
   }
   if (!bare) console.log('Sample data. Nothing is created.');
   const result = await SAMPLES[name](terminal, screens);
-  if (bare) await setTimeout(3_600_000);
+  // The finished page about fills a window of 24 rows, and a line below it would push its title out of view.
+  if (bare || name.startsWith('finished')) await setTimeout(3_600_000);
   else if (result.kind === 'stopped') process.exitCode = result.code;
   else if (name !== 'draw') await terminal.show(holdSample);
 }

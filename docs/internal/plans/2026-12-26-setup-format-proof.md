@@ -6,13 +6,15 @@
 Readers who hadn't built the screens compared every capture with its mock twice. One fix came between the two
 grades, and one more reader looked at 22 captures of the second set for what a person would notice first.
 
-The second grade read captures of commit `1a1c6e0d6`. The full set was made again on `554efcf9d`, and its text is
-the same in all 89, apart from the spinner's frame in one and the time in another.
+The second grade read captures of commit `1a1c6e0d6`. In that set `waiting12` showed all twelve steps at 80
+columns, where its mock leaves some out. No grader saw it, but the branch's reviewer did, and `c01ca9b6a` made the
+sample's sentence longer. All 89 were captured again on that commit, and a new reader graded the five `waiting12`
+captures. The text of the other 84 is the same as in the graded set, apart from spinner frames and seconds.
 
 | Grade | Structural | Cosmetic |
 | --- | --- | --- |
 | First | 4 | 15 |
-| Second, with the extra reader's repeats | 6 | 18 |
+| Second, with the two extra readers' repeats | 8 | 21 |
 
 ## Structural findings
 
@@ -28,9 +30,11 @@ the same in all 89, apart from the spinner's frame in one and the time in anothe
   it is still in force. The test 'plain mode draws no spinner frame and no moving clock' holds it. A time that
   stood still would be wrong a second later. The last drawing of a run says how long it took.
 - **The running mark.** Section 1 of the research gives `o` to a step that hasn't started. Plain output has no
-  bold, so with `o` nothing would tell the running step from the ones after it.
-- **The blank row.** The mocks disagree. `plain/options.png` parts two choices of the same shape, a name over a
-  one-line description, with a blank row. The list does that whenever the window has room, and this one does.
+  bold, so with `o` only the detail line under the running step would tell it from the ones after it.
+- **The blank row.** The mocks disagree by width. `plain/options.png` parts two choices of the same shape, a name
+  over a one-line description, and at 60 columns neither `narrow-plain/theme.png` nor `narrow-plain/options.png`
+  does. Section 6 asks for the row "between choices that wrap". The list puts it between choices that take more than
+  one line, at either width, whenever the window has room.
 
 ## Cosmetic findings
 
@@ -41,7 +45,7 @@ closed the first grade's finding in `theme-dark`, `theme-light`, `theme-unknown`
 | --- | --- | --- |
 | `theme-narrow`, `options-dark`, `options-light`, `options-narrow` | The sample's note touches the sample's bottom edge. | All 24 rows are in use. A gap would push something else off the screen. |
 | `building-dark`, `building-light`, `building-narrow`, `building-no-color`, `waiting12-dark`, `waiting12-light`, `waiting12-narrow` | `◐` draws smaller than `●` and `○`. | The font draws it that way, and the mocks show the same. |
-| `options-dark`, `options-narrow` | Each choice is one long label, where the mock has a short name over a description. | The words come from the Survey theme's file, and no screen code can split them. |
+| `options-dark`, `options-light`, `options-narrow`, `options-plain`, `options-narrow-plain` | Each choice is one long label, where the mock has a short name over a description. | The words come from the Survey theme's file, and no screen code can split them. |
 
 "Map detail doesn't appear in the sample." shows on the Ink color question too, after Map detail is answered. No
 capture stops there, so no reader graded it. It's still open.

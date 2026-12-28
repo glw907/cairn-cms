@@ -1,12 +1,12 @@
 // cairn-cms: runs the screens of one stage of setup as one view, so that Escape has a step to go back to. The
 // caller lists the steps from a draft of the answers. The draft stays whole on the way back, and a step says for
 // itself what a new answer does to the ones that depended on it. Review asks the same steps in its list.
-import { pickFitting, type Size } from './draw.js';
+import { pickFitting, type InputRoom, type Size } from './draw.js';
 import { isKey, type Key } from './keys.js';
 import type { Look } from './look.js';
-import { drawKeys, drawSetting, drawStage, paintHelp, type StageName } from './rows.js';
+import { drawHeading, drawKeys, drawSetting, drawStage, paintHelp, type StageName } from './rows.js';
 import type { Next, Result, Terminal } from './terminal.js';
-import { BLANK, MARGIN, type Row } from './text.js';
+import { BLANK, countLines, MARGIN, type Row } from './text.js';
 
 /** A question, and the field or the list that answers it. */
 export interface Question<State, Answer> {
@@ -14,10 +14,10 @@ export interface Question<State, Answer> {
   /** Lines that explain the question. */
   readonly help?: readonly string[];
   readonly initial: State;
-  /** Whether a blank line sets the field or the list apart from the words above it. */
+  /** Whether Review sets the field or the list apart from the words above it with a blank line. A sequence always does. */
   readonly hasGap: boolean;
   /** Draws the field or the list for the room it has. */
-  drawInput(state: State, columns: number): readonly Row[];
+  drawInput(state: State, room: InputRoom): readonly Row[];
   /** The keys that work besides Enter. */
   readonly keys: readonly string[];
   update(state: State, key: Key): Next<State, Answer>;
@@ -27,7 +27,7 @@ export interface Question<State, Answer> {
 
 /** A question on screen, with what the person has typed or marked in it. */
 export interface OpenQuestion<Draft> extends Pick<Question<unknown, unknown>, 'label' | 'help' | 'hasGap' | 'keys'> {
-  drawInput(columns: number): readonly Row[];
+  drawInput(room: InputRoom): readonly Row[];
   /** Gives the question's next state, or the draft with its answer. */
   press(key: Key): OpenQuestion<Draft> | { readonly draft: Draft };
 }
@@ -54,7 +54,7 @@ export function createStep<State, Answer, Draft>(
     help: question.help,
     hasGap: question.hasGap,
     keys: question.keys,
-    drawInput: (columns) => question.drawInput(state, columns),
+    drawInput: (room) => question.drawInput(state, room),
     press(key) {
       const next = question.update(state, key);
       return 'answer' in next ? { draft: save(next.answer) } : open(next.state);
@@ -140,28 +140,27 @@ function listAskable<Draft>(steps: readonly Step<Draft>[]): Asked<Draft>[] {
   return steps.flatMap(({ question }, place) => (question ? [{ place, question }] : []));
 }
 
-/** Draws a step's answer beside its label, or a dot for one that waits. */
-function drawStep<Draft>({ label, value, note = value }: Step<Draft>, look: Look): Row {
-  return drawSetting(label, note ?? look.paint('muted', look.marks.sep), look);
+/** Draws a step's answer beside its label. */
+function drawStep<Draft>({ label, value = '', note = value }: Step<Draft>, look: Look): Row {
+  return drawSetting(label, note, look);
 }
 
-/** Draws a question's label and help. `isTight` leaves out the blank line that sets a list apart from them. */
-export function drawWords(
-  { label, help = [], hasGap }: Pick<OpenQuestion<unknown>, 'label' | 'help' | 'hasGap'>,
-  look: Look,
-  { lead, helpLead, isTight }: { readonly lead: string; readonly helpLead: string; readonly isTight: boolean },
-): Row[] {
-  return [
-    { lead, text: look.paint('heading', label) },
-    ...help.map((line) => ({ lead: helpLead, text: paintHelp(line, look) })),
-    ...(hasGap && !isTight ? [BLANK] : []),
-  ];
+/** Names the questions still to come on one line, or draws nothing when there are none. */
+function drawNext<Draft>(later: readonly Step<Draft>[], look: Look): Row[] {
+  // A step with a value and no question was settled by an answer above it.
+  const names = later.filter(({ question, value }) => question || value === undefined).map(({ label }) => lowerFirst(label));
+  return names.length > 0 ? [BLANK, { lead: MARGIN, text: look.paint('help', `Next: ${names.join(', ')}`) }] : [];
+}
+
+/** Writes a label as it stands inside a sentence. A first word with another capital, such as "AI", stays as it is. */
+function lowerFirst(label: string): string {
+  return label.replace(/^\p{Lu}(?!\S*\p{Lu})/u, (letter) => letter.toLowerCase());
 }
 
 /**
- * Draws the question between the answers above it and the names of the steps below. Where the window is too short
- * for all of it, the blank line above the title goes first, and then the oldest answers. The latest one stays
- * longest, since a question can build on the answer just above it.
+ * Draws the question between the answers above it and the line that names the ones to come. A window too short for
+ * all of it loses the blank line above the title first, then the "Next:" line, and then the answers, oldest first.
+ * The latest answer outlasts the blank line above the field or the list, since a question can build on it.
  */
 function drawAsked<Draft>(
   {
@@ -180,25 +179,30 @@ function drawAsked<Draft>(
   size: Size,
   look: Look,
 ): readonly Row[] {
+  const help = (question.help ?? []).map((line) => ({ lead: MARGIN, text: paintHelp(line, look) }));
+  const words = [...drawHeading(question.label, look), ...(help.length > 0 ? [...help, BLANK] : [])];
+  const draw = (first: readonly Row[], above: readonly Row[], after: readonly Row[], { isTight = false, isLastTry = false } = {}) => {
+    const before = [...first, ...(above.length > 0 ? [...above, BLANK] : []), ...(isTight ? words.slice(0, -1) : words)];
+    const rows = size.rows - countLines([...before, ...after], size.columns);
+    return [...before, ...question.drawInput({ columns: size.columns, rows, isLastTry }), ...after];
+  };
   const answered = steps.slice(0, place).map((step) => drawStep(step, look));
-  // A step below can have an answer from before the person went back. Only a stop shows it, since it's asked again.
-  const later = steps.slice(place + 1).map((step) => drawStep(isStopped ? step : { label: step.label }, look));
-  const below = later.length > 0 ? [BLANK, ...later] : [];
-  const drawQuestion = (isTight = false) => [
-    ...drawWords(question, look, { lead: MARGIN, helpLead: MARGIN, isTight }),
-    ...question.drawInput(size.columns),
-  ];
-  const draw = (above: readonly Row[], after: readonly Row[], middle = drawQuestion()) => [
-    ...top,
-    ...(above.length > 0 ? [...above, BLANK] : []),
-    ...middle,
-    ...after,
-    ...(isStopped ? [] : foot),
-  ];
-  const full = draw(answered, below);
-  // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the keys.
-  if (isStopped) return full;
-  const latest = answered.slice(-1);
-  const shorter = answered.slice(1).map((_, index) => draw(answered.slice(index + 1), below));
-  return pickFitting([full, ...shorter, draw(latest, []), draw(latest, [], drawQuestion(true)), draw([], [])], size);
+  const later = steps.slice(place + 1);
+  if (isStopped) {
+    // The last drawing can be longer than the window, so a stop leaves every answer in the scrollback, without the
+    // keys. A step below can have an answer from before the person went back.
+    const kept = later.filter(({ value }) => value !== undefined).map((step) => drawStep(step, look));
+    return draw(top, answered, kept.length > 0 ? [BLANK, ...kept] : []);
+  }
+  const short = top.slice(1);
+  return pickFitting(
+    [
+      draw(top, answered, [...drawNext(later, look), ...foot]),
+      ...answered.map((_, dropped) => draw(short, answered.slice(dropped), foot)),
+      draw(short, answered.slice(-1), foot, { isTight: true }),
+      draw(short, [], foot),
+      draw(short, [], foot, { isTight: true, isLastTry: true }),
+    ],
+    size,
+  );
 }

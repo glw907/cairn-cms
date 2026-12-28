@@ -4,9 +4,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { SampleColors, ThemeChoice } from '../setup/choices.js';
 import { measureText } from './cells.js';
-import { drawChoices, spaceChoices, stackChoices, type Choice } from './choice-list.js';
+import { drawChoices, stackChoices, type Choice } from './choice-list.js';
+import type { InputRoom } from './draw.js';
 import { DEPTH_256, startColor, type Look } from './look.js';
-import { clipText, MARGIN, wrapRow, type Row } from './text.js';
+import { BLANK, clipText, countLines, MARGIN, wrapRow, type Row } from './text.js';
 
 /** A theme as a person would have it now, with the marked choice taken. */
 export interface Sample {
@@ -23,31 +24,35 @@ const LIST_WIDTH = 36;
 /** The widest a sample gets. */
 const MAX_WIDTH = 56;
 
-/** Draws a list with the sample of what the marked choice gives. */
+/** Draws a list with the sample of what the marked choice gives. The list is as wide without a sample as beside one. */
 export function drawSampledChoices(
   { choices, marked, sample }: { readonly choices: readonly Choice<unknown>[]; readonly marked: number; readonly sample: Sample },
-  columns: number,
+  room: InputRoom,
   look: Look,
 ): Row[] {
+  const { columns, rows, isLastTry } = room;
+  const isBeside = columns >= BESIDE_COLUMNS;
+  const listColumns = isBeside ? LIST_WIDTH - MARGIN.length : columns;
+  const drawList = (used: number, isDense = false) =>
+    stackChoices(choices, marked, { columns: listColumns, rows: rows - used, isLastTry, isDense }, look).flatMap((row) => wrapRow(row, listColumns));
   if (look.depth < DEPTH_256) {
     // One ink can come from the terminal or from the person's settings, so the line blames neither.
     const reason = look.depth === 1 ? "Setup isn't using color, so there's no sample." : "This terminal can't show the theme's colors.";
-    return [
-      ...spaceChoices(drawChoices(choices, marked, look), columns),
-      { text: '' },
-      { lead: MARGIN, text: look.paint('muted', reason) },
-    ];
+    const foot = [BLANK, { lead: MARGIN, text: look.paint('muted', reason) }];
+    return [...drawList(countLines(foot, columns)).map((text) => ({ text })), ...foot];
   }
-  const isBeside = columns >= BESIDE_COLUMNS;
   const lead = isBeside ? ' '.repeat(LIST_WIDTH) : MARGIN;
   const width = Math.min(columns - lead.length, MAX_WIDTH);
   const page = drawPage(sample, width, look);
   const notes = listNotes(sample)
     .flatMap((note) => wrapRow({ text: note }, width))
     .map((line) => ({ lead, text: look.paint('muted', line) }));
-  if (isBeside) return [...placeBeside(stackChoices(choices, marked, LIST_WIDTH - MARGIN.length, look), page), ...notes];
   // With the sample under it, the list has no blank lines, since the shortest window has no room for them.
-  return [...drawChoices(choices, marked, look), { text: '' }, ...page.map((text) => ({ lead, text })), ...notes];
+  const drawn = isBeside
+    ? [...placeBeside(drawList(notes.length), page), ...notes]
+    : [...drawList(1 + page.length + notes.length, true).map((text) => ({ text })), BLANK, ...page.map((text) => ({ lead, text })), ...notes];
+  // The sample is the last thing to go.
+  return isLastTry && countLines(drawn, columns) > rows ? drawChoices(choices, marked, room, look) : drawn;
 }
 
 /** Says what the sample leaves out, so nobody waits for a choice to change it. */

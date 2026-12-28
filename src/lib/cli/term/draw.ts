@@ -91,6 +91,12 @@ export function readSize(output: WriteStream): Size {
   return { columns: output.columns || 80, rows: output.rows || 24 };
 }
 
+/** The room for a field or a list, with the rest of its screen already counted. */
+export interface InputRoom extends Size {
+  /** True once the screen has nothing else to give up. A list may then drop its sample, or show fewer choices. */
+  readonly isLastTry?: boolean;
+}
+
 /** The part of a window a screen draws in, which leaves a margin at the right edge like the one at the left. */
 export function findRoom({ columns, rows }: Size): Size {
   return { columns: Math.max(1, columns - MARGIN.length), rows };

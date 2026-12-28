@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { readKindChoices } from '../../lib/cli/setup/index.js';
-import { KINDS, start } from './_fake-questions.js';
+import { INK, KINDS, makeTheme, start } from './_fake-questions.js';
 import { DOWN, ENTER, expectGivenBack, measureText, readPlainLines, TRUE_COLOR, UP } from './_fake-terminal.js';
 
 const LEFT = '\x1b[D';
 const BACKSPACE = '\x7f';
 /** The cells left of a field's value: the margin, the pointer, and a space. */
 const FIELD_START = 4;
+
+const DARK = { ...TRUE_COLOR, CAIRN_THEME: 'dark' };
+/** The colors of the dark look that these tests read. */
+const VIOLET = '\x1b[38;2;185;165;251m';
+const MUTED = '\x1b[38;2;168;164;158m';
+const RED = '\x1b[38;2;255;142;134m';
 
 /** The field's value as the screen shows it, up to the cell the cursor needs. */
 function readField({ fake }: Awaited<ReturnType<typeof start>>): string {
@@ -204,12 +210,95 @@ describe('the questions', () => {
 
   it('Ctrl+C leaves every answer so far, in a window with no room for them too', async () => {
     const run = await start({ columns: 60, kinds: await readKindChoices() });
-    await run.send('Field Notes', ENTER, ENTER, DOWN, ENTER);
+    await run.send('Field Notes', ENTER, DOWN, ENTER);
     expect(run.readScreen()).not.toContain('Kind of site');
     await run.stop();
     for (const label of ['Site name', 'Kind of site', 'Theme']) expect(run.readScreen()).toContain(`\n  ${label} `);
     // Nor does it offer keys that no longer work.
     expect(run.readScreen()).not.toMatch(/Ctrl\+C|Enter continue/);
+  });
+
+  it('the question name is a heading and its help is muted italic', async () => {
+    const run = await start({ env: DARK });
+    const lines = run.fake.lastLines();
+    const heading = lines.indexOf(`  \x1b[1m${VIOLET}Site name\x1b[39m\x1b[22m`);
+    expect(heading).toBeGreaterThan(0);
+    expect(lines.slice(heading + 1, heading + 4)).toEqual(['', `  \x1b[3m${MUTED}It shows at the top of every page.\x1b[39m\x1b[23m`, '']);
+    await run.stop();
+  });
+
+  it('one Next line names the questions still to come', async () => {
+    const readNext = (run: Awaited<ReturnType<typeof start>>) => readPlainLines(run.fake).filter((line) => line.includes('Next:'));
+    const run = await start({ env: DARK, rows: 30, kinds: [{ ...KINDS[0], themes: [makeTheme('Bare'), makeTheme('Inked', [INK])] }] });
+    expect(readNext(run)).toEqual(['  Next: kind of site, theme, AI crawlers']);
+    expect(run.readPainted()).toContain(`\x1b[3m${MUTED}Next: `);
+    await run.send('F', ENTER);
+    expect(readNext(run)).toEqual(['  Next: theme, AI crawlers']);
+    await run.send(ENTER);
+    expect(readNext(run)).toEqual(['  Next: AI crawlers']);
+    // The second theme brings a question of its own.
+    await run.send(DOWN, ENTER);
+    expect(run.readAsked()).toBe('Ink');
+    expect(readNext(run)).toEqual(['  Next: AI crawlers']);
+    await run.send(ENTER);
+    expect(readNext(run)).toEqual([]);
+    await run.stop();
+  });
+
+  it('a refused answer shows in a callout with the failing mark in the margin', async () => {
+    const run = await start({ env: DARK });
+    await run.send(ENTER);
+    const lines = run.fake.lastLines();
+    const refused = lines.findIndex((line) => line.includes('Enter a site name.'));
+    expect(lines[refused]).toBe(`${RED}▌\x1b[39m ${RED}■\x1b[39m Enter a site name.`);
+    expect([lines[refused - 1], lines[refused + 1]]).toEqual(['', '']);
+    await run.stop();
+  });
+
+  it('a window too short drops the blank row above the title, then the Next line, then the oldest answers', async () => {
+    const options = Array.from({ length: 6 }, (_, index) => ({ ...INK, key: `ink${index}`, label: `Ink ${index}` }));
+    const answers = ['Site name', 'Kind of site', 'Theme', 'Ink 0', 'Ink 1', 'Ink 2', 'Ink 3'];
+    const run = await start({ columns: 60, rows: 50, kinds: [{ ...KINDS[0], themes: [makeTheme('Inked', options)] }] });
+    await run.send('F', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+    expect(run.readAsked()).toBe('Ink 4');
+
+    const seen: string[] = [];
+    for (let rows = 50; rows >= 24; rows -= 1) {
+      run.fake.resize({ rows });
+      const lines = readPlainLines(run.fake);
+      expect(lines.length).toBeLessThanOrEqual(rows);
+      const kept = answers.filter((label) => lines.some((line) => line.startsWith(`  ${label}  `)));
+      // The answers left are always the latest ones.
+      expect(kept).toEqual(answers.slice(answers.length - kept.length));
+      const state = `${lines[0] === '' ? 'blank ' : ''}${lines.some((line) => line.includes('Next:')) ? 'next ' : ''}${kept.length}`;
+      if (seen.at(-1) !== state) seen.push(state);
+    }
+    expect(seen.slice(0, 4)).toEqual(['blank next 7', 'next 7', '7', '6']);
+    await run.stop();
+  });
+
+  it('a list longer than its room scrolls, keeps five choices and the marked one in view, and counts the rest above and below', async () => {
+    const labels = Array.from({ length: 20 }, (_, index) => `Kind ${String(index + 1).padStart(2, '0')}`);
+    for (const [description, env, countOf] of [
+      ['Short.', TRUE_COLOR, { above: /^ {4}↑ (\d+) more$/, below: /^ {4}↓ (\d+) more$/ }],
+      // At 60 columns this wraps, so each choice takes two lines and a blank one.
+      ['A description too long for one line of the window.', { ...TRUE_COLOR, LANG: 'C' }, { above: /^ {4}\.\.\. (\d+) more above$/, below: /^ {4}\.\.\. (\d+) more below$/ }],
+    ] as const) {
+      const run = await start({ columns: 60, env, kinds: labels.map((label) => ({ ...KINDS[0], id: label, label, description })) });
+      await run.send('F', ENTER);
+      for (const [index, marked] of labels.entries()) {
+        const lines = readPlainLines(run.fake);
+        const readCount = (side: 'above' | 'below') => Number(lines.flatMap((line) => countOf[side].exec(line)?.[1] ?? [])[0] ?? 0);
+        const shown = lines.flatMap((line) => /^ {2}[> ] (Kind \d\d)/.exec(line)?.[1] ?? []);
+        expect(run.readMarked()).toEqual([marked]);
+        expect(shown.length).toBeGreaterThanOrEqual(5);
+        expect(shown).toEqual(labels.slice(readCount('above'), labels.length - readCount('below')));
+        expect(shown).toContain(marked);
+        expect(lines.length).toBeLessThanOrEqual(24);
+        if (index < labels.length - 1) await run.send(DOWN);
+      }
+      await run.stop();
+    }
   });
 
   it('a blank line parts the choices only when one of them wraps', async () => {

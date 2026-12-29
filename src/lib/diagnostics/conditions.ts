@@ -449,9 +449,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'setup.state-unreadable': {
     id: 'setup.state-unreadable',
     severity: 'blocker',
-    title: "Setup's saved inputs can't be read",
-    why: "Setup saves the inputs it was started with, such as the site's name, in .cairn/setup.json, so that you don't give them again after a stopped run. The file can't be read, isn't valid JSON, or doesn't match its schema. Setup stops before it changes any of the site's files.",
-    remediation: "Delete .cairn/setup.json, then run the command again with every input you gave it before, unchanged. Setup keeps what it finished and goes on from there.",
+    title: "A file setup saved can't be read",
+    why: "Setup saves two files, so that a stopped run can go on. .cairn/setup.json holds the inputs it was started with, such as the site's name, and .cairn/run.json holds what it has learned since, such as the ids of what it created. The file the message names can't be read, isn't valid JSON, or doesn't match its schema, so setup stops.",
+    remediation: "Delete the file the message names, then run the command again with every input you gave it before, unchanged. Setup keeps what it finished and goes on from there. Without .cairn/run.json, it may not find everything it created, such as the GitHub App, so you may have to delete those things yourself.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'setup.inputs-invalid': {

@@ -1,0 +1,128 @@
+// cairn-cms: setup's run file, `.cairn/run.json`. It holds what a run learns as it goes, such as the ids
+// of what it created, so a stopped run can go on. This module is its one reader and writer. The file
+// never holds a secret: its schema is closed at every level, so a key no one planned for is refused
+// before it reaches the disk.
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import type { AiPosture } from '../../content/types.js';
+import { CairnError } from '../../diagnostics/error.js';
+import { closed, describeProblem, readStateFile, TEXT } from './state.js';
+import { placeFile, WORK_DIR } from './write-files.js';
+
+/** The run file's path from the site's root. */
+const RUN_PATH = `${WORK_DIR}/run.json`;
+
+/** What a finished run can leave for the owner to look at. */
+const ATTENTION = ['workflow-failed', 'workflow-slow', 'mail-refused', 'sign-out-failed', 'key-file-kept'] as const;
+
+/** What a run has learned so far. A section, or an id inside one, is absent until the run learns it. */
+export interface RunFile {
+  /** What the person settled on in Review. */
+  readonly answers?: {
+    readonly siteName: string;
+    readonly kind: string;
+    readonly theme: string;
+    readonly themeOptions: Readonly<Record<string, string>>;
+    readonly aiPosture: AiPosture;
+    /** The site's host name. */
+    readonly address: string;
+    /** Who can sign in first. */
+    readonly email: string;
+  };
+  readonly cloudflare?: {
+    readonly accountId?: string;
+    readonly accountName?: string;
+    readonly zoneId?: string;
+    readonly zoneName?: string;
+    readonly databaseId?: string;
+    /** True after the first deploy. */
+    readonly deployed?: boolean;
+  };
+  /** The app, its owner, and its repository, with each id as the number GitHub's API returns. */
+  readonly github?: {
+    readonly appId?: number;
+    readonly appSlug?: string;
+    readonly clientId?: string;
+    readonly ownerId?: number;
+    readonly ownerLogin?: string;
+    readonly installationId?: number;
+    readonly repositoryId?: number;
+    readonly repositoryName?: string;
+  };
+  readonly deployToken?: {
+    readonly id: string;
+    /** True after the token's value is a secret in the repository. */
+    readonly stored: boolean;
+  };
+  readonly signIn?: {
+    /** When the owner's sign-in link stops working, in epoch milliseconds. */
+    readonly expiresAt: number;
+  };
+  readonly attention?: readonly (typeof ATTENTION)[number][];
+  /** What a stopped or repaired run made and can't remove, each with the page that removes it. */
+  readonly leftBehind?: readonly { readonly kind: string; readonly name: string; readonly link: string }[];
+}
+
+const FLAG = { type: 'boolean' };
+const ID = { type: 'integer' };
+
+/** An object that holds any of these keys and no other. */
+const partial = (properties: Record<string, object>): object => closed(properties, Object.keys(properties));
+
+const validate = new Ajv2020({ strict: false }).compile(
+  partial({
+    answers: closed({
+      siteName: TEXT,
+      kind: TEXT,
+      theme: TEXT,
+      themeOptions: { type: 'object', additionalProperties: { type: 'string' } },
+      aiPosture: { enum: ['invite', 'decline'] },
+      address: TEXT,
+      email: TEXT,
+    }),
+    cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, deployed: FLAG }),
+    github: partial({
+      appId: ID,
+      appSlug: TEXT,
+      clientId: TEXT,
+      ownerId: ID,
+      ownerLogin: TEXT,
+      installationId: ID,
+      repositoryId: ID,
+      repositoryName: TEXT,
+    }),
+    deployToken: closed({ id: TEXT, stored: FLAG }),
+    signIn: closed({ expiresAt: ID }),
+    attention: { type: 'array', items: { enum: ATTENTION } },
+    leftBehind: { type: 'array', items: closed({ kind: TEXT, name: TEXT, link: TEXT }) },
+  }),
+);
+
+/**
+ * Reads what a run has learned, which is nothing when no run saved any.
+ * @param root - the site's folder
+ * @throws CairnError `setup.state-unreadable` when the file can't be read or breaks its schema
+ */
+export function readRunFile(root: string): Promise<RunFile> {
+  return readStateFile<RunFile>(root, RUN_PATH, validate);
+}
+
+/**
+ * Changes what the run file holds. Wait for one change before starting the next, since each one reads
+ * the file and writes it whole.
+ * @param root - the site's folder
+ * @param change - returns the whole new contents from the saved ones; a key it leaves out or sets to
+ *  `undefined` is cleared
+ * @returns what the file now holds
+ * @throws CairnError `setup.state-unreadable` when the saved file can't be read, and
+ *  `setup.inputs-invalid`, naming the key and never its value, when the new contents break the schema.
+ *  Neither saves anything
+ */
+export async function updateRunFile(root: string, change: (run: RunFile) => RunFile): Promise<RunFile> {
+  const text = `${JSON.stringify(change(await readRunFile(root)), null, 2)}\n`;
+  const run = JSON.parse(text) as RunFile;
+  if (!validate(run)) {
+    throw new CairnError('setup.inputs-invalid', { message: `Setup can't save this in ${RUN_PATH}: ${describeProblem(validate)}` });
+  }
+  await placeFile(root, RUN_PATH, text);
+  return run;
+}

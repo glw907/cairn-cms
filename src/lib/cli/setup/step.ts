@@ -30,6 +30,7 @@ export interface LiveContext {
   readonly root: string;
   /** The id of the step being run. */
   readonly step: string;
+  /** Runs `cf`, in the account the run file names. */
   readonly cf: CfRunner;
   readonly endpoints: GithubEndpoints;
   /** Holds every secret the run has met. */

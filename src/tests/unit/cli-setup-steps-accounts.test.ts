@@ -1,7 +1,7 @@
 // cairn-cms: the steps that set up the owner's accounts, run whole against a stand-in `cf` and a stand-in
 // GitHub. The browser is a function: it reads the local page as the owner would, and comes back from GitHub.
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,7 @@ import { createCfRunner } from '../../lib/cli/setup/cloudflare/run.js';
 import { APPROVAL_MS } from '../../lib/cli/setup/github/server.js';
 import { deleteAppKey, writeAppKey } from '../../lib/cli/setup/key-file.js';
 import { readRunFile, updateRunFile, type RunFile } from '../../lib/cli/setup/run-file.js';
+import { runSetup } from '../../lib/cli/setup/run.js';
 import { createScrubber } from '../../lib/cli/setup/scrub.js';
 import type { StepReport } from '../../lib/cli/setup/step.js';
 import { runAccountSteps } from '../../lib/cli/setup/steps-accounts.js';
@@ -42,20 +43,27 @@ let folder: string;
 let root: string;
 /** Whether the app is installed on the stand-in. */
 let installed: boolean;
+/** The id of the app that the stand-in creates. */
+let appId: number;
+/** Called as the stand-in is asked for the new app. */
+let onConvert: () => void;
 let github: FakeGithub;
 
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'cairn-steps-accounts-'));
   root = mkdtempSync(join(folder, 'site-'));
   installed = false;
+  appId = 4521;
+  onConvert = () => undefined;
   vi.stubEnv('CAIRN_FAKE_CF_SCENARIOS', join(folder, 'scenarios.json'));
   vi.stubEnv('CAIRN_FAKE_CF_LOG', join(folder, 'calls.jsonl'));
   writeFileSync(join(folder, 'calls.jsonl'), '');
   await updateRunFile(root, () => START);
   github = await startFakeGithub({
-    [`POST /app-manifests/${CODE}/conversions`]: {
-      status: 201,
-      json: { id: 4521, slug: 'cairn-tidewater', client_id: 'Iv23liTidewater', owner: { id: 77, login: 'marlow' }, pem: PEM, client_secret: 'not-a-real-client-value', webhook_secret: 'not-a-real-hook-value' },
+    [`POST /app-manifests/${CODE}/conversions`]: () => {
+      onConvert();
+      const app = { id: appId, slug: 'cairn-tidewater', client_id: 'Iv23liTidewater', owner: { id: 77, login: 'marlow' } };
+      return { status: 201, json: { ...app, pem: PEM, client_secret: 'not-a-real-client-value', webhook_secret: 'not-a-real-hook-value' } };
     },
     'GET /app/installations': () => ({ json: installed ? [{ id: 31, account: { id: 77 }, repository_selection: 'selected' }] : [] }),
     'POST /app/installations/31/access_tokens': { status: 201, json: { token: 'not-a-real-token' } },
@@ -260,6 +268,87 @@ describe('runAccountSteps', () => {
     expect((await runAll()).outcome).toBeUndefined();
     const after = statSync(join(root, INPUTS_PATH));
     expect([after.ino, after.mtimeMs]).toEqual([before.ino, before.mtimeMs]);
+  });
+
+  it('goes on with a new app when the key is lost after the inputs are saved', async () => {
+    await finishAll();
+    expect((await runAll()).outcome).toBeUndefined();
+    await deleteAppKey(root);
+    expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.app-key-lost' });
+
+    // The owner deletes the old app, and the next run creates another.
+    appId = 4600;
+    installed = false;
+    expect((await runAll()).outcome).toBeUndefined();
+    expect(readInputs().record.deploy.github.appId).toBe('4600');
+    const { outcome, states } = await runAll();
+    expect(outcome).toBeUndefined();
+    expect(states).toEqual(STEPS.map((id) => `${id} already done`));
+  });
+
+  it("asks for no new app when the site's files name the lost one", async () => {
+    await finishAll();
+    expect((await runAll()).outcome).toBeUndefined();
+    const stop = new AbortController();
+    const onStep = (id: string, state: string) => {
+      if (id === 'write-files' && state === 'finished') stop.abort();
+    };
+    const stopped = await runSetup(root, { signal: stop.signal, onStep }).catch((err: unknown) => err);
+    expect(stopped).toBe(stop.signal.reason);
+    await deleteAppKey(root);
+    expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.app-key-lost' });
+    const saved = readInputs();
+    const { outcome, states, open } = await runAll();
+    expect(outcome).toMatchObject({ conditionId: 'setup.folder-not-empty', message: expect.stringContaining('the GitHub App with the id 4521') });
+    expect(states).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+    expect(readInputs()).toEqual(saved);
+
+    // Doing what the message says lets the next run go on.
+    for (const name of readdirSync(root).filter((entry) => entry !== '.cairn')) rmSync(join(root, name), { recursive: true });
+    appId = 4600;
+    installed = false;
+    expect((await runAll()).outcome).toBeUndefined();
+    expect(readInputs().record.deploy.github.appId).toBe('4600');
+  });
+
+  it('refuses a new database id once the site has its files', async () => {
+    await finishAll();
+    expect((await runAll()).outcome).toBeUndefined();
+    const stop = new AbortController();
+    const onStep = (id: string, state: string) => {
+      if (id === 'write-files' && state === 'finished') stop.abort();
+    };
+    await runSetup(root, { signal: stop.signal, onStep }).catch(() => undefined);
+    const path = join(root, '.cairn/setup.json');
+    const saved = readInputs();
+    saved.resources.authDatabase.id = '00000000-0000-4000-8000-000000000000';
+    writeFileSync(path, JSON.stringify(saved));
+    expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.folder-not-empty', message: expect.stringContaining('a database') });
+    expect(readInputs()).toEqual(saved);
+  });
+
+  it('saves the name of a repository that the owner renamed', async () => {
+    await finishAll();
+    await updateRunFile(root, (run) => ({ ...run, github: { ...run.github, repositoryName: 'old-name' } }));
+    const { outcome, open } = await runAll();
+    expect(outcome).toBeUndefined();
+    expect(open).not.toHaveBeenCalled();
+    expect(readInputs().record.deploy.github.repo).toBe('tidewater');
+  });
+
+  it('names an app whose creation a stop cut short', async () => {
+    holdAtCloudflare({ database: true, bucket: true, email: true });
+    const stop = new AbortController();
+    onConvert = () => stop.abort();
+    const browse = async (address: string) => {
+      const page = await (await fetch(address)).text();
+      const state = /settings\/apps\/new\?state=([\w-]+)/.exec(page)?.[1] ?? '';
+      await fetch(`${new URL(address).origin}/manifest?${new URLSearchParams({ code: CODE, state })}`, { redirect: 'manual' }).catch(() => undefined);
+    };
+    const { outcome } = await runAll({ signal: stop.signal, browse });
+    expect(outcome).toBe(stop.signal.reason);
+    expect((await readRunFile(root)).leftBehind).toEqual([{ kind: 'GitHub App', name: expect.stringContaining('idewater'), link: 'https://github.com/settings/apps' }]);
   });
 
   it("the first commit is by the app owner's noreply address", async () => {

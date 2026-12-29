@@ -1,6 +1,8 @@
 // cairn-cms: the steps that set up the owner's Cloudflare and GitHub accounts before the site is made: the
 // database, the bucket, email, the GitHub App, and its install. Each step asks the provider what exists, so
 // a stopped run goes on with what it made. What they learn completes setup's inputs, which are saved last.
+import { isDeepStrictEqual } from 'node:util';
+import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion } from '../../guidance/install.js';
 import { bucket, database, emailSending, type EmailTarget } from './cloudflare/resources.js';
 import type { CfCallOptions } from './cloudflare/run.js';
@@ -12,6 +14,7 @@ import { deriveNames } from './names.js';
 import { readRunFile, requireLearned, updateRunFile, type RunFile } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
 import { runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
+import { hasSiteFiles } from './write-files.js';
 
 type LiveStep = SetupStep<LiveContext>;
 
@@ -138,12 +141,35 @@ function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: Git
   };
 }
 
-/** Saves setup's inputs, which stay as they are when an earlier run saved them. */
+/** Builds the refusal for site files that hold a value setup has since replaced. The way on is to write them again. */
+function refuseSiteFiles(problem: string): CairnError {
+  return new CairnError('setup.folder-not-empty', { message: `${problem}, so setup has to write those files again:\n  everything in the site's folder except .cairn` });
+}
+
+/**
+ * Refuses to go on when the site's files name an app that setup no longer has. They could never use a new
+ * app, so the owner isn't asked for one.
+ */
+async function checkSiteApp(root: string, { github }: RunFile): Promise<void> {
+  const appId = (await saveInputs(root, {})).record?.deploy.github.appId;
+  if (appId === undefined || appId === String(github?.appId) || !(await hasSiteFiles(root))) return;
+  throw refuseSiteFiles(`The site's files name the GitHub App with the id ${appId}, which setup no longer has`);
+}
+
+/**
+ * Saves setup's inputs. A step can replace what an earlier run saved, such as an app whose key was lost, and
+ * the new value counts until the site's files are written.
+ */
 async function saveLearnedInputs(root: string, answers: Answers): Promise<void> {
-  const { record } = await saveInputs(root, {});
+  const saved = await saveInputs(root, {});
   // A newer engine can finish the site, and the record keeps the version that started it.
-  const engine = record?.scaffold.engine ?? resolveInstalledVersion();
-  await saveInputs(root, buildInputs(answers, await readRunFile(root), await requireApp(root), engine));
+  const engine = saved.record?.scaffold.engine ?? resolveInstalledVersion();
+  const inputs = buildInputs(answers, await readRunFile(root), await requireApp(root), engine);
+  const written = await hasSiteFiles(root);
+  if (written && saved.record !== undefined && !isDeepStrictEqual(saved, { ...saved, ...inputs })) {
+    throw refuseSiteFiles("The site's files name a database, a repository, or an app install that has since changed");
+  }
+  await saveInputs(root, inputs, !written);
 }
 
 /**
@@ -152,8 +178,8 @@ async function saveLearnedInputs(root: string, answers: Answers): Promise<void> 
  * @param context - what the steps read. Its signal stops the run
  * @param onStep - called as each step starts and finishes
  * @throws the signal's reason when it stopped the run, or a CairnError: `setup.state-unreadable` when
- *  the run file lacks a value, `setup.inputs-invalid` when a saved input has changed, or the error of the step
- *  that failed
+ *  the run file lacks a value, `setup.folder-not-empty` when the site's files hold a value that has
+ *  since changed, or the error of the step that failed
  */
 export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep?: StepsOptions['onStep']): Promise<void> {
   const { root, scrubber, signal } = context;
@@ -162,6 +188,7 @@ export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep
   const answers = requireLearned(run.answers, 'answers');
   const zoneId = requireLearned(run.cloudflare?.zoneId, 'cloudflare.zoneId');
   requireLearned(run.cloudflare?.accountId, 'cloudflare.accountId');
+  await checkSiteApp(root, run);
   const names = deriveNames(answers.siteName);
   let server: LocalServer | undefined;
   // A run that goes on from an earlier one can start at the install, so either step may be the first.

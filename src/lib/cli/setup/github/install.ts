@@ -187,8 +187,8 @@ async function checkInstall(options: InstallOptions, removed: ReadonlySet<number
 }
 
 /**
- * Whether the app is still installed on the one repository the run file names. It changes nothing on GitHub
- * or in the folder.
+ * Whether the app is still installed on the one repository the run file names, under that name. It changes
+ * nothing on GitHub or in the folder.
  * @throws CairnError `setup.step-failed` when the app is on another account or its key can't sign,
  *  `setup.provider-refused` for an answer setup can't use, and `setup.provider-unreachable` for none
  */
@@ -196,7 +196,8 @@ export async function hasInstall(options: InstallOptions): Promise<boolean> {
   const { github } = await readRunFile(options.root);
   if (github?.installationId === undefined) return false;
   const found = await checkInstall(options, new Set());
-  return found.kind === 'accepted' && found.installationId === github.installationId && found.repositoryId === github.repositoryId;
+  if (found.kind !== 'accepted' || found.installationId !== github.installationId) return false;
+  return found.repositoryId === github.repositoryId && found.repositoryName === github.repositoryName;
 }
 
 /** Removes an install that doesn't fit. One the run file names stays, because the site may already run on it. */

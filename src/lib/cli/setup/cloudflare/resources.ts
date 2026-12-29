@@ -3,6 +3,7 @@
 // name, so a run that stopped after a create and before its record goes on with what it made.
 import { domainToASCII } from 'node:url';
 import { CairnError } from '../../../diagnostics/error.js';
+import { isDatabaseId } from '../../../scaffold/cloudflare.js';
 import type { deriveNames } from '../names.js';
 import type { CfCallOptions, CfRunner } from './run.js';
 
@@ -15,10 +16,9 @@ const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:
 /** What a host name can't hold. `domainToASCII` drops some of these, and would take a pasted link as its host. */
 const NOT_IN_HOST = /[\s/\\?#@:%]/;
 const ZONE_ID = /^[0-9a-f]{32}$/;
-const DATABASE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-/** The DNS record types that already send an address's visitors somewhere. */
-const ADDRESS_RECORDS = ['A', 'AAAA', 'CNAME'];
+/** The DNS record types that already send an address's visitors somewhere, as a message names them. */
+const ADDRESS_RECORDS = { A: 'an A record', AAAA: 'an AAAA record', CNAME: 'a CNAME record' };
 
 /** A domain in the owner's account, as the run file keeps it. */
 export interface Domain {
@@ -32,6 +32,9 @@ export interface EmailTarget {
   /** The site's address, as `checkAddress` returned it. */
   readonly address: string;
 }
+
+/** Joins names for a message, as in "a, b, and c". */
+const joinNames = (names: string[]): string => new Intl.ListFormat('en').format(names);
 
 /** Whether a value is an object that holds text under every key given. */
 const hasText = <K extends string>(value: unknown, ...keys: K[]): value is Record<K, string> =>
@@ -49,7 +52,7 @@ const isBucketList = (value: unknown): value is { readonly buckets: Named[] } =>
 const isZone = (value: unknown): value is Record<'id' | 'name' | 'status', string> =>
   hasText(value, 'id', 'name', 'status') && ZONE_ID.test(value.id);
 const isDatabase = (value: unknown): value is Record<'uuid' | 'name', string> =>
-  hasText(value, 'uuid', 'name') && DATABASE_ID.test(value.uuid);
+  hasText(value, 'uuid', 'name') && isDatabaseId(value.uuid);
 
 /** Makes a check for a list whose every item passes `isItem`. */
 function isListOf<T>(isItem: (value: unknown) => value is T): (value: unknown) => value is T[] {
@@ -88,7 +91,7 @@ export async function listDomains(cf: CfRunner, accountId: string, call: CfCallO
     // A name goes on the owner's screen, so one that is no host name is left out.
     .filter(({ zoneName }) => HOST.test(zoneName));
   if (domains.length === 0) {
-    throw new CairnError('setup.no-domain', { message: 'The Cloudflare account you chose has no active domain' });
+    throw new CairnError('setup.no-domain', { message: 'Your Cloudflare account has no active domain' });
   }
   return domains;
 }
@@ -105,16 +108,18 @@ export async function checkAddress(cf: CfRunner, domain: Domain, typed: string, 
   const address = NOT_IN_HOST.test(host) ? '' : domainToASCII(host);
   if (!HOST.test(address) || (address !== zoneName && !address.endsWith(`.${zoneName}`))) {
     throw new CairnError('setup.inputs-invalid', {
-      message: `The site's address has to be ${zoneName} or a name under it, such as www.${zoneName}`,
+      message: `The site's address has to be ${zoneName} or a name under it, such as www.${zoneName}, with no https:// or path`,
     });
   }
   const records = await cf.runJson(['dns', 'records', 'list', '--zone', zoneId, '--name', address, '--per-page', '1000'], {
     ...call,
     isExpected: isListOf(isRecord),
   });
-  const type = ADDRESS_RECORDS.find((wanted) => records.some((record) => record.type === wanted));
-  if (type) {
-    throw new CairnError('setup.address-in-use', { message: `${address} already has a DNS record of type ${type}` });
+  const inUse = Object.entries(ADDRESS_RECORDS)
+    .filter(([type]) => records.some((record) => record.type === type))
+    .map(([, label]) => label);
+  if (inUse.length > 0) {
+    throw new CairnError('setup.address-in-use', { message: `${address} already has ${joinNames(inUse)} in DNS` });
   }
   return address;
 }
@@ -129,7 +134,7 @@ export async function checkNames(
   names: Pick<ReturnType<typeof deriveNames>, 'worker' | 'database' | 'bucket'>,
   call: CfCallOptions,
 ): Promise<void> {
-  // One at a time: each `cf` may refresh the same sign-in, and two at once could spend one refresh token twice.
+  // One at a time, so a lookup that fails leaves no other `cf` running.
   const order = ['workers', 'list', '--order-by', 'name'];
   const workers = await readPages(cf, order, { size: WORKER_PAGE, isItem: isNamed, call });
   const databaseId = await database.done(cf, names.database, call);
@@ -141,8 +146,7 @@ export async function checkNames(
     hasBucket && `the bucket ${names.bucket}`,
   ].filter((found) => found !== false);
   if (taken.length > 0) {
-    const list = new Intl.ListFormat('en').format(taken);
-    throw new CairnError('setup.name-taken', { message: `The Cloudflare account already has ${list}` });
+    throw new CairnError('setup.name-taken', { message: `The Cloudflare account already has ${joinNames(taken)}` });
   }
 }
 

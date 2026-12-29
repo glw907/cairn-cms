@@ -115,8 +115,8 @@ it('takes the domain or a name under it and refuses any other host', async () =>
   );
 
   const others = [
-    ...['', 'other.com', 'notexample.com', 'example.com.other.com', '--zone.example.com', '*.example.com', 'a..example.com'],
-    ...['https://example.com', 'www.example.com/blog', 'www.example.com:80', 'w\nw.example.com', `${'a'.repeat(64)}.example.com`],
+    '', 'other.com', 'notexample.com', 'example.com.other.com', '--zone.example.com', '*.example.com', 'a..example.com',
+    'https://example.com', 'www.example.com/blog', 'www.example.com:80', 'w\nw.example.com', `${'a'.repeat(64)}.example.com`,
   ];
   for (const other of others) {
     await expect(checkAddress(cf, DOMAIN, other, call), other).rejects.toMatchObject({ conditionId: 'setup.inputs-invalid' });
@@ -126,11 +126,17 @@ it('takes the domain or a name under it and refuses any other host', async () =>
 
 it('an address with an A, AAAA, or CNAME record is setup.address-in-use', async () => {
   const record = (type: string) => ({ id: 'r', type, name: 'www.example.com', content: 'x', proxied: true });
-  for (const type of ['A', 'AAAA', 'CNAME']) {
-    const cf = fakeCf([[LIST_RECORDS, [record('TXT'), record(type)]]]);
+  const inUse: [string[], string][] = [
+    [['A'], 'an A record'],
+    [['AAAA'], 'an AAAA record'],
+    [['CNAME'], 'a CNAME record'],
+    [['AAAA', 'A', 'A'], 'an A record and an AAAA record'],
+  ];
+  for (const [types, which] of inUse) {
+    const cf = fakeCf([[LIST_RECORDS, ['TXT', ...types].map(record)]]);
     await expect(checkAddress(cf, DOMAIN, 'www.example.com', call)).rejects.toMatchObject({
       conditionId: 'setup.address-in-use',
-      detail: `www.example.com already has a DNS record of type ${type}`,
+      detail: `www.example.com already has ${which} in DNS`,
     });
   }
   const mailOnly = fakeCf([[LIST_RECORDS, [record('TXT'), record('MX')]]]);
@@ -180,8 +186,6 @@ it('each done finds a resource of the planned name, so a second run creates noth
   expect(await database.done(made, 'my-site-auth', call)).toBe(DATABASE);
   expect(await bucket.done(made, 'my-site-media', call)).toBe(true);
   expect(await emailSending.done(made, EMAIL, call)).toBe(true);
-  // The stand-in fails on any command but the lists, and none of these was a create.
-  expect(commands().filter((args) => args.includes('create'))).toEqual([]);
 
   const near = fakeCf([...holding([], ['my-site-auth-old'], ['old-my-site-media']), subdomains('example.com', true)]);
   expect(await database.done(near, 'my-site-auth', call)).toBeUndefined();

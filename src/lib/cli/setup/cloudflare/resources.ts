@@ -3,8 +3,8 @@
 // name, so a run that stopped after a create and before its record goes on with what it made.
 import { domainToASCII } from 'node:url';
 import { CairnError } from '../../../diagnostics/error.js';
-import { isDatabaseId } from '../../../scaffold/cloudflare.js';
 import type { deriveNames } from '../names.js';
+import { isDatabaseId } from '../state.js';
 import type { CfCallOptions, CfRunner } from './run.js';
 
 /** The most items Cloudflare returns in one page of domains, and in one page of Workers. */
@@ -49,8 +49,8 @@ const isBucketList = (value: unknown): value is { readonly buckets: Named[] } =>
   typeof value === 'object' && value !== null && 'buckets' in value && isListOf(isNamed)(value.buckets);
 
 // An id goes into a later command or into the site's config, so only one of Cloudflare's own form is read.
-const isZone = (value: unknown): value is Record<'id' | 'name' | 'status', string> =>
-  hasText(value, 'id', 'name', 'status') && ZONE_ID.test(value.id);
+const isZone = (value: unknown): value is Record<'id' | 'name' | 'status', string> & { account: Record<'id', string> } =>
+  hasText(value, 'id', 'name', 'status') && ZONE_ID.test(value.id) && 'account' in value && hasText(value.account, 'id');
 const isDatabase = (value: unknown): value is Record<'uuid' | 'name', string> =>
   hasText(value, 'uuid', 'name') && isDatabaseId(value.uuid);
 
@@ -86,7 +86,8 @@ export async function listDomains(cf: CfRunner, accountId: string, call: CfCallO
   const args = ['zones', 'list', '--status', 'active', '--account-id', accountId];
   const zones = await readPages(cf, args, { size: ZONE_PAGE, isItem: isZone, call });
   const domains = zones
-    .filter(({ status }) => status === 'active')
+    // The reply is checked too, so a filter that was ignored can't offer another account's domain.
+    .filter(({ status, account }) => status === 'active' && account.id === accountId)
     .map(({ id, name }) => ({ zoneId: id, zoneName: domainToASCII(name) }))
     // A name goes on the owner's screen, so one that is no host name is left out.
     .filter(({ zoneName }) => HOST.test(zoneName));

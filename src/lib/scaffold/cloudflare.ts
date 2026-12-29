@@ -30,11 +30,6 @@ const str = (value: string): string => JSON.stringify(value);
 /** The shape cf requires of a D1 database id, a UUID. */
 const DATABASE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether a D1 database id has the shape cf requires. */
-export function isDatabaseId(id: string): boolean {
-  return DATABASE_ID.test(id);
-}
-
 /**
  * Check that a D1 database id is a UUID before it enters a written file. The `migrate` scripts
  * carry the id unquoted in a shell command that the deploy runs with the Cloudflare token, so an id
@@ -43,7 +38,7 @@ export function isDatabaseId(id: string): boolean {
  * @returns the id, unchanged
  */
 export function checkedDatabaseId(id: string): string {
-  if (!isDatabaseId(id)) throw new Error(`cairn: the auth database id ${str(id)} is not a UUID`);
+  if (!DATABASE_ID.test(id)) throw new Error(`cairn: the auth database id ${str(id)} is not a UUID`);
   return id;
 }
 

@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists, resolveSourceRoot } from '../../guidance/install.js';
-import { isDatabaseId, type CloudflareResources } from '../../scaffold/cloudflare.js';
+import { checkedDatabaseId, type CloudflareResources } from '../../scaffold/cloudflare.js';
 import { placeFile, WORK_DIR, type SiteFilesInput } from './write-files.js';
 
 /** The state file's path from the site's root. */
@@ -24,6 +24,16 @@ export interface SetupInputs extends SiteFilesInput {
 
 /** A string that isn't empty, as a schema. */
 export const TEXT = { type: 'string', minLength: 1 };
+
+/** Whether `siteFiles` takes this database id. */
+export function isDatabaseId(id: string): boolean {
+  try {
+    checkedDatabaseId(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** An object that holds these keys and no other, with all but the optional ones required. */
 export function closed(properties: Record<string, object>, optional: readonly string[] = []): object {

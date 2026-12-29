@@ -72,7 +72,9 @@ afterEach(() => {
 });
 
 it("lists the chosen account's active domains", async () => {
-  const cf = fakeCf([[LIST_ZONES, [zone('example.com'), zone('waiting.com', 'd'.repeat(32), 'pending'), zone('bücher.example', 'e'.repeat(32))]]]);
+  const pending = zone('waiting.com', 'd'.repeat(32), 'pending');
+  const foreign = { ...zone('other.com', 'f'.repeat(32)), account: { id: 'c'.repeat(32), name: 'Theirs' } };
+  const cf = fakeCf([[LIST_ZONES, [zone('example.com'), pending, foreign, zone('bücher.example', 'e'.repeat(32))]]]);
   expect(await listDomains(cf, ACCOUNT, call)).toEqual([DOMAIN, { zoneId: 'e'.repeat(32), zoneName: 'xn--bcher-kva.example' }]);
   expect(commands()).toEqual([[...LIST_ZONES, '1']]);
 });

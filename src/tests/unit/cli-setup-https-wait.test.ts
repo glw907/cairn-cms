@@ -94,9 +94,9 @@ describe('waitForHttps: finds the host and connects to it', () => {
   it('looks the host up over HTTPS for A and AAAA records', async () => {
     const { testServer } = await startSite(HOST);
     // The second address is the same loopback server's, written as IPv6.
-    const answers = [found(1, '127.0.0.1'), found(28, '::ffff:127.0.0.1')];
-    for (const [at, only] of ['A', 'AAAA'].entries()) {
-      const service = await startLookup((type) => (type === only ? answers[at] : NO_NAME));
+    const answers = { A: found(1, '127.0.0.1'), AAAA: found(28, '::ffff:127.0.0.1') };
+    for (const [only, answer] of Object.entries(answers)) {
+      const service = await startLookup((type) => (type === only ? answer : NO_NAME));
       const { options, onFallback } = clocked({ lookupUrl: service.lookupUrl, testServer });
       await waitForHttps(HOST, options);
       expect(service.requests.map(({ path }) => path).sort()).toEqual([

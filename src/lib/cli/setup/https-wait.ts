@@ -104,16 +104,6 @@ function dial(address: string, host: string, signal: AbortSignal, server?: TestS
   });
 }
 
-/** Waits, or throws the signal's reason as soon as it aborts. */
-async function pauseUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
-  try {
-    await pause(ms, undefined, { signal });
-  } catch {
-    // Node's timer throws an error of its own, with the reason as its cause.
-    signal.throwIfAborted();
-  }
-}
-
 /** Whether the host answers at any of the addresses. */
 async function isAnswering(addresses: string[], host: string, signal: AbortSignal, server?: TestServer): Promise<boolean> {
   const settled = new AbortController();
@@ -139,7 +129,8 @@ async function isAnswering(addresses: string[], host: string, signal: AbortSigna
  */
 export async function waitForHttps(host: string, options: HttpsWaitOptions): Promise<void> {
   const { lookupUrl, signal, onFallback, testServer } = options;
-  const { now = () => performance.now(), sleep = (ms) => pauseUnlessAborted(ms, signal) } = options;
+  // An abort ends the pause early, and the loop then throws the signal's reason.
+  const { now = () => performance.now(), sleep = (ms) => pause(ms, undefined, { signal }).catch(() => {}) } = options;
   const { origin, pathname } = new URL(lookupUrl);
   // A lookup sends no secret, so its errors hold none to remove.
   const request = createClient(origin, { scrub: (text) => text, signal });

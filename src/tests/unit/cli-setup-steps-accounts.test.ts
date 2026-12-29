@@ -128,7 +128,7 @@ async function runAll({ signal, onState = () => undefined, browse = approve }: {
     (err: unknown) => err,
   );
   await Promise.all(visits);
-  return { outcome, states, reports, open, scrubber };
+  return { outcome, states, reports, open };
 }
 
 const INPUTS_PATH = '.cairn/setup.json';

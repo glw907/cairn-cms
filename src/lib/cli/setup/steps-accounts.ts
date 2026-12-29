@@ -1,115 +1,101 @@
 // cairn-cms: the steps that set up the owner's Cloudflare and GitHub accounts before the site is made: the
 // database, the bucket, email, the GitHub App, and its install. Each step asks the provider what exists, so
 // a stopped run goes on with what it made. What they learn completes setup's inputs, which are saved last.
-import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion } from '../../guidance/install.js';
-import { bucket, database, emailSending, type EmailTarget } from './cloudflare/resources.js';
+import { bucket, database, emailSending } from './cloudflare/resources.js';
 import type { CfCallOptions } from './cloudflare/run.js';
-import { buildAuthor, createApp, readApp } from './github/app.js';
+import { buildAuthor, createApp, readApp, type GithubApp } from './github/app.js';
 import { hasInstall, installApp, type InstallOptions } from './github/install.js';
 import { APPROVAL_MS, startLocalServer, type LocalServer } from './github/server.js';
 import { readAppKey } from './key-file.js';
 import { deriveNames } from './names.js';
-import { readRunFile, updateRunFile, type RunFile } from './run-file.js';
+import { readRunFile, requireLearned, updateRunFile, type RunFile } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
 import { runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 
 type LiveStep = SetupStep<LiveContext>;
 
+/** What the owner settled on in Review, which no step changes. */
+type Answers = NonNullable<RunFile['answers']>;
+
 /** Gives the server the two GitHub steps share, and starts it on the first call. */
-type GetServer = (siteName: string) => Promise<LocalServer>;
-
-/**
- * Returns a value an earlier part of the run learned.
- * @throws CairnError `setup.inputs-invalid`, naming the value, when the run file doesn't hold it
- */
-function requireLearned<T>(value: T | undefined, name: string): T {
-  if (value === undefined) {
-    throw new CairnError('setup.inputs-invalid', { message: `Setup's run file has no ${name}, which setup needs to go on` });
-  }
-  return value;
-}
-
-/** Reads what the owner settled on in Review. */
-async function readAnswers(root: string): Promise<NonNullable<RunFile['answers']>> {
-  return requireLearned((await readRunFile(root)).answers, 'answers');
-}
+type GetServer = () => Promise<LocalServer>;
 
 const buildCall = ({ root, signal }: LiveContext): CfCallOptions => ({ cwd: root, signal });
 
-const databaseStep: LiveStep = {
-  id: 'database',
-  async done(context) {
-    const { answers, cloudflare } = await readRunFile(context.root);
-    const name = deriveNames(requireLearned(answers, 'answers').siteName).database;
-    const id = await database.done(context.cf, name, buildCall(context));
-    return id !== undefined && id === cloudflare?.databaseId;
-  },
-  async run(context) {
-    const { cf, root } = context;
-    const name = deriveNames((await readAnswers(root)).siteName).database;
-    const call = buildCall(context);
-    // A run that stopped before it recorded the id left the database behind.
-    const databaseId = (await database.done(cf, name, call)) ?? (await database.create(cf, name, call));
-    await updateRunFile(root, (run) => ({ ...run, cloudflare: { ...run.cloudflare, databaseId } }));
-  },
-};
+const requireApp = async (root: string): Promise<GithubApp> => requireLearned(await readApp(root), 'GitHub App');
 
-const readBucketName = async (root: string): Promise<string> => deriveNames((await readAnswers(root)).siteName).bucket;
-
-const bucketStep: LiveStep = {
-  id: 'bucket',
-  done: async (context) => bucket.done(context.cf, await readBucketName(context.root), buildCall(context)),
-  run: async (context) => bucket.create(context.cf, await readBucketName(context.root), buildCall(context)),
-};
-
-async function readEmailTarget(root: string): Promise<EmailTarget> {
-  const { answers, cloudflare } = await readRunFile(root);
+function createDatabaseStep(name: string): LiveStep {
   return {
-    zoneId: requireLearned(cloudflare?.zoneId, 'cloudflare.zoneId'),
-    address: requireLearned(answers, 'answers').address,
+    id: 'database',
+    async done(context) {
+      const id = await database.done(context.cf, name, buildCall(context));
+      return id !== undefined && id === (await readRunFile(context.root)).cloudflare?.databaseId;
+    },
+    async run(context) {
+      const { cf, root } = context;
+      const call = buildCall(context);
+      // A run that stopped before it recorded the id left the database behind.
+      const databaseId = (await database.done(cf, name, call)) ?? (await database.create(cf, name, call));
+      await updateRunFile(root, (run) => ({ ...run, cloudflare: { ...run.cloudflare, databaseId } }));
+    },
   };
 }
 
-const emailStep: LiveStep = {
-  id: 'email',
-  done: async (context) => emailSending.done(context.cf, await readEmailTarget(context.root), buildCall(context)),
-  run: async (context) => emailSending.create(context.cf, await readEmailTarget(context.root), buildCall(context)),
-};
+function createBucketStep(name: string): LiveStep {
+  return {
+    id: 'bucket',
+    done: (context) => bucket.done(context.cf, name, buildCall(context)),
+    run: (context) => bucket.create(context.cf, name, buildCall(context)),
+  };
+}
 
-function createAppStep(getServer: GetServer): LiveStep {
+function createEmailStep(address: string): LiveStep {
+  const readTarget = async (root: string) => {
+    const { cloudflare } = await readRunFile(root);
+    return { zoneId: requireLearned(cloudflare?.zoneId, 'cloudflare.zoneId'), address };
+  };
+  return {
+    id: 'email',
+    done: async (context) => emailSending.done(context.cf, await readTarget(context.root), buildCall(context)),
+    run: async (context) => emailSending.create(context.cf, await readTarget(context.root), buildCall(context)),
+  };
+}
+
+function createAppStep({ siteName, address }: Answers, getServer: GetServer): LiveStep {
   return {
     id: 'app',
     // An app whose key is gone isn't done, and `createApp` then says so.
     done: async ({ root }) => (await readApp(root)) !== undefined && (await readAppKey(root)) !== undefined,
     async run(context) {
       const { root, endpoints, scrubber, signal, report } = context;
-      const { siteName, address } = await readAnswers(root);
-      const server = await getServer(siteName);
       const open = (link: string) => {
         const sentence = `Waiting for you in the browser. If no page opened, go to ${link}.`;
         report({ kind: 'waiting', sentence, link, until: new Date(Date.now() + APPROVAL_MS) });
         context.open(link);
       };
-      await createApp({ root, siteName, siteOrigin: `https://${address}`, endpoints, server, scrubber, open, signal });
+      await createApp({ root, siteName, siteOrigin: `https://${address}`, endpoints, server: await getServer(), scrubber, open, signal });
     },
   };
 }
 
-async function readInstallOptions({ root, endpoints, scrubber, signal }: LiveContext): Promise<InstallOptions> {
-  const { siteName } = await readAnswers(root);
-  return { root, siteName, app: requireLearned(await readApp(root), 'github.appId'), endpoints, scrubber, signal };
-}
-
-function createInstallStep(getServer: GetServer): LiveStep {
+function createInstallStep({ siteName }: Answers, getServer: GetServer): LiveStep {
+  const readOptions = async ({ root, endpoints, scrubber, signal }: LiveContext): Promise<InstallOptions> => ({
+    root,
+    siteName,
+    app: await requireApp(root),
+    endpoints,
+    scrubber,
+    signal,
+  });
   return {
     id: 'app-install',
-    done: async (context) => hasInstall(await readInstallOptions(context)),
+    done: async (context) => hasInstall(await readOptions(context)),
     async run(context) {
       const { report, open } = context;
-      const options = await readInstallOptions(context);
-      const server = await getServer(options.siteName);
-      const sentence = `Waiting for you to install the app on ${deriveNames(options.siteName).repository} only.`;
+      const options = await readOptions(context);
+      const server = await getServer();
+      const sentence = `Waiting for you to install the app on ${deriveNames(siteName).repository} only.`;
       await installApp({
         ...options,
         server,
@@ -121,18 +107,10 @@ function createInstallStep(getServer: GetServer): LiveStep {
   };
 }
 
-/**
- * Builds setup's inputs from what the run learned.
- * @param run - the run file, after the install check
- * @param engine - the engine version the site's record names
- * @throws CairnError `setup.inputs-invalid`, naming the first value the run file lacks
- */
-export function buildInputs(run: RunFile, engine: string): SetupInputs {
-  const { answers, cloudflare, github } = run;
-  const { siteName, kind, theme, themeOptions, aiPosture, address } = requireLearned(answers, 'answers');
+/** Builds setup's inputs from what the run learned. The site's record names the engine version. */
+function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: GithubApp, engine: string): SetupInputs {
+  const { siteName, kind, theme, themeOptions, aiPosture, address } = answers;
   const { worker, database: databaseName, bucket: mediaBucket } = deriveNames(siteName);
-  const ownerId = requireLearned(github?.ownerId, 'github.ownerId');
-  const ownerLogin = requireLearned(github?.ownerLogin, 'github.ownerLogin');
   return {
     siteName,
     record: {
@@ -146,15 +124,15 @@ export function buildInputs(run: RunFile, engine: string): SetupInputs {
         publicOrigin: `https://${address}`,
         emailFrom: `no-reply@${address}`,
         github: {
-          owner: ownerLogin,
+          owner: app.ownerLogin,
           repo: requireLearned(github?.repositoryName, 'github.repositoryName'),
           branch: 'main',
-          appId: String(requireLearned(github?.appId, 'github.appId')),
+          appId: String(app.appId),
           installationId: String(requireLearned(github?.installationId, 'github.installationId')),
         },
       },
     },
-    author: buildAuthor({ ownerId, ownerLogin }),
+    author: buildAuthor(app),
     resources: {
       workerName: worker,
       authDatabase: { name: databaseName, id: requireLearned(cloudflare?.databaseId, 'cloudflare.databaseId') },
@@ -165,11 +143,11 @@ export function buildInputs(run: RunFile, engine: string): SetupInputs {
 }
 
 /** Saves setup's inputs, which stay as they are when an earlier run saved them. */
-async function saveLearnedInputs(root: string): Promise<void> {
+async function saveLearnedInputs(root: string, answers: Answers): Promise<void> {
   const { record } = await saveInputs(root, {});
   // A newer engine can finish the site, and the record keeps the version that started it.
   const engine = record?.scaffold.engine ?? resolveInstalledVersion();
-  await saveInputs(root, buildInputs(await readRunFile(root), engine));
+  await saveInputs(root, buildInputs(answers, await readRunFile(root), await requireApp(root), engine));
 }
 
 /**
@@ -182,15 +160,23 @@ async function saveLearnedInputs(root: string): Promise<void> {
  */
 export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep?: StepsOptions['onStep']): Promise<void> {
   const { root, scrubber, signal } = context;
+  const answers = requireLearned((await readRunFile(root)).answers, 'answers');
+  const names = deriveNames(answers.siteName);
   let server: LocalServer | undefined;
   // A run that goes on from an earlier one can start at the install, so either step may be the first.
-  const getServer: GetServer = async (siteName) => (server ??= await startLocalServer({ siteName, scrub: scrubber.scrub, signal }));
-  const steps = [databaseStep, bucketStep, emailStep, createAppStep(getServer), createInstallStep(getServer)];
+  const getServer: GetServer = async () => (server ??= await startLocalServer({ siteName: answers.siteName, scrub: scrubber.scrub, signal }));
+  const steps = [
+    createDatabaseStep(names.database),
+    createBucketStep(names.bucket),
+    createEmailStep(answers.address),
+    createAppStep(answers, getServer),
+    createInstallStep(answers, getServer),
+  ];
   try {
     await runSteps(steps, context, { signal, onStep });
   } finally {
     // The install closes the server itself. A failure before it would leave the port open.
     await server?.close();
   }
-  await saveLearnedInputs(root);
+  await saveLearnedInputs(root, answers);
 }

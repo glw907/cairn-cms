@@ -120,3 +120,14 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
   await placeFile(root, RUN_PATH, text);
   return run;
 }
+
+/**
+ * Returns a value that an earlier part of the run saved.
+ * @throws CairnError `setup.inputs-invalid`, naming the value, when the run file doesn't hold it
+ */
+export function requireLearned<T>(value: T | undefined, name: string): T {
+  if (value === undefined) {
+    throw new CairnError('setup.inputs-invalid', { message: `Setup's run file has no ${name}, which setup needs to go on` });
+  }
+  return value;
+}

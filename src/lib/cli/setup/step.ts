@@ -22,7 +22,7 @@ export interface SetupContext {
 export type StepReport = ({ readonly kind: 'waiting' } & Wait) | { readonly kind: 'notice'; readonly line: string };
 
 /**
- * What a step that works at Cloudflare or GitHub reads. The run file isn't here, because a step changes it:
+ * What a step that works at Cloudflare or GitHub reads. The run file isn't here, because steps change it:
  * each step reads it from the folder.
  */
 export interface LiveContext {

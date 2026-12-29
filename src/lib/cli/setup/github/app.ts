@@ -56,7 +56,7 @@ export function buildManifest(name: string, siteOrigin: string, serverOrigin: st
 }
 
 /** Builds who the site's first commit is by: the app's owner, under GitHub's private address for them. */
-export function buildAuthor({ ownerId, ownerLogin }: Pick<GithubApp, 'ownerId' | 'ownerLogin'>): { name: string; email: string } {
+export function buildAuthor({ ownerId, ownerLogin }: GithubApp): { name: string; email: string } {
   return { name: ownerLogin, email: `${ownerId}+${ownerLogin}@users.noreply.github.com` };
 }
 

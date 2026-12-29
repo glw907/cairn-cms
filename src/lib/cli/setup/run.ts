@@ -37,7 +37,6 @@ export interface SetupOptions extends StepsOptions {
  *  `setup.step-failed` from a step
  */
 export async function runSetup(root: string, options: SetupOptions = {}): Promise<void> {
-  const { inputs = {}, signal, onStep } = options;
-  const known = await saveInputs(root, inputs);
-  await runSteps(STEPS, { root, inputs: known }, { signal, onStep });
+  const known = await saveInputs(root, options.inputs ?? {});
+  await runSteps(STEPS, { root, inputs: known }, options);
 }

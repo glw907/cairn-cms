@@ -145,11 +145,41 @@ export function paintCommands(sentence: string, { paint }: Look): string {
 }
 
 /** Splits a sentence at its addresses. A period or a comma after an address isn't part of it. */
-export function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
+function splitAddresses(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
   return sentence
     .split(/(https?:\/\/\S+?)(?=[.,]?(?:\s|$))/)
     .map((text, index) => ({ text, isAddress: index % 2 === 1 }))
     .filter(({ text }) => text !== '');
+}
+
+/** Splits a sentence so that each address gets a line of its own. The punctuation and the spaces beside it go with the break. */
+export function splitLines(sentence: string): { readonly text: string; readonly isAddress: boolean }[] {
+  return splitAddresses(sentence)
+    .map(({ text, isAddress }) => ({ text: isAddress ? text : text.replace(/^[.,]?\s*/, '').trimEnd(), isAddress }))
+    .filter(({ text }) => text !== '');
+}
+
+/** Paints a sentence of an ending, with each command as code and each address as a link on a line of its own. */
+export function paintSentence(sentence: string, look: Look): string {
+  return splitLines(sentence)
+    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintCommands(text, look)))
+    .join('\n');
+}
+
+/** Draws one entry of a bulleted list. */
+export function drawBullet(text: string, { marks, paint }: Look): Row {
+  return { lead: `${MARGIN}${paint('accent', marks.bullet)} `, text };
+}
+
+/**
+ * Draws what setup left in place under its heading, a bullet for each line. A command stands between backticks, and
+ * a name to show in bold between double asterisks. Without lines it draws nothing.
+ */
+export function drawLeft(lines: readonly string[], look: Look): Row[] {
+  if (lines.length === 0) return [];
+  const paintNames = (text: string) => text.replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => look.paint('strong', name));
+  const drawn = lines.map((line) => drawBullet(paintNames(paintSentence(line, look)), look));
+  return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
 }
 
 /** Paints a line of help, with each address in it as a link. */

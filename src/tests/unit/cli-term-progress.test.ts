@@ -165,9 +165,64 @@ describe('the Progress screen: a run under way', () => {
     fake.input.write(CTRL_C);
     await result;
   });
+
+  it('a waiting row shows its link', async () => {
+    const link = 'http://127.0.0.1:49152/app';
+    for (const sentence of ['Waiting for you in the browser.', `If no page opened, go to ${link}.`]) {
+      const { fake, result, report } = await start({ env: DARK });
+      report({ kind: 'waiting', step: 'deploy', sentence, link });
+      // The link has a line of its own, once, and a click opens it.
+      const shown = readPlainLines(fake).flatMap((line, index) => (line.includes(link) ? [index] : []));
+      expect(shown, sentence).toHaveLength(1);
+      expect(readPlainLines(fake)[shown[0]]).toBe(`▌ ${link}`);
+      expect(fake.lastLines()[shown[0]]).toContain(`;${link}\x1b\\`);
+      fake.input.write(CTRL_C);
+      await result;
+    }
+  });
 });
 
 describe('the Progress screen: motion', () => {
+  /** Starts a run that waits on an approval with this many milliseconds left. */
+  async function startWait(left: number, options: Parameters<typeof start>[0] = {}) {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance', 'Date'] });
+    const started = await start(options);
+    started.report({ kind: 'waiting', step: 'deploy', sentence: 'Approve it.', link: 'https://example.com/', until: new Date(Date.now() + left) });
+    return started;
+  }
+
+  it('shows the time left in the last five minutes of an approval', async () => {
+    const { fake, result, read } = await startWait(301_000);
+    expect(read()).not.toContain(' left');
+    vi.advanceTimersByTime(1_080);
+    expect(read()).toContain('▌ 4:59 left\n');
+    vi.advanceTimersByTime(60_000);
+    expect(read()).toContain('▌ 3:59 left\n');
+    // An approval that ran out doesn't count below zero.
+    vi.advanceTimersByTime(300_000);
+    expect(read()).toContain('▌ 0:00 left\n');
+    fake.input.write(CTRL_C);
+    await result;
+    expect(read()).not.toContain(' left');
+  });
+
+  it('shows no countdown before that', async () => {
+    const { fake, result, read } = await startWait(600_000);
+    vi.advanceTimersByTime(299_880);
+    expect(read()).toContain('https://example.com/');
+    expect(read()).not.toContain(' left');
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
+  it('plain mode shows no countdown, since it would stand still', async () => {
+    const { fake, result, read } = await startWait(60_000, { env: { ...TRUE_COLOR, CAIRN_PLAIN: '1' } });
+    expect(read()).toContain('https://example.com/');
+    expect(read()).not.toContain(' left');
+    fake.input.write(CTRL_C);
+    await result;
+  });
+
   it('the clock shows the minutes and seconds since the start', async () => {
     const { fake, result, read } = await start();
     expect(read()).toContain('4 of 4 · Build · 0:00');
@@ -371,6 +426,32 @@ describe('the Progress screen: a stop', () => {
       `    ${MUTED}This step may not have finished.\x1b[39m`,
       `  ${MUTED}○\x1b[39m ${MUTED}Sign in to the admin\x1b[39m`,
     ]);
+  });
+
+  it('a stopped run lists every line it is handed under the stop line', async () => {
+    const left: string[] = [];
+    const { fake, result, report, read } = await start({ env: DARK }, { listLeft: () => left });
+    // What is left grows while the run works, so it's read at the stop.
+    left.push(...Array.from({ length: 30 }, (_, index) => `Thing ${index} is left. Run \`remove ${index}\`.`));
+    report({ kind: 'step_started', step: 'deploy' });
+    expect(read()).not.toContain('Thing');
+    fake.input.write(CTRL_C);
+    await result;
+    const lines = readPlainLines(fake);
+    const from = lines.indexOf('  Nothing else will change.');
+    expect(lines.slice(from + 1)).toEqual([
+      '',
+      '  What Setup Left in Place',
+      '',
+      ...left.map((line) => `  • ${line.replaceAll('`', '')}`),
+    ]);
+  });
+
+  it('a stopped run with nothing left shows no heading for it', async () => {
+    const { fake, result, read } = await start({}, { listLeft: () => [] });
+    fake.input.write(CTRL_C);
+    await result;
+    expect(read()).toMatch(/Nothing else will change\.$/);
   });
 
   it('Ctrl+C during a run shows Setup stopped and resolves with code 130', async () => {

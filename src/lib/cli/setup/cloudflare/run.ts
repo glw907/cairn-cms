@@ -2,6 +2,7 @@
 // Cloudflare session. It decides which copy runs, which credential it gets, and what a failure becomes.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { CairnError } from '../../../diagnostics/error.js';
 import { childOutput, runChild, type ChildResult } from '../../site/child.js';
 
@@ -13,10 +14,11 @@ const NAMES_ITS_PROFILE = ['create', 'delete'];
 
 /**
  * How `cf` words a request that got no answer. "Request timed out" is spelled out, since a sign-in the owner
- * never finished also times out, and that one did reach Cloudflare.
+ * never finished also times out, and that one did reach Cloudflare. `cf` words a refresh it couldn't send and one
+ * Cloudflare turned down the same way. Both count here, since running setup again signs the owner in if need be.
  */
 const NETWORK_FAILURE =
-  /fetch failed|request timed out|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
+  /fetch failed|request timed out|could not refresh your stored oauth token|cloudflare auth server|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
 
 /** Where the credential comes from: the signed-in profile, or a token the owner supplied. */
 export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: 'token'; readonly token: string };
@@ -24,7 +26,10 @@ export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: '
 /** What a runner is made from. */
 export interface CfRunnerOptions {
   readonly source: CredentialSource;
-  /** Removes every secret from a text. Every line of output and every error message goes through it. */
+  /**
+   * Removes every secret from a text. Every line of output and every error message goes through it. It has to
+   * know a supplied token already, since the runner doesn't name one to it.
+   */
   readonly scrub: (text: string) => string;
   /** The script to run in place of the engine's own `cf`. Only a test gives one. */
   readonly binary?: string;
@@ -90,6 +95,13 @@ function cfEnv({ source, accountId = '' }: CfRunnerOptions): Record<string, stri
     ...(source.kind === 'profile' && { CLOUDFLARE_AUTH_USE_KEYRING: 'true' }),
     // Marks the process as already handed over. Otherwise `cf` starts the copy installed in its folder.
     CF_DELEGATION: '1',
+    // The folder's `.env` file can fill these too, and an empty environment name is an error to `cf`.
+    CLOUDFLARE_ZONE_ID: '',
+    WRANGLER_API_ENVIRONMENT: 'production',
+    // A shell can turn certificate checks off, and anyone on the network could then read the credential.
+    NODE_TLS_REJECT_UNAUTHORIZED: '1',
+    // With any value here, `cf` prints the replies it gets while it signs in.
+    DEBUG: '',
     CF_SEND_TELEMETRY: 'false',
     DO_NOT_TRACK: '1',
   };
@@ -132,13 +144,19 @@ function commandName(args: readonly string[]): string {
 
 /** Makes a runner that starts the engine's own `cf` with one credential. */
 export function createCfRunner(options: CfRunnerOptions): CfRunner {
-  const { source, scrub, binary } = options;
+  const { source, binary } = options;
+  // Control sequences go first: one inside a secret would hide it, and a reply can carry one that drives the terminal.
+  const scrub = (text: string): string => options.scrub(stripVTControlCharacters(text));
 
   const refused = (args: readonly string[], why: string): CairnError =>
     new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`) });
 
-  /** Runs a command to its end and returns stdout as `cf` printed it. */
-  const start = async (args: readonly string[], { cwd, signal, onOutput }: CfRunOptions): Promise<string> => {
+  /**
+   * Runs a command to its end and returns stdout as `cf` printed it. A failure's message leaves stdout out when
+   * `isReply` is set, since a reply can hold a secret no one has named yet.
+   */
+  const start = async (args: readonly string[], call: CfRunOptions, isReply = false): Promise<string> => {
+    const { cwd, signal, onOutput } = call;
     const takesProfile = source.kind === 'profile' && !(args[0] === 'auth' && NAMES_ITS_PROFILE.includes(args[1]));
     const profile = takesProfile ? ['--profile', PROFILE] : [];
     // A secret can arrive split between two chunks, so only whole lines are scrubbed and handed on.
@@ -169,10 +187,9 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
       });
     }
     // An `exit` error says only that a program `cf` ran failed, so the reason is in what that program printed.
-    const why =
-      error && error.kind !== 'exit'
-        ? error.message
-        : childOutput({ ...result, stderr: result.stderr.replace(/^\{"error":.*$/gm, '') });
+    const stderr = result.stderr.replace(/^\{"error":.*$/gm, '');
+    const printed = childOutput({ ...result, stderr, ...(isReply && { stdout: '' }) });
+    const why = error && error.kind !== 'exit' ? error.message : printed;
     if (why === '') throw refused(args, `stopped with exit code ${result.code} and gave no reason`);
     throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`);
   };
@@ -180,7 +197,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
   return {
     run: async (args, call) => scrub(await start(args, call)),
     async runJson(args, { isExpected, ...call }) {
-      const stdout = await start(args, call);
+      const stdout = await start(args, call, true);
       let reply: unknown;
       try {
         reply = JSON.parse(stdout);
@@ -188,8 +205,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
         reply = undefined;
       }
       if (isExpected(reply)) return reply;
-      // The reply itself stays out of the message: it can hold a secret no one has named yet.
-      throw refused(args, "gave no reply setup can read");
+      throw refused(args, 'gave no reply setup can read');
     },
   };
 }

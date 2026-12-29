@@ -8,8 +8,8 @@ import { basename, dirname, join } from 'node:path';
 /**
  * The variables no child inherits. The first group is the API tokens, keys, and account emails that cairn,
  * `cf`, `wrangler`, and `gh` commonly read. The second is the names that aim `cf` elsewhere: at another host,
- * which would then receive the owner's session, or at another profile, account, or zone. Any other name still
- * reaches every child.
+ * which would then receive the owner's session, or at another sign-in app, profile, account, or zone. It ends
+ * with the credentials `cf` sends to a host behind Cloudflare Access. Any other name still reaches every child.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',
@@ -38,6 +38,11 @@ const WITHHELD = [
   'WRANGLER_AUTH_URL',
   'WRANGLER_TOKEN_URL',
   'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ] as const;
 
 /**
@@ -67,7 +72,10 @@ export interface ChildOptions {
    * so a caller can hand one child a token by name.
    */
   readonly env?: Readonly<Record<string, string>>;
-  /** Ends the child when it aborts. The call then rejects with an `AbortError`. */
+  /**
+   * Ends the child when it aborts. The call rejects with an `AbortError` at once, while the child may still be
+   * finishing, so what it was making can exist.
+   */
   readonly signal?: AbortSignal;
   /** Called with each chunk the child prints, as it arrives. A chunk can end partway through a line. */
   readonly onOutput?: (chunk: string, stream: 'stdout' | 'stderr') => void;

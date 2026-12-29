@@ -6,7 +6,7 @@ import { basename, dirname, join } from 'node:path';
 
 /**
  * The variables the child doesn't inherit: Cloudflare and GitHub tokens, keys, and account emails, then the
- * names that aim `cf` at another host, profile, account, or zone.
+ * names that aim `cf` at another host, sign-in app, profile, account, or zone, then its Cloudflare Access credentials.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',
@@ -35,6 +35,11 @@ const WITHHELD = [
   'WRANGLER_AUTH_URL',
   'WRANGLER_TOKEN_URL',
   'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ];
 
 /** This process's environment without the {@link WITHHELD} names. */

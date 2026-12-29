@@ -23,7 +23,7 @@ const TOKENS = [
   'CAIRN_GH_READ_TOKEN',
 ];
 
-/** The names that point `cf` at another host, profile, account, or zone, or put headers on its requests. */
+/** The names that point `cf` at another host, sign-in app, profile, account, or zone, or add to its requests. */
 const AIMS = [
   'CLOUDFLARE_AUTH_USE_KEYRING',
   'CLOUDFLARE_AUTH_PROFILE',
@@ -38,6 +38,11 @@ const AIMS = [
   'WRANGLER_AUTH_URL',
   'WRANGLER_TOKEN_URL',
   'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ];
 
 const { execPath, platform } = process;

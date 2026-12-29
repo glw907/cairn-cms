@@ -101,7 +101,8 @@ describe('the environment and arguments cf gets', () => {
     expect(env.CLOUDFLARE_AUTH_USE_KEYRING).toBe('true');
     // Set and empty, so that `cf` doesn't take a token from the folder's `.env` file.
     expect(env.CLOUDFLARE_API_TOKEN).toBe('');
-    expect(Object.values(env)).not.toContain('planted');
+    // Asked as yes or no, so that a failure doesn't print the whole environment.
+    expect(Object.values(env).includes('planted')).toBe(false);
   });
 
   it('runs cf with the supplied token and no profile', async () => {
@@ -109,8 +110,8 @@ describe('the environment and arguments cf gets', () => {
     const { args, env } = await logged(['d1', 'list'], { source: credentialSource(process.env) });
     expect(args).toEqual(['d1', 'list']);
     expect(env.CLOUDFLARE_API_TOKEN).toBe('given');
-    expect(env).not.toHaveProperty('CLOUDFLARE_AUTH_USE_KEYRING');
-    expect(env).not.toHaveProperty('CAIRN_CF_SETUP_TOKEN');
+    expect('CLOUDFLARE_AUTH_USE_KEYRING' in env).toBe(false);
+    expect('CAIRN_CF_SETUP_TOKEN' in env).toBe(false);
   });
 
   it.each(['create', 'delete'])('leaves the profile flag off cf auth %s, which refuses it', async (verb) => {
@@ -121,6 +122,13 @@ describe('the environment and arguments cf gets', () => {
     const off = { CF_SEND_TELEMETRY: 'false', DO_NOT_TRACK: '1' };
     expect((await logged(['d1', 'list'])).env).toMatchObject(off);
     expect((await logged(['d1', 'list'], { source: { kind: 'token', token: 'given' } })).env).toMatchObject(off);
+  });
+
+  it('keeps certificate checks on, sign-in replies unprinted, and the production API, whatever the shell says', async () => {
+    const kept = { NODE_TLS_REJECT_UNAUTHORIZED: '1', DEBUG: '', WRANGLER_API_ENVIRONMENT: 'production', CLOUDFLARE_ZONE_ID: '' };
+    vi.stubEnv('NODE_TLS_REJECT_UNAUTHORIZED', '0');
+    vi.stubEnv('DEBUG', '*');
+    expect((await logged(['d1', 'list'])).env).toMatchObject(kept);
   });
 
   it('passes the chosen account by CLOUDFLARE_ACCOUNT_ID', async () => {
@@ -169,6 +177,8 @@ describe('what a reply becomes', () => {
     ['transport', 'The connection closed early'],
     ['command', 'fetch failed'],
     ['command', 'Request timed out after 60000ms'],
+    ['command', 'Could not refresh your stored OAuth token. Check your connection and retry'],
+    ['command', 'The Cloudflare auth server could not be reached'],
     ['command', 'Request failed: getaddrinfo ENOTFOUND api.cloudflare.com'],
   ])('reads a %s error that says "%s" as a network failure', async (kind, message) => {
     const running = fakeRunner([{ match: [], stderr: cfError(kind, message), exit: 1 }]).run(['d1', 'list'], { cwd: scratch });
@@ -215,6 +225,18 @@ describe('what a reply becomes', () => {
     const isExpected = (value: unknown): value is string => typeof value === 'string';
     const runner = fakeRunner([{ match: [], stdout: JSON.stringify(SECRET) }]);
     expect(await runner.runJson(['accounts', 'list'], { cwd: scratch, isExpected })).toBe(SECRET);
+  });
+
+  it('keeps a reply out of the message when its command then fails', async () => {
+    const reply = [{ match: [], stdout: '{"value":"unnamed-secret"}\n', stderr: 'Stopped early\n', exit: 1 }];
+    const isExpected = (value: unknown): value is object => typeof value === 'object';
+    const running = fakeRunner(reply).runJson(['accounts', 'tokens', 'create'], { cwd: scratch, isExpected });
+    await expect(running).rejects.toMatchObject({ detail: '`cf accounts tokens create` failed: Stopped early' });
+  });
+
+  it('takes control sequences out before it scrubs, so none splits a secret', async () => {
+    const split = `${SECRET.slice(0, 4)}\u001b[31m${SECRET.slice(4)}\u001b]52;c;eA==\u0007`;
+    expect(await fakeRunner([{ match: [], stdout: split }]).run(['deploy'], { cwd: scratch })).toBe('[removed]');
   });
 
   it('a command that never starts throws setup.provider-refused', async () => {

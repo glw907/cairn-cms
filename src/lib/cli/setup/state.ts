@@ -26,7 +26,7 @@ export interface SetupInputs extends SiteFilesInput {
 export const TEXT = { type: 'string', minLength: 1 };
 
 /** Whether `siteFiles` takes this database id. */
-function isDatabaseId(id: string): boolean {
+export function isDatabaseId(id: string): boolean {
   try {
     checkedDatabaseId(id);
     return true;

@@ -14,7 +14,8 @@ import { createScrubber, type Scrubber } from '../../lib/cli/setup/scrub.js';
 import { startFakeGithub, type FakeRoutes } from './_fake-github.js';
 
 const TOKEN = 'not-a-real-token-for-the-push';
-const HEADER = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${TOKEN}`).toString('base64')}`;
+const BASIC = `basic ${Buffer.from(`x-access-token:${TOKEN}`).toString('base64')}`;
+const HEADER = `AUTHORIZATION: ${BASIC}`;
 const REPOSITORY = 'marlow/tidewater';
 const IDENTITY = ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'];
 
@@ -70,7 +71,7 @@ async function startGitHost(): Promise<{ origin: string; repository: string; aut
   const server = createServer((incoming, outgoing) => {
     const { authorization } = incoming.headers;
     authorizations.push(authorization);
-    if (authorization !== HEADER.replace('AUTHORIZATION: ', '')) {
+    if (authorization !== BASIC) {
       outgoing.writeHead(401, { 'www-authenticate': 'Basic realm="GitHub"' }).end();
       return;
     }
@@ -172,7 +173,7 @@ it('hands git the token by GIT_CONFIG_VALUE_0 and never in an argument or the re
   expect(args).toContain(`${host.origin}/${REPOSITORY}.git`);
   // The scrubber knows the token in every form, so text it leaves alone holds none.
   expect(scrubber.scrub(args.join('\n'))).toBe(args.join('\n'));
-  expect(new Set(host.authorizations)).toEqual(new Set([HEADER.replace('AUTHORIZATION: ', '')]));
+  expect(new Set(host.authorizations)).toEqual(new Set([BASIC]));
 });
 
 it('writes no credential to .git/config and sets origin to the plain address', async () => {

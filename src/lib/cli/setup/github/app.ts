@@ -96,11 +96,16 @@ export function buildInstallUrl(webOrigin: string, appSlug: string): string {
   return `${webOrigin}/apps/${appSlug}/installations/new`;
 }
 
-/** Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. */
+/**
+ * Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. The site's
+ * Worker holds that app's key and its repository the deploy token, so both are to be done again for the next app.
+ */
 async function forgetApp(root: string, { appSlug }: GithubApp, webOrigin: string): Promise<CairnError> {
   const link = `${webOrigin}/settings/apps/${encodeURIComponent(appSlug)}/advanced`;
-  await updateRunFile(root, ({ github: _, ...run }) => ({
+  await updateRunFile(root, ({ github: _, cloudflare, deployToken, ...run }) => ({
     ...run,
+    ...(cloudflare && { cloudflare: { ...cloudflare, deployed: false } }),
+    ...(deployToken && { deployToken: { ...deployToken, stored: false } }),
     leftBehind: [...(run.leftBehind ?? []), { kind: 'GitHub App', name: appSlug, link }],
   }));
   return new CairnError('setup.app-key-lost', { message: `Setup has no key for the GitHub App ${appSlug}. The app is at ${link}` });

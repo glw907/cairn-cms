@@ -176,12 +176,12 @@ async function askAbout({ repository, takeToken, endpoints, scrubber, signal }: 
  * @throws CairnError `setup.provider-refused` for an answer that doesn't say
  */
 export async function isPushed(options: CommitOptions & { readonly branch: string }): Promise<boolean> {
-  const { commit, branch } = options;
+  const { repository, commit, branch } = options;
   const answer = await askAbout(options, `compare/${commit}...${branch}`);
   // GitHub answers this way for a commit or a branch it doesn't have, and for an empty repository.
   if (answer.status === 404 || answer.status === 409) return false;
   const status = (answer.json as { status?: unknown } | null | undefined)?.status;
-  if (answer.status !== 200 || typeof status !== 'string') throw refuse(`compare ${branch} with your site's first commit`, answer);
+  if (answer.status !== 200 || typeof status !== 'string') throw refuse(`say whether ${repository} has your site's newest commit`, answer);
   return status === 'identical' || status === 'ahead';
 }
 

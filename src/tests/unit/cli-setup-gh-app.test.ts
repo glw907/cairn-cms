@@ -383,6 +383,16 @@ describe('readApp: the app an earlier run created', () => {
     expect(await readApp(root)).toBeUndefined();
   });
 
+  it('losing the key has the deploy and its token done again for the next app', async () => {
+    const cloudflare = { databaseId: 'd1', deployed: true };
+    await updateRunFile(root, () => ({ github: APP, cloudflare, deployToken: { id: 'c0ffee', stored: true } }));
+    await expect(begin()).rejects.toMatchObject({ conditionId: 'setup.app-key-lost' });
+    expect(await readRunFile(root)).toMatchObject({
+      cloudflare: { databaseId: 'd1', deployed: false },
+      deployToken: { id: 'c0ffee', stored: false },
+    });
+  });
+
   it('returns an app whose key is there, and opens nothing', async () => {
     await updateRunFile(root, () => ({ github: APP }));
     await writeAppKey(root, PEM);

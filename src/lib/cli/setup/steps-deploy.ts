@@ -4,7 +4,7 @@
 // setup its access.
 import { build, deploy, migrate } from './cloudflare/deploy.js';
 import { hasUnusedSignIn, seedOwner, sendFirstMail } from './cloudflare/seed.js';
-import { readSession, signOut } from './cloudflare/session.js';
+import { hasProfile, signOut } from './cloudflare/session.js';
 import { createDeployToken, deleteDeployTokens, hasDeployToken } from './cloudflare/token.js';
 import { requireApp, type GithubEndpoints } from './github/app.js';
 import { createInstallationToken } from './github/install.js';
@@ -121,12 +121,14 @@ function createDeployTokenStep(name: string, accountId: string, { repository, ta
       const { root, cf, endpoints, scrubber, signal } = context;
       const call = buildCall(context);
       const record = (deployToken: { id: string; stored: boolean }) => updateRunFile(root, (run) => ({ ...run, deployToken }));
+      // GitHub can refuse this one, so it comes before anything is made at Cloudflare.
+      const token = await takeToken();
       // A token whose value is lost is of no use, so any that an earlier run made goes first.
       await deleteDeployTokens(cf, { id: (await readRunFile(root)).deployToken?.id, name }, call);
       const { id, value } = await createDeployToken(cf, { name, accountId, scrubber }, call);
       await record({ id, stored: false });
       const client = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
-      await storeSecret(client, { repository, name: SECRET_NAME, value, token: await takeToken() });
+      await storeSecret(client, { repository, name: SECRET_NAME, value, token });
       await record({ id, stored: true });
     },
   };
@@ -189,9 +191,9 @@ function createOwnerStep({ host, databaseId, email }: Site, onLink: (link: strin
   };
 }
 
-/** Whether `cf` no longer has the owner's sign-in. A supplied token never had one. */
+/** Whether nothing is left to sign out of. A run with a supplied token never signed in. */
 const isSignedOut = async (context: LiveContext): Promise<boolean> =>
-  context.cf.source === 'token' || (await readSession(context.cf, buildCall(context))) === undefined;
+  context.cf.source === 'token' || !(await hasProfile(context.cf, buildCall(context)));
 
 /** What the last step can fail to do. */
 const LEFT_OPEN: readonly AttentionId[] = ['key-file-kept', 'sign-out-failed'];
@@ -220,7 +222,8 @@ const cleanupStep: DeployStep = {
       if (!(await isSignedOut(context).catch(() => false))) left.push('sign-out-failed');
     }
     signal?.throwIfAborted();
-    await noteAttention(root, LEFT_OPEN, left);
+    // A run with a supplied token can't tell whether an earlier run's sign-in is gone, so that note stays.
+    await noteAttention(root, cf.source === 'token' ? ['key-file-kept'] : LEFT_OPEN, left);
   },
 };
 

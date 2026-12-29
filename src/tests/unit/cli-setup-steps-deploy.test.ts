@@ -28,7 +28,7 @@ const DATABASE = '01234567-89ab-4cde-8f01-23456789abcd';
 const HOST = 'tidewater.example.com';
 const REPOSITORY = 'marlow/tidewater';
 const IDENTITY = ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'];
-const TOKEN = { id: 'c0ffee', name: 'cairn-tidewater-deploy', value: 'not-a-real-deploy-value' };
+const TOKEN = { id: 'c0ffee', name: 'cairn-deploy-tidewater', value: 'not-a-real-deploy-value' };
 const START: RunFile = {
   answers: { siteName: 'Tidewater', kind: 'organization', theme, themeOptions: {}, aiPosture: 'invite', address: HOST, email: 'marlow@example.com' },
   cloudflare: { accountId: 'fedcba9876543210fedcba9876543210', databaseId: DATABASE },
@@ -135,7 +135,9 @@ function holdAtCloudflare({ live = false, tokens = [] as { id: string; name: str
     ]),
     reply(query, [{ results: [], success: true, meta: {} }]),
     reply(['email-sending', 'send'], {}),
-    reply(['auth', 'whoami'], signedIn ? { authenticated: true, accounts: [], tokenValid: true } : { authenticated: false }),
+    // An unrenewable sign-in is still listed, though `whoami` calls it signed out.
+    reply(['auth', 'whoami'], { authenticated: false }),
+    reply(['auth', 'list'], signedIn ? [{ name: 'cairn-setup', boundDirectories: [] }] : []),
     signOutFails ? { match: ['auth', 'delete'], stderr: `${refusal}\n`, exit: 1 } : { match: ['auth', 'delete'] },
   ];
   writeFileSync(join(folder, 'scenarios.json'), JSON.stringify(scenarios));
@@ -152,7 +154,7 @@ const findCalls = (words: string): string[] => listCalls().filter((call) => call
 
 /** The commands and requests so far that change something at a provider. A token GitHub gives for a read isn't one. */
 function listChanges(): string[] {
-  const reads = [/^d1 migrations list /, /^workers list /, /^accounts tokens list /, /^auth whoami /, /^d1 query \S+ --sql SELECT /];
+  const reads = [/^d1 migrations list /, /^workers list /, /^accounts tokens list /, /^auth list/, /^d1 query \S+ --sql SELECT /];
   const sent = github.requests.filter(({ method, path }) => method !== 'GET' && !path.endsWith('/access_tokens'));
   return [...listCalls().filter((call) => !reads.some((read) => read.test(call))), ...sent.map(({ method, path }) => `${method} ${path}`)];
 }
@@ -160,10 +162,16 @@ function listChanges(): string[] {
 /** The sign-in rows written so far. */
 const listSignIns = (): string[] => listCalls().filter((call) => call.includes('INSERT INTO magic_token'));
 
+interface RunOptions {
+  onState?: (line: string) => void;
+  remoteBase?: string;
+  source?: Parameters<typeof createCfRunner>[0]['source'];
+}
+
 /** Runs the steps, and records what the run tells its caller. */
-async function runAll({ onState = () => undefined, remoteBase = pathToFileURL(join(folder, 'host')).href }: { onState?: (line: string) => void; remoteBase?: string } = {}) {
+async function runAll({ onState = () => undefined, remoteBase = pathToFileURL(join(folder, 'host')).href, source = { kind: 'profile' } }: RunOptions = {}) {
   const scrubber = createScrubber();
-  const cf = createCfRunner({ source: { kind: 'profile' }, scrub: scrubber.scrub, binary: FAKE_CF });
+  const cf = createCfRunner({ source, scrub: scrubber.scrub, binary: FAKE_CF });
   const states: string[] = [];
   const reports: StepReport[] = [];
   const open = vi.fn();
@@ -348,11 +356,28 @@ it('a failed sign-out adds sign-out-failed, and a key file that cannot be delete
   });
   expect(first.error).toBeUndefined();
   expect((await readRunFile(root)).attention).toEqual(['key-file-kept', 'sign-out-failed']);
-  // The owner does both by hand, as the finished screen asks, and the next run sees that.
+  // The owner removes the key by hand, as the finished screen asks. The sign-in is still there, so its note stays.
   rmSync(join(root, APP_KEY_PATH), { recursive: true });
+  holdAtCloudflare({ live: true, tokens: [TOKEN], unusedSignIn: true, signOutFails: true });
+  expect((await runAll()).error).toBeUndefined();
+  expect((await readRunFile(root)).attention).toEqual(['sign-out-failed']);
+  // Once the owner has signed out too, the next run sees it.
   holdAtCloudflare({ live: true, tokens: [TOKEN], signedIn: false, unusedSignIn: true, signOutFails: true });
   expect((await runAll()).error).toBeUndefined();
   expect((await readRunFile(root)).attention).toBeUndefined();
+});
+
+it('a run with a supplied token keeps the note that an earlier sign-in is still here', async () => {
+  await finishAll();
+  await updateRunFile(root, (run) => ({ ...run, attention: ['sign-out-failed'] }));
+  expect((await runAll({ source: { kind: 'token', token: 'not-a-real-supplied-token' } })).error).toBeUndefined();
+  expect((await readRunFile(root)).attention).toEqual(['sign-out-failed']);
+});
+
+it('makes no deploy token when GitHub refuses setup a token', async () => {
+  await updateRunFile(root, (run) => ({ ...run, github: { ...run.github, installationId: 32 } }));
+  expect((await runAll()).error).toMatchObject({ conditionId: expect.stringMatching(/^setup\./) });
+  expect(findCalls('accounts tokens create')).toEqual([]);
 });
 
 it('a second run of finished steps calls no provider to change anything', async () => {

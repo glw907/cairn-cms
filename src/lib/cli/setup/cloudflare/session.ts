@@ -257,6 +257,19 @@ export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions):
   }
 }
 
+/** Checks an `auth list` reply for the names setup reads. */
+const isProfiles = (value: unknown): value is { name: string }[] =>
+  Array.isArray(value) && value.every((profile) => typeof profile?.name === 'string');
+
+/**
+ * Tells whether this computer still holds the owner's sign-in. The list is a local one, so this stays true for a
+ * sign-in that `whoami` doesn't report because `cf` couldn't renew it.
+ */
+export async function hasProfile(runner: CfRunner, call: CfCallOptions): Promise<boolean> {
+  const profiles = await runner.runJson(['auth', 'list'], { ...call, isExpected: isProfiles });
+  return profiles.some(({ name }) => name === PROFILE);
+}
+
 /** Signs the owner out by deleting the profile. A supplied token has no profile, so nothing runs. */
 export async function signOut(runner: CfRunner, call: CfCallOptions): Promise<void> {
   if (runner.source === 'token') return;

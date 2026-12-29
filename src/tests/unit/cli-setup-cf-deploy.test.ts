@@ -157,7 +157,7 @@ it('deploys the built site with the key file as its secrets file', async () => {
 });
 
 it('a missing key file stops the deploy before cf starts', async () => {
-  await expect(deploy.run(fakeCf(), scrubber, call)).rejects.toMatchObject({ conditionId: 'setup.key-file-refused' });
+  await expect(deploy.run(fakeCf(), scrubber, call)).rejects.toMatchObject({ conditionId: 'setup.step-failed' });
   expect(existsSync(log)).toBe(false);
 });
 
@@ -180,7 +180,7 @@ it('the key never reaches an argument, the output, or an error', async () => {
 
   const failing = fakeCf({ match: DEPLOY, stdout: leak, stderr: leak, exit: 1 });
   const error = await deploy.run(failing, scrubber, { ...call, onOutput }).catch((err: Error) => err);
-  if (!(error instanceof Error)) expect.fail('the deploy passed');
+  if (!(error instanceof Error)) throw new Error('the deploy passed');
   expect(await readRunFile(root)).toEqual({});
   await deploy.run(fakeCf({ match: DEPLOY, stdout: leak, stderr: leak }), scrubber, { ...call, onOutput });
 

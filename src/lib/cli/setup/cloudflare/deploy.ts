@@ -61,7 +61,7 @@ export const migrate = {
     const failed = migrations.find(({ status }) => status !== APPLIED);
     if (failed) {
       throw new CairnError('setup.provider-refused', {
-        message: `Cloudflare didn't apply the database migration ${failed.name}`,
+        message: `Cloudflare didn't apply the database migration ${failed.name}, and gave no reason`,
       });
     }
   },
@@ -78,13 +78,15 @@ export const deploy = {
    * Deploys the finished build with the GitHub App's key as the Worker's secret, and records the deploy. Give it
    * the scrubber that `cf` scrubs with. The scrubber learns the key here, before `cf` starts, since a run that
    * goes on from an earlier one has the key only on disk.
-   * @throws CairnError `setup.key-file-refused` when the key file is missing or isn't private
+   * @throws CairnError `setup.step-failed` when the key file is missing, and `setup.key-file-refused` when it
+   *  isn't private
    */
   async run(cf: CfRunner, scrubber: Pick<Scrubber, 'add'>, call: CfRunOptions): Promise<void> {
     const key = await readAppKey(call.cwd);
     if (key === undefined) {
-      throw new CairnError('setup.key-file-refused', {
-        message: `${APP_KEY_PATH} is missing, and the first deploy needs the key it holds`,
+      // On the next run, the step that creates the app finds the same gap and names the app to delete.
+      throw new CairnError('setup.step-failed', {
+        message: `The deploy step failed. ${APP_KEY_PATH} is missing, so the site can't get its GitHub App's private key`,
       });
     }
     scrubber.add(key);

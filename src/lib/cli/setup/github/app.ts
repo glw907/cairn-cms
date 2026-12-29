@@ -3,12 +3,16 @@
 // its private key. The ids are saved before the key: a run that stops between the two leaves a record of
 // the app, and the next run can name the app to delete.
 import { CairnError } from '../../../diagnostics/error.js';
+import { githubHeaders } from '../../../github/http.js';
 import { createClient } from '../http.js';
 import { deleteAppKey, readAppKey, writeAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
 import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
 import { MANIFEST_PATH, type LocalServer } from './server.js';
+
+/** How a private key starts, as GitHub sends one. */
+const PEM = /^-----BEGIN [A-Z ]*PRIVATE KEY-----\n/;
 
 /** The GitHub hosts setup calls and links to, each as an origin. */
 export interface GithubEndpoints {
@@ -36,12 +40,7 @@ export interface CreateAppOptions {
   readonly signal?: AbortSignal;
 }
 
-/**
- * Builds the manifest GitHub creates the app from.
- * @param name - the app's name, which the owner can change on GitHub
- * @param siteOrigin - where the site will be served, which GitHub shows as the app's homepage
- * @param serverOrigin - the local server's origin, where GitHub sends the browser back
- */
+/** Builds the manifest GitHub creates the app from. The owner can still change the name on GitHub. */
 export function buildManifest(name: string, siteOrigin: string, serverOrigin: string) {
   return {
     name,
@@ -61,30 +60,21 @@ export function buildAuthor({ ownerId, ownerLogin }: GithubApp): { name: string;
   return { name: ownerLogin, email: `${ownerId}+${ownerLogin}@users.noreply.github.com` };
 }
 
-/** The saved ids, or nothing when no run has created an app. */
-async function readIds(root: string): Promise<GithubApp | undefined> {
+/** Reads the app an earlier run created, if one did. Its key may be gone. */
+export async function readApp(root: string): Promise<GithubApp | undefined> {
   const { appId, appSlug, clientId, ownerId, ownerLogin } = (await readRunFile(root)).github ?? {};
   if (appId === undefined || !appSlug || !clientId || ownerId === undefined || !ownerLogin) return undefined;
   return { appId, appSlug, clientId, ownerId, ownerLogin };
 }
 
-/**
- * Reads the app an earlier run created. When its key is gone, the app can't be used, so this forgets the
- * ids and lists the app among what the owner has to remove.
- * @param root - the site's folder
- * @param webOrigin - the origin of GitHub's site
- * @returns the app, or nothing when there is none yet
- * @throws CairnError `setup.app-key-lost`, naming the page that deletes the app, when the key is gone
- */
-export async function readApp(root: string, webOrigin: string): Promise<GithubApp | undefined> {
-  const app = await readIds(root);
-  if (app === undefined || (await readAppKey(root)) !== undefined) return app;
-  const link = `${webOrigin}/settings/apps/${encodeURIComponent(app.appSlug)}/advanced`;
+/** Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. */
+async function forgetApp(root: string, { appSlug }: GithubApp, webOrigin: string): Promise<CairnError> {
+  const link = `${webOrigin}/settings/apps/${encodeURIComponent(appSlug)}/advanced`;
   await updateRunFile(root, ({ github: _, ...run }) => ({
     ...run,
-    leftBehind: [...(run.leftBehind ?? []), { kind: 'GitHub App', name: app.appSlug, link }],
+    leftBehind: [...(run.leftBehind ?? []), { kind: 'GitHub App', name: appSlug, link }],
   }));
-  throw new CairnError('setup.app-key-lost', { message: `Setup has no key for the GitHub App ${app.appSlug}. The app is at ${link}` });
+  return new CairnError('setup.app-key-lost', { message: `Setup has no key for the GitHub App ${appSlug}. The app is at ${link}` });
 }
 
 /** Takes the app's ids out of GitHub's answer, or nothing when one is missing or malformed. */
@@ -100,25 +90,27 @@ function parseApp(json: unknown): GithubApp | undefined {
 }
 
 /** Trades GitHub's code for the app, and saves its ids and then its key. Nothing else is kept. */
-async function convertCode(code: string, options: CreateAppOptions): Promise<GithubApp> {
+async function convertCode(code: string, options: CreateAppOptions): Promise<{ app: GithubApp; next: string }> {
   const { root, endpoints, scrubber, signal } = options;
+  // Until the ids are saved, only the owner can find the app, so each error says where it is.
+  const remove = `Delete the new app from the list at ${endpoints.web}/settings/apps`;
   const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
   scrubber.add(code);
-  const { status, json } = await request('POST', `/app-manifests/${code}/conversions`);
+  const { status, json } = await request('POST', `/app-manifests/${code}/conversions`, { headers: githubHeaders() }).catch((err) => {
+    if (!(err instanceof CairnError) || err.conditionId !== 'setup.provider-unreachable') throw err;
+    throw new CairnError('setup.provider-unreachable', { message: `${err.detail}. ${remove}`, cause: err });
+  });
   const { pem, client_secret: clientSecret, webhook_secret: webhookSecret } = (json ?? {}) as Record<string, unknown>;
   for (const secret of [pem, clientSecret, webhookSecret]) if (typeof secret === 'string') scrubber.add(secret);
 
-  const refuse = (problem: string) =>
-    new CairnError('setup.provider-refused', {
-      message: `GitHub created the app, but ${problem}. Delete the app at ${endpoints.web}/settings/apps`,
-    });
-  if (status !== 201) throw refuse(`didn't give setup its key (HTTP status ${status})`);
   const app = parseApp(json);
-  if (app === undefined) throw refuse("its answer doesn't hold the app's ids");
+  if (status !== 201 || app === undefined || typeof pem !== 'string' || !PEM.test(pem)) {
+    const problem = status === 201 ? "setup can't read GitHub's answer" : `GitHub didn't send the app's key (HTTP status ${status})`;
+    throw new CairnError('setup.provider-refused', { message: `GitHub created the app, but ${problem}. ${remove}` });
+  }
   await updateRunFile(root, (run) => ({ ...run, github: app }));
-  if (typeof pem !== 'string' || !/^-----BEGIN [A-Z ]*PRIVATE KEY-----\n/.test(pem)) throw refuse("its answer doesn't hold a private key");
   await writeAppKey(root, pem);
-  return app;
+  return { app, next: `${endpoints.web}/apps/${app.appSlug}/installations/new` };
 }
 
 /**
@@ -126,14 +118,17 @@ async function convertCode(code: string, options: CreateAppOptions): Promise<Git
  * page that installs the app.
  * @returns the app, with its key saved
  * @throws CairnError `setup.key-file-refused` before the page opens when the key couldn't be saved,
- *  `setup.app-key-lost` as {@link readApp} does, `setup.approval-timed-out` as the server does, and
+ *  `setup.app-key-lost` when an earlier app's key is gone, `setup.approval-timed-out` as the server does, and
  *  `setup.provider-refused` or `setup.provider-unreachable` when GitHub doesn't give the app
  */
 export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
   const { root, siteName, siteOrigin, endpoints, server } = options;
   const names = deriveNames(siteName);
-  const existing = await readApp(root, endpoints.web);
-  if (existing !== undefined) return existing;
+  const existing = await readApp(root);
+  if (existing !== undefined) {
+    if ((await readAppKey(root)) === undefined) throw await forgetApp(root, existing, endpoints.web);
+    return existing;
+  }
   // GitHub gives the key once, so a trial write finds a folder or a disk that can't hold it beforehand.
   await writeAppKey(root, 'trial');
   await deleteAppKey(root);
@@ -145,10 +140,7 @@ export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
     appUrl: `${endpoints.web}/settings/apps/new?state=${server.state}`,
     manifest: JSON.stringify(buildManifest(names.app, siteOrigin, server.origin)),
   });
-  const created = server.waitForCode(async (code) => {
-    const app = await convertCode(code, options);
-    return { app, next: `${endpoints.web}/apps/${app.appSlug}/installations/new` };
-  });
+  const created = server.waitForCode((code) => convertCode(code, options));
   options.open(`${server.origin}/`);
   return created;
 }

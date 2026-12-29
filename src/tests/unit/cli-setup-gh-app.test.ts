@@ -163,6 +163,15 @@ describe('startLocalServer: the loopback server', () => {
     await expect(fetch(server.origin)).rejects.toThrow();
   });
 
+  it('leaves no timer behind when it closes during a wait', async () => {
+    const server = await startServer();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    void server.waitForCode(vi.fn());
+    expect(vi.getTimerCount()).toBe(1);
+    await server.close();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('no page or address holds a secret', async () => {
     const { server, created, address } = await begin();
     const answers = [await fetch(address), await land(server), await land(server), await land(server, { state: 'other' }), await fetch(address)];
@@ -314,7 +323,20 @@ describe('createApp: the conversion', () => {
     const { server, created } = await begin(reply);
     await land(server);
     await expect(created).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+    await expect(created).rejects.toThrow(`Delete the new app from the list at ${WEB}/settings/apps`);
+    // No ids are saved either, so the next run creates a new app.
+    expect(await readRunFile(root)).toEqual({});
     expect(await readAppKey(root)).toBeUndefined();
+  });
+
+  it('names the app to delete when GitHub goes away before it answers', async () => {
+    const { github, server, created } = await begin();
+    await github.close();
+    await land(server);
+    await expect(created).rejects.toMatchObject({
+      conditionId: 'setup.provider-unreachable',
+      message: expect.stringContaining(`Delete the new app from the list at ${WEB}/settings/apps`),
+    });
   });
 
   it('opens no page when the key could not be saved', async () => {
@@ -334,7 +356,7 @@ describe('readApp: the app an earlier run created', () => {
     expect(lost).toMatchObject({ conditionId: 'setup.app-key-lost', message: expect.stringContaining(link) });
     expect(await readRunFile(root)).toEqual({ leftBehind: [older, { kind: 'GitHub App', name: 'cairn-tidewater', link }] });
     // The next run starts over.
-    expect(await readApp(root, WEB)).toBeUndefined();
+    expect(await readApp(root)).toBeUndefined();
   });
 
   it('returns an app whose key is there, and opens nothing', async () => {

@@ -46,52 +46,51 @@ export interface LocalServer {
    *  `convert` comes through as it is, and so does the reason the run's signal gives
    */
   waitForCode<App>(convert: (code: string) => Promise<{ app: App; next: string }>): Promise<App>;
-  /** Stops the server and drops its connections. */
+  /** Stops the server and drops its connections. A wait that's still open never settles. */
   close(): Promise<void>;
 }
 
 interface Reply {
   readonly status: number;
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: string;
+  readonly page?: LocalPage;
+  /** Where the browser goes next. */
+  readonly location?: string;
   /** Runs once the browser has the reply, since the caller may then close the server. */
   readonly sent?: () => void;
 }
+
+/** What every reply carries. The browser is told to load nothing, and to keep no copy. */
+const HEADERS = {
+  'content-type': 'text/html; charset=utf-8',
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+  'cache-control': 'no-store',
+};
+
+const REFUSED: Reply = { status: 400, page: { kind: 'wrong-state' } };
 
 /** Starts the server on a loopback port the system picks. */
 export async function startLocalServer({ siteName, scrub, signal }: LocalServerOptions): Promise<LocalServer> {
   const state = generateToken();
   let shown: LocalPage | undefined;
-  let accept: ((code: string) => Promise<Reply>) | undefined;
+  let waiting: { accept(code: string): Promise<Reply>; stop(): void; fail(reason: unknown): void } | undefined;
   let accepted: Promise<Reply> | undefined;
-
-  const show = (status: number, page: LocalPage): Reply => ({
-    status,
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
-    },
-    body: renderLocalPage(siteName, page),
-  });
 
   async function answer({ method, url = '', headers }: IncomingMessage): Promise<Reply> {
     const target = URL.parse(url, origin);
-    if (`http://${headers.host}` !== origin || method !== 'GET' || target === null) return show(400, { kind: 'wrong-state' });
-    if (target.pathname === '/' && shown !== undefined) return show(200, shown);
+    if (`http://${headers.host}` !== origin || method !== 'GET' || target === null) return REFUSED;
+    if (target.pathname === '/' && shown !== undefined) return { status: 200, page: shown };
     if (target.pathname !== MANIFEST_PATH) return { status: 404 };
     const code = target.searchParams.get('code') ?? '';
-    if (!compareTokens(target.searchParams.get('state') ?? '', state) || !CODE.test(code)) {
-      return show(400, { kind: 'wrong-state' });
-    }
+    if (!compareTokens(target.searchParams.get('state') ?? '', state) || !CODE.test(code)) return REFUSED;
     // The code works once, so a reload or a second app gets the first answer.
-    accepted ??= accept?.(code);
-    return accepted ?? show(400, { kind: 'wrong-state' });
+    accepted ??= waiting?.accept(code);
+    return accepted ?? REFUSED;
   }
 
   async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const { status, headers = {}, body = '', sent } = await answer(request);
-    const clean = Object.entries(headers).map(([name, value]) => [name, scrub(value)]);
-    response.writeHead(status, { ...Object.fromEntries(clean), 'cache-control': 'no-store' }).end(scrub(body));
+    const { status, page, location, sent } = await answer(request);
+    response.writeHead(status, { ...HEADERS, ...(location !== undefined && { location: scrub(location) }) });
+    response.end(page && scrub(renderLocalPage(siteName, page)));
     // A browser that went away has no use for the reply, and the run goes on.
     await finished(response).catch(() => undefined);
     sent?.();
@@ -106,12 +105,17 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   async function close(): Promise<void> {
-    signal?.removeEventListener('abort', close);
+    signal?.removeEventListener('abort', abort);
+    waiting?.stop();
     server.closeAllConnections();
     if (server.listening) await new Promise((resolve) => server.close(resolve));
   }
-  signal?.addEventListener('abort', close);
-  if (signal?.aborted) await close();
+  async function abort(): Promise<void> {
+    waiting?.fail(signal?.reason);
+    await close();
+  }
+  signal?.addEventListener('abort', abort);
+  if (signal?.aborted) await abort();
 
   return {
     origin,
@@ -121,31 +125,26 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     },
     waitForCode(convert) {
       return new Promise((resolve, reject) => {
-        const settle = () => {
-          clearTimeout(timer);
-          signal?.removeEventListener('abort', stop);
-          accept = undefined;
-        };
-        const stop = () => {
-          settle();
-          reject(signal?.reason);
-        };
+        if (signal?.aborted) return reject(signal.reason);
         const timer = setTimeout(async () => {
-          settle();
           await close();
-          reject(new CairnError('setup.approval-timed-out', { message: "GitHub didn't send back the new app within 15 minutes" }));
+          const message = "GitHub didn't send back the approval of the new app within 15 minutes";
+          reject(new CairnError('setup.approval-timed-out', { message }));
         }, APPROVAL_MS);
-        if (signal?.aborted) return stop();
-        signal?.addEventListener('abort', stop);
-        accept = async (code) => {
-          settle();
+        const stop = () => {
+          clearTimeout(timer);
+          waiting = undefined;
+        };
+        const accept = async (code: string): Promise<Reply> => {
+          stop();
           try {
             const { app, next } = await convert(code);
-            return { status: 302, headers: { location: next }, sent: () => resolve(app) };
+            return { status: 302, location: next, sent: () => resolve(app) };
           } catch (err) {
-            return { ...show(500, { kind: 'failed' }), sent: () => reject(err) };
+            return { status: 500, page: { kind: 'failed' }, sent: () => reject(err) };
           }
         };
+        waiting = { accept, stop, fail: reject };
       });
     },
     close,

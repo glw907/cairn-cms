@@ -16,7 +16,6 @@ export type LocalPage =
       /** The app's manifest, as JSON. */
       readonly manifest: string;
     }
-  | { readonly kind: 'installed' }
   | {
       /** What setup removed an install for, or why one can't work yet. */
       readonly kind: 'all-repositories' | 'has-files' | 'no-repository';
@@ -24,8 +23,7 @@ export type LocalPage =
       readonly repositoryUrl: string;
       readonly installUrl: string;
     }
-  | { readonly kind: 'wrong-state' }
-  | { readonly kind: 'failed' };
+  | { readonly kind: 'installed' | 'wrong-state' | 'failed' };
 
 const STYLE = `:root { color-scheme: light dark; }
 body { max-width: 34rem; margin: 4rem auto; padding: 0 1.5rem; font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: break-word; }
@@ -70,7 +68,7 @@ ${link(page.installUrl, 'Install the app')}`;
     case 'wrong-state':
       return "<p>This page didn't come from the setup that's running. Close it and return to the terminal.</p>";
     case 'failed':
-      return '<p>Setup stopped at this step. Return to the terminal to see why.</p>';
+      return '<p>Return to the terminal to see what happened.</p>';
   }
 }
 

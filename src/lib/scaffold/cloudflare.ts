@@ -43,18 +43,17 @@ export function checkedDatabaseId(id: string): string {
 }
 
 /**
- * Whether a public origin names the site's own domain, so the Worker needs no `workers.dev` address.
- * A local address and a `workers.dev` address are not a domain; neither is an origin that does not
- * parse.
+ * Returns the host of a public origin that names the site's own domain. A local address and a
+ * `workers.dev` address are not a domain; neither is an origin that does not parse.
  */
-function namesOwnDomain(origin: string): boolean {
+function ownDomain(origin: string): string | undefined {
   let host: string;
   try {
     host = new URL(origin).hostname;
   } catch {
-    return false;
+    return undefined;
   }
-  return !isLocalHost(host) && !host.endsWith('.workers.dev');
+  return isLocalHost(host) || host.endsWith('.workers.dev') ? undefined : host;
 }
 
 /**
@@ -63,8 +62,8 @@ function namesOwnDomain(origin: string): boolean {
  * The config declares `GITHUB_APP_PRIVATE_KEY_B64` as a required secret and writes
  * `ANTHROPIC_API_KEY` as a comment: `cf deploy` refuses a Worker whose declared secret is unset, and
  * the Anthropic key is optional. Preview and version addresses are off, so an old version of the
- * site is never served beside the live one, and the `workers.dev` address is off once the record's
- * public origin names the site's own domain.
+ * site is never served beside the live one. Once the record's public origin names the site's own
+ * domain, the config attaches that domain to the Worker and turns the `workers.dev` address off.
  * @param record - the site's record, whose `deploy.publicOrigin` becomes the Worker's `PUBLIC_ORIGIN`
  * @param resources - the Worker, database, bucket, and optional account the setup tool created
  * @returns the file's whole text, ending in a newline
@@ -76,6 +75,7 @@ export function cloudflareConfig(record: Pick<SiteRecord, 'deploy'>, resources: 
   if (deploy === undefined) throw new Error('cairn: cloudflareConfig needs a record with a deploy block');
   const { workerName, authDatabase, mediaBucket, accountId } = resources;
   const databaseId = checkedDatabaseId(authDatabase.id);
+  const domain = ownDomain(deploy.publicOrigin);
   const lines = [
     "import { bindings, defineConfig } from 'cf/config';",
     '',
@@ -86,7 +86,7 @@ export function cloudflareConfig(record: Pick<SiteRecord, 'deploy'>, resources: 
     `    compatibilityDate: ${str(COMPATIBILITY_DATE)},`,
     '    observability: { enabled: true },',
     '    assets: { notFoundHandling: "none" },',
-    ...(namesOwnDomain(deploy.publicOrigin) ? ['    workersDev: false,'] : []),
+    ...(domain === undefined ? [] : ['    workersDev: false,', `    domains: [${str(domain)}],`]),
     '    previewUrls: false,',
     '    env: {',
     `      PUBLIC_ORIGIN: bindings.text(${str(deploy.publicOrigin)}),`,

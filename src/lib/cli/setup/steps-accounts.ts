@@ -141,10 +141,13 @@ function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: Git
   };
 }
 
-/** Builds the refusal for site files that hold a value setup has since replaced. The way on is to write them again. */
+/**
+ * Builds the refusal for site files that hold a value setup has since replaced. `node_modules` stays in the
+ * folder because it can hold the `cairn` command.
+ */
 function refuseSiteFiles(problem: string): CairnError {
-  const message = `${problem}. Setup has to write them again. These are in the way:\n  everything in the site's folder except the .cairn folder, which holds setup's saved progress`;
-  return new CairnError('setup.folder-not-empty', { message });
+  const message = `${problem}, so setup has to make them again, without any edits. Move everything out of the site's folder, including hidden items such as .git, but leave .cairn and node_modules there`;
+  return new CairnError('setup.step-failed', { message });
 }
 
 /**
@@ -168,7 +171,7 @@ async function saveLearnedInputs(root: string, answers: Answers): Promise<void> 
   const inputs = buildInputs(answers, await readRunFile(root), await requireApp(root), engine);
   const written = await hasSiteFiles(root);
   if (written && saved.record !== undefined && !isDeepStrictEqual(saved, { ...saved, ...inputs })) {
-    throw refuseSiteFiles("The site's files were made for a database, a repository, or a GitHub App installation that setup has since replaced");
+    throw refuseSiteFiles("The site's files were made for a database, a repository, or a GitHub App installation that has since changed");
   }
   await saveInputs(root, inputs, !written);
 }
@@ -179,8 +182,8 @@ async function saveLearnedInputs(root: string, answers: Answers): Promise<void> 
  * @param context - what the steps read. Its signal stops the run
  * @param onStep - called as each step starts and finishes
  * @throws the signal's reason when it stopped the run, or a CairnError: `setup.state-unreadable` when
- *  the run file lacks a value, `setup.folder-not-empty` when the site's files hold a value that has
- *  since changed, or the error of the step that failed
+ *  the run file lacks a value, `setup.step-failed` when the site's files hold a value that has since
+ *  changed, or the error of the step that failed
  */
 export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep?: StepsOptions['onStep']): Promise<void> {
   const { root, scrubber, signal } = context;

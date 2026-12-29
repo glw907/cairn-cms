@@ -299,13 +299,13 @@ describe('runAccountSteps', () => {
     expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.app-key-lost' });
     const saved = readInputs();
     const { outcome, states, open } = await runAll();
-    expect(outcome).toMatchObject({ conditionId: 'setup.folder-not-empty', message: expect.stringContaining('the GitHub App with the id 4521') });
+    expect(outcome).toMatchObject({ conditionId: 'setup.step-failed', message: expect.stringContaining('the GitHub App with the id 4521') });
     expect(states).toEqual([]);
     expect(open).not.toHaveBeenCalled();
     expect(readInputs()).toEqual(saved);
 
     // Doing what the message says lets the next run go on.
-    for (const name of readdirSync(root).filter((entry) => entry !== '.cairn')) rmSync(join(root, name), { recursive: true });
+    for (const name of readdirSync(root).filter((entry) => entry !== '.cairn' && entry !== 'node_modules')) rmSync(join(root, name), { recursive: true });
     appId = 4600;
     installed = false;
     expect((await runAll()).outcome).toBeUndefined();
@@ -324,7 +324,7 @@ describe('runAccountSteps', () => {
     const saved = readInputs();
     saved.resources.authDatabase.id = '00000000-0000-4000-8000-000000000000';
     writeFileSync(path, JSON.stringify(saved));
-    expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.folder-not-empty', message: expect.stringContaining('a database') });
+    expect((await runAll()).outcome).toMatchObject({ conditionId: 'setup.step-failed', message: expect.stringContaining('a database') });
     expect(readInputs()).toEqual(saved);
   });
 

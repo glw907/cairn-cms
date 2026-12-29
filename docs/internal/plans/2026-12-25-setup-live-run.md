@@ -1,0 +1,477 @@
+# The live run of `cairn new` on real accounts
+
+This sheet runs setup once on real accounts, from a published snapshot to a live site, and then removes what the
+run made. The session Geoff talks to runs it at one sitting and writes the results here, on this branch. Geoff
+approves Cloudflare's page twice, once for setup and once for the removal, and clicks **Sign in** once on the new
+site. Merging this file with `Result: passed` lets the setup pages be written and the command be listed in the
+help.
+
+Result: not yet run
+
+The run passes when all of these are true:
+
+- Setup exits 0 with a live site.
+- The site repository's first workflow run passes.
+- The sign-in link reaches the admin.
+- The run stopped with Ctrl+C continues where it stopped.
+
+Anything the removal can't delete is named under "Left behind" and doesn't change the result.
+
+## Rules for the sitting
+
+> Never use the `glw907` account for tests, never touch the Cloudflare Workers and Pages GitHub App installation on `glw907-test`, and never defeat a bot or Turnstile challenge.
+
+A capture never shows the sign-in link or a code. The address of setup's local GitHub page holds a key, and a
+capture never shows that either. Leave out Geoff's email address and the name of the Cloudflare account too, since
+this repository is public.
+
+The helper script's `screen` command hides codes, email addresses, and links that carry a secret. Read setup's
+screens only with that command, and don't run `tmux capture-pane` by hand.
+
+From the row "Store the deploy token in GitHub" until the removal, a repository on `glw907-test` holds a deploy
+token that reaches every Worker and database in Geoff's Cloudflare account. Finish the removal in the same sitting.
+
+If a secret shows in a capture, a log, or a pull request, stop. Revoke that credential before anything else, and
+leave the chain stopped.
+
+## Steps
+
+1. Publish a dev snapshot from `main`, once its CI is green. On 2026-12-29 the newest one was `0.99.0-dev.2`, so
+   the next is `0.99.0-dev.3`. Read the published versions first, and use the next free number if that one is
+   taken.
+
+   ```bash
+   gh run list --repo glw907/cairn-cms --branch main --limit 5
+   npm view @glw907/cairn-cms versions --json
+   npm view @glw907/cairn-cms dist-tags
+   gh workflow run publish.yml --repo glw907/cairn-cms --ref main -f snapshot=0.99.0-dev.3
+   gh run list --repo glw907/cairn-cms --workflow publish.yml --limit 1
+   gh run watch <run id from the line above> --repo glw907/cairn-cms --exit-status
+   npm view @glw907/cairn-cms@gate version
+   npm view @glw907/cairn-cms dist-tags
+   ```
+
+   The `gate` tag must name the new snapshot, and `latest` and `next` must read as they did before. If the
+   snapshot doesn't publish, the live run doesn't start.
+
+2. Clear what earlier test runs left. Read the first command's list before you run the second.
+
+   ```bash
+   cd "$HOME/Projects/cairn-cms/.claude/worktrees/live-run"
+   bash scripts/gate/run-gate.sh sweep
+   bash scripts/gate/run-gate.sh sweep --apply
+   ```
+
+   The first command exits 1 when it finds an address record on the bare domain or on `www`. The sweep never
+   deletes a DNS record, so settle that one before you go on.
+
+3. Make the run's folder, install the snapshot there, and start setup in `tmux`. The first block writes the
+   run's names to a file, and every later block reads them from it.
+
+   ```bash
+   LIVE="$HOME/.cache/cairn-tmp/live-run"
+   ID="$(date -u +%y%m%d%H%M)"
+   mkdir -p "$LIVE/$ID/site" "$LIVE/$ID/captures"
+   cat > "$LIVE/env" <<END
+   export ID=$ID
+   export RUN=$LIVE/$ID
+   export CAIRN=$HOME/Projects/cairn-cms/.claude/worktrees/live-run
+   END
+   . "$LIVE/env"
+   awk '/^```js$/ { on = 1; next } /^```$/ { on = 0 } on' \
+     "$CAIRN/docs/internal/plans/2026-12-25-setup-live-run.md" > "$RUN/live.mjs"
+   node --check "$RUN/live.mjs"
+   cd "$RUN/site" && npm install @glw907/cairn-cms@gate
+   ```
+
+   Check that the driven browser is signed in as `glw907-test`. The command stops on any other account.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" who )
+   ```
+
+   Start setup. The window's fixed size keeps every row on the screen and every address on one line.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   tmux new-session -d -s cairn-live-run -x 160 -y 50 -c "$RUN/site"
+   tmux set-option -t cairn-live-run window-size manual
+   tmux send-keys -t cairn-live-run 'env -u CAIRN_CF_SETUP_TOKEN npx cairn new; echo "exit $?"' Enter
+   ```
+
+   Run the row timer as a background command. It writes each row's start and end to `$RUN/rows.tsv` until you
+   stop it.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   node "$RUN/live.mjs" rows
+   ```
+
+   Read a screen with the first command below, and save it as a capture with the second. The second refuses a
+   screen that shows a secret. Answer with `tmux send-keys -t cairn-live-run`.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   node "$RUN/live.mjs" screen
+   node "$RUN/live.mjs" screen site
+   ```
+
+   Name the site `Cairn gate <run id>`, with the run id from `$LIVE/env`, and take the defaults for the rest.
+
+4. Geoff approves Cloudflare's page, and the session does the GitHub part.
+
+   Setup opens Cloudflare's page in Geoff's browser. He reads the code in a second terminal tab:
+
+   ```bash
+   tmux attach -r -t cairn-live-run
+   ```
+
+   He tells the session the exact label of the switch for API tokens, turns the switch on, enters the code, and
+   approves. The code lasts five minutes. Setup's sentence about that switch reads: "On Cloudflare's page, turn on
+   the API tokens switch before you approve. It starts off, and setup needs it to create the deploy token." If the
+   label differs, write the real one in the results.
+
+   On the Choose screen, take Geoff's account, the domain `carin-test.org`, and the address `gate.carin-test.org`.
+   On the Review screen, change the sign-in email to `cairn-gate@probe.907.life`, so that Geoff's address stays out
+   of the test site. Then accept.
+
+   At the row "Create the repository and the GitHub App", setup opens its GitHub page in Geoff's browser too. He
+   closes that tab and selects nothing on it, since that browser may be signed in to GitHub as `glw907`. The
+   session does the page's first two steps in the driven browser:
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" create "cairn-gate-$ID" )
+   ```
+
+   The command ends on GitHub's install page and installs nothing. When the screen shows "Install the app on the
+   repository" as the waiting row, stop setup, check that it printed `exit 130`, and start it again. Run these
+   one line at a time, and read the screen before the next one:
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   node "$RUN/live.mjs" screen
+   tmux send-keys -t cairn-live-run C-c
+   node "$RUN/live.mjs" screen stopped
+   tmux send-keys -t cairn-live-run 'clear; env -u CAIRN_CF_SETUP_TOKEN npx cairn new; echo "exit $?"' Enter
+   node "$RUN/live.mjs" screen resume
+   ```
+
+   Continue from the Resume screen. Setup should ask for no new Cloudflare approval and go straight to the install
+   row. It may open the GitHub page in Geoff's browser again, and he closes it again. Then install the app on the
+   one repository:
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" install "cairn-gate-$ID" )
+   ```
+
+   GitHub may send the browser to an error page after the install. Setup finds the install within a few seconds
+   anyway. If the helper stops on a page it doesn't know, add `--headed` to the same command to watch it. For a
+   bot challenge, stop the run and go to "If the run stops partway".
+
+5. Record the run. At the row "Create your sign-in", setup opens the one-time sign-in link in Geoff's browser. He
+   clicks **Sign in** and says whether the admin opened. Wait for setup to print `exit 0`, stop the row timer, and
+   read the rest:
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   node "$RUN/live.mjs" screen
+   cat "$RUN/rows.tsv"
+   curl -sS -o /dev/null -w '%{http_code}\n' https://gate.carin-test.org/
+   jq '{app: .github.appSlug, deployToken: .deployToken.id, stored: .deployToken.stored}' "$RUN/site/.cairn/run.json"
+   ( . "$HOME/.local/secrets"; GH_TOKEN="$GITHUB_TEST_TOKEN" gh run list --repo "glw907-test/cairn-gate-$ID" )
+   ls "$RUN/captures"
+   ```
+
+   A row's time is its `done` line minus its `started` line. Both runs drew the first three rows. Take the first
+   two rows' times from the run before Ctrl+C, and the install row's from the run after it. The time from deploy to
+   HTTPS is the time of "Connect your address".
+
+   Fill in the results table, and paste each capture under "Captures" after you read it for an email address or
+   an account name. The Sign in and Finished screens have no capture, because each shows a secret. Change the
+   result line to `Result: passed` or `Result: failed` only after step 6, then commit this file by name on this
+   branch and push it.
+
+6. Remove what the run made. Delete the GitHub App first, since its name isn't one the sweep looks for. Run the
+   command twice: the second time it must print `absent`.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   SLUG="$(jq -r .github.appSlug "$RUN/site/.cairn/run.json")"
+   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" delete-app "$SLUG" )
+   ```
+
+   The sweep removes the repository, the domain, the Worker, the database, and the bucket. Check that the list
+   names only this run's things before you apply it, and that the last command lists none of them.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   cd "$CAIRN"
+   bash scripts/gate/run-gate.sh sweep
+   bash scripts/gate/run-gate.sh sweep --apply
+   bash scripts/gate/run-gate.sh sweep
+   ```
+
+   Three things are left on Cloudflare, and they need Geoff's second approval. He attaches as in step 4, opens the
+   link that `cf` prints, turns the API tokens switch on again, and approves.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   cat >> "$HOME/.cache/cairn-tmp/live-run/env" <<END
+   export CLOUDFLARE_AUTH_USE_KEYRING=true CF_SEND_TELEMETRY=false DO_NOT_TRACK=1
+   export CLOUDFLARE_ACCOUNT_ID=$(jq -r .cloudflare.accountId "$RUN/site/.cairn/run.json")
+   END
+   tmux send-keys -t cairn-live-run 'clear; . "$HOME/.cache/cairn-tmp/live-run/env"; npx cf auth create cairn-live-removal --no-browser --scopes account:read user:read zone:read account_api_tokens:create dns_records:edit email_sending:write; echo "exit $?"' Enter
+   ```
+
+   After the screen shows `exit 0`, list the three things and read each id. The email subdomain must be
+   `gate.carin-test.org`, the record `_dmarc.gate.carin-test.org`, and the token `cairn-deploy-cairn-gate-<run id>`,
+   with the id that `run.json` holds.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   cd "$RUN/site"
+   npx cf email-sending subdomains list --zone carin-test.org --profile cairn-live-removal
+   npx cf dns records list --zone carin-test.org --name _dmarc.gate.carin-test.org --profile cairn-live-removal
+   npx cf accounts tokens list --per-page 50 --profile cairn-live-removal
+   jq -r .deployToken.id .cairn/run.json
+   ```
+
+   Delete each one by the id you read. Then run the three list commands again, and check that all three are gone.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   cd "$RUN/site"
+   npx cf email-sending subdomains delete <subdomain id> --zone carin-test.org --force --profile cairn-live-removal
+   npx cf dns records delete <record id> --zone carin-test.org --force --profile cairn-live-removal
+   npx cf accounts tokens delete <token id> --force --profile cairn-live-removal
+   ```
+
+   If Cloudflare refuses one of these, Geoff deletes that thing in the dashboard, or it goes under "Left behind".
+   Last, sign the removal out, and close the window. The profile list must show neither `cairn-live-removal` nor
+   `cairn-setup`.
+
+   ```bash
+   . "$HOME/.cache/cairn-tmp/live-run/env"
+   cd "$RUN/site"
+   npx cf auth delete cairn-live-removal
+   npx cf auth list
+   tmux kill-session -t cairn-live-run
+   ```
+
+   Keep `$RUN` until the results are pushed, then delete that folder.
+
+## If the run stops partway
+
+Run step 6 with whatever exists, in the same order. Setup's last screen lists what it left. Skip a thing that was
+never created, and mark it "never created" in the table. When `run.json` has no app slug, look for the app at
+`github.com/settings/apps` on `glw907-test`. When it has no token id, match the token by its full name. Setup signs
+out of Cloudflare only at its last row, so delete its profile too:
+
+```bash
+. "$HOME/.cache/cairn-tmp/live-run/env"
+cd "$RUN/site"
+npx cf auth delete cairn-setup
+```
+
+Then name anything still there under "Left behind", and set the result to `Result: failed`, with what went wrong
+under "What failed". When Geoff says "send back" with what failed, a fix session builds the fix on this branch and
+he merges it with the failed result. The session he talks to then publishes the next snapshot, runs this sheet
+again, and commits the new result straight to `main`.
+
+## Results
+
+| What | Result | Time or detail |
+| --- | --- | --- |
+| Snapshot version | not yet run | |
+| Create the database, storage bucket, and email | not yet run | |
+| Create the repository and the GitHub App | not yet run | |
+| Install the app on the repository | not yet run | |
+| Write the site files | not yet run | |
+| Build the site | not yet run | |
+| Set up the database tables | not yet run | |
+| Deploy the site | not yet run | |
+| Connect your address | not yet run | |
+| Store the deploy token in GitHub | not yet run | |
+| Push the site to GitHub | not yet run | |
+| Create your sign-in | not yet run | |
+| Finish | not yet run | |
+| Time from deploy to HTTPS | not yet run | |
+| Label of Cloudflare's API tokens switch | not yet run | |
+| Workflow run in the site's repository | not yet run | |
+| Sign-in link reached the admin | not yet run | |
+| Rerun after Ctrl+C at the install row | not yet run | |
+| Removed: GitHub App | not yet run | |
+| Removed: repository | not yet run | |
+| Removed: domain | not yet run | |
+| Removed: Worker | not yet run | |
+| Removed: database | not yet run | |
+| Removed: bucket | not yet run | |
+| Removed: email subdomain | not yet run | |
+| Removed: `_dmarc` record | not yet run | |
+| Removed: deploy token | not yet run | |
+
+### What failed
+
+Not yet run.
+
+### Left behind
+
+Not yet run.
+
+### Captures
+
+Not yet run.
+
+## The helper script
+
+Step 3 copies this script out of the sheet. The gate's `scripts/gate/browser.mjs` signs in to GitHub, creates the
+app, and deletes it. It has no step for GitHub's new-repository form, and it selects **Install** without choosing
+one repository, so the script adds both. It has run only against made-up copies of GitHub's pages, and the live
+ones may differ. When it meets a page it doesn't know, it stops and names the page.
+
+```js
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { CAIRN, RUN } = process.env;
+const ACCOUNT = 'glw907-test';
+const WAIT_MS = 60_000;
+const [command, name] = process.argv.slice(2);
+const load = (file) => import(pathToFileURL(join(CAIRN, 'scripts/gate', file)).href);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const readPane = () => execFileSync('tmux', ['capture-pane', '-p', '-J', '-t', 'cairn-live-run'], { encoding: 'utf8' });
+
+const SECRET_LINK = /https?:\/\/(?:dash\.cloudflare\.com\S*|\S*\?\S*|\S*\/admin\/auth\S*)/g;
+// Setup shows the code after a label, and `cf` shows it alone on a line.
+const CODE = /^(\s*Code\s+)\S+|^(\s*)(?=\S*(?:[\d-]|[A-Z]{2}))[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}(?=\s*$)/gm;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+
+function showScreen() {
+  const pane = readPane().trimEnd();
+  const safe = pane.replace(SECRET_LINK, '[link hidden]').replace(CODE, '$1$2[code hidden]');
+  const text = `${safe.replace(EMAIL, '[email hidden]')}\n`;
+  process.stdout.write(text);
+  if (name === undefined) return;
+  if (safe !== pane) throw new Error('This screen shows a secret, so it was not saved.');
+  writeFileSync(join(RUN, 'captures', `${name}.txt`), text);
+}
+
+const ROWS = [
+  'Create the database, storage bucket, and email',
+  'Create the repository and the GitHub App',
+  'Install the app on the repository',
+  'Write the site files',
+  'Build the site',
+  'Set up the database tables',
+  'Deploy the site',
+  'Connect your address',
+  'Store the deploy token in GitHub',
+  'Push the site to GitHub',
+  'Create your sign-in',
+  'Finish',
+];
+
+async function timeRows() {
+  const last = new Map();
+  for (;;) {
+    for (const line of readPane().split('\n')) {
+      const [, mark, label] = /^\s*(\S) (.+?)\s*$/.exec(line) ?? [];
+      if (!ROWS.includes(label)) continue;
+      const state = { '○': 'not started', '●': 'done', '■': 'failed' }[mark] ?? 'started';
+      if (last.get(label) === state) continue;
+      last.set(label, state);
+      appendFileSync(join(RUN, 'rows.tsv'), `${new Date().toISOString()}\t${state}\t${label}\n`);
+    }
+    await sleep(500);
+  }
+}
+
+async function withGithub(work) {
+  const { makeSession } = await load('gate.mjs');
+  const browserTools = await load('browser.mjs');
+  const session = makeSession(process.env, { headed: process.argv.includes('--headed') });
+  try {
+    const { github } = await session.getBrowser();
+    const page = await github.newPage();
+    await page.goto('https://github.com/settings/profile');
+    const login = await page.locator('meta[name="user-login"]').getAttribute('content');
+    if (login !== ACCOUNT) throw new Error(`The browser is not signed in as ${ACCOUNT}.`);
+    await work({ page, github, creds: session.creds, ...browserTools });
+  } finally {
+    await session.close();
+  }
+}
+
+/** Answers GitHub's prompts until the control shows. */
+async function waitFor(page, control, { answerAccountPrompts, creds }) {
+  const deadline = Date.now() + WAIT_MS;
+  while (!(await control.first().isVisible().catch(() => false))) {
+    if (Date.now() > deadline) {
+      const { host, pathname } = new URL(page.url());
+      throw new Error(`The expected control is not on ${host}${pathname}.`);
+    }
+    if (!(await answerAccountPrompts(page, creds))) await sleep(250);
+  }
+  return control.first();
+}
+
+function readLocalPage() {
+  const address = readPane().match(/http:\/\/127\.0\.0\.1:\d+\/\?key=[\w-]+/)?.[0];
+  if (address === undefined) throw new Error('The screen shows no address for the local GitHub page.');
+  return address;
+}
+
+async function create(tools) {
+  const { page } = tools;
+  await page.goto(readLocalPage());
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'Create the repository' }).click();
+  const form = await opened;
+  const submit = await waitFor(form, form.getByRole('button', { name: /^create repository$/i }), tools);
+  await submit.click();
+  await form.waitForURL(({ pathname }) => pathname === `/${ACCOUNT}/${name}`, { timeout: WAIT_MS });
+  await page.getByRole('button', { name: 'Create the GitHub App' }).click();
+  await (await waitFor(page, page.getByRole('button', { name: /^create github app\b/i }), tools)).click();
+  await page.waitForURL(/\/apps\/[^/]+\/installations\//, { timeout: WAIT_MS });
+  console.log('The repository and the app exist. Nothing is installed.');
+}
+
+async function install(tools) {
+  const { page, INSTALL_BUTTON } = tools;
+  await page.goto(readLocalPage());
+  await page.getByRole('link', { name: 'Install the app' }).click();
+  const button = page.getByRole('button', { name: INSTALL_BUTTON });
+  const account = page.getByRole('link', { name: ACCOUNT });
+  await waitFor(page, button.or(account), tools);
+  if (!(await button.first().isVisible())) await account.first().click();
+  await waitFor(page, button, tools);
+  await page.getByRole('radio', { name: /only select repositories/i }).check();
+  const chosen = page.getByText(`${ACCOUNT}/${name}`, { exact: true });
+  if (!(await chosen.first().isVisible())) {
+    await page.getByRole('button', { name: /select repositories/i }).click();
+    await page.getByPlaceholder(/search/i).fill(name);
+    await page.getByText(name).last().click();
+    await page.keyboard.press('Escape');
+  }
+  await page.getByText(/selected 1 repository/i).first().waitFor({ timeout: WAIT_MS });
+  await button.first().click();
+  await sleep(5000);
+  console.log('The install was sent. Read the screen for the result.');
+}
+
+const COMMANDS = {
+  screen: showScreen,
+  rows: timeRows,
+  who: () => withGithub(() => console.log(`Signed in as ${ACCOUNT}.`)),
+  create: () => withGithub(create),
+  install: () => withGithub(install),
+  'delete-app': () => withGithub(async ({ github, creds, deleteGithubApp }) => console.log(await deleteGithubApp(github, name, creds))),
+};
+if (!(command in COMMANDS)) throw new Error(`Unknown command: ${command}`);
+await COMMANDS[command]();
+```

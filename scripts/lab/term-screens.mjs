@@ -65,7 +65,7 @@ const PROGRESS = {
   listLeft: () => leftInPlace(RUN, { keyFileExists: true, signedIn: true }),
 };
 
-const SIGN_IN_LINK = 'https://www.example.com/admin/auth/confirm?token=k3f9Qm2vX7pLr8sWdN4tYb6hJc1gZaEu5oKiRf0wTxM';
+const SIGN_IN_LINK = 'https://www.example.com/admin/auth/confirm?token=sample-token-sample-token-sample-token-0000';
 
 /** What the finished screen shows. @param {readonly import('../../dist/cli/setup/run-file.js').AttentionId[]} [attention] */
 const makeLive = (attention) => ({
@@ -101,7 +101,7 @@ const stayOn = (step, wait) => async (steps, report, signal) => {
 };
 
 /** The address of setup's own page, with a made-up key. */
-const LOCAL_PAGE = 'http://127.0.0.1:49152/?key=Zt4bN8xQ1mC6vR3kW9pL5sH2jF7dG0yTuAeIoXqBnMc';
+const LOCAL_PAGE = 'http://127.0.0.1:49152/?key=sample-key-sample-key-sample-key-0000000000';
 /** What the step that creates the app waits for. */
 const APPROVAL = {
   sentence: `Waiting for you in the browser. If no page opened, go to ${LOCAL_PAGE}.`,
@@ -250,10 +250,11 @@ const SAMPLES = {
   // The sentence is long enough that an 80-column window of 24 rows leaves out steps above and below.
   'progress-waiting-long': progressOf(
     PROGRESS,
-    stayOn('deploy', {
+    stayOn('install', {
       minutes: 5,
+      link: LOCAL_PAGE,
       sentence:
-        'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. Setup goes on by itself once the page says that the deploy is approved. The page may ask you to sign in to Cloudflare first. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
+        `Waiting for you in the browser. GitHub asks which repositories the app may use there. Choose the one that setup created, install the app, and then come back to this window. Setup goes on by itself once GitHub says that the app is installed. GitHub may ask you to sign in first. If no page opened, or you closed it, go to ${LOCAL_PAGE}.`,
     }),
   ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),

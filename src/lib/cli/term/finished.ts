@@ -49,8 +49,7 @@ function drawSignIn(address: string, link: string | undefined, look: Look): Row[
   return [
     drawSetting('Sign in', 'The link works once, for 10 minutes. Setup opened it in your browser.', look),
     BLANK,
-    // At the margin, a long link has the most room before it wraps.
-    { lead: MARGIN, text: look.link(link) },
+    { lead: MARGIN, text: look.link(link), isUnbroken: true },
   ];
 }
 

@@ -17,7 +17,7 @@ import {
   type StepState,
   type Wait,
 } from './progress-state.js';
-import { drawCallout, drawHeading, drawKeys, drawLeft, drawSetting, drawStage, foldAround, paintCommands, splitLines } from './rows.js';
+import { drawCallout, drawHeading, drawKeys, drawLeft, drawSetting, drawSettingList, drawStage, foldAround, paintCommands, splitLines } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
 
@@ -230,7 +230,7 @@ export function drawFailure({ happened, did, left, do: toDo }: StepFailure, look
       [
         drawSetting('What happened', happened, look),
         drawSetting('What setup did', did, look),
-        ...(left ? [drawSetting('Left in place', left, look)] : []),
+        ...(left ? drawSettingList('Left in place', left.split('\n'), look) : []),
       ],
       look,
     ),

@@ -309,6 +309,25 @@ describe('the Progress screen: a run that ends', () => {
     expect(lines[heading + 2]).toBe('  Run setup again now.');
   });
 
+  it('a failure lists each thing left in place beside its bullet, with its name in bold and its command as code', async () => {
+    const { fake, result, report, work } = await start({ env: DARK, columns: 60 });
+    const left = '**Database** harbor. To remove it, go to D1 in the Cloudflare account.\nTo sign out, run `npx cf auth delete cairn-setup`.';
+    report({ kind: 'step_failed', step: 'deploy', failure: { ...FAILURE, left } });
+    work.resolve();
+    await result;
+    const lines = readPlainLines(fake);
+    const from = lines.findIndex((line) => line.includes('Left in place'));
+    expect(lines.slice(from, from + 5)).toEqual([
+      '▌ Left in place  • Database harbor. To remove it, go to D1',
+      '▌                  in the Cloudflare account.',
+      '▌                • To sign out, run',
+      '▌                  npx cf auth delete cairn-setup.',
+      '',
+    ]);
+    expect(fake.lastLines()[from]).toContain('\x1b[1mDatabase\x1b[22m harbor.');
+    expect(fake.lastLines()[from + 3]).toContain('\x1b[48;2;59;54;80mnpx cf auth delete cairn-setup');
+  });
+
   it('each ending shows the site name as its first row', async () => {
     const failed = await start();
     failed.report({ kind: 'step_failed', step: 'deploy', failure: FAILURE });

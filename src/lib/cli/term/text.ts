@@ -6,6 +6,9 @@ import { hasBackground, trackStyles, type OpenStyles } from './styles.js';
 /** The space each screen leaves at the window's left edge. */
 export const MARGIN = '  ';
 
+/** Stands for a space where a line breaks only when it has no other place to. The screen shows a space, so a copy holds one. */
+export const NO_BREAK = '\u00a0';
+
 /** A line of a screen before it's wrapped. */
 export interface Row {
   /** What stands left of the text, such as a margin and a mark. A wrapped line continues to the right of it. */
@@ -22,6 +25,11 @@ export interface Row {
    * since a terminal that rewraps the line keeps it there. The row must fit on one line.
    */
   readonly beforeCursor?: string;
+  /**
+   * Leaves the wrapping to the terminal, so that a person can copy a long link in one piece. Only for a screen that is
+   * drawn once, since the row counts as one line however many it takes.
+   */
+  readonly isUnbroken?: boolean;
 }
 
 /** A row with nothing on it, which sets a screen's parts apart. */
@@ -66,6 +74,13 @@ function joinTinted(cells: readonly Cell[], room: number): Cell[] {
   return [...joined, ...span];
 }
 
+/** Finds the last space of a line, or its last one inside a command when it has no other. */
+function findBreak(cells: readonly Cell[]): number {
+  const texts = cells.map(({ text }) => text);
+  const space = texts.lastIndexOf(' ');
+  return space === -1 ? texts.lastIndexOf(NO_BREAK) : space;
+}
+
 /** Breaks one line at its last space that fits, or inside a word that is wider than the room. */
 function wrapLine(line: string, room: number): string[] {
   const lines: string[] = [];
@@ -74,7 +89,7 @@ function wrapLine(line: string, room: number): string[] {
     const isSpace = cell.text === ' ';
     while (current.length > 0 && sumWidths(current) + cell.width > room) {
       // A space that doesn't fit is itself the break.
-      const space = isSpace ? -1 : current.map(({ text }) => text).lastIndexOf(' ');
+      const space = isSpace ? -1 : findBreak(current);
       const end = space === -1 ? current.length : space;
       lines.push(joinCells(current.slice(0, end)));
       current = current.slice(end + 1);
@@ -89,15 +104,15 @@ function wrapLine(line: string, room: number): string[] {
  * Wraps a row to the window's width. No text is dropped, each line after the first starts at the text's
  * column, and each line closes the styles it opens.
  */
-export function wrapRow({ lead = '', mark = '', text }: Row, columns: number): string[] {
+export function wrapRow({ lead = '', mark = '', text, isUnbroken }: Row, columns: number): string[] {
   const leadCells = readCells(lead);
   const firstLead = mark + joinCells(mark ? leadCells.slice(1) : leadCells);
   const leadWidth = measureText(firstLead);
   const nextLead = mark + ' '.repeat(leadWidth - measureText(mark));
-  const room = Math.max(1, columns - leadWidth);
+  const room = isUnbroken ? Infinity : Math.max(1, columns - leadWidth);
   // The text's lines are closed before they're wrapped, so that a span across a line break is two whole ones.
   const lines = closeLines(text.split(/\r\n|\r|\n/)).flatMap((line) => wrapLine(line, room));
-  return closeLines(lines).map((line, index) => (index === 0 ? firstLead : nextLead) + line);
+  return closeLines(lines).map((line, index) => ((index === 0 ? firstLead : nextLead) + line).replaceAll(NO_BREAK, ' '));
 }
 
 /** The lines rows take on screen. */

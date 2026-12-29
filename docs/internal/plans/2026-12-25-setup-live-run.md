@@ -66,7 +66,8 @@ leave the chain stopped.
    deletes a DNS record, so settle that one before you go on.
 
 3. Make the run's folder, install the snapshot there, and start setup in `tmux`. The first block writes the
-   run's names to a file, and every later block reads them from it.
+   run's names to a file, along with the command `live`, which gives the helper script the test account's
+   credentials. Every later block reads that file.
 
    ```bash
    LIVE="$HOME/.cache/cairn-tmp/live-run"
@@ -76,6 +77,7 @@ leave the chain stopped.
    export ID=$ID
    export RUN=$LIVE/$ID
    export CAIRN=$HOME/Projects/cairn-cms/.claude/worktrees/live-run
+   live() ( set -a; . "\$HOME/.local/secrets"; set +a; node "\$RUN/live.mjs" "\$@" )
    END
    . "$LIVE/env"
    awk '/^```js$/ { on = 1; next } /^```$/ { on = 0 } on' \
@@ -88,7 +90,7 @@ leave the chain stopped.
 
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
-   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" who )
+   live who
    ```
 
    Start setup. The window's fixed size keeps every row on the screen and every address on one line.
@@ -117,18 +119,20 @@ leave the chain stopped.
    node "$RUN/live.mjs" screen site
    ```
 
-   Name the site `Cairn gate <run id>`, with the run id from `$LIVE/env`, and take the defaults for the rest.
-
-4. Geoff approves Cloudflare's page, and the session does the GitHub part.
-
-   Setup opens Cloudflare's page in Geoff's browser. He reads the code in a second terminal tab:
+   Everything up to here runs without Geoff. Call him now, and have him open the run in a second terminal tab,
+   where he can read Cloudflare's code. He keeps that tab open until the removal is done.
 
    ```bash
    tmux attach -r -t cairn-live-run
    ```
 
-   He tells the session the exact label of the switch for API tokens, turns the switch on, enters the code, and
-   approves. The code lasts five minutes. Setup's sentence about that switch reads: "On Cloudflare's page, turn on
+   Name the site `Cairn gate <run id>`, with the run id from `$LIVE/env`, and take the defaults for the rest.
+
+4. Geoff approves Cloudflare's page, and the session does the GitHub part.
+
+   Setup opens Cloudflare's page in Geoff's browser. He turns on the switch for API tokens, enters the code from
+   his terminal tab, and approves. The code lasts five minutes. Once he has approved, he tells the session the
+   exact label of that switch. Setup's sentence about that switch reads: "On Cloudflare's page, turn on
    the API tokens switch before you approve. It starts off, and setup needs it to create the deploy token." If the
    label differs, write the real one in the results.
 
@@ -142,7 +146,7 @@ leave the chain stopped.
 
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
-   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" create "cairn-gate-$ID" )
+   live create "cairn-gate-$ID"
    ```
 
    The command ends on GitHub's install page and installs nothing. When the screen shows "Install the app on the
@@ -164,7 +168,7 @@ leave the chain stopped.
 
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
-   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" install "cairn-gate-$ID" )
+   live install "cairn-gate-$ID"
    ```
 
    GitHub may send the browser to an error page after the install. Setup finds the install within a few seconds
@@ -180,7 +184,6 @@ leave the chain stopped.
    node "$RUN/live.mjs" screen
    cat "$RUN/rows.tsv"
    curl -sS -o /dev/null -w '%{http_code}\n' https://gate.carin-test.org/
-   jq '{app: .github.appSlug, deployToken: .deployToken.id, stored: .deployToken.stored}' "$RUN/site/.cairn/run.json"
    ( . "$HOME/.local/secrets"; GH_TOKEN="$GITHUB_TEST_TOKEN" gh run list --repo "glw907-test/cairn-gate-$ID" )
    ls "$RUN/captures"
    ```
@@ -200,7 +203,7 @@ leave the chain stopped.
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
    SLUG="$(jq -r .github.appSlug "$RUN/site/.cairn/run.json")"
-   ( set -a; . "$HOME/.local/secrets"; set +a; node "$RUN/live.mjs" delete-app "$SLUG" )
+   live delete-app "$SLUG"
    ```
 
    The sweep removes the repository, the domain, the Worker, the database, and the bucket. Check that the list
@@ -214,8 +217,9 @@ leave the chain stopped.
    bash scripts/gate/run-gate.sh sweep
    ```
 
-   Three things are left on Cloudflare, and they need Geoff's second approval. He attaches as in step 4, opens the
-   link that `cf` prints, turns the API tokens switch on again, and approves.
+   Three things are left on Cloudflare, and they need Geoff's second approval. The last
+   command below opens Cloudflare's page in his browser. He turns the API tokens switch on again, enters the code
+   from his terminal tab, and approves.
 
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
@@ -224,6 +228,8 @@ leave the chain stopped.
    export CLOUDFLARE_ACCOUNT_ID=$(jq -r .cloudflare.accountId "$RUN/site/.cairn/run.json")
    END
    tmux send-keys -t cairn-live-run 'clear; . "$HOME/.cache/cairn-tmp/live-run/env"; npx cf auth create cairn-live-removal --no-browser --scopes account:read user:read zone:read account_api_tokens:create dns_records:edit email_sending:write; echo "exit $?"' Enter
+   sleep 5
+   node "$RUN/live.mjs" open
    ```
 
    After the screen shows `exit 0`, list the three things and read each id. The email subdomain must be
@@ -266,8 +272,9 @@ leave the chain stopped.
 ## If the run stops partway
 
 Run step 6 with whatever exists, in the same order. Setup's last screen lists what it left. Skip a thing that was
-never created, and mark it "never created" in the table. When `run.json` has no app slug, look for the app at
-`github.com/settings/apps` on `glw907-test`. When it has no token id, match the token by its full name. Setup signs
+never created, and mark it "never created" in the table. When `run.json` has no app slug, `live apps` lists the
+apps on `glw907-test`. When it has no token id, match the token by its full name. When it has no account id, setup
+made nothing on Cloudflare, and the second approval isn't needed. Setup signs
 out of Cloudflare only at its last row, so delete its profile too:
 
 ```bash
@@ -330,7 +337,8 @@ Not yet run.
 Step 3 copies this script out of the sheet. The gate's `scripts/gate/browser.mjs` signs in to GitHub, creates the
 app, and deletes it. It has no step for GitHub's new-repository form, and it selects **Install** without choosing
 one repository, so the script adds both. It has run only against made-up copies of GitHub's pages, and the live
-ones may differ. When it meets a page it doesn't know, it stops and names the page.
+ones may differ. When it meets a page it doesn't know, it stops, names the page, and saves a
+screenshot in `$RUN`.
 
 ```js
 import { execFileSync } from 'node:child_process';
@@ -346,7 +354,8 @@ const load = (file) => import(pathToFileURL(join(CAIRN, 'scripts/gate', file)).h
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const readPane = () => execFileSync('tmux', ['capture-pane', '-p', '-J', '-t', 'cairn-live-run'], { encoding: 'utf8' });
 
-const SECRET_LINK = /https?:\/\/(?:dash\.cloudflare\.com\S*|\S*\?\S*|\S*\/admin\/auth\S*)/g;
+// Hides every link but the site's front page and a plain GitHub address.
+const SECRET_LINK = /https?:\/\/(?!(?:gate\.carin-test\.org\/?|github\.com\/[\w./-]*)[.,]?(?:\s|$))\S+/g;
 // Setup shows the code after a label, and `cf` shows it alone on a line.
 const CODE = /^(\s*Code\s+)\S+|^(\s*)(?=\S*(?:[\d-]|[A-Z]{2}))[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}(?=\s*$)/gm;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
@@ -359,6 +368,12 @@ function showScreen() {
   if (name === undefined) return;
   if (safe !== pane) throw new Error('This screen shows a secret, so it was not saved.');
   writeFileSync(join(RUN, 'captures', `${name}.txt`), text);
+}
+
+function openApproval() {
+  const link = readPane().match(/https:\/\/dash\.cloudflare\.com\/\S+/)?.[0];
+  if (link === undefined) throw new Error('The screen shows no Cloudflare link yet. Try again.');
+  execFileSync('xdg-open', [link], { stdio: 'ignore' });
 }
 
 const ROWS = [
@@ -379,10 +394,14 @@ const ROWS = [
 async function timeRows() {
   const last = new Map();
   for (;;) {
-    for (const line of readPane().split('\n')) {
-      const [, mark, label] = /^\s*(\S) (.+?)\s*$/.exec(line) ?? [];
-      if (!ROWS.includes(label)) continue;
-      const state = { '○': 'not started', '●': 'done', '■': 'failed' }[mark] ?? 'started';
+    const rows = readPane().split('\n')
+      .map((line) => /^\s*(\S) (.+?)\s*$/.exec(line) ?? [])
+      .filter(([, , label]) => ROWS.includes(label));
+    // A rerun draws the rows again, and each needs a new start line.
+    if (rows.length === 0) last.clear();
+    for (const [, mark, label] of rows) {
+      if (mark === '○') continue;
+      const state = { '●': 'done', '■': 'failed' }[mark] ?? 'started';
       if (last.get(label) === state) continue;
       last.set(label, state);
       appendFileSync(join(RUN, 'rows.tsv'), `${new Date().toISOString()}\t${state}\t${label}\n`);
@@ -407,17 +426,21 @@ async function withGithub(work) {
   }
 }
 
+/** Saves the page's controls and a screenshot in the run's folder, outside `captures`, then stops. */
+const stop = (page, { failPage }) =>
+  failPage(page, { leg: 'live', dir: RUN, kind: 'github', log: console.log }, 'the expected control is missing');
+
+async function click(page, control, tools) {
+  if (!(await tools.clickControl(page, control, tools.creds, { controlWaitMs: WAIT_MS }))) await stop(page, tools);
+}
+
 /** Answers GitHub's prompts until the control shows. */
-async function waitFor(page, control, { answerAccountPrompts, creds }) {
+async function waitFor(page, control, tools) {
   const deadline = Date.now() + WAIT_MS;
   while (!(await control.first().isVisible().catch(() => false))) {
-    if (Date.now() > deadline) {
-      const { host, pathname } = new URL(page.url());
-      throw new Error(`The expected control is not on ${host}${pathname}.`);
-    }
-    if (!(await answerAccountPrompts(page, creds))) await sleep(250);
+    if (Date.now() > deadline) await stop(page, tools);
+    if (!(await tools.answerAccountPrompts(page, tools.creds))) await sleep(250);
   }
-  return control.first();
 }
 
 function readLocalPage() {
@@ -432,11 +455,10 @@ async function create(tools) {
   const opened = page.waitForEvent('popup');
   await page.getByRole('link', { name: 'Create the repository' }).click();
   const form = await opened;
-  const submit = await waitFor(form, form.getByRole('button', { name: /^create repository$/i }), tools);
-  await submit.click();
+  await click(form, /^create repository$/i, tools);
   await form.waitForURL(({ pathname }) => pathname === `/${ACCOUNT}/${name}`, { timeout: WAIT_MS });
   await page.getByRole('button', { name: 'Create the GitHub App' }).click();
-  await (await waitFor(page, page.getByRole('button', { name: /^create github app\b/i }), tools)).click();
+  await click(page, /^create github app\b/i, tools);
   await page.waitForURL(/\/apps\/[^/]+\/installations\//, { timeout: WAIT_MS });
   console.log('The repository and the app exist. Nothing is installed.');
 }
@@ -460,16 +482,19 @@ async function install(tools) {
   }
   await page.getByText(/selected 1 repository/i).first().waitFor({ timeout: WAIT_MS });
   await button.first().click();
-  await sleep(5000);
+  // GitHub sends the browser back to setup's local page, which may be gone by then.
+  await page.waitForURL(({ pathname }) => !pathname.includes('/installations/'), { timeout: WAIT_MS }).catch(() => {});
   console.log('The install was sent. Read the screen for the result.');
 }
 
 const COMMANDS = {
   screen: showScreen,
+  open: openApproval,
   rows: timeRows,
   who: () => withGithub(() => console.log(`Signed in as ${ACCOUNT}.`)),
   create: () => withGithub(create),
   install: () => withGithub(install),
+  apps: () => withGithub(async ({ github, creds, listGithubApps }) => console.log((await listGithubApps(github, creds)).join('\n'))),
   'delete-app': () => withGithub(async ({ github, creds, deleteGithubApp }) => console.log(await deleteGithubApp(github, name, creds))),
 };
 if (!(command in COMMANDS)) throw new Error(`Unknown command: ${command}`);

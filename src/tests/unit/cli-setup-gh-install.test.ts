@@ -1,5 +1,6 @@
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,8 +84,8 @@ async function startGithub(overrides: FakeRoutes = {}): Promise<FakeGithub> {
 }
 
 /** Starts the wait for the install, as a run does once the app exists. */
-async function begin({ github, pollMs = 5, now, signal }: { github: FakeGithub; pollMs?: number; now?: () => number; signal?: AbortSignal }) {
-  const server = await startLocalServer({ siteName: 'Tidewater', scrub: scrubber.scrub, signal });
+async function begin({ github, pollMs = 5, now, signal, server: running }: { github: FakeGithub; pollMs?: number; now?: () => number; signal?: AbortSignal; server?: LocalServer }) {
+  const server = running ?? (await startLocalServer({ siteName: 'Tidewater', scrub: scrubber.scrub, signal }));
   closers.push(server.close);
   const open = vi.fn<(address: string) => void>();
   const onWait = vi.fn<(until: number) => void>();
@@ -105,9 +106,9 @@ const listRequests = (github: FakeGithub) => github.requests.map(({ method, path
 const REPAIRED = 'DELETE /app/installations/31';
 
 /** Waits until the page has been opened, since a browser that comes back sooner is refused. */
-async function beginWaiting(github: FakeGithub) {
+async function beginWaiting(github: FakeGithub, signal?: AbortSignal) {
   // A long pause leaves the checks to the browser's visits.
-  const run = await begin({ github, pollMs: 60_000 });
+  const run = await begin({ github, pollMs: 60_000, signal });
   await vi.waitFor(() => expect(run.open).toHaveBeenCalled());
   return run;
 }
@@ -334,6 +335,54 @@ describe('installApp: the wait', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     run.abort(new Error('stopped'));
     await expect(done).rejects.toThrow('stopped');
+  });
+
+  it('stops with the run after a browser has come back', async () => {
+    const run = new AbortController();
+    const { server, done } = await beginWaiting(await startGithub(), run.signal);
+    await comeBack(server);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    run.abort(new Error('stopped'));
+    await expect(done).rejects.toThrow('stopped');
+  });
+
+  it('gives the reason the run stopped when that ends a request', async () => {
+    const run = new AbortController();
+    const reason = new Error('stopped');
+    const github = await startGithub({
+      'GET /app/installations': () => {
+        run.abort(reason);
+        return { json: [] };
+      },
+    });
+    await expect((await begin({ github, signal: run.signal })).done).rejects.toBe(reason);
+  });
+
+  it('finds the install while a program asks for the page and never reads it', async () => {
+    const { server, done } = await beginWaiting(await startGithub());
+    const { hostname, port, host } = new URL(server.origin);
+    const program = connect(Number(port), hostname).on('error', () => undefined);
+    closers.push(async () => void program.destroy());
+    program.pause();
+    await new Promise((resolve) => program.write(`GET /installed HTTP/1.1\r\nHost: ${host}\r\n\r\n`.repeat(20_000), resolve));
+    // Its replies fill the connection before the owner installs the app.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    installs = [{ id: 31, on: ['tidewater'] }];
+    void comeBack(server).catch(() => undefined);
+    expect(await done).toEqual(ACCEPTED);
+  });
+
+  it('goes on in the browser that approved the app, and opens no second page', async () => {
+    const server = await startLocalServer({ siteName: 'Tidewater', scrub: scrubber.scrub });
+    const created = server.waitForCode(async () => ({ app: APP, next: INSTALL_URL }));
+    await fetch(`${server.origin}/manifest?code=abc&state=${server.state}`, { redirect: 'manual' });
+    await created;
+    const { open, onWait, done } = await begin({ github: await startGithub(), pollMs: 60_000, server });
+    await vi.waitFor(() => expect(onWait).toHaveBeenCalled());
+    installs = [{ id: 31, on: ['tidewater'] }];
+    expect(await comeBack(server)).toContain('GitHub is set up');
+    expect(await done).toEqual(ACCEPTED);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('refuses a browser that comes back before anything waits for it', async () => {

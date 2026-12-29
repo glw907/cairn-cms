@@ -224,7 +224,7 @@ export interface InstallAppOptions extends InstallOptions {
  *  `setup.provider-unreachable` for none. The reason the run's signal gives comes through as it is
  */
 export async function installApp(options: InstallAppOptions): Promise<Install> {
-  const { root, siteName, app, server, open, onWait, onNotice, now = Date.now, pollMs = POLL_MS } = options;
+  const { root, siteName, app, server, signal, open, onWait, onNotice, now = Date.now, pollMs = POLL_MS } = options;
   const { repository } = deriveNames(siteName);
   const removed = new Set<number>();
   let until: number | undefined;
@@ -237,6 +237,12 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
     // GitHub sends the browser back only to the run that created the app. In a later run, this shows the page.
     if (!server.sentOn) open(server.address);
     return end;
+  };
+  // Each reply goes out once, so an answer already given is never waited for again.
+  const reply = async () => {
+    const answer = answerBrowser;
+    answerBrowser = undefined;
+    await answer?.();
   };
   // One lost request in a 15-minute wait isn't worth stopping for, and the next check tries again.
   const check = () =>
@@ -257,7 +263,7 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
         server.show({ kind: 'installed' });
         // The timer can find the install just before the browser gets here, so the page stays up for it.
         if (server.sentOn) answerBrowser ??= await server.waitForReturn(pollMs);
-        await answerBrowser?.();
+        await reply();
         return install;
       }
       if (found.kind === 'unfit') {
@@ -272,13 +278,14 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
       if (now() >= until) {
         throw new CairnError('setup.approval-timed-out', { message: `The GitHub App ${app.appSlug} wasn't installed on an empty repository within 15 minutes` });
       }
-      await answerBrowser?.();
+      await reply();
       answerBrowser = await server.waitForReturn(pollMs);
     }
   } catch (err) {
     server.show({ kind: 'failed' });
-    await answerBrowser?.();
-    throw err;
+    await reply();
+    // A request the run's signal ended fails as an unreachable provider.
+    throw signal?.aborted ? signal.reason : err;
   } finally {
     await server.close();
   }

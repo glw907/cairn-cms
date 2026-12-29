@@ -2,7 +2,8 @@
 // form has to be posted from a web page, so the server also shows that page. Any program here, and any
 // site open in the browser, can send it a request, so it trusts only the state it made for this run. The
 // page holds that state, so it's shown only at an address with a key no other program can guess, and never
-// under another host name. It's never given a provider's secret, and it scrubs what it sends regardless.
+// under another host name. The pages after an install hold no state, and any program here can read them. The
+// server is never given a provider's secret, and it scrubs what it sends regardless.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { finished } from 'node:stream/promises';
@@ -59,7 +60,7 @@ export interface LocalServer {
    * program here can make one. It's a reason to ask GitHub what is installed.
    * @param ms - how long to wait
    * @returns nothing when no browser came. Otherwise a function that answers the browsers that did with the
-   *  page the server shows by then, and that settles once they have it
+   *  page the server shows by then, and that settles once they have it. It's good for one call
    * @throws the reason the run's signal gives
    */
   waitForReturn(ms: number): Promise<(() => Promise<unknown>) | undefined>;
@@ -127,6 +128,8 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
   const server = createServer((request, response) => {
     respond(request, response).catch(() => response.destroy());
   });
+  // A program could ask many times on one connection and never read, and the run waits for each reply to go out.
+  server.maxRequestsPerSocket = 1;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject).listen(0, '127.0.0.1', resolve);
   });

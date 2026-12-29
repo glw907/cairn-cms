@@ -128,7 +128,7 @@ describe('what a run left in place', () => {
     expect(leftInPlace(FULL, NOWHERE)).toEqual([
       DATABASE,
       "**Storage bucket** harbor-media. It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.",
-      '**Email sending** for harbor.example.com. The site sends its sign-in links through it. To remove it, go to Email Sending in the Cloudflare account and delete the address.',
+      '**Email sending** for harbor.example.com. The site sends its sign-in links through it. To remove it, open harbor.example.com under Email Sending in the Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain\'s DNS records.',
       '**Worker** harbor. It serves harbor.example.com. To remove it, go to Workers & Pages in the Cloudflare account.',
       APP,
       '**Deploy token** cairn-deploy-harbor. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
@@ -142,6 +142,11 @@ describe('what a run left in place', () => {
       expect.stringContaining('**Email sending** for harbor.example.com. Setup might have stopped before turning it on.'),
     ]);
 
+    // An app proves both, and so does one the run no longer uses.
+    const old = { kind: 'GitHub App', name: 'cairn-old', link: 'https://github.com/settings/apps/cairn-old/advanced' };
+    const forgotten = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' }, leftBehind: [old] }, NOWHERE);
+    expect(forgotten.join(' ')).not.toContain('might have stopped');
+
     // Before the install, no line claims one, and no line claims GitHub holds a token it doesn't.
     expect(leftInPlace({ github: { appSlug: 'cairn-harbor' } }, NOWHERE)).toEqual([
       '**GitHub App** cairn-harbor. To remove it, go to github.com/settings/apps/cairn-harbor.',
@@ -153,7 +158,6 @@ describe('what a run left in place', () => {
     // A file that has lost its site name still lists the database, by its id.
     expect(leftInPlace({ cloudflare: { databaseId: 'd1' } }, NOWHERE)[0]).toContain('**Database** d1.');
 
-    const old = { kind: 'GitHub App', name: 'cairn-old', link: 'https://github.com/settings/apps/cairn-old/advanced' };
     expect(leftInPlace({ leftBehind: [old] }, NOWHERE)).toEqual([
       `**GitHub App** cairn-old is no longer used. Remove it at ${old.link}.`,
     ]);

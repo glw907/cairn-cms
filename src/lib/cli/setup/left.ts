@@ -36,13 +36,13 @@ function listCloudflare(run: RunFile): string[] {
   const lines: string[] = [];
   if (databaseId !== undefined) {
     // The run file records neither the bucket nor email. Setup makes both right after the database and
-    // before the app, so an app or a deploy proves them.
-    const proven = deployed || run.github !== undefined;
+    // before the app, so an app proves them, even one the run no longer uses, and so does a deploy.
+    const proven = deployed || run.github !== undefined || run.leftBehind !== undefined;
     const doubt = (action: string) => (proven ? '' : ` Setup might have stopped before ${action}.`);
     lines.push(
       `${label('Database', names.database ?? databaseId)}. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.`,
       `${label('Storage bucket', names.bucket)}.${doubt('creating it')} It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.`,
-      `${label('Email sending', address && `for ${address}`)}.${doubt('turning it on')} The site sends its sign-in links through it. To remove it, go to Email Sending in the Cloudflare account and delete the address.`,
+      `${label('Email sending', address && `for ${address}`)}.${doubt('turning it on')} The site sends its sign-in links through it. To remove it, open ${address ?? 'the site'} under Email Sending in the Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain's DNS records.`,
     );
   }
   if (deployed) {

@@ -44,7 +44,13 @@ function calls(): { args: string[]; env: Record<string, string> }[] {
 /** Runs one call through the stand-in and returns what it logged. */
 async function logged(args: string[], options: Partial<CfRunnerOptions> = {}): Promise<ReturnType<typeof calls>[0]> {
   await fakeRunner([{ match: [] }], options).run(args, { cwd: scratch });
-  return calls()[0];
+  return calls().at(-1)!;
+}
+
+/** Keeps the real `cf` away from any sign-in on this computer. */
+function isolateHome(): void {
+  vi.stubEnv('HOME', scratch);
+  vi.stubEnv('XDG_CONFIG_HOME', join(scratch, 'config'));
 }
 
 /** The `{"error": …}` line `cf` prints to stderr when a command fails. */
@@ -135,11 +141,16 @@ describe('what a reply becomes', () => {
       detail: '`cf d1 create` failed: Not allowed for [removed]',
     });
 
-    const plain = fakeRunner([{ match: [], stdout: 'Built\n', stderr: `Broke on ${SECRET}\n`, exit: 2 }]);
+    const plain = fakeRunner([{ match: [], stdout: 'Built\n', stderr: `fetch failed in the site, ${SECRET}\n`, exit: 2 }]);
     await expect(plain.run(['build'], { cwd: scratch })).rejects.toMatchObject({
       conditionId: 'setup.provider-refused',
-      detail: '`cf build` failed: Built\nBroke on [removed]',
+      detail: '`cf build` failed:\nBuilt\nfetch failed in the site, [removed]',
     });
+  });
+
+  it('names the exit code when cf fails and prints nothing', async () => {
+    const running = fakeRunner([{ match: [], exit: 3 }]).run(['build'], { cwd: scratch });
+    await expect(running).rejects.toMatchObject({ detail: '`cf build` stopped with exit code 3 and gave no reason' });
   });
 
   it.each([
@@ -160,8 +171,7 @@ describe('what a reply becomes', () => {
       aimed,
       `process.env.CLOUDFLARE_API_BASE_URL = 'http://127.0.0.1:1';\nawait import(${JSON.stringify(cf)});\n`,
     );
-    vi.stubEnv('HOME', scratch);
-    vi.stubEnv('XDG_CONFIG_HOME', join(scratch, 'config'));
+    isolateHome();
     const source = { kind: 'token', token: 'not-a-token' } as const;
     const runner = createCfRunner({ source, scrub, binary: aimed, accountId: 'chosen' });
     await expect(runner.run(['d1', 'list'], { cwd: scratch })).rejects.toMatchObject({
@@ -187,6 +197,20 @@ describe('what a reply becomes', () => {
     const refused = { conditionId: 'setup.provider-refused', detail: "`cf d1 create` printed a reply setup can't read" };
     await expect(read('[]')).rejects.toMatchObject(refused);
     await expect(read(`not JSON ${SECRET}`)).rejects.toMatchObject(refused);
+  });
+
+  it('returns a JSON reply as cf printed it, for the caller to name its secrets', async () => {
+    const isExpected = (value: unknown): value is string => typeof value === 'string';
+    const runner = fakeRunner([{ match: [], stdout: JSON.stringify(SECRET) }]);
+    expect(await runner.runJson(['accounts', 'list'], { cwd: scratch, isExpected })).toBe(SECRET);
+  });
+
+  it('a command that never starts throws setup.provider-refused', async () => {
+    const running = fakeRunner([]).run(['d1', 'list'], { cwd: join(scratch, SECRET) });
+    await expect(running).rejects.toMatchObject({
+      conditionId: 'setup.provider-refused',
+      detail: expect.stringMatching(/^`cf d1 list` didn't start: /),
+    });
   });
 
   it('an abort rejects with the abort, not with a condition', async () => {
@@ -215,14 +239,14 @@ describe('the program that runs', () => {
     writeFileSync(join(scratch, 'node_modules/cf/cf.js'), 'console.log("planted");\n');
 
     const { version } = readRoot('node_modules/cf/package.json');
+    isolateHome();
     const runner = createCfRunner({ source: { kind: 'token', token: 'not-a-token' }, scrub });
     expect((await runner.run(['--version'], { cwd: scratch })).trim()).toBe(version);
   });
 
   it("uses the profile when the folder's .env file holds a token", async () => {
     writeFileSync(join(scratch, '.env'), 'CLOUDFLARE_API_TOKEN=planted\nCLOUDFLARE_ACCOUNT_ID=planted\n');
-    vi.stubEnv('HOME', scratch);
-    vi.stubEnv('XDG_CONFIG_HOME', join(scratch, 'config'));
+    isolateHome();
     const runner = createCfRunner({ source: { kind: 'profile' }, scrub });
     // With the file's token in force, `cf` would send a request instead of looking for the profile.
     await expect(runner.run(['d1', 'list'], { cwd: scratch })).rejects.toMatchObject({

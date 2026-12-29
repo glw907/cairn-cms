@@ -24,7 +24,7 @@ export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: '
 /** What a runner is made from. */
 export interface CfRunnerOptions {
   readonly source: CredentialSource;
-  /** Removes every secret from a text. All output and every error message goes through it. */
+  /** Removes every secret from a text. Every line of output and every error message goes through it. */
   readonly scrub: (text: string) => string;
   /** The script to run in place of the engine's own `cf`. Only a test gives one. */
   readonly binary?: string;
@@ -39,19 +39,26 @@ export interface CfCallOptions {
   readonly signal?: AbortSignal;
 }
 
+/** What a command run for its output also takes. */
+export interface CfRunOptions extends CfCallOptions {
+  /** Called with each whole line `cf` prints to either stream, scrubbed, as it arrives. */
+  readonly onOutput?: (line: string) => void;
+}
+
 /** Runs `cf` commands with one credential. */
 export interface CfRunner {
   /**
-   * Runs a command to its end, handing each scrubbed line to `onOutput` as `cf` prints it.
+   * Runs a command to its end.
    * @returns what it printed to stdout, scrubbed
    * @throws CairnError `setup.provider-unreachable` when `cf` got no answer from the network, and
    *   `setup.provider-refused` for any other failure
    */
-  run(args: readonly string[], options: CfCallOptions & { readonly onOutput?: (line: string) => void }): Promise<string>;
+  run(args: readonly string[], options: CfRunOptions): Promise<string>;
   /**
    * Runs a command that prints JSON. The caller adds `--json` for a command that needs the flag, since
    * `cf` refuses it on the commands that always print JSON.
-   * @returns the parsed reply, once `isExpected` accepts it
+   * @returns the parsed reply, once `isExpected` accepts it. It isn't scrubbed, since scrubbing could change a
+   *   value, so a caller names any secret in it to the scrubber before anything prints it.
    * @throws CairnError as `run` does, and `setup.provider-refused` when the reply isn't JSON of that shape
    */
   runJson<T>(
@@ -103,19 +110,18 @@ function createLineReader(onLine: (line: string) => void): { push(chunk: string)
   };
 }
 
-/** Why a command failed: the `{"error": …}` line `cf` ends with, or all it printed when there is none. */
-function readFailure(result: ChildResult): { message: string; isNetwork: boolean } {
-  for (const line of result.stderr.split('\n').reverse()) {
+/** Reads the last `{"error": …}` line in what a failed command printed to stderr. */
+function readErrorLine(stderr: string): { kind?: unknown; message: string } | undefined {
+  for (const line of stderr.split('\n').reverse()) {
     if (!line.startsWith('{"error":')) continue;
     try {
-      const { kind, message } = JSON.parse(line).error ?? {};
-      if (typeof message === 'string') return { message, isNetwork: kind === 'transport' || NETWORK_FAILURE.test(message) };
+      const { error } = JSON.parse(line);
+      if (typeof error?.message === 'string') return error;
     } catch {
-      // A line that doesn't parse is no reply, so the whole output stands in for it.
+      // A line that doesn't parse is no reply, so the search goes on.
     }
   }
-  const message = childOutput(result);
-  return { message, isNetwork: NETWORK_FAILURE.test(message) };
+  return undefined;
 }
 
 /** The command as a message names it: the words before any flag, since a flag's value can be private. */
@@ -128,37 +134,48 @@ function commandName(args: readonly string[]): string {
 export function createCfRunner(options: CfRunnerOptions): CfRunner {
   const { source, scrub, binary } = options;
 
-  const run: CfRunner['run'] = async (args, { cwd, signal, onOutput }) => {
+  const refused = (args: readonly string[], why: string): CairnError =>
+    new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`) });
+
+  /** Runs a command to its end and returns stdout as `cf` printed it. */
+  const start = async (args: readonly string[], { cwd, signal, onOutput }: CfRunOptions): Promise<string> => {
     const takesProfile = source.kind === 'profile' && !(args[0] === 'auth' && NAMES_ITS_PROFILE.includes(args[1]));
     const profile = takesProfile ? ['--profile', PROFILE] : [];
     // A secret can arrive split between two chunks, so only whole lines are scrubbed and handed on.
     const print = (line: string): void => onOutput?.(scrub(line));
     const readers = { stdout: createLineReader(print), stderr: createLineReader(print) };
-    const result = await runChild(process.execPath, [binary ?? (await findCf()), ...args, ...profile], {
-      cwd,
-      signal,
-      env: cfEnv(options),
-      onOutput: (chunk, stream) => readers[stream].push(chunk),
-    });
+    let result: ChildResult;
+    try {
+      result = await runChild(process.execPath, [binary ?? (await findCf()), ...args, ...profile], {
+        cwd,
+        signal,
+        env: cfEnv(options),
+        onOutput: (chunk, stream) => readers[stream].push(chunk),
+      });
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      throw refused(args, `didn't start: ${err instanceof Error ? err.message : String(err)}`);
+    }
     readers.stdout.end();
     readers.stderr.end();
-    if (result.code === 0) return scrub(result.stdout);
+    if (result.code === 0) return result.stdout;
 
-    const { message, isNetwork } = readFailure(result);
-    const name = commandName(args);
-    if (isNetwork) {
+    const error = readErrorLine(result.stderr);
+    // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's.
+    if (error && (error.kind === 'transport' || NETWORK_FAILURE.test(error.message))) {
       throw new CairnError('setup.provider-unreachable', {
-        message: scrub(`\`${name}\` couldn't reach Cloudflare: ${message}`),
+        message: scrub(`\`${commandName(args)}\` couldn't reach Cloudflare: ${error.message}`),
       });
     }
-    const why = message === '' ? `it stopped with exit code ${result.code}` : message;
-    throw new CairnError('setup.provider-refused', { message: scrub(`\`${name}\` failed: ${why}`) });
+    const why = error?.message ?? childOutput(result);
+    if (why === '') throw refused(args, `stopped with exit code ${result.code} and gave no reason`);
+    throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`);
   };
 
   return {
-    run,
+    run: async (args, call) => scrub(await start(args, call)),
     async runJson(args, { isExpected, ...call }) {
-      const stdout = await run(args, call);
+      const stdout = await start(args, call);
       let reply: unknown;
       try {
         reply = JSON.parse(stdout);
@@ -167,9 +184,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
       }
       if (isExpected(reply)) return reply;
       // The reply itself stays out of the message: it can hold a secret no one has named yet.
-      throw new CairnError('setup.provider-refused', {
-        message: scrub(`\`${commandName(args)}\` printed a reply setup can't read`),
-      });
+      throw refused(args, "printed a reply setup can't read");
     },
   };
 }

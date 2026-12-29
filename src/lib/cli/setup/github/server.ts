@@ -5,7 +5,7 @@
 // under another host name. The pages after an install hold no state, and any program here can read them. The
 // server is never given a provider's secret, and it scrubs what it sends regardless.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { finished } from 'node:stream/promises';
 import { compareTokens, generateToken } from '../../../auth/crypto.js';
 import { CairnError } from '../../../diagnostics/error.js';
@@ -77,11 +77,12 @@ interface Reply {
   readonly sent?: () => void;
 }
 
-/** What every reply carries. The browser is told to load nothing, and to keep no copy. */
+/** What every reply carries. The browser is told to load nothing, to keep no copy, and to ask again on another connection. */
 const HEADERS = {
   'content-type': 'text/html; charset=utf-8',
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
   'cache-control': 'no-store',
+  connection: 'close',
 };
 
 const REFUSED: Reply = { status: 400, page: { kind: 'wrong-state' } };
@@ -125,11 +126,14 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     sent?.();
   }
 
+  // A program could ask many times on one connection and never read, and the run waits for each reply to go
+  // out. So a connection gets one reply. Node's own limit on requests leaves out HTTP/1.0.
+  const used = new WeakSet<Socket>();
   const server = createServer((request, response) => {
+    if (used.has(request.socket)) return void request.socket.destroy();
+    used.add(request.socket);
     respond(request, response).catch(() => response.destroy());
   });
-  // A program could ask many times on one connection and never read, and the run waits for each reply to go out.
-  server.maxRequestsPerSocket = 1;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject).listen(0, '127.0.0.1', resolve);
   });

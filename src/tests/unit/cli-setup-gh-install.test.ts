@@ -358,13 +358,16 @@ describe('installApp: the wait', () => {
     await expect((await begin({ github, signal: run.signal })).done).rejects.toBe(reason);
   });
 
-  it('finds the install while a program asks for the page and never reads it', async () => {
+  it.each([
+    ['HTTP/1.1', ''],
+    ['HTTP/1.0', 'Connection: keep-alive\r\nTE: chunked\r\n'],
+  ])('finds the install while a program asks for the page over %s and never reads it', async (version, headers) => {
     const { server, done } = await beginWaiting(await startGithub());
     const { hostname, port, host } = new URL(server.origin);
     const program = connect(Number(port), hostname).on('error', () => undefined);
     closers.push(async () => void program.destroy());
     program.pause();
-    await new Promise((resolve) => program.write(`GET /installed HTTP/1.1\r\nHost: ${host}\r\n\r\n`.repeat(20_000), resolve));
+    await new Promise((resolve) => program.write(`GET /installed ${version}\r\nHost: ${host}\r\n${headers}\r\n`.repeat(20_000), resolve));
     // Its replies fill the connection before the owner installs the app.
     await new Promise((resolve) => setTimeout(resolve, 500));
     installs = [{ id: 31, on: ['tidewater'] }];

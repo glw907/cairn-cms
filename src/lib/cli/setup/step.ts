@@ -87,7 +87,7 @@ type GitOptions = Pick<ChildOptions, 'input' | 'env'>;
  * @throws CairnError `setup.step-failed`, naming the step, when git can't start or exits non-zero
  */
 export async function runStepGit(
-  { root, step }: SetupContext,
+  { root, step }: Pick<SetupContext, 'root' | 'step'>,
   args: readonly string[],
   options: GitOptions = {},
 ): Promise<string> {

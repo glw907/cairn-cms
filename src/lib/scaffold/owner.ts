@@ -406,8 +406,8 @@ const SCRIPTS = {
   'test:unit': 'vitest run',
 };
 
-/** Where the installed package keeps the auth migrations the database applies. */
-const MIGRATIONS_DIR = 'node_modules/@glw907/cairn-cms/migrations';
+/** Where the installed package keeps the auth migrations the database applies, from the site's root. */
+export const MIGRATIONS_DIR = 'node_modules/@glw907/cairn-cms/migrations';
 
 /** The packages a made site builds with, apart from the two cairn packages. */
 const DEV_DEPENDENCIES = {

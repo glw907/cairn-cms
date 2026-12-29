@@ -24,6 +24,7 @@ export interface LoadedConfig {
     observability: unknown;
     assets: unknown;
     workersDev?: boolean;
+    domains?: string[];
     previewUrls?: boolean;
     env: Record<string, Binding>;
   };

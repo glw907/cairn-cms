@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createCfRunner, type CfRunner, type CredentialSource } from '../../lib/cli/setup/cloudflare/run.js';
+import { createCfRunner, type CfRunner, type CfRunOptions, type CredentialSource } from '../../lib/cli/setup/cloudflare/run.js';
 import { createDeployToken, deleteDeployTokens } from '../../lib/cli/setup/cloudflare/token.js';
 import { createScrubber, type Scrubber } from '../../lib/cli/setup/scrub.js';
 
@@ -85,6 +85,14 @@ it('creates a token with Workers Scripts Write and D1 Write on the one account a
 it('registers the value with the scrubber before it returns', async () => {
   await create(fakeCf([reply(CREATE, { ...token(ID), value: VALUE })]));
   expect(scrubber.scrub(`token ${VALUE}`)).toBe('token [removed]');
+});
+
+it('the value reaches no output, even when the options it is given take output', async () => {
+  const seen: string[] = [];
+  const shared: CfRunOptions = { ...call, onOutput: (line) => seen.push(line) };
+  const cf = fakeCf([reply(CREATE, { ...token(ID), value: VALUE })]);
+  await createDeployToken(cf, { name: NAME, accountId: ACCOUNT, scrubber }, shared);
+  expect(seen.join('\n')).not.toContain(VALUE);
 });
 
 it('a reply setup cannot read is refused, and the error leaves the value out', async () => {

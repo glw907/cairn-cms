@@ -235,8 +235,9 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
   return {
     source: source.kind,
     run: async (args, call) => scrub(await start(args, call)),
-    async runJson(args, { isExpected, ...call }) {
-      const stdout = await start(args, call, true);
+    async runJson(args, { isExpected, cwd, signal }) {
+      // Only these two go on. The type also lets in options with an `onOutput`, which would get a secret in the reply.
+      const stdout = await start(args, { cwd, signal }, true);
       let reply: unknown;
       try {
         reply = JSON.parse(stdout);

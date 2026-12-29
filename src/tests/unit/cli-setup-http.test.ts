@@ -16,13 +16,16 @@ async function start(routes: FakeRoutes): Promise<FakeGithub> {
 /** The error a request ends in. */
 async function failureOf(request: Promise<unknown>): Promise<CairnError> {
   return request.then(
-    () => expect.fail('the request succeeded'),
+    () => {
+      throw new Error('the request succeeded');
+    },
     (err: CairnError) => err,
   );
 }
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   await Promise.all(servers.splice(0).map((server) => server.close()));
 });
 
@@ -38,6 +41,18 @@ describe('createClient: requests to one origin', () => {
     expect([...home.requests, ...other.requests]).toEqual([]);
     // The same path on its own origin goes through.
     expect((await request('GET', `${home.origin}/app`)).status).toBe(200);
+  });
+
+  it("sends nothing while the shell turns Node's certificate check off", async () => {
+    const send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    const request = createClient('https://api.github.com', plain);
+    vi.stubEnv('NODE_TLS_REJECT_UNAUTHORIZED', '0');
+    const failure = await failureOf(request('GET', '/app'));
+    expect(failure.conditionId).toBe('setup.step-failed');
+    expect(failure.detail).toContain('NODE_TLS_REJECT_UNAUTHORIZED');
+    expect(send).not.toHaveBeenCalled();
+    vi.stubEnv('NODE_TLS_REJECT_UNAUTHORIZED', undefined);
+    expect((await request('GET', '/app')).status).toBe(200);
   });
 
   it('returns a redirect as a status and never follows it', async () => {
@@ -107,19 +122,23 @@ describe('createClient: bodies', () => {
   });
 
   it('an error passes through the scrubber before it is thrown', async () => {
-    const secret = 'ghs-0123456789abcdef';
+    const secret = 'ghs-0123456789AbCdEf';
     const scrubber = createScrubber();
     scrubber.add(secret);
     const request = createClient('http://127.0.0.1:9', scrubber);
     const failures = [
       // Fetch quotes a header value it can't send.
       await failureOf(request('GET', '/', { headers: { authorization: `Bearer ${secret}\nx` } })),
-      await failureOf(request('GET', `https://${secret}.example/`)),
+      // It also quotes an address that has a password in it.
+      await failureOf(request('GET', `//user:${secret}@127.0.0.1:9/`)),
     ];
     for (const failure of failures) {
       expect(failure.message).toContain('[removed]');
       expect(failure.cause).toBeUndefined();
       expect(`${failure.stack}${failure.detail}`).not.toContain(secret);
     }
+    // A host is lowercased before the scrubber could see it, so the refusal names no other address.
+    const refused = await failureOf(request('GET', `https://${secret}.example/`));
+    expect(refused.message.toLowerCase()).not.toContain(secret.toLowerCase());
   });
 });

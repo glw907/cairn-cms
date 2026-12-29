@@ -20,6 +20,12 @@ const NAMES_ITS_PROFILE = ['create', 'delete'];
 const NETWORK_FAILURE =
   /fetch failed|request timed out|could not refresh your stored oauth token|cloudflare auth server|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
 
+/** How `cf` names the system keychain: its own word, the macOS one, or the Linux program that reads it. */
+const KEYRING = /keyring|keychain|secret-tool/i;
+
+/** The advice `cf` ends a keychain error with, to keep the sign-in in a plain file. Setup never does. */
+const PLAIN_FILE_ADVICE = /\n+Or disable keyring storage:.*/;
+
 /** Where the credential comes from: the signed-in profile, or a token the owner supplied. */
 export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: 'token'; readonly token: string };
 
@@ -183,6 +189,11 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     if (result.code === 0) return result.stdout;
 
     const error = readErrorLine(result.stderr);
+    // An `api` error quotes Cloudflare, so a keychain it names isn't the owner's.
+    if (error && source.kind === 'profile' && error.kind !== 'api' && KEYRING.test(error.message)) {
+      const why = error.message.replace(PLAIN_FILE_ADVICE, '');
+      throw new CairnError('setup.no-keyring', { message: scrub(`\`${commandName(args)}\` failed: ${why}`) });
+    }
     // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's, and an `api`
     // error is an answer from Cloudflare, whatever it quotes.
     if (error && (error.kind === 'transport' || (error.kind !== 'api' && NETWORK_FAILURE.test(error.message)))) {

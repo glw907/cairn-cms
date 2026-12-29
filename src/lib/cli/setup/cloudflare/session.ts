@@ -1,6 +1,7 @@
 // cairn-cms: the owner's Cloudflare session. It signs the owner in through `cf`, reads who is signed in, checks
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
+import type { CloudflareAccount, SignInCode } from '../../term/index.js';
 import { PROFILE, type CfCallOptions, type CfRunner } from './run.js';
 
 /** The scope that lets setup create the deploy token. Its switch starts off on Cloudflare's approval page. */
@@ -29,67 +30,29 @@ const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)?
 /** The two ways `cf` says the owner ran out of time: Cloudflare's answer, and its own clock. */
 const EXPIRED = /device code expired|device authorization timed out/i;
 
-/** How `cf` names the system keychain, by its own word, the macOS one, or the Linux program that reads it. */
-const KEYRING = /keyring|keychain|secret-tool/i;
-
-/** The advice `cf` ends a keychain error with, to keep the sign-in in a plain file. Setup never does. */
-const PLAIN_FILE_ADVICE = /\n+Or disable keyring storage:.*/;
-
-/** A sign-in that waits for the owner. */
-export interface SignIn {
-  /** The page where the owner approves the sign-in. */
-  readonly link: string;
-  /** What the owner types there. */
-  readonly code: string;
-  /** When the code stops working. */
-  readonly deadline: Date;
-  /**
-   * Settles when `cf` ends. It rejects with `setup.no-keyring` or `setup.sign-in-failed`, or an `AbortError` when
-   * the caller stopped it.
-   */
-  readonly result: Promise<'signed-in' | 'expired'>;
-}
-
 /** Who is signed in, as `cf auth whoami` tells it. */
 export interface CfSession {
   /** Absent when Cloudflare doesn't give it, as with an account's token. */
   readonly email?: string;
-  readonly accounts: readonly { readonly id: string; readonly name: string }[];
+  readonly accounts: readonly CloudflareAccount[];
   /** What the owner approved. Absent under a supplied token. */
   readonly scopes?: readonly string[];
   /** Null when `cf` couldn't tell. */
   readonly tokenValid: boolean | null;
 }
 
-/** Tells whether a failure is one a command ended with, rather than a stop or a defect. */
-const isCfFailure = (err: unknown): err is CairnError => err instanceof CairnError;
-
-/** Turns a failure that names the keychain into `setup.no-keyring`, and returns any other as it is. */
-function nameKeyring(err: unknown): unknown {
-  if (!isCfFailure(err) || !KEYRING.test(err.detail)) return err;
-  return new CairnError('setup.no-keyring', { message: err.detail.replace(PLAIN_FILE_ADVICE, '') });
-}
-
-/** Turns a failed sign-in into the condition its screen shows. A stop stays an `AbortError`. */
-function nameSignInFailure(err: unknown): unknown {
-  const named = nameKeyring(err);
-  if (named !== err || !isCfFailure(err)) return named;
-  return new CairnError('setup.sign-in-failed', { message: err.detail });
-}
-
 /**
  * Starts a sign-in and waits until `cf` has printed what the owner needs. An expired code ends it, and a new call
  * gets a new one.
+ * @returns what the owner needs, and an `outcome` that settles when `cf` ends. It rejects as this function does.
  * @throws CairnError `setup.no-keyring` when `cf` can't reach the system keychain, and `setup.sign-in-failed` when
- *   it ends any other way before it shows a link and a code
+ *   it fails any other way. A stop is an `AbortError`, and a runner with a supplied token is an `Error`.
  */
-export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promise<SignIn> {
+export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promise<SignInCode> {
   // Under a supplied token the runner leaves the keychain off, and `cf` would keep the sign-in in a plain file.
-  if (runner.source !== 'profile') {
-    throw new CairnError('setup.sign-in-failed', { message: 'Setup has a Cloudflare API token, so it needs no sign-in' });
-  }
-  let show: (shown: Omit<SignIn, 'result'>) => void;
-  const shown = new Promise<Omit<SignIn, 'result'>>((resolve) => {
+  if (runner.source !== 'profile') throw new Error('startSignIn needs a runner that uses the profile');
+  let show: (shown: Omit<SignInCode, 'outcome'>) => void;
+  const shown = new Promise<Omit<SignInCode, 'outcome'>>((resolve) => {
     show = resolve;
   });
   let link: string | undefined;
@@ -108,17 +71,18 @@ export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promis
       await runner.run(args, { ...call, onOutput: readLine });
       return 'signed-in';
     } catch (err) {
-      if (isCfFailure(err) && EXPIRED.test(err.detail)) return 'expired';
-      throw nameSignInFailure(err);
+      if (!(err instanceof CairnError) || err.conditionId === 'setup.no-keyring') throw err;
+      if (EXPIRED.test(err.detail)) return 'expired';
+      throw new CairnError('setup.sign-in-failed', { message: err.detail });
     }
   };
-  const result = finish();
-  const first = await Promise.race([shown, result]);
+  const outcome = finish();
+  const first = await Promise.race([shown, outcome]);
   if (typeof first === 'string') {
-    const message = '`cf auth create` ended without showing a link and a code';
+    const message = '`cf auth create` ended before setup could read a sign-in link and code';
     throw new CairnError('setup.sign-in-failed', { message });
   }
-  return { ...first, result };
+  return { ...first, outcome };
 }
 
 /** Checks a `whoami` reply for the fields setup reads. */
@@ -139,17 +103,12 @@ function isWhoami(value: unknown): value is { authenticated: false } | ({ authen
 /**
  * Reads who is signed in.
  * @returns undefined when no one is. `cf` answers the same way when it can't renew a sign-in.
- * @throws CairnError `setup.no-keyring` when `cf` can't reach the system keychain, and as the runner does
  */
 export async function readSession(runner: CfRunner, call: CfCallOptions): Promise<CfSession | undefined> {
-  try {
-    const reply = await runner.runJson(['auth', 'whoami', '--json'], { ...call, isExpected: isWhoami });
-    if (!reply.authenticated) return undefined;
-    const { email, accounts, scopes, tokenValid } = reply;
-    return { email, accounts, scopes, tokenValid };
-  } catch (err) {
-    throw nameKeyring(err);
-  }
+  const reply = await runner.runJson(['auth', 'whoami', '--json'], { ...call, isExpected: isWhoami });
+  if (!reply.authenticated) return undefined;
+  const { email, accounts, scopes, tokenValid } = reply;
+  return { email, accounts, scopes, tokenValid };
 }
 
 /** Tells whether the owner turned on the API token switch while approving. A supplied token carries no scopes. */
@@ -163,7 +122,8 @@ function hasStatus(value: unknown): value is { status: string } {
 }
 
 /** Tells whether a failure is Cloudflare or `cf` turning a command down, rather than no answer or a stop. */
-const isRefusal = (err: unknown): err is CairnError => isCfFailure(err) && err.conditionId === 'setup.provider-refused';
+const isRefusal = (err: unknown): err is CairnError =>
+  err instanceof CairnError && err.conditionId === 'setup.provider-refused';
 
 /** Asks whether the token is an active one of the account. The answer is also no for a token a user owns. */
 async function isActiveAccountToken(runner: CfRunner, call: CfCallOptions): Promise<boolean> {
@@ -185,28 +145,26 @@ async function isActiveAccountToken(runner: CfRunner, call: CfCallOptions): Prom
  *   `setup.provider-unreachable` when Cloudflare gave no answer
  */
 export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions): Promise<CfSession> {
+  const isActive = await isActiveAccountToken(runner, call);
+  // `whoami` is what verifies a token a user owns. It succeeds whatever it finds, so its own failure is no verdict.
+  const session = await readSession(runner, call);
+  if (!session || !(isActive || session.tokenValid)) {
+    throw new CairnError('setup.token-rejected', {
+      message: "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active",
+    });
+  }
   try {
-    const isActive = await isActiveAccountToken(runner, call);
-    const session = await readSession(runner, call);
-    // `whoami` is what verifies a token a user owns.
-    if (!session || !(isActive || session.tokenValid)) {
-      throw new CairnError('setup.token-rejected', { message: "Cloudflare doesn't accept the token as active" });
-    }
     await runner.run(['zones', 'list', '--per-page', '1'], call);
     await runner.run(['accounts', 'tokens', 'list', '--per-page', '1'], call);
-    return session;
   } catch (err) {
     if (isRefusal(err)) throw new CairnError('setup.token-rejected', { message: err.detail });
     throw err;
   }
+  return session;
 }
 
 /** Signs the owner out by deleting the profile. A supplied token has no profile, so nothing runs. */
 export async function signOut(runner: CfRunner, call: CfCallOptions): Promise<void> {
   if (runner.source === 'token') return;
-  try {
-    await runner.run(['auth', 'delete', PROFILE], call);
-  } catch (err) {
-    throw nameKeyring(err);
-  }
+  await runner.run(['auth', 'delete', PROFILE], call);
 }

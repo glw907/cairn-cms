@@ -1,6 +1,6 @@
 // cairn-cms: how setup signs in to Cloudflare, reads the session, checks a supplied token, and signs out. Every
 // test starts the stand-in `_fake-cf.mjs`. The sign-in text it prints is copied from the source of `cf` 1.4.0.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,9 +83,9 @@ const whoami = (fields: object): Scenario => ({
 const TOKEN: CredentialSource = { kind: 'token', token: SECRET };
 const activeToken: Scenario = { match: VERIFY, stdout: JSON.stringify({ id: 't1', status: 'active' }) };
 const listed = (match: string[]): Scenario => ({ match, stdout: '[]' });
-const refused = (match: string[], message = 'Authentication error'): Scenario => ({
+const refused = (match: string[]): Scenario => ({
   match,
-  stderr: cfError(message, 'api'),
+  stderr: cfError('Authentication error', 'api'),
   exit: 1,
 });
 
@@ -112,7 +112,7 @@ it('reads the link and the code from cf and ignores every other line', async () 
   expect(started).toMatchObject({ link: LINK, code: 'WDJB-MJHT' });
   expect(started.deadline.getTime()).toBeGreaterThanOrEqual(before + 90_000);
   expect(started.deadline.getTime()).toBeLessThanOrEqual(Date.now() + 90_000);
-  await expect(started.result).resolves.toBe('signed-in');
+  await expect(started.outcome).resolves.toBe('signed-in');
 });
 
 it.each(['https://dash.cloudflare.com.evil.example/device', 'https://dash.cloudflare.com@evil.example/', 'http://dash.cloudflare.com/device'])(
@@ -124,8 +124,8 @@ it.each(['https://dash.cloudflare.com.evil.example/device', 'https://dash.cloudf
 );
 
 it('runs cf auth create over the cairn-setup profile with the ten scopes and no browser', async () => {
-  const { result } = await startSignIn(fakeRunner([signIn()]), here());
-  await result;
+  const { outcome } = await startSignIn(fakeRunner([signIn()]), here());
+  await outcome;
   const [flag, ...scopes] = calls()[0].args.slice(4);
   expect(calls()[0].args.slice(0, 4)).toEqual(['auth', 'create', 'cairn-setup', '--no-browser']);
   expect(flag).toBe('--scopes');
@@ -148,15 +148,15 @@ it('an expired code resolves as expired', async () => {
     'Device code expired before the request was approved. Please run `cf auth create` to try again.',
     'Device authorization timed out after 5 minutes. Please run `cf auth create` to try again.',
   ]) {
-    const { result } = await startSignIn(fakeRunner([signIn({ stderr: cfError(message), exit: 1 })]), here());
-    await expect(result).resolves.toBe('expired');
+    const { outcome } = await startSignIn(fakeRunner([signIn({ stderr: cfError(message), exit: 1 })]), here());
+    await expect(outcome).resolves.toBe('expired');
   }
 });
 
 it('any other exit is setup.sign-in-failed with the scrubbed message', async () => {
   for (const message of [`Consent denied for ${SECRET}.`, `fetch failed for ${SECRET}.`]) {
-    const { result } = await startSignIn(fakeRunner([signIn({ stderr: cfError(message), exit: 1 })]), here());
-    await expect(result).rejects.toMatchObject({
+    const { outcome } = await startSignIn(fakeRunner([signIn({ stderr: cfError(message), exit: 1 })]), here());
+    await expect(outcome).rejects.toMatchObject({
       conditionId: 'setup.sign-in-failed',
       detail: expect.stringContaining(message.replace(SECRET, '[removed]')),
     });
@@ -167,6 +167,11 @@ it('a sign-in that ends before cf shows a link and a code is setup.sign-in-faile
   const failed = { conditionId: 'setup.sign-in-failed' };
   await expect(startSignIn(fakeRunner([refused(CREATE)]), here())).rejects.toMatchObject(failed);
   await expect(startSignIn(fakeRunner([{ match: CREATE }]), here())).rejects.toMatchObject(failed);
+});
+
+it('a sign-in never starts under a supplied token, which would leave the keychain off', async () => {
+  await expect(startSignIn(fakeRunner([signIn()], TOKEN), here())).rejects.toThrow(/profile/);
+  expect(existsSync(join(scratch, 'calls.log'))).toBe(false);
 });
 
 it('stopping a sign-in rejects with an AbortError', async () => {
@@ -197,8 +202,8 @@ it('a message that names the keyring is setup.no-keyring, and cf is never run ag
     const broken = { stderr: cfError(message), exit: 1 };
     const noKeyring = { conditionId: 'setup.no-keyring', detail: expect.stringContaining(message) };
     await expect(startSignIn(fakeRunner([{ match: CREATE, ...broken }]), here())).rejects.toMatchObject(noKeyring);
-    const { result } = await startSignIn(fakeRunner([signIn(broken)]), here());
-    await expect(result).rejects.toMatchObject(noKeyring);
+    const { outcome } = await startSignIn(fakeRunner([signIn(broken)]), here());
+    await expect(outcome).rejects.toMatchObject(noKeyring);
     await expect(readSession(fakeRunner([{ match: WHOAMI, ...broken }]), here())).rejects.toMatchObject(noKeyring);
   }
   // Three commands for each message, so none ran twice.

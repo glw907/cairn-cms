@@ -44,7 +44,7 @@ function fakeCf(...scenarios: Scenario[]): CfRunner {
 }
 
 /** What a stand-in for `cf` wrote down for each call. */
-const calls = (): { args: string[]; cwd?: string; secrets?: string }[] =>
+const calls = (): { args: string[]; env?: Record<string, string>; cwd?: string; secrets?: string }[] =>
   readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 
 const commands = (): string[][] => calls().map(({ args }) => args);
@@ -154,6 +154,23 @@ it('deploys the built site with the key file as its secrets file', async () => {
   expect({ args, cwd }).toEqual({ args: DEPLOY, cwd: root });
   expect(JSON.parse(secrets)).toEqual({ GITHUB_APP_PRIVATE_KEY_B64: Buffer.from(key).toString('base64') });
   expect(await readRunFile(root)).toEqual({ cloudflare: { databaseId: DATABASE, deployed: true } });
+});
+
+it("the shell's Workers Builds variables never reach a build or a deploy", async () => {
+  await saveKey();
+  const names = [
+    'CLOUDFLARE_CI_OVERRIDE_WORKER_NAME',
+    'CLOUDFLARE_CI_MATCH_WORKER_TAG',
+    'WRANGLER_CI_MATCH_TAG',
+    'CLOUDFLARE_PREVIEW_BUILD',
+  ];
+  for (const name of names) vi.stubEnv(name, 'planted');
+  const cf = fakeCf({ match: [] });
+  await build.run(cf, call);
+  await deploy.run(cf, scrubber, call);
+  // Set and empty, so that `cf` doesn't fill them from the folder's `.env` file either.
+  const cleared = Object.fromEntries(names.map((name) => [name, '']));
+  expect(calls().map(({ env }) => env)).toEqual([expect.objectContaining(cleared), expect.objectContaining(cleared)]);
 });
 
 it('a missing key file stops the deploy before cf starts', async () => {

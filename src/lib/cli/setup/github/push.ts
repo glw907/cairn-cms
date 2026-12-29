@@ -23,6 +23,9 @@ const WAIT_MS = 10 * 60_000;
 /** The pause between two looks at the deploy. */
 const PAUSE_MS = 10_000;
 
+/** What the screen drops or shows at no width, other than line breaks and tabs. */
+const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
 /** What the push needs. */
 export interface PushOptions {
   /** The site's folder, whose repository holds the commit. */
@@ -75,9 +78,9 @@ export async function pushSite(options: PushOptions): Promise<string> {
       },
     });
     if (result.code === 0) return;
-    // GitHub's reply is in this text. A control character inside a token would hide it from the scrubber, and
-    // the screen drops such characters, which would put the token back together.
-    const text = stripVTControlCharacters(childOutput(result)).replace(/[^\P{Cc}\n\t]/gu, '');
+    // GitHub's reply is in this text. An unseen character inside a token would hide it from the scrubber, and
+    // the owner would still see the whole token.
+    const text = stripVTControlCharacters(childOutput(result)).replace(UNSEEN, '');
     const output = scrubber.scrub(text);
     throw new CairnError('setup.step-failed', {
       message: `Setup couldn't push the site to ${repository} on GitHub. git ${args[0]} stopped with exit code ${result.code}${output && `:\n${output}`}`,

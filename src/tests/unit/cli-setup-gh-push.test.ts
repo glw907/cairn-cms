@@ -97,7 +97,7 @@ async function startGitHost(): Promise<{ origin: string; repository: string; aut
     child.on('close', () => {
       const reply = Buffer.concat(chunks);
       const split = reply.indexOf('\r\n\r\n');
-      const headers = Object.fromEntries(reply.subarray(0, split).toString().split('\r\n').map((line) => line.split(/: (.*)/s, 2)));
+      const headers = Object.fromEntries(reply.subarray(0, split).toString().split('\r\n').map((line: string) => line.split(/: (.*)/s, 2)));
       outgoing.writeHead(parseInt(headers.Status ?? '200', 10), headers).end(reply.subarray(split + 4));
     });
   });
@@ -233,8 +233,12 @@ console.log('0'.repeat(40));`);
   expect(message).not.toContain(HEADER.slice(-24));
 });
 
-it('finds the token in git output that has control characters inside it', async () => {
-  const split = TOKEN.replace(/.{7}/g, '$&\x07');
+it.each([
+  ['control', '\x07'],
+  ['zero-width', '\u200b'],
+  ['tag', '\u{e0001}'],
+])('finds the token in git output that has %s characters inside it', async (_name, character) => {
+  const split = TOKEN.replace(/.{7}/g, `$&${character}`);
   wrapGit(`if (args[0] === 'push') {
   console.error(${JSON.stringify(`remote: ${split}\n\x1b\x1b[0m]0;title\x07`)});
   process.exit(128);

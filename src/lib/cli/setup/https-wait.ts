@@ -21,6 +21,9 @@ const LIMIT_MS = 10_000;
 /** How many addresses of one kind a try connects to. A site has a few, and a hostile reply could list thousands. */
 const MAX_ADDRESSES = 8;
 
+/** The lookup results that say something about the name: it was found, or no such name exists. */
+const USABLE_STATUSES: readonly unknown[] = [0, 3];
+
 /** The record types setup asks for: the number each has in an answer, and the kind of address it holds. */
 const RECORDS = [
   { type: 'A', code: 1, family: 4 },
@@ -52,13 +55,13 @@ export interface HttpsWaitOptions {
 /** Reads one kind of address from a lookup's reply, or returns `undefined` for a reply that isn't one. */
 function readAddresses(json: unknown, { code, family }: (typeof RECORDS)[number]): string[] | undefined {
   if (typeof json !== 'object' || json === null || !('Status' in json)) return undefined;
+  if (!USABLE_STATUSES.includes(json.Status)) return undefined;
   const answers: unknown = 'Answer' in json ? json.Answer : [];
   if (!Array.isArray(answers)) return undefined;
-  const addresses = (answers as ({ type?: unknown; data?: unknown } | null)[]).flatMap((answer) =>
+  return (answers as ({ type?: unknown; data?: unknown } | null)[]).flatMap((answer) =>
     // Node would look a name up, so only an address goes on to the connection.
     answer?.type === code && typeof answer.data === 'string' && isIP(answer.data) === family ? [answer.data] : [],
   );
-  return addresses.slice(0, MAX_ADDRESSES);
 }
 
 /** Asks the lookup service for one kind of address. It returns `undefined` when the service can't be used. */
@@ -125,8 +128,9 @@ function dial(address: string, host: string, signal: AbortSignal, server?: TestS
 async function isAnswering(addresses: string[], host: string, signal: AbortSignal, server?: TestServer): Promise<boolean> {
   const settled = new AbortController();
   const stop = AbortSignal.any([signal, settled.signal, AbortSignal.timeout(LIMIT_MS)]);
+  const dialed = RECORDS.flatMap(({ family }) => addresses.filter((one) => isIP(one) === family).slice(0, MAX_ADDRESSES));
   try {
-    await Promise.any(addresses.map((address) => dial(address, host, stop, server)));
+    await Promise.any(dialed.map((address) => dial(address, host, stop, server)));
     return true;
   } catch {
     return false;

@@ -229,12 +229,13 @@ describe('waitForHttps: without the lookup service', () => {
     await stopped.close();
     const blocked = await startLookup(() => ({ status: 403, text: '<html>Blocked</html>' }));
     const portal = await startLookup(() => ({ text: '<html>Sign in to this network</html>' }));
-    for (const lookupUrl of [`${stopped.origin}/dns-query`, blocked.lookupUrl, portal.lookupUrl]) {
+    const failing = await startLookup(() => ({ json: { Status: 2 } }));
+    for (const lookupUrl of [`${stopped.origin}/dns-query`, blocked.lookupUrl, portal.lookupUrl, failing.lookupUrl]) {
       const { options, onFallback } = clocked({ lookupUrl, testServer: site.testServer });
       await waitForHttps('localhost', options);
       expect(onFallback).toHaveBeenCalledOnce();
     }
-    expect(site.requests).toHaveLength(3);
+    expect(site.requests).toHaveLength(4);
 
     // One failed lookup is no reason to use it, when the other finds an address.
     const half = await startLookup((type) => (type === 'A' ? found(1, '127.0.0.1') : { status: 429 }));

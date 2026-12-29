@@ -64,6 +64,10 @@ export interface CfFailure {
   readonly status?: unknown;
 }
 
+/** Reads how `cf` classed a refused command, or nothing for any other failure. */
+export const readFailure = (err: unknown): Partial<CfFailure> =>
+  err instanceof CairnError && err.conditionId === 'setup.provider-refused' ? ((err.cause ?? {}) as CfFailure) : {};
+
 /** Runs `cf` commands with one credential. */
 export interface CfRunner {
   /** Which kind of credential the commands get. */

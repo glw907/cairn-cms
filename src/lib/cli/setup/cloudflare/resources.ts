@@ -37,11 +37,12 @@ export interface EmailTarget {
 const joinNames = (names: string[]): string => new Intl.ListFormat('en').format(names);
 
 /** Whether a value is an object that holds text under every key given. */
-const hasText = <K extends string>(value: unknown, ...keys: K[]): value is Record<K, string> =>
+export const hasText = <K extends string>(value: unknown, ...keys: K[]): value is Record<K, string> =>
   typeof value === 'object' && value !== null && keys.every((key) => typeof Reflect.get(value, key) === 'string');
 
 type Named = Record<'name', string>;
-const isNamed = (value: unknown): value is Named => hasText(value, 'name');
+/** Whether a value is an object with a name. */
+export const isNamed = (value: unknown): value is Named => hasText(value, 'name');
 const isRecord = (value: unknown): value is Record<'type', string> => hasText(value, 'type');
 const isSubdomain = (value: unknown): value is Named & { readonly enabled: boolean } =>
   isNamed(value) && 'enabled' in value && typeof value.enabled === 'boolean';
@@ -63,7 +64,7 @@ function isListOf<T>(isItem: (value: unknown) => value is T): (value: unknown) =
  * Reads every page of a list. `cf` prints how many pages there are to stderr only, so a page that isn't full is
  * taken as the last.
  */
-async function readPages<T>(
+export async function readPages<T>(
   cf: CfRunner,
   args: readonly string[],
   { size, isItem, call }: { size: number; isItem: (value: unknown) => value is T; call: CfCallOptions },

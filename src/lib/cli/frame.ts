@@ -12,6 +12,7 @@
 import { parseArgs } from 'node:util';
 import { USAGE_CODE, usageError, type Command, type CommandInput, type CommandTable, type Outcome } from './command.js';
 import { ROOT_HELP } from './root-help.js';
+import type { TerminalStreams } from './term/index.js';
 
 /** The commands `cairn` runs, by name. */
 const COMMANDS: CommandTable = {
@@ -24,16 +25,19 @@ const COMMANDS: CommandTable = {
   changes: () => import('./commands/changes.js'),
   'give-back': () => import('./commands/give-back.js'),
   update: () => import('./commands/update.js'),
+  new: () => import('./commands/new.js'),
   help: () => import('./commands/help.js'),
 };
 
 /** The exit code of a command whose module fails to load, before its own failure code is known. */
 const LOAD_FAILURE_CODE = 1;
 
-/** Options for {@link runCli}. Tests pass their own table. */
+/** Options for {@link runCli}. */
 export interface RunOptions {
   /** The command table. Defaults to the commands `cairn` ships. */
   commands?: CommandTable;
+  /** The terminal a command may draw on. The bin passes the process's own. */
+  streams?: TerminalStreams;
 }
 
 /** Runs one `cairn` invocation and returns what it prints and its exit code. */
@@ -53,7 +57,7 @@ export async function runCli(argv: readonly string[], options: RunOptions = {}):
     return { exitCode: LOAD_FAILURE_CODE, stderr: err instanceof Error ? err.message : String(err) };
   }
   if (asksForHelp(rest)) return { exitCode: 0, stdout: command.help };
-  return runCommand(name, command, rest, { commands });
+  return runCommand(name, command, rest, { commands, streams: options.streams });
 }
 
 /** Parses a command's arguments, then runs it, turning a parse failure or a throw into an outcome. */

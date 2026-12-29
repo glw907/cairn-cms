@@ -17,7 +17,7 @@ export interface ClientOptions {
 }
 
 /** What a request sends besides its method and path. */
-export interface RequestOptions {
+interface RequestOptions {
   readonly headers?: Readonly<Record<string, string>>;
   /** A value to send as JSON. */
   readonly body?: unknown;

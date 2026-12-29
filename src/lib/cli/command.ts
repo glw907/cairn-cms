@@ -5,6 +5,7 @@
 // reads what a command would print without a process, and the report module alone writes to the
 // streams.
 import type { ParseArgsOptionsConfig } from 'node:util';
+import type { TerminalStreams } from './term/index.js';
 
 /** What one run of a command prints and the code it exits with. */
 export interface Outcome {
@@ -35,6 +36,8 @@ export interface CommandInput {
   positionals: string[];
   /** The frame's command table, for a command that reads another command's help. */
   commands: CommandTable;
+  /** The terminal and its environment, for a command that draws screens. Absent when the caller has none to give. */
+  streams?: TerminalStreams;
 }
 
 /** The exports of one command module. */

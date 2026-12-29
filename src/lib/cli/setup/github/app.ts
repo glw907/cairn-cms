@@ -40,7 +40,10 @@ export interface CreateAppOptions {
   readonly signal?: AbortSignal;
 }
 
-/** Builds the manifest GitHub creates the app from. The owner can still change the name on GitHub. */
+/**
+ * Builds the manifest GitHub creates the app from. The owner can still change the name on GitHub. Exported for its tests.
+ * @internal
+ */
 export function buildManifest(name: string, siteOrigin: string, serverOrigin: string) {
   return {
     name,

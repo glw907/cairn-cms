@@ -17,20 +17,20 @@ const PAUSE_MS = 10_000;
 const RETRY_MS = 3 * 60_000;
 
 /** One SQL statement and the values its placeholders take, in order. */
-export interface Statement {
+interface Statement {
   readonly sql: string;
   /** Text only, since that is all `cf` sends. The number columns turn it back into numbers. */
   readonly params: readonly string[];
 }
 
 /** Who the owner is, and the time their sign-in starts, in epoch milliseconds. */
-export interface OwnerInput {
+interface OwnerInput {
   readonly email: string;
   readonly now: number;
 }
 
 /** The statements that let the owner in, and what the caller needs to make their link. */
-export interface OwnerStatements {
+interface OwnerStatements {
   readonly statements: readonly Statement[];
   /** The secret the link carries. */
   readonly token: string;
@@ -67,6 +67,8 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 /**
  * Makes the statements that let the owner in, and the token their link carries. An owner row that exists is
  * kept. The sign-in row holds only the token's digest, and it names no browser, so the link works in any.
+ * Exported for its tests.
+ * @internal
  */
 export async function ownerStatements({ email, now }: OwnerInput): Promise<OwnerStatements> {
   const address = normalizeEmail(email);
@@ -115,7 +117,10 @@ export interface SavedSignIn {
   readonly expiresAt: number;
 }
 
-/** The statement that finds a sign-in row. A row is there until its link is used. */
+/**
+ * The statement that finds a sign-in row. A row is there until its link is used. Exported for its tests.
+ * @internal
+ */
 export function signInQuery({ email, expiresAt }: SavedSignIn): Statement {
   return {
     sql: 'SELECT email FROM magic_token WHERE email = ? AND expires_at = ?',

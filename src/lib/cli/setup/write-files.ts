@@ -52,8 +52,21 @@ async function buildFiles({ record, siteName }: SiteFilesInput): Promise<Map<str
   return files;
 }
 
-/** Puts a file's whole new text at a site's path by a rename, so a stopped run never leaves half of it. */
-export async function placeFile(root: string, path: string, bytes: Buffer | string): Promise<void> {
+/** Settles when no file is on its way into place. Each one takes its turn, since they share a temporary path. */
+let lastPlaced: Promise<void> = Promise.resolve();
+
+/**
+ * Puts a file's whole new text at a site's path by a rename, so a stopped run never leaves half of it. A page can
+ * open in the browser while the run file is saved, so a call waits for the one before it.
+ */
+export function placeFile(root: string, path: string, bytes: Buffer | string): Promise<void> {
+  const placed = lastPlaced.then(() => replaceFile(root, path, bytes));
+  lastPlaced = placed.catch(() => undefined);
+  return placed;
+}
+
+/** Writes a file under setup's folder and renames it into place. */
+async function replaceFile(root: string, path: string, bytes: Buffer | string): Promise<void> {
   const target = join(root, path);
   const unfinished = join(root, WORK_DIR, 'unfinished.tmp');
   await mkdir(root, { recursive: true });
@@ -89,6 +102,16 @@ interface FolderContents {
   readonly finished: Set<string>;
   /** Everything setup doesn't expect. A folder ends in `/`, and stands for all it holds. */
   readonly foreign: string[];
+}
+
+/**
+ * Checks that a folder is fit for a new site, which holds nothing but what a package launcher leaves.
+ * @throws CairnError `setup.folder-not-empty`, naming what else the folder holds
+ */
+export async function checkNewFolder(root: string): Promise<void> {
+  // The name lets a launcher's own `package.json` pass. No site file is expected yet.
+  const { foreign } = await readContents(root, new Map([['package.json', Buffer.alloc(0)]]));
+  if (foreign.length > 0) throw folderNotEmpty(root, foreign);
 }
 
 /** Sorts what the folder holds into finished files and foreign ones, passing over what a launcher leaves. */

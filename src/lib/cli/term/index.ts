@@ -4,6 +4,7 @@ export { openTerminal, type Result, type Terminal, type TerminalOptions, type Te
 export { showSignIn, type SignInCode, type SignInOptions } from './sign-in.js';
 export { showChoose, type AccountChoice, type ChooseOptions, type CloudflareAccount } from './choose.js';
 export { showProgress, type ProgressOptions } from './progress.js';
+export { showFailure } from './failure.js';
 export { showFinished, type FinishedOptions } from './finished.js';
 export { showResume, type ResumeOptions } from './resume.js';
 export { showSite, type SiteAnswers, type SiteOptions } from './questions.js';

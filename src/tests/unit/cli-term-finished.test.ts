@@ -37,6 +37,12 @@ describe('the finished screen', () => {
     expect(lines.join()).not.toMatch(/Enter|Ctrl/);
   });
 
+  it('says where to get a link when an earlier run opened it', async () => {
+    const { fake } = await show({ signInLink: undefined });
+    expect(readSentences(fake)).toContain('get a new one at https://www.example.com/admin/login');
+    expect(readSentences(fake)).not.toContain('works once');
+  });
+
   it('shows Needs attention only when something needs it', async () => {
     expect((await show()).lines.join()).not.toContain('Needs Attention');
     const attention = [`GitHub's first deploy is still running. See ${RUN}.`, 'Run `npx cf auth delete cairn-setup`.'];

@@ -1,5 +1,6 @@
 // cairn-cms: the one place the library starts a process. Every command that runs another program
-// calls `runChild`, or `runNpm` for npm, so what a child may do is decided in one file. It runs the
+// calls `runChild`, `runNpm` for npm, or `startProgram` for one that outlives it, so what a child may do is
+// decided in one file. It runs the
 // program directly, never through a shell, so no argument is read as shell syntax. A child gets this
 // process's environment without the names in `WITHHELD`, because npm runs code from a site's dependencies.
 // Nor does it get a name that starts with `GIT_`: those can point git at another repository, turn off its
@@ -118,6 +119,29 @@ export function runChild(command: string, args: readonly string[], options: Chil
     child.on('error', reject);
     child.on('close', (code) => resolve({ code: code ?? 128, ...printed }));
   });
+}
+
+/** What `startProgram` needs besides the command. */
+export interface StartOptions {
+  /** The folder the program runs in. */
+  readonly cwd: string;
+  /** Called when the program can't start or exits with an error. */
+  onFail(): void;
+}
+
+/**
+ * Starts a program that goes on without this process, such as a browser, and reads nothing it prints.
+ * @param command - the program, found on `PATH`
+ * @param args - its arguments
+ * @param options - where it runs, and who hears of a failure
+ */
+export function startProgram(command: string, args: readonly string[], options: StartOptions): void {
+  const { cwd, onFail } = options;
+  const child = spawn(command, args, { cwd, env: buildChildEnv({}), detached: true, stdio: 'ignore' });
+  child.on('error', onFail);
+  // Windows Explorer exits with 1 even after it opened the file.
+  child.on('exit', (code) => code !== 0 && process.platform !== 'win32' && onFail());
+  child.unref();
 }
 
 /**

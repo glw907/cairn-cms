@@ -61,7 +61,7 @@ const buildTry = ({ endpoints, signal }: DeployContext): HttpsTryOptions => ({
  * Whether an earlier run already got past the push and GitHub's first deploy. Once the key file is deleted,
  * nothing here can ask GitHub, and the sign-in is written only after both.
  */
-async function isPastGithub(root: string): Promise<boolean> {
+export async function isPastGithub(root: string): Promise<boolean> {
   return (await readRunFile(root)).signIn !== undefined && !(await hasAppKey(root));
 }
 

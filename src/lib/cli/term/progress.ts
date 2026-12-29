@@ -221,7 +221,8 @@ function drawEnd(
   ];
 }
 
-function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
+/** Draws the four parts of a failure, each with every line of it. */
+export function drawFailure({ happened, did, left, do: toDo }: StepFailure, look: Look): Row[] {
   return [
     BLANK,
     ...drawCallout(

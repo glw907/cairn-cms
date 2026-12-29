@@ -178,3 +178,33 @@ Gate risk 5 result: pass. `npm run test:integration` passes 467 tests in 37 file
 Gate risk 6 result: pass. `npx vitest run src/tests/unit/scaffold-showcase-equal.test.ts` passes 7 of 7.
 Gate risk 7 result: pass. `npx vitest run src/tests/unit/gate-grade.test.ts` passes 45 of 45, with the deploy step named `npm run migrate:remote`.
 Gate risk 8 result: pass. `npx vitest run --root packages/cairn-cms-dev src/media-seed` passes 53 of 53. The reader itself moves to `cloudflare.config.ts` in `cf-seed`.
+
+## `cf` 1.2.0 to 1.4.0, 2026-12-28
+
+The engine starts running `cf` itself, so `cf` moves from the root's devDependencies to its dependencies. Read
+from the release notes of `cf@1.3.0` and `cf@1.4.0` and a comparison of the two bundles.
+
+| Manifest | Before | After | Latest |
+| --- | --- | --- | --- |
+| root `package.json` | 1.2.0, devDependency | 1.4.0, dependency | 1.4.0 |
+| `examples/showcase/package.json` | 1.2.0 | 1.4.0 | 1.4.0 |
+| `src/lib/scaffold/owner.ts` | 1.2.0 | 1.4.0 | 1.4.0 |
+
+The pin stays exact, so that a made site and the engine run one version. `npm audit --omit=dev` finds nothing.
+
+Nothing the repo hand-rolls is replaced. Two new abilities are left for the work that touches their pages: 1.3.0's
+`--<option>:file` could carry the SQL at `skills/cairn-extending-a-site/references/adopt-cairn.md:138`, and
+1.4.0's `cf migrate --force` converts a Wrangler config with no questions (`MIGRATION-NOTES.md:325`). 1.3.0 also
+requires some inputs that had defaults, none at a call site here.
+
+`npm install` and `npm dedupe` also moved these transitive packages, each inside its declared range. In the root:
+`@isaacs/nonrecursive-glob-match` 1.1.9 to 1.1.14, `@napi-rs/wasm-runtime` 1.3.0 to 1.3.1, `@tybys/wasm-util`
+0.10.5 to 0.11.3, `ajv` 8.20.0 to 8.21.0 (eslint's 6.15.0 to 6.15.1), `brace-expansion` 5.1.0 to 5.1.6,
+`fast-deep-equal` 3.1.3 to 3.1.5, `magic-string` 1.5.1 to 1.5.3, and `minimatch` 11.0.19 to 11.0.30. In the
+showcase: `magic-string` 1.5.1 to 1.5.3. `miniflare`, `workerd`, and `@cloudflare/config` keep their versions and,
+in the root, become runtime packages. No major is held.
+
+Gate risk 9 result: pass. In `examples/showcase`, `npm run build` and `npx cf deploy --prebuilt --dry-run` exit 0; the dry run ends `--dry-run: exiting now.`
+Gate risk 10 result: pass. The config loader: the unit tests that import `_cloudflare-config.ts` pass 16 of 16, and `node --test scripts/catalog/demo.test.mjs` passes 14 of 14.
+Gate risk 11 result: pass. `npm run test:site-copies` passes 34 of 34, with sites made on `cf` 1.4.0.
+Not run: `cf deploy ./assets` in `scripts/catalog/publish.mjs:400`, which needs a credential.

@@ -419,7 +419,7 @@ const DEV_DEPENDENCIES = {
   '@tailwindcss/vite': '4.3.5',
   '@types/hast': '^3.0.5',
   '@types/node': '^24.19.4',
-  cf: '1.2.0',
+  cf: '1.4.0',
   daisyui: '^5.8.3',
   devalue: '^5.9.4',
   prettier: '^3.10.1',

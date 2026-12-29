@@ -23,6 +23,28 @@ const TOKENS = [
   'CAIRN_GH_READ_TOKEN',
 ];
 
+/** The names that point `cf` at another host, sign-in app, profile, account, or zone, or add to its requests. */
+const AIMS = [
+  'CLOUDFLARE_AUTH_USE_KEYRING',
+  'CLOUDFLARE_AUTH_PROFILE',
+  'CLOUDFLARE_API_BASE_URL',
+  'CF_API_BASE_URL',
+  'CLOUDFLARE_API_HEADERS',
+  'CLOUDFLARE_ACCOUNT_ID',
+  'CF_ACCOUNT_ID',
+  'CLOUDFLARE_ZONE_ID',
+  'WRANGLER_API_ENVIRONMENT',
+  'WRANGLER_AUTH_DOMAIN',
+  'WRANGLER_AUTH_URL',
+  'WRANGLER_TOKEN_URL',
+  'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
+];
+
 const { execPath, platform } = process;
 let scratch: string;
 
@@ -68,6 +90,11 @@ describe('runChild', () => {
     expect(seen).toMatchObject({ CAIRN_TEST_KEPT: 'kept', PATH: process.env.PATH });
   });
 
+  it('gives a child none of the names that aim cf at another host or account', async () => {
+    for (const name of AIMS) vi.stubEnv(name, 'planted');
+    expect(Object.keys(await childSees()).filter((name) => AIMS.includes(name))).toEqual([]);
+  });
+
   it('matches a token name without case on Windows', async () => {
     vi.stubEnv('Cloudflare_Api_Token', 'planted');
     // Elsewhere the two spellings are two variables, and only one is a token.
@@ -86,6 +113,45 @@ describe('runChild', () => {
     const seen = await childSees(env);
     expect(seen).toMatchObject(env);
     expect(seen).not.toHaveProperty('CAIRN_TEST_NAME');
+  });
+
+  it('an abort ends the child', async () => {
+    const abort = new AbortController();
+    let child = 0;
+    const running = runChild(execPath, ['-e', 'console.log(process.pid); setInterval(() => {}, 1000)'], {
+      cwd: scratch,
+      signal: abort.signal,
+      onOutput: (chunk) => (child = Number(chunk)),
+    });
+    await vi.waitFor(() => expect(child).toBeGreaterThan(0));
+    expect(process.kill(child, 0)).toBe(true);
+    abort.abort();
+    await expect(running).rejects.toMatchObject({ name: 'AbortError' });
+    // Signal 0 only asks whether the process exists.
+    await vi.waitFor(() => expect(() => process.kill(child, 0)).toThrow('ESRCH'));
+  });
+
+  it('hands each chunk of output to onOutput as it arrives', async () => {
+    // The child ends only once its first chunk has been handed over, so a late hand-over never ends.
+    const flag = join(scratch, 'seen');
+    const program = `
+      const { existsSync } = require('node:fs');
+      process.stdout.write('first');
+      const timer = setInterval(() => {
+        if (!existsSync(${JSON.stringify(flag)})) return;
+        clearInterval(timer);
+        process.stderr.write('second');
+      }, 5);`;
+    const seen: [string, string][] = [];
+    const result = await runChild(execPath, ['-e', program], {
+      cwd: scratch,
+      onOutput: (chunk, stream) => {
+        seen.push([stream, chunk]);
+        writeFileSync(flag, '');
+      },
+    });
+    expect(seen).toEqual([['stdout', 'first'], ['stderr', 'second']]);
+    expect(result).toEqual({ code: 0, stdout: 'first', stderr: 'second' });
   });
 });
 

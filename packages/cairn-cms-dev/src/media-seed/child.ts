@@ -4,7 +4,10 @@
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
-/** The variables the child doesn't inherit: Cloudflare and GitHub tokens, keys, and account emails. */
+/**
+ * The variables the child doesn't inherit: Cloudflare and GitHub tokens, keys, and account emails, then the
+ * names that aim `cf` at another host, sign-in app, profile, account, or zone, then its Cloudflare Access credentials.
+ */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',
   'CLOUDFLARE_API_KEY',
@@ -19,6 +22,24 @@ const WITHHELD = [
   'CAIRN_CF_READ_TOKEN',
   'CAIRN_CF_SETUP_TOKEN',
   'CAIRN_GH_READ_TOKEN',
+  'CLOUDFLARE_AUTH_USE_KEYRING',
+  'CLOUDFLARE_AUTH_PROFILE',
+  'CLOUDFLARE_API_BASE_URL',
+  'CF_API_BASE_URL',
+  'CLOUDFLARE_API_HEADERS',
+  'CLOUDFLARE_ACCOUNT_ID',
+  'CF_ACCOUNT_ID',
+  'CLOUDFLARE_ZONE_ID',
+  'WRANGLER_API_ENVIRONMENT',
+  'WRANGLER_AUTH_DOMAIN',
+  'WRANGLER_AUTH_URL',
+  'WRANGLER_TOKEN_URL',
+  'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ];
 
 /** This process's environment without the {@link WITHHELD} names. */

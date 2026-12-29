@@ -1,13 +1,15 @@
 // cairn-cms: the one place the library starts a process. Every command that runs another program
 // calls `runChild`, or `runNpm` for npm, so what a child may do is decided in one file. It runs the
 // program directly, never through a shell, so no argument is read as shell syntax. A child gets this
-// process's environment without the deploy tokens, because npm runs code from a site's dependencies.
+// process's environment without the names in `WITHHELD`, because npm runs code from a site's dependencies.
 import { spawn } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
 /**
- * The variables no child inherits: the API tokens, keys, and account emails that cairn, `cf`,
- * `wrangler`, and `gh` commonly read. Any other name still reaches every child.
+ * The variables no child inherits. The first group is the API tokens, keys, and account emails that cairn,
+ * `cf`, `wrangler`, and `gh` commonly read. The second is the names that aim `cf` elsewhere: at another host,
+ * which would then receive the owner's session, or at another sign-in app, profile, account, or zone. It ends
+ * with the credentials `cf` sends to a host behind Cloudflare Access. Any other name still reaches every child.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',
@@ -23,6 +25,24 @@ const WITHHELD = [
   'CAIRN_CF_READ_TOKEN',
   'CAIRN_CF_SETUP_TOKEN',
   'CAIRN_GH_READ_TOKEN',
+  'CLOUDFLARE_AUTH_USE_KEYRING',
+  'CLOUDFLARE_AUTH_PROFILE',
+  'CLOUDFLARE_API_BASE_URL',
+  'CF_API_BASE_URL',
+  'CLOUDFLARE_API_HEADERS',
+  'CLOUDFLARE_ACCOUNT_ID',
+  'CF_ACCOUNT_ID',
+  'CLOUDFLARE_ZONE_ID',
+  'WRANGLER_API_ENVIRONMENT',
+  'WRANGLER_AUTH_DOMAIN',
+  'WRANGLER_AUTH_URL',
+  'WRANGLER_TOKEN_URL',
+  'WRANGLER_REVOKE_URL',
+  'CLOUDFLARE_CLIENT_ID',
+  'CLOUDFLARE_COMPLIANCE_REGION',
+  'CLOUDFLARE_ACCESS_CLIENT_ID',
+  'CLOUDFLARE_ACCESS_CLIENT_SECRET',
+  'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ] as const;
 
 /**
@@ -48,10 +68,17 @@ export interface ChildOptions {
   /** The text written to its standard input, which then closes. */
   readonly input?: string;
   /**
-   * Variables added to the child's environment. They're applied after the tokens are taken out, so a
-   * caller can hand one child a token by name.
+   * Variables added to the child's environment. They're applied after the withheld names are taken out,
+   * so a caller can hand one child a token by name.
    */
   readonly env?: Readonly<Record<string, string>>;
+  /**
+   * Ends the child when it aborts. The call rejects with an `AbortError` at once, while the child may still be
+   * finishing, so what it was making can exist.
+   */
+  readonly signal?: AbortSignal;
+  /** Called with each chunk the child prints, as it arrives. A chunk can end partway through a line. */
+  readonly onOutput?: (chunk: string, stream: 'stdout' | 'stderr') => void;
 }
 
 /** This process's environment without the {@link WITHHELD} names, and with the caller's additions. */
@@ -69,20 +96,24 @@ function buildChildEnv(additions: Readonly<Record<string, string>>): NodeJS.Proc
  * @param args - its arguments
  * @param options - where it runs, what it reads, and what its environment adds
  * @returns the exit code and both streams
- * @throws Node's spawn error when the program can't be started
+ * @throws Node's spawn error when the program can't be started, and an `AbortError` when `signal` aborts
  */
 export function runChild(command: string, args: readonly string[], options: ChildOptions): Promise<ChildResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd: options.cwd, env: buildChildEnv(options.env ?? {}) });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
-    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+    const { cwd, signal, onOutput } = options;
+    const child = spawn(command, args, { cwd, signal, env: buildChildEnv(options.env ?? {}) });
+    const printed = { stdout: '', stderr: '' };
+    for (const stream of ['stdout', 'stderr'] as const) {
+      child[stream].setEncoding('utf8').on('data', (chunk: string) => {
+        printed[stream] += chunk;
+        onOutput?.(chunk, stream);
+      });
+    }
     // A program that exits without reading its input closes the pipe; its exit code says why.
     child.stdin.on('error', () => {});
     child.stdin.end(options.input ?? '');
     child.on('error', reject);
-    child.on('close', (code) => resolve({ code: code ?? 128, stdout, stderr }));
+    child.on('close', (code) => resolve({ code: code ?? 128, ...printed }));
   });
 }
 

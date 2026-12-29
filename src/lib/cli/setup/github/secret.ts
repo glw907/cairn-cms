@@ -44,7 +44,7 @@ export async function storeSecret(client: ProviderRequest, options: SecretOption
   const { key, key_id: keyId } = (answer.json ?? {}) as Record<string, unknown>;
   const usable = answer.status === 200 && typeof key === 'string' && typeof keyId === 'string';
   const sealed = usable ? await seal(value, key) : undefined;
-  if (sealed === undefined) throw refuse(`send the key that seals secrets for ${repository}`, answer);
+  if (sealed === undefined) throw refuse(`send the public key that encrypts secrets for ${repository}`, answer);
 
   const stored = await client('PUT', `${path}/${name}`, { headers, body: { encrypted_value: sealed, key_id: keyId } });
   // GitHub answers 201 for a new secret and 204 for one it replaced.

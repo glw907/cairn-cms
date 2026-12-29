@@ -42,12 +42,12 @@ const WITHHELD = [
   'WRANGLER_CF_AUTHORIZATION_TOKEN',
 ];
 
-/** This process's environment without the {@link WITHHELD} names. */
+/** This process's environment without the {@link WITHHELD} names, or any that starts with `GIT_`, which aim git elsewhere. */
 function buildChildEnv(): NodeJS.ProcessEnv {
   // Windows matches variable names without case, so `Github_Token` is the same variable there.
   const fold = (name: string): string => (process.platform === 'win32' ? name.toUpperCase() : name);
   const inherited = Object.entries<string | undefined>(process.env);
-  return Object.fromEntries(inherited.filter(([name]) => !WITHHELD.includes(fold(name))));
+  return Object.fromEntries(inherited.filter(([name]) => !WITHHELD.includes(fold(name)) && !fold(name).startsWith('GIT_')));
 }
 
 /** npm's own npx script, which starts under Node where `npx.cmd` needs a shell. */

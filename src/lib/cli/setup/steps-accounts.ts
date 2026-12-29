@@ -34,7 +34,11 @@ function createDatabaseStep(name: string): LiveStep {
       const { cf, root } = context;
       const call = buildCall(context);
       // A run that stopped before it recorded the id left the database behind.
-      const databaseId = (await database.done(cf, name, call)) ?? (await database.create(cf, name, call));
+      const create = async (): Promise<string> => {
+        await updateRunFile(root, (run) => ({ ...run, cloudflare: { ...run.cloudflare, databaseStarted: true } }));
+        return database.create(cf, name, call);
+      };
+      const databaseId = (await database.done(cf, name, call)) ?? (await create());
       await updateRunFile(root, (run) => ({ ...run, cloudflare: { ...run.cloudflare, databaseId } }));
     },
   };

@@ -14,7 +14,7 @@ import { createClient } from './http.js';
 import { tryHttps, waitForHttps, type HttpsTryOptions } from './https-wait.js';
 import { deleteAppKey, hasAppKey } from './key-file.js';
 import { deriveNames, SITE_BRANCH } from './names.js';
-import { noteAttention, readRunFile, requireLearned, updateRunFile, type AttentionId } from './run-file.js';
+import { noteAttention, readRunFile, requireLearned, updateRunFile, type AttentionId, type RunFile } from './run-file.js';
 import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 
 /** The secret the site's workflow signs in to Cloudflare with. */
@@ -61,7 +61,7 @@ const buildTry = ({ endpoints, signal }: DeployContext): HttpsTryOptions => ({
  * Whether an earlier run already got past the push and GitHub's first deploy. Once the key file is deleted,
  * nothing here can ask GitHub, and the sign-in is written only after both.
  */
-async function isPastGithub(root: string): Promise<boolean> {
+export async function isPastGithub(root: string): Promise<boolean> {
   return (await readRunFile(root)).signIn !== undefined && !(await hasAppKey(root));
 }
 
@@ -115,16 +115,18 @@ function createDeployTokenStep(name: string, accountId: string, { repository, ta
     id: 'deploy-token',
     async done(context) {
       const { deployToken } = await readRunFile(context.root);
-      return deployToken?.stored === true && hasDeployToken(context.cf, deployToken.id, buildCall(context));
+      return deployToken?.id !== undefined && deployToken.stored && hasDeployToken(context.cf, deployToken.id, buildCall(context));
     },
     async run(context) {
       const { root, cf, endpoints, scrubber, signal } = context;
       const call = buildCall(context);
-      const record = (deployToken: { id: string; stored: boolean }) => updateRunFile(root, (run) => ({ ...run, deployToken }));
+      const record = (deployToken: RunFile['deployToken']) => updateRunFile(root, (run) => ({ ...run, deployToken }));
       // GitHub can refuse this one, so it comes before anything is made at Cloudflare.
       const token = await takeToken();
       // A token whose value is lost is of no use, so any that an earlier run made goes first.
       await deleteDeployTokens(cf, { id: (await readRunFile(root)).deployToken?.id, name }, call);
+      // A stop or a lost answer can hide a token that Cloudflare made, so the run file names it beforehand.
+      await record({ stored: false });
       const { id, value } = await createDeployToken(cf, { name, accountId, scrubber }, call);
       await record({ id, stored: false });
       const client = createClient(endpoints.api, { scrub: scrubber.scrub, signal });

@@ -24,7 +24,7 @@ const WAIT_MS = 10 * 60_000;
 const PAUSE_MS = 10_000;
 
 /** What the screen drops or shows at no width, other than line breaks and tabs. */
-const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+export const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
 /** What the push needs. */
 export interface PushOptions {

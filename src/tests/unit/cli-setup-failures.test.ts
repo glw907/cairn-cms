@@ -39,7 +39,7 @@ describe('a failure', () => {
     const said = Object.fromEntries(SETUP_IDS.map((id) => [id, failureFor(new CairnError(id), NOTHING).did]));
     expect(said).toEqual({
       'setup.folder-not-empty': CREATED_NOTHING,
-      'setup.state-unreadable': CREATED_NOTHING,
+      'setup.state-unreadable': 'Setup left the file untouched.',
       'setup.inputs-invalid': CREATED_NOTHING,
       'setup.step-failed': CREATED_NOTHING,
       'setup.no-terminal': CREATED_NOTHING,
@@ -160,6 +160,12 @@ describe('what a run left in place', () => {
     ]);
     expect(leftInPlace({ answers: ANSWERS, deployToken: { id: 't1', stored: false } }, NOWHERE)).toEqual([
       "**Deploy token** cairn-deploy-harbor. It isn't stored in GitHub yet. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.",
+    ]);
+
+    // A stop or a lost answer while Cloudflare creates one leaves no id.
+    expect(leftInPlace({ answers: ANSWERS, cloudflare: { databaseStarted: true }, deployToken: { stored: false } }, NOWHERE)).toEqual([
+      expect.stringContaining('**Database** harbor-auth. Setup might have stopped before creating it.'),
+      expect.stringContaining('**Deploy token** cairn-deploy-harbor. Setup might have stopped before creating it. It can change every Worker'),
     ]);
 
     // A file that has lost its site name still lists the database, by its id.

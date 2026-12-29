@@ -26,6 +26,9 @@ export interface AccountSettings {
   readonly folder: string;
 }
 
+/** The settings that setup makes from the site's name. */
+type DerivedNames = Pick<AccountSettings, 'repository' | 'worker' | 'database' | 'bucket' | 'app'>;
+
 /** What the Review screen lists. */
 export interface ReviewOptions {
   /** The kinds of site to choose from, with the default first. */
@@ -33,6 +36,8 @@ export interface ReviewOptions {
   /** What the person said. A kind or a theme that isn't among the choices shows as the default. */
   readonly answers: SiteAnswers;
   readonly accounts: AccountSettings;
+  /** Makes the names again when the site's name changes on this screen. Without it, or for a name that gives none, they stay as `accounts` has them. */
+  readonly deriveNames?: (siteName: string) => DerivedNames | undefined;
 }
 
 /** The settings a person can change on Review, as they are when it ends. */
@@ -69,12 +74,12 @@ const CREATE_NOTE = 'Nothing is created before this.';
 const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
 
 /** Shows the settings until the person creates the site, with the answers as they are then, or stops. */
-export function showReview(terminal: Terminal, { kinds, answers, accounts }: ReviewOptions): Promise<Result<ReviewAnswers>> {
+export function showReview(terminal: Terminal, { kinds, answers, accounts, deriveNames }: ReviewOptions): Promise<Result<ReviewAnswers>> {
   const { look } = terminal;
   const kind = findChoice(kinds, answers.kind);
   const listRows = (draft: ReviewDraft): Rows => ({
     site: listSiteSteps(draft, kinds, look),
-    accounts: listAccountSteps(draft, accounts, look),
+    accounts: listAccountSteps(draft, { ...accounts, ...deriveNames?.(draft.name ?? answers.name) }, look),
   });
   return terminal.show<ReviewState, ReviewAnswers>({
     initial: { settings: { ...answers, email: accounts.email, kind, theme: findChoice(kind.themes, answers.theme) }, marked: 0 },

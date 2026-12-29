@@ -338,8 +338,9 @@ describe('createApp: the conversion', () => {
     await land(server);
     await expect(created).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
     await expect(created).rejects.toThrow(`Delete the new app from the list at ${WEB}/settings/apps`);
-    // No ids are saved either, so the next run creates a new app.
-    expect(await readRunFile(root)).toEqual({});
+    // No ids are saved either, so the next run creates a new app, and the run file still names this one.
+    const left = { kind: 'GitHub App', name: 'cairn-tidewater', link: 'https://github.com/settings/apps' };
+    expect(await readRunFile(root)).toEqual({ leftBehind: [left] });
     expect(await readAppKey(root)).toBeUndefined();
   });
 

@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readRunFile, updateRunFile, type RunFile } from '../../lib/cli/setup/run-file.js';
+import { makePrivateDir } from '../../lib/cli/setup/key-file.js';
+import { readRunFile, readRunFileNow, updateRunFile, type RunFile } from '../../lib/cli/setup/run-file.js';
 
 const ANSWERS = {
   siteName: 'Harbor',
@@ -107,6 +108,25 @@ describe('the run file', () => {
       await expect(updateRunFile(site, () => FULL)).rejects.toMatchObject(refusal);
       expect(readFileSync(file, 'utf8')).toBe(text);
     }
+  });
+
+  it('reads at once what it saved, and nothing from a file it would refuse', async () => {
+    expect(readRunFileNow(site)).toEqual({});
+    await updateRunFile(site, () => ({ ...FULL, finishedRows: 4 }));
+    expect(readRunFileNow(site)).toEqual({ ...FULL, finishedRows: 4 });
+    for (const text of ['{', '{"token":"x"}']) {
+      writeFileSync(file, text);
+      expect(readRunFileNow(site)).toEqual({});
+    }
+  });
+
+  it('saves while another of setup\'s files is written', async () => {
+    const saves = Array.from({ length: 20 }, (_, appId) => [
+      makePrivateDir(site),
+      updateRunFile(site, () => ({ github: { appId } })),
+    ]);
+    await expect(Promise.all(saves.flat())).resolves.toBeDefined();
+    expect(readFileSync(join(site, '.cairn/.gitignore'), 'utf8')).toBe('*\n');
   });
 
   it('writes through a temporary file and a rename', async () => {

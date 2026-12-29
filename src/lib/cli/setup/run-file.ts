@@ -2,6 +2,8 @@
 // of what it created, so a stopped run can go on. This module is its one reader and writer. The file
 // never holds a secret: its schema names every key but a theme's options, so a key no one planned for is
 // refused before it reaches the disk.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { AiPosture } from '../../content/types.js';
 import { CairnError } from '../../diagnostics/error.js';
@@ -9,7 +11,7 @@ import { closed, describeProblem, readStateFile, TEXT } from './state.js';
 import { placeFile, WORK_DIR } from './write-files.js';
 
 /** The run file's path from the site's root. */
-const RUN_PATH = `${WORK_DIR}/run.json`;
+export const RUN_PATH = `${WORK_DIR}/run.json`;
 
 /** What a finished run can leave for the owner to look at. */
 const ATTENTION = ['workflow-failed', 'workflow-slow', 'mail-refused', 'sign-out-failed', 'key-file-kept'] as const;
@@ -37,6 +39,8 @@ export interface RunFile {
     readonly zoneId?: string;
     readonly zoneName?: string;
     readonly databaseId?: string;
+    /** True once setup starts to create the database, so a run cut short before it has the id still names it. */
+    readonly databaseStarted?: boolean;
     /** True after the first deploy. */
     readonly deployed?: boolean;
   };
@@ -52,7 +56,8 @@ export interface RunFile {
     readonly repositoryName?: string;
   };
   readonly deployToken?: {
-    readonly id: string;
+    /** Absent while setup creates the token, so a run cut short there still names it. */
+    readonly id?: string;
     /** True after the token's value is a secret in the repository. */
     readonly stored: boolean;
   };
@@ -63,6 +68,11 @@ export interface RunFile {
   readonly attention?: readonly AttentionId[];
   /** What a stopped or repaired run made and can't remove, each with the page that removes it. */
   readonly leftBehind?: readonly { readonly kind: string; readonly name: string; readonly link: string }[];
+  /**
+   * How many rows of the Progress screen the last run finished. Only the resumed screen reads it. Whether a step
+   * is done is never decided by it.
+   */
+  readonly finishedRows?: number;
 }
 
 const FLAG = { type: 'boolean' };
@@ -82,15 +92,16 @@ const validate = new Ajv2020({ strict: false }).compile(
       address: TEXT,
       email: TEXT,
     }),
-    cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, deployed: FLAG }),
+    cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, databaseStarted: FLAG, deployed: FLAG }),
     github: partial({
       ...{ appId: ID, ownerId: ID, installationId: ID, repositoryId: ID },
       ...{ appSlug: TEXT, clientId: TEXT, ownerLogin: TEXT, repositoryName: TEXT },
     }),
-    deployToken: closed({ id: TEXT, stored: FLAG }),
+    deployToken: closed({ id: TEXT, stored: FLAG }, ['id']),
     signIn: closed({ expiresAt: ID }),
     attention: { type: 'array', items: { enum: ATTENTION } },
     leftBehind: { type: 'array', items: closed({ kind: TEXT, name: TEXT, link: TEXT }) },
+    finishedRows: ID,
   }),
 );
 
@@ -101,6 +112,20 @@ const validate = new Ajv2020({ strict: false }).compile(
  */
 export function readRunFile(root: string): Promise<RunFile> {
   return readStateFile<RunFile>(root, RUN_PATH, validate);
+}
+
+/**
+ * Reads what a run has learned without waiting, for the last drawing of a stopped screen. That drawing can't
+ * fail, so a file that can't be read gives nothing.
+ * @param root - the site's folder
+ */
+export function readRunFileNow(root: string): RunFile {
+  try {
+    const run: unknown = JSON.parse(readFileSync(join(root, RUN_PATH), 'utf8'));
+    return validate(run) ? (run as RunFile) : {};
+  } catch {
+    return {};
+  }
 }
 
 /**

@@ -41,8 +41,26 @@ async function hasWorkDir(root: string): Promise<boolean> {
 }
 
 /**
- * Saves the app's private key. It makes setup's folder the owner's alone and puts the ignore rule there
- * first, so the key is never on disk without either.
+ * Makes setup's folder the owner's alone, with a rule that has Git ignore everything in it.
+ * @param root - the site's folder, which exists
+ * @throws CairnError `setup.key-file-refused` when the folder is a link or another user's
+ */
+export async function makePrivateDir(root: string): Promise<void> {
+  const folder = join(root, WORK_DIR);
+  try {
+    await mkdir(folder, { mode: 0o700 });
+  } catch (err) {
+    // The folder of an earlier run stays, unless it's a link or another user's.
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    await hasWorkDir(root);
+    if (process.platform !== 'win32') await chmod(folder, 0o700);
+  }
+  await placeFile(root, `${WORK_DIR}/.gitignore`, '*\n');
+}
+
+/**
+ * Saves the app's private key. Setup's folder is made private first, so the key is never on disk in a folder
+ * that others can open or that Git reads.
  * @param root - the site's folder, which exists
  * @param pem - the key as GitHub returns it
  * @throws CairnError `setup.key-file-refused` when anything is already at the key's path, when setup's
@@ -50,10 +68,7 @@ async function hasWorkDir(root: string): Promise<boolean> {
  *  left untouched
  */
 export async function writeAppKey(root: string, pem: string): Promise<void> {
-  const folder = join(root, WORK_DIR);
-  if (!(await hasWorkDir(root))) await mkdir(folder, { mode: 0o700 });
-  else if (process.platform !== 'win32') await chmod(folder, 0o700);
-  await placeFile(root, `${WORK_DIR}/.gitignore`, '*\n');
+  await makePrivateDir(root);
 
   const path = join(root, APP_KEY_PATH);
   const text = `${JSON.stringify({ [SECRET_NAME]: Buffer.from(pem).toString('base64') })}\n`;

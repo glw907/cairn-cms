@@ -161,13 +161,18 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     if (result.code === 0) return result.stdout;
 
     const error = readErrorLine(result.stderr);
-    // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's.
-    if (error && (error.kind === 'transport' || NETWORK_FAILURE.test(error.message))) {
+    // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's, and an `api`
+    // error is an answer from Cloudflare, whatever it quotes.
+    if (error && (error.kind === 'transport' || (error.kind !== 'api' && NETWORK_FAILURE.test(error.message)))) {
       throw new CairnError('setup.provider-unreachable', {
         message: scrub(`\`${commandName(args)}\` couldn't reach Cloudflare: ${error.message}`),
       });
     }
-    const why = error?.message ?? childOutput(result);
+    // An `exit` error says only that a program `cf` ran failed, so the reason is in what that program printed.
+    const why =
+      error && error.kind !== 'exit'
+        ? error.message
+        : childOutput({ ...result, stderr: result.stderr.replace(/^\{"error":.*$/gm, '') });
     if (why === '') throw refused(args, `stopped with exit code ${result.code} and gave no reason`);
     throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`);
   };
@@ -184,7 +189,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
       }
       if (isExpected(reply)) return reply;
       // The reply itself stays out of the message: it can hold a secret no one has named yet.
-      throw refused(args, "printed a reply setup can't read");
+      throw refused(args, "gave no reply setup can read");
     },
   };
 }

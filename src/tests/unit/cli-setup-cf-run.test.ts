@@ -148,6 +148,18 @@ describe('what a reply becomes', () => {
     });
   });
 
+  it('gives the output of a program cf ran, not the exit code cf reports for it', async () => {
+    const stderr = `SyntaxError in src/a.ts\n${cfError('exit', 'Command exited with code 1')}`;
+    const running = fakeRunner([{ match: [], stderr, exit: 1 }]).run(['build'], { cwd: scratch });
+    await expect(running).rejects.toMatchObject({ detail: '`cf build` failed: SyntaxError in src/a.ts' });
+  });
+
+  it('reads an answer from Cloudflare that quotes a network failure as a refusal', async () => {
+    const stderr = cfError('api', 'Uncaught Error: fetch failed');
+    const running = fakeRunner([{ match: [], stderr, exit: 1 }]).run(['deploy'], { cwd: scratch });
+    await expect(running).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+  });
+
   it('names the exit code when cf fails and prints nothing', async () => {
     const running = fakeRunner([{ match: [], exit: 3 }]).run(['build'], { cwd: scratch });
     await expect(running).rejects.toMatchObject({ detail: '`cf build` stopped with exit code 3 and gave no reason' });
@@ -194,7 +206,7 @@ describe('what a reply becomes', () => {
     const read = (stdout: string): Promise<{ uuid: string }> =>
       fakeRunner([{ match: [], stdout }]).runJson(['d1', 'create'], { cwd: scratch, isExpected });
     expect(await read('{ "uuid": "abc" }\n')).toEqual({ uuid: 'abc' });
-    const refused = { conditionId: 'setup.provider-refused', detail: "`cf d1 create` printed a reply setup can't read" };
+    const refused = { conditionId: 'setup.provider-refused', detail: "`cf d1 create` gave no reply setup can read" };
     await expect(read('[]')).rejects.toMatchObject(refused);
     await expect(read(`not JSON ${SECRET}`)).rejects.toMatchObject(refused);
   });

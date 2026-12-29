@@ -27,10 +27,10 @@ function fakeCf(scenarios: { match: string[]; stdout?: string; stderr?: string; 
   return createCfRunner({ source: { kind: 'token', token: 'given' }, scrub: scrubber.scrub, binary: FAKE });
 }
 
-/** A `cf` that refuses every mail, with the error line `cf` 1.4.0 prints for a reply that holds these codes. */
-function refusingCf(...codes: number[]): CfRunner {
-  const errors = codes.map((code) => ({ code, message: 'email.sending.error.email.invalid' }));
-  const error = { kind: 'api', message: errors[0].message, status: 400, errors, messages: [] };
+/** A `cf` that refuses every mail, with the error line `cf` 1.4.0 prints for a reply with this code. */
+function refusingCf(code: number): CfRunner {
+  const message = 'email.sending.error.email.invalid';
+  const error = { kind: 'api', message, status: 400, errors: [{ code, message }], messages: [] };
   return fakeCf([{ match: SEND, stderr: `\n${JSON.stringify({ error })}\n`, exit: 1 }]);
 }
 
@@ -134,12 +134,12 @@ it('stops trying once Cloudflare takes the mail', async () => {
 
 it('a mail still refused adds mail-refused and does not throw', async () => {
   await updateRunFile(scratch, () => ({ attention: ['workflow-slow'] }));
-  const { pauses, ...clock } = fakeClock();
-  for (const code of [10001, 10202]) {
+  // Only the second code is one that a later try can get past.
+  for (const [code, retries] of [[10001, 0], [10202, 18]]) {
+    const { pauses, ...clock } = fakeClock();
     await sendFirstMail(refusingCf(code), { host: HOST, email: 'owner@example.com' }, { cwd: scratch, ...clock });
     expect(await readRunFile(scratch)).toEqual({ attention: ['workflow-slow', 'mail-refused'] });
-    // Only the second code is one that a later try can get past.
-    expect(pauses).toHaveLength(code === 10202 ? 18 : 0);
+    expect(pauses).toHaveLength(retries);
   }
 }, 60_000);
 

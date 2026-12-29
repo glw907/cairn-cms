@@ -5,6 +5,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { hashToken } from '../../lib/auth/crypto.js';
 import { consumeToken, findEditor } from '../../lib/auth/store.js';
 import { ownerStatements } from '../../lib/cli/setup/cloudflare/seed.js';
+import { countRows } from './_auth-harness.js';
 
 const db = env.AUTH_DB;
 const NOW = 1_800_000_000_000;
@@ -33,7 +34,7 @@ it("the statements run on the engine's migrated database", async () => {
   // A second run keeps the owner and adds a sign-in.
   await seed(NOW + 1);
   expect((await db.prepare('SELECT * FROM editor').all()).results).toMatchObject([{ created_at: NOW }]);
-  expect((await db.prepare('SELECT * FROM magic_token').all()).results).toHaveLength(2);
+  expect(await countRows('magic_token')).toBe(2);
 });
 
 it('the auth store confirms the token once, within 10 minutes', async () => {

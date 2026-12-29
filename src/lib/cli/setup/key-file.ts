@@ -125,3 +125,8 @@ async function readPrivateFile(path: string): Promise<string> {
 export async function deleteAppKey(root: string): Promise<void> {
   if (await hasWorkDir(root)) await rm(join(root, APP_KEY_PATH), { force: true });
 }
+
+/** Whether anything is where the key file goes, readable or not. */
+export async function hasAppKey(root: string): Promise<boolean> {
+  return (await hasWorkDir(root)) && (await lstatOrNull(join(root, APP_KEY_PATH))) !== null;
+}

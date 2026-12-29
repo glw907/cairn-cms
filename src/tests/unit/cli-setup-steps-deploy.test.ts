@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import sodium, { type KeyPair } from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createCfRunner } from '../../lib/cli/setup/cloudflare/run.js';
 import { APP_KEY_PATH, writeAppKey } from '../../lib/cli/setup/key-file.js';
@@ -50,7 +50,7 @@ const { privateKey: PEM } = generateKeyPairSync('rsa', {
 });
 
 let certificate: ReturnType<typeof certify>;
-let pair: KeyPair;
+let pair: { publicKey: Uint8Array; privateKey: Uint8Array };
 let folder: string;
 let root: string;
 let hosted: string;

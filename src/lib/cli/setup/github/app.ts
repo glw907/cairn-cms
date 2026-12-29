@@ -7,7 +7,7 @@ import { githubHeaders } from '../../../github/http.js';
 import { createClient, type ProviderResponse } from '../http.js';
 import { deleteAppKey, readAppKey, writeAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
-import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
+import { readRunFile, requireLearned, type RunFile, updateRunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
 import { INSTALLED_PATH, MANIFEST_PATH, type LocalServer } from './server.js';
 
@@ -65,6 +65,14 @@ export async function readApp(root: string): Promise<GithubApp | undefined> {
   const { appId, appSlug, clientId, ownerId, ownerLogin } = (await readRunFile(root)).github ?? {};
   if (appId === undefined || !appSlug || !clientId || ownerId === undefined || !ownerLogin) return undefined;
   return { appId, appSlug, clientId, ownerId, ownerLogin };
+}
+
+/**
+ * Reads the app, for a step that can't run without one.
+ * @throws CairnError `setup.state-unreadable` when the run file doesn't hold the whole app
+ */
+export async function requireApp(root: string): Promise<GithubApp> {
+  return requireLearned(await readApp(root), 'complete GitHub App details');
 }
 
 /** Checks an id from GitHub's answer. */

@@ -5,15 +5,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { CairnError } from '../../diagnostics/error.js';
 import { resolveInstalledVersion } from '../../guidance/install.js';
 import { bucket, database, emailSending, type EmailTarget } from './cloudflare/resources.js';
-import type { CfCallOptions } from './cloudflare/run.js';
-import { buildAuthor, createApp, readApp, type GithubApp } from './github/app.js';
+import { buildAuthor, createApp, readApp, requireApp, type GithubApp } from './github/app.js';
 import { hasInstall, installApp, type InstallOptions } from './github/install.js';
 import { APPROVAL_MS, startLocalServer, type LocalServer } from './github/server.js';
 import { readAppKey } from './key-file.js';
-import { deriveNames } from './names.js';
+import { deriveNames, SITE_BRANCH } from './names.js';
 import { readRunFile, requireLearned, updateRunFile, type RunFile } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
-import { runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
+import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 import { hasSiteFiles } from './write-files.js';
 
 type LiveStep = SetupStep<LiveContext>;
@@ -23,10 +22,6 @@ type Answers = NonNullable<RunFile['answers']>;
 
 /** Gives the server the two GitHub steps share, and starts it on the first call. */
 type GetServer = () => Promise<LocalServer>;
-
-const buildCall = ({ root, signal }: LiveContext): CfCallOptions => ({ cwd: root, signal });
-
-const requireApp = async (root: string): Promise<GithubApp> => requireLearned(await readApp(root), 'complete GitHub App details');
 
 function createDatabaseStep(name: string): LiveStep {
   return {
@@ -125,7 +120,7 @@ function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: Git
         github: {
           owner: app.ownerLogin,
           repo: requireLearned(github?.repositoryName, 'github.repositoryName'),
-          branch: 'main',
+          branch: SITE_BRANCH,
           appId: String(app.appId),
           installationId: String(requireLearned(github?.installationId, 'github.installationId')),
         },

@@ -2,26 +2,20 @@
 // the deploy that GitHub takes over, and the owner's way in. The first deploy runs from the owner's computer
 // before the push, so the site is live even when GitHub's own deploy fails. The last step deletes what gave
 // setup its access.
-import { join } from 'node:path';
-import { lstatOrNull } from '../../guidance/install.js';
 import { build, deploy, migrate } from './cloudflare/deploy.js';
-import type { CfCallOptions } from './cloudflare/run.js';
 import { hasUnusedSignIn, seedOwner, sendFirstMail } from './cloudflare/seed.js';
 import { readSession, signOut } from './cloudflare/session.js';
 import { createDeployToken, deleteDeployTokens, hasDeployToken } from './cloudflare/token.js';
-import { readApp, type GithubEndpoints } from './github/app.js';
+import { requireApp, type GithubEndpoints } from './github/app.js';
 import { createInstallationToken } from './github/install.js';
-import { buildRunsUrl, checkWorkflow, isPushed, pushSite, waitForWorkflow, type CommitOptions } from './github/push.js';
+import { buildRunsUrl, checkWorkflow, isPushed, pushSite, readHead, waitForWorkflow, type CommitOptions } from './github/push.js';
 import { storeSecret } from './github/secret.js';
 import { createClient } from './http.js';
 import { tryHttps, waitForHttps, type HttpsTryOptions } from './https-wait.js';
-import { APP_KEY_PATH, deleteAppKey } from './key-file.js';
-import { deriveNames } from './names.js';
+import { deleteAppKey, hasAppKey } from './key-file.js';
+import { deriveNames, SITE_BRANCH } from './names.js';
 import { noteAttention, readRunFile, requireLearned, updateRunFile, type AttentionId } from './run-file.js';
-import { runSteps, runStepGit, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
-
-/** The branch the site's workflow deploys. */
-const BRANCH = 'main';
+import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 
 /** The secret the site's workflow signs in to Cloudflare with. */
 const SECRET_NAME = 'CLOUDFLARE_API_TOKEN';
@@ -47,15 +41,8 @@ export interface DeployOutcome {
 
 type DeployStep = SetupStep<DeployContext>;
 
-/** Gives a token for the site's repository, and asks GitHub for one only when it's called. */
-type TakeToken = () => Promise<string>;
-
 /** The site's repository, and the way to a token for it. */
-interface Remote {
-  /** The full name, `owner/name`. */
-  readonly repository: string;
-  readonly takeToken: TakeToken;
-}
+type Remote = Pick<CommitOptions, 'repository' | 'takeToken'>;
 
 /** The site's host, its database, and the address the owner signs in with. */
 interface Site {
@@ -64,29 +51,24 @@ interface Site {
   readonly email: string;
 }
 
-const buildCall = ({ root, signal }: LiveContext): CfCallOptions => ({ cwd: root, signal });
-
 const buildTry = ({ endpoints, signal }: DeployContext): HttpsTryOptions => ({
   lookupUrl: endpoints.lookupUrl,
   testServer: endpoints.testServer,
   signal: signal ?? new AbortController().signal,
 });
 
-const hasKeyFile = async (root: string): Promise<boolean> => (await lstatOrNull(join(root, APP_KEY_PATH))) !== null;
-
 /**
  * Whether an earlier run already got past the push and GitHub's first deploy. Once the key file is deleted,
  * nothing here can ask GitHub, and the sign-in is written only after both.
  */
 async function isPastGithub(root: string): Promise<boolean> {
-  return (await readRunFile(root)).signIn !== undefined && !(await hasKeyFile(root));
+  return (await readRunFile(root)).signIn !== undefined && !(await hasAppKey(root));
 }
 
 /** Names the site's newest commit on GitHub. */
-async function findCommit(context: DeployContext, { repository, takeToken }: Remote): Promise<CommitOptions> {
+async function findCommit(context: DeployContext, remote: Remote): Promise<CommitOptions> {
   const { endpoints, scrubber, signal } = context;
-  const commit = (await runStepGit(context, ['rev-parse', '--verify', `refs/heads/${BRANCH}`])).trim();
-  return { repository, commit, takeToken, endpoints, scrubber, signal };
+  return { ...remote, commit: await readHead(context, SITE_BRANCH), endpoints, scrubber, signal };
 }
 
 const buildStep: DeployStep = {
@@ -153,11 +135,11 @@ function createDeployTokenStep(name: string, accountId: string, { repository, ta
 function createPushStep(remote: Remote): DeployStep {
   return {
     id: 'push',
-    done: async (context) => (await isPastGithub(context.root)) || isPushed({ ...(await findCommit(context, remote)), branch: BRANCH }),
+    done: async (context) => (await isPastGithub(context.root)) || isPushed({ ...(await findCommit(context, remote)), branch: SITE_BRANCH }),
     async run({ root, endpoints, scrubber, signal }) {
       const token = await remote.takeToken();
       const { remoteBase } = endpoints;
-      await pushSite({ root, repository: remote.repository, branch: BRANCH, token, remoteBase, scrubber, signal });
+      await pushSite({ root, repository: remote.repository, branch: SITE_BRANCH, token, remoteBase, scrubber, signal });
     },
   };
 }
@@ -200,7 +182,6 @@ function createOwnerStep({ host, databaseId, email }: Site, onLink: (link: strin
       // A run that only renews the sign-in doesn't send the mail again.
       if (signIn === undefined || attention.includes('mail-refused')) {
         report({ kind: 'waiting', sentence: `Waiting for Cloudflare to accept mail from ${host}.` });
-        await noteAttention(root, ['mail-refused'], []);
         await sendFirstMail(cf, { host, email }, call);
       }
       await updateRunFile(root, (run) => ({ ...run, signIn: { expiresAt } }));
@@ -220,7 +201,7 @@ const cleanupStep: DeployStep = {
   id: 'cleanup',
   async done(context) {
     const { attention = [] } = await readRunFile(context.root);
-    if (attention.some((id) => LEFT_OPEN.includes(id)) || (await hasKeyFile(context.root))) return false;
+    if (attention.some((id) => LEFT_OPEN.includes(id)) || (await hasAppKey(context.root))) return false;
     return isSignedOut(context);
   },
   async run(context) {
@@ -259,7 +240,7 @@ export async function runDeploySteps(context: Omit<DeployContext, 'step'>, onSte
   const { siteName, address: host, email } = requireLearned(answers, 'answers');
   const accountId = requireLearned(cloudflare?.accountId, 'cloudflare.accountId');
   const databaseId = requireLearned(cloudflare?.databaseId, 'cloudflare.databaseId');
-  const app = requireLearned(await readApp(root), 'complete GitHub App details');
+  const app = await requireApp(root);
   const install = {
     installationId: requireLearned(github?.installationId, 'github.installationId'),
     repositoryId: requireLearned(github?.repositoryId, 'github.repositoryId'),

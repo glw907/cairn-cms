@@ -151,7 +151,8 @@ function isNotReady(line: string): boolean {
 /**
  * Sends the owner a mail that says where the admin is. Cloudflare can refuse mail for a minute or more after
  * email is turned on, so that refusal is tried again every 10 seconds for 3 minutes. Any other failure is
- * final. A mail that never went out is noted in the run file as `mail-refused`, and nothing is thrown for it.
+ * final. A mail that never went out is noted in the run file as `mail-refused`, and nothing is thrown for it. One
+ * that did clears the note.
  * @throws the signal's `AbortError` when the run is stopped
  */
 export async function sendFirstMail(cf: CfRunner, { host, email }: OwnerSignIn, options: FirstMailOptions): Promise<void> {
@@ -168,12 +169,12 @@ export async function sendFirstMail(cf: CfRunner, { host, email }: OwnerSignIn, 
     };
     try {
       await cf.run(args, { cwd, signal, onOutput });
-      return;
+      return noteAttention(cwd, ['mail-refused'], []);
     } catch (err) {
       if (!(err instanceof CairnError)) throw err;
     }
     if (!notReady || now() + PAUSE_MS > lastTry) break;
     await sleep(PAUSE_MS);
   }
-  await noteAttention(cwd, [], ['mail-refused']);
+  await noteAttention(cwd, ['mail-refused'], ['mail-refused']);
 }

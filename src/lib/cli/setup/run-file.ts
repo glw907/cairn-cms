@@ -127,12 +127,12 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
 /**
  * Replaces some of what the finished screen says needs attention, and keeps the rest.
  * @param root - the site's folder
- * @param settled - what no longer holds, or is about to be judged again
- * @param found - what holds now
+ * @param judged - everything the caller looked at, whether it holds or not
+ * @param found - the part of it that holds
  */
-export async function noteAttention(root: string, settled: readonly AttentionId[], found: readonly AttentionId[]): Promise<void> {
+export async function noteAttention(root: string, judged: readonly AttentionId[], found: readonly AttentionId[]): Promise<void> {
   await updateRunFile(root, (run) => {
-    const others = (run.attention ?? []).filter((id) => !settled.includes(id) && !found.includes(id));
+    const others = (run.attention ?? []).filter((id) => !judged.includes(id));
     const attention = [...others, ...found];
     return { ...run, attention: attention.length > 0 ? attention : undefined };
   });

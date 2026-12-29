@@ -11,7 +11,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { CairnError } from '../../../diagnostics/error.js';
 import { githubHeaders } from '../../../github/http.js';
 import { childOutput, runChild } from '../../site/child.js';
-import { createClient } from '../http.js';
+import { createClient, type ProviderResponse } from '../http.js';
 import { noteAttention } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
 import { runStepGit } from '../step.js';
@@ -42,6 +42,11 @@ export interface PushOptions {
   readonly signal?: AbortSignal;
 }
 
+/** Reads the id of a branch's newest commit in the site's folder. */
+export async function readHead(step: Parameters<typeof runStepGit>[0], branch: string): Promise<string> {
+  return (await runStepGit(step, ['rev-parse', '--verify', `refs/heads/${branch}`])).trim();
+}
+
 /**
  * Pushes the site's branch to its repository, and sets `origin` to the repository's plain address. Pushing
  * a branch that GitHub already has changes nothing, and a push never overwrites a commit GitHub has.
@@ -54,7 +59,7 @@ export async function pushSite(options: PushOptions): Promise<string> {
   scrubber.add(token);
   const address = `${remoteBase}/${repository}.git`;
   const step = { root, step: 'push' };
-  const commit = (await runStepGit(step, ['rev-parse', '--verify', `refs/heads/${branch}`])).trim();
+  const commit = await readHead(step, branch);
   const scratch = await mkdtemp(join(tmpdir(), 'cairn-push-'));
 
   const runIsolated = async (args: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<void> => {
@@ -158,16 +163,21 @@ function parseRuns(json: unknown, commit: string): WorkflowRun[] | undefined {
   return runs.filter((run) => run?.head_sha === commit && isId(run.id));
 }
 
+/** Asks GitHub for something in the commit's repository. */
+async function askAbout({ repository, takeToken, endpoints, scrubber, signal }: CommitOptions, path: string): Promise<ProviderResponse> {
+  const token = await takeToken();
+  scrubber.add(token);
+  const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
+  return request('GET', `/repos/${repository}/${path}`, { headers: githubHeaders(token) });
+}
+
 /**
  * Whether a branch on GitHub holds a commit, as its newest or an earlier one.
  * @throws CairnError `setup.provider-refused` for an answer that doesn't say
  */
 export async function isPushed(options: CommitOptions & { readonly branch: string }): Promise<boolean> {
-  const { repository, commit, branch, takeToken, endpoints, scrubber, signal } = options;
-  const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
-  const token = await takeToken();
-  scrubber.add(token);
-  const answer = await request('GET', `/repos/${repository}/compare/${commit}...${branch}`, { headers: githubHeaders(token) });
+  const { commit, branch } = options;
+  const answer = await askAbout(options, `compare/${commit}...${branch}`);
   // GitHub answers this way for a commit or a branch it doesn't have, and for an empty repository.
   if (answer.status === 404 || answer.status === 409) return false;
   const status = (answer.json as { status?: unknown } | null | undefined)?.status;
@@ -177,20 +187,14 @@ export async function isPushed(options: CommitOptions & { readonly branch: strin
 
 /** Asks GitHub for a commit's runs. It returns none when GitHub is busy or out of reach. */
 async function readRuns(options: CommitOptions): Promise<WorkflowRun[]> {
-  const { repository, commit, takeToken, endpoints, scrubber, signal } = options;
-  const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
+  const { repository, commit, signal } = options;
   try {
-    const token = await takeToken();
-    scrubber.add(token);
-    const path = `/repos/${repository}/actions/runs?head_sha=${commit}`;
-    const { status, json } = await request('GET', path, { headers: githubHeaders(token) });
-    const runs = status === 200 ? parseRuns(json, commit) : undefined;
+    const answer = await askAbout(options, `actions/runs?head_sha=${commit}`);
+    const runs = answer.status === 200 ? parseRuns(answer.json, commit) : undefined;
     if (runs) return runs;
     // GitHub can be busy for a moment, and the next look asks again.
-    if (status === 429 || status >= 500) return [];
-    throw new CairnError('setup.provider-refused', {
-      message: `Setup asked GitHub to show its first deploy of ${repository} and can't use the answer (HTTP status ${status})`,
-    });
+    if (answer.status === 429 || answer.status >= 500) return [];
+    throw refuse(`show its first deploy of ${repository}`, answer);
   } catch (err) {
     signal?.throwIfAborted();
     if (err instanceof CairnError && err.conditionId === 'setup.provider-unreachable') return [];

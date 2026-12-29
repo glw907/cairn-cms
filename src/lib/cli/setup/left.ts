@@ -46,8 +46,8 @@ function listCloudflare(run: RunFile): string[] {
     );
   }
   // The run file records a deploy only once it succeeds, and one that fails can leave its Worker behind. The
-  // deploy follows the install.
-  if (deployed || run.github?.installationId !== undefined) {
+  // deploy follows the install, which an app the run no longer uses may have had.
+  if (deployed || run.github?.installationId !== undefined || run.leftBehind !== undefined) {
     const about = deployed ? `It serves ${address ?? 'the site'}.` : 'Setup might have stopped before creating it.';
     lines.push(`${label('Worker', names.worker)}. ${about} To remove it, go to Workers & Pages in the Cloudflare account.`);
   }

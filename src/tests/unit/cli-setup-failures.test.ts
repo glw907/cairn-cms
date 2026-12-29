@@ -125,6 +125,8 @@ describe('what a run left in place', () => {
       '**Database** harbor-auth. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.';
     const APP =
       '**GitHub App** cairn-harbor, installed on ada/harbor. The site saves your edits through it. To remove it, go to github.com/settings/apps/cairn-harbor.';
+    const MAYBE_WORKER =
+      '**Worker** harbor. Setup might have stopped before creating it. To remove it, go to Workers & Pages in the Cloudflare account.';
     expect(leftInPlace(FULL, NOWHERE)).toEqual([
       DATABASE,
       "**Storage bucket** harbor-media. It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.",
@@ -142,16 +144,14 @@ describe('what a run left in place', () => {
       expect.stringContaining('**Email sending** for harbor.example.com. Setup might have stopped before turning it on.'),
     ]);
 
-    // An app proves both, and so does one the run no longer uses.
+    // An app proves both, and so does one the run no longer uses, whose install a failed deploy can have followed.
     const old = { kind: 'GitHub App', name: 'cairn-old', link: 'https://github.com/settings/apps/cairn-old/advanced' };
     const forgotten = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' }, leftBehind: [old] }, NOWHERE);
-    expect(forgotten.join(' ')).not.toContain('might have stopped');
+    expect(forgotten.filter((line) => line.includes('might have stopped'))).toEqual([MAYBE_WORKER]);
 
     // Once the app is installed, a deploy that failed can have left a Worker.
     const undeployed = leftInPlace({ ...FULL, cloudflare: { databaseId: 'd1' } }, NOWHERE);
-    expect(undeployed).toContain(
-      '**Worker** harbor. Setup might have stopped before creating it. To remove it, go to Workers & Pages in the Cloudflare account.',
-    );
+    expect(undeployed).toContain(MAYBE_WORKER);
     expect(early.join(' ')).not.toContain('Worker');
 
     // Before the install, no line claims one, and no line claims GitHub holds a token it doesn't.
@@ -165,9 +165,7 @@ describe('what a run left in place', () => {
     // A file that has lost its site name still lists the database, by its id.
     expect(leftInPlace({ cloudflare: { databaseId: 'd1' } }, NOWHERE)[0]).toContain('**Database** d1.');
 
-    expect(leftInPlace({ leftBehind: [old] }, NOWHERE)).toEqual([
-      `**GitHub App** cairn-old is no longer used. Remove it at ${old.link}.`,
-    ]);
+    expect(forgotten.at(-1)).toBe(`**GitHub App** cairn-old is no longer used. Remove it at ${old.link}.`);
   });
 
   it('names the key file while it exists and the sign-in while it lasts', () => {

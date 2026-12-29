@@ -3,6 +3,7 @@
 // the Progress screen. A run that was stopped goes on from the run file and asks no question again.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { condition } from '../../diagnostics/conditions.js';
 import { CairnError } from '../../diagnostics/error.js';
 import {
@@ -28,7 +29,7 @@ import { createOpener, type Opener } from './browser.js';
 import { readKindChoices } from './choices.js';
 import { checkAddress, checkNames, listDomains, type Domain } from './cloudflare/resources.js';
 import { createCfRunner, credentialSource, type CfRunner } from './cloudflare/run.js';
-import { canCreateTokens, checkSuppliedToken, readSession, startSignIn, type CfSession } from './cloudflare/session.js';
+import { canCreateTokens, checkSuppliedToken, hasProfile, readSession, startSignIn, type CfSession } from './cloudflare/session.js';
 import { failureFor } from './failures.js';
 import { APP_KEY_PATH } from './key-file.js';
 import { leftInPlace, listFinished } from './left.js';
@@ -94,6 +95,9 @@ const FAILED = 1;
 /** How long a finished run waits for a browser that is still starting, in milliseconds. */
 const BROWSER_GRACE_MS = 5000;
 
+/** What is left of a control sequence after one pass, as when one was nested in another. */
+const CONTROL_CODES = /[^\P{Cc}\n\t]/gu;
+
 /** What every part of one run shares. */
 interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'> {
   readonly streams: TerminalStreams;
@@ -105,6 +109,8 @@ interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'> {
   readonly createRunner: (accountId?: string) => CfRunner;
   /** Whether this computer holds the owner's Cloudflare sign-in, as far as the run knows. */
   isSignedIn: boolean;
+  /** Whether this run or an earlier one in the folder got as far as the sign-in. */
+  mayBeSignedIn: boolean;
 }
 
 /**
@@ -125,12 +131,12 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
   if (source.kind === 'token') scrubber.add(source.token);
   const opener = createOpener(root, endpoints.opener);
   const createRunner = (accountId?: string) => createCfRunner({ source, scrub: scrubber.scrub, binary: endpoints.cf, accountId });
-  const live: LiveRun = { root, env, signal, streams, endpoints, terminal, scrubber, opener, createRunner, isSignedIn: false };
+  const live: LiveRun = { root, env, signal, streams, endpoints, terminal, scrubber, opener, createRunner, isSignedIn: false, mayBeSignedIn: false };
   try {
     const ended = await openRun(live);
     if (ended !== undefined) {
-      // No step ran, so the sign-in is all this run can have left.
-      const lines = leftInPlace({}, findLocalState(live));
+      await learnSignIn(live);
+      const lines = leftInPlace(readRunFileNow(root), findLocalState(live));
       if (lines.length > 0) streams.output.write(`\n${lines.join('\n').replaceAll('`', '')}\n`);
       return ended;
     }
@@ -139,6 +145,7 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
     return code;
   } catch (err) {
     if (signal?.aborted) return STOPPED_CODE;
+    await learnSignIn(live);
     const shown = await showFailure(terminal, describeFailure(live, err));
     return shown.kind === 'stopped' ? shown.code : FAILED;
   } finally {
@@ -154,6 +161,7 @@ async function openRun(live: LiveRun): Promise<number | undefined> {
   const { root, terminal, createRunner, signal } = live;
   const { answers, cloudflare, finishedRows } = await readRunFile(root);
   if (answers === undefined) return askEverything(live);
+  live.mayBeSignedIn = true;
   // A run that was killed left no count, and a finished one has nothing left to go on with.
   if (finishedRows !== undefined && finishedRows < ROWS.length) {
     const resumed = await showResume(terminal, { siteName: answers.siteName, steps: ROWS, finished: finishedRows });
@@ -214,6 +222,7 @@ async function askEverything(live: LiveRun): Promise<number | undefined> {
  */
 async function signIn(live: LiveRun): Promise<Result<CfSession>> {
   const { root, terminal, opener, createRunner } = live;
+  live.mayBeSignedIn = true;
   const runner = createRunner();
   const read = async (signal = live.signal): Promise<CfSession | undefined> => {
     const session = await readSession(runner, { cwd: root, signal });
@@ -244,6 +253,16 @@ async function signIn(live: LiveRun): Promise<Result<CfSession>> {
     throw new CairnError('setup.provider-unreachable', { message: "Setup got no list of accounts from Cloudflare" });
   }
   return { kind: 'finished', answer: session };
+}
+
+/**
+ * Finds whether a run that ends before the steps leaves the owner signed in. The run may have stopped before it
+ * asked, or between the owner's approval and Cloudflare's answer. A lookup that fails changes nothing.
+ */
+async function learnSignIn(live: LiveRun): Promise<void> {
+  const runner = live.createRunner();
+  if (!live.mayBeSignedIn || runner.source !== 'profile') return;
+  live.isSignedIn = await hasProfile(runner, { cwd: live.root }).catch(() => live.isSignedIn);
 }
 
 /**
@@ -377,7 +396,8 @@ function findLocalState({ root, isSignedIn }: LiveRun): { keyFileExists: boolean
 /** Words an error for the screen, with every secret the run has met taken out. */
 function describeFailure(live: LiveRun, error: unknown): StepFailure {
   const run: RunFile = readRunFileNow(live.root);
-  const { scrub } = live.scrubber;
+  // The screen drops control codes, so a secret with one inside it is whole again by then.
+  const scrub = (text: string): string => live.scrubber.scrub(stripVTControlCharacters(text).replaceAll(CONTROL_CODES, ''));
   const { happened, did, left, do: toDo, detail } = failureFor(error, { run, ...findLocalState(live) });
   return {
     happened: scrub(happened),

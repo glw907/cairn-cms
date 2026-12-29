@@ -296,6 +296,44 @@ it('the sign-in screen shows again only when the session is gone', async () => {
   expect(listScreens(third.fake)).not.toContain('SIGN IN TO CLOUDFLARE');
 });
 
+it('a second run stopped on the resumed screen names what the first one left', async () => {
+  const world = await open();
+  await stopAtBuild(world);
+  const second = world.start();
+  await second.see('CONTINUE SETTING UP');
+  second.stop();
+  expect(await second.code).toBe(130);
+  const text = stripVTControlCharacters(second.fake.writes.join(''));
+  for (const left of ['tidewater-auth', 'tidewater-media', 'cairn-tidewater', APP_KEY_PATH, 'npx cf auth delete cairn-setup']) {
+    expect(text).toContain(left);
+  }
+});
+
+it('a stop between the approval and the answer from Cloudflare says the sign-in is left', async () => {
+  const world = await open();
+  const run = world.start();
+  const described = run.describe();
+  // The first lookup finds no one signed in. The next one follows the owner's approval.
+  await vi.waitUntil(() => world.listCalls().some((call) => call.startsWith('auth whoami')), { timeout: 60_000, interval: 5 });
+  world.setOrders({ hold: 'auth whoami' });
+  await described;
+  await world.waitHeld();
+  expect(world.readAccount().isSignedIn).toBe(true);
+  run.stop();
+  expect(await run.code).toBe(130);
+  expect(run.fake.writes.join('')).toContain('To sign out, run npx cf auth delete cairn-setup.');
+});
+
+it('a failure before the steps says the sign-in is left', async () => {
+  const world = await open();
+  await stopAtBuild(world);
+  world.setOrders({ refusal: { words: 'auth whoami', stderr: 'Cloudflare is down.\n' } });
+  const second = world.start();
+  await second.resume();
+  expect(await second.code).toBe(1);
+  expect(readSentences(second.fake)).toContain('npx cf auth delete cairn-setup');
+});
+
 it('a failed step shows the four parts and exits 1', async () => {
   const world = await open();
   world.setOrders({ refusal: { words: 'd1 migrations apply', stderr: 'The migration was refused.\n' } });
@@ -442,6 +480,22 @@ it('a failure that repeats a secret is shown without it', async () => {
   expect(events.at(-1)).toMatchObject({ kind: 'step_failed', failure: { detail: expect.stringContaining('Refused') } });
   const text = stripVTControlCharacters(fake.writes.join('')).replaceAll(/\s+/g, '') + JSON.stringify(events);
   for (const secret of repeated) expect(text.includes(secret), secret.slice(0, 24)).toBe(false);
+});
+
+it('a failure is scrubbed of a secret with control codes inside it', async () => {
+  const world = await open();
+  const { installationToken: secret } = SECRETS;
+  // Pieces of five are shorter than the shortest run that the scrubber looks for.
+  const pieces = secret.match(/.{1,5}/g) ?? [];
+  const split = `Refused: ${pieces.join('\x1b[31m')} ${pieces.join('\x1b[3\x1b[31m1m')} ${pieces.join('\x07')}`;
+  vi.mocked(runAccountSteps).mockImplementationOnce(async ({ scrubber }) => {
+    scrubber.add(secret);
+    throw new Error(split);
+  });
+  const { fake, code } = await runWhole(world);
+  expect(code).toBe(1);
+  expect(readSentences(fake)).toContain('Refused');
+  expect((stripVTControlCharacters(fake.writes.join('')) + JSON.stringify(events)).includes(secret)).toBe(false);
 });
 
 it('the endpoints come from an argument, and no environment variable or flag changes them', async () => {

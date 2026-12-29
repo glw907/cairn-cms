@@ -4,7 +4,7 @@
 // the app, and the next run can name the app to delete.
 import { CairnError } from '../../../diagnostics/error.js';
 import { githubHeaders } from '../../../github/http.js';
-import { createClient } from '../http.js';
+import { createClient, type ProviderResponse } from '../http.js';
 import { deleteAppKey, readAppKey, writeAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
 import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
@@ -72,6 +72,11 @@ export const isId = (value: unknown): value is number => Number.isSafeInteger(va
 
 /** Checks a slug or a login from GitHub's answer, which becomes part of an address and of the commit's author. */
 export const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
+
+/** Builds the error for an answer setup can't go on from. */
+export function refuse(request: string, { status }: ProviderResponse): CairnError {
+  return new CairnError('setup.provider-refused', { message: `Setup asked GitHub to ${request} and can't use the answer (HTTP status ${status})` });
+}
 
 /** Builds the address of GitHub's page for a new private repository, with its name filled in when there is one. */
 export function buildRepositoryUrl(webOrigin: string, repository?: string): string {

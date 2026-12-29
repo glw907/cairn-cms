@@ -152,8 +152,9 @@ beforeEach(() => {
   put('package-lock.json', '{"the":"first lockfile"}\n');
   put('.dev.vars', 'SECRET=kept\n');
   for (const name of [ENGINE, DEV]) put(`node_modules/${name}/package.json`, JSON.stringify({ name, version: '1.0.0' }));
-  vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
-  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+  // The command's git inherits no `GIT_` name, so an empty home keeps this computer's git config out.
+  vi.stubEnv('HOME', scratch);
+  vi.stubEnv('XDG_CONFIG_HOME', undefined);
   git('init', '--quiet');
   commit('The site');
   vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
@@ -205,7 +206,6 @@ describe('cairn update', () => {
 
   it('refuses a folder Git does not track with site.tree-not-clean', async () => {
     rmSync(join(site, '.git'), { recursive: true });
-    vi.stubEnv('GIT_CEILING_DIRECTORIES', scratch);
     const outcome = await update();
     expect(outcome).toMatchObject({ exitCode: 1, stderr: expect.stringContaining('site.tree-not-clean') });
     expect(npmCalls()).toEqual([]);

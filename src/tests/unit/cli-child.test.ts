@@ -95,6 +95,18 @@ describe('runChild', () => {
     expect(Object.keys(await childSees()).filter((name) => AIMS.includes(name))).toEqual([]);
   });
 
+  it('gives a child no inherited GIT_ variable', async () => {
+    for (const name of ['GIT_DIR', 'GIT_CONFIG_COUNT', 'GIT_SSL_NO_VERIFY', 'GIT_ANY_NEW_NAME']) vi.stubEnv(name, 'planted');
+    vi.stubEnv('Git_Dir', 'planted');
+    vi.stubEnv('GITHUB_REPOSITORY', 'kept');
+    const gitNames = (seen: Record<string, string>): string[] => Object.keys(seen).filter((name) => /^git_/i.test(name));
+    const seen = await childSees({ GIT_AUTHOR_NAME: 'given' });
+    expect(gitNames(seen).sort()).toEqual(['GIT_AUTHOR_NAME', 'Git_Dir']);
+    expect(seen).toMatchObject({ GIT_AUTHOR_NAME: 'given', GITHUB_REPOSITORY: 'kept' });
+    setProcess('platform', 'win32');
+    expect(gitNames(await childSees())).toEqual([]);
+  });
+
   it('matches a token name without case on Windows', async () => {
     vi.stubEnv('Cloudflare_Api_Token', 'planted');
     // Elsewhere the two spellings are two variables, and only one is a token.

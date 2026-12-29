@@ -72,12 +72,12 @@ export function createClient(origin: string, options: ClientOptions): ProviderRe
     if (url?.origin !== home.origin) {
       // The address stays out of the message: parsing lowercases a host, which hides a secret from `scrub`.
       throw new CairnError('setup.step-failed', {
-        message: `Setup blocked a request because its address isn't on ${home.origin}`,
+        message: `This cairn release has a fault. Setup didn't send a request, because its address isn't on ${home.origin}`,
       });
     }
     if (home.protocol === 'https:' && process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
       throw new CairnError('setup.step-failed', {
-        message: `Setup can't connect to ${home.host} safely. The environment variable NODE_TLS_REJECT_UNAUTHORIZED is set to 0, which turns off the check that the server is really ${home.host}. Unset it`,
+        message: `Setup can't connect to ${home.host} safely. The environment variable NODE_TLS_REJECT_UNAUTHORIZED is set to 0, which turns off the check that the server is really ${home.host}. Remove the variable from your terminal session and from any profile that sets it`,
       });
     }
     const limit = AbortSignal.timeout(LIMIT_MS);

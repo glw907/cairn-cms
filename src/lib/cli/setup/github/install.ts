@@ -57,7 +57,7 @@ interface Repository {
 type Send = (method: string, path: string, body?: unknown) => Promise<ProviderResponse>;
 
 /** Builds the error for an answer setup can't go on from. */
-function refuse(request: string, { status }: ProviderResponse): CairnError {
+export function refuse(request: string, { status }: ProviderResponse): CairnError {
   return new CairnError('setup.provider-refused', { message: `Setup asked GitHub to ${request} and can't use the answer (HTTP status ${status})` });
 }
 

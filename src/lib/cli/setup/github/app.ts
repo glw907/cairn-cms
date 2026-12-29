@@ -9,7 +9,7 @@ import { deleteAppKey, readAppKey, writeAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
 import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
-import { MANIFEST_PATH, type LocalServer } from './server.js';
+import { INSTALLED_PATH, MANIFEST_PATH, type LocalServer } from './server.js';
 
 /** How a private key starts, as GitHub sends one. */
 const PEM = /^-----BEGIN [A-Z ]*PRIVATE KEY-----\n/;
@@ -46,7 +46,7 @@ export function buildManifest(name: string, siteOrigin: string, serverOrigin: st
     name,
     url: siteOrigin,
     redirect_url: `${serverOrigin}${MANIFEST_PATH}`,
-    setup_url: `${serverOrigin}/installed`,
+    setup_url: `${serverOrigin}${INSTALLED_PATH}`,
     // GitHub wants an address here even when the app gets no events.
     hook_attributes: { url: `${siteOrigin}/hook`, active: false },
     public: false,
@@ -67,6 +67,22 @@ export async function readApp(root: string): Promise<GithubApp | undefined> {
   return { appId, appSlug, clientId, ownerId, ownerLogin };
 }
 
+/** Checks an id from GitHub's answer. */
+export const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
+
+/** Checks a slug or a login from GitHub's answer, which becomes part of an address and of the commit's author. */
+export const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
+
+/** Builds the address of GitHub's page for a new private repository, with its name filled in when there is one. */
+export function buildRepositoryUrl(webOrigin: string, repository?: string): string {
+  return `${webOrigin}/new?${repository === undefined ? '' : `name=${encodeURIComponent(repository)}&`}visibility=private`;
+}
+
+/** Builds the address of GitHub's page that installs the app. */
+export function buildInstallUrl(webOrigin: string, appSlug: string): string {
+  return `${webOrigin}/apps/${appSlug}/installations/new`;
+}
+
 /** Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. */
 async function forgetApp(root: string, { appSlug }: GithubApp, webOrigin: string): Promise<CairnError> {
   const link = `${webOrigin}/settings/apps/${encodeURIComponent(appSlug)}/advanced`;
@@ -81,9 +97,6 @@ async function forgetApp(root: string, { appSlug }: GithubApp, webOrigin: string
 function parseApp(json: unknown): GithubApp | undefined {
   const { id, slug, client_id: clientId, owner } = (json ?? {}) as Record<string, unknown>;
   const { id: ownerId, login } = (owner ?? {}) as Record<string, unknown>;
-  const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
-  // These become parts of addresses and of the commit's author.
-  const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
   if (!isId(id) || !isName(slug) || !isId(ownerId) || !isName(login)) return undefined;
   if (typeof clientId !== 'string' || !/^[\w.-]+$/.test(clientId)) return undefined;
   return { appId: id, appSlug: slug, clientId, ownerId, ownerLogin: login };
@@ -118,7 +131,7 @@ async function convertCode(code: string, options: CreateAppOptions): Promise<{ a
     throw addRemoval(err, remove);
   });
   await writeAppKey(root, pem);
-  return { app, next: `${endpoints.web}/apps/${app.appSlug}/installations/new` };
+  return { app, next: buildInstallUrl(endpoints.web, app.appSlug) };
 }
 
 /**
@@ -146,7 +159,7 @@ export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
   server.show({
     kind: 'start',
     slug,
-    repositoryUrl: `${endpoints.web}/new?name=${encodeURIComponent(repository)}&visibility=private`,
+    repositoryUrl: buildRepositoryUrl(endpoints.web, repository),
     appUrl: `${endpoints.web}/settings/apps/new?state=${server.state}`,
     manifest: JSON.stringify(buildManifest(appName, siteOrigin, server.origin)),
   });

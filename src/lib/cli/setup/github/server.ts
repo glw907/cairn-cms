@@ -2,19 +2,26 @@
 // form has to be posted from a web page, so the server also shows that page. Any program here, and any
 // site open in the browser, can send it a request, so it trusts only the state it made for this run. The
 // page holds that state, so it's shown only at an address with a key no other program can guess, and never
-// under another host name. It's never given a provider's secret, and it scrubs what it sends regardless.
+// under another host name. The pages after an install hold no state, and any program here can read them. The
+// server is never given a provider's secret, and it scrubs what it sends regardless.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { finished } from 'node:stream/promises';
 import { compareTokens, generateToken } from '../../../auth/crypto.js';
 import { CairnError } from '../../../diagnostics/error.js';
 import { renderLocalPage, type LocalPage } from './pages.js';
 
 /** How long to wait for the owner to finish on GitHub. */
-const APPROVAL_MS = 15 * 60_000;
+export const APPROVAL_MS = 15 * 60_000;
+
+/** How long a browser gets to take its reply. It's on this computer, so it needs far less. */
+const REPLY_MS = 1000;
 
 /** The path GitHub sends the browser to after it creates the app. */
 export const MANIFEST_PATH = '/manifest';
+
+/** The path GitHub sends the browser to after an install. Its query is never read, since anyone can write one. */
+export const INSTALLED_PATH = '/installed';
 
 /** What GitHub's code can hold. It becomes part of a request's path, so a dot or a slash must not pass. */
 const CODE = /^[\w-]{1,200}$/;
@@ -49,6 +56,17 @@ export interface LocalServer {
    *  `convert` comes through as it is, and so does the reason the run's signal gives
    */
   waitForCode<App>(convert: (code: string) => Promise<{ app: App; next: string }>): Promise<App>;
+  /** Whether GitHub's redirect for the new app came, so that the browser went on to GitHub's install page. */
+  readonly sentOn: boolean;
+  /**
+   * Waits for a browser to come back from GitHub's install page. The visit proves nothing, since any
+   * program here can make one. It's a reason to ask GitHub what is installed.
+   * @param ms - how long to wait
+   * @returns nothing when no browser came. Otherwise a function that answers the browsers that did with the
+   *  page the server shows by then, and that settles once they have it. It's good for one call
+   * @throws the reason the run's signal gives
+   */
+  waitForReturn(ms: number): Promise<(() => Promise<unknown>) | undefined>;
   /** Stops the server and drops its connections. A wait that's still open never settles. */
   close(): Promise<void>;
 }
@@ -62,11 +80,12 @@ interface Reply {
   readonly sent?: () => void;
 }
 
-/** What every reply carries. The browser is told to load nothing, and to keep no copy. */
+/** What every reply carries. The browser is told to load nothing, to keep no copy, and to ask again on another connection. */
 const HEADERS = {
   'content-type': 'text/html; charset=utf-8',
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
   'cache-control': 'no-store',
+  connection: 'close',
 };
 
 const REFUSED: Reply = { status: 400, page: { kind: 'wrong-state' } };
@@ -76,8 +95,10 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
   const state = generateToken();
   const key = generateToken();
   let shown: LocalPage | undefined;
-  let waiting: { accept(code: string): Promise<Reply>; stop(): void; fail(reason: unknown): void } | undefined;
+  let waiting: { accept?(code: string): Promise<Reply>; arrive?(): void; stop(): void; fail(reason: unknown): void } | undefined;
   let accepted: Promise<Reply> | undefined;
+  // The browsers back from an install, each waiting for its reply. There is no list until a wait for one starts.
+  let returned: ((reply: Reply) => void)[] | undefined;
 
   async function answer({ method, url = '', headers }: IncomingMessage): Promise<Reply> {
     const target = URL.parse(url, origin);
@@ -85,11 +106,17 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     if (target.pathname === '/' && shown !== undefined) {
       return compareTokens(target.searchParams.get('key') ?? '', key) ? { status: 200, page: shown } : REFUSED;
     }
+    if (target.pathname === INSTALLED_PATH) {
+      if (returned === undefined) return REFUSED;
+      const reply = new Promise<Reply>((resolve) => returned?.push(resolve));
+      waiting?.arrive?.();
+      return reply;
+    }
     if (target.pathname !== MANIFEST_PATH) return { status: 404 };
     const code = target.searchParams.get('code') ?? '';
     if (!compareTokens(target.searchParams.get('state') ?? '', state) || !CODE.test(code)) return REFUSED;
     // The code works once, so a reload or a second app gets the first answer.
-    accepted ??= waiting?.accept(code);
+    accepted ??= waiting?.accept?.(code);
     return accepted ?? REFUSED;
   }
 
@@ -97,12 +124,20 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     const { status, page, location, sent } = await answer(request);
     response.writeHead(status, { ...HEADERS, ...(location !== undefined && { location: scrub(location) }) });
     response.end(page && scrub(renderLocalPage(siteName, page)));
+    // The run waits here, so a program that never reads its reply loses the connection.
+    const late = setTimeout(() => request.socket.destroy(), REPLY_MS);
     // A browser that went away has no use for the reply, and the run goes on.
     await finished(response).catch(() => undefined);
+    clearTimeout(late);
     sent?.();
   }
 
+  // A connection gets one reply, so a program can't have thousands of pages made by asking once. Node's own limit
+  // on requests leaves out HTTP/1.0.
+  const used = new WeakSet<Socket>();
   const server = createServer((request, response) => {
+    if (used.has(request.socket)) return void request.socket.destroy();
+    used.add(request.socket);
     respond(request, response).catch(() => response.destroy());
   });
   await new Promise<void>((resolve, reject) => {
@@ -152,6 +187,28 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
           }
         };
         waiting = { accept, stop, fail: reject };
+      });
+    },
+    get sentOn() {
+      return accepted !== undefined;
+    },
+    waitForReturn(ms) {
+      const browsers = (returned ??= []);
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(signal.reason);
+        const settle = () => {
+          stop();
+          const arrived = browsers.splice(0);
+          const answerAll = () => Promise.all(arrived.map((reply) => new Promise<void>((sent) => reply({ status: 200, page: shown, sent }))));
+          resolve(arrived.length === 0 ? undefined : answerAll);
+        };
+        const timer = setTimeout(settle, ms);
+        const stop = () => {
+          clearTimeout(timer);
+          waiting = undefined;
+        };
+        waiting = { arrive: settle, stop, fail: reject };
+        if (browsers.length > 0) settle();
       });
     },
     close,

@@ -41,7 +41,6 @@
   "src/lib/github/repo.ts::exports::contentsUrl",
   "src/lib/github/repo.ts::exports::markdownFilesIn",
   "src/lib/github/repo.ts::exports::treeUrl",
-  "src/lib/github/signing.ts::exports::appJwt",
   "src/lib/github/signing.ts::exports::createInstallationTokenCache",
   "src/lib/guidance/check.ts::exports::IMPORT_LINE",
   "src/lib/guidance/check.ts::exports::gitignoreExcludesClaude",

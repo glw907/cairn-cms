@@ -17,8 +17,8 @@ export type LocalPage =
       readonly manifest: string;
     }
   | {
-      /** What setup removed an install for, or why one can't work yet. */
-      readonly kind: 'all-repositories' | 'has-files' | 'no-repository';
+      /** The install alone, or what setup removed one for, or why one can't work yet. */
+      readonly kind: 'install' | 'all-repositories' | 'several-repositories' | 'has-files' | 'no-repository';
       readonly repository: string;
       readonly repositoryUrl: string;
       readonly installUrl: string;
@@ -39,24 +39,45 @@ function link(url: string, label: string, newTab = false): string {
   return `<p><a href="${escapeHtml(url)}"${target}>${label}</a></p>`;
 }
 
+/** The step that creates the repository, on each page that starts with it. */
+function buildRepositoryItem(name: string, url: string, action = 'Create the repository.'): string {
+  return `<li><p>${action} Keep the name <strong>${name}</strong> and leave it empty, with no README, license, or .gitignore.</p>
+${link(url, 'Create the repository', true)}</li>`;
+}
+
+/** The step that installs the app. What follows it is empty when GitHub is about to show the page itself. */
+function buildInstallItem(name: string, after = ''): string {
+  return `<li><p>Install the app. Choose <strong>Only select repositories</strong>, then select <strong>${name}</strong>.</p>${after}</li>`;
+}
+
 /** The part of a page below its heading. */
 function buildBody(page: LocalPage): string {
   switch (page.kind) {
     case 'start': {
       const slug = escapeHtml(page.slug);
       return `<ol>
-<li><p>Create the repository. Keep the name <strong>${slug}</strong> and leave it empty, with no README, license, or .gitignore.</p>
-${link(page.repositoryUrl, 'Create the repository', true)}</li>
+${buildRepositoryItem(slug, page.repositoryUrl)}
 <li><p>Create the GitHub App. GitHub shows its name and what it can do.</p>
 <form action="${escapeHtml(page.appUrl)}" method="post"><input type="hidden" name="manifest" value="${escapeHtml(page.manifest)}"><button>Create the GitHub App</button></form></li>
-<li><p>Install the app. Choose <strong>Only select repositories</strong>, then select <strong>${slug}</strong>.</p></li>
+${buildInstallItem(slug)}
 </ol>`;
+    }
+    case 'install': {
+      const name = escapeHtml(page.repository);
+      return `<ol>
+${buildRepositoryItem(name, page.repositoryUrl, "If you haven't created the repository yet, create it.")}
+${buildInstallItem(name, link(page.installUrl, 'Install the app'))}
+</ol>
+<p>After you install the app, return to the terminal. Your browser may show an error page, and setup finds the install anyway.</p>`;
     }
     case 'installed':
       return '<p>GitHub is set up. Return to the terminal.</p>';
     case 'all-repositories':
-      return `<p>The app was installed on all repositories. Setup removed that install, because the app should reach one repository. Install it again on <strong>${escapeHtml(page.repository)}</strong> only.</p>
+    case 'several-repositories': {
+      const where = page.kind === 'all-repositories' ? 'all repositories' : 'more than one repository';
+      return `<p>The app was installed on ${where}. Setup removed that install, because the app should reach one repository. Install it again on <strong>${escapeHtml(page.repository)}</strong> only.</p>
 ${link(page.installUrl, 'Install the app')}`;
+    }
     case 'has-files':
       return `<p><strong>${escapeHtml(page.repository)}</strong> already has files, and setup needs an empty repository. Setup removed the install. Create an empty repository, then install the app on it.</p>
 ${link(page.repositoryUrl, 'Create the repository', true)}

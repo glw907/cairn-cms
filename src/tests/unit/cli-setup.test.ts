@@ -21,6 +21,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { hasSiteFiles, runSetup, writeSiteFiles, type SetupInputs, type SetupOptions } from '../../lib/cli/setup/index.js';
+import { APP_KEY_PATH, writeAppKey } from '../../lib/cli/setup/key-file.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
@@ -567,6 +568,37 @@ if (args[0] === 'install') {
     }
     expect(git('rev-parse', 'HEAD')).toBe(before);
     expect(git('ls-files')).toBe('');
+  });
+
+  it('the commit stops with setup.key-file-refused when git does not ignore the key file', async () => {
+    await stopBeforeConfig();
+    put('.gitignore', `${read('.gitignore')}\n!/.cairn/\n`);
+    await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
+      conditionId: 'setup.key-file-refused',
+      message: expect.stringContaining('.cairn/app-key.json'),
+    });
+    expect(git('for-each-ref')).toBe('');
+    expect(git('ls-files')).toBe('');
+
+    // Git never ignores a file it already tracks, so a rule alone isn't enough.
+    put('.cairn/.gitignore', '*\n');
+    put(APP_KEY_PATH, '{}');
+    git('add', '--force', APP_KEY_PATH);
+    await expect(runSetup(site)).rejects.toMatchObject({ conditionId: 'setup.key-file-refused' });
+    expect(git('for-each-ref')).toBe('');
+
+    git('rm', '--quiet', '--cached', APP_KEY_PATH);
+    expect((await steps()).at(-1)).toBe('commit finished');
+  });
+
+  it('the commit never holds the key file', async () => {
+    await stopBeforeConfig();
+    await writeAppKey(site, 'made-up key');
+    await runSetup(site, { inputs: { resources: RESOURCES } });
+    const committed = git('ls-tree', '-r', '--name-only', 'HEAD').split('\n');
+    expect(committed).toContain(INDEX);
+    expect(committed.filter((path) => path.startsWith('.cairn/'))).toEqual([]);
+    expect(existsSync(join(site, APP_KEY_PATH))).toBe(true);
   });
 
   it('commit stops with setup.step-failed on another branch, and when git is missing', async () => {

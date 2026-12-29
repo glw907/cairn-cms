@@ -3,7 +3,7 @@
 // writes, so it never replaces a person's file. Each file is written under `.cairn/` and renamed into
 // place, so a stopped run leaves no half file at a site's path, and the next run accepts what the
 // first one finished. The stock index goes last: a site that has one has every other file too.
-import { mkdir, readdir, readFile, rename, rmdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 import { parseDocument } from 'yaml';
 import { CairnError } from '../../diagnostics/error.js';
@@ -58,7 +58,9 @@ export async function placeFile(root: string, path: string, bytes: Buffer | stri
   const unfinished = join(root, WORK_DIR, 'unfinished.tmp');
   await mkdir(dirname(unfinished), { recursive: true });
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(unfinished, bytes);
+  // A link left at this path would carry the bytes elsewhere, so the file is always a new one.
+  await rm(unfinished, { force: true });
+  await writeFile(unfinished, bytes, { flag: 'wx' });
   await rename(unfinished, target);
 }
 

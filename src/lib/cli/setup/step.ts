@@ -36,19 +36,21 @@ export function requireInput<K extends keyof SetupInputs>({ inputs, step }: Setu
 }
 
 /**
- * Waits for a program a step started and returns what it printed to stdout.
+ * Waits for a program a step started.
  * @param step - the step's id
  * @param program - the program, as a person knows it
  * @param args - its arguments, as the message shows them
  * @param running - the started program
- * @throws CairnError `setup.step-failed`, naming the step, when the program can't start or exits non-zero
+ * @param accepted - the exit codes that aren't a failure
+ * @throws CairnError `setup.step-failed`, naming the step, when the program can't start or exits otherwise
  */
 async function finishChild(
   step: string,
   program: string,
   args: readonly string[],
   running: Promise<ChildResult>,
-): Promise<string> {
+  accepted: readonly number[] = [0],
+): Promise<ChildResult> {
   const command = `${program} ${args.join(' ')}`;
   let result: ChildResult;
   try {
@@ -60,13 +62,13 @@ async function finishChild(
       message: `The ${step} step couldn't start ${command}. Check that ${program} is installed and on your PATH:\n${why}`,
     });
   }
-  if (result.code !== 0) {
+  if (!accepted.includes(result.code)) {
     const output = childOutput(result);
     throw new CairnError('setup.step-failed', {
       message: `The ${step} step failed. ${command} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });
   }
-  return result.stdout;
+  return result;
 }
 
 /**
@@ -80,6 +82,14 @@ export async function runStepNpm({ root, step }: SetupContext, args: readonly st
 /** How a step's git command is started beyond its arguments: what it reads, and what its environment adds. */
 type GitOptions = Pick<ChildOptions, 'input' | 'env'>;
 
+/** Starts git on the repository in the site's folder and nowhere else, with every hook off. */
+function startGit(root: string, args: readonly string[], options: GitOptions = {}): Promise<ChildResult> {
+  // All three are set, since a value inherited from a Git hook would point at another repository.
+  const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
+  // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
+  return runChild('git', ['-c', 'core.hooksPath=/dev/null', ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
+}
+
 /**
  * Runs git for a step, on the repository in the site's folder, with every hook off. Git otherwise looks
  * for a repository in the folders above too, and would commit into one that holds the site.
@@ -91,10 +101,15 @@ export async function runStepGit(
   args: readonly string[],
   options: GitOptions = {},
 ): Promise<string> {
-  // All three are set, since a value inherited from a Git hook would point at another repository.
-  const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
-  // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
-  const settings = ['-c', 'core.hooksPath=/dev/null', '--literal-pathspecs'];
-  const running = runChild('git', [...settings, ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
-  return finishChild(step, 'git', args, running);
+  return (await finishChild(step, 'git', args, startGit(root, ['--literal-pathspecs', ...args], options))).stdout;
+}
+
+/**
+ * Asks git a yes or no question for a step, on the same repository as {@link runStepGit}. A path here is
+ * read as a pattern, since `check-ignore` refuses the option that turns patterns off.
+ * @returns true for exit code 0 and false for 1, which is how such a command answers
+ * @throws CairnError `setup.step-failed`, naming the step, when git can't start or exits with any other code
+ */
+export async function askStepGit({ root, step }: SetupContext, args: readonly string[]): Promise<boolean> {
+  return (await finishChild(step, 'git', args, startGit(root, args), [0, 1])).code === 0;
 }

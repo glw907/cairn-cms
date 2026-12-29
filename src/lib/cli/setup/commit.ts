@@ -8,9 +8,10 @@ import { CairnError } from '../../diagnostics/error.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import { INDEX_PATH } from '../site/stock-index.js';
 import { LOCKFILE_PATH } from './install.js';
+import { APP_KEY_PATH } from './key-file.js';
 import { MANIFEST_PATH } from './manifest.js';
 import { readSetPaths } from './starter-set.js';
-import { requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
+import { askStepGit, requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
 
 /** Lists each path setup wrote that the folder still holds. The owner may have deleted some since. */
 async function readWrittenPaths(context: SetupContext): Promise<string[]> {
@@ -48,6 +49,11 @@ export const commitStep: SetupStep = {
           `The ${context.step} step failed. The folder's Git repository is on the branch ${current}, but setup commits to the branch ${branch}. ` +
           `Run git switch ${branch}, or git switch -c ${branch} if that branch doesn't exist`,
       });
+    }
+
+    // The key file is never among the paths below. This also keeps it from a commit the owner makes later.
+    if (!(await askStepGit(context, ['check-ignore', '--quiet', APP_KEY_PATH]))) {
+      throw new CairnError('setup.key-file-refused', { message: `Git doesn't ignore ${APP_KEY_PATH}, so a commit could hold the key` });
     }
 
     const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];

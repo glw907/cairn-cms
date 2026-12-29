@@ -105,7 +105,7 @@ async function open(): Promise<World> {
 
 function holdCommand(words: string) {
   return async (world: World): Promise<void> => {
-    world.setAccount({ hold: words });
+    world.setOrders({ hold: words });
     await world.waitHeld();
   };
 }
@@ -235,7 +235,7 @@ it('stopped with Ctrl+C at each of the twelve rows, a second run finishes and cr
     await finish();
     expect(world.readRun().finishedRows, label).toBe(index);
 
-    world.setAccount({ hold: undefined });
+    world.setOrders({ hold: undefined });
     world.world.hold = undefined;
     const finishSecond = world.approve();
     const second = world.start();
@@ -251,7 +251,7 @@ it('stopped with Ctrl+C at each of the twelve rows, a second run finishes and cr
 
 /** Stops a first run while the site is being built. */
 async function stopAtBuild(world: World): Promise<void> {
-  world.setAccount({ hold: 'build' });
+  world.setOrders({ hold: 'build' });
   const finish = world.approve();
   const run = world.start();
   await run.answer();
@@ -260,7 +260,7 @@ async function stopAtBuild(world: World): Promise<void> {
   run.stop();
   expect(await run.code).toBe(130);
   await finish();
-  world.setAccount({ hold: undefined });
+  world.setOrders({ hold: undefined });
 }
 
 it('a second run shows the resumed screen and asks no question again', async () => {
@@ -277,7 +277,8 @@ it('a second run shows the resumed screen and asks no question again', async () 
 it('the sign-in screen shows again only when the session is gone', async () => {
   const world = await open();
   await stopAtBuild(world);
-  world.setAccount({ hold: 'd1 migrations apply', isSignedIn: false });
+  world.setAccount({ isSignedIn: false });
+  world.setOrders({ hold: 'd1 migrations apply' });
   rmSync(join(world.folder, 'held'));
   const second = world.start();
   await second.resume();
@@ -285,7 +286,7 @@ it('the sign-in screen shows again only when the session is gone', async () => {
   second.stop();
   expect(await second.code).toBe(130);
   expect(listScreens(second.fake)).toContain('SIGN IN TO CLOUDFLARE');
-  world.setAccount({ hold: undefined });
+  world.setOrders({ hold: undefined });
   const third = world.start();
   await third.resume();
   expect(await third.code).toBe(0);
@@ -294,7 +295,7 @@ it('the sign-in screen shows again only when the session is gone', async () => {
 
 it('a failed step shows the four parts and exits 1', async () => {
   const world = await open();
-  world.setAccount({ refusal: { words: 'd1 migrations apply', stderr: 'The migration was refused.\n' } });
+  world.setOrders({ refusal: { words: 'd1 migrations apply', stderr: 'The migration was refused.\n' } });
   const { fake, code } = await runWhole(world);
   expect(code).toBe(1);
   const failure = events.find((event) => event.kind === 'step_failed');
@@ -388,7 +389,7 @@ it('no secret reaches the screen, an event, an error, the run file, or git in a 
   const world = await open();
   const provided = [SECRETS.deployToken, SECRETS.installationToken, SECRETS.pem].flatMap(listForms);
   // Cloudflare repeats what setup knows by then, in each form, as a proxy or a debug line might.
-  world.setAccount({ refusal: { words: 'd1 query', stderr: `${provided.join('\n')}\n` } });
+  world.setOrders({ refusal: { words: 'd1 query', stderr: `${provided.join('\n')}\n` } });
   const finish = world.approve();
   const failed = world.start();
   await failed.answer();
@@ -396,7 +397,7 @@ it('no secret reaches the screen, an event, an error, the run file, or git in a 
   expect(await failed.code).toBe(1);
   await finish();
   const beforeEnd = readEverything(world.root);
-  world.setAccount({ refusal: undefined });
+  world.setOrders({ refusal: undefined });
   const second = world.start();
   await second.resume();
   expect(await second.code).toBe(0);
@@ -430,7 +431,7 @@ it('no secret reaches the screen, an event, an error, the run file, or git in a 
 it('a failure that repeats a secret is shown without it', async () => {
   const world = await open();
   const repeated = [SECRETS.installationToken, SECRETS.pem].flatMap(listForms);
-  world.setAccount({ refusal: { words: 'deploy', stderr: `Refused:\n${repeated.join('\n')}\n` } });
+  world.setOrders({ refusal: { words: 'deploy', stderr: `Refused:\n${repeated.join('\n')}\n` } });
   const { fake, code } = await runWhole(world);
   expect(code).toBe(1);
   expect(events.at(-1)).toMatchObject({ kind: 'step_failed', failure: { detail: expect.stringContaining('Refused') } });

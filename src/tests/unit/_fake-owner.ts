@@ -3,7 +3,7 @@
 // so tests can run several at once.
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -50,6 +50,10 @@ export interface Account {
   tokenValue: string;
   isMigrated: boolean;
   hasSignInLink: boolean;
+}
+
+/** What a test asks of the stand-in for `cf`. It is kept apart from the account, which `cf` rewrites as it runs. */
+export interface Orders {
   /** The first words of a command that hangs after it did its work. */
   hold?: string;
   /** The first words of a command that Cloudflare refuses, and what it prints. */
@@ -124,6 +128,14 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
   const accountPath = join(folder, 'account.json');
   const readAccount = (): Account => JSON.parse(readFileSync(accountPath, 'utf8')) as Account;
   const setAccount = (change: Partial<Account>): void => writeFileSync(accountPath, JSON.stringify({ ...readAccount(), ...change }));
+  let orders: Orders = {};
+  const setOrders = (change: Orders): void => {
+    orders = { ...orders, ...change };
+    // A command may be starting, so the file is replaced in one step.
+    writeFileSync(join(folder, 'orders.next'), JSON.stringify(orders));
+    renameSync(join(folder, 'orders.next'), join(folder, 'orders.json'));
+  };
+  setOrders({});
   const empty: Account = {
     isSignedIn: false,
     zones: [ZONE],
@@ -251,7 +263,7 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
   }
 
   return {
-    ...{ folder, root, hosted, endpoints, github, world, readAccount, setAccount, listCalls, listVisits, approve },
+    ...{ folder, root, hosted, endpoints, github, world, readAccount, setAccount, setOrders, listCalls, listVisits, approve },
     start,
     readRun: (): RunFile => {
       const path = join(root, '.cairn/run.json');

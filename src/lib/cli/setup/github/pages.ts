@@ -17,8 +17,8 @@ export type LocalPage =
       readonly manifest: string;
     }
   | {
-      /** What setup removed an install for, or why one can't work yet. */
-      readonly kind: 'all-repositories' | 'has-files' | 'no-repository';
+      /** The install alone, or what setup removed one for, or why one can't work yet. */
+      readonly kind: 'install' | 'all-repositories' | 'several-repositories' | 'has-files' | 'no-repository';
       readonly repository: string;
       readonly repositoryUrl: string;
       readonly installUrl: string;
@@ -39,24 +39,49 @@ function link(url: string, label: string, newTab = false): string {
   return `<p><a href="${escapeHtml(url)}"${target}>${label}</a></p>`;
 }
 
+/** The step that creates the repository, on each page that starts with it. */
+function buildRepositoryItem(name: string, url: string): string {
+  return `<li><p>Create the repository. Keep the name <strong>${name}</strong> and leave it empty, with no README, license, or .gitignore.</p>
+${link(url, 'Create the repository', true)}</li>`;
+}
+
+/** The step that installs the app, which has a link only when GitHub isn't about to show the page itself. */
+function buildInstallItem(name: string, url?: string): string {
+  return `<li><p>Install the app. Choose <strong>Only select repositories</strong>, then select <strong>${name}</strong>.</p>${url === undefined ? '' : `
+${link(url, 'Install the app')}`}</li>`;
+}
+
+/** What an install that reaches too much gets in reply. */
+function buildTooWide(where: string, { repository, installUrl }: { repository: string; installUrl: string }): string {
+  return `<p>The app was installed on ${where}. Setup removed that install, because the app should reach one repository. Install it again on <strong>${escapeHtml(repository)}</strong> only.</p>
+${link(installUrl, 'Install the app')}`;
+}
+
 /** The part of a page below its heading. */
 function buildBody(page: LocalPage): string {
   switch (page.kind) {
     case 'start': {
       const slug = escapeHtml(page.slug);
       return `<ol>
-<li><p>Create the repository. Keep the name <strong>${slug}</strong> and leave it empty, with no README, license, or .gitignore.</p>
-${link(page.repositoryUrl, 'Create the repository', true)}</li>
+${buildRepositoryItem(slug, page.repositoryUrl)}
 <li><p>Create the GitHub App. GitHub shows its name and what it can do.</p>
 <form action="${escapeHtml(page.appUrl)}" method="post"><input type="hidden" name="manifest" value="${escapeHtml(page.manifest)}"><button>Create the GitHub App</button></form></li>
-<li><p>Install the app. Choose <strong>Only select repositories</strong>, then select <strong>${slug}</strong>.</p></li>
+${buildInstallItem(slug)}
+</ol>`;
+    }
+    case 'install': {
+      const name = escapeHtml(page.repository);
+      return `<ol>
+${buildRepositoryItem(name, page.repositoryUrl)}
+${buildInstallItem(name, page.installUrl)}
 </ol>`;
     }
     case 'installed':
       return '<p>GitHub is set up. Return to the terminal.</p>';
     case 'all-repositories':
-      return `<p>The app was installed on all repositories. Setup removed that install, because the app should reach one repository. Install it again on <strong>${escapeHtml(page.repository)}</strong> only.</p>
-${link(page.installUrl, 'Install the app')}`;
+      return buildTooWide('all repositories', page);
+    case 'several-repositories':
+      return buildTooWide('more than one repository', page);
     case 'has-files':
       return `<p><strong>${escapeHtml(page.repository)}</strong> already has files, and setup needs an empty repository. Setup removed the install. Create an empty repository, then install the app on it.</p>
 ${link(page.repositoryUrl, 'Create the repository', true)}

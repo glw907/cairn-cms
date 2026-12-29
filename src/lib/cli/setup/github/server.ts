@@ -11,10 +11,13 @@ import { CairnError } from '../../../diagnostics/error.js';
 import { renderLocalPage, type LocalPage } from './pages.js';
 
 /** How long to wait for the owner to finish on GitHub. */
-const APPROVAL_MS = 15 * 60_000;
+export const APPROVAL_MS = 15 * 60_000;
 
 /** The path GitHub sends the browser to after it creates the app. */
 export const MANIFEST_PATH = '/manifest';
+
+/** The path GitHub sends the browser to after an install. Its query is never read, since anyone can write one. */
+export const INSTALLED_PATH = '/installed';
 
 /** What GitHub's code can hold. It becomes part of a request's path, so a dot or a slash must not pass. */
 const CODE = /^[\w-]{1,200}$/;
@@ -49,6 +52,17 @@ export interface LocalServer {
    *  `convert` comes through as it is, and so does the reason the run's signal gives
    */
   waitForCode<App>(convert: (code: string) => Promise<{ app: App; next: string }>): Promise<App>;
+  /** Whether GitHub's redirect for the new app came, so that the browser went on to GitHub's install page. */
+  readonly sentOn: boolean;
+  /**
+   * Waits for a browser to come back from GitHub's install page. The visit proves nothing, since any
+   * program here can make one. It's a reason to ask GitHub what is installed.
+   * @param ms - how long to wait
+   * @returns nothing when no browser came. Otherwise a function that answers the browsers that did with the
+   *  page the server shows by then, and that settles once they have it
+   * @throws the reason the run's signal gives
+   */
+  waitForReturn(ms: number): Promise<(() => Promise<void>) | undefined>;
   /** Stops the server and drops its connections. A wait that's still open never settles. */
   close(): Promise<void>;
 }
@@ -76,8 +90,10 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
   const state = generateToken();
   const key = generateToken();
   let shown: LocalPage | undefined;
-  let waiting: { accept(code: string): Promise<Reply>; stop(): void; fail(reason: unknown): void } | undefined;
+  let waiting: { accept?(code: string): Promise<Reply>; arrive?(): void; stop(): void; fail(reason: unknown): void } | undefined;
   let accepted: Promise<Reply> | undefined;
+  // The browsers back from an install, each waiting for its reply. There is no list until a wait for one starts.
+  let returned: ((reply: Reply) => void)[] | undefined;
 
   async function answer({ method, url = '', headers }: IncomingMessage): Promise<Reply> {
     const target = URL.parse(url, origin);
@@ -85,11 +101,17 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     if (target.pathname === '/' && shown !== undefined) {
       return compareTokens(target.searchParams.get('key') ?? '', key) ? { status: 200, page: shown } : REFUSED;
     }
+    if (target.pathname === INSTALLED_PATH) {
+      if (returned === undefined) return REFUSED;
+      const reply = new Promise<Reply>((resolve) => returned?.push(resolve));
+      waiting?.arrive?.();
+      return reply;
+    }
     if (target.pathname !== MANIFEST_PATH) return { status: 404 };
     const code = target.searchParams.get('code') ?? '';
     if (!compareTokens(target.searchParams.get('state') ?? '', state) || !CODE.test(code)) return REFUSED;
     // The code works once, so a reload or a second app gets the first answer.
-    accepted ??= waiting?.accept(code);
+    accepted ??= waiting?.accept?.(code);
     return accepted ?? REFUSED;
   }
 
@@ -152,6 +174,30 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
           }
         };
         waiting = { accept, stop, fail: reject };
+      });
+    },
+    get sentOn() {
+      return accepted !== undefined;
+    },
+    waitForReturn(ms) {
+      const browsers = (returned ??= []);
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(signal.reason);
+        const settle = () => {
+          stop();
+          const arrived = browsers.splice(0);
+          const answerAll = async () => {
+            await Promise.all(arrived.map((reply) => new Promise<void>((sent) => reply({ status: 200, page: shown, sent }))));
+          };
+          resolve(arrived.length === 0 ? undefined : answerAll);
+        };
+        const timer = setTimeout(settle, ms);
+        const stop = () => {
+          clearTimeout(timer);
+          waiting = undefined;
+        };
+        waiting = { arrive: settle, stop, fail: reject };
+        if (browsers.length > 0) settle();
       });
     },
     close,

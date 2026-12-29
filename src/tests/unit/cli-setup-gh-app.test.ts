@@ -77,7 +77,9 @@ const REPAIR = { repository: 'marlow/tidewater', repositoryUrl: `${WEB}/new`, in
 const PAGES: LocalPage[] = [
   { kind: 'start', slug: 'tidewater', repositoryUrl: `${WEB}/new`, appUrl: `${WEB}/settings/apps/new`, manifest: '{}' },
   { kind: 'installed' },
+  { kind: 'install', ...REPAIR },
   { kind: 'all-repositories', ...REPAIR },
+  { kind: 'several-repositories', ...REPAIR },
   { kind: 'has-files', ...REPAIR },
   { kind: 'no-repository', ...REPAIR },
   { kind: 'wrong-state' },

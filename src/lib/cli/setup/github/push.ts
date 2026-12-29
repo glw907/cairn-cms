@@ -43,8 +43,8 @@ export interface PushOptions {
  * Pushes the site's branch to its repository, and sets `origin` to the repository's plain address. Pushing
  * a branch that GitHub already has changes nothing, and a push never overwrites a commit GitHub has.
  * @returns the id of the commit pushed
- * @throws CairnError `setup.step-failed` when git can't start or refuses, with the token taken out of what it
- *  printed. The reason the run's signal gives comes through as it is
+ * @throws CairnError `setup.step-failed` when git refuses, with the token taken out of what it printed. The
+ *  reason the run's signal gives comes through as it is
  */
 export async function pushSite(options: PushOptions): Promise<string> {
   const { root, repository, branch, token, remoteBase, scrubber, signal } = options;
@@ -67,13 +67,18 @@ export async function pushSite(options: PushOptions): Promise<string> {
         GIT_ASKPASS: '',
         // Git also reads sign-ins from `.netrc` in the home folder.
         HOME: scratch,
+        // Git 2.31 doesn't know `GIT_CONFIG_GLOBAL`, and reads the user's config from here.
+        XDG_CONFIG_HOME: scratch,
         // Git's HTTP library writes each connection's keys to the file this names.
         SSLKEYLOGFILE: '',
         ...env,
       },
     });
     if (result.code === 0) return;
-    const output = scrubber.scrub(stripVTControlCharacters(childOutput(result)));
+    // GitHub's reply is in this text. A control character inside a token would hide it from the scrubber, and
+    // the screen drops such characters, which would put the token back together.
+    const text = stripVTControlCharacters(childOutput(result)).replace(/[^\P{Cc}\n\t]/gu, '');
+    const output = scrubber.scrub(text);
     throw new CairnError('setup.step-failed', {
       message: `Setup couldn't push the site to ${repository} on GitHub. git ${args[0]} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });
@@ -84,12 +89,18 @@ export async function pushSite(options: PushOptions): Promise<string> {
     await runIsolated(['init', '--quiet', '--bare', '--template=']);
     await runIsolated(['push', '--quiet', address, `${commit}:refs/heads/${branch}`], {
       GIT_OBJECT_DIRECTORY: join(root, '.git', 'objects'),
-      GIT_CONFIG_COUNT: '2',
+      GIT_CONFIG_COUNT: '4',
       GIT_CONFIG_KEY_0: `http.${remoteBase}/.extraheader`,
       GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
       // Git otherwise follows a redirect on its first request, and pushes wherever that leads.
       GIT_CONFIG_KEY_1: 'http.followRedirects',
       GIT_CONFIG_VALUE_1: 'false',
+      // A connection silent for a minute ends. The program git starts for it holds the token, and outlives a
+      // git that an abort ends.
+      GIT_CONFIG_KEY_2: 'http.lowSpeedLimit',
+      GIT_CONFIG_VALUE_2: '1',
+      GIT_CONFIG_KEY_3: 'http.lowSpeedTime',
+      GIT_CONFIG_VALUE_3: '60',
     });
   } catch (err) {
     throw signal?.aborted ? signal.reason : err;
@@ -145,7 +156,7 @@ function parseRuns(json: unknown, commit: string): WorkflowRun[] | undefined {
  * minutes. A run that failed or hasn't finished never stops setup, since the site is already live. It goes
  * into the run file's `attention` instead, in place of what an earlier wait left there.
  * @returns how the deploy went, with the address of the run, or of the repository's runs when there is none
- * @throws CairnError `setup.provider-refused` when GitHub won't show the runs. The reason the run's signal
+ * @throws CairnError `setup.provider-refused` for an answer setup can't use. The reason the run's signal
  *  gives comes through as it is
  */
 export async function waitForWorkflow(options: WorkflowOptions): Promise<WorkflowOutcome> {
@@ -165,7 +176,7 @@ export async function waitForWorkflow(options: WorkflowOptions): Promise<Workflo
       // GitHub can be busy for a moment, and the next look asks again.
       if (status === 429 || status >= 500) return [];
       throw new CairnError('setup.provider-refused', {
-        message: `Setup asked GitHub for the first deploy of ${repository} and can't use the answer (HTTP status ${status})`,
+        message: `Setup asked GitHub to show its first deploy of ${repository} and can't use the answer (HTTP status ${status})`,
       });
     } catch (err) {
       signal?.throwIfAborted();

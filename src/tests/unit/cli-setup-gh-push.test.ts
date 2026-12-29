@@ -147,6 +147,11 @@ it('pushes with the global and system git config off and the prompt off', async 
   expect(git(host.repository, 'rev-parse', 'refs/heads/main')).toBe(commit);
   const pushed = calls().find(({ args }) => args[0] === 'push');
   expect(pushed?.env).toMatchObject({ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '' });
+  // Git also reads these, for `.netrc`, an older git's config, and a file that takes each connection's keys.
+  const folder = pushed?.env.GIT_DIR;
+  expect(folder).toContain('cairn-push-');
+  expect(pushed?.env).toMatchObject({ HOME: folder, XDG_CONFIG_HOME: folder, SSLKEYLOGFILE: '' });
+  expect(calls().find(({ args }) => args[0] === 'init')?.args).toContain('--template=');
 });
 
 it("reads none of the site folder's config or hooks for the push", async () => {
@@ -226,6 +231,18 @@ console.log('0'.repeat(40));`);
   expect(message).toContain('[removed]');
   expect(message).not.toContain(TOKEN);
   expect(message).not.toContain(HEADER.slice(-24));
+});
+
+it('finds the token in git output that has control characters inside it', async () => {
+  const split = TOKEN.replace(/.{7}/g, '$&\x07');
+  wrapGit(`if (args[0] === 'push') {
+  console.error(${JSON.stringify(`remote: ${split}\n\x1b\x1b[0m]0;title\x07`)});
+  process.exit(128);
+}
+console.log('0'.repeat(40));`);
+  const { message } = await push('https://github.com').catch((err: unknown) => err as Error) as Error;
+  expect(message).toContain('remote: [removed]');
+  expect(message).not.toMatch(/[^\P{Cc}\n]/u);
 });
 
 it("an abort ends git and gives the signal's reason", async () => {

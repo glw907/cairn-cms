@@ -11,7 +11,8 @@ import { basename, dirname, join } from 'node:path';
  * The variables no child inherits. The first group is the API tokens, keys, and account emails that cairn,
  * `cf`, `wrangler`, and `gh` commonly read. The second is the names that aim `cf` elsewhere: at another host,
  * which would then receive the owner's session, or at another sign-in app, profile, account, or zone. It ends
- * with the credentials `cf` sends to a host behind Cloudflare Access. Apart from git's own names, any other name still reaches every child.
+ * with the credentials `cf` sends to a host behind Cloudflare Access. Any other name still reaches every child,
+ * except one that starts with `GIT_`.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',

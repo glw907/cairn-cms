@@ -37,7 +37,7 @@ export interface EmailTarget {
 const joinNames = (names: string[]): string => new Intl.ListFormat('en').format(names);
 
 /** Whether a value is an object that holds text under every key given. */
-const hasText = <K extends string>(value: unknown, ...keys: K[]): value is Record<K, string> =>
+export const hasText = <K extends string>(value: unknown, ...keys: K[]): value is Record<K, string> =>
   typeof value === 'object' && value !== null && keys.every((key) => typeof Reflect.get(value, key) === 'string');
 
 type Named = Record<'name', string>;
@@ -55,7 +55,7 @@ const isDatabase = (value: unknown): value is Record<'uuid' | 'name', string> =>
   hasText(value, 'uuid', 'name') && isDatabaseId(value.uuid);
 
 /** Makes a check for a list whose every item passes `isItem`. */
-function isListOf<T>(isItem: (value: unknown) => value is T): (value: unknown) => value is T[] {
+export function isListOf<T>(isItem: (value: unknown) => value is T): (value: unknown) => value is T[] {
   return (value): value is T[] => Array.isArray(value) && value.every(isItem);
 }
 
@@ -75,6 +75,13 @@ async function readPages<T>(
     items.push(...found);
     if (found.length < size) return items;
   }
+}
+
+/** Whether the account has a Worker of this name. */
+export async function hasWorker(cf: CfRunner, name: string, call: CfCallOptions): Promise<boolean> {
+  const args = ['workers', 'list', '--order-by', 'name'];
+  const workers = await readPages(cf, args, { size: WORKER_PAGE, isItem: isNamed, call });
+  return workers.some((worker) => worker.name === name);
 }
 
 /**
@@ -136,13 +143,12 @@ export async function checkNames(
   call: CfCallOptions,
 ): Promise<void> {
   // One at a time, so a lookup that fails leaves no other `cf` running.
-  const order = ['workers', 'list', '--order-by', 'name'];
-  const workers = await readPages(cf, order, { size: WORKER_PAGE, isItem: isNamed, call });
+  const hasSameWorker = await hasWorker(cf, names.worker, call);
   const databaseId = await database.done(cf, names.database, call);
   const hasBucket = await bucket.done(cf, names.bucket, call);
 
   const taken = [
-    workers.some(({ name }) => name === names.worker) && `the Worker ${names.worker}`,
+    hasSameWorker && `the Worker ${names.worker}`,
     databaseId !== undefined && `the database ${names.database}`,
     hasBucket && `the bucket ${names.bucket}`,
   ].filter((found) => found !== false);

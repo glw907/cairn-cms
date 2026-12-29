@@ -99,6 +99,23 @@ describe('cloudflareConfig: a made site first cloudflare.config.ts', () => {
     }
   });
 
+  it("names the site's own domain under domains when the origin is that domain", async () => {
+    for (const [origin, host] of [
+      ['https://made.test', 'made.test'],
+      ['https://www.made.test:8443/', 'www.made.test'],
+    ]) {
+      const { worker } = await loaded(cloudflareConfig(recordWith(origin), resources));
+      expect(worker.domains).toEqual([host]);
+    }
+  });
+
+  it('writes no domains for a workers.dev or local origin', async () => {
+    for (const origin of ['https://made-site.someone.workers.dev', 'http://localhost:4173', 'http://127.0.0.1:4173']) {
+      const { worker } = await loaded(cloudflareConfig(recordWith(origin), resources));
+      expect(worker.domains).toBeUndefined();
+    }
+  });
+
   it('throws for a record with no deploy block', () => {
     expect(() => cloudflareConfig({} as Pick<SiteRecord, 'deploy'>, resources)).toThrow(/^cairn: /);
   });

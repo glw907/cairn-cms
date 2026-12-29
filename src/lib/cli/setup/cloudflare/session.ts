@@ -2,7 +2,8 @@
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { CloudflareAccount, SignInCode } from '../../term/index.js';
-import { PROFILE, type CfCallOptions, type CfFailure, type CfRunner } from './run.js';
+import { PROFILE, readFailure, type CfCallOptions, type CfRunner } from './run.js';
+import { DEPLOY_GROUPS } from './token.js';
 
 /** The scope that lets setup create the deploy token. Its switch starts off on Cloudflare's approval page. */
 const CREATE_TOKENS = 'account_api_tokens:create';
@@ -32,9 +33,6 @@ const EXPIRED = /device code expired|device authorization timed out/i;
 
 /** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
 const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
-
-/** What the deploy token may do, by permission group: write Workers scripts, and write D1 databases. */
-const DEPLOY_GROUPS = ['e086da7e2179491d91ee5f35b3ca210a', '09b2857d1c31407795e75e3fed8617a1'];
 
 /**
  * The group a token needs before it can create another. Cloudflare publishes its name and no id. Its dashboard says
@@ -178,10 +176,6 @@ function isTokenDetails(
   const { policies } = (value ?? {}) as Record<string, unknown>;
   return Array.isArray(policies) && policies.every((policy) => isGroups(policy?.permission_groups));
 }
-
-/** Reads how `cf` classed a refused command, or nothing for any other failure. */
-const readFailure = (err: unknown): Partial<CfFailure> =>
-  err instanceof CairnError && err.conditionId === 'setup.provider-refused' ? ((err.cause ?? {}) as CfFailure) : {};
 
 /** Tells whether Cloudflare turned a request down. A rate limit, a timeout, or a server fault says nothing of it. */
 function isDenied(err: unknown): err is CairnError {

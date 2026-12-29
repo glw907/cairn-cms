@@ -63,7 +63,7 @@ export function isListOf<T>(isItem: (value: unknown) => value is T): (value: unk
  * Reads every page of a list. `cf` prints how many pages there are to stderr only, so a page that isn't full is
  * taken as the last.
  */
-async function readPages<T>(
+export async function readPages<T>(
   cf: CfRunner,
   args: readonly string[],
   { size, isItem, call }: { size: number; isItem: (value: unknown) => value is T; call: CfCallOptions },

@@ -1,5 +1,6 @@
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -373,6 +374,21 @@ describe('installApp: the wait', () => {
     installs = [{ id: 31, on: ['tidewater'] }];
     void comeBack(server).catch(() => undefined);
     expect(await done).toEqual(ACCEPTED);
+  });
+
+  it('finds the install when the reply to an earlier visit never goes out', async () => {
+    const { server, done } = await beginWaiting(await startGithub());
+    const end = ServerResponse.prototype.end;
+    const stuck = vi.spyOn(ServerResponse.prototype, 'end').mockImplementation(function (this: ServerResponse, ...args: unknown[]) {
+      return this.req.url === '/installed?stuck' ? this : Reflect.apply(end, this, args);
+    });
+    closers.push(async () => stuck.mockRestore());
+    const visit = fetch(`${server.origin}/installed?stuck`).catch(() => undefined);
+    await vi.waitFor(() => expect(stuck.mock.contexts.some((reply) => (reply as ServerResponse).req.url === '/installed?stuck')).toBe(true));
+    installs = [{ id: 31, on: ['tidewater'] }];
+    expect(await comeBack(server)).toContain('GitHub is set up');
+    expect(await done).toEqual(ACCEPTED);
+    await visit;
   });
 
   it('goes on in the browser that approved the app, and opens no second page', async () => {

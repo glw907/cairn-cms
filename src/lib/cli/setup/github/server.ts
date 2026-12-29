@@ -14,6 +14,9 @@ import { renderLocalPage, type LocalPage } from './pages.js';
 /** How long to wait for the owner to finish on GitHub. */
 export const APPROVAL_MS = 15 * 60_000;
 
+/** How long a browser gets to take its reply. It's on this computer, so it needs far less. */
+const REPLY_MS = 1000;
+
 /** The path GitHub sends the browser to after it creates the app. */
 export const MANIFEST_PATH = '/manifest';
 
@@ -121,13 +124,16 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
     const { status, page, location, sent } = await answer(request);
     response.writeHead(status, { ...HEADERS, ...(location !== undefined && { location: scrub(location) }) });
     response.end(page && scrub(renderLocalPage(siteName, page)));
+    // The run waits here, so a program that never reads its reply loses the connection.
+    const late = setTimeout(() => request.socket.destroy(), REPLY_MS);
     // A browser that went away has no use for the reply, and the run goes on.
     await finished(response).catch(() => undefined);
+    clearTimeout(late);
     sent?.();
   }
 
-  // A program could ask many times on one connection and never read, and the run waits for each reply to go
-  // out. So a connection gets one reply. Node's own limit on requests leaves out HTTP/1.0.
+  // A connection gets one reply, so a program can't have thousands of pages made by asking once. Node's own limit
+  // on requests leaves out HTTP/1.0.
   const used = new WeakSet<Socket>();
   const server = createServer((request, response) => {
     if (used.has(request.socket)) return void request.socket.destroy();

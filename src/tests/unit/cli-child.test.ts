@@ -112,13 +112,13 @@ describe('runChild', () => {
 
   it('an abort ends the child', async () => {
     const abort = new AbortController();
-    const pid = Promise.withResolvers<number>();
+    let child = 0;
     const running = runChild(execPath, ['-e', 'console.log(process.pid); setInterval(() => {}, 1000)'], {
       cwd: scratch,
       signal: abort.signal,
-      onOutput: (chunk) => pid.resolve(Number(chunk)),
+      onOutput: (chunk) => (child = Number(chunk)),
     });
-    const child = await pid.promise;
+    await vi.waitFor(() => expect(child).toBeGreaterThan(0));
     expect(process.kill(child, 0)).toBe(true);
     abort.abort();
     await expect(running).rejects.toMatchObject({ name: 'AbortError' });

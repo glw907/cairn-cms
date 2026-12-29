@@ -572,7 +572,10 @@ if (args[0] === 'install') {
 
   it('the commit stops with setup.key-file-refused when git does not ignore the key file', async () => {
     await stopBeforeConfig();
-    put('.gitignore', `${read('.gitignore')}\n!/.cairn/\n`);
+    put('.gitignore', read('.gitignore').replace('/.cairn/', ''));
+    // The user's settings ignore the folder, which protects no one else's copy of the site.
+    writeFileSync(join(bin, 'ignore'), '.cairn/\n');
+    vi.stubEnv('GIT_CONFIG_GLOBAL', gitConfig(`[core]\n\texcludesFile = ${join(bin, 'ignore')}\n`));
     await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
       conditionId: 'setup.key-file-refused',
       message: expect.stringContaining('.cairn/app-key.json'),
@@ -587,7 +590,17 @@ if (args[0] === 'install') {
     await expect(runSetup(site)).rejects.toMatchObject({ conditionId: 'setup.key-file-refused' });
     expect(git('for-each-ref')).toBe('');
 
+    // Once a commit holds the key, taking the file out of the index leaves it in that commit.
+    git('-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', 'commit', '--quiet', '--message', 'mine');
     git('rm', '--quiet', '--cached', APP_KEY_PATH);
+    const head = git('rev-parse', 'HEAD');
+    await expect(runSetup(site)).rejects.toMatchObject({
+      conditionId: 'setup.key-file-refused',
+      message: expect.stringContaining('already holds .cairn/app-key.json'),
+    });
+    expect(git('rev-parse', 'HEAD')).toBe(head);
+
+    git('update-ref', '-d', 'HEAD');
     expect((await steps()).at(-1)).toBe('commit finished');
   });
 

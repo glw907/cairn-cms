@@ -52,9 +52,9 @@ export const commitStep: SetupStep = {
     }
 
     // The key file is never among the paths below. This also keeps it from a commit the owner makes later.
-    // `check-ignore` stops on the literal paths that every other command here takes.
+    // `check-ignore` takes no literal paths. A rule in the user's settings doesn't count, only the folder's do.
     try {
-      await runStepGit(context, ['--no-literal-pathspecs', 'check-ignore', '--quiet', APP_KEY_PATH]);
+      await runStepGit(context, ['--no-literal-pathspecs', '-c', 'core.excludesFile=/dev/null', 'check-ignore', '--quiet', APP_KEY_PATH]);
     } catch (cause) {
       throw new CairnError('setup.key-file-refused', {
         cause,
@@ -62,6 +62,12 @@ export const commitStep: SetupStep = {
           `Git doesn't ignore ${APP_KEY_PATH}, so a commit could include the app's private key. ` +
           `Add the line /.cairn/ to the end of .gitignore. If Git already tracks the file, run git rm --cached ${APP_KEY_PATH}`,
       });
+    }
+    // A new commit keeps the files of the one before it, and a push sends them all.
+    if ((await runStepGit(context, ['rev-list', '--all', '--max-count=1', '--', APP_KEY_PATH])) !== '') {
+      const problem = `A commit in this folder already holds ${APP_KEY_PATH}, so a push would publish the app's private key`;
+      const repair = `Take the file out of every commit, since git rm --cached leaves it in the earlier ones. If you pushed that commit, delete the key at GitHub too`;
+      throw new CairnError('setup.key-file-refused', { message: `${problem}. ${repair}` });
     }
 
     const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];

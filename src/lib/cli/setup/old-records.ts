@@ -4,14 +4,6 @@ import { readdir, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-/** The old records found on this computer. */
-export interface FoundRecords {
-  /** The folder setup looked in, which may be absent. */
-  readonly folder: string;
-  /** Each record's whole path, in order. */
-  readonly paths: readonly string[];
-}
-
 /** Returns the folder where this platform keeps a person's settings. */
 function findConfigDir(home: string, env: NodeJS.ProcessEnv): string {
   if (process.platform === 'win32') return env.APPDATA || join(home, 'AppData', 'Roaming');
@@ -32,8 +24,9 @@ async function findFolder(env: NodeJS.ProcessEnv): Promise<string> {
  * Finds the records an earlier version of cairn left. Only a `.json` file counts: the folder a person
  * named in `CAIRN_STATE_DIR` can hold other files, such as `tripwire.env`.
  * @param env - the environment that says where the folder is
+ * @returns the folder, which may be absent, and each record's whole path, in order
  */
-export async function findOldRecords(env: NodeJS.ProcessEnv): Promise<FoundRecords> {
+export async function findOldRecords(env: NodeJS.ProcessEnv): Promise<{ folder: string; paths: string[] }> {
   const folder = await findFolder(env);
   try {
     const entries = await readdir(folder, { withFileTypes: true });

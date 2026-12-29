@@ -19,6 +19,12 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_KEY_PATH, deleteAppKey, readAppKey, writeAppKey } from '../../lib/cli/setup/key-file.js';
 
+// The mode each file is created with, which the finished file can't show.
+vi.mock('node:fs/promises', async (load) => {
+  const real = await load<typeof import('node:fs/promises')>();
+  return { ...real, open: vi.fn(real.open) };
+});
+
 const PEM = 'made-up key\nof two lines\n';
 const KEY = Buffer.from(PEM).toString('base64');
 const REFUSED = { conditionId: 'setup.key-file-refused' };
@@ -100,6 +106,7 @@ describe('the key file', () => {
     await writeAppKey(site, PEM);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ GITHUB_APP_PRIVATE_KEY_B64: KEY });
     expect(mode(file)).toBe(0o600);
+    expect(open).toHaveBeenCalledWith(file, 'wx', 0o600);
     expect(await readAppKey(site)).toBe(KEY);
 
     const before = readFileSync(file, 'utf8');

@@ -118,8 +118,7 @@ async function readPrivateFile(path: string): Promise<string> {
 }
 
 /**
- * Deletes the key file, or does nothing when there is none. The key itself still works, since the
- * site's Worker holds a copy.
+ * Deletes the key file, if there is one. The key still works, since the site's Worker holds a copy.
  * @param root - the site's folder
  * @throws CairnError `setup.key-file-refused` when setup's folder is a link or another user's
  */

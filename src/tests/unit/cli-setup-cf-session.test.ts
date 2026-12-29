@@ -60,7 +60,8 @@ You have ${time} to approve this request.
 `;
 
 /** The `{"error": …}` line `cf` prints to stderr when a command fails. */
-const cfError = (message: string, kind = 'command'): string => `\n${JSON.stringify({ error: { kind, message } })}\n\n`;
+const cfError = (message: string, kind = 'command', status?: number): string =>
+  `\n${JSON.stringify({ error: { kind, message, status } })}\n\n`;
 
 /** A sign-in whose child prints the prompt, then ends as `ending` says. */
 const signIn = (ending: { stderr?: string; exit?: number } = {}): Scenario => ({
@@ -95,13 +96,16 @@ const groups = (selectable = true): Scenario => ({
 });
 
 /** What the token itself may do. */
-const details = (name = 'Account API Tokens Write', effect = 'allow'): Scenario => ({
+const details = (name = 'Account API Tokens Write', ...effects: string[]): Scenario => ({
   match: DETAILS,
-  stdout: JSON.stringify({ id: 't1', policies: [{ effect, permission_groups: [{ id: 'g1', name }] }] }),
+  stdout: JSON.stringify({
+    id: 't1',
+    policies: (effects.length ? effects : ['allow']).map((effect) => ({ effect, permission_groups: [{ id: 'g1', name }] })),
+  }),
 });
-const refused = (match: string[]): Scenario => ({
+const refused = (match: string[], status = 403): Scenario => ({
   match,
-  stderr: cfError('Authentication error', 'api'),
+  stderr: cfError('Authentication error', 'api', status),
   exit: 1,
 });
 
@@ -131,7 +135,7 @@ it('reads the link and the code from cf and ignores every other line', async () 
   await expect(started.outcome).resolves.toBe('signed-in');
 });
 
-it.each(['https://dash.cloudflare.com.evil.example/device', 'https://dash.cloudflare.com@evil.example/', 'http://dash.cloudflare.com/device'])(
+it.each(['https://dash.cloudflare.com.evil.example/device', 'https://dash.cloudflare.com@evil.example/', 'http://dash.cloudflare.com/device', 'https://dash.cloudflare.com/device"&calc'])(
   'refuses a sign-in whose link is %s',
   async (link) => {
     const runner = fakeRunner([{ match: CREATE, stderr: prompt(link) }]);
@@ -257,9 +261,9 @@ it("a failure that only quotes the owner's own keychain-shop is no keychain fail
 });
 
 it('a name from Cloudflare cannot put a link or hidden text on the screen', async () => {
-  const name = '\u001b]8;;https://evil.example/\u001b\\Acme\u001b]8;;\u001b\\ \u001b[8m\u202ehidden';
+  const name = '\u001b]8;;https://evil.example/\u001b\\Acme\u001b]8;;\u001b\\ \u001b[8m\u202ehidden\u3164\u2800';
   const session = await readSession(fakeRunner([whoami({ email: name, accounts: [{ id: 'a1', name }] })]), here());
-  expect(`${session?.email}${session?.accounts[0].name}`).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+  expect(`${session?.email}${session?.accounts[0].name}`).not.toMatch(/[\p{Cc}\p{Cf}\u3164\u2800]/u);
   for (const account of [{ id: '--flag', name: 'Main' }, { name: 'Main' }, null]) {
     const bad = fakeRunner([whoami({ accounts: [account] })]);
     await expect(readSession(bad, here())).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
@@ -298,7 +302,10 @@ it('a token that is invalid or cannot read zones or create tokens is setup.token
     [disabled, whoami({ tokenValid: false }), zones, groups(), details()],
     [activeToken, whoami({}), refused(ZONES), groups(), details()],
     [activeToken, whoami({}), zones, refused(GROUPS), details()],
-    // The last three can read the account's tokens and still can't create one.
+    [disabled, whoami({}), zones, groups(), details()],
+    [{ match: VERIFY, stderr: cfError('No account id found, quitting...'), exit: 1 }],
+    // The last four can read the account's tokens and still can't create one.
+    [activeToken, whoami({}), zones, groups(), details('Account API Tokens Write', 'allow', 'deny')],
     [activeToken, whoami({}), zones, groups(), details('Account API Tokens Read')],
     [activeToken, whoami({}), zones, groups(), details('Account API Tokens Write', 'deny')],
     [refused(VERIFY), whoami({}), zones, groups(false)],
@@ -315,6 +322,21 @@ it('a network failure while checking a token stays setup.provider-unreachable', 
     replies[index] = { match, stderr: cfError('fetch failed', 'transport'), exit: 1 };
     const check = checkSuppliedToken(fakeRunner(replies, TOKEN), here());
     await expect(check).rejects.toMatchObject({ conditionId: 'setup.provider-unreachable' });
+  }
+});
+
+it('a fault at Cloudflare neither passes a token nor rejects it', async () => {
+  const unreadable = (match: string[]): Scenario => ({ match, stdout: 'oops' });
+  const faults = [(match: string[]) => refused(match, 503), (match: string[]) => refused(match, 429), unreadable];
+  for (const fault of faults) {
+    for (const [index, match] of [VERIFY, WHOAMI, ZONES, GROUPS, DETAILS].entries()) {
+      // `zones list` is read for its exit code only, so its text can't be unreadable.
+      if (match === ZONES && fault === unreadable) continue;
+      const replies = [activeToken, whoami({}), zones, groups(), details('Account API Tokens Read')];
+      replies[index] = fault(match);
+      const check = checkSuppliedToken(fakeRunner(replies, TOKEN), here());
+      await expect(check).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+    }
   }
 });
 

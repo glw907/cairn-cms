@@ -2,7 +2,7 @@
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { CloudflareAccount, SignInCode } from '../../term/index.js';
-import { PROFILE, type CfCallOptions, type CfRunner } from './run.js';
+import { PROFILE, type CfCallOptions, type CfFailure, type CfRunner } from './run.js';
 
 /** The scope that lets setup create the deploy token. Its switch starts off on Cloudflare's approval page. */
 const CREATE_TOKENS = 'account_api_tokens:create';
@@ -22,8 +22,8 @@ const SCOPES = [
 ];
 
 // `cf` prints the link and the code each alone on an indented line, then says how long they last. Setup opens the
-// link, so only a plain address on Cloudflare's dashboard counts as one.
-const LINK_LINE = /^\s+(https:\/\/dash\.cloudflare\.com(?:\/[!-~]*)?)\s*$/;
+// link, so only a plain address on Cloudflare's dashboard counts as one, with no character a shell acts on.
+const LINK_LINE = /^\s+(https:\/\/dash\.cloudflare\.com(?:\/[\w./?=~-]*)?)\s*$/;
 const CODE_LINE = /^\s+([A-Z0-9]{4}-?[A-Z0-9]{4})\s*$/i;
 const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)? to approve this request\./;
 
@@ -31,7 +31,7 @@ const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)?
 const EXPIRED = /device code expired|device authorization timed out/i;
 
 /** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
-const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 /** What the deploy token may do, by permission group: write Workers scripts, and write D1 databases. */
 const DEPLOY_GROUPS = ['e086da7e2179491d91ee5f35b3ca210a', '09b2857d1c31407795e75e3fed8617a1'];
@@ -62,7 +62,8 @@ export interface CfSession {
 
 /**
  * Starts a sign-in and waits until `cf` has printed what the owner needs. An expired code ends it, and a new call
- * gets a new one.
+ * gets a new one. `cf` first writes to the keychain once the owner has approved, so a caller runs `readSession`
+ * before this to meet most keychain failures early.
  * @returns what the owner needs, and an `outcome` that settles when `cf` ends. It rejects as this function does.
  * @throws CairnError `setup.no-keyring` when `cf` can't reach the system keychain, and `setup.sign-in-failed` when
  *   it fails any other way or the runner has a supplied token. A stop is an `AbortError`.
@@ -178,18 +179,34 @@ function isTokenDetails(
   return Array.isArray(policies) && policies.every((policy) => isGroups(policy?.permission_groups));
 }
 
-/** Tells whether a failure is Cloudflare or `cf` turning a command down, rather than no answer or a stop. */
-const isRefusal = (err: unknown): err is CairnError =>
-  err instanceof CairnError && err.conditionId === 'setup.provider-refused';
+/** Reads how `cf` classed a refused command, or nothing for any other failure. */
+const readFailure = (err: unknown): Partial<CfFailure> =>
+  err instanceof CairnError && err.conditionId === 'setup.provider-refused' ? ((err.cause ?? {}) as CfFailure) : {};
 
-/** Finds the id of an active token the account owns. A token a user owns has none here. */
+/** Tells whether Cloudflare turned a request down. A rate limit, a timeout, or a server fault says nothing of it. */
+function isDenied(err: unknown): err is CairnError {
+  const { kind, status } = readFailure(err);
+  return kind === 'api' && typeof status === 'number' && status >= 400 && status < 500 && ![408, 429].includes(status);
+}
+
+/** Tells whether a failure speaks against the token: Cloudflare denied the request, or `cf` found it no account. */
+const isRefusal = (err: unknown): err is CairnError => isDenied(err) || readFailure(err).kind === 'command';
+
+/** Makes the error for a token that Cloudflare doesn't say is active. */
+function inactiveToken(): CairnError {
+  const message = "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active";
+  return new CairnError('setup.token-rejected', { message });
+}
+
+/** Finds the id of a token the account owns. Cloudflare denies the request for a token a user owns. */
 async function readAccountTokenId(runner: CfRunner, call: CfCallOptions): Promise<string | undefined> {
   try {
     const args = ['accounts', 'tokens', 'verify'];
     const { id, status } = await runner.runJson(args, { ...call, isExpected: isVerified });
-    return status === 'active' ? id : undefined;
+    if (status !== 'active') throw inactiveToken();
+    return id;
   } catch (err) {
-    if (isRefusal(err)) return undefined;
+    if (isDenied(err)) return undefined;
     throw err;
   }
 }
@@ -213,11 +230,10 @@ async function findMissingRight(
   }
   if (id === undefined) return undefined;
   const { policies } = await runner.runJson(['accounts', 'tokens', 'get', id], { ...call, isExpected: isTokenDetails });
-  const canCreate = policies.some(
-    ({ effect, permission_groups }) =>
-      effect === 'allow' && permission_groups.some(({ name = '' }) => CREATE_TOKENS_GROUP.test(name)),
-  );
-  if (canCreate) return undefined;
+  const effects = policies
+    .filter(({ permission_groups }) => permission_groups.some(({ name = '' }) => CREATE_TOKENS_GROUP.test(name)))
+    .map(({ effect }) => effect);
+  if (effects.length > 0 && effects.every((effect) => effect === 'allow')) return undefined;
   return "The token in `CAIRN_CF_SETUP_TOKEN` can't create the account API token that GitHub uses to deploy your site";
 }
 
@@ -226,20 +242,18 @@ async function findMissingRight(
  * `readSession` shows several accounts, the caller has the owner choose one first and passes a runner that names
  * it, since `cf` refuses to guess.
  * @returns the token's session, which may have no email
- * @throws CairnError `setup.token-rejected` when the token isn't valid or lacks a permission, and
- *   `setup.provider-unreachable` when Cloudflare gave no answer
+ * @throws CairnError `setup.token-rejected` when the token isn't valid or lacks a permission,
+ *   `setup.provider-unreachable` when Cloudflare gave no answer, and `setup.provider-refused` when its answer
+ *   says nothing about the token, as with a rate limit
  */
 export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions): Promise<CfSession> {
-  const id = await readAccountTokenId(runner, call);
-  // `whoami` is what verifies a token a user owns. It succeeds whatever it finds, so its own failure is no verdict.
-  const session = await readSession(runner, call);
   try {
+    const id = await readAccountTokenId(runner, call);
+    // `whoami` is what verifies a token a user owns.
+    const session = await readSession(runner, call);
     // `whoami` also hides a lost connection. This read reports one, so it runs before the token is judged.
     await runner.run(['zones', 'list'], call);
-    if (!session || !(id || session.tokenValid)) {
-      const message = "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active";
-      throw new CairnError('setup.token-rejected', { message });
-    }
+    if (!session || !(id || session.tokenValid)) throw inactiveToken();
     const missing = await findMissingRight(runner, id, call);
     if (missing) throw new CairnError('setup.token-rejected', { message: missing });
     return session;

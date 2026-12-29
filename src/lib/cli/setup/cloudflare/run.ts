@@ -56,6 +56,14 @@ export interface CfRunOptions extends CfCallOptions {
   readonly onOutput?: (line: string) => void;
 }
 
+/** How `cf` classed a failure. A `setup.provider-refused` has it as its `cause` when `cf` gave a reason. */
+export interface CfFailure {
+  /** `api` is an answer from Cloudflare, and `command` is `cf`'s own refusal. */
+  readonly kind: unknown;
+  /** Cloudflare's HTTP status, on an `api` failure. */
+  readonly status?: unknown;
+}
+
 /** Runs `cf` commands with one credential. */
 export interface CfRunner {
   /** Which kind of credential the commands get. */
@@ -131,7 +139,7 @@ function createLineReader(onLine: (line: string) => void): { push(chunk: string)
 }
 
 /** Reads the last `{"error": …}` line in what a failed command printed to stderr. */
-function readErrorLine(stderr: string): { kind?: unknown; message: string } | undefined {
+function readErrorLine(stderr: string): { kind?: unknown; status?: unknown; message: string } | undefined {
   for (const line of stderr.split('\n').reverse()) {
     if (!line.startsWith('{"error":')) continue;
     try {
@@ -159,8 +167,8 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
   const scrub = (text: string): string =>
     options.scrub(stripVTControlCharacters(text).replace(/[^\P{Cc}\n\t]/gu, ''));
 
-  const refused = (args: readonly string[], why: string): CairnError =>
-    new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`) });
+  const refused = (args: readonly string[], why: string, cause?: CfFailure): CairnError =>
+    new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`), cause });
 
   /**
    * Runs a command to its end and returns stdout as `cf` printed it. A failure's message leaves stdout out when
@@ -207,7 +215,9 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     const printed = childOutput({ ...result, stderr, ...(isReply && { stdout: '' }) });
     const why = error && error.kind !== 'exit' ? error.message : printed;
     if (why === '') throw refused(args, `stopped with exit code ${result.code} and gave no reason`);
-    throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`);
+    // The cause leaves out `cf`'s message, which isn't scrubbed.
+    const failure = error && { kind: error.kind, status: error.status };
+    throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`, failure);
   };
 
   return {

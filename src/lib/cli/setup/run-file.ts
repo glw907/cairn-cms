@@ -81,14 +81,8 @@ const validate = new Ajv2020({ strict: false }).compile(
     }),
     cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, deployed: FLAG }),
     github: partial({
-      appId: ID,
-      appSlug: TEXT,
-      clientId: TEXT,
-      ownerId: ID,
-      ownerLogin: TEXT,
-      installationId: ID,
-      repositoryId: ID,
-      repositoryName: TEXT,
+      ...{ appId: ID, ownerId: ID, installationId: ID, repositoryId: ID },
+      ...{ appSlug: TEXT, clientId: TEXT, ownerLogin: TEXT, repositoryName: TEXT },
     }),
     deployToken: closed({ id: TEXT, stored: FLAG }),
     signIn: closed({ expiresAt: ID }),
@@ -121,7 +115,7 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
   const text = `${JSON.stringify(change(await readRunFile(root)), null, 2)}\n`;
   const run = JSON.parse(text) as RunFile;
   if (!validate(run)) {
-    throw new CairnError('setup.inputs-invalid', { message: `Setup can't save this in ${RUN_PATH}: ${describeProblem(validate)}` });
+    throw new CairnError('setup.inputs-invalid', { message: `Setup didn't save ${RUN_PATH}, because the new contents aren't valid: ${describeProblem(validate)}` });
   }
   await placeFile(root, RUN_PATH, text);
   return run;

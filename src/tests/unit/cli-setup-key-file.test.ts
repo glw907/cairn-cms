@@ -132,6 +132,10 @@ describe('the key file', () => {
 
     const uid = vi.spyOn(process, 'geteuid').mockReturnValue(statSync(file).uid + 1);
     await expect(readAppKey(site)).rejects.toMatchObject(REFUSED);
+    // Another user's private file can't be opened, and it's refused by its owner all the same.
+    chmodSync(file, 0);
+    await expect(readAppKey(site)).rejects.toMatchObject(REFUSED);
+    chmodSync(file, 0o600);
     uid.mockRestore();
     expect(await readAppKey(site)).toBe(KEY);
 

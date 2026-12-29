@@ -273,7 +273,8 @@ export async function readIfExists(absPath: string): Promise<string | null> {
   }
 }
 
-async function lstatOrNull(absPath: string): Promise<Stats | null> {
+/** Reads what is at a path without following a link, or null when nothing is there. */
+export async function lstatOrNull(absPath: string): Promise<Stats | null> {
   try {
     return await lstat(absPath);
   } catch (err) {

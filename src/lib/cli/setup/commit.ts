@@ -11,7 +11,7 @@ import { LOCKFILE_PATH } from './install.js';
 import { APP_KEY_PATH } from './key-file.js';
 import { MANIFEST_PATH } from './manifest.js';
 import { readSetPaths } from './starter-set.js';
-import { askStepGit, requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
+import { requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
 
 /** Lists each path setup wrote that the folder still holds. The owner may have deleted some since. */
 async function readWrittenPaths(context: SetupContext): Promise<string[]> {
@@ -52,15 +52,22 @@ export const commitStep: SetupStep = {
     }
 
     // The key file is never among the paths below. This also keeps it from a commit the owner makes later.
-    if (!(await askStepGit(context, ['check-ignore', '--quiet', APP_KEY_PATH]))) {
-      throw new CairnError('setup.key-file-refused', { message: `Git doesn't ignore ${APP_KEY_PATH}, so a commit could hold the key` });
+    try {
+      await runStepGit(context, ['check-ignore', '--quiet', APP_KEY_PATH]);
+    } catch (cause) {
+      throw new CairnError('setup.key-file-refused', {
+        cause,
+        message:
+          `Git doesn't ignore ${APP_KEY_PATH}, so a commit could include the app's private key. ` +
+          `Add the line /.cairn/ to the end of .gitignore. If Git already tracks the file, run git rm --cached ${APP_KEY_PATH}`,
+      });
     }
 
     const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];
-    await runStepGit(context, ['add', '--force', ...fromInput], { input });
+    await runStepGit(context, ['--literal-pathspecs', 'add', '--force', ...fromInput], { input });
     // Git reads a person's name from these before any setting, so one set in the shell can't replace the author.
     const env = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
-    const commit = ['commit', '--quiet', '--no-verify', '--no-gpg-sign', '--message', 'Create the site with cairn'];
+    const commit = ['--literal-pathspecs', 'commit', '--quiet', '--no-verify', '--no-gpg-sign', '--message', 'Create the site with cairn'];
     await runStepGit(context, [...commit, '--only', ...fromInput], { input, env });
   },
 };

@@ -5,18 +5,6 @@ import { CairnError } from '../../diagnostics/error.js';
 const APP_NAME_LENGTH = 34;
 const SLUG_LENGTH = 40;
 
-/** What setup calls each thing it creates. */
-export interface SetupNames {
-  /** The site's name in the characters every provider takes. The others are built from it. */
-  readonly slug: string;
-  readonly repository: string;
-  readonly worker: string;
-  readonly database: string;
-  readonly bucket: string;
-  readonly app: string;
-  readonly deployToken: string;
-}
-
 /** Cuts a name to a length, without leaving a hyphen at its end. */
 function cutName(name: string, length: number): string {
   return name.slice(0, length).replace(/-$/, '');
@@ -26,12 +14,13 @@ function cutName(name: string, length: number): string {
  * Derives every name setup uses from the site's name.
  * @throws CairnError `setup.inputs-invalid` when the name holds no letter from a to z and no digit
  */
-export function deriveNames(siteName: string): SetupNames {
+export function deriveNames(siteName: string) {
+  // Every provider takes these characters.
   const words = siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '');
   const slug = cutName(words, SLUG_LENGTH);
   if (slug === '') {
     throw new CairnError('setup.inputs-invalid', {
-      message: 'siteName needs at least one letter from a to z or one digit, since setup names what it creates after the site',
+      message: 'siteName needs at least one letter from a to z or one digit. Setup uses it to name the repository and everything else it creates',
     });
   }
   return {

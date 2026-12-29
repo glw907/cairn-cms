@@ -449,9 +449,9 @@ const REGISTRY: Record<string, CairnCondition> = {
   'setup.state-unreadable': {
     id: 'setup.state-unreadable',
     severity: 'blocker',
-    title: "A file setup saved can't be read",
-    why: "Setup saves two files, so that a stopped run can go on. .cairn/setup.json holds the inputs it was started with, such as the site's name, and .cairn/run.json holds what it has learned since, such as the ids of what it created. The file the message names can't be read, isn't valid JSON, or doesn't match its schema, so setup stops.",
-    remediation: "Delete the file the message names, then run the command again with every input you gave it before, unchanged. Setup keeps what it finished and goes on from there. Without .cairn/run.json, it may not find everything it created, such as the GitHub App, so you may have to delete those things yourself.",
+    title: "Setup can't read a file it saved",
+    why: "Setup saves two files so that a stopped run can go on. The inputs it was started with, such as the site's name, are in .cairn/setup.json. As it runs, it records what it learns, such as the ids of what it creates, in .cairn/run.json. It stops when it can't read one of these files, or when the contents aren't what it expects.",
+    remediation: "If the message names .cairn/setup.json, delete that file, then run the command again with every input you gave it before, unchanged. Setup goes on from where it stopped. If it names .cairn/run.json, setup can't find what it created without that file, so correct the file if you can. Otherwise delete it and .cairn/app-key.json, delete what setup created in Cloudflare and GitHub, then run the command again.",
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },
   'setup.inputs-invalid': {

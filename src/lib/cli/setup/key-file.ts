@@ -4,9 +4,10 @@
 // it, and no error here quotes what the file holds. On Windows a mode has no effect, and the access list
 // of the user's folder protects the file instead.
 import { constants, type Stats } from 'node:fs';
-import { chmod, lstat, mkdir, open, rm, type FileHandle } from 'node:fs/promises';
+import { chmod, mkdir, open, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
+import { lstatOrNull } from '../../guidance/install.js';
 import { placeFile, WORK_DIR } from './write-files.js';
 
 /** The key file's path from the site's root. */
@@ -25,21 +26,11 @@ function checkOwner(path: string, stats: Stats): void {
   if (process.platform !== 'win32' && stats.uid !== process.geteuid?.()) throw refuse(path, 'belongs to another user');
 }
 
-/** Reads what is at a path, without following a link, or nothing when the path is free. */
-async function lstatIfExists(path: string): Promise<Stats | undefined> {
-  try {
-    return await lstat(path);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw err;
-  }
-}
-
 /** Whether setup's folder exists. A link is refused, since it can lead to a folder others can open. */
 async function hasWorkDir(root: string): Promise<boolean> {
-  const stats = await lstatIfExists(join(root, WORK_DIR));
-  if (stats === undefined) return false;
-  if (!stats.isDirectory()) throw refuse(WORK_DIR, "isn't a folder");
+  const stats = await lstatOrNull(join(root, WORK_DIR));
+  if (stats === null) return false;
+  if (!stats.isDirectory()) throw refuse(WORK_DIR, 'must be a regular folder, not a file or a link');
   checkOwner(WORK_DIR, stats);
   return true;
 }
@@ -59,22 +50,15 @@ export async function writeAppKey(root: string, pem: string): Promise<void> {
   await placeFile(root, `${WORK_DIR}/.gitignore`, '*\n');
 
   const path = join(root, APP_KEY_PATH);
-  let file: FileHandle;
+  const text = `${JSON.stringify({ [SECRET_NAME]: Buffer.from(pem).toString('base64') })}\n`;
   try {
     // `wx` creates the file or fails, and never follows a link.
-    file = await open(path, 'wx', 0o600);
+    await writeFile(path, text, { flag: 'wx', mode: 0o600 });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw refuse(APP_KEY_PATH, 'is already there', err);
-    throw err;
-  }
-  try {
-    await file.writeFile(`${JSON.stringify({ [SECRET_NAME]: Buffer.from(pem).toString('base64') })}\n`);
-  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw refuse(APP_KEY_PATH, "already exists, and setup won't replace it", err);
     // Half a key is of no use, and it would stop the next write.
-    await rm(path, { force: true });
+    await rm(path, { force: true }).catch(() => undefined);
     throw err;
-  } finally {
-    await file.close();
   }
 }
 
@@ -88,9 +72,11 @@ export async function writeAppKey(root: string, pem: string): Promise<void> {
 export async function readAppKey(root: string): Promise<string | undefined> {
   if (!(await hasWorkDir(root))) return undefined;
   const path = join(root, APP_KEY_PATH);
-  const found = await lstatIfExists(path);
-  if (found === undefined) return undefined;
-  if (!found.isFile()) throw refuse(APP_KEY_PATH, "is a link or a folder, and setup's own key file is neither");
+  const found = await lstatOrNull(path);
+  if (found === null) return undefined;
+  if (!found.isFile()) throw refuse(APP_KEY_PATH, 'must be a regular file, not a link or a folder');
+  // Another user's file may not open at all, so its owner is checked before that too.
+  checkOwner(APP_KEY_PATH, found);
   const text = await readPrivateFile(path);
   try {
     const key: unknown = (JSON.parse(text) as Record<string, unknown>)[SECRET_NAME];
@@ -98,7 +84,7 @@ export async function readAppKey(root: string): Promise<string | undefined> {
   } catch {
     // The parser's error can quote the file, so it goes no further.
   }
-  throw refuse(APP_KEY_PATH, "doesn't hold an app's key");
+  throw refuse(APP_KEY_PATH, "doesn't hold the GitHub App's private key");
 }
 
 /** Reads the key file's text once the open file itself, and not only its path, is the owner's alone. */
@@ -109,7 +95,7 @@ async function readPrivateFile(path: string): Promise<string> {
     const stats = await file.stat();
     checkOwner(APP_KEY_PATH, stats);
     if (process.platform !== 'win32' && (stats.mode & 0o177) !== 0) {
-      throw refuse(APP_KEY_PATH, 'has a mode wider than 0600, so others may be able to open it');
+      throw refuse(APP_KEY_PATH, `must have the permissions 0600, so that only you can open it. Run chmod 600 ${APP_KEY_PATH}`);
     }
     return await file.readFile('utf8');
   } finally {

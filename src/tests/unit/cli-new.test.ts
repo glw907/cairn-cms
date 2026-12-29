@@ -1,12 +1,12 @@
 // cairn-cms: `cairn new`, run in process through the frame. Setup itself is replaced where a test would
 // start it, since a whole run has its own tests in `cli-setup-flow.test.ts`.
 import { PassThrough } from 'node:stream';
-import type { ReadStream, WriteStream } from 'node:tty';
+import type { ReadStream } from 'node:tty';
 import { afterEach, expect, it, vi } from 'vitest';
 import { help } from '../../lib/cli/commands/new.js';
 import { runCli } from '../../lib/cli/frame.js';
 import { runLiveSetup } from '../../lib/cli/setup/index.js';
-import { DARK, fakeTerminal } from './_fake-terminal.js';
+import { asStreams, DARK, fakeTerminal } from './_fake-terminal.js';
 
 vi.mock('../../lib/cli/setup/index.js', async (importOriginal) => {
   const setup = await importOriginal<typeof import('../../lib/cli/setup/index.js')>();
@@ -20,10 +20,8 @@ afterEach(() => {
 
 /** A terminal the frame can hand to a command, with what is written to it. */
 function openStreams(env: Record<string, string> = {}) {
-  const { input, output, writes } = fakeTerminal();
-  // The fakes carry only the members the module reads, not a whole tty stream.
-  const streams = { input: input as unknown as ReadStream, output: output as unknown as WriteStream, env: { ...DARK, ...env } };
-  return { streams, writes };
+  const fake = fakeTerminal();
+  return { streams: asStreams({ ...fake, env: { ...DARK, ...env } }), writes: fake.writes };
 }
 
 it('new runs the live flow with the terminal streams and returns its exit code', async () => {

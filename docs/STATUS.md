@@ -20,6 +20,12 @@ closeout starts it, or this line does if no tab opened. Geoff merges `live-look`
 Start the chain for docs/internal/plans/2026-12-25-setup-live-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-25-setup-live-spec.md, by building-from-specs "Chains".`
 ```
 
+Round `setup-agent` is approved (Geoff, 2026-12-28) and lets an agent set up a site for its owner. It starts once
+`setup-live` has closed, on Geoff's word. The release round, which cuts the beta, follows it:
+```text
+Start the chain for docs/internal/plans/2026-12-28-setup-agent-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-28-setup-agent-spec.md, by building-from-specs "Chains".`
+```
+
 Events, search, and the contact form (#573) wait behind the beta (Geoff, 2026-12-23). The records plan is paused.
 
 Open: `scripts/gate/grade.mjs`, to fix before the next proving run (#833), the media dialogs' Purge fix, which may change the sheet (#657), the exemplar's

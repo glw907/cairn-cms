@@ -4,7 +4,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, expect, it } from 'vitest';
 import { hashToken } from '../../lib/auth/crypto.js';
 import { consumeToken, findEditor } from '../../lib/auth/store.js';
-import { ownerStatements } from '../../lib/cli/setup/cloudflare/seed.js';
+import { ownerStatements, signInQuery } from '../../lib/cli/setup/cloudflare/seed.js';
 import { countRows } from './_auth-harness.js';
 
 const db = env.AUTH_DB;
@@ -42,4 +42,16 @@ it('the auth store confirms the token once, within 10 minutes', async () => {
   expect(await consumeToken(db, token, NOW + TEN_MINUTES)).toBeNull();
   expect(await consumeToken(db, token, NOW + TEN_MINUTES - 1)).toBe('owner@example.com');
   expect(await consumeToken(db, token, NOW + TEN_MINUTES - 1)).toBeNull();
+});
+
+it('the sign-in query finds a saved sign-in until its link is used', async () => {
+  const token = await hashToken(await seed());
+  const find = async (expiresAt: number) => {
+    const { sql, params } = signInQuery({ email: 'Owner@Example.com', expiresAt });
+    return (await db.prepare(sql).bind(...params).all()).results;
+  };
+  expect(await find(NOW + TEN_MINUTES)).toHaveLength(1);
+  expect(await find(NOW + TEN_MINUTES + 1)).toEqual([]);
+  await consumeToken(db, token, NOW + 1);
+  expect(await find(NOW + TEN_MINUTES)).toEqual([]);
 });

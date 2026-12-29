@@ -36,20 +36,24 @@ export interface TestServer {
   readonly ca: string;
 }
 
-/** What the wait needs besides the host. */
-export interface HttpsWaitOptions {
+/** What one try needs besides the host. */
+export interface HttpsTryOptions {
   /** The lookup service's address, such as `https://1.1.1.1/dns-query`. */
   readonly lookupUrl: string;
-  /** The run's signal, which ends the wait. */
+  /** The run's signal, which ends the try, or the wait it's part of. */
   readonly signal: AbortSignal;
+  /** Only a test passes this. A real try uses port 443 and the authorities Node trusts. */
+  readonly testServer?: TestServer;
+}
+
+/** What the wait needs besides the host. */
+export interface HttpsWaitOptions extends HttpsTryOptions {
   /** Called once, the first time the system resolver stands in for the lookup service. */
   readonly onFallback: () => void;
   /** A clock in milliseconds. Only a test passes one. */
   readonly now?: () => number;
   /** Waits that many milliseconds. Only a test passes one. */
   readonly sleep?: (ms: number) => Promise<void>;
-  /** Only a test passes this. A real wait uses port 443 and the authorities Node trusts. */
-  readonly testServer?: TestServer;
 }
 
 /** Reads one kind of address from a lookup's reply, or returns `undefined` for a reply that isn't one. */
@@ -141,6 +145,31 @@ async function isAnswering(addresses: string[], host: string, signal: AbortSigna
 }
 
 /**
+ * Tries a site's address once, by the rules of `waitForHttps`.
+ * @param host - the site's host, without a scheme
+ * @param options - where to look the host up, and the signal that ends the try
+ * @param onFallback - called when the system resolver stands in for the lookup service
+ * @returns whether it answered
+ * @throws CairnError `setup.step-failed` when the shell has turned Node's certificate check off, and the
+ *  signal's reason when it aborts
+ */
+export async function tryHttps(host: string, options: HttpsTryOptions, onFallback?: () => void): Promise<boolean> {
+  const { lookupUrl, signal, testServer } = options;
+  const { origin, pathname } = new URL(lookupUrl);
+  signal.throwIfAborted();
+  // A lookup sends no secret, so its errors hold none to remove.
+  let addresses = await askService(createClient(origin, { scrub: (text) => text, signal }), pathname, host);
+  if (!addresses) {
+    signal.throwIfAborted();
+    onFallback?.();
+    addresses = await askSystem(host, signal);
+  }
+  if (await isAnswering(addresses, host, signal, testServer)) return true;
+  signal.throwIfAborted();
+  return false;
+}
+
+/**
  * Waits until a site's address answers over HTTPS. Any HTTP reply counts, from a server whose certificate
  * is for the host. It tries every 5 seconds for 15 minutes, and a later run can wait again.
  * @param host - the site's host name, without a scheme or port
@@ -149,25 +178,17 @@ async function isAnswering(addresses: string[], host: string, signal: AbortSigna
  *  has turned Node's certificate check off, and the signal's reason when it aborts
  */
 export async function waitForHttps(host: string, options: HttpsWaitOptions): Promise<void> {
-  const { lookupUrl, signal, onFallback, testServer } = options;
+  const { signal, onFallback } = options;
   // An abort ends the pause early, and the loop then throws the signal's reason.
   const { now = () => performance.now(), sleep = (ms) => pause(ms, undefined, { signal }).catch(() => {}) } = options;
-  const { origin, pathname } = new URL(lookupUrl);
-  // A lookup sends no secret, so its errors hold none to remove.
-  const request = createClient(origin, { scrub: (text) => text, signal });
   const end = now() + WAIT_MS;
   let hasFallenBack = false;
+  const noteFallback = (): void => {
+    if (!hasFallenBack) onFallback();
+    hasFallenBack = true;
+  };
   for (;;) {
-    signal.throwIfAborted();
-    let addresses = await askService(request, pathname, host);
-    if (!addresses) {
-      signal.throwIfAborted();
-      if (!hasFallenBack) onFallback();
-      hasFallenBack = true;
-      addresses = await askSystem(host, signal);
-    }
-    if (await isAnswering(addresses, host, signal, testServer)) return;
-    signal.throwIfAborted();
+    if (await tryHttps(host, options, noteFallback)) return;
     if (now() >= end) {
       throw new CairnError('setup.https-timeout', { message: `Setup waited 15 minutes, and https://${host} didn't answer` });
     }

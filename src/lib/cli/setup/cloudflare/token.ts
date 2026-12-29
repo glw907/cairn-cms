@@ -73,6 +73,21 @@ export async function createDeployToken(
   }
 }
 
+const listTokens = (cf: CfRunner, call: CfCallOptions): Promise<Record<'id' | 'name', string>[]> =>
+  readPages(cf, ['accounts', 'tokens', 'list'], { size: TOKEN_PAGE, isItem: isToken, call });
+
+/**
+ * Whether the account still has the token of this id.
+ * @throws CairnError as `createDeployToken` does, when Cloudflare won't let the owner list tokens
+ */
+export async function hasDeployToken(cf: CfRunner, id: string, call: CfCallOptions): Promise<boolean> {
+  try {
+    return (await listTokens(cf, call)).some((token) => token.id === id);
+  } catch (err) {
+    throw nameRefusal(err, cf);
+  }
+}
+
 /** Which deploy tokens an earlier run may have made. */
 export interface EarlierTokens {
   readonly name: string;
@@ -91,7 +106,7 @@ export async function deleteDeployTokens(
   call: CfCallOptions,
 ): Promise<void> {
   try {
-    const tokens = await readPages(cf, ['accounts', 'tokens', 'list'], { size: TOKEN_PAGE, isItem: isToken, call });
+    const tokens = await listTokens(cf, call);
     const ids = new Set(tokens.filter((token) => token.name === name).map((token) => token.id));
     // The run file is a plain file anyone can edit, so an id that `cf` could read as a flag is left out.
     if (id !== undefined && TOKEN_ID.test(id)) ids.add(id);

@@ -1,0 +1,175 @@
+// cairn-cms: the one module that starts `cf`, Cloudflare's command-line tool, which holds the owner's
+// Cloudflare session. It decides which copy runs, which credential it gets, and what a failure becomes.
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { CairnError } from '../../../diagnostics/error.js';
+import { childOutput, runChild, type ChildResult } from '../../site/child.js';
+
+/** The `cf` profile that holds setup's sign-in, apart from any sign-in the owner already has. */
+const PROFILE = 'cairn-setup';
+
+/** The commands that take a profile's name as an argument. `cf` refuses the `--profile` flag on them. */
+const NAMES_ITS_PROFILE = ['create', 'delete'];
+
+/**
+ * How `cf` words a request that got no answer. "Request timed out" is spelled out, since a sign-in the owner
+ * never finished also times out, and that one did reach Cloudflare.
+ */
+const NETWORK_FAILURE =
+  /fetch failed|request timed out|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
+
+/** Where the credential comes from: the signed-in profile, or a token the owner supplied. */
+export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: 'token'; readonly token: string };
+
+/** What a runner is made from. */
+export interface CfRunnerOptions {
+  readonly source: CredentialSource;
+  /** Removes every secret from a text. All output and every error message goes through it. */
+  readonly scrub: (text: string) => string;
+  /** The script to run in place of the engine's own `cf`. Only a test gives one. */
+  readonly binary?: string;
+  /** The Cloudflare account the owner chose. Without one, `cf` finds the account itself. */
+  readonly accountId?: string;
+}
+
+/** Where one command runs, and what can stop it. */
+export interface CfCallOptions {
+  readonly cwd: string;
+  /** Ends the command, which then rejects with an `AbortError`. */
+  readonly signal?: AbortSignal;
+}
+
+/** Runs `cf` commands with one credential. */
+export interface CfRunner {
+  /**
+   * Runs a command to its end, handing each scrubbed line to `onOutput` as `cf` prints it.
+   * @returns what it printed to stdout, scrubbed
+   * @throws CairnError `setup.provider-unreachable` when `cf` got no answer from the network, and
+   *   `setup.provider-refused` for any other failure
+   */
+  run(args: readonly string[], options: CfCallOptions & { readonly onOutput?: (line: string) => void }): Promise<string>;
+  /**
+   * Runs a command that prints JSON. The caller adds `--json` for a command that needs the flag, since
+   * `cf` refuses it on the commands that always print JSON.
+   * @returns the parsed reply, once `isExpected` accepts it
+   * @throws CairnError as `run` does, and `setup.provider-refused` when the reply isn't JSON of that shape
+   */
+  runJson<T>(
+    args: readonly string[],
+    options: CfCallOptions & { readonly isExpected: (value: unknown) => value is T },
+  ): Promise<T>;
+}
+
+/** Chooses the token in `CAIRN_CF_SETUP_TOKEN` when the environment holds one, and the profile otherwise. */
+export function credentialSource(env: NodeJS.ProcessEnv): CredentialSource {
+  const token = env.CAIRN_CF_SETUP_TOKEN;
+  return token ? { kind: 'token', token } : { kind: 'profile' };
+}
+
+/** Finds the script of the `cf` the engine depends on, wherever npm put it. */
+async function findCf(): Promise<string> {
+  const manifest = import.meta.resolve('cf/package.json');
+  const { bin } = JSON.parse(await readFile(new URL(manifest), 'utf8'));
+  return fileURLToPath(new URL(bin.cf, manifest));
+}
+
+/** What the runner adds to the environment `cf` inherits, which holds no token and no account. */
+function cfEnv({ source, accountId = '' }: CfRunnerOptions): Record<string, string> {
+  return {
+    // `cf` fills a missing token or account from a `.env` file in its folder, even over a profile. It
+    // leaves a name alone that is set and empty, and then acts as if there were none.
+    CLOUDFLARE_API_TOKEN: source.kind === 'token' ? source.token : '',
+    CLOUDFLARE_ACCOUNT_ID: accountId,
+    ...(source.kind === 'profile' && { CLOUDFLARE_AUTH_USE_KEYRING: 'true' }),
+    // Marks the process as already handed over. Otherwise `cf` starts the copy installed in its folder.
+    CF_DELEGATION: '1',
+    CF_SEND_TELEMETRY: 'false',
+    DO_NOT_TRACK: '1',
+  };
+}
+
+/** Calls `onLine` with each whole line of a stream that arrives in pieces, and at `end` with the last one. */
+function createLineReader(onLine: (line: string) => void): { push(chunk: string): void; end(): void } {
+  let rest = '';
+  return {
+    push(chunk) {
+      const lines = (rest + chunk).split('\n');
+      rest = lines.pop() ?? '';
+      lines.forEach(onLine);
+    },
+    end() {
+      if (rest !== '') onLine(rest);
+    },
+  };
+}
+
+/** Why a command failed: the `{"error": …}` line `cf` ends with, or all it printed when there is none. */
+function readFailure(result: ChildResult): { message: string; isNetwork: boolean } {
+  for (const line of result.stderr.split('\n').reverse()) {
+    if (!line.startsWith('{"error":')) continue;
+    try {
+      const { kind, message } = JSON.parse(line).error ?? {};
+      if (typeof message === 'string') return { message, isNetwork: kind === 'transport' || NETWORK_FAILURE.test(message) };
+    } catch {
+      // A line that doesn't parse is no reply, so the whole output stands in for it.
+    }
+  }
+  const message = childOutput(result);
+  return { message, isNetwork: NETWORK_FAILURE.test(message) };
+}
+
+/** The command as a message names it: the words before any flag, since a flag's value can be private. */
+function commandName(args: readonly string[]): string {
+  const flag = args.findIndex((arg) => arg.startsWith('-'));
+  return ['cf', ...(flag === -1 ? args : args.slice(0, flag))].join(' ');
+}
+
+/** Makes a runner that starts the engine's own `cf` with one credential. */
+export function createCfRunner(options: CfRunnerOptions): CfRunner {
+  const { source, scrub, binary } = options;
+
+  const run: CfRunner['run'] = async (args, { cwd, signal, onOutput }) => {
+    const takesProfile = source.kind === 'profile' && !(args[0] === 'auth' && NAMES_ITS_PROFILE.includes(args[1]));
+    const profile = takesProfile ? ['--profile', PROFILE] : [];
+    // A secret can arrive split between two chunks, so only whole lines are scrubbed and handed on.
+    const print = (line: string): void => onOutput?.(scrub(line));
+    const readers = { stdout: createLineReader(print), stderr: createLineReader(print) };
+    const result = await runChild(process.execPath, [binary ?? (await findCf()), ...args, ...profile], {
+      cwd,
+      signal,
+      env: cfEnv(options),
+      onOutput: (chunk, stream) => readers[stream].push(chunk),
+    });
+    readers.stdout.end();
+    readers.stderr.end();
+    if (result.code === 0) return scrub(result.stdout);
+
+    const { message, isNetwork } = readFailure(result);
+    const name = commandName(args);
+    if (isNetwork) {
+      throw new CairnError('setup.provider-unreachable', {
+        message: scrub(`\`${name}\` couldn't reach Cloudflare: ${message}`),
+      });
+    }
+    const why = message === '' ? `it stopped with exit code ${result.code}` : message;
+    throw new CairnError('setup.provider-refused', { message: scrub(`\`${name}\` failed: ${why}`) });
+  };
+
+  return {
+    run,
+    async runJson(args, { isExpected, ...call }) {
+      const stdout = await run(args, call);
+      let reply: unknown;
+      try {
+        reply = JSON.parse(stdout);
+      } catch {
+        reply = undefined;
+      }
+      if (isExpected(reply)) return reply;
+      // The reply itself stays out of the message: it can hold a secret no one has named yet.
+      throw new CairnError('setup.provider-refused', {
+        message: scrub(`\`${commandName(args)}\` printed a reply setup can't read`),
+      });
+    },
+  };
+}

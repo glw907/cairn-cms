@@ -109,8 +109,8 @@ const APPROVAL = {
   link: LOCAL_PAGE,
 };
 
-/** A list of steps short enough that an 80-column window of 24 rows shows a whole failure. */
-const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => ['services', 'app', 'files', 'deploy', 'push', 'finish'].includes(id)) };
+/** A list of steps short enough that a 60-column window of 54 rows shows a whole failure. */
+const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => ['services', 'app', 'deploy', 'finish'].includes(id)) };
 
 /** A run whose first deploy fails. */
 async function runToFailure(steps, report, signal) {

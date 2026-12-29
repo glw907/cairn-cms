@@ -89,16 +89,22 @@ function parseApp(json: unknown): GithubApp | undefined {
   return { appId: id, appSlug: slug, clientId, ownerId, ownerLogin: login };
 }
 
+/** Adds where the owner deletes the app to an error from before its ids are saved, when only they can find it. */
+function addRemoval(err: unknown, remove: string): CairnError {
+  const known = err instanceof CairnError;
+  const options = { message: `${known ? err.detail : (err as Error).message}. ${remove}`, cause: err };
+  const unreachable = known && err.conditionId === 'setup.provider-unreachable';
+  return unreachable ? new CairnError('setup.provider-unreachable', options) : new CairnError('setup.step-failed', options);
+}
+
 /** Trades GitHub's code for the app, and saves its ids and then its key. Nothing else is kept. */
 async function convertCode(code: string, options: CreateAppOptions): Promise<{ app: GithubApp; next: string }> {
   const { root, endpoints, scrubber, signal } = options;
-  // Until the ids are saved, only the owner can find the app, so each error says where it is.
   const remove = `Delete the new app from the list at ${endpoints.web}/settings/apps`;
   const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
   scrubber.add(code);
   const { status, json } = await request('POST', `/app-manifests/${code}/conversions`, { headers: githubHeaders() }).catch((err) => {
-    if (!(err instanceof CairnError) || err.conditionId !== 'setup.provider-unreachable') throw err;
-    throw new CairnError('setup.provider-unreachable', { message: `${err.detail}. ${remove}`, cause: err });
+    throw addRemoval(err, remove);
   });
   const { pem, client_secret: clientSecret, webhook_secret: webhookSecret } = (json ?? {}) as Record<string, unknown>;
   for (const secret of [pem, clientSecret, webhookSecret]) if (typeof secret === 'string') scrubber.add(secret);
@@ -108,7 +114,9 @@ async function convertCode(code: string, options: CreateAppOptions): Promise<{ a
     const problem = status === 201 ? "setup can't read GitHub's answer" : `GitHub didn't send the app's key (HTTP status ${status})`;
     throw new CairnError('setup.provider-refused', { message: `GitHub created the app, but ${problem}. ${remove}` });
   }
-  await updateRunFile(root, (run) => ({ ...run, github: app }));
+  await updateRunFile(root, (run) => ({ ...run, github: app })).catch((err) => {
+    throw addRemoval(err, remove);
+  });
   await writeAppKey(root, pem);
   return { app, next: `${endpoints.web}/apps/${app.appSlug}/installations/new` };
 }
@@ -119,14 +127,16 @@ async function convertCode(code: string, options: CreateAppOptions): Promise<{ a
  * @returns the app, with its key saved
  * @throws CairnError `setup.key-file-refused` before the page opens when the key couldn't be saved,
  *  `setup.app-key-lost` when an earlier app's key is gone, `setup.approval-timed-out` as the server does, and
- *  `setup.provider-refused` or `setup.provider-unreachable` when GitHub doesn't give the app
+ *  `setup.provider-refused`, `setup.provider-unreachable`, or `setup.step-failed` when setup doesn't get the app
  */
 export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
-  const { root, siteName, siteOrigin, endpoints, server } = options;
+  const { root, siteName, siteOrigin, endpoints, server, scrubber } = options;
   const names = deriveNames(siteName);
   const existing = await readApp(root);
   if (existing !== undefined) {
-    if ((await readAppKey(root)) === undefined) throw await forgetApp(root, existing, endpoints.web);
+    const key = await readAppKey(root);
+    if (key === undefined) throw await forgetApp(root, existing, endpoints.web);
+    scrubber.add(Buffer.from(key, 'base64').toString());
     return existing;
   }
   // GitHub gives the key once, so a trial write finds a folder or a disk that can't hold it beforehand.
@@ -141,6 +151,6 @@ export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
     manifest: JSON.stringify(buildManifest(names.app, siteOrigin, server.origin)),
   });
   const created = server.waitForCode((code) => convertCode(code, options));
-  options.open(`${server.origin}/`);
+  options.open(server.address);
   return created;
 }

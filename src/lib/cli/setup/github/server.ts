@@ -1,8 +1,8 @@
 // cairn-cms: the server on this computer that GitHub sends the owner's browser back to. GitHub's app
 // form has to be posted from a web page, so the server also shows that page. Any program here, and any
-// site open in the browser, can send it a request, so it trusts only the state it made for this run. It
-// also refuses a request made under another host name, or a site that points its name at this computer
-// could read the state from the page. It's never given a secret, and it scrubs what it sends regardless.
+// site open in the browser, can send it a request, so it trusts only the state it made for this run. The
+// page holds that state, so it's shown only at an address with a key no other program can guess, and never
+// under another host name. It's never given a provider's secret, and it scrubs what it sends regardless.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { finished } from 'node:stream/promises';
@@ -33,13 +33,16 @@ export interface LocalServerOptions {
 export interface LocalServer {
   /** Its origin, `http://127.0.0.1` and the port. */
   readonly origin: string;
+  /** The page's address, for the owner alone. It holds a key, and `/` without the key gets a 400 page. */
+  readonly address: string;
   /** The value GitHub must send back with its redirect. */
   readonly state: string;
-  /** Sets the page at `/`. */
+  /** Sets the page at `address`. */
   show(page: LocalPage): void;
   /**
    * Waits for GitHub's redirect after the owner creates the app. A redirect with another state, or with
-   * a code of the wrong form, gets a 400 page and the wait goes on. A second one gets the first's answer.
+   * a code of the wrong form, gets a 400 page and the wait goes on. A second one gets the first's answer,
+   * so a server is good for one wait.
    * @param convert - trades the code for the app, and returns it with where to send the browser next
    * @returns the app, once the browser has been sent on
    * @throws CairnError `setup.approval-timed-out` after 15 minutes, with the server closed. An error from
@@ -71,6 +74,7 @@ const REFUSED: Reply = { status: 400, page: { kind: 'wrong-state' } };
 /** Starts the server on a loopback port the system picks. */
 export async function startLocalServer({ siteName, scrub, signal }: LocalServerOptions): Promise<LocalServer> {
   const state = generateToken();
+  const key = generateToken();
   let shown: LocalPage | undefined;
   let waiting: { accept(code: string): Promise<Reply>; stop(): void; fail(reason: unknown): void } | undefined;
   let accepted: Promise<Reply> | undefined;
@@ -78,7 +82,9 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
   async function answer({ method, url = '', headers }: IncomingMessage): Promise<Reply> {
     const target = URL.parse(url, origin);
     if (`http://${headers.host}` !== origin || method !== 'GET' || target === null) return REFUSED;
-    if (target.pathname === '/' && shown !== undefined) return { status: 200, page: shown };
+    if (target.pathname === '/' && shown !== undefined) {
+      return compareTokens(target.searchParams.get('key') ?? '', key) ? { status: 200, page: shown } : REFUSED;
+    }
     if (target.pathname !== MANIFEST_PATH) return { status: 404 };
     const code = target.searchParams.get('code') ?? '';
     if (!compareTokens(target.searchParams.get('state') ?? '', state) || !CODE.test(code)) return REFUSED;
@@ -119,6 +125,7 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
 
   return {
     origin,
+    address: `${origin}/?key=${key}`,
     state,
     show(page) {
       shown = page;

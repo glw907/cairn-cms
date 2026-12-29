@@ -94,7 +94,9 @@ describe('startLocalServer: the loopback server', () => {
     expect(two.state).not.toBe(one.state);
 
     one.show({ kind: 'installed' });
-    expect((await fetch(one.origin)).status).toBe(200);
+    expect((await fetch(one.address)).status).toBe(200);
+    // A server on every address would answer here too.
+    await expect(fetch(one.address.replace('127.0.0.1', '127.0.0.2'))).rejects.toThrow();
     await one.close();
     await expect(fetch(one.origin)).rejects.toThrow();
   });
@@ -128,11 +130,21 @@ describe('startLocalServer: the loopback server', () => {
     expect(github.requests).toEqual([]);
   });
 
+  it('shows the page and its state only to a browser that has the whole address', async () => {
+    const { server, address } = await begin();
+    for (const path of ['/', '/?key=', `/?key=${server.state}`, `${new URL(address).pathname}?key=x`]) {
+      const answer = await fetch(new URL(path, server.origin));
+      expect(answer.status).toBe(400);
+      expect(await answer.text()).not.toContain(server.state);
+    }
+    expect(await (await fetch(address)).text()).toContain(server.state);
+  });
+
   it('refuses a request made under another host name', async () => {
-    const { server } = await begin();
+    const { server, address } = await begin();
     const host = `rebound.example:${new URL(server.origin).port}`;
     const status = await new Promise((resolve, reject) => {
-      const sent = httpRequest(server.origin, { headers: { host } }, (response) => {
+      const sent = httpRequest(address, { headers: { host } }, (response) => {
         response.resume();
         resolve(response.statusCode);
       });
@@ -185,7 +197,7 @@ describe('startLocalServer: the loopback server', () => {
     // A secret that reaches the server by mistake is taken out of both.
     const careless = await startServer(`Site ${ANSWER.client_secret}`);
     careless.show({ kind: 'installed' });
-    expect(await (await fetch(careless.origin)).text()).not.toContain(ANSWER.client_secret);
+    expect(await (await fetch(careless.address)).text()).not.toContain(ANSWER.client_secret);
     const waiting = careless.waitForCode(async () => ({ app: APP, next: `${WEB}/?key=${ANSWER.webhook_secret}` }));
     expect((await land(careless)).headers.get('location')).not.toContain(ANSWER.webhook_secret);
     await waiting;
@@ -221,7 +233,7 @@ describe('renderLocalPage: what the owner sees', () => {
     // The browser is told to refuse them too.
     const server = await startServer();
     server.show({ kind: 'installed' });
-    expect((await fetch(server.origin)).headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect((await fetch(server.address)).headers.get('content-security-policy')).toContain("default-src 'none'");
   });
 });
 
@@ -339,6 +351,16 @@ describe('createApp: the conversion', () => {
     });
   });
 
+  it('names the app to delete when its ids could not be saved', async () => {
+    const { server, created } = await begin(() => {
+      rmSync(join(root, '.cairn'), { recursive: true });
+      writeFileSync(join(root, '.cairn'), '');
+      return { status: 201, json: ANSWER };
+    });
+    await land(server);
+    await expect(created).rejects.toThrow(`Delete the new app from the list at ${WEB}/settings/apps`);
+  });
+
   it('opens no page when the key could not be saved', async () => {
     mkdirSync(join(root, '.cairn'), { mode: 0o700 });
     writeFileSync(join(root, APP_KEY_PATH), 'mine', { mode: 0o600 });
@@ -367,5 +389,7 @@ describe('readApp: the app an earlier run created', () => {
     const server = await startServer();
     expect(await createApp({ root, siteName: 'Tidewater', siteOrigin: SITE, endpoints, server, scrubber, open })).toEqual(APP);
     expect(open).not.toHaveBeenCalled();
+    // Later steps use this key, so their errors can't show it.
+    expect(scrubber.scrub(PEM)).not.toContain(PEM.split('\n')[1]);
   });
 });

@@ -51,6 +51,8 @@ describe('the run file', () => {
     expect(readdirSync(site)).toEqual([]);
 
     await updateRunFile(site, () => ({ answers: ANSWERS }));
+    // The file holds the owner's email, so its folder is private from the start.
+    expect(statSync(join(site, '.cairn')).mode & 0o777).toBe(0o700);
     await updateRunFile(site, (run) => ({ ...run, github: { appId: 1 } }));
     expect(await readRunFile(site)).toEqual({ answers: ANSWERS, github: { appId: 1 } });
 

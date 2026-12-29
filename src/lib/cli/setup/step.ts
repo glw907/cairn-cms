@@ -82,8 +82,7 @@ type GitOptions = Pick<ChildOptions, 'input' | 'env'>;
 
 /**
  * Runs git for a step, on the repository in the site's folder, with every hook off. Git otherwise looks
- * for a repository in the folders above too, and would commit into one that holds the site. A command that
- * takes a site's paths starts with `--literal-pathspecs`, so that no path is read as a pattern.
+ * for a repository in the folders above too, and would commit into one that holds the site.
  * @returns what git printed to stdout
  * @throws CairnError `setup.step-failed`, naming the step, when git can't start or exits non-zero
  */
@@ -95,7 +94,7 @@ export async function runStepGit(
   // All three are set, since a value inherited from a Git hook would point at another repository.
   const own = { GIT_DIR: '.git', GIT_WORK_TREE: '.', GIT_INDEX_FILE: '.git/index' };
   // Git documents this path as the way to turn off every hook. `--no-verify` leaves some on.
-  const settings = ['-c', 'core.hooksPath=/dev/null'];
+  const settings = ['-c', 'core.hooksPath=/dev/null', '--literal-pathspecs'];
   const running = runChild('git', [...settings, ...args], { ...options, cwd: root, env: { ...options.env, ...own } });
   return finishChild(step, 'git', args, running);
 }

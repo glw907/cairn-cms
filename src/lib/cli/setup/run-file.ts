@@ -1,7 +1,7 @@
 // cairn-cms: setup's run file, `.cairn/run.json`. It holds what a run learns as it goes, such as the ids
 // of what it created, so a stopped run can go on. This module is its one reader and writer. The file
-// never holds a secret: its schema is closed at every level, so a key no one planned for is refused
-// before it reaches the disk.
+// never holds a secret: its schema names every key but a theme's options, so a key no one planned for is
+// refused before it reaches the disk.
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { AiPosture } from '../../content/types.js';
 import { CairnError } from '../../diagnostics/error.js';

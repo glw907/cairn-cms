@@ -13,6 +13,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +117,19 @@ describe('the key file', () => {
       expect(readFileSync(join(site, 'target'), 'utf8')).toBe('mine');
       expect(existsSync(join(site, 'absent'))).toBe(false);
     }
+    rmSync(file);
+
+    // A disk that ignores modes reports the file as open to everyone, so no key is written to it.
+    const handle = await open(join(site, 'target'));
+    const methods = Object.getPrototypeOf(handle) as typeof handle;
+    const wide = await handle.stat();
+    await handle.close();
+    wide.mode = 0o100644;
+    vi.spyOn(methods, 'stat').mockResolvedValueOnce(wide);
+    const write = vi.spyOn(methods, 'writeFile');
+    await expect(writeAppKey(site, PEM)).rejects.toMatchObject(REFUSED);
+    expect(write.mock.calls.flat().join()).not.toContain(KEY);
+    expect(existsSync(file)).toBe(false);
   });
 
   it('a read refuses a link, another owner, and a wider mode', async () => {
@@ -130,13 +144,18 @@ describe('the key file', () => {
     }
     chmodSync(file, 0o600);
 
-    const uid = vi.spyOn(process, 'geteuid').mockReturnValue(statSync(file).uid + 1);
-    await expect(readAppKey(site)).rejects.toMatchObject(REFUSED);
-    // Another user's private file can't be opened, and it's refused by its owner all the same.
+    // The folder's owner is checked first, then the path's, then the open file's. Another user's private
+    // file can't be opened, and it's refused by its owner all the same.
+    const { uid } = statSync(file);
+    const another = { ...REFUSED, message: expect.stringContaining(`${APP_KEY_PATH} belongs to another user`) };
+    const user = vi.spyOn(process, 'geteuid');
     chmodSync(file, 0);
-    await expect(readAppKey(site)).rejects.toMatchObject(REFUSED);
+    user.mockReturnValueOnce(uid).mockReturnValueOnce(uid + 1);
+    await expect(readAppKey(site)).rejects.toMatchObject(another);
     chmodSync(file, 0o600);
-    uid.mockRestore();
+    user.mockReturnValueOnce(uid).mockReturnValueOnce(uid).mockReturnValueOnce(uid + 1);
+    await expect(readAppKey(site)).rejects.toMatchObject(another);
+    user.mockRestore();
     expect(await readAppKey(site)).toBe(KEY);
 
     // Both links lead to a private file of the owner's, so only the link is wrong.
@@ -167,6 +186,15 @@ describe('the key file', () => {
     expect(readdirSync(folder)).toEqual(['.gitignore']);
     expect(await readAppKey(site)).toBeUndefined();
     await deleteAppKey(site);
+
+    // A linked folder's file isn't setup's to delete.
+    const elsewhere = join(site, 'elsewhere');
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, 'app-key.json'), 'mine');
+    rmSync(folder, { recursive: true });
+    symlinkSync(elsewhere, folder);
+    await expect(deleteAppKey(site)).rejects.toMatchObject(REFUSED);
+    expect(readdirSync(elsewhere)).toEqual(['app-key.json']);
   });
 
   it('on Windows the mode checks are skipped', async () => {

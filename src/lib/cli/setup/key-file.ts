@@ -4,7 +4,7 @@
 // it, and no error here quotes what the file holds. On Windows a mode has no effect, and the access list
 // of the user's folder protects the file instead.
 import { constants, type Stats } from 'node:fs';
-import { chmod, mkdir, open, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, open, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { lstatOrNull } from '../../guidance/install.js';
@@ -26,6 +26,11 @@ function checkOwner(path: string, stats: Stats): void {
   if (process.platform !== 'win32' && stats.uid !== process.geteuid?.()) throw refuse(path, 'belongs to another user');
 }
 
+/** Whether anyone but the owner may open a file. On Windows a mode says nothing of that. */
+function isWide(stats: Stats): boolean {
+  return process.platform !== 'win32' && (stats.mode & 0o177) !== 0;
+}
+
 /** Whether setup's folder exists. A link is refused, since it can lead to a folder others can open. */
 async function hasWorkDir(root: string): Promise<boolean> {
   const stats = await lstatOrNull(join(root, WORK_DIR));
@@ -40,8 +45,9 @@ async function hasWorkDir(root: string): Promise<boolean> {
  * first, so the key is never on disk without either.
  * @param root - the site's folder, which exists
  * @param pem - the key as GitHub returns it
- * @throws CairnError `setup.key-file-refused` when anything is already at the key's path, or when
- *  setup's folder is a link or another user's. What was there is left untouched
+ * @throws CairnError `setup.key-file-refused` when anything is already at the key's path, when setup's
+ *  folder is a link or another user's, or when the disk can't keep a file private. What was there is
+ *  left untouched
  */
 export async function writeAppKey(root: string, pem: string): Promise<void> {
   const folder = join(root, WORK_DIR);
@@ -51,14 +57,22 @@ export async function writeAppKey(root: string, pem: string): Promise<void> {
 
   const path = join(root, APP_KEY_PATH);
   const text = `${JSON.stringify({ [SECRET_NAME]: Buffer.from(pem).toString('base64') })}\n`;
+  // `wx` creates the file or fails, and never follows a link.
+  const file = await open(path, 'wx', 0o600).catch((err: NodeJS.ErrnoException) => {
+    throw err.code === 'EEXIST' ? refuse(APP_KEY_PATH, "already exists, and setup won't replace it", err) : err;
+  });
   try {
-    // `wx` creates the file or fails, and never follows a link.
-    await writeFile(path, text, { flag: 'wx', mode: 0o600 });
+    // Some disks, such as a Windows drive under WSL, ignore the mode, so it's read back while the file is empty.
+    if (isWide(await file.stat())) {
+      throw refuse(APP_KEY_PATH, "can't be kept private on this disk, which ignores file permissions. Set the site up in a folder on another disk");
+    }
+    await file.writeFile(text);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw refuse(APP_KEY_PATH, "already exists, and setup won't replace it", err);
     // Half a key is of no use, and it would stop the next write.
     await rm(path, { force: true }).catch(() => undefined);
     throw err;
+  } finally {
+    await file.close();
   }
 }
 
@@ -94,7 +108,7 @@ async function readPrivateFile(path: string): Promise<string> {
   try {
     const stats = await file.stat();
     checkOwner(APP_KEY_PATH, stats);
-    if (process.platform !== 'win32' && (stats.mode & 0o177) !== 0) {
+    if (isWide(stats)) {
       throw refuse(APP_KEY_PATH, `must have the permissions 0600, so that only you can open it. Run chmod 600 ${APP_KEY_PATH}`);
     }
     return await file.readFile('utf8');
@@ -107,7 +121,8 @@ async function readPrivateFile(path: string): Promise<string> {
  * Deletes the key file, or does nothing when there is none. The key itself still works, since the
  * site's Worker holds a copy.
  * @param root - the site's folder
+ * @throws CairnError `setup.key-file-refused` when setup's folder is a link or another user's
  */
 export async function deleteAppKey(root: string): Promise<void> {
-  await rm(join(root, APP_KEY_PATH), { force: true });
+  if (await hasWorkDir(root)) await rm(join(root, APP_KEY_PATH), { force: true });
 }

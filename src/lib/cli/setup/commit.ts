@@ -52,8 +52,9 @@ export const commitStep: SetupStep = {
     }
 
     // The key file is never among the paths below. This also keeps it from a commit the owner makes later.
+    // `check-ignore` stops on the literal paths that every other command here takes.
     try {
-      await runStepGit(context, ['check-ignore', '--quiet', APP_KEY_PATH]);
+      await runStepGit(context, ['--no-literal-pathspecs', 'check-ignore', '--quiet', APP_KEY_PATH]);
     } catch (cause) {
       throw new CairnError('setup.key-file-refused', {
         cause,
@@ -64,10 +65,10 @@ export const commitStep: SetupStep = {
     }
 
     const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];
-    await runStepGit(context, ['--literal-pathspecs', 'add', '--force', ...fromInput], { input });
+    await runStepGit(context, ['add', '--force', ...fromInput], { input });
     // Git reads a person's name from these before any setting, so one set in the shell can't replace the author.
     const env = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
-    const commit = ['--literal-pathspecs', 'commit', '--quiet', '--no-verify', '--no-gpg-sign', '--message', 'Create the site with cairn'];
+    const commit = ['commit', '--quiet', '--no-verify', '--no-gpg-sign', '--message', 'Create the site with cairn'];
     await runStepGit(context, [...commit, '--only', ...fromInput], { input, env });
   },
 };

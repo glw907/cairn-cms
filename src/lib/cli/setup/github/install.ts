@@ -75,12 +75,13 @@ function sendWith({ endpoints, scrubber, signal }: InstallOptions, credential: s
 
 /** Makes the sender that speaks as the app. Its signature lasts nine minutes, so each check signs again. */
 async function sendAsApp(options: InstallOptions): Promise<Send> {
+  const { root, app, scrubber } = options;
   // A missing key fails to sign, as a damaged one does.
-  const pem = Buffer.from((await readAppKey(options.root)) ?? '', 'base64').toString();
-  options.scrubber.add(pem);
-  const jwt = await appJwt(String(options.app.appId), pem).catch(() => {
+  const pem = Buffer.from((await readAppKey(root)) ?? '', 'base64').toString();
+  scrubber.add(pem);
+  const jwt = await appJwt(String(app.appId), pem).catch(() => {
     // The signer's error comes from parsing the key, so it goes no further.
-    throw new CairnError('setup.step-failed', { message: `Setup can't sign in as the GitHub App ${options.app.appSlug} with the key in ${APP_KEY_PATH}. Delete that file if it's there` });
+    throw new CairnError('setup.step-failed', { message: `Setup can't sign in as the GitHub App ${app.appSlug} with the key in ${APP_KEY_PATH}. Delete that file if it's there` });
   });
   return sendWith(options, jwt);
 }

@@ -154,7 +154,7 @@ const findCalls = (words: string): string[] => listCalls().filter((call) => call
 
 /** The commands and requests so far that change something at a provider. A token GitHub gives for a read isn't one. */
 function listChanges(): string[] {
-  const reads = [/^d1 migrations list /, /^workers list /, /^accounts tokens list /, /^auth list/, /^d1 query \S+ --sql SELECT /];
+  const reads = [/^d1 migrations list /, /^workers list /, /^accounts tokens list /, /^auth list$/, /^d1 query \S+ --sql SELECT /];
   const sent = github.requests.filter(({ method, path }) => method !== 'GET' && !path.endsWith('/access_tokens'));
   return [...listCalls().filter((call) => !reads.some((read) => read.test(call))), ...sent.map(({ method, path }) => `${method} ${path}`)];
 }
@@ -376,7 +376,9 @@ it('a run with a supplied token keeps the note that an earlier sign-in is still 
 
 it('makes no deploy token when GitHub refuses setup a token', async () => {
   await updateRunFile(root, (run) => ({ ...run, github: { ...run.github, installationId: 32 } }));
-  expect((await runAll()).error).toMatchObject({ conditionId: expect.stringMatching(/^setup\./) });
+  const { error, states } = await runAll();
+  expect(error).toMatchObject({ conditionId: expect.stringMatching(/^setup\./) });
+  expect(states.at(-1)).toBe('deploy-token running');
   expect(findCalls('accounts tokens create')).toEqual([]);
 });
 

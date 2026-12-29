@@ -7,7 +7,7 @@ import { CairnError } from '../../../diagnostics/error.js';
 import { childOutput, runChild, type ChildResult } from '../../site/child.js';
 
 /** The `cf` profile that holds setup's sign-in, apart from any sign-in the owner already has. */
-const PROFILE = 'cairn-setup';
+export const PROFILE = 'cairn-setup';
 
 /** The commands that take a profile's name as an argument. `cf` refuses the `--profile` flag on them. */
 const NAMES_ITS_PROFILE = ['create', 'delete'];
@@ -19,6 +19,12 @@ const NAMES_ITS_PROFILE = ['create', 'delete'];
  */
 const NETWORK_FAILURE =
   /fetch failed|request timed out|could not refresh your stored oauth token|cloudflare auth server|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
+
+/** How `cf` words a keychain failure. The bare words won't do, since a site or a folder can have one in its name. */
+const KEYRING = /CLOUDFLARE_AUTH_USE_KEYRING is set|the keyring backend|`@napi-rs\/keyring`|via secret-tool \(exit|macOS Keychain \(exit/;
+
+/** The advice `cf` ends a keychain error with, to keep the sign-in in a plain file. Setup never does. */
+const PLAIN_FILE_ADVICE = /\n+Or disable keyring storage:.*/;
 
 /** Where the credential comes from: the signed-in profile, or a token the owner supplied. */
 export type CredentialSource = { readonly kind: 'profile' } | { readonly kind: 'token'; readonly token: string };
@@ -50,8 +56,18 @@ export interface CfRunOptions extends CfCallOptions {
   readonly onOutput?: (line: string) => void;
 }
 
+/** How `cf` classed a failure. A `setup.provider-refused` has it as its `cause` when `cf` gave a reason. */
+export interface CfFailure {
+  /** `api` is an answer from Cloudflare, and `command` is `cf`'s own refusal. */
+  readonly kind: unknown;
+  /** Cloudflare's HTTP status, on an `api` failure. */
+  readonly status?: unknown;
+}
+
 /** Runs `cf` commands with one credential. */
 export interface CfRunner {
+  /** Which kind of credential the commands get. */
+  readonly source: CredentialSource['kind'];
   /**
    * Runs a command to its end.
    * @returns what it printed to stdout, scrubbed
@@ -123,12 +139,13 @@ function createLineReader(onLine: (line: string) => void): { push(chunk: string)
 }
 
 /** Reads the last `{"error": …}` line in what a failed command printed to stderr. */
-function readErrorLine(stderr: string): { kind?: unknown; message: string } | undefined {
+function readErrorLine(stderr: string): { kind?: unknown; status?: unknown; message: string } | undefined {
   for (const line of stderr.split('\n').reverse()) {
     if (!line.startsWith('{"error":')) continue;
     try {
       const { error } = JSON.parse(line);
-      if (typeof error?.message === 'string') return error;
+      if (typeof error?.message !== 'string') continue;
+      return { ...error, message: error.message.replace(PLAIN_FILE_ADVICE, '') };
     } catch {
       // A line that doesn't parse is no reply, so the search goes on.
     }
@@ -150,8 +167,8 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
   const scrub = (text: string): string =>
     options.scrub(stripVTControlCharacters(text).replace(/[^\P{Cc}\n\t]/gu, ''));
 
-  const refused = (args: readonly string[], why: string): CairnError =>
-    new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`) });
+  const refused = (args: readonly string[], why: string, cause?: CfFailure): CairnError =>
+    new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`), cause });
 
   /**
    * Runs a command to its end and returns stdout as `cf` printed it. A failure's message leaves stdout out when
@@ -181,6 +198,11 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     if (result.code === 0) return result.stdout;
 
     const error = readErrorLine(result.stderr);
+    // An `api` error quotes Cloudflare, so a keychain it names isn't the owner's.
+    if (error && source.kind === 'profile' && error.kind !== 'api' && KEYRING.test(error.message)) {
+      const message = scrub(`\`${commandName(args)}\` failed: ${error.message}`);
+      throw new CairnError('setup.no-keyring', { message });
+    }
     // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's, and an `api`
     // error is an answer from Cloudflare, whatever it quotes.
     if (error && (error.kind === 'transport' || (error.kind !== 'api' && NETWORK_FAILURE.test(error.message)))) {
@@ -193,10 +215,13 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     const printed = childOutput({ ...result, stderr, ...(isReply && { stdout: '' }) });
     const why = error && error.kind !== 'exit' ? error.message : printed;
     if (why === '') throw refused(args, `stopped with exit code ${result.code} and gave no reason`);
-    throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`);
+    // The cause leaves out `cf`'s message, which isn't scrubbed.
+    const failure = error && { kind: error.kind, status: error.status };
+    throw refused(args, `failed:${why.includes('\n') ? '\n' : ' '}${why}`, failure);
   };
 
   return {
+    source: source.kind,
     run: async (args, call) => scrub(await start(args, call)),
     async runJson(args, { isExpected, ...call }) {
       const stdout = await start(args, call, true);

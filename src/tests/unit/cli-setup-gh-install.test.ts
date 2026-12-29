@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GithubApp } from '../../lib/cli/setup/github/app.js';
 import { createInstallationToken, installApp } from '../../lib/cli/setup/github/install.js';
 import { startLocalServer, type LocalServer } from '../../lib/cli/setup/github/server.js';
-import { writeAppKey } from '../../lib/cli/setup/key-file.js';
+import { deleteAppKey, writeAppKey } from '../../lib/cli/setup/key-file.js';
 import { readRunFile, updateRunFile } from '../../lib/cli/setup/run-file.js';
 import { createScrubber, type Scrubber } from '../../lib/cli/setup/scrub.js';
 import { startFakeGithub, type FakeGithub, type FakeReply, type FakeRoutes } from './_fake-github.js';
@@ -166,13 +166,24 @@ describe('installApp: the check', () => {
   it("stops at an install on another account, and doesn't remove it", async () => {
     installs = [{ id: 31, on: ['tidewater'], account: 78 }];
     const github = await startGithub();
-    await expect((await begin({ github })).done).rejects.toMatchObject({ conditionId: 'setup.install-refused' });
+    await expect((await begin({ github })).done).rejects.toMatchObject({ conditionId: 'setup.step-failed' });
     expect(listRequests(github)).toEqual(['GET /app/installations']);
+  });
+
+  it('waits while GitHub still lists an install the owner removed beside the new one', async () => {
+    installs = [{ id: 31, on: 'all' }, { id: 32, on: ['tidewater'] }];
+    const github = await startGithub();
+    const { server, done } = await beginWaiting(github);
+    installs = installs.slice(1);
+    await comeBack(server, 32);
+    expect(await done).toEqual({ ...ACCEPTED, installationId: 32 });
+    expect(listRequests(github)).not.toContain(REPAIRED);
   });
 
   const emptyRoute = 'GET /repos/marlow/tidewater/git/matching-refs/heads';
   it.each<[string, string, FakeReply]>([
     ['a refused list', 'GET /app/installations', { status: 401, json: { message: 'Bad credentials' } }],
+    ['an install of no account', 'GET /app/installations', { json: [{ id: 31, repository_selection: 'all' }] }],
     ['no token', 'POST /app/installations/31/access_tokens', { status: 201, json: {} }],
     ['a repository of another owner', 'GET /installation/repositories', { json: { repositories: [{ id: 900, name: 'tidewater', owner: { id: 78, login: 'other' } }] } }],
     ['a repository name that is a path', 'GET /installation/repositories', { json: { repositories: [{ id: 900, name: '..', owner: { id: 77, login: 'marlow' } }] } }],
@@ -258,8 +269,7 @@ describe('installApp: the repair', () => {
   it("counts an install once when GitHub's list still shows it", async () => {
     const list = { json: [{ id: 31, account: { id: 77 }, repository_selection: 'all' }] };
     const github = await startGithub({ 'GET /app/installations': list });
-    const { server, open } = await begin({ github, pollMs: 60_000 });
-    await vi.waitFor(() => expect(open).toHaveBeenCalled());
+    const { server } = await beginWaiting(github);
     await comeBack(server);
     await comeBack(server);
     expect(listRequests(github).filter((request) => request === REPAIRED)).toHaveLength(1);
@@ -270,7 +280,7 @@ describe('installApp: the repair', () => {
     installs = [{ id: 31, on: 'all' }];
     const github = await startGithub();
     await expect((await begin({ github })).done).rejects.toMatchObject({
-      conditionId: 'setup.install-refused',
+      conditionId: 'setup.step-failed',
       message: expect.stringContaining(`${WEB}/settings/installations/31`),
     });
     expect(listRequests(github)).not.toContain(REPAIRED);
@@ -308,6 +318,12 @@ describe('installApp: the wait', () => {
     });
     installs = [{ id: 31, on: ['tidewater'] }];
     expect(await (await begin({ github })).done).toEqual(ACCEPTED);
+  });
+
+  it('names the key file when setup cannot sign as the app', async () => {
+    await deleteAppKey(root);
+    const { done } = await begin({ github: await startGithub() });
+    await expect(done).rejects.toMatchObject({ conditionId: 'setup.step-failed', message: expect.stringContaining('.cairn/app-key.json') });
   });
 
   it('stops with the run', async () => {

@@ -73,9 +73,9 @@ export const isId = (value: unknown): value is number => Number.isSafeInteger(va
 /** Checks a slug or a login from GitHub's answer, which becomes part of an address and of the commit's author. */
 export const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
 
-/** Builds the address of GitHub's page for a new private repository, with its name filled in. */
-export function buildRepositoryUrl(webOrigin: string, repository: string): string {
-  return `${webOrigin}/new?name=${encodeURIComponent(repository)}&visibility=private`;
+/** Builds the address of GitHub's page for a new private repository, with its name filled in when there is one. */
+export function buildRepositoryUrl(webOrigin: string, repository?: string): string {
+  return `${webOrigin}/new?${repository === undefined ? '' : `name=${encodeURIComponent(repository)}&`}visibility=private`;
 }
 
 /** Builds the address of GitHub's page that installs the app. */

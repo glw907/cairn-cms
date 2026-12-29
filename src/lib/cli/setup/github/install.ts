@@ -7,7 +7,7 @@ import { CairnError } from '../../../diagnostics/error.js';
 import { githubHeaders } from '../../../github/http.js';
 import { appJwt } from '../../../github/signing.js';
 import { createClient, type ProviderResponse } from '../http.js';
-import { readAppKey } from '../key-file.js';
+import { APP_KEY_PATH, readAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
 import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
@@ -24,9 +24,6 @@ const MAX_REPAIRS = 3;
 /** How long setup uses an installation token. GitHub ends one after 60 minutes, and a step can take a few. */
 const TOKEN_MS = 50 * 60_000;
 
-/** What a check may do on GitHub, which is only read. */
-const READ_ONLY = { permissions: { contents: 'read', metadata: 'read' } };
-
 /** What every call as the app needs. */
 export interface InstallOptions {
   /** The site's folder, which holds the app's key. */
@@ -37,13 +34,15 @@ export interface InstallOptions {
   /** Gets every credential before anything else sees it. */
   readonly scrubber: Scrubber;
   readonly signal?: AbortSignal;
+  /** A clock in milliseconds. Only a test passes one. */
+  readonly now?: () => number;
 }
 
 /** The app's install and the one repository it reaches, as the run file keeps them. */
 export type Install = Required<Pick<NonNullable<RunFile['github']>, 'installationId' | 'repositoryId' | 'repositoryName'>>;
 
 /** What GitHub says about the app's install. One that doesn't fit comes with the page that asks for another. */
-export type InstallCheck =
+type InstallCheck =
   | { readonly kind: 'none' }
   | ({ readonly kind: 'accepted' } & Install)
   | { readonly kind: 'unfit'; readonly installationId: number; readonly page: LocalPage };
@@ -59,7 +58,7 @@ type Send = (method: string, path: string, body?: unknown) => Promise<ProviderRe
 
 /** Builds the error for an answer setup can't go on from. */
 function refuse(request: string, { status }: ProviderResponse): CairnError {
-  return new CairnError('setup.provider-refused', { message: `GitHub gave an answer setup can't use when it was asked to ${request} (HTTP status ${status})` });
+  return new CairnError('setup.provider-refused', { message: `Setup asked GitHub to ${request} and can't use the answer (HTTP status ${status})` });
 }
 
 /** Reads a field of an answer, which can be anything. */
@@ -76,15 +75,12 @@ function sendWith({ endpoints, scrubber, signal }: InstallOptions, credential: s
 
 /** Makes the sender that speaks as the app. Its signature lasts nine minutes, so each check signs again. */
 async function sendAsApp(options: InstallOptions): Promise<Send> {
-  const key = await readAppKey(options.root);
-  if (key === undefined) {
-    throw new CairnError('setup.step-failed', { message: `Setup has no key for the GitHub App ${options.app.appSlug}` });
-  }
-  const pem = Buffer.from(key, 'base64').toString();
+  // A missing key fails to sign, as a damaged one does.
+  const pem = Buffer.from((await readAppKey(options.root)) ?? '', 'base64').toString();
   options.scrubber.add(pem);
   const jwt = await appJwt(String(options.app.appId), pem).catch(() => {
     // The signer's error comes from parsing the key, so it goes no further.
-    throw new CairnError('setup.step-failed', { message: `Setup can't sign in with the saved key of the GitHub App ${options.app.appSlug}` });
+    throw new CairnError('setup.step-failed', { message: `Setup can't sign in as the GitHub App ${options.app.appSlug} with the key in ${APP_KEY_PATH}. Delete that file if it's there` });
   });
   return sendWith(options, jwt);
 }
@@ -94,8 +90,8 @@ async function takeToken(options: InstallOptions, installationId: number, limits
   const asApp = await sendAsApp(options);
   const answer = await asApp('POST', `/app/installations/${installationId}/access_tokens`, limits);
   const token = read(answer.json, 'token');
-  if (typeof token === 'string') options.scrubber.add(token);
-  if (answer.status !== 201 || typeof token !== 'string' || token === '') throw refuse('give setup a token', answer);
+  if (answer.status !== 201 || typeof token !== 'string' || token === '') throw refuse('give it a token', answer);
+  options.scrubber.add(token);
   return token;
 }
 
@@ -105,7 +101,7 @@ function parseRepository(json: unknown, { ownerId }: GithubApp, answer: Provider
   const login = read(owner, 'login');
   // The name becomes part of a path, where a name of dots would lead elsewhere.
   const named = typeof name === 'string' && /^[\w.-]+$/.test(name) && !/^\.+$/.test(name);
-  if (!isId(id) || !named || !isName(login) || read(owner, 'id') !== ownerId) throw refuse('name the repository', answer);
+  if (!isId(id) || !named || !isName(login) || read(owner, 'id') !== ownerId) throw refuse("identify the app's repository", answer);
   return { id, name, fullName: `${login}/${name}` };
 }
 
@@ -128,8 +124,11 @@ async function findPlanned({ app, siteName }: InstallOptions, asInstall: Send): 
 }
 
 /** Builds a page that asks for the install. With a repository's id, GitHub opens with it already selected. */
-function buildAsk(options: InstallOptions, kind: 'install' | 'all-repositories' | 'several-repositories' | 'no-repository', repositoryId?: number): LocalPage {
-  const { app, endpoints, siteName } = options;
+function buildAsk(
+  { app, endpoints, siteName }: InstallOptions,
+  kind: 'install' | 'all-repositories' | 'several-repositories' | 'no-repository',
+  repositoryId?: number,
+): LocalPage {
   const { repository } = deriveNames(siteName);
   const install = buildInstallUrl(endpoints.web, app.appSlug);
   const installUrl = repositoryId === undefined ? install : `${install}/permissions?suggested_target_id=${app.ownerId}&repository_ids[]=${repositoryId}`;
@@ -138,56 +137,52 @@ function buildAsk(options: InstallOptions, kind: 'install' | 'all-repositories' 
 
 /** Builds the page for a repository that isn't empty. Its new-repository link has no name, since the planned one may be taken. */
 function buildHasFiles({ app, endpoints }: InstallOptions, fullName: string): LocalPage {
-  const repositoryUrl = `${endpoints.web}/new?visibility=private`;
-  return { kind: 'has-files', repository: fullName, repositoryUrl, installUrl: buildInstallUrl(endpoints.web, app.appSlug) };
+  return { kind: 'has-files', repository: fullName, repositoryUrl: buildRepositoryUrl(endpoints.web), installUrl: buildInstallUrl(endpoints.web, app.appSlug) };
 }
 
 /**
  * Asks GitHub, signed as the app, whether the app is installed on one empty repository of its owner. It
  * changes nothing on GitHub. The repository an earlier check accepted may have files, since setup pushes
- * the site to it.
- * @param options - the app and how to reach GitHub
- * @param removed - installs already deleted, which GitHub's list can still show for a moment
- * @throws CairnError `setup.provider-refused` for an answer setup can't use, `setup.provider-unreachable`
- *  for none, `setup.step-failed` when the app's key can't sign, and `setup.install-refused` when the
- *  install is another account's
+ * the site to it. GitHub's list can still show the installs in `removed` for a moment.
  */
-export async function checkInstall(options: InstallOptions, removed: ReadonlySet<number> = new Set()): Promise<InstallCheck> {
+async function checkInstall(options: InstallOptions, removed: ReadonlySet<number>): Promise<InstallCheck> {
   const { root, app } = options;
   const asApp = await sendAsApp(options);
   const answer = await asApp('GET', '/app/installations?per_page=100');
   if (answer.status !== 200 || !Array.isArray(answer.json)) throw refuse("list the app's installs", answer);
   const listed = answer.json.filter((install: unknown) => !removed.has(read(install, 'id') as number));
-  if (listed.length === 0) return { kind: 'none' };
-  // One account can hold one install of an app, and only the owner's account can install a private app.
-  const [install] = listed;
-  if (listed.length > 1 || read(read(install, 'account'), 'id') !== app.ownerId) {
-    throw new CairnError('setup.install-refused', { message: `The GitHub App ${app.appSlug} is installed on an account other than ${app.ownerLogin}` });
+  const accounts = listed.map((install) => read(read(install, 'account'), 'id'));
+  if (!accounts.every(isId)) throw refuse("list the app's installs", answer);
+  // Only the owner's account can install a private app, so the owner has made this one public.
+  if (accounts.some((id) => id !== app.ownerId)) {
+    const message = `The GitHub App ${app.appSlug} is installed on an account other than ${app.ownerLogin}. Setup left that install in place. Uninstall the app from the other account`;
+    throw new CairnError('setup.step-failed', { message });
   }
+  // An account holds one install of an app, so a second is one the owner removed that GitHub still lists.
+  if (listed.length !== 1) return { kind: 'none' };
+  const [install] = listed;
   const installationId = read(install, 'id');
   const selection = read(install, 'repository_selection');
   if (!isId(installationId) || (selection !== 'all' && selection !== 'selected')) throw refuse("list the app's installs", answer);
 
-  const asInstall = sendWith(options, await takeToken(options, installationId, READ_ONLY));
+  const unfit = (page: LocalPage): InstallCheck => ({ kind: 'unfit', installationId, page });
+  // A check only reads, so its token can do nothing else.
+  const token = await takeToken(options, installationId, { permissions: { contents: 'read', metadata: 'read' } });
+  const asInstall = sendWith(options, token);
+  let only: Repository | undefined;
   if (selection === 'selected') {
     const held = await asInstall('GET', '/installation/repositories?per_page=100');
     const repositories = read(held.json, 'repositories');
     if (held.status !== 200 || !Array.isArray(repositories)) throw refuse("list the install's repositories", held);
-    if (repositories.length === 1) {
-      const { id, name, fullName } = parseRepository(repositories[0], app, held);
-      const { repositoryId } = (await readRunFile(root)).github ?? {};
-      if (id === repositoryId || (await isEmpty(asInstall, fullName))) {
-        return { kind: 'accepted', installationId, repositoryId: id, repositoryName: name };
-      }
-      return { kind: 'unfit', installationId, page: buildHasFiles(options, fullName) };
-    }
+    if (repositories.length === 1) only = parseRepository(repositories[0], app, held);
   }
   // The planned repository's id is read now, because nothing can see a private one once the install is gone.
-  const planned = await findPlanned(options, asInstall);
-  if (planned === undefined) return { kind: 'unfit', installationId, page: buildAsk(options, 'no-repository') };
-  if (!(await isEmpty(asInstall, planned.fullName))) return { kind: 'unfit', installationId, page: buildHasFiles(options, planned.fullName) };
-  const kind = selection === 'all' ? 'all-repositories' : 'several-repositories';
-  return { kind: 'unfit', installationId, page: buildAsk(options, kind, planned.id) };
+  const target = only ?? (await findPlanned(options, asInstall));
+  if (target === undefined) return unfit(buildAsk(options, 'no-repository'));
+  const kept = only !== undefined && only.id === (await readRunFile(root)).github?.repositoryId;
+  if (!kept && !(await isEmpty(asInstall, target.fullName))) return unfit(buildHasFiles(options, target.fullName));
+  if (only !== undefined) return { kind: 'accepted', installationId, repositoryId: only.id, repositoryName: only.name };
+  return unfit(buildAsk(options, selection === 'all' ? 'all-repositories' : 'several-repositories', target.id));
 }
 
 /** Removes an install that doesn't fit. One the run file names stays, because the site may already run on it. */
@@ -196,8 +191,8 @@ async function removeInstall(options: InstallOptions, installationId: number): P
   const { github } = await readRunFile(root);
   if (github?.installationId === installationId) {
     const link = `${endpoints.web}/settings/installations/${installationId}`;
-    const message = `The GitHub App ${app.appSlug} doesn't reach ${app.ownerLogin}/${github.repositoryName} alone anymore. Setup left the install in place, because your site may use it. Select only that repository at ${link}`;
-    throw new CairnError('setup.install-refused', { message });
+    const message = `The GitHub App ${app.appSlug} must reach only ${app.ownerLogin}/${github.repositoryName}, and its install on GitHub has changed. Setup left the install in place, because your site may use it. Select only that repository at ${link}`;
+    throw new CairnError('setup.step-failed', { message });
   }
   const asApp = await sendAsApp(options);
   const answer = await asApp('DELETE', `/app/installations/${installationId}`);
@@ -215,8 +210,6 @@ export interface InstallAppOptions extends InstallOptions {
   readonly onWait: (until: number) => void;
   /** Called with a line for the owner when the app is on a repository of another name. */
   readonly onNotice: (line: string) => void;
-  /** A clock in milliseconds. Only a test passes one. */
-  readonly now?: () => number;
   /** The pause between two checks, in milliseconds. Only a test passes one. */
   readonly pollMs?: number;
 }
@@ -226,33 +219,31 @@ export interface InstallAppOptions extends InstallOptions {
  * already fits returns at once. The local server is closed either way.
  * @returns the install, once it's in the run file
  * @throws CairnError `setup.approval-timed-out` when 15 minutes pass without an install,
- *  `setup.install-refused` after the third install setup removed or for one it must not remove, and what
- *  `checkInstall` does. The reason the run's signal gives comes through as it is
+ *  `setup.install-refused` after the third install setup removed, `setup.step-failed` for one it must not
+ *  remove or when the app's key can't sign, `setup.provider-refused` for an answer setup can't use, and
+ *  `setup.provider-unreachable` for none. The reason the run's signal gives comes through as it is
  */
 export async function installApp(options: InstallAppOptions): Promise<Install> {
   const { root, siteName, app, server, open, onWait, onNotice, now = Date.now, pollMs = POLL_MS } = options;
   const { repository } = deriveNames(siteName);
   const removed = new Set<number>();
   let until: number | undefined;
-  let answerBrowser: (() => Promise<void>) | undefined;
+  let answerBrowser: (() => Promise<unknown>) | undefined;
 
   const ask = (page: LocalPage) => {
     server.show(page);
-    until = now() + APPROVAL_MS;
-    onWait(until);
+    const end = now() + APPROVAL_MS;
+    onWait(end);
     // GitHub sends the browser back only to the run that created the app. In a later run, this shows the page.
     if (!server.sentOn) open(server.address);
+    return end;
   };
-  const check = async (): Promise<InstallCheck> => {
-    try {
-      return await checkInstall(options, removed);
-    } catch (err) {
-      // One lost request in a 15-minute wait isn't worth stopping for, and the next check tries again.
-      const lost = err instanceof CairnError && err.conditionId === 'setup.provider-unreachable';
-      if (lost && until !== undefined && now() < until && !options.signal?.aborted) return { kind: 'none' };
+  // One lost request in a 15-minute wait isn't worth stopping for, and the next check tries again.
+  const check = () =>
+    checkInstall(options, removed).catch((err): InstallCheck => {
+      if (until !== undefined && err instanceof CairnError && err.conditionId === 'setup.provider-unreachable') return { kind: 'none' };
       throw err;
-    }
-  };
+    });
 
   try {
     for (;;) {
@@ -273,14 +264,13 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
         await removeInstall(options, found.installationId);
         removed.add(found.installationId);
         if (removed.size === MAX_REPAIRS) {
-          throw new CairnError('setup.install-refused', { message: `Setup removed ${MAX_REPAIRS} installs of the GitHub App ${app.appSlug}, because none was on one empty repository` });
+          throw new CairnError('setup.install-refused', { message: `Setup removed ${MAX_REPAIRS} installs of the GitHub App ${app.appSlug}, because none was limited to one empty repository` });
         }
-        ask(found.page);
-      } else if (until === undefined) {
-        ask(buildAsk(options, 'install'));
+        until = ask(found.page);
       }
-      if (until !== undefined && now() >= until) {
-        throw new CairnError('setup.approval-timed-out', { message: `Nobody installed the GitHub App ${app.appSlug} within 15 minutes` });
+      until ??= ask(buildAsk(options, 'install'));
+      if (now() >= until) {
+        throw new CairnError('setup.approval-timed-out', { message: `The GitHub App ${app.appSlug} wasn't installed on an empty repository within 15 minutes` });
       }
       await answerBrowser?.();
       answerBrowser = await server.waitForReturn(pollMs);
@@ -297,20 +287,16 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
 /**
  * Makes the source of the token that later steps push and store secrets with. The token reaches the one
  * repository, and it stays in memory.
- * @param options - the app and how to reach GitHub, with a clock that only a test passes
+ * @param options - the app and how to reach GitHub
  * @param install - the accepted install
  * @returns a function that gives the token, and takes another from GitHub when the last one is 50 minutes old
  */
-export function createInstallationToken(
-  options: InstallOptions & { readonly now?: () => number },
-  install: Install,
-): () => Promise<string> {
+export function createInstallationToken(options: InstallOptions, install: Install): () => Promise<string> {
   const { now = Date.now } = options;
   let last: { readonly token: string; readonly takenAt: number } | undefined;
   return async () => {
     if (last === undefined || now() - last.takenAt >= TOKEN_MS) {
-      const takenAt = now();
-      last = { token: await takeToken(options, install.installationId, { repository_ids: [install.repositoryId] }), takenAt };
+      last = { takenAt: now(), token: await takeToken(options, install.installationId, { repository_ids: [install.repositoryId] }) };
     }
     return last.token;
   };

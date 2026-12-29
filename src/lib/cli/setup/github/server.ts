@@ -62,7 +62,7 @@ export interface LocalServer {
    *  page the server shows by then, and that settles once they have it
    * @throws the reason the run's signal gives
    */
-  waitForReturn(ms: number): Promise<(() => Promise<void>) | undefined>;
+  waitForReturn(ms: number): Promise<(() => Promise<unknown>) | undefined>;
   /** Stops the server and drops its connections. A wait that's still open never settles. */
   close(): Promise<void>;
 }
@@ -186,9 +186,7 @@ export async function startLocalServer({ siteName, scrub, signal }: LocalServerO
         const settle = () => {
           stop();
           const arrived = browsers.splice(0);
-          const answerAll = async () => {
-            await Promise.all(arrived.map((reply) => new Promise<void>((sent) => reply({ status: 200, page: shown, sent }))));
-          };
+          const answerAll = () => Promise.all(arrived.map((reply) => new Promise<void>((sent) => reply({ status: 200, page: shown, sent }))));
           resolve(arrived.length === 0 ? undefined : answerAll);
         };
         const timer = setTimeout(settle, ms);

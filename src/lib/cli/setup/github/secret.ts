@@ -3,7 +3,7 @@
 // the clear. The package is large and only setup needs it, so it's loaded when a value is sealed.
 import { githubHeaders } from '../../../github/http.js';
 import type { ProviderRequest } from '../http.js';
-import { refuse } from './install.js';
+import { refuse } from './app.js';
 
 /** What a secret is stored with. */
 export interface SecretOptions {

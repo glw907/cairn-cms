@@ -11,7 +11,7 @@ import { APP_KEY_PATH, readAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
 import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
-import { buildInstallUrl, buildRepositoryUrl, isId, isName, type GithubApp, type GithubEndpoints } from './app.js';
+import { buildInstallUrl, buildRepositoryUrl, isId, isName, refuse, type GithubApp, type GithubEndpoints } from './app.js';
 import type { LocalPage } from './pages.js';
 import { APPROVAL_MS, type LocalServer } from './server.js';
 
@@ -55,11 +55,6 @@ interface Repository {
 
 /** Sends one request, with `body` as JSON. */
 type Send = (method: string, path: string, body?: unknown) => Promise<ProviderResponse>;
-
-/** Builds the error for an answer setup can't go on from. */
-export function refuse(request: string, { status }: ProviderResponse): CairnError {
-  return new CairnError('setup.provider-refused', { message: `Setup asked GitHub to ${request} and can't use the answer (HTTP status ${status})` });
-}
 
 /** Reads a field of an answer, which can be anything. */
 function read(json: unknown, key: string): unknown {

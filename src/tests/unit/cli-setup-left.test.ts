@@ -4,7 +4,7 @@ import { listFinished } from '../../lib/cli/setup/left.js';
 import type { RunFile } from '../../lib/cli/setup/run-file.js';
 
 const LINK = 'https://github.com/example/field-notes/actions';
-const FACTS = { workflowLink: LINK, hasSignIn: true, hasLink: true };
+const FACTS = { workflowLink: LINK, hasSignIn: true, signInLink: 'https://www.example.com/admin/auth/confirm?token=t' };
 
 it('names only the cleaning up that happened', () => {
   const lastLine = (run: RunFile, hasSignIn = true) => listFinished(run, { ...FACTS, hasSignIn }).left.at(-1);
@@ -22,5 +22,5 @@ it('says what each thing that needs the owner is, with where to look', () => {
   expect(attention[0]).toContain(LINK);
   expect(attention[1]).toContain('the link above');
   expect(attention[2]).toContain('https://github.com/settings/apps/cairn-old');
-  expect(listFinished({ attention: ['mail-refused'] }, { ...FACTS, hasLink: false }).attention.join()).not.toContain('above');
+  expect(listFinished({ attention: ['mail-refused'] }, { ...FACTS, signInLink: undefined }).attention.join()).not.toContain('above');
 });

@@ -3,6 +3,6 @@
 // imports its built form.
 export { readKindChoices, type KindChoice, type SampleColors, type ThemeChoice, type ThemeOption } from './choices.js';
 export { hasSiteFiles, writeSiteFiles, type SiteFilesInput } from './write-files.js';
-export { runLiveSetup, type LiveEndpoints, type LiveSetupOptions } from './flow.js';
+export { runLiveSetup, type LiveSetupOptions } from './flow.js';
 export { runSetup, type SetupOptions } from './run.js';
 export type { SetupInputs } from './state.js';

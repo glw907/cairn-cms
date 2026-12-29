@@ -5,6 +5,7 @@ import { PROFILE } from './cloudflare/run.js';
 import { APP_KEY_PATH } from './key-file.js';
 import { deriveNames } from './names.js';
 import type { AttentionId, RunFile } from './run-file.js';
+import type { DeployOutcome } from './steps-deploy.js';
 
 /** What a run can leave on this computer, which the run file doesn't say. */
 export interface LocalState {
@@ -85,14 +86,10 @@ const ATTENTION_LINES: Readonly<Record<AttentionId, string>> = {
   'key-file-kept': `Setup couldn't delete ${APP_KEY_PATH}. Delete the file yourself.`,
 };
 
-/** What the finished screen says besides what the run file holds. */
-interface FinishedFacts {
-  /** GitHub's page about the first deploy. */
-  readonly workflowLink: string;
+/** What a finished run learned that the run file doesn't hold. */
+interface FinishedFacts extends DeployOutcome {
   /** Whether the run signed in to Cloudflare itself. */
   readonly hasSignIn: boolean;
-  /** Whether the screen shows a link that signs the owner in. */
-  readonly hasLink: boolean;
 }
 
 /**
@@ -101,7 +98,7 @@ interface FinishedFacts {
  * @param facts - what the run file doesn't say
  */
 export function listFinished(run: RunFile, facts: FinishedFacts) {
-  const { workflowLink, hasSignIn, hasLink } = facts;
+  const { workflowLink, hasSignIn, signInLink } = facts;
   const attention = run.attention ?? [];
   const isKeyGone = !attention.includes('key-file-kept');
   const cleaned = [
@@ -110,7 +107,7 @@ export function listFinished(run: RunFile, facts: FinishedFacts) {
   ];
   const writeAttention = (id: AttentionId): string => {
     const line = ATTENTION_LINES[id].replace('{link}', workflowLink);
-    return id === 'mail-refused' && hasLink ? `${line} Sign in with the link above.` : line;
+    return id === 'mail-refused' && signInLink !== undefined ? `${line} Sign in with the link above.` : line;
   };
   const copy = isKeyGone ? ' The site keeps its own copy of the key.' : '';
   return {

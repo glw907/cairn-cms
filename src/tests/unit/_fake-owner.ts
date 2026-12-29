@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sodium from 'libsodium-wrappers';
 import { vi } from 'vitest';
 import { runLiveSetup, type LiveSetupOptions } from '../../lib/cli/setup/index.js';
+import { MANIFEST_PATH } from '../../lib/cli/setup/manifest.js';
 import type { RunFile } from '../../lib/cli/setup/run-file.js';
 import { certify } from './_certify.js';
 import { startFakeGithub, type FakeReply, type FakeRoutes } from './_fake-github.js';
@@ -20,7 +21,6 @@ import { CLEAR, CTRL_C, DOWN, ENTER, fakeTerminal, readSentences, sendKeys, DARK
 
 export const HOST = 'tidewater.example.com';
 export const ZONE = { id: '0123456789abcdef0123456789abcdef', name: 'example.com', status: 'active', account: { id: 'fedcba9876543210fedcba9876543210' } };
-const MANIFEST_PATH = 'src/content/.cairn/index.json';
 const CODE = 'a180b1a3d263c81bc6441d7b990bae27d4c10679';
 const ACCOUNT_PROGRAM = new URL('./_fake-account.mjs', import.meta.url).href;
 /** How long a test waits for the run to get somewhere. Several runs at once share the processor. */
@@ -28,7 +28,7 @@ const PATIENCE = { timeout: 60_000, interval: 10 };
 
 /** What the stand-ins hand out. None may show up where setup writes. */
 export const SECRETS = {
-  deployToken: 'not-a-real-deploy-value-7Qx2',
+  deployToken: 'not-a-real-cf-value-7Qx2-Lm94',
   installationToken: 'not-a-real-installation-value-9Rt4',
   pem: generateKeyPairSync('rsa', {
     modulusLength: 2048,

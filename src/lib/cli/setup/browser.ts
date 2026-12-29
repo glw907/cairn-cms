@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { generateToken } from '../../auth/crypto.js';
 import { startProgram } from '../site/child.js';
 import { makePrivateDir } from './key-file.js';
 import { WORK_DIR } from './write-files.js';
@@ -31,15 +32,17 @@ interface OpenedPage {
   discard(): Promise<void>;
 }
 
+const EXPLORER = 'explorer.exe';
+
 /** Returns the program that opens a file on this platform. */
 function findProgram(): string {
-  if (process.platform === 'win32') return 'explorer.exe';
+  if (process.platform === 'win32') return EXPLORER;
   return process.platform === 'darwin' ? 'open' : 'xdg-open';
 }
 
 /** Serves one redirect to the address and starts the browser on a file that leads to it. */
 async function openPage(root: string, program: string, address: string): Promise<OpenedPage> {
-  const path = `/${randomBytes(32).toString('base64url')}`;
+  const path = `/${generateToken()}`;
   const file = join(root, WORK_DIR, `open-${randomBytes(8).toString('hex')}.html`);
   let finish = (): void => {};
   const done = new Promise<void>((resolve) => {
@@ -65,7 +68,11 @@ async function openPage(root: string, program: string, address: string): Promise
     const target = `http://127.0.0.1:${port}${path}`;
     const html = `<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=${target}"><title>Cairn setup</title>\n`;
     await writeFile(file, html, { flag: 'wx', mode: 0o600 });
-    startProgram(program, [file], { cwd: root, onFail: finish });
+    // Windows Explorer exits with 1 even after it opened the file.
+    const onFail = (code?: number | null): void => {
+      if (program !== EXPLORER || code !== 1) finish();
+    };
+    startProgram(program, [file], { cwd: root, onFail });
   } catch (err) {
     await discard();
     throw err;

@@ -16,7 +16,7 @@ const FLOOR: Size = { columns: 60, rows: 24 };
 const TOO_SMALL = `Make the window larger to continue. Setup needs at least ${FLOOR.columns} columns and ${FLOOR.rows} rows.`;
 
 /** The exit code of a command stopped with Ctrl+C, by shell convention: 128 plus the signal's number. */
-const STOPPED_CODE = 130;
+export const STOPPED_CODE = 130;
 
 /** The streams and environment the screens run on, such as `process.stdin`, `process.stdout`, and `process.env`. */
 export interface TerminalStreams {

@@ -12,7 +12,7 @@ import { runAccountSteps } from '../../lib/cli/setup/steps-accounts.js';
 import type { SetupEvent } from '../../lib/cli/term/progress-state.js';
 import { startFakeGithub } from './_fake-github.js';
 import { HOST, makeWorld, SECRETS, stubPrograms, ZONE, type World } from './_fake-owner.js';
-import { DARK, expectGivenBack, readSentences, type FakeTerminal } from './_fake-terminal.js';
+import { CLEAR, DARK, ENTER, expectGivenBack, readSentences, type FakeTerminal } from './_fake-terminal.js';
 
 /** Every event a run of this file gave the Progress screen. */
 const events: SetupEvent[] = vi.hoisted(() => []);
@@ -328,9 +328,9 @@ it('a name changed at Review to a taken one creates nothing', async () => {
   const run = world.start();
   await run.answer();
   await run.see('REVIEW THE SETTINGS');
-  run.press('\r');
+  run.press(ENTER);
   await run.see('Enter keep');
-  run.press('\x7f'.repeat(40), 'Harbor', '\r');
+  run.press(CLEAR, 'Harbor', ENTER);
   await run.see('Site name Harbor');
   await run.accept();
   expect(await run.code).toBe(1);

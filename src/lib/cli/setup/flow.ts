@@ -15,6 +15,7 @@ import {
   showReview,
   showSignIn,
   showSite,
+  STOPPED_CODE,
   type AccountChoice,
   type ChooseOptions,
   type Result,
@@ -68,30 +69,28 @@ const ENDPOINTS: LiveEndpoints = {
   lookupUrl: 'https://1.1.1.1/dns-query',
 };
 
-/** The rows of the Progress screen in order, each with the steps it stands for. */
+/** The rows of the Progress screen in order, each with the step that ends it. */
 const ROWS = [
-  { id: 'cloudflare', label: 'Create the database, storage bucket, and email', steps: ['database', 'bucket', 'email'] },
-  { id: 'app', label: 'Create the repository and the GitHub App', steps: ['app'] },
-  { id: 'app-install', label: 'Install the app on the repository', steps: ['app-install'] },
-  { id: 'files', label: 'Write the site files', steps: ['write-files', 'install', 'manifest', 'write-config', 'commit'] },
-  { id: 'build', label: 'Build the site', steps: ['build'] },
-  { id: 'migrate', label: 'Set up the database tables', steps: ['migrate'] },
-  { id: 'deploy', label: 'Deploy the site', steps: ['deploy'] },
-  { id: 'https', label: 'Connect your address', steps: ['https'] },
-  { id: 'deploy-token', label: 'Store the deploy token in GitHub', steps: ['deploy-token'] },
-  { id: 'push', label: 'Push the site to GitHub', steps: ['push', 'workflow'] },
-  { id: 'owner', label: 'Create your sign-in', steps: ['owner'] },
-  { id: 'cleanup', label: 'Finish', steps: ['cleanup'] },
-] as const satisfies readonly (ProgressStep & { readonly steps: readonly string[] })[];
+  { id: 'cloudflare', label: 'Create the database, storage bucket, and email', lastStep: 'email' },
+  { id: 'app', label: 'Create the repository and the GitHub App', lastStep: 'app' },
+  { id: 'app-install', label: 'Install the app on the repository', lastStep: 'app-install' },
+  { id: 'files', label: 'Write the site files', lastStep: 'commit' },
+  { id: 'build', label: 'Build the site', lastStep: 'build' },
+  { id: 'migrate', label: 'Set up the database tables', lastStep: 'migrate' },
+  { id: 'deploy', label: 'Deploy the site', lastStep: 'deploy' },
+  { id: 'https', label: 'Connect your address', lastStep: 'https' },
+  { id: 'deploy-token', label: 'Store the deploy token in GitHub', lastStep: 'deploy-token' },
+  { id: 'push', label: 'Push the site to GitHub', lastStep: 'workflow' },
+  { id: 'owner', label: 'Create your sign-in', lastStep: 'owner' },
+  { id: 'cleanup', label: 'Finish', lastStep: 'cleanup' },
+] as const satisfies readonly (ProgressStep & { readonly lastStep: string })[];
 
-/** The rows whose steps need the app's key, which the last step deletes. */
+/** The rows of the account steps. Those steps need the app's key, which the last row deletes. */
 const ACCOUNT_ROWS = ROWS.slice(0, 3);
 
 const STOP_LINE = 'Run `npx cairn new` in this folder to continue.';
 /** The exit code when the run ends early and the screen says why. */
 const FAILED = 1;
-/** The exit code after Ctrl+C. */
-const STOPPED = 130;
 /** How long a finished run waits for a browser that is still starting, in milliseconds. */
 const BROWSER_GRACE_MS = 5000;
 
@@ -132,7 +131,7 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
     if (code === 0) await opener.close(BROWSER_GRACE_MS);
     return code;
   } catch (err) {
-    if (signal?.aborted) return STOPPED;
+    if (signal?.aborted) return STOPPED_CODE;
     const shown = await showFailure(terminal, describeFailure(live, err));
     return shown.kind === 'stopped' ? shown.code : FAILED;
   } finally {
@@ -180,14 +179,13 @@ async function askEverything(live: LiveRun): Promise<number | undefined> {
   const session = signedIn.answer;
   const chosen = await chooseAddress(live, site, session);
   if (chosen.kind === 'stopped') return chosen.code;
-  const { choice, domain } = chosen.answer;
-  if (choice.domain === undefined || domain === undefined) {
+  if (chosen.answer === undefined) {
     const { remediation } = condition('setup.no-domain');
     streams.output.write(`\nSetup stopped. Nothing was created.\nThis Cloudflare account has no active domain. ${remediation.replace('the command', 'setup')}\n`);
     return FAILED;
   }
 
-  const { account, address } = choice;
+  const { account, address, domain } = chosen.answer;
   const names = deriveNames(site.name);
   const accounts = { ...names, domain: domain.zoneName, address, email: session.email ?? '', folder: root };
   const reviewed = await showReview(terminal, { kinds, answers: site, accounts });
@@ -241,12 +239,15 @@ async function signIn(live: LiveRun): Promise<Result<CfSession>> {
   return { kind: 'finished', answer: session };
 }
 
-/** Asks where the site will live. The names it will take are looked up along with the address. */
+/**
+ * Asks where the site will live. The names it will take are looked up along with the address.
+ * @returns the owner's choice, or nothing when the account has no active domain
+ */
 async function chooseAddress(
   { root, terminal, createRunner }: LiveRun,
   site: SiteAnswers,
   { accounts }: CfSession,
-): Promise<Result<{ choice: AccountChoice; domain?: Domain }>> {
+): Promise<Result<{ account: AccountChoice['account']; address: string; domain: Domain } | undefined>> {
   const domains = new Map<string, Domain>();
   const lookups: Omit<ChooseOptions, 'accounts'> = {
     async listDomains(account, signal) {
@@ -270,7 +271,9 @@ async function chooseAddress(
   const chosen = await showChoose(terminal, { accounts, ...lookups });
   if (chosen.kind === 'stopped') return chosen;
   const { answer: choice } = chosen;
-  return { kind: 'finished', answer: { choice, domain: choice.domain === undefined ? undefined : domains.get(choice.domain) } };
+  if (choice.domain === undefined) return { kind: 'finished', answer: undefined };
+  const domain = requireLearned(domains.get(choice.domain), 'domain');
+  return { kind: 'finished', answer: { account: choice.account, address: choice.address, domain } };
 }
 
 /** Makes a handler that turns one condition into a value, and throws any other error again. */
@@ -287,7 +290,7 @@ function readCondition<Value>(id: string, value: Value): (err: unknown) => Value
  */
 async function build(live: LiveRun): Promise<number> {
   const { root, terminal } = live;
-  const siteName = requireLearned((await readRunFile(root)).answers, 'answers').siteName;
+  const { siteName, address } = requireLearned((await readRunFile(root)).answers, 'answers');
   const startedAt = Date.now();
   let running: Promise<DeployOutcome | undefined> = Promise.resolve(undefined);
   const result = await showProgress(terminal, {
@@ -305,17 +308,12 @@ async function build(live: LiveRun): Promise<number> {
   if (result.kind === 'stopped') return result.code;
   if (result.answer !== undefined || outcome === undefined) return FAILED;
 
-  const run = await readRunFile(root);
-  const { address } = requireLearned(run.answers, 'answers');
+  const hasSignIn = live.createRunner().source === 'profile';
   const shown = await showFinished(terminal, {
     siteName,
     address: `https://${address}`,
     signInLink: outcome.signInLink,
-    ...listFinished(run, {
-      workflowLink: outcome.workflowLink,
-      hasSignIn: live.createRunner().source === 'profile',
-      hasLink: outcome.signInLink !== undefined,
-    }),
+    ...listFinished(await readRunFile(root), { ...outcome, hasSignIn }),
     elapsed: Date.now() - startedAt,
   });
   return shown.kind === 'stopped' ? shown.code : 0;
@@ -334,7 +332,7 @@ async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signa
   const getRow = (): string => ROWS[Math.min(finished, ROWS.length - 1)].id;
   const onStep: StepsOptions['onStep'] = (id, state) => {
     if (state === 'running') return report({ kind: 'step_started', step: getRow() });
-    if (ROWS[finished]?.steps.at(-1) !== id) return;
+    if (ROWS[finished]?.lastStep !== id) return;
     report({ kind: 'step_done', step: getRow() });
     finished += 1;
   };
@@ -348,7 +346,7 @@ async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signa
     const context = { root, cf, endpoints, scrubber, report: tell, open: opener.open, signal };
     if (await isPastGithub(root)) {
       // Without its key, the account steps would take the working app for a lost one.
-      for (const { steps } of ACCOUNT_ROWS) onStep(steps[steps.length - 1], 'already done');
+      for (const { lastStep } of ACCOUNT_ROWS) onStep(lastStep, 'already done');
     } else await runAccountSteps(context, onStep);
     await runSetup(root, { signal, onStep });
     const outcome = await runDeploySteps(context, onStep);
@@ -377,8 +375,8 @@ function describeFailure(live: LiveRun, error: unknown): StepFailure {
   return {
     happened: scrub(happened),
     did: scrub(did),
-    ...(left !== undefined && { left: scrub(left) }),
+    left: left && scrub(left),
     do: scrub(toDo),
-    ...(detail !== undefined && { detail: scrub(detail) }),
+    detail: detail && scrub(detail),
   };
 }

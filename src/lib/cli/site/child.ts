@@ -125,8 +125,8 @@ export function runChild(command: string, args: readonly string[], options: Chil
 export interface StartOptions {
   /** The folder the program runs in. */
   readonly cwd: string;
-  /** Called when the program can't start or exits with an error. */
-  onFail(): void;
+  /** Called when the program exits with an error or, with no code, when it can't start. */
+  onFail(code?: number | null): void;
 }
 
 /**
@@ -138,9 +138,8 @@ export interface StartOptions {
 export function startProgram(command: string, args: readonly string[], options: StartOptions): void {
   const { cwd, onFail } = options;
   const child = spawn(command, args, { cwd, env: buildChildEnv({}), detached: true, stdio: 'ignore' });
-  child.on('error', onFail);
-  // Windows Explorer exits with 1 even after it opened the file.
-  child.on('exit', (code) => code !== 0 && process.platform !== 'win32' && onFail());
+  child.on('error', () => onFail());
+  child.on('exit', (code) => code !== 0 && onFail(code));
   child.unref();
 }
 

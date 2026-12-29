@@ -1,6 +1,7 @@
 // cairn-cms: setup's last screen, once the site is live. It takes no key and stays in the scrollback, so it prints
 // every line at any window size.
 import { formatClock } from './motion.js';
+import { showOnce } from './once.js';
 import { drawCallout, drawHeading, drawLeft, drawSetting, drawStage, paintSentence } from './rows.js';
 import type { Size } from './draw.js';
 import type { Look } from './look.js';
@@ -23,16 +24,8 @@ export interface FinishedOptions {
 }
 
 /** Shows that the site is live, and finishes at once. */
-export function showFinished({ look, show }: Terminal, options: FinishedOptions): Promise<Result<undefined>> {
-  // The page may be taller than the window, which only a last drawing may be, so nothing is drawn before it.
-  return show<{ readonly isLast: boolean }, undefined>({
-    initial: { isLast: false },
-    render: ({ isLast }, size) => (isLast ? drawFinished(options, size, look) : []),
-    update: (state) => ({ state }),
-    // Ctrl+C typed before the drawing must not lose the sign-in link.
-    stop: () => ({ isLast: true }),
-    start: async (move) => move(() => ({ state: { isLast: true }, answer: undefined })),
-  });
+export function showFinished(terminal: Terminal, options: FinishedOptions): Promise<Result<undefined>> {
+  return showOnce(terminal, (size) => drawFinished(options, size, terminal.look));
 }
 
 function drawFinished({ siteName, address, signInLink, left, attention, elapsed }: FinishedOptions, { columns }: Size, look: Look): Row[] {

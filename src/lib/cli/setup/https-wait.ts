@@ -117,7 +117,7 @@ function dial(address: string, host: string, signal: AbortSignal, server?: TestS
       .on('error', reject)
       // A server that switches protocols gets its connection closed, with no response and no error. After
       // either of those, this does nothing.
-      .on('close', () => reject(new Error('The connection closed without a reply')));
+      .on('close', reject);
   });
 }
 

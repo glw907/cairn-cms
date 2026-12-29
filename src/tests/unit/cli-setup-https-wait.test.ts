@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -28,20 +29,20 @@ function certify(host: string): { key: string; cert: string } {
   return { key: readFileSync(key, 'utf8'), cert: readFileSync(cert, 'utf8') };
 }
 
-/** A site on loopback that answers 503 to everything and records what it was asked. */
-async function startSite(certHost: string) {
+/** A site on loopback that records what it was asked. It answers 503 unless `answer` does something else. */
+async function startSite(certHost: string, answer = (reply: ServerResponse): unknown => reply.writeHead(503).end()) {
   const { key, cert } = certify(certHost);
   const requests: { method?: string; url?: string; host?: string; servername: unknown }[] = [];
   const server = createServer({ key, cert }, ({ method, url, headers, socket }, reply) => {
     requests.push({ method, url, host: headers.host, servername: (socket as TLSSocket).servername });
-    reply.writeHead(503).end();
+    answer(reply);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   closers.push(async () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   });
-  return { requests, testServer: { port: (server.address() as AddressInfo).port, ca: cert } };
+  return { server, requests, testServer: { port: (server.address() as AddressInfo).port, ca: cert } };
 }
 
 /** A lookup service on loopback. `reply` answers each request by the record type it asks for. */
@@ -57,6 +58,12 @@ async function startLookup(reply: (type: string | null) => FakeReply): Promise<F
 const found = (type: number, data: string): FakeReply => ({
   json: { Status: 0, Answer: [{ name: HOST, type: 5, TTL: 300, data: 'alias.example.test.' }, { name: HOST, type, TTL: 300, data }] },
 });
+
+/** A clock on which 8 minutes pass between two looks, so a wait has time for two tries. */
+function fastClock(): () => number {
+  let time = 0;
+  return () => (time += 8 * MINUTE);
+}
 
 /** Options with a clock that only a pause moves. `pauses` holds each pause's length. */
 function clocked(options: Pick<HttpsWaitOptions, 'lookupUrl'> & Partial<HttpsWaitOptions>) {
@@ -141,6 +148,27 @@ describe('waitForHttps: finds the host and connects to it', () => {
   });
 });
 
+describe('waitForHttps: replies that are not to be trusted', () => {
+  it('connects to no more than eight addresses of a kind', async () => {
+    const site = await startSite('other.example.test');
+    const connected = vi.fn();
+    site.server.on('connection', connected);
+    const many = Array.from({ length: 50 }, () => ({ name: HOST, type: 1, TTL: 300, data: '127.0.0.1' }));
+    const { lookupUrl } = await startLookup((type) => (type === 'A' ? { json: { Status: 0, Answer: many } } : NO_NAME));
+    const { options, pauses } = clocked({ lookupUrl, testServer: site.testServer, now: fastClock() });
+    await expect(waitForHttps(HOST, options)).rejects.toMatchObject({ conditionId: 'setup.https-timeout' });
+    expect(connected).toHaveBeenCalledTimes(8 * (pauses.length + 1));
+  });
+
+  it('a server that switches protocols does not hold the wait', async () => {
+    const site = await startSite(HOST, (reply) => reply.socket?.end('HTTP/1.1 101 Switching Protocols\r\n\r\n'));
+    const { lookupUrl } = await startLookup((type) => (type === 'A' ? found(1, '127.0.0.1') : NO_NAME));
+    const { options, pauses } = clocked({ lookupUrl, testServer: site.testServer, now: fastClock() });
+    await expect(waitForHttps(HOST, options)).rejects.toMatchObject({ conditionId: 'setup.https-timeout' });
+    expect(site.requests).toHaveLength(pauses.length + 1);
+  });
+});
+
 describe('waitForHttps: how long it waits', () => {
   it('tries every 5 seconds and stops after 15 minutes with setup.https-timeout', async () => {
     const service = await startLookup(() => NO_NAME);
@@ -174,6 +202,13 @@ describe('waitForHttps: how long it waits', () => {
     expect(asked.onFallback).not.toHaveBeenCalled();
     expect(asked.pauses).toEqual([]);
 
+    // Nor does it wait for a server that has the request and never replies.
+    const inDial = new AbortController();
+    const silent = await startSite(HOST, () => inDial.abort(reason));
+    const named = await startLookup((type) => (type === 'A' ? found(1, '127.0.0.1') : NO_NAME));
+    const dialed = clocked({ lookupUrl: named.lookupUrl, signal: inDial.signal, testServer: silent.testServer });
+    await expect(waitForHttps(HOST, dialed.options)).rejects.toBe(reason);
+
     // Nor does it wait out a real pause.
     const inTimer = new AbortController();
     const { lookupUrl } = await startLookup(() => {
@@ -200,10 +235,14 @@ describe('waitForHttps: without the lookup service', () => {
     }
     expect(site.requests).toHaveLength(3);
 
+    // One failed lookup is no reason to use it, when the other finds an address.
+    const half = await startLookup((type) => (type === 'A' ? found(1, '127.0.0.1') : { status: 429 }));
+    const helped = clocked({ lookupUrl: half.lookupUrl, testServer: site.testServer });
+    await waitForHttps('localhost', helped.options);
+    expect(helped.onFallback).not.toHaveBeenCalled();
+
     // It's reported once, however many tries need it.
-    let time = 0;
-    const now = () => (time += 8 * MINUTE);
-    const { options, onFallback, pauses } = clocked({ lookupUrl: `${stopped.origin}/dns-query`, now });
+    const { options, onFallback, pauses } = clocked({ lookupUrl: `${stopped.origin}/dns-query`, now: fastClock() });
     await expect(waitForHttps('missing.invalid', options)).rejects.toMatchObject({ conditionId: 'setup.https-timeout' });
     expect(pauses).toHaveLength(1);
     expect(onFallback).toHaveBeenCalledOnce();

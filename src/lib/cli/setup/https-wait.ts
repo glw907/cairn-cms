@@ -18,6 +18,9 @@ const PAUSE_MS = 5_000;
 /** How long one try gives the system resolver, and then the servers, to answer. */
 const LIMIT_MS = 10_000;
 
+/** How many addresses of one kind a try connects to. A site has a few, and a hostile reply could list thousands. */
+const MAX_ADDRESSES = 8;
+
 /** The record types setup asks for: the number each has in an answer, and the kind of address it holds. */
 const RECORDS = [
   { type: 'A', code: 1, family: 4 },
@@ -51,27 +54,38 @@ function readAddresses(json: unknown, { code, family }: (typeof RECORDS)[number]
   if (typeof json !== 'object' || json === null || !('Status' in json)) return undefined;
   const answers: unknown = 'Answer' in json ? json.Answer : [];
   if (!Array.isArray(answers)) return undefined;
-  return (answers as ({ type?: unknown; data?: unknown } | null)[]).flatMap((answer) =>
+  const addresses = (answers as ({ type?: unknown; data?: unknown } | null)[]).flatMap((answer) =>
     // Node would look a name up, so only an address goes on to the connection.
     answer?.type === code && typeof answer.data === 'string' && isIP(answer.data) === family ? [answer.data] : [],
   );
+  return addresses.slice(0, MAX_ADDRESSES);
 }
 
-/** Asks the lookup service for the host's addresses. It returns `undefined` when the service can't be used. */
-async function askService(request: ProviderRequest, path: string, host: string): Promise<string[] | undefined> {
+/** Asks the lookup service for one kind of address. It returns `undefined` when the service can't be used. */
+async function askForRecord(
+  request: ProviderRequest,
+  path: string,
+  host: string,
+  record: (typeof RECORDS)[number],
+): Promise<string[] | undefined> {
+  const query = new URLSearchParams({ name: host, type: record.type });
   try {
-    const found = await Promise.all(
-      RECORDS.map(async (record) => {
-        const query = new URLSearchParams({ name: host, type: record.type });
-        const { status, json } = await request('GET', `${path}?${query}`, { headers: { accept: 'application/dns-json' } });
-        return status === 200 ? readAddresses(json, record) : undefined;
-      }),
-    );
-    return found.every((addresses) => addresses !== undefined) ? found.flat() : undefined;
+    const { status, json } = await request('GET', `${path}?${query}`, { headers: { accept: 'application/dns-json' } });
+    return status === 200 ? readAddresses(json, record) : undefined;
   } catch (err) {
     if (err instanceof CairnError && err.conditionId === 'setup.provider-unreachable') return undefined;
     throw err;
   }
+}
+
+/**
+ * Asks the lookup service for the host's addresses. One failed lookup doesn't matter when the other finds an
+ * address. It returns `undefined` when a lookup failed and none was found.
+ */
+async function askService(request: ProviderRequest, path: string, host: string): Promise<string[] | undefined> {
+  const found = await Promise.all(RECORDS.map((record) => askForRecord(request, path, host, record)));
+  const addresses = found.flatMap((some) => some ?? []);
+  return addresses.length > 0 || !found.includes(undefined) ? addresses : undefined;
 }
 
 /** Asks the computer's own resolver. A name it doesn't know has no address yet. */
@@ -100,7 +114,10 @@ function dial(address: string, host: string, signal: AbortSignal, server?: TestS
       signal,
     })
       .on('response', () => resolve())
-      .on('error', reject);
+      .on('error', reject)
+      // A server that switches protocols gets its connection closed, with no response and no error. After
+      // either of those, this does nothing.
+      .on('close', () => reject(new Error('The connection closed without a reply')));
   });
 }
 

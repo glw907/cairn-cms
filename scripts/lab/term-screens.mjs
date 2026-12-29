@@ -14,6 +14,7 @@ import { parseArgs } from 'node:util';
 import { CairnError } from '../../dist/diagnostics/error.js';
 import { failureFor } from '../../dist/cli/setup/failures.js';
 import { leftInPlace, listFinished } from '../../dist/cli/setup/left.js';
+import { deriveNames } from '../../dist/cli/setup/names.js';
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
@@ -42,7 +43,7 @@ const RUN = {
     email: 'sam@example.com',
   },
   cloudflare: { databaseId: '00000000-0000-0000-0000-000000000000' },
-  github: { appSlug: 'cairn-field-notes', installationId: 1, ownerLogin: 'example', repositoryName: 'field-notes' },
+  github: { appSlug: deriveNames('Field Notes').app, installationId: 1, ownerLogin: 'example', repositoryName: 'field-notes' },
 };
 
 const PROGRESS = {
@@ -135,7 +136,7 @@ const ACCOUNTS = {
   worker: 'field-notes-2',
   database: 'field-notes-2-auth',
   bucket: 'field-notes-2-media',
-  app: 'cairn-field-notes-2',
+  app: deriveNames('Field Notes 2').app,
   folder: '~/field-notes-2',
 };
 
@@ -172,6 +173,9 @@ function makeSignIn(codes) {
     check: (signal) => setTimeout(1000, getCode().ends === 'switch-off' ? undefined : { id: 'sample' }, { signal }),
   };
 }
+
+/** Makes a sample of the sign-in from the codes its stand-in gives. @param {Parameters<typeof makeSignIn>[0]} codes */
+const signInOf = (...codes) => (terminal, { showSignIn }) => showSignIn(terminal, makeSignIn(codes));
 
 /** Keeps the window open after a sample that ends on its own, until Enter. */
 const holdSample = {
@@ -260,18 +264,10 @@ const SAMPLES = {
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
   resume: (terminal, { showResume }) => showResume(terminal, { ...PROGRESS, finished: 4 }),
   review: showSampleReview,
-  'sign-in': (terminal, { showSignIn }) =>
-    showSignIn(
-      terminal,
-      makeSignIn([
-        { ends: 'expired', after: 15_000 },
-        { ends: 'switch-off', after: 5000 },
-        { ends: 'signed-in', after: 5000 },
-      ]),
-    ),
-  'sign-in-waiting': (terminal, { showSignIn }) => showSignIn(terminal, makeSignIn([{ ends: 'signed-in', after: 600_000 }])),
-  'sign-in-expired': (terminal, { showSignIn }) => showSignIn(terminal, makeSignIn([{ ends: 'expired', after: 0 }])),
-  'sign-in-switch-off': (terminal, { showSignIn }) => showSignIn(terminal, makeSignIn([{ ends: 'switch-off', after: 0 }])),
+  'sign-in': signInOf({ ends: 'expired', after: 15_000 }, { ends: 'switch-off', after: 5000 }, { ends: 'signed-in', after: 5000 }),
+  'sign-in-waiting': signInOf({ ends: 'signed-in', after: 600_000 }),
+  'sign-in-expired': signInOf({ ends: 'expired', after: 0 }),
+  'sign-in-switch-off': signInOf({ ends: 'switch-off', after: 0 }),
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),

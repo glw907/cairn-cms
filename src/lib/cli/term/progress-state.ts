@@ -15,7 +15,7 @@ export interface ProgressStep {
 export interface StepFailure {
   readonly happened: string;
   readonly did: string;
-  /** What setup leaves in place, a line for each thing, marked up as `drawLeft` reads it. Absent when it leaves nothing. */
+  /** What setup leaves in place, a line for each thing, marked up as `paintSentence` reads it. Absent when it leaves nothing. */
   readonly left?: string;
   /** What the person can do now. A command stands between backticks. */
   readonly do: string;

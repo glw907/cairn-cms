@@ -38,7 +38,7 @@ export interface ProgressOptions {
   /** What a person who stops setup needs to know, such as how to go on later. A command stands between backticks. */
   readonly stopLine: string;
   /**
-   * Lists what the run has left in place so far, a line for each thing, marked up as `drawLeft` reads it. It's called when the person stops setup,
+   * Lists what the run has left in place so far, a line for each thing, marked up as `paintSentence` reads it. It's called when the person stops setup,
    * and its lines stand under the stop line.
    */
   listLeft?(): readonly string[];

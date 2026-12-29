@@ -9,27 +9,21 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { buildInstallUrl, buildRepositoryUrl } from '../../dist/cli/setup/github/app.js';
 import { startLocalServer } from '../../dist/cli/setup/github/server.js';
+import { deriveNames } from '../../dist/cli/setup/names.js';
 
 const WIDTHS = [390, 1440];
 
-const GITHUB = {
-  repository: 'field-notes',
-  repositoryUrl: 'https://github.com/new?name=field-notes',
-  installUrl: 'https://github.com/apps/cairn-field-notes/installations/new',
-};
+const NAMES = deriveNames('Field Notes');
+const WEB_ORIGIN = 'https://github.com';
+const repositoryUrl = buildRepositoryUrl(WEB_ORIGIN, NAMES.repository);
 
-/**
- * Each page as the server is told to show it. The one page with nothing to show is the reply to a visit
- * without the page's key.
- *
- * @type {Readonly<Record<string, import('../../dist/cli/setup/github/pages.js').LocalPage | undefined>>}
- */
+/** @type {Readonly<Record<string, import('../../dist/cli/setup/github/pages.js').LocalPage>>} */
 const PAGES = {
-  start: { kind: 'start', slug: GITHUB.repository, repositoryUrl: GITHUB.repositoryUrl, appUrl: 'https://github.com/settings/apps/new', manifest: '{}' },
+  start: { kind: 'start', slug: NAMES.repository, repositoryUrl, appUrl: `${WEB_ORIGIN}/settings/apps/new`, manifest: '{}' },
   installed: { kind: 'installed' },
-  'all-repositories': { kind: 'all-repositories', ...GITHUB },
-  'wrong-state': undefined,
+  'all-repositories': { kind: 'all-repositories', repository: NAMES.repository, repositoryUrl, installUrl: buildInstallUrl(WEB_ORIGIN, NAMES.app) },
 };
 
 async function main() {
@@ -46,14 +40,18 @@ async function main() {
     try {
       for (const width of WIDTHS) {
         const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: 'light' });
-        for (const [name, shown] of Object.entries(PAGES)) {
-          server.show(shown ?? { kind: 'installed' });
-          const response = await page.goto(shown === undefined ? server.origin : server.address);
-          const expected = shown === undefined ? 400 : 200;
+        const capture = async (name, address, expected) => {
+          const response = await page.goto(address);
           if (response?.status() !== expected) throw new Error(`${name} answered ${response?.status()}, not ${expected}.`);
           await page.screenshot({ path: join(folder, `${name}-${width}.png`), fullPage: true });
           console.log(`${name}-${width}`);
+        };
+        for (const [name, shown] of Object.entries(PAGES)) {
+          server.show(shown);
+          await capture(name, server.address, 200);
         }
+        // The server refuses a visit without the page's key.
+        await capture('wrong-state', server.origin, 400);
         await page.close();
       }
     } finally {

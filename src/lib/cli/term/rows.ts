@@ -141,13 +141,12 @@ export function drawSetting(label: string, value: string, { paint }: Look): Row 
 
 /**
  * Draws a setting with several values, one under the other, and a bullet for each. The bullets stand in the gap after
- * the label, so that the text keeps the column of the other settings. The lines are marked up as {@link drawLeft} reads them.
+ * the label, so that the text keeps the column of the other settings. {@link paintSentence} reads the lines.
  */
 export function drawSettingList(label: string, lines: readonly string[], look: Look): Row[] {
-  const { marks, paint } = look;
   return lines.map((line, index) => {
-    const shown = (index === 0 ? label : '').padEnd(LABEL_WIDTH - 2);
-    return { lead: `${MARGIN}${paint('muted', shown)}${paint('accent', marks.bullet)} `, text: paintLeft(line, look) };
+    const shown = (index === 0 ? label : '').padEnd(LABEL_WIDTH - BULLET_WIDTH);
+    return { lead: MARGIN + look.paint('muted', shown) + drawBulletMark(look), text: paintSentence(line, look) };
   });
 }
 
@@ -171,30 +170,40 @@ export function splitLines(sentence: string): { readonly text: string; readonly 
     .filter(({ text }) => text !== '');
 }
 
-/** Paints a sentence of an ending, with each command as code and each address as a link on a line of its own. */
+/**
+ * Paints a sentence of an ending. A command between backticks is code, a name between double asterisks is bold, and
+ * each address is a link on a line of its own.
+ */
 export function paintSentence(sentence: string, look: Look): string {
   return splitLines(sentence)
-    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintCommands(text, look)))
+    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintNames(paintCommands(text, look), look)))
     .join('\n');
 }
 
-/** Draws one entry of a bulleted list. */
-export function drawBullet(text: string, { marks, paint }: Look): Row {
-  return { lead: `${MARGIN}${paint('accent', marks.bullet)} `, text };
+function paintNames(text: string, { paint }: Look): string {
+  return text.replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => paint('strong', name));
 }
 
-/** Paints a line about a thing setup left in place, with the names between double asterisks in bold. */
-function paintLeft(line: string, look: Look): string {
-  return paintSentence(line, look).replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => look.paint('strong', name));
+/** The cells a bullet takes, with the gap after it. */
+const BULLET_WIDTH = 2;
+
+/** Draws the bullet that opens an entry of a list. */
+function drawBulletMark({ marks, paint }: Look): string {
+  return `${paint('accent', marks.bullet)} `;
+}
+
+/** Draws one entry of a bulleted list. */
+export function drawBullet(text: string, look: Look): Row {
+  return { lead: MARGIN + drawBulletMark(look), text };
 }
 
 /**
- * Draws what setup left in place under its heading, a bullet for each line. A command stands between backticks, and
- * a name to show in bold between double asterisks. Without lines it draws nothing.
+ * Draws what setup left in place under its heading, a bullet for each line that {@link paintSentence} reads. Without
+ * lines it draws nothing.
  */
 export function drawLeft(lines: readonly string[], look: Look): Row[] {
   if (lines.length === 0) return [];
-  const drawn = lines.map((line) => drawBullet(paintLeft(line, look), look));
+  const drawn = lines.map((line) => drawBullet(paintSentence(line, look), look));
   return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
 }
 

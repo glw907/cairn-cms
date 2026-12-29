@@ -1,6 +1,7 @@
 // cairn-cms: what a run of setup leaves in place, as one line for each thing, with how to remove it. The
 // lines come from the run file and two facts it doesn't hold, so no step keeps a list of what it made. A
 // name stands between `**` and a command between backticks, which the stopped and finished screens draw.
+import { PROFILE } from './cloudflare/run.js';
 import { APP_KEY_PATH } from './key-file.js';
 import { deriveNames } from './names.js';
 import type { RunFile } from './run-file.js';
@@ -36,16 +37,17 @@ function listCloudflare(run: RunFile): string[] {
   if (databaseId !== undefined) {
     // The run file records neither the bucket nor email. Setup makes both right after the database and
     // before the app, so an app or a deploy proves them.
-    const reached = deployed || run.github !== undefined ? '' : ', if setup got that far';
+    const proven = deployed || run.github !== undefined;
+    const doubt = (action: string) => (proven ? '' : ` Setup might have stopped before ${action}.`);
     lines.push(
-      `${label('Database', names.database ?? databaseId)}. It holds who can sign in. To remove it, delete it under D1 SQL database in the Cloudflare account.`,
-      `${label('Storage bucket', names.bucket)}${reached}. It holds the site's media. To remove it, empty it and delete it under R2 object storage in the Cloudflare account.`,
-      `${label('Email sending', address && `for ${address}`)}${reached}. The site sends its sign-in links through it. To remove it, remove the address under Email Sending in the Cloudflare account.`,
+      `${label('Database', names.database ?? databaseId)}. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.`,
+      `${label('Storage bucket', names.bucket)}.${doubt('creating it')} It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.`,
+      `${label('Email sending', address && `for ${address}`)}.${doubt('turning it on')} The site sends its sign-in links through it. To remove it, go to Email Sending in the Cloudflare account and delete the address.`,
     );
   }
   if (deployed) {
     lines.push(
-      `${label('Worker', names.worker)}. It serves ${address ?? 'the site'}. To remove it, delete it under Workers & Pages in the Cloudflare account.`,
+      `${label('Worker', names.worker)}. It serves ${address ?? 'the site'}. To remove it, go to Workers & Pages in the Cloudflare account.`,
     );
   }
   return lines;
@@ -55,11 +57,11 @@ function listCloudflare(run: RunFile): string[] {
 function listApp({ github = {} }: RunFile): string[] {
   const { appSlug, installationId, ownerLogin, repositoryName } = github;
   if (appSlug === undefined) return [];
-  const removal = `To remove it, go to github.com/settings/apps/${appSlug}.`;
-  if (installationId === undefined || ownerLogin === undefined || repositoryName === undefined) {
-    return [`${label('GitHub App', appSlug)}. ${removal}`];
-  }
-  return [`${label('GitHub App', appSlug)}, installed on ${ownerLogin}/${repositoryName}. The site saves your edits through it. ${removal}`];
+  const installed =
+    installationId === undefined || ownerLogin === undefined || repositoryName === undefined
+      ? ''
+      : `, installed on ${ownerLogin}/${repositoryName}. The site saves your edits through it`;
+  return [`${label('GitHub App', appSlug)}${installed}. To remove it, go to github.com/settings/apps/${appSlug}.`];
 }
 
 /** The line for the deploy token. */
@@ -90,7 +92,7 @@ export function leftInPlace(run: RunFile, { keyFileExists, signedIn }: LocalStat
     );
   }
   if (signedIn) {
-    lines.push('This computer is still signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup`.');
+    lines.push(`This computer is still signed in to Cloudflare. To sign out, run \`npx cf auth delete ${PROFILE}\`.`);
   }
   return lines;
 }

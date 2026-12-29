@@ -122,14 +122,14 @@ describe('a failure', () => {
 describe('what a run left in place', () => {
   it('lists the database, bucket, email, Worker, app, install, and deploy token the run file names, each with how to remove it', () => {
     const DATABASE =
-      '**Database** harbor-auth. It holds who can sign in. To remove it, delete it under D1 SQL database in the Cloudflare account.';
+      '**Database** harbor-auth. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.';
     const APP =
       '**GitHub App** cairn-harbor, installed on ada/harbor. The site saves your edits through it. To remove it, go to github.com/settings/apps/cairn-harbor.';
     expect(leftInPlace(FULL, NOWHERE)).toEqual([
       DATABASE,
-      "**Storage bucket** harbor-media. It holds the site's media. To remove it, empty it and delete it under R2 object storage in the Cloudflare account.",
-      '**Email sending** for harbor.example.com. The site sends its sign-in links through it. To remove it, remove the address under Email Sending in the Cloudflare account.',
-      '**Worker** harbor. It serves harbor.example.com. To remove it, delete it under Workers & Pages in the Cloudflare account.',
+      "**Storage bucket** harbor-media. It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.",
+      '**Email sending** for harbor.example.com. The site sends its sign-in links through it. To remove it, go to Email Sending in the Cloudflare account and delete the address.',
+      '**Worker** harbor. It serves harbor.example.com. To remove it, go to Workers & Pages in the Cloudflare account.',
       APP,
       '**Deploy token** cairn-deploy-harbor. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
     ]);
@@ -138,8 +138,8 @@ describe('what a run left in place', () => {
     const early = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' } }, NOWHERE);
     expect(early).toEqual([
       DATABASE,
-      expect.stringContaining('**Storage bucket** harbor-media, if setup got that far.'),
-      expect.stringContaining('**Email sending** for harbor.example.com, if setup got that far.'),
+      expect.stringContaining('**Storage bucket** harbor-media. Setup might have stopped before creating it.'),
+      expect.stringContaining('**Email sending** for harbor.example.com. Setup might have stopped before turning it on.'),
     ]);
 
     // Before the install, no line claims one, and no line claims GitHub holds a token it doesn't.
@@ -163,8 +163,6 @@ describe('what a run left in place', () => {
     expect(leftInPlace({}, { keyFileExists: true, signedIn: false })).toEqual([KEY_FILE]);
     expect(leftInPlace({}, { keyFileExists: false, signedIn: true })).toEqual([SIGN_IN]);
     expect(leftInPlace(FULL, { keyFileExists: true, signedIn: true }).slice(-2)).toEqual([KEY_FILE, SIGN_IN]);
-    expect(leftInPlace(FULL, NOWHERE)).not.toContain(KEY_FILE);
-    expect(leftInPlace(FULL, NOWHERE)).not.toContain(SIGN_IN);
   });
 
   it('lists nothing for a run that created nothing', () => {

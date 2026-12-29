@@ -9,24 +9,10 @@ import { leftInPlace, type LocalState } from './left.js';
 import type { RunFile } from './run-file.js';
 
 const KEPT = 'Setup stopped at this step and kept what it had finished.';
-/** True only of a run that left nothing in place. `failureFor` says `KEPT` for any other. */
 const CREATED_NOTHING = 'Setup stopped before it created anything.';
 
-/** What setup did, for each condition a run can stop on. */
-const DID: Readonly<Record<string, string>> = {
-  'setup.folder-not-empty': CREATED_NOTHING,
-  'setup.state-unreadable': CREATED_NOTHING,
-  'setup.inputs-invalid': CREATED_NOTHING,
-  'setup.step-failed': CREATED_NOTHING,
-  'setup.no-terminal': CREATED_NOTHING,
-  'setup.over-ssh': CREATED_NOTHING,
-  'setup.no-keyring': CREATED_NOTHING,
-  'setup.sign-in-failed': CREATED_NOTHING,
-  'setup.token-rejected': CREATED_NOTHING,
-  'setup.token-role-missing': CREATED_NOTHING,
-  'setup.no-domain': CREATED_NOTHING,
-  'setup.address-in-use': CREATED_NOTHING,
-  'setup.name-taken': CREATED_NOTHING,
+/** What setup did, for each condition whose answer isn't the one `failureFor` reads off what is left. */
+const DID: Readonly<Partial<Record<string, string>>> = {
   'setup.provider-unreachable': KEPT,
   'setup.provider-refused': KEPT,
   'setup.approval-timed-out': 'Setup closed the local page and kept what it had finished.',
@@ -50,10 +36,9 @@ export function failureFor(error: unknown, { run, ...local }: LocalState & { rea
   const { id, detail } = readError(error);
   const { title, remediation } = condition(id);
   const left = leftInPlace(run, local);
-  const did = DID[id];
   return {
     happened: title,
-    did: did === CREATED_NOTHING && left.length > 0 ? KEPT : did,
+    did: DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING),
     // The failure's row prints a value as it stands, so the marks that only a list draws come out.
     ...(left.length > 0 && { left: left.join(' ').replace(/\*\*|`/g, '') }),
     do: remediation,

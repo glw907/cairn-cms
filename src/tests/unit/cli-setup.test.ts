@@ -21,6 +21,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { hasSiteFiles, runSetup, writeSiteFiles, type SetupInputs, type SetupOptions } from '../../lib/cli/setup/index.js';
+import { APP_KEY_PATH, writeAppKey } from '../../lib/cli/setup/key-file.js';
 import { siteFiles } from '../../lib/scaffold/site-files.js';
 import type { SiteRecord } from '../../lib/site/record.js';
 
@@ -567,6 +568,64 @@ if (args[0] === 'install') {
     }
     expect(git('rev-parse', 'HEAD')).toBe(before);
     expect(git('ls-files')).toBe('');
+  });
+
+  it('the commit stops with setup.key-file-refused when git does not ignore the key file', async () => {
+    await stopBeforeConfig();
+    put('.gitignore', read('.gitignore').replace('/.cairn/', ''));
+    // The user's settings ignore the folder, which protects no one else's copy of the site.
+    writeFileSync(join(bin, 'ignore'), '.cairn/\n');
+    vi.stubEnv('GIT_CONFIG_GLOBAL', gitConfig(`[core]\n\texcludesFile = ${join(bin, 'ignore')}\n`));
+    await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
+      conditionId: 'setup.key-file-refused',
+      message: expect.stringContaining('.cairn/app-key.json'),
+    });
+    expect(git('for-each-ref')).toBe('');
+    expect(git('ls-files')).toBe('');
+
+    // Git never ignores a file it already tracks, so a rule alone isn't enough.
+    put('.cairn/.gitignore', '*\n');
+    put(APP_KEY_PATH, '{}');
+    git('add', '--force', APP_KEY_PATH);
+    await expect(runSetup(site)).rejects.toMatchObject({ conditionId: 'setup.key-file-refused' });
+    expect(git('for-each-ref')).toBe('');
+
+    // Once a commit holds the key, taking the file out of the index leaves it in that commit.
+    git('-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', 'commit', '--quiet', '--message', 'mine');
+    git('rm', '--quiet', '--cached', APP_KEY_PATH);
+    const head = git('rev-parse', 'HEAD');
+    await expect(runSetup(site)).rejects.toMatchObject({
+      conditionId: 'setup.key-file-refused',
+      message: expect.stringContaining('already holds .cairn/app-key.json'),
+    });
+    expect(git('rev-parse', 'HEAD')).toBe(head);
+
+    // A merge that drops the file still brings along the branch that held it.
+    const tree = git('mktree');
+    const asAda = (...args: string[]): string => git('-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', ...args);
+    const start = asAda('commit-tree', tree, '-m', 'start');
+    const held = asAda('commit-tree', `${head}^{tree}`, '-p', start, '-m', 'held');
+    const merge = asAda('commit-tree', tree, '-p', start, '-p', held, '-m', 'merge');
+    git('update-ref', 'HEAD', merge);
+    const refusal = { conditionId: 'setup.key-file-refused', message: expect.stringContaining('already holds') };
+    await expect(runSetup(site)).rejects.toMatchObject(refusal);
+    // A replacement hides the commit from Git's own log, and a push sends it all the same.
+    git('replace', '--graft', merge, start);
+    await expect(runSetup(site)).rejects.toMatchObject(refusal);
+    git('replace', '--delete', merge);
+
+    git('update-ref', '-d', 'HEAD');
+    expect((await steps()).at(-1)).toBe('commit finished');
+  });
+
+  it('the commit never holds the key file', async () => {
+    await stopBeforeConfig();
+    await writeAppKey(site, 'made-up key');
+    await runSetup(site, { inputs: { resources: RESOURCES } });
+    const committed = git('ls-tree', '-r', '--name-only', 'HEAD').split('\n');
+    expect(committed).toContain(INDEX);
+    expect(committed.filter((path) => path.startsWith('.cairn/'))).toEqual([]);
+    expect(existsSync(join(site, APP_KEY_PATH))).toBe(true);
   });
 
   it('commit stops with setup.step-failed on another branch, and when git is missing', async () => {

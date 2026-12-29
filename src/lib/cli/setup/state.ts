@@ -22,7 +22,8 @@ export interface SetupInputs extends SiteFilesInput {
   readonly resources: CloudflareResources;
 }
 
-const TEXT = { type: 'string', minLength: 1 };
+/** A string that isn't empty, as a schema. */
+export const TEXT = { type: 'string', minLength: 1 };
 
 /** Whether `siteFiles` takes this database id. */
 function isDatabaseId(id: string): boolean {
@@ -35,7 +36,7 @@ function isDatabaseId(id: string): boolean {
 }
 
 /** An object that holds these keys and no other, with all but the optional ones required. */
-function closed(properties: Record<string, object>, optional: readonly string[] = []): object {
+export function closed(properties: Record<string, object>, optional: readonly string[] = []): object {
   const required = Object.keys(properties).filter((key) => !optional.includes(key));
   return { type: 'object', additionalProperties: false, properties, required };
 }
@@ -62,7 +63,7 @@ async function compileSchema(): Promise<ValidateFunction> {
 }
 
 /** Names the first place a value breaks the schema and what is wrong there, and never the value. */
-function describeProblem(validate: ValidateFunction): string {
+export function describeProblem(validate: ValidateFunction): string {
   const first = validate.errors?.[0];
   // Ajv reports an unknown or a missing key at its parent, so the key joins the path here.
   const params = (first?.params ?? {}) as { additionalProperty?: string; missingProperty?: string; allowedValues?: string[] };
@@ -75,15 +76,21 @@ function describeProblem(validate: ValidateFunction): string {
   return first?.keyword === 'minLength' ? `${path} is empty` : `${path} ${first?.message ?? 'is invalid'}`;
 }
 
-/** Reads the saved inputs, or none when no run saved any. */
-async function readInputs(root: string, validate: ValidateFunction): Promise<Partial<SetupInputs>> {
+/**
+ * Reads one of setup's JSON files, which is an empty object when no run saved it.
+ * @param root - the site's folder
+ * @param path - the file's path from there, which an error names
+ * @param validate - the file's compiled schema
+ * @throws CairnError `setup.state-unreadable` when the file can't be read or breaks its schema
+ */
+export async function readStateFile<T extends object>(root: string, path: string, validate: ValidateFunction): Promise<Partial<T>> {
   let text: string | null;
   try {
-    text = await readIfExists(join(root, STATE_PATH));
+    text = await readIfExists(join(root, path));
   } catch (err) {
     throw new CairnError('setup.state-unreadable', {
       cause: err,
-      message: `${STATE_PATH} can't be read (${err instanceof Error ? err.message : String(err)})`,
+      message: `${path} can't be read (${err instanceof Error ? err.message : String(err)})`,
     });
   }
   if (text === null) return {};
@@ -91,14 +98,14 @@ async function readInputs(root: string, validate: ValidateFunction): Promise<Par
   try {
     state = JSON.parse(text);
   } catch (err) {
-    throw new CairnError('setup.state-unreadable', { cause: err, message: `${STATE_PATH} isn't valid JSON` });
+    throw new CairnError('setup.state-unreadable', { cause: err, message: `${path} isn't valid JSON` });
   }
   if (!validate(state)) {
     throw new CairnError('setup.state-unreadable', {
-      message: `${STATE_PATH} doesn't match its schema: ${describeProblem(validate)}`,
+      message: `${path} doesn't match its schema: ${describeProblem(validate)}`,
     });
   }
-  return state as Partial<SetupInputs>;
+  return state as Partial<T>;
 }
 
 /**
@@ -117,7 +124,7 @@ export async function saveInputs(root: string, given: Partial<SetupInputs>): Pro
   if (!validate(added)) {
     throw new CairnError('setup.inputs-invalid', { message: `Setup can't use its inputs: ${describeProblem(validate)}` });
   }
-  const saved = await readInputs(root, validate);
+  const saved = await readStateFile<SetupInputs>(root, STATE_PATH, validate);
   for (const key of Object.keys(added) as (keyof SetupInputs)[]) {
     if (saved[key] !== undefined && !isDeepStrictEqual(saved[key], added[key])) {
       throw new CairnError('setup.inputs-invalid', { message: `${key} differs from the value saved in ${STATE_PATH}` });

@@ -8,6 +8,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { siteFiles } from '../../scaffold/site-files.js';
 import { INDEX_PATH } from '../site/stock-index.js';
 import { LOCKFILE_PATH } from './install.js';
+import { APP_KEY_PATH } from './key-file.js';
 import { MANIFEST_PATH } from './manifest.js';
 import { readSetPaths } from './starter-set.js';
 import { requireInput, runStepGit, type SetupContext, type SetupStep } from './step.js';
@@ -48,6 +49,25 @@ export const commitStep: SetupStep = {
           `The ${context.step} step failed. The folder's Git repository is on the branch ${current}, but setup commits to the branch ${branch}. ` +
           `Run git switch ${branch}, or git switch -c ${branch} if that branch doesn't exist`,
       });
+    }
+
+    // The key file is never among the paths below. This also keeps it from a commit the owner makes later.
+    // `check-ignore` takes no literal paths. A rule in the user's settings doesn't count, only the folder's do.
+    try {
+      await runStepGit(context, ['--no-literal-pathspecs', '-c', 'core.excludesFile=/dev/null', 'check-ignore', '--quiet', APP_KEY_PATH]);
+    } catch (cause) {
+      throw new CairnError('setup.key-file-refused', {
+        cause,
+        message:
+          `Git doesn't ignore ${APP_KEY_PATH}, so a commit could include the app's private key. ` +
+          `Add the line /.cairn/ to the end of .gitignore. If Git already tracks the file, run git rm --cached ${APP_KEY_PATH}`,
+      });
+    }
+    // A push sends every earlier commit too, so none is passed over: not one behind a merge, nor a replaced one.
+    if ((await runStepGit(context, ['--no-replace-objects', 'rev-list', '--all', '--full-history', '--max-count=1', '--', APP_KEY_PATH])) !== '') {
+      const problem = `A commit in this folder already holds ${APP_KEY_PATH}, so a push would publish the app's private key`;
+      const repair = `Take the file out of every commit, since git rm --cached leaves it in the earlier ones. If you pushed that commit, delete the key at GitHub too`;
+      throw new CairnError('setup.key-file-refused', { message: `${problem}. ${repair}` });
     }
 
     const fromInput = ['--pathspec-from-file=-', '--pathspec-file-nul'];

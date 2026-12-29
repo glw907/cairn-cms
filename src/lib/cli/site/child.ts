@@ -2,6 +2,8 @@
 // calls `runChild`, or `runNpm` for npm, so what a child may do is decided in one file. It runs the
 // program directly, never through a shell, so no argument is read as shell syntax. A child gets this
 // process's environment without the names in `WITHHELD`, because npm runs code from a site's dependencies.
+// Nor does it get a name that starts with `GIT_`: those can point git at another repository, turn off its
+// certificate check, or run a program of their choosing.
 import { spawn } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
@@ -9,7 +11,7 @@ import { basename, dirname, join } from 'node:path';
  * The variables no child inherits. The first group is the API tokens, keys, and account emails that cairn,
  * `cf`, `wrangler`, and `gh` commonly read. The second is the names that aim `cf` elsewhere: at another host,
  * which would then receive the owner's session, or at another sign-in app, profile, account, or zone. It ends
- * with the credentials `cf` sends to a host behind Cloudflare Access. Any other name still reaches every child.
+ * with the credentials `cf` sends to a host behind Cloudflare Access. Apart from git's own names, any other name still reaches every child.
  */
 const WITHHELD = [
   'CLOUDFLARE_API_TOKEN',
@@ -81,12 +83,12 @@ export interface ChildOptions {
   readonly onOutput?: (chunk: string, stream: 'stdout' | 'stderr') => void;
 }
 
-/** This process's environment without the {@link WITHHELD} names, and with the caller's additions. */
+/** This process's environment without the {@link WITHHELD} and `GIT_` names, and with the caller's additions. */
 function buildChildEnv(additions: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
   // Windows reads `Path` and `PATH` as one variable, so an addition also replaces any other spelling.
   const fold = (name: string): string => (process.platform === 'win32' ? name.toUpperCase() : name);
   const replaced = new Set([...WITHHELD, ...Object.keys(additions)].map(fold));
-  const inherited = Object.entries(process.env).filter(([name]) => !replaced.has(fold(name)));
+  const inherited = Object.entries(process.env).filter(([name]) => !replaced.has(fold(name)) && !fold(name).startsWith('GIT_'));
   return { ...Object.fromEntries(inherited), ...additions };
 }
 

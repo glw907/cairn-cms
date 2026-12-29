@@ -182,11 +182,9 @@ if (args[0] === 'install') {
     return calls;
   }
 
-  /** Writes a person's global git config and returns its path. */
-  function gitConfig(text: string): string {
-    const path = join(bin, 'gitconfig');
-    writeFileSync(path, text);
-    return path;
+  /** Writes a person's global git config, in the home folder the tests set. */
+  function gitConfig(text: string): void {
+    writeFileSync(join(bin, '.gitconfig'), text);
   }
 
   /** What git prints for the folder's own repository. */
@@ -203,8 +201,10 @@ if (args[0] === 'install') {
     bin = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'cairn-setup-bin-'));
     putNpm(WORKING);
     vi.stubEnv('PATH', `${bin}${delimiter}${process.env.PATH}`);
-    vi.stubEnv('GIT_CONFIG_GLOBAL', gitConfig(''));
-    vi.stubEnv('GIT_CONFIG_SYSTEM', '/dev/null');
+    // Setup's git inherits no `GIT_` name, so the config goes where git looks by itself.
+    vi.stubEnv('HOME', bin);
+    vi.stubEnv('XDG_CONFIG_HOME', undefined);
+    gitConfig('');
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -575,7 +575,7 @@ if (args[0] === 'install') {
     put('.gitignore', read('.gitignore').replace('/.cairn/', ''));
     // The user's settings ignore the folder, which protects no one else's copy of the site.
     writeFileSync(join(bin, 'ignore'), '.cairn/\n');
-    vi.stubEnv('GIT_CONFIG_GLOBAL', gitConfig(`[core]\n\texcludesFile = ${join(bin, 'ignore')}\n`));
+    gitConfig(`[core]\n\texcludesFile = ${join(bin, 'ignore')}\n`);
     await expect(runSetup(site, { inputs: { resources: RESOURCES } })).rejects.toMatchObject({
       conditionId: 'setup.key-file-refused',
       message: expect.stringContaining('.cairn/app-key.json'),

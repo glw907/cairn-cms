@@ -113,6 +113,10 @@ leave the chain stopped.
    Read a screen with the first command below, and save it as a capture with the second. The second refuses a
    screen that shows a secret. Answer with `tmux send-keys -t cairn-live-run`.
 
+   Save each of these screens while it shows, since none can be captured later: `site`, `choose`, `review`,
+   `progress` once the first row is done, `stopped`, `resume`, and `progress-end` at the last row the command
+   accepts.
+
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
    node "$RUN/live.mjs" screen
@@ -198,12 +202,12 @@ leave the chain stopped.
    branch and push it.
 
 6. Remove what the run made. Delete the GitHub App first, since its name isn't one the sweep looks for. Run the
-   command twice: the second time it must print `absent`.
+   block twice. The second time, the deletion must print `absent`, and the list of apps must not hold this run's.
 
    ```bash
    . "$HOME/.cache/cairn-tmp/live-run/env"
-   SLUG="$(jq -r .github.appSlug "$RUN/site/.cairn/run.json")"
-   live delete-app "$SLUG"
+   SLUG="$(jq -er .github.appSlug "$RUN/site/.cairn/run.json")" && live delete-app "$SLUG"
+   live apps
    ```
 
    The sweep removes the repository, the domain, the Worker, the database, and the bucket. Check that the list

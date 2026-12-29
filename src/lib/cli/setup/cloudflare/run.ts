@@ -146,7 +146,9 @@ function commandName(args: readonly string[]): string {
 export function createCfRunner(options: CfRunnerOptions): CfRunner {
   const { source, binary } = options;
   // Control sequences go first: one inside a secret would hide it, and a reply can carry one that drives the terminal.
-  const scrub = (text: string): string => options.scrub(stripVTControlCharacters(text));
+  // The second pass takes the bare control characters, since a nested sequence leaves a working one behind.
+  const scrub = (text: string): string =>
+    options.scrub(stripVTControlCharacters(text).replace(/[^\P{Cc}\n\t]/gu, ''));
 
   const refused = (args: readonly string[], why: string): CairnError =>
     new CairnError('setup.provider-refused', { message: scrub(`\`${commandName(args)}\` ${why}`) });

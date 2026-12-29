@@ -239,6 +239,13 @@ describe('what a reply becomes', () => {
     expect(await fakeRunner([{ match: [], stdout: split }]).run(['deploy'], { cwd: scratch })).toBe('[removed]');
   });
 
+  it('leaves no control character when one sequence is nested in another', async () => {
+    const nested = 'a\u001b\u001b[31m]52;c;eA==\u0007\u001b[\u001b[31m2J\u009d52;c;eA==\u009c\tb\n';
+    const printed = await fakeRunner([{ match: [], stdout: nested }]).run(['deploy'], { cwd: scratch });
+    expect(printed).not.toMatch(/[^\P{Cc}\n\t]/u);
+    expect(printed).toMatch(/^a.*\tb\n?$/);
+  });
+
   it('a command that never starts throws setup.provider-refused', async () => {
     const running = fakeRunner([]).run(['d1', 'list'], { cwd: join(scratch, SECRET) });
     await expect(running).rejects.toMatchObject({
@@ -281,6 +288,9 @@ describe('the program that runs', () => {
   it("uses the profile when the folder's .env file holds a token", async () => {
     writeFileSync(join(scratch, '.env'), 'CLOUDFLARE_API_TOKEN=planted\nCLOUDFLARE_ACCOUNT_ID=planted\n');
     isolateHome();
+    // `cf` refuses the keyring switch before it looks for a profile when Linux has no `secret-tool`.
+    plant('bin/secret-tool');
+    vi.stubEnv('PATH', `${join(scratch, 'bin')}${delimiter}${process.env.PATH}`);
     const runner = createCfRunner({ source: { kind: 'profile' }, scrub });
     // With the file's token in force, `cf` would send a request instead of looking for the profile.
     await expect(runner.run(['d1', 'list'], { cwd: scratch })).rejects.toMatchObject({

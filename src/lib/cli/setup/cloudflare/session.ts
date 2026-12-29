@@ -219,7 +219,7 @@ async function findMissingRight(
   const listGroups = ['accounts', 'tokens', 'permission-groups', 'list'];
   const groups = await runner.runJson(listGroups, { ...call, isExpected: isGroups });
   const isGiven = (id: string): boolean => groups.some((group) => group.id === id && group.is_selectable === true);
-  if (!Object.values(DEPLOY_GROUPS).every(isGiven)) {
+  if (!DEPLOY_GROUPS.every(isGiven)) {
     return "The token in `CAIRN_CF_SETUP_TOKEN` can't give the deploy token permission to edit Workers scripts and D1";
   }
   if (id === undefined) return undefined;

@@ -41,8 +41,7 @@ export const hasText = <K extends string>(value: unknown, ...keys: K[]): value i
   typeof value === 'object' && value !== null && keys.every((key) => typeof Reflect.get(value, key) === 'string');
 
 type Named = Record<'name', string>;
-/** Whether a value is an object with a name. */
-export const isNamed = (value: unknown): value is Named => hasText(value, 'name');
+const isNamed = (value: unknown): value is Named => hasText(value, 'name');
 const isRecord = (value: unknown): value is Record<'type', string> => hasText(value, 'type');
 const isSubdomain = (value: unknown): value is Named & { readonly enabled: boolean } =>
   isNamed(value) && 'enabled' in value && typeof value.enabled === 'boolean';

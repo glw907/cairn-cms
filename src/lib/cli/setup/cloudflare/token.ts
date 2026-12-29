@@ -3,14 +3,14 @@
 // in the account. Cloudflare shows its value once: a run that lost the value deletes the token and makes another.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { Scrubber } from '../scrub.js';
-import { hasText, isNamed, readPages } from './resources.js';
+import { hasText, readPages } from './resources.js';
 import { readFailure, type CfCallOptions, type CfRunner } from './run.js';
 
 /** What the deploy token may do, by Cloudflare's permission group ids. */
-export const DEPLOY_GROUPS = {
-  workersScriptsWrite: 'e086da7e2179491d91ee5f35b3ca210a',
-  d1Write: '09b2857d1c31407795e75e3fed8617a1',
-};
+export const DEPLOY_GROUPS = [
+  'e086da7e2179491d91ee5f35b3ca210a', // Workers Scripts Write
+  '09b2857d1c31407795e75e3fed8617a1', // D1 Write
+];
 
 /** The most items Cloudflare returns in one page of tokens. */
 const TOKEN_PAGE = 50;
@@ -19,7 +19,7 @@ const TOKEN_PAGE = 50;
 const TOKEN_ID = /^\w{1,32}$/;
 
 const isToken = (value: unknown): value is Record<'id' | 'name', string> =>
-  hasText(value, 'id') && TOKEN_ID.test(value.id) && isNamed(value);
+  hasText(value, 'id', 'name') && TOKEN_ID.test(value.id);
 const isCreated = (value: unknown): value is Record<'id' | 'value', string> =>
   hasText(value, 'id', 'value') && TOKEN_ID.test(value.id) && /^\S+$/.test(value.value);
 
@@ -60,7 +60,7 @@ export async function createDeployToken(
 ): Promise<{ id: string; value: string }> {
   const policy = {
     effect: 'allow',
-    permission_groups: Object.values(DEPLOY_GROUPS).map((id) => ({ id })),
+    permission_groups: DEPLOY_GROUPS.map((id) => ({ id })),
     resources: { [`com.cloudflare.api.account.${accountId}`]: '*' },
   };
   const args = ['accounts', 'tokens', 'create', '--name', name, '--policies', JSON.stringify([policy])];

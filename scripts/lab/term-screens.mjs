@@ -11,6 +11,10 @@
 
 import { setImmediate, setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { CairnError } from '../../dist/diagnostics/error.js';
+import { failureFor } from '../../dist/cli/setup/failures.js';
+import { leftInPlace, listFinished } from '../../dist/cli/setup/left.js';
+import { deriveNames } from '../../dist/cli/setup/names.js';
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
@@ -27,17 +31,19 @@ const drawSample = {
   update: (state, key) => (key.kind === 'key' && key.name === 'enter' ? { state, answer: undefined } : { state }),
 };
 
-/** What setup left behind, as the stopped and finished screens list it. */
-const LEFT = {
-  stopped: [
-    "The app's key is in .cairn/app-key.json. Setup needs it to continue. To abandon this site, delete the file and the app.",
-    'This computer is still signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup`.',
-  ],
-  finished: [
-    '**Deploy token** cairn-field-notes. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
-    '**GitHub App** field-notes-cairn, installed on example/field-notes. The site saves your edits through it. To remove it, go to github.com/settings/apps/field-notes-cairn.',
-    "Setup deleted the app's key file and signed out of Cloudflare. The site keeps its own copy of the key.",
-  ],
+/** What the run file of the sample site holds once GitHub is set up. Every value is made up. */
+const RUN = {
+  answers: {
+    siteName: 'Field Notes',
+    kind: 'blog',
+    theme: 'survey',
+    themeOptions: {},
+    aiPosture: /** @type {const} */ ('decline'),
+    address: 'www.example.com',
+    email: 'sam@example.com',
+  },
+  cloudflare: { databaseId: '00000000-0000-0000-0000-000000000000' },
+  github: { appSlug: deriveNames('Field Notes').app, installationId: 1, ownerLogin: 'example', repositoryName: 'field-notes' },
 };
 
 const PROGRESS = {
@@ -57,24 +63,22 @@ const PROGRESS = {
     { id: 'finish', label: 'Finish' },
   ],
   stopLine: 'Run `npx cairn new` in this folder to continue.',
-  listLeft: () => LEFT.stopped,
+  listLeft: () => leftInPlace(RUN, { keyFileExists: true, signedIn: true }),
 };
 
-/** What the finished screen shows. */
-const LIVE = {
+const SIGN_IN_LINK = 'https://www.example.com/admin/auth/confirm?token=sample-token-sample-token-sample-token-0000';
+
+/** What the finished screen shows. @param {readonly import('../../dist/cli/setup/run-file.js').AttentionId[]} [attention] */
+const makeLive = (attention) => ({
   siteName: PROGRESS.siteName,
   address: 'https://www.example.com',
-  signInLink: 'https://www.example.com/admin/auth/confirm?token=k3f9Qm2vX7pLr8sWdN4tYb6hJc1gZaEu5oKiRf0wTxM',
-  left: LEFT.finished,
-  attention: [],
+  signInLink: SIGN_IN_LINK,
+  ...listFinished(
+    { ...RUN, deployToken: { id: 'sample', stored: true }, attention },
+    { signInLink: SIGN_IN_LINK, workflowLink: 'https://github.com/example/field-notes/actions/runs/81', hasSignIn: true },
+  ),
   elapsed: 456_000,
-};
-
-/** The lines that need attention after a run that finished with trouble. */
-const ATTENTION = [
-  "GitHub's first deploy failed. The site is live from this computer's deploy. See https://github.com/example/field-notes/actions/runs/81.",
-  "Setup couldn't sign out of Cloudflare. Run `npx cf auth delete cairn-setup`.",
-];
+});
 
 /** Reports the steps before the named one, one each 150 ms, and then starts it. Without a name it reports every step. */
 async function reportTo(steps, last, report, signal) {
@@ -97,14 +101,16 @@ const stayOn = (step, wait) => async (steps, report, signal) => {
   await setTimeout(3_600_000, undefined, { signal });
 };
 
+/** The address of setup's own page, with a made-up key. */
+const LOCAL_PAGE = 'http://127.0.0.1:49152/?key=sample-key-sample-key-sample-key-0000000000';
 /** What the step that creates the app waits for. */
 const APPROVAL = {
-  sentence: 'Waiting for you in the browser. If no page opened, go to http://127.0.0.1:49152/app.',
-  link: 'http://127.0.0.1:49152/app',
+  sentence: `Waiting for you in the browser. If no page opened, go to ${LOCAL_PAGE}.`,
+  link: LOCAL_PAGE,
 };
 
-/** A list of steps short enough that an 80-column window of 24 rows shows a whole failure. */
-const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => ['services', 'app', 'files', 'deploy', 'push', 'finish'].includes(id)) };
+/** A list of steps short enough that a 60-column window of 54 rows shows a whole failure. */
+const FAILING = { ...PROGRESS, steps: PROGRESS.steps.filter(({ id }) => ['services', 'app', 'deploy', 'finish'].includes(id)) };
 
 /** A run whose first deploy fails. */
 async function runToFailure(steps, report, signal) {
@@ -113,13 +119,11 @@ async function runToFailure(steps, report, signal) {
   report({
     kind: 'step_failed',
     step: 'deploy',
-    failure: {
-      happened: "Cloudflare couldn't build the site. The build stopped while it installed the packages.",
-      did: 'Setup created the services and wrote the site files.',
-      left: 'The repository example/field-notes, the database, and the storage bucket.',
-      do: 'Run `npx cairn new` again. Setup resumes at the deploy.',
-      detail: 'npm error code ETIMEDOUT',
-    },
+    failure: failureFor(new CairnError('setup.step-failed', { message: 'npm error code ETIMEDOUT' }), {
+      run: RUN,
+      keyFileExists: true,
+      signedIn: true,
+    }),
   });
 }
 
@@ -132,38 +136,46 @@ const ACCOUNTS = {
   worker: 'field-notes-2',
   database: 'field-notes-2-auth',
   bucket: 'field-notes-2-media',
-  app: 'field-notes-2-cairn',
+  app: deriveNames('Field Notes 2').app,
   folder: '~/field-notes-2',
 };
 
-/**
- * What stands in for Cloudflare on the account screens. The first code expires after 15 seconds, the second sign-in
- * grants too little, and the third passes. An address that starts with `www.` is in use.
- */
+/** What stands in for Cloudflare on the account screens. An address that starts with `www.` is in use. */
 const CLOUDFLARE = {
   accounts: [
     { id: '1', name: 'Example Studio' },
     { id: '2', name: 'Sam Lee' },
   ],
   domains: ['example.com', 'example.net', 'field-notes.example', 'harbor-club.example', 'north-trail.example'],
-  makeSignIn() {
-    let codes = 0;
-    return {
-      async start(signal) {
-        codes += 1;
-        const life = codes === 1 ? 15_000 : 600_000;
-        await setTimeout(500, undefined, { signal });
-        return {
-          link: 'https://dash.cloudflare.com/oauth2/device',
-          code: 'WDJB-MJHT',
-          deadline: new Date(Date.now() + life),
-          outcome: codes === 1 ? setTimeout(life, 'expired', { signal }) : setTimeout(5000, 'signed-in', { signal }),
-        };
-      },
-      check: (signal) => setTimeout(1000, codes > 2 ? { id: 'sample' } : undefined, { signal }),
-    };
-  },
 };
+
+/**
+ * Makes a stand-in for the sign-in that ends each code in turn, and repeats the last ending. A code expires, or the
+ * sign-in passes, or it grants too little because a switch on Cloudflare's page was off.
+ *
+ * @param {readonly { ends: 'expired' | 'signed-in' | 'switch-off', after: number }[]} codes - each `after` is in milliseconds
+ */
+function makeSignIn(codes) {
+  let started = 0;
+  const getCode = () => codes[Math.min(started, codes.length) - 1];
+  return {
+    async start(signal) {
+      started += 1;
+      const { ends, after } = getCode();
+      await setTimeout(500, undefined, { signal });
+      return {
+        link: 'https://dash.cloudflare.com/oauth2/device',
+        code: 'WDJB-MJHT',
+        deadline: new Date(Date.now() + (ends === 'expired' ? after : 600_000)),
+        outcome: setTimeout(after, ends === 'expired' ? 'expired' : 'signed-in', { signal }),
+      };
+    },
+    check: (signal) => setTimeout(1000, getCode().ends === 'switch-off' ? undefined : { id: 'sample' }, { signal }),
+  };
+}
+
+/** Makes a sample of the sign-in from the codes its stand-in gives. @param {Parameters<typeof makeSignIn>[0]} codes */
+const signInOf = (...codes) => (terminal, { showSignIn }) => showSignIn(terminal, makeSignIn(codes));
 
 /** Keeps the window open after a sample that ends on its own, until Enter. */
 const holdSample = {
@@ -231,8 +243,8 @@ const SAMPLES = {
   account: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts),
   domain: (terminal, screens) => showSampleChoose(terminal, screens, CLOUDFLARE.accounts.slice(0, 1)),
   draw: (terminal) => terminal.show(drawSample),
-  finished: (terminal, { showFinished }) => showFinished(terminal, LIVE),
-  'finished-attention': (terminal, { showFinished }) => showFinished(terminal, { ...LIVE, attention: ATTENTION }),
+  finished: (terminal, { showFinished }) => showFinished(terminal, makeLive()),
+  'finished-attention': (terminal, { showFinished }) => showFinished(terminal, makeLive(['workflow-failed', 'sign-out-failed'])),
   progress: progressOf(PROGRESS, stayOn('deploy')),
   'progress-done': progressOf(PROGRESS, (steps, report, signal) => reportTo(steps, undefined, report, signal)),
   'progress-failed': progressOf(FAILING, runToFailure),
@@ -242,16 +254,20 @@ const SAMPLES = {
   // The sentence is long enough that an 80-column window of 24 rows leaves out steps above and below.
   'progress-waiting-long': progressOf(
     PROGRESS,
-    stayOn('deploy', {
+    stayOn('install', {
       minutes: 5,
+      link: LOCAL_PAGE,
       sentence:
-        'Waiting for you in the browser. Approve the deploy on the page that Cloudflare opened there, and then come back to this window. Setup goes on by itself once the page says that the deploy is approved. The page may ask you to sign in to Cloudflare first. If no page opened, or you closed it, open this link: http://127.0.0.1:49152/github',
+        `Waiting for you to install the app on field-notes only. On GitHub's page, choose Only select repositories, and then field-notes. Come back to this window when the app is installed, and setup goes on by itself. GitHub may ask you to sign in first, or to enter a code. If no page opened, or you closed it, go to ${LOCAL_PAGE}.`,
     }),
   ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),
   resume: (terminal, { showResume }) => showResume(terminal, { ...PROGRESS, finished: 4 }),
   review: showSampleReview,
-  'sign-in': (terminal, { showSignIn }) => showSignIn(terminal, CLOUDFLARE.makeSignIn()),
+  'sign-in': signInOf({ ends: 'expired', after: 15_000 }, { ends: 'switch-off', after: 5000 }, { ends: 'signed-in', after: 5000 }),
+  'sign-in-waiting': signInOf({ ends: 'signed-in', after: 600_000 }),
+  'sign-in-expired': signInOf({ ends: 'expired', after: 0 }),
+  'sign-in-switch-off': signInOf({ ends: 'switch-off', after: 0 }),
   // The site's name, and the first kind, which has a list of themes.
   theme: (terminal, screens) => showSiteAfter(terminal, screens, ['\r', PROGRESS.siteName, '\r', '\r']),
   welcome: (terminal, screens) => showSiteAfter(terminal, screens, []),

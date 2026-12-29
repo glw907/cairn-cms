@@ -17,7 +17,7 @@ import {
   type StepState,
   type Wait,
 } from './progress-state.js';
-import { drawCallout, drawHeading, drawKeys, drawLeft, drawSetting, drawStage, foldAround, paintCommands, splitLines } from './rows.js';
+import { drawCallout, drawHeading, drawKeys, drawLeft, drawSetting, drawSettingList, drawStage, foldAround, paintCommands, splitLines } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { BLANK, clipText, countLines, MARGIN, type Row } from './text.js';
 
@@ -38,7 +38,7 @@ export interface ProgressOptions {
   /** What a person who stops setup needs to know, such as how to go on later. A command stands between backticks. */
   readonly stopLine: string;
   /**
-   * Lists what the run has left in place so far, a line for each thing, marked up as `drawLeft` reads it. It's called when the person stops setup,
+   * Lists what the run has left in place so far, a line for each thing, marked up as `paintSentence` reads it. It's called when the person stops setup,
    * and its lines stand under the stop line.
    */
   listLeft?(): readonly string[];
@@ -230,7 +230,7 @@ export function drawFailure({ happened, did, left, do: toDo }: StepFailure, look
       [
         drawSetting('What happened', happened, look),
         drawSetting('What setup did', did, look),
-        ...(left ? [drawSetting('Left in place', left, look)] : []),
+        ...(left ? drawSettingList('Left in place', left.split('\n'), look) : []),
       ],
       look,
     ),

@@ -110,6 +110,7 @@ function drawRequest(state: Exclude<SignInState, { phase: 'working' | 'ended' }>
     { lead: MARGIN, text: link(state.signIn.link) },
     BLANK,
     drawSetting('Code', paint('code', state.signIn.code), look),
+    BLANK,
     { lead: MARGIN, text: `The code expires in ${formatClock(state.left)}.` },
     BLANK,
     ...drawNotice(

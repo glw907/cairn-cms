@@ -56,6 +56,10 @@ describe('the finished screen', () => {
       '▌ Run npx cf auth delete cairn-setup.',
     ]);
     for (const line of fake.lastLines().slice(heading + 2)) expect(line.startsWith(`${AMBER}▌`)).toBe(true);
+    // A name between double asterisks is bold here too.
+    const named = await show({ attention: ['**GitHub App** cairn-harbor has no key.'] });
+    expect(named.lines).toContain('▌ GitHub App cairn-harbor has no key.');
+    expect(named.fake.lastLines().join()).toContain('\x1b[1mGitHub App\x1b[22m');
     // What needs the person comes last, and hides nothing else.
     expect(lines.indexOf('  What Setup Left in Place')).toBeGreaterThan(lines.indexOf(`  ${SITE.signInLink}`));
     expect(lines.indexOf('  What Setup Left in Place')).toBeLessThan(heading);

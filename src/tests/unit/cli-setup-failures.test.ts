@@ -87,7 +87,7 @@ describe('a failure', () => {
     expect(failureFor(new CairnError('setup.https-timeout', { message: 'No answer in 10 minutes' }), facts)).toEqual({
       happened: title,
       did: 'Setup deployed the site and stopped waiting.',
-      left: 'GitHub App cairn-harbor. To remove it, go to github.com/settings/apps/cairn-harbor. This computer is still signed in to Cloudflare. To sign out, run npx cf auth delete cairn-setup.',
+      left: `**GitHub App** cairn-harbor. To remove it, go to github.com/settings/apps/cairn-harbor.\n${SIGN_IN}`,
       do: remediation,
       detail: 'No answer in 10 minutes',
     });
@@ -111,7 +111,7 @@ describe('a failure', () => {
       expect(failureFor(error, { ...NOTHING, signedIn: true })).toEqual({
         happened: title,
         did: KEPT,
-        left: SIGN_IN.replaceAll('`', ''),
+        left: SIGN_IN,
         do: remediation,
         detail,
       });

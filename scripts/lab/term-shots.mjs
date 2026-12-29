@@ -33,10 +33,13 @@ const NAMED = ['type:Field Notes', 'key:enter'];
 const STATES = {
   welcome: ['welcome'],
   records: ['welcome-records'],
-  signin: ['sign-in'],
+  signin: ['sign-in-waiting'],
+  expired: ['sign-in-expired'],
+  switchoff: ['sign-in-switch-off', 'sleep:1'],
   account: ['account'],
   domain: ['domain'],
   address: ['domain', 'key:enter'],
+  inuse: ['domain', 'key:enter', 'key:home', 'type:www.', 'key:enter', 'sleep:1'],
   name: ['questions', 'key:enter'],
   question: ['questions', ...NAMED],
   theme: ['theme'],
@@ -60,6 +63,10 @@ const STATES = {
 
 /** The width that shows the sentence about a window below the smallest size. */
 const SMALL_COLUMNS = 50;
+/** The endings, which print once and can be longer than a window of 24 rows. */
+const ENDINGS = ['failed', 'stopped', 'finished', 'attention'];
+/** The height that shows a whole ending, even at 60 columns. It is also the most the tool's screen has room for. */
+const ENDING_ROWS = 54;
 
 const ALL = Object.keys(STATES);
 /** The states that show every color and mark at least once. */
@@ -109,7 +116,7 @@ async function takeCapture({ name, state, look }, folder) {
       ...UNSET.map((variable) => `-u ${variable}`),
       `LANG=en_US.UTF-8 ${env} '${process.execPath}' '${RUNNER}' ${sample} --bare ${flags}`,
     ].join(' ');
-    const size = `${state === 'small' ? SMALL_COLUMNS : columns}x24`;
+    const size = `${state === 'small' ? SMALL_COLUMNS : columns}x${ENDINGS.includes(state) ? ENDING_ROWS : 24}`;
     const window = ['-o', scratch, '-t', ground, '-s', size, '-c', command];
     await promisify(execFile)('kitty-headless-shot', [...window, START, ...keys, `shot:${name}`]);
     for (const file of [`${name}.png`, `${name}.ansi`]) await copyFile(join(scratch, file), join(folder, file));

@@ -2,7 +2,7 @@
 import { measureText } from './cells.js';
 import type { Size } from './draw.js';
 import type { Look } from './look.js';
-import { BLANK, countLines, MARGIN, type Row } from './text.js';
+import { BLANK, countLines, MARGIN, NO_BREAK, type Row } from './text.js';
 
 /** The cells a setting's label takes, with the gap before its value. */
 export const LABEL_WIDTH = 17;
@@ -139,9 +139,20 @@ export function drawSetting(label: string, value: string, { paint }: Look): Row 
   return { lead: MARGIN + paint('muted', label.padEnd(LABEL_WIDTH)), text: value };
 }
 
-/** Paints each command a sentence names between backticks, and leaves the backticks out. */
+/**
+ * Draws a setting with several values, one under the other, and a bullet for each. The bullets stand in the gap after
+ * the label, so that the text keeps the column of the other settings. {@link paintSentence} reads the lines.
+ */
+export function drawSettingList(label: string, lines: readonly string[], look: Look): Row[] {
+  return lines.map((line, index) => {
+    const shown = (index === 0 ? label : '').padEnd(LABEL_WIDTH - BULLET_WIDTH);
+    return { lead: MARGIN + look.paint('muted', shown) + drawBulletMark(look), text: paintSentence(line, look) };
+  });
+}
+
+/** Paints each command a sentence names between backticks, and leaves the backticks out. A command that fits a line stays on one. */
 export function paintCommands(sentence: string, { paint }: Look): string {
-  return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command));
+  return sentence.replaceAll(/`([^`]+)`/g, (_, command: string) => paint('code', command.replaceAll(' ', NO_BREAK)));
 }
 
 /** Splits a sentence at its addresses. A period or a comma after an address isn't part of it. */
@@ -159,26 +170,40 @@ export function splitLines(sentence: string): { readonly text: string; readonly 
     .filter(({ text }) => text !== '');
 }
 
-/** Paints a sentence of an ending, with each command as code and each address as a link on a line of its own. */
+/**
+ * Paints a sentence of an ending. A command between backticks is code, a name between double asterisks is bold, and
+ * each address is a link on a line of its own.
+ */
 export function paintSentence(sentence: string, look: Look): string {
   return splitLines(sentence)
-    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintCommands(text, look)))
+    .map(({ text, isAddress }) => (isAddress ? look.link(text) : paintNames(paintCommands(text, look), look)))
     .join('\n');
 }
 
+function paintNames(text: string, { paint }: Look): string {
+  return text.replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => paint('strong', name));
+}
+
+/** The cells a bullet takes, with the gap after it. */
+const BULLET_WIDTH = 2;
+
+/** Draws the bullet that opens an entry of a list. */
+function drawBulletMark({ marks, paint }: Look): string {
+  return `${paint('accent', marks.bullet)} `;
+}
+
 /** Draws one entry of a bulleted list. */
-export function drawBullet(text: string, { marks, paint }: Look): Row {
-  return { lead: `${MARGIN}${paint('accent', marks.bullet)} `, text };
+export function drawBullet(text: string, look: Look): Row {
+  return { lead: MARGIN + drawBulletMark(look), text };
 }
 
 /**
- * Draws what setup left in place under its heading, a bullet for each line. A command stands between backticks, and
- * a name to show in bold between double asterisks. Without lines it draws nothing.
+ * Draws what setup left in place under its heading, a bullet for each line that {@link paintSentence} reads. Without
+ * lines it draws nothing.
  */
 export function drawLeft(lines: readonly string[], look: Look): Row[] {
   if (lines.length === 0) return [];
-  const paintNames = (text: string) => text.replaceAll(/\*\*(.+?)\*\*/g, (_, name: string) => look.paint('strong', name));
-  const drawn = lines.map((line) => drawBullet(paintNames(paintSentence(line, look)), look));
+  const drawn = lines.map((line) => drawBullet(paintSentence(line, look), look));
   return [BLANK, ...drawHeading('What Setup Left in Place', look), ...drawn];
 }
 

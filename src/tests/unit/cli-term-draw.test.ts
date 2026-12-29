@@ -2,11 +2,13 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
+import { paintCommands } from '../../lib/cli/term/rows.js';
 import { wrapRow, type Row } from '../../lib/cli/term/text.js';
 import {
   AMBER,
   collectKeys,
   CTRL_C,
+  DARK,
   DOWN,
   ENTER,
   expectGivenBack,
@@ -122,6 +124,22 @@ describe('text: links, styles, and marks across lines', () => {
     expect(lines[1]).toContain('\x1b[48;2;59;54;80mnpx cf auth delete cairn-setup\x1b[49m');
     // One that is wider than a line breaks at its spaces.
     expect(wrapRow({ text: command }, 20).map((line) => stripVTControlCharacters(line))).toEqual(['npx cf auth delete', 'cairn-setup']);
+  });
+
+  it('a command of a sentence is never split when it fits a line, with or without a tint', async () => {
+    const sentence = 'To remove the token, run `npx cf auth delete cairn-setup`, then start again.';
+    for (const env of [DARK, { CAIRN_PLAIN: '1' }]) {
+      const { look } = await open(fakeTerminal({ env }));
+      const wrap = (columns: number) => wrapRow({ text: paintCommands(sentence, look) }, columns).map((line) => stripVTControlCharacters(line));
+      expect(wrap(44)).toEqual(['To remove the token, run', 'npx cf auth delete cairn-setup, then start', 'again.']);
+      // In a narrower window it breaks at its spaces, and a copy never holds another kind of space.
+      expect(wrap(20)).toEqual(['To remove the token,', 'run', 'npx cf auth delete', 'cairn-setup, then', 'start again.']);
+    }
+  });
+
+  it('a row left to the terminal to wrap is one line at any width', () => {
+    const text = `${startLink('a')}${ADDRESS}${END_LINK}`;
+    expect(wrapRow({ lead: '  ', text, isUnbroken: true }, 22)).toEqual([`  ${text}`]);
   });
 
   it('an address wider than the room breaks at the cell limit and stays one link', () => {

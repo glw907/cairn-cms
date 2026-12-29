@@ -40,8 +40,7 @@ export function failureFor(error: unknown, { run, ...local }: LocalState & { rea
   return {
     happened: title,
     did: DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING),
-    // The failure's row prints a value as it stands, so the marks that only a list draws come out.
-    ...(left.length > 0 && { left: left.join(' ').replace(/\*\*|`/g, '') }),
+    ...(left.length > 0 && { left: left.join('\n') }),
     do: remediation,
     ...(detail !== '' && detail !== title && { detail }),
   };

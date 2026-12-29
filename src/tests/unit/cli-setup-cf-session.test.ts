@@ -21,7 +21,8 @@ const CREATE = ['auth', 'create'];
 const WHOAMI = ['auth', 'whoami'];
 const VERIFY = ['accounts', 'tokens', 'verify'];
 const ZONES = ['zones', 'list'];
-const TOKENS = ['accounts', 'tokens', 'list'];
+const GROUPS = ['accounts', 'tokens', 'permission-groups', 'list'];
+const DETAILS = ['accounts', 'tokens', 'get', 't1'];
 
 interface Scenario {
   match: string[];
@@ -82,7 +83,22 @@ const whoami = (fields: object): Scenario => ({
 
 const TOKEN: CredentialSource = { kind: 'token', token: SECRET };
 const activeToken: Scenario = { match: VERIFY, stdout: JSON.stringify({ id: 't1', status: 'active' }) };
-const listed = (match: string[]): Scenario => ({ match, stdout: '[]' });
+const zones: Scenario = { match: ZONES, stdout: '[]' };
+
+/** The permission groups, and whether the token may give the one that publishes a Worker to a new token. */
+const groups = (selectable = true): Scenario => ({
+  match: GROUPS,
+  stdout: JSON.stringify([
+    { id: 'e086da7e2179491d91ee5f35b3ca210a', name: 'Workers Scripts Write', is_selectable: selectable },
+    { id: 'other', name: 'Zone Read', is_selectable: true },
+  ]),
+});
+
+/** What the token itself may do. */
+const details = (name = 'Account API Tokens Write', effect = 'allow'): Scenario => ({
+  match: DETAILS,
+  stdout: JSON.stringify({ id: 't1', policies: [{ effect, permission_groups: [{ id: 'g1', name }] }] }),
+});
 const refused = (match: string[]): Scenario => ({
   match,
   stderr: cfError('Authentication error', 'api'),
@@ -123,6 +139,16 @@ it.each(['https://dash.cloudflare.com.evil.example/device', 'https://dash.cloudf
   },
 );
 
+it('ends a cf that prints no link it accepts and goes on waiting', async () => {
+  const run: CfRunner['run'] = (_args, { signal, onOutput }) =>
+    new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason));
+      prompt('https://evil.example/device').split('\n').forEach((line) => onOutput?.(line));
+    });
+  const waiting: CfRunner = { source: 'profile', run, runJson: () => Promise.reject(new Error('not used')) };
+  await expect(startSignIn(waiting, here())).rejects.toMatchObject({ conditionId: 'setup.sign-in-failed' });
+});
+
 it('runs cf auth create over the cairn-setup profile with the ten scopes and no browser', async () => {
   const { outcome } = await startSignIn(fakeRunner([signIn()]), here());
   await outcome;
@@ -161,6 +187,13 @@ it('any other exit is setup.sign-in-failed with the scrubbed message', async () 
       detail: expect.stringContaining(message.replace(SECRET, '[removed]')),
     });
   }
+});
+
+it("a declined sign-in leaves out cf's advice to set a variable setup keeps from it", async () => {
+  const advice = "If you don't want to do this consider passing an API token via the `CLOUDFLARE_API_TOKEN` variable.";
+  const declined = signIn({ stderr: cfError(`Consent denied.\n${advice}`), exit: 1 });
+  const { outcome } = await startSignIn(fakeRunner([declined]), here());
+  await expect(outcome).rejects.toMatchObject({ detail: expect.not.stringContaining('CLOUDFLARE_API_TOKEN') });
 });
 
 it('a sign-in that ends before cf shows a link and a code is setup.sign-in-failed', async () => {
@@ -213,6 +246,21 @@ it('a message that names the keyring is setup.no-keyring, and cf is never run ag
   expect(calls().every(({ env }) => env.CLOUDFLARE_AUTH_USE_KEYRING === 'true')).toBe(true);
 });
 
+it("a failure that only quotes the owner's own keychain-shop is no keychain failure", async () => {
+  const broken = { match: WHOAMI, stderr: cfError('No such folder: /home/owner/keychain-shop'), exit: 1 };
+  await expect(readSession(fakeRunner([broken]), here())).rejects.toMatchObject({
+    conditionId: 'setup.provider-refused',
+  });
+});
+
+it('a name from Cloudflare cannot put a link or hidden text on the screen', async () => {
+  const name = '\u001b]8;;https://evil.example/\u001b\\Acme\u001b]8;;\u001b\\ \u001b[8m\u202ehidden';
+  const session = await readSession(fakeRunner([whoami({ email: name, accounts: [{ id: 'a1', name }] })]), here());
+  expect(`${session?.email}${session?.accounts[0].name}`).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+  const badId = fakeRunner([whoami({ accounts: [{ id: '--flag x', name: 'Main' }] })]);
+  await expect(readSession(badId, here())).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+});
+
 it("leaves out cf's advice to keep the sign-in in a plain file", async () => {
   const message =
     'CLOUDFLARE_AUTH_USE_KEYRING is set but `secret-tool` is required.\n\nOr disable keyring storage: `cf auth login --no-use-keyring`.';
@@ -221,29 +269,34 @@ it("leaves out cf's advice to keep the sign-in in a plain file", async () => {
 });
 
 it('checks a supplied token before anything is created', async () => {
-  const runner = fakeRunner([activeToken, whoami({ email: 'owner@example.com' }), listed(ZONES), listed(TOKENS)], TOKEN);
+  const runner = fakeRunner([activeToken, whoami({ email: 'owner@example.com' }), zones, groups(), details()], TOKEN);
   await expect(checkSuppliedToken(runner, here())).resolves.toMatchObject({ email: 'owner@example.com' });
   // Every call only reads.
-  expect(calls().map(({ args }) => args.filter((arg) => !arg.startsWith('-') && arg !== '1').join(' '))).toEqual([
+  expect(calls().map(({ args }) => args.join(' '))).toEqual([
     'accounts tokens verify',
-    'auth whoami',
+    'auth whoami --json',
     'zones list',
-    'accounts tokens list',
+    'accounts tokens permission-groups list',
+    'accounts tokens get t1',
   ]);
 });
 
 it("takes a user's token, which only whoami can verify", async () => {
-  const runner = fakeRunner([refused(VERIFY), whoami({}), listed(ZONES), listed(TOKENS)], TOKEN);
+  const runner = fakeRunner([refused(VERIFY), whoami({}), zones, groups()], TOKEN);
   await expect(checkSuppliedToken(runner, here())).resolves.toMatchObject({ tokenValid: true });
 });
 
 it('a token that is invalid or cannot read zones or create tokens is setup.token-rejected', async () => {
-  const disabled = { match: VERIFY, stdout: JSON.stringify({ status: 'disabled' }) };
+  const disabled = { match: VERIFY, stdout: JSON.stringify({ id: 't1', status: 'disabled' }) };
   const rejected: Scenario[][] = [
-    [refused(VERIFY), whoami({ tokenValid: null, accounts: [] }), listed(ZONES), listed(TOKENS)],
-    [disabled, whoami({ tokenValid: false }), listed(ZONES), listed(TOKENS)],
-    [activeToken, whoami({}), refused(ZONES), listed(TOKENS)],
-    [activeToken, whoami({}), listed(ZONES), refused(TOKENS)],
+    [refused(VERIFY), whoami({ tokenValid: null, accounts: [] }), zones, groups(), details()],
+    [disabled, whoami({ tokenValid: false }), zones, groups(), details()],
+    [activeToken, whoami({}), refused(ZONES), groups(), details()],
+    [activeToken, whoami({}), zones, refused(GROUPS), details()],
+    // The last three can read the account's tokens and still can't create one.
+    [activeToken, whoami({}), zones, groups(), details('Account API Tokens Read')],
+    [activeToken, whoami({}), zones, groups(), details('Account API Tokens Write', 'deny')],
+    [refused(VERIFY), whoami({}), zones, groups(false)],
   ];
   for (const scenarios of rejected) {
     const check = checkSuppliedToken(fakeRunner(scenarios, TOKEN), here());
@@ -252,8 +305,8 @@ it('a token that is invalid or cannot read zones or create tokens is setup.token
 });
 
 it('a network failure while checking a token stays setup.provider-unreachable', async () => {
-  for (const [index, match] of [VERIFY, WHOAMI, ZONES, TOKENS].entries()) {
-    const replies = [activeToken, whoami({}), listed(ZONES), listed(TOKENS)];
+  for (const [index, match] of [VERIFY, WHOAMI, ZONES, GROUPS, DETAILS].entries()) {
+    const replies = [activeToken, whoami({}), zones, groups(), details()];
     replies[index] = { match, stderr: cfError('fetch failed', 'transport'), exit: 1 };
     const check = checkSuppliedToken(fakeRunner(replies, TOKEN), here());
     await expect(check).rejects.toMatchObject({ conditionId: 'setup.provider-unreachable' });

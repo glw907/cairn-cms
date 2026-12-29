@@ -22,13 +22,28 @@ const SCOPES = [
 ];
 
 // `cf` prints the link and the code each alone on an indented line, then says how long they last. Setup opens the
-// link, so only an address on Cloudflare's own domain counts as one.
-const LINK_LINE = /^\s+(https:\/\/(?:[a-z0-9-]+\.)*cloudflare\.com(?:\/\S*)?)\s*$/;
+// link, so only a plain address on Cloudflare's dashboard counts as one.
+const LINK_LINE = /^\s+(https:\/\/dash\.cloudflare\.com(?:\/[!-~]*)?)\s*$/;
 const CODE_LINE = /^\s+([A-Z0-9]{4}-?[A-Z0-9]{4})\s*$/i;
 const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)? to approve this request\./;
 
 /** The two ways `cf` says the owner ran out of time: Cloudflare's answer, and its own clock. */
 const EXPIRED = /device code expired|device authorization timed out/i;
+
+/** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+
+/** The group that lets setup's deploy token publish a Worker, "Workers Scripts Write". */
+const DEPLOY_GROUP = 'e086da7e2179491d91ee5f35b3ca210a';
+
+/**
+ * The group a token needs before it can create another. Cloudflare publishes its name and no id. Its dashboard says
+ * "Edit" where its API says "Write".
+ */
+const CREATE_TOKENS_GROUP = /\bAPI Tokens (?:Write|Edit)$/i;
+
+/** What `cf` adds when the owner declines: to set a variable that setup keeps from it. */
+const TOKEN_ADVICE = /\s*If you don't want to do this consider passing an API token.*/;
 
 /** Who is signed in, as `cf auth whoami` tells it. */
 export interface CfSession {
@@ -59,33 +74,39 @@ export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promis
   const shown = new Promise<Omit<SignInCode, 'outcome'>>((resolve) => {
     show = resolve;
   });
+  // Ends `cf` when its prompt holds no link or code setup accepts. It would otherwise wait out its five minutes.
+  const unreadable = new AbortController();
+  const signal = call.signal ? AbortSignal.any([call.signal, unreadable.signal]) : unreadable.signal;
   let link: string | undefined;
   let code: string | undefined;
   const readLine = (line: string): void => {
     link ??= LINK_LINE.exec(line)?.[1];
     code ??= CODE_LINE.exec(line)?.[1];
     const time = TIME_LINE.exec(line);
-    if (!time || !link || !code) return;
+    if (!time) return;
+    if (!link || !code) return unreadable.abort();
     const [, minutes = 0, seconds = 0] = time;
     show({ link, code, deadline: new Date(Date.now() + (Number(minutes) * 60 + Number(seconds)) * 1000) });
+  };
+  const noPrompt = (): CairnError => {
+    const message = '`cf auth create` ended before setup could read a sign-in link and code';
+    return new CairnError('setup.sign-in-failed', { message });
   };
   const finish = async (): Promise<'signed-in' | 'expired'> => {
     try {
       const args = ['auth', 'create', PROFILE, '--no-browser', '--scopes', ...SCOPES];
-      await runner.run(args, { ...call, onOutput: readLine });
+      await runner.run(args, { ...call, signal, onOutput: readLine });
       return 'signed-in';
     } catch (err) {
+      if (unreadable.signal.aborted && !call.signal?.aborted) throw noPrompt();
       if (!(err instanceof CairnError) || err.conditionId === 'setup.no-keyring') throw err;
       if (EXPIRED.test(err.detail)) return 'expired';
-      throw new CairnError('setup.sign-in-failed', { message: err.detail });
+      throw new CairnError('setup.sign-in-failed', { message: err.detail.replace(TOKEN_ADVICE, '') });
     }
   };
   const outcome = finish();
   const first = await Promise.race([shown, outcome]);
-  if (typeof first === 'string') {
-    const message = '`cf auth create` ended before setup could read a sign-in link and code';
-    throw new CairnError('setup.sign-in-failed', { message });
-  }
+  if (typeof first === 'string') throw noPrompt();
   return { ...first, outcome };
 }
 
@@ -98,68 +119,117 @@ function isWhoami(value: unknown): value is { authenticated: false } | ({ authen
     authenticated === true &&
     (email === undefined || typeof email === 'string') &&
     Array.isArray(accounts) &&
-    accounts.every((account) => typeof account?.id === 'string' && typeof account.name === 'string') &&
+    accounts.every(({ id, name } = {}) => /^[\w-]+$/.test(id) && typeof name === 'string') &&
     (scopes === undefined || (Array.isArray(scopes) && scopes.every((scope) => typeof scope === 'string'))) &&
     (tokenValid === null || typeof tokenValid === 'boolean')
   );
 }
 
 /**
- * Reads who is signed in.
+ * Reads who is signed in. The email and the account names are safe to print.
  * @returns undefined when no one is. `cf` answers the same way when it can't renew a sign-in.
  */
 export async function readSession(runner: CfRunner, call: CfCallOptions): Promise<CfSession | undefined> {
   const reply = await runner.runJson(['auth', 'whoami', '--json'], { ...call, isExpected: isWhoami });
   if (!reply.authenticated) return undefined;
   const { email, accounts, scopes, tokenValid } = reply;
-  return { email, accounts, scopes, tokenValid };
+  const clean = (text: string): string => text.replace(UNPRINTABLE, ' ');
+  return {
+    email: email === undefined ? undefined : clean(email),
+    accounts: accounts.map(({ id, name }) => ({ id, name: clean(name) })),
+    scopes,
+    tokenValid,
+  };
 }
 
-/** Tells whether the owner turned on the API token switch while approving. A supplied token carries no scopes. */
+/**
+ * Tells whether the owner turned on the API token switch while approving. A supplied token carries no scopes. The
+ * scopes come from `cf`'s own record, so a session whose `tokenValid` isn't true may have lost them since.
+ */
 export function canCreateTokens(session: CfSession | undefined): boolean {
   return session?.scopes?.includes(CREATE_TOKENS) ?? false;
 }
 
-/** Checks a reply about a token for its status. */
-function hasStatus(value: unknown): value is { status: string } {
-  return typeof value === 'object' && value !== null && 'status' in value && typeof value.status === 'string';
+/** Checks a `tokens verify` reply. */
+function isVerified(value: unknown): value is { id: string; status: string } {
+  const { id, status } = (value ?? {}) as Record<string, unknown>;
+  return typeof id === 'string' && /^[\w-]+$/.test(id) && typeof status === 'string';
+}
+
+/** One permission group. Cloudflare says `is_selectable` tells whether the caller can give it to a new token. */
+interface PermissionGroup {
+  readonly id: string;
+  readonly name?: string;
+  readonly is_selectable?: boolean;
+}
+
+/** Checks a list of permission groups. */
+const isGroups = (value: unknown): value is PermissionGroup[] =>
+  Array.isArray(value) && value.every((group) => typeof group?.id === 'string');
+
+/** Checks a token's details for the policies that say what it can do. */
+function isTokenDetails(
+  value: unknown,
+): value is { policies: { effect: string; permission_groups: PermissionGroup[] }[] } {
+  const { policies } = (value ?? {}) as Record<string, unknown>;
+  return Array.isArray(policies) && policies.every((policy) => isGroups(policy?.permission_groups));
 }
 
 /** Tells whether a failure is Cloudflare or `cf` turning a command down, rather than no answer or a stop. */
 const isRefusal = (err: unknown): err is CairnError =>
   err instanceof CairnError && err.conditionId === 'setup.provider-refused';
 
-/** Asks whether the token is an active one of the account. The answer is also no for a token a user owns. */
-async function isActiveAccountToken(runner: CfRunner, call: CfCallOptions): Promise<boolean> {
+/** Finds the id of an active token the account owns. A token a user owns has none here. */
+async function readAccountTokenId(runner: CfRunner, call: CfCallOptions): Promise<string | undefined> {
   try {
     const args = ['accounts', 'tokens', 'verify'];
-    return (await runner.runJson(args, { ...call, isExpected: hasStatus })).status === 'active';
+    const { id, status } = await runner.runJson(args, { ...call, isExpected: isVerified });
+    return status === 'active' ? id : undefined;
   } catch (err) {
-    if (isRefusal(err)) return false;
+    if (isRefusal(err)) return undefined;
     throw err;
   }
 }
 
 /**
- * Checks a supplied token with commands that only read, so a bad one stops setup before it creates anything. No
- * command proves the token can create another, so this proves only that it can list them. A token that can see
- * several accounts needs a runner that names one.
+ * Tells whether a token may create the deploy token. Reading the groups takes only a read permission, so a token
+ * the account owns is also asked for its policies. A token a user owns can't be, and only the groups speak for it.
+ */
+async function mayCreateTokens(runner: CfRunner, id: string | undefined, call: CfCallOptions): Promise<boolean> {
+  const listGroups = ['accounts', 'tokens', 'permission-groups', 'list'];
+  const groups = await runner.runJson(listGroups, { ...call, isExpected: isGroups });
+  if (!groups.some((group) => group.id === DEPLOY_GROUP && group.is_selectable !== false)) return false;
+  if (id === undefined) return true;
+  const { policies } = await runner.runJson(['accounts', 'tokens', 'get', id], { ...call, isExpected: isTokenDetails });
+  return policies.some(
+    ({ effect, permission_groups }) =>
+      effect === 'allow' && permission_groups.some(({ name = '' }) => CREATE_TOKENS_GROUP.test(name)),
+  );
+}
+
+/**
+ * Checks a supplied token with commands that only read, so a bad one stops setup before it creates anything. When
+ * `readSession` shows several accounts, the caller has the owner choose one first and passes a runner that names
+ * it, since `cf` refuses to guess.
  * @returns the token's session, which may have no email
  * @throws CairnError `setup.token-rejected` when the token isn't valid or lacks a permission, and
  *   `setup.provider-unreachable` when Cloudflare gave no answer
  */
 export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions): Promise<CfSession> {
-  const isActive = await isActiveAccountToken(runner, call);
+  const id = await readAccountTokenId(runner, call);
   // `whoami` is what verifies a token a user owns. It succeeds whatever it finds, so its own failure is no verdict.
   const session = await readSession(runner, call);
   try {
     // `whoami` also hides a lost connection. This read reports one, so it runs before the token is judged.
-    await runner.run(['zones', 'list', '--per-page', '1'], call);
-    if (!session || !(isActive || session.tokenValid)) {
+    await runner.run(['zones', 'list'], call);
+    if (!session || !(id || session.tokenValid)) {
       const message = "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active";
       throw new CairnError('setup.token-rejected', { message });
     }
-    await runner.run(['accounts', 'tokens', 'list', '--per-page', '1'], call);
+    if (!(await mayCreateTokens(runner, id, call))) {
+      const message = "The token in `CAIRN_CF_SETUP_TOKEN` can't create the API token your site deploys with";
+      throw new CairnError('setup.token-rejected', { message });
+    }
     return session;
   } catch (err) {
     if (isRefusal(err)) throw new CairnError('setup.token-rejected', { message: err.detail });

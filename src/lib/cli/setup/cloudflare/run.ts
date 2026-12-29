@@ -20,8 +20,8 @@ const NAMES_ITS_PROFILE = ['create', 'delete'];
 const NETWORK_FAILURE =
   /fetch failed|request timed out|could not refresh your stored oauth token|cloudflare auth server|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
 
-/** How `cf` names the system keychain: its own word, the macOS one, or the Linux program that reads it. */
-const KEYRING = /keyring|keychain|secret-tool/i;
+/** How `cf` words a keychain failure. The bare words won't do, since a site or a folder can have one in its name. */
+const KEYRING = /CLOUDFLARE_AUTH_USE_KEYRING is set|the keyring backend|via secret-tool \(exit|macOS Keychain \(exit/;
 
 /** The advice `cf` ends a keychain error with, to keep the sign-in in a plain file. Setup never does. */
 const PLAIN_FILE_ADVICE = /\n+Or disable keyring storage:.*/;

@@ -2,7 +2,7 @@
 // database, the bucket, email, the GitHub App, and its install. Each step asks the provider what exists, so
 // a stopped run goes on with what it made. What they learn completes setup's inputs, which are saved last.
 import { resolveInstalledVersion } from '../../guidance/install.js';
-import { bucket, database, emailSending } from './cloudflare/resources.js';
+import { bucket, database, emailSending, type EmailTarget } from './cloudflare/resources.js';
 import type { CfCallOptions } from './cloudflare/run.js';
 import { buildAuthor, createApp, readApp, type GithubApp } from './github/app.js';
 import { hasInstall, installApp, type InstallOptions } from './github/install.js';
@@ -23,7 +23,7 @@ type GetServer = () => Promise<LocalServer>;
 
 const buildCall = ({ root, signal }: LiveContext): CfCallOptions => ({ cwd: root, signal });
 
-const requireApp = async (root: string): Promise<GithubApp> => requireLearned(await readApp(root), 'GitHub App');
+const requireApp = async (root: string): Promise<GithubApp> => requireLearned(await readApp(root), 'complete GitHub App details');
 
 function createDatabaseStep(name: string): LiveStep {
   return {
@@ -50,15 +50,11 @@ function createBucketStep(name: string): LiveStep {
   };
 }
 
-function createEmailStep(address: string): LiveStep {
-  const readTarget = async (root: string) => {
-    const { cloudflare } = await readRunFile(root);
-    return { zoneId: requireLearned(cloudflare?.zoneId, 'cloudflare.zoneId'), address };
-  };
+function createEmailStep(target: EmailTarget): LiveStep {
   return {
     id: 'email',
-    done: async (context) => emailSending.done(context.cf, await readTarget(context.root), buildCall(context)),
-    run: async (context) => emailSending.create(context.cf, await readTarget(context.root), buildCall(context)),
+    done: (context) => emailSending.done(context.cf, target, buildCall(context)),
+    run: (context) => emailSending.create(context.cf, target, buildCall(context)),
   };
 }
 
@@ -155,12 +151,17 @@ async function saveLearnedInputs(root: string, answers: Answers): Promise<void> 
  * `runSetup`. The run file already holds the answers, the account, and the domain.
  * @param context - what the steps read. Its signal stops the run
  * @param onStep - called as each step starts and finishes
- * @throws the signal's reason when it stopped the run, or a CairnError: `setup.inputs-invalid` when the run
- *  file lacks a value or a saved input has changed, or the error of the step that failed
+ * @throws the signal's reason when it stopped the run, or a CairnError: `setup.state-unreadable` when
+ *  the run file lacks a value, `setup.inputs-invalid` when a saved input has changed, or the error of the step
+ *  that failed
  */
 export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep?: StepsOptions['onStep']): Promise<void> {
   const { root, scrubber, signal } = context;
-  const answers = requireLearned((await readRunFile(root)).answers, 'answers');
+  const run = await readRunFile(root);
+  // Checked before the first step, so a run that can't finish creates nothing.
+  const answers = requireLearned(run.answers, 'answers');
+  const zoneId = requireLearned(run.cloudflare?.zoneId, 'cloudflare.zoneId');
+  requireLearned(run.cloudflare?.accountId, 'cloudflare.accountId');
   const names = deriveNames(answers.siteName);
   let server: LocalServer | undefined;
   // A run that goes on from an earlier one can start at the install, so either step may be the first.
@@ -168,7 +169,7 @@ export async function runAccountSteps(context: Omit<LiveContext, 'step'>, onStep
   const steps = [
     createDatabaseStep(names.database),
     createBucketStep(names.bucket),
-    createEmailStep(answers.address),
+    createEmailStep({ zoneId, address: answers.address }),
     createAppStep(answers, getServer),
     createInstallStep(answers, getServer),
   ];

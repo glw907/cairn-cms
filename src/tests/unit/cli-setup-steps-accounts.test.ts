@@ -191,6 +191,18 @@ describe('runAccountSteps', () => {
     expect(existsSync(join(root, INPUTS_PATH))).toBe(false);
   });
 
+  it.each([
+    ['answers', { cloudflare: START.cloudflare }],
+    ['cloudflare.zoneId', { ...START, cloudflare: { ...START.cloudflare, zoneId: undefined } }],
+    ['cloudflare.accountId', { ...START, cloudflare: { ...START.cloudflare, accountId: undefined } }],
+  ])('creates nothing when the run file has no %s', async (name, run: RunFile) => {
+    holdAtCloudflare();
+    await updateRunFile(root, () => run);
+    const { outcome, states } = await runAll();
+    expect(outcome).toMatchObject({ conditionId: 'setup.state-unreadable', message: expect.stringContaining(`.cairn/run.json has no ${name},`) });
+    expect(states).toEqual([]);
+  });
+
   it('stops between account steps on an abort', async () => {
     holdAtCloudflare();
     const stop = new AbortController();

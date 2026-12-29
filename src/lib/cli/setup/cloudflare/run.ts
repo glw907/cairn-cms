@@ -7,7 +7,7 @@ import { CairnError } from '../../../diagnostics/error.js';
 import { childOutput, runChild, type ChildResult } from '../../site/child.js';
 
 /** The `cf` profile that holds setup's sign-in, apart from any sign-in the owner already has. */
-const PROFILE = 'cairn-setup';
+export const PROFILE = 'cairn-setup';
 
 /** The commands that take a profile's name as an argument. `cf` refuses the `--profile` flag on them. */
 const NAMES_ITS_PROFILE = ['create', 'delete'];
@@ -52,6 +52,8 @@ export interface CfRunOptions extends CfCallOptions {
 
 /** Runs `cf` commands with one credential. */
 export interface CfRunner {
+  /** Which kind of credential the commands get. */
+  readonly source: CredentialSource['kind'];
   /**
    * Runs a command to its end.
    * @returns what it printed to stdout, scrubbed
@@ -197,6 +199,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
   };
 
   return {
+    source: source.kind,
     run: async (args, call) => scrub(await start(args, call)),
     async runJson(args, { isExpected, ...call }) {
       const stdout = await start(args, call, true);

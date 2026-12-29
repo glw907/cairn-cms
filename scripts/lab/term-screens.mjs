@@ -254,7 +254,7 @@ const SAMPLES = {
       minutes: 5,
       link: LOCAL_PAGE,
       sentence:
-        `Waiting for you in the browser. GitHub asks which repositories the app may use there. Choose the one that setup created, install the app, and then come back to this window. Setup goes on by itself once GitHub says that the app is installed. GitHub may ask you to sign in first. If no page opened, or you closed it, go to ${LOCAL_PAGE}.`,
+        `Waiting for you to install the app on field-notes only. On GitHub's page, choose Only select repositories, and then field-notes. Come back to this window when the app is installed, and setup goes on by itself. GitHub may ask you to sign in first, or to enter a code. If no page opened, or you closed it, go to ${LOCAL_PAGE}.`,
     }),
   ),
   questions: (terminal, screens) => showSiteAfter(terminal, screens, ['\r']),

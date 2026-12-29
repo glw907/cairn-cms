@@ -34,6 +34,7 @@ const EXPIRED = /device code expired|device authorization timed out/i;
 export interface CfSession {
   /** Absent when Cloudflare doesn't give it, as with an account's token. */
   readonly email?: string;
+  /** Empty also when Cloudflare gave no answer, since `whoami` doesn't report that as a failure. */
   readonly accounts: readonly CloudflareAccount[];
   /** What the owner approved. Absent under a supplied token. */
   readonly scopes?: readonly string[];
@@ -46,11 +47,14 @@ export interface CfSession {
  * gets a new one.
  * @returns what the owner needs, and an `outcome` that settles when `cf` ends. It rejects as this function does.
  * @throws CairnError `setup.no-keyring` when `cf` can't reach the system keychain, and `setup.sign-in-failed` when
- *   it fails any other way. A stop is an `AbortError`, and a runner with a supplied token is an `Error`.
+ *   it fails any other way or the runner has a supplied token. A stop is an `AbortError`.
  */
 export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promise<SignInCode> {
   // Under a supplied token the runner leaves the keychain off, and `cf` would keep the sign-in in a plain file.
-  if (runner.source !== 'profile') throw new Error('startSignIn needs a runner that uses the profile');
+  if (runner.source !== 'profile') {
+    const message = "Setup can't start a Cloudflare sign-in while `CAIRN_CF_SETUP_TOKEN` is set";
+    throw new CairnError('setup.sign-in-failed', { message });
+  }
   let show: (shown: Omit<SignInCode, 'outcome'>) => void;
   const shown = new Promise<Omit<SignInCode, 'outcome'>>((resolve) => {
     show = resolve;
@@ -148,19 +152,19 @@ export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions):
   const isActive = await isActiveAccountToken(runner, call);
   // `whoami` is what verifies a token a user owns. It succeeds whatever it finds, so its own failure is no verdict.
   const session = await readSession(runner, call);
-  if (!session || !(isActive || session.tokenValid)) {
-    throw new CairnError('setup.token-rejected', {
-      message: "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active",
-    });
-  }
   try {
+    // `whoami` also hides a lost connection. This read reports one, so it runs before the token is judged.
     await runner.run(['zones', 'list', '--per-page', '1'], call);
+    if (!session || !(isActive || session.tokenValid)) {
+      const message = "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active";
+      throw new CairnError('setup.token-rejected', { message });
+    }
     await runner.run(['accounts', 'tokens', 'list', '--per-page', '1'], call);
+    return session;
   } catch (err) {
     if (isRefusal(err)) throw new CairnError('setup.token-rejected', { message: err.detail });
     throw err;
   }
-  return session;
 }
 
 /** Signs the owner out by deleting the profile. A supplied token has no profile, so nothing runs. */

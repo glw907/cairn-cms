@@ -170,7 +170,9 @@ it('a sign-in that ends before cf shows a link and a code is setup.sign-in-faile
 });
 
 it('a sign-in never starts under a supplied token, which would leave the keychain off', async () => {
-  await expect(startSignIn(fakeRunner([signIn()], TOKEN), here())).rejects.toThrow(/profile/);
+  await expect(startSignIn(fakeRunner([signIn()], TOKEN), here())).rejects.toMatchObject({
+    conditionId: 'setup.sign-in-failed',
+  });
   expect(existsSync(join(scratch, 'calls.log'))).toBe(false);
 });
 
@@ -256,6 +258,14 @@ it('a network failure while checking a token stays setup.provider-unreachable', 
     const check = checkSuppliedToken(fakeRunner(replies, TOKEN), here());
     await expect(check).rejects.toMatchObject({ conditionId: 'setup.provider-unreachable' });
   }
+});
+
+it('a connection lost while whoami runs is not a rejected token', async () => {
+  // `whoami` exits 0 without a network, and answers as it does for a token it can't verify.
+  const offline = { match: ZONES, stderr: cfError('fetch failed', 'transport'), exit: 1 };
+  const replies = [refused(VERIFY), whoami({ tokenValid: null, accounts: [] }), offline];
+  const check = checkSuppliedToken(fakeRunner(replies, TOKEN), here());
+  await expect(check).rejects.toMatchObject({ conditionId: 'setup.provider-unreachable' });
 });
 
 it('signs out by deleting the cairn-setup profile, and does nothing under a supplied token', async () => {

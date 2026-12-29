@@ -28,14 +28,14 @@ export interface CreateAppOptions {
   /** The site's folder, which exists. */
   readonly root: string;
   readonly siteName: string;
-  /** The site's origin, such as `https://example.org`. */
+  /** The site's origin, `https://` and its domain. */
   readonly siteOrigin: string;
   readonly endpoints: GithubEndpoints;
   /** The local server, which stays open for the install that follows. */
   readonly server: LocalServer;
   /** Gets every secret GitHub returns before anything else sees it. */
   readonly scrubber: Scrubber;
-  /** Opens the local page's address in the browser. */
+  /** Opens the page's address in the browser. It must not put it in a command, where other users can read it. */
   readonly open: (address: string) => void;
   readonly signal?: AbortSignal;
 }
@@ -131,7 +131,7 @@ async function convertCode(code: string, options: CreateAppOptions): Promise<{ a
  */
 export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
   const { root, siteName, siteOrigin, endpoints, server, scrubber } = options;
-  const names = deriveNames(siteName);
+  const { app: appName, repository, slug } = deriveNames(siteName);
   const existing = await readApp(root);
   if (existing !== undefined) {
     const key = await readAppKey(root);
@@ -145,10 +145,10 @@ export async function createApp(options: CreateAppOptions): Promise<GithubApp> {
 
   server.show({
     kind: 'start',
-    slug: names.slug,
-    repositoryUrl: `${endpoints.web}/new?name=${encodeURIComponent(names.repository)}&visibility=private`,
+    slug,
+    repositoryUrl: `${endpoints.web}/new?name=${encodeURIComponent(repository)}&visibility=private`,
     appUrl: `${endpoints.web}/settings/apps/new?state=${server.state}`,
-    manifest: JSON.stringify(buildManifest(names.app, siteOrigin, server.origin)),
+    manifest: JSON.stringify(buildManifest(appName, siteOrigin, server.origin)),
   });
   const created = server.waitForCode((code) => convertCode(code, options));
   options.open(server.address);

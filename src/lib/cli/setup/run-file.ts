@@ -120,3 +120,14 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
   await placeFile(root, RUN_PATH, text);
   return run;
 }
+
+/**
+ * Returns a value that an earlier part of the run saved.
+ * @throws CairnError `setup.state-unreadable`, naming the value, when the run file doesn't hold it
+ */
+export function requireLearned<T>(value: T | undefined, name: string): T {
+  if (value === undefined) {
+    throw new CairnError('setup.state-unreadable', { message: `${RUN_PATH} has no ${name}, which setup needs to go on` });
+  }
+  return value;
+}

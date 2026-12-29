@@ -1,10 +1,14 @@
-// cairn-cms: what a setup step is, and what steps share: asking for an input, and running
-// npm or git so that any failure names the step.
+// cairn-cms: what a setup step is, the one loop that runs steps, and what steps share: asking for an
+// input, and running npm or git so that any failure names the step.
 import { CairnError } from '../../diagnostics/error.js';
 import { childOutput, runChild, runNpm, type ChildOptions, type ChildResult } from '../site/child.js';
+import type { Wait } from '../term/progress-state.js';
+import type { CfRunner } from './cloudflare/run.js';
+import type { GithubEndpoints } from './github/app.js';
+import type { Scrubber } from './scrub.js';
 import type { SetupInputs } from './state.js';
 
-/** What every step reads. */
+/** What every step that makes the site in its folder reads. */
 export interface SetupContext {
   /** The site's folder. */
   readonly root: string;
@@ -14,13 +18,76 @@ export interface SetupContext {
   readonly step: string;
 }
 
+/** What a step tells the owner while it runs: that it waits for them, or a line to read. */
+export type StepReport = ({ readonly kind: 'waiting' } & Wait) | { readonly kind: 'notice'; readonly line: string };
+
+/**
+ * What a step that works at Cloudflare or GitHub reads. The run file isn't here, because steps change it:
+ * each step reads it from the folder.
+ */
+export interface LiveContext {
+  /** The site's folder. */
+  readonly root: string;
+  /** The id of the step being run. */
+  readonly step: string;
+  /** Runs `cf`, in the account the run file names. */
+  readonly cf: CfRunner;
+  readonly endpoints: GithubEndpoints;
+  /** Holds every secret the run has met. */
+  readonly scrubber: Scrubber;
+  /** Tells the owner something about the step being run. */
+  readonly report: (report: StepReport) => void;
+  /** Opens an address in the browser. It must not put it in a command, where other users can read it. */
+  readonly open: (address: string) => void;
+  /** Stops the run, along with any program or request it's waiting for. */
+  readonly signal?: AbortSignal;
+}
+
 /** One step of setup. */
-export interface SetupStep {
+export interface SetupStep<Context = SetupContext> {
   readonly id: string;
-  /** Whether the folder already shows the step's result. It reads the disk and writes nothing. */
-  done(context: SetupContext): Promise<boolean>;
+  /** Whether the folder, or the provider, already shows the step's result. It changes nothing in either. */
+  done(context: Context): Promise<boolean>;
   /** Does the step's work. A run that stopped partway is safe to run again. */
-  run(context: SetupContext): Promise<void>;
+  run(context: Context): Promise<void>;
+}
+
+/** How a run of steps is stopped and watched. */
+export interface StepsOptions {
+  /** Stops the run before its next step. */
+  readonly signal?: AbortSignal;
+  /** Called with a step's id as the step starts and finishes, or once when it's already done. */
+  readonly onStep?: (id: string, state: 'running' | 'finished' | 'already done') => void;
+}
+
+/**
+ * Runs each step that isn't done, in order.
+ * @param steps - what to run, first to last
+ * @param context - what every step reads, to which each step's id is added
+ * @throws the signal's reason when it stopped the run, or the error of the step that failed
+ */
+export async function runSteps<Shared extends object>(
+  steps: readonly SetupStep<Shared & { readonly step: string }>[],
+  context: Shared,
+  { signal, onStep }: StepsOptions = {},
+): Promise<void> {
+  for (const step of steps) {
+    signal?.throwIfAborted();
+    const own = { ...context, step: step.id };
+    try {
+      if (await step.done(own)) {
+        onStep?.(step.id, 'already done');
+        continue;
+      }
+      onStep?.(step.id, 'running');
+      await step.run(own);
+    } catch (err) {
+      // A stop also ends the step's child or request, so the stop is what happened and not their failure.
+      signal?.throwIfAborted();
+      throw err;
+    }
+    onStep?.(step.id, 'finished');
+  }
 }
 
 /**

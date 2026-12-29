@@ -115,13 +115,21 @@ function addRemoval(err: unknown, remove: string): CairnError {
   return unreachable ? new CairnError('setup.provider-unreachable', options) : new CairnError('setup.step-failed', options);
 }
 
+/** Adds an app to what the owner has to remove, when GitHub created it and setup never got its ids. */
+async function noteUnsavedApp({ root, siteName, endpoints }: CreateAppOptions): Promise<void> {
+  const left = { kind: 'GitHub App', name: deriveNames(siteName).app, link: `${endpoints.web}/settings/apps` };
+  await updateRunFile(root, (run) => ({ ...run, leftBehind: [...(run.leftBehind ?? []), left] }));
+}
+
 /** Trades GitHub's code for the app, and saves its ids and then its key. Nothing else is kept. */
 async function convertCode(code: string, options: CreateAppOptions): Promise<{ app: GithubApp; next: string }> {
   const { root, endpoints, scrubber, signal } = options;
   const remove = `Delete the new app from the list at ${endpoints.web}/settings/apps`;
   const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
   scrubber.add(code);
-  const { status, json } = await request('POST', `/app-manifests/${code}/conversions`, { headers: githubHeaders() }).catch((err) => {
+  const { status, json } = await request('POST', `/app-manifests/${code}/conversions`, { headers: githubHeaders() }).catch(async (err) => {
+    // A stopped run reports the stop and not this error, so the run file names the app instead.
+    if (signal?.aborted) await noteUnsavedApp(options);
     throw addRemoval(err, remove);
   });
   const { pem, client_secret: clientSecret, webhook_secret: webhookSecret } = (json ?? {}) as Record<string, unknown>;

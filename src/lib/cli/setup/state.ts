@@ -112,12 +112,14 @@ export async function readStateFile<T extends object>(root: string, path: string
  * Joins the inputs a run was given to the saved ones, and saves what they add.
  * @param root - the site's folder, which may be absent
  * @param given - this run's inputs, without any the caller leaves to the saved ones
+ * @param replace - whether a given input takes the place of a saved one that differs. That's safe only
+ *  while the folder holds none of the site's files, which are made from the saved ones
  * @returns every input known so far
  * @throws CairnError `setup.state-unreadable` when the saved inputs can't be read, and
- *  `setup.inputs-invalid` when a given one breaks the schema or differs from the saved one. Neither
- *  saves anything
+ *  `setup.inputs-invalid` when a given one breaks the schema, or differs from the saved one and doesn't
+ *  replace it. Neither saves anything
  */
-export async function saveInputs(root: string, given: Partial<SetupInputs>): Promise<Partial<SetupInputs>> {
+export async function saveInputs(root: string, given: Partial<SetupInputs>, replace = false): Promise<Partial<SetupInputs>> {
   const validate = await compileSchema();
   // The copy is what the file would hold: an input set to `undefined` is one left out.
   const added = JSON.parse(JSON.stringify(given)) as Partial<SetupInputs>;
@@ -126,7 +128,7 @@ export async function saveInputs(root: string, given: Partial<SetupInputs>): Pro
   }
   const saved = await readStateFile<SetupInputs>(root, STATE_PATH, validate);
   for (const key of Object.keys(added) as (keyof SetupInputs)[]) {
-    if (saved[key] !== undefined && !isDeepStrictEqual(saved[key], added[key])) {
+    if (!replace && saved[key] !== undefined && !isDeepStrictEqual(saved[key], added[key])) {
       throw new CairnError('setup.inputs-invalid', { message: `${key} differs from the value saved in ${STATE_PATH}` });
     }
   }

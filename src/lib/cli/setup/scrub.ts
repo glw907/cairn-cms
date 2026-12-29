@@ -51,21 +51,16 @@ export function createScrubber(): Scrubber {
     },
     scrub(text) {
       let clean = '';
-      // Everything before `end` is copied or removed already. Runs that overlap or touch are removed as one.
-      let end = 0;
-      let removing = false;
+      // Where the last removed run stops. Runs that overlap or touch are removed as one.
+      let end = -1;
       for (let at = 0; at < text.length; at++) {
         for (let size = Math.min(RUN, text.length - at); size > 0; size--) {
           if (!runs.has(text.slice(at, at + size))) continue;
-          if (!removing) clean += REMOVED;
-          removing = true;
+          if (at > end) clean += REMOVED;
           end = Math.max(end, at + size);
           break;
         }
-        if (at < end) continue;
-        clean += text[at];
-        removing = false;
-        end = at + 1;
+        if (at >= end) clean += text[at];
       }
       return clean;
     },

@@ -68,7 +68,8 @@ describe('createClient: requests to one origin', () => {
       });
       const signal = stop === run ? run.signal : undefined;
       const failure = await failureOf(createClient(server.origin, { ...plain, signal })('GET', '/slow'));
-      expect(failure).toMatchObject({ conditionId: 'setup.provider-unreachable' });
+      expect(failure.conditionId).toBe('setup.provider-unreachable');
+      expect(failure.detail.includes('15 seconds')).toBe(stop === limit);
     }
     expect(timeout.mock.calls).toEqual([[15_000], [15_000]]);
   });

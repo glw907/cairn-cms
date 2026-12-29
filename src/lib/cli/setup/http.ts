@@ -66,10 +66,10 @@ export function createClient(origin: string, options: ClientOptions): ProviderRe
   const { scrub, signal } = options;
   const home = new URL(origin);
   return async (method, path, { headers, body } = {}) => {
-    const url = URL.canParse(path, home) ? new URL(path, home) : undefined;
+    const url = URL.parse(path, home);
     if (url?.origin !== home.origin) {
       throw new CairnError('setup.step-failed', {
-        message: scrub(`Setup stopped a request to ${url?.origin ?? "an address it can't read"}. The request may only go to ${home.origin}`),
+        message: scrub(`Setup blocked a request meant for ${home.origin} because it leads to ${url?.origin ?? 'an invalid address'}`),
       });
     }
     const limit = AbortSignal.timeout(LIMIT_MS);
@@ -77,14 +77,15 @@ export function createClient(origin: string, options: ClientOptions): ProviderRe
       const response = await fetch(url, {
         method,
         headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...headers },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: JSON.stringify(body),
         redirect: 'manual',
         signal: signal ? AbortSignal.any([limit, signal]) : limit,
       });
       return { status: response.status, json: parseBody(await response.text()) };
     } catch (err) {
+      const why = limit.aborted ? 'it took longer than 15 seconds' : describeFailure(err);
       throw new CairnError('setup.provider-unreachable', {
-        message: scrub(`Setup got no answer from ${home.host} (${describeFailure(err)})`),
+        message: scrub(`Setup got no answer from ${home.host} (${why})`),
       });
     }
   };

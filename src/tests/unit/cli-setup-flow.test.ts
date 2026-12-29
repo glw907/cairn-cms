@@ -16,6 +16,8 @@ import { CLEAR, DARK, ENTER, expectGivenBack, readSentences, type FakeTerminal }
 
 /** Every event a run of this file gave the Progress screen. */
 const events: SetupEvent[] = vi.hoisted(() => []);
+/** Every address a run of this file asked the browser to open. */
+const opened: string[] = vi.hoisted(() => []);
 vi.mock('../../lib/cli/term/index.js', async (importOriginal) => {
   const term = await importOriginal<typeof import('../../lib/cli/term/index.js')>();
   const showProgress: typeof term.showProgress = (terminal, options) =>
@@ -28,6 +30,20 @@ vi.mock('../../lib/cli/term/index.js', async (importOriginal) => {
         }, signal),
     });
   return { ...term, showProgress };
+});
+vi.mock('../../lib/cli/setup/browser.js', async (importOriginal) => {
+  const browser = await importOriginal<typeof import('../../lib/cli/setup/browser.js')>();
+  const createOpener: typeof browser.createOpener = (...args) => {
+    const opener = browser.createOpener(...args);
+    return {
+      ...opener,
+      open(address) {
+        opened.push(address);
+        opener.open(address);
+      },
+    };
+  };
+  return { ...browser, createOpener };
 });
 vi.mock('../../lib/cli/setup/steps-accounts.js', async (importOriginal) => {
   const steps = await importOriginal<typeof import('../../lib/cli/setup/steps-accounts.js')>();
@@ -74,6 +90,7 @@ afterAll(() => rmSync(bin, { recursive: true, force: true }));
 afterEach(async () => {
   await Promise.all(worlds.splice(0).map((world) => world.close()));
   events.length = 0;
+  opened.length = 0;
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -187,7 +204,8 @@ it('creates nothing and opens no GitHub page before Review is accepted', async (
   await run.see('REVIEW THE SETTINGS');
   expect(listCreations(world)).toEqual([]);
   expect(world.github.requests).toEqual([]);
-  expect(world.listVisits().map(({ address }) => new URL(address).host)).toEqual(['dash.cloudflare.com']);
+  // A browser that is still starting has recorded no visit, so this reads what setup asked for.
+  expect(opened.map((address) => new URL(address).host)).toEqual(['dash.cloudflare.com']);
   expect(readdirSync(world.root)).toEqual(['.cairn']);
   run.stop();
   expect(await run.code).toBe(130);

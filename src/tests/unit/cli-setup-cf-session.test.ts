@@ -90,7 +90,7 @@ const groups = (selectable = true): Scenario => ({
   match: GROUPS,
   stdout: JSON.stringify([
     { id: 'e086da7e2179491d91ee5f35b3ca210a', name: 'Workers Scripts Write', is_selectable: selectable },
-    { id: 'other', name: 'Zone Read', is_selectable: true },
+    { id: '09b2857d1c31407795e75e3fed8617a1', name: 'D1 Write', is_selectable: true },
   ]),
 });
 
@@ -232,6 +232,9 @@ it('a message that names the keyring is setup.no-keyring, and cf is never run ag
     'CLOUDFLARE_AUTH_USE_KEYRING is set but no keyring backend is available on `freebsd`.',
     'Failed to read key via secret-tool (exit 1): Cannot autolaunch D-Bus',
     'Failed to write key to macOS Keychain (exit 36)',
+    '`@napi-rs/keyring` is required for OS keyring storage on Windows but is not installed.',
+    'The `@napi-rs/keyring` native binding is not available.',
+    'Failed to install `@napi-rs/keyring` (npm exited 1)',
   ];
   for (const message of messages) {
     const broken = { stderr: cfError(message), exit: 1 };
@@ -257,8 +260,10 @@ it('a name from Cloudflare cannot put a link or hidden text on the screen', asyn
   const name = '\u001b]8;;https://evil.example/\u001b\\Acme\u001b]8;;\u001b\\ \u001b[8m\u202ehidden';
   const session = await readSession(fakeRunner([whoami({ email: name, accounts: [{ id: 'a1', name }] })]), here());
   expect(`${session?.email}${session?.accounts[0].name}`).not.toMatch(/[\p{Cc}\p{Cf}]/u);
-  const badId = fakeRunner([whoami({ accounts: [{ id: '--flag x', name: 'Main' }] })]);
-  await expect(readSession(badId, here())).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+  for (const account of [{ id: '--flag', name: 'Main' }, { name: 'Main' }, null]) {
+    const bad = fakeRunner([whoami({ accounts: [account] })]);
+    await expect(readSession(bad, here())).rejects.toMatchObject({ conditionId: 'setup.provider-refused' });
+  }
 });
 
 it("leaves out cf's advice to keep the sign-in in a plain file", async () => {

@@ -33,8 +33,8 @@ const EXPIRED = /device code expired|device authorization timed out/i;
 /** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
 const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
-/** The group that lets setup's deploy token publish a Worker, "Workers Scripts Write". */
-const DEPLOY_GROUP = 'e086da7e2179491d91ee5f35b3ca210a';
+/** What the deploy token may do, by permission group: write Workers scripts, and write D1 databases. */
+const DEPLOY_GROUPS = ['e086da7e2179491d91ee5f35b3ca210a', '09b2857d1c31407795e75e3fed8617a1'];
 
 /**
  * The group a token needs before it can create another. Cloudflare publishes its name and no id. Its dashboard says
@@ -44,6 +44,9 @@ const CREATE_TOKENS_GROUP = /\bAPI Tokens (?:Write|Edit)$/i;
 
 /** What `cf` adds when the owner declines: to set a variable that setup keeps from it. */
 const TOKEN_ADVICE = /\s*If you don't want to do this consider passing an API token.*/;
+
+/** Tells whether a value is an id that is safe to pass to a command, where a leading dash would make it a flag. */
+const isId = (value: unknown): value is string => typeof value === 'string' && /^\w[\w-]*$/.test(value);
 
 /** Who is signed in, as `cf auth whoami` tells it. */
 export interface CfSession {
@@ -67,7 +70,7 @@ export interface CfSession {
 export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promise<SignInCode> {
   // Under a supplied token the runner leaves the keychain off, and `cf` would keep the sign-in in a plain file.
   if (runner.source !== 'profile') {
-    const message = "Setup can't start a Cloudflare sign-in while `CAIRN_CF_SETUP_TOKEN` is set";
+    const message = "Setup can't start a Cloudflare sign-in while `CAIRN_CF_SETUP_TOKEN` is set. To sign in instead, remove that variable";
     throw new CairnError('setup.sign-in-failed', { message });
   }
   let show: (shown: Omit<SignInCode, 'outcome'>) => void;
@@ -89,7 +92,7 @@ export async function startSignIn(runner: CfRunner, call: CfCallOptions): Promis
     show({ link, code, deadline: new Date(Date.now() + (Number(minutes) * 60 + Number(seconds)) * 1000) });
   };
   const noPrompt = (): CairnError => {
-    const message = '`cf auth create` ended before setup could read a sign-in link and code';
+    const message = "Setup couldn't read a sign-in link and code from `cf auth create`";
     return new CairnError('setup.sign-in-failed', { message });
   };
   const finish = async (): Promise<'signed-in' | 'expired'> => {
@@ -119,7 +122,7 @@ function isWhoami(value: unknown): value is { authenticated: false } | ({ authen
     authenticated === true &&
     (email === undefined || typeof email === 'string') &&
     Array.isArray(accounts) &&
-    accounts.every(({ id, name } = {}) => /^[\w-]+$/.test(id) && typeof name === 'string') &&
+    accounts.every((account) => isId(account?.id) && typeof account.name === 'string') &&
     (scopes === undefined || (Array.isArray(scopes) && scopes.every((scope) => typeof scope === 'string'))) &&
     (tokenValid === null || typeof tokenValid === 'boolean')
   );
@@ -153,7 +156,7 @@ export function canCreateTokens(session: CfSession | undefined): boolean {
 /** Checks a `tokens verify` reply. */
 function isVerified(value: unknown): value is { id: string; status: string } {
   const { id, status } = (value ?? {}) as Record<string, unknown>;
-  return typeof id === 'string' && /^[\w-]+$/.test(id) && typeof status === 'string';
+  return isId(id) && typeof status === 'string';
 }
 
 /** One permission group. Cloudflare says `is_selectable` tells whether the caller can give it to a new token. */
@@ -192,19 +195,30 @@ async function readAccountTokenId(runner: CfRunner, call: CfCallOptions): Promis
 }
 
 /**
- * Tells whether a token may create the deploy token. Reading the groups takes only a read permission, so a token
- * the account owns is also asked for its policies. A token a user owns can't be, and only the groups speak for it.
+ * Finds what keeps a token from creating the deploy token. Reading the groups takes only a read permission, so a
+ * token the account owns is also asked for its policies. A token a user owns can't be, and only the groups speak
+ * for it.
+ * @returns the reason to give the owner, or undefined when nothing does
  */
-async function mayCreateTokens(runner: CfRunner, id: string | undefined, call: CfCallOptions): Promise<boolean> {
+async function findMissingRight(
+  runner: CfRunner,
+  id: string | undefined,
+  call: CfCallOptions,
+): Promise<string | undefined> {
   const listGroups = ['accounts', 'tokens', 'permission-groups', 'list'];
   const groups = await runner.runJson(listGroups, { ...call, isExpected: isGroups });
-  if (!groups.some((group) => group.id === DEPLOY_GROUP && group.is_selectable !== false)) return false;
-  if (id === undefined) return true;
+  const isGiven = (id: string): boolean => groups.some((group) => group.id === id && group.is_selectable === true);
+  if (!DEPLOY_GROUPS.every(isGiven)) {
+    return "The token in `CAIRN_CF_SETUP_TOKEN` can't give the deploy token permission to edit Workers scripts and D1";
+  }
+  if (id === undefined) return undefined;
   const { policies } = await runner.runJson(['accounts', 'tokens', 'get', id], { ...call, isExpected: isTokenDetails });
-  return policies.some(
+  const canCreate = policies.some(
     ({ effect, permission_groups }) =>
       effect === 'allow' && permission_groups.some(({ name = '' }) => CREATE_TOKENS_GROUP.test(name)),
   );
+  if (canCreate) return undefined;
+  return "The token in `CAIRN_CF_SETUP_TOKEN` can't create the account API token that GitHub uses to deploy your site";
 }
 
 /**
@@ -226,10 +240,8 @@ export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions):
       const message = "Cloudflare didn't confirm that the token in `CAIRN_CF_SETUP_TOKEN` is active";
       throw new CairnError('setup.token-rejected', { message });
     }
-    if (!(await mayCreateTokens(runner, id, call))) {
-      const message = "The token in `CAIRN_CF_SETUP_TOKEN` can't create the API token your site deploys with";
-      throw new CairnError('setup.token-rejected', { message });
-    }
+    const missing = await findMissingRight(runner, id, call);
+    if (missing) throw new CairnError('setup.token-rejected', { message: missing });
     return session;
   } catch (err) {
     if (isRefusal(err)) throw new CairnError('setup.token-rejected', { message: err.detail });

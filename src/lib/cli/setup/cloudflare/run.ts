@@ -21,7 +21,7 @@ const NETWORK_FAILURE =
   /fetch failed|request timed out|could not refresh your stored oauth token|cloudflare auth server|socket hang up|\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETDOWN|ENETUNREACH|EHOSTDOWN|EHOSTUNREACH|ETIMEDOUT|UND_ERR_\w+)\b/i;
 
 /** How `cf` words a keychain failure. The bare words won't do, since a site or a folder can have one in its name. */
-const KEYRING = /CLOUDFLARE_AUTH_USE_KEYRING is set|the keyring backend|via secret-tool \(exit|macOS Keychain \(exit/;
+const KEYRING = /CLOUDFLARE_AUTH_USE_KEYRING is set|the keyring backend|`@napi-rs\/keyring`|via secret-tool \(exit|macOS Keychain \(exit/;
 
 /** The advice `cf` ends a keychain error with, to keep the sign-in in a plain file. Setup never does. */
 const PLAIN_FILE_ADVICE = /\n+Or disable keyring storage:.*/;
@@ -136,7 +136,8 @@ function readErrorLine(stderr: string): { kind?: unknown; message: string } | un
     if (!line.startsWith('{"error":')) continue;
     try {
       const { error } = JSON.parse(line);
-      if (typeof error?.message === 'string') return error;
+      if (typeof error?.message !== 'string') continue;
+      return { ...error, message: error.message.replace(PLAIN_FILE_ADVICE, '') };
     } catch {
       // A line that doesn't parse is no reply, so the search goes on.
     }
@@ -191,8 +192,8 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
     const error = readErrorLine(result.stderr);
     // An `api` error quotes Cloudflare, so a keychain it names isn't the owner's.
     if (error && source.kind === 'profile' && error.kind !== 'api' && KEYRING.test(error.message)) {
-      const why = error.message.replace(PLAIN_FILE_ADVICE, '');
-      throw new CairnError('setup.no-keyring', { message: scrub(`\`${commandName(args)}\` failed: ${why}`) });
+      const message = scrub(`\`${commandName(args)}\` failed: ${error.message}`);
+      throw new CairnError('setup.no-keyring', { message });
     }
     // Only `cf`'s own error counts here. A build's log can mention a network failure of the site's, and an `api`
     // error is an answer from Cloudflare, whatever it quotes.

@@ -46,8 +46,8 @@ it('refuses with no terminal: one sentence on stderr, exit 1, and no screen', as
 
 it('refuses over SSH when SSH_CONNECTION or SSH_TTY is set', async () => {
   vi.mocked(runLiveSetup).mockResolvedValue(0);
-  for (const env of [{ SSH_CONNECTION: '192.0.2.7 50022 192.0.2.9 22' }, { SSH_TTY: '/dev/pts/3' }]) {
-    const { streams, writes } = openStreams(env);
+  for (const [name, value] of [['SSH_CONNECTION', '192.0.2.7 50022 192.0.2.9 22'], ['SSH_TTY', '/dev/pts/3']] as const) {
+    const { streams, writes } = openStreams({ [name]: value });
     expect(await runCli(['new'], { streams })).toEqual({
       exitCode: 1,
       stderr:

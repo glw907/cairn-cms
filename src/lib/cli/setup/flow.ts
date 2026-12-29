@@ -127,7 +127,14 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
   const createRunner = (accountId?: string) => createCfRunner({ source, scrub: scrubber.scrub, binary: endpoints.cf, accountId });
   const live: LiveRun = { root, env, signal, streams, endpoints, terminal, scrubber, opener, createRunner, isSignedIn: false };
   try {
-    const code = (await openRun(live)) ?? (await build(live));
+    const ended = await openRun(live);
+    if (ended !== undefined) {
+      // No step ran, so the sign-in is all this run can have left.
+      const lines = leftInPlace({}, findLocalState(live));
+      if (lines.length > 0) streams.output.write(`\n${lines.join('\n').replaceAll('`', '')}\n`);
+      return ended;
+    }
+    const code = await build(live);
     if (code === 0) await opener.close(BROWSER_GRACE_MS);
     return code;
   } catch (err) {
@@ -234,7 +241,7 @@ async function signIn(live: LiveRun): Promise<Result<CfSession>> {
   }
   if (session.accounts.length === 0) {
     // `cf` reads a lost connection as a person with no account.
-    throw new CairnError('setup.provider-unreachable', { message: "Cloudflare didn't list the accounts of this sign-in" });
+    throw new CairnError('setup.provider-unreachable', { message: "Setup got no list of accounts from Cloudflare" });
   }
   return { kind: 'finished', answer: session };
 }

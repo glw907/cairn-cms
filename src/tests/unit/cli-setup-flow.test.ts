@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import type { WriteStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { credentialSource } from '../../lib/cli/setup/cloudflare/run.js';
@@ -209,6 +211,7 @@ it('creates nothing and opens no GitHub page before Review is accepted', async (
   expect(readdirSync(world.root)).toEqual(['.cairn']);
   run.stop();
   expect(await run.code).toBe(130);
+  expect(run.fake.writes.join('')).toContain('To sign out, run npx cf auth delete cairn-setup.');
   expect(listCreations(world)).toEqual([]);
   expect(world.github.requests).toEqual([]);
   // Nothing was accepted, so the next run asks again.
@@ -322,7 +325,7 @@ it('no domain ends with nothing created', async () => {
   expect(code).toBe(1);
   const text = stripVTControlCharacters(run.fake.writes.join(''));
   expect(text.trimEnd()).toMatch(
-    /Setup stopped\. Nothing was created\.\nThis Cloudflare account has no active domain\. Add a domain to Cloudflare, wait until it shows Active, then run setup again\.$/,
+    /Setup stopped\. Nothing was created\.\nThis Cloudflare account has no active domain\. Add a domain to Cloudflare, wait until it shows Active, then run setup again\.\n\nThis computer is still signed in to Cloudflare\. To sign out, run npx cf auth delete cairn-setup\.$/,
   );
   expect(listCreations(world)).toEqual([]);
   expect(world.github.requests).toEqual([]);
@@ -420,7 +423,9 @@ it('no secret reaches the screen, an event, an error, the run file, or git in a 
   const told = [...screens, JSON.stringify(events), ...world.listCalls(), ...world.listVisits().map(({ args }) => args.join(' '))];
   const kept = [...beforeEnd, ...readEverything(world.root), ...readEverything(world.hosted)];
   expect(kept.some((text) => text.includes('Tidewater'))).toBe(true);
-  for (const secret of [...provided, ...signIns]) {
+  // Cloudflare never learns these, so nothing repeats them and setup drops them at once.
+  const dropped = [SECRETS.clientSecret, SECRETS.webhookSecret, SECRETS.manifestCode].flatMap(listForms);
+  for (const secret of [...provided, ...signIns, ...dropped]) {
     for (const text of [...told, ...kept]) expect(text.includes(secret), secret.slice(0, 24)).toBe(false);
   }
   // GitHub gets the token sealed, and Cloudflare gets every command in one account.
@@ -488,7 +493,7 @@ it('the endpoints come from an argument, and no environment variable or flag cha
 });
 
 it('a supplied token skips the sign-in screen and is never stored', async () => {
-  const token = 'not-a-real-supplied-value-3Kp8';
+  const token = SECRETS.suppliedToken;
   const world = await open();
   const env = { ...DARK, CAIRN_CF_SETUP_TOKEN: token };
   const { fake, code } = await runWhole(world, { env });
@@ -502,6 +507,17 @@ it('a supplied token skips the sign-in screen and is never stored', async () => 
   expect(texts.filter((text) => text.includes(token))).toEqual([]);
 });
 
+it('a failure that repeats a supplied token is shown without it', async () => {
+  const token = SECRETS.suppliedToken;
+  const world = await open();
+  world.setOrders({ refusal: { words: 'd1 migrations apply', stderr: `Refused: ${token}\n` } });
+  const { fake, code } = await runWhole(world, { env: { ...DARK, CAIRN_CF_SETUP_TOKEN: token } });
+  expect(code).toBe(1);
+  expect(events.at(-1)).toMatchObject({ kind: 'step_failed', failure: { detail: expect.stringContaining('Refused') } });
+  const text = stripVTControlCharacters(fake.writes.join('')).replaceAll(/\s+/g, '') + JSON.stringify(events);
+  expect(text.includes(token)).toBe(false);
+});
+
 it('a finished site runs again to the finished screen without a new app', async () => {
   const world = await open();
   await runWhole(world);
@@ -509,14 +525,14 @@ it('a finished site runs again to the finished screen without a new app', async 
   expect(await second.code).toBe(0);
   expect(listCreations(world).filter((name) => name === 'app')).toHaveLength(1);
   const screen = readSentences(second.fake);
-  expect(screen).toContain('Setup already opened your sign-in link.');
+  expect(screen).toContain('An earlier run of setup opened your sign-in link.');
   expect(screen).toContain(`https://${HOST}/admin/login`);
 });
 
 it('without a terminal, one sentence says so and the exit code is 1', async () => {
   const world = await open();
   const said = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
-  const piped = world.start({ streams: { input: process.stdin, output: { isTTY: false } as never } });
+  const piped = world.start({ streams: { input: process.stdin, output: new PassThrough() as unknown as WriteStream } });
   const code = await piped.code;
   const text = said.mock.calls.map(([line]) => line).join('');
   said.mockRestore();

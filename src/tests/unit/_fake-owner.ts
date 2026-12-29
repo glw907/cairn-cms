@@ -21,15 +21,21 @@ import { CLEAR, CTRL_C, DOWN, ENTER, fakeTerminal, readSentences, sendKeys, DARK
 
 export const HOST = 'tidewater.example.com';
 export const ZONE = { id: '0123456789abcdef0123456789abcdef', name: 'example.com', status: 'active', account: { id: 'fedcba9876543210fedcba9876543210' } };
-const CODE = 'a180b1a3d263c81bc6441d7b990bae27d4c10679';
 const ACCOUNT_PROGRAM = new URL('./_fake-account.mjs', import.meta.url).href;
 /** How long a test waits for the run to get somewhere. Several runs at once share the processor. */
 const PATIENCE = { timeout: 60_000, interval: 10 };
 
-/** What the stand-ins hand out. None may show up where setup writes. */
+/**
+ * What the stand-ins hand out. None may show up where setup writes. No two share a run of eight characters, since
+ * the scrubber takes out such runs and one secret it knows would then hide another it doesn't.
+ */
 export const SECRETS = {
-  deployToken: 'not-a-real-cf-value-7Qx2-Lm94',
-  installationToken: 'not-a-real-installation-value-9Rt4',
+  deployToken: 'lobster-canyon-violet-41',
+  installationToken: 'harpoon-meadow-copper-72',
+  clientSecret: 'walnut-glacier-amber-58',
+  webhookSecret: 'pelican-orchard-indigo-36',
+  suppliedToken: 'thimble-lagoon-scarlet-93',
+  manifestCode: 'a180b1a3d263c81bc6441d7b990bae27d4c10679',
   pem: generateKeyPairSync('rsa', {
     modulusLength: 2048,
     publicKeyEncoding: { type: 'spki', format: 'pem' },
@@ -167,7 +173,7 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
   const readHead = (): string => execFileSync('git', ['for-each-ref', '--format=%(objectname)'], { cwd: hosted, encoding: 'utf8' }).trim();
   const known: FakeRoutes = {
     'GET /dns-query': ({ path }) => ({ json: { Status: 0, Answer: path.includes('type=AAAA') ? [] : [{ name: HOST, type: 1, TTL: 300, data: '127.0.0.1' }] } }),
-    [`POST /app-manifests/${CODE}/conversions`]: {
+    [`POST /app-manifests/${SECRETS.manifestCode}/conversions`]: {
       status: 201,
       json: {
         id: 4521,
@@ -175,8 +181,8 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
         client_id: 'Iv23liTidewater',
         owner: { id: 77, login: 'marlow' },
         pem: SECRETS.pem,
-        client_secret: 'not-a-real-client-value',
-        webhook_secret: 'not-a-real-hook-value',
+        client_secret: SECRETS.clientSecret,
+        webhook_secret: SECRETS.webhookSecret,
       },
     },
     'GET /app/installations': () => ({ json: world.isInstalled ? [{ id: 31, account: { id: 77 }, repository_selection: 'selected' }] : [] }),
@@ -236,7 +242,7 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
       const page = (await (await load(address))?.text()) ?? '';
       const state = /settings\/apps\/new\?state=([\w-]+)/.exec(page)?.[1];
       if (state !== undefined && !create) return;
-      if (state !== undefined) await load(`${origin}/manifest?${new URLSearchParams({ code: CODE, state })}`);
+      if (state !== undefined) await load(`${origin}/manifest?${new URLSearchParams({ code: SECRETS.manifestCode, state })}`);
       if (!install) return;
       // Setup saves the app before it waits for the owner to install it, and refuses a browser that is early.
       await vi.waitUntil(() => isDone || isClosed || github.requests.some(({ path }) => path.startsWith('/app/installations')), PATIENCE);

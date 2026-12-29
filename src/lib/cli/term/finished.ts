@@ -44,7 +44,7 @@ function drawFinished({ siteName, address, signInLink, left, attention, elapsed 
 function drawSignIn(address: string, link: string | undefined, look: Look): Row[] {
   if (link === undefined) {
     const page = look.link(`${address}/admin/login`);
-    return [drawSetting('Sign in', `Setup already opened your sign-in link. If it no longer works, get a new one at ${page}`, look)];
+    return [drawSetting('Sign in', `An earlier run of setup opened your sign-in link. If you can't find it or it no longer works, get a new one at ${page}`, look)];
   }
   return [
     drawSetting('Sign in', 'The link works once, for 10 minutes. Setup opened it in your browser.', look),

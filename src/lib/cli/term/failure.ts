@@ -8,7 +8,7 @@ import { drawStage } from './rows.js';
 import type { Result, Terminal } from './terminal.js';
 import { MARGIN, type Row } from './text.js';
 
-/** Shows why setup ended before it built anything, and finishes at once. */
+/** Shows why setup ended with no step running, and finishes at once. */
 export function showFailure(terminal: Terminal, failure: StepFailure): Promise<Result<undefined>> {
   const { look } = terminal;
   const draw = (columns: number): Row[] => [

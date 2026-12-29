@@ -161,7 +161,8 @@ describe('waitForHttps: replies that are not to be trusted', () => {
   });
 
   it('a server that switches protocols does not hold the wait', async () => {
-    const site = await startSite(HOST, (reply) => reply.socket?.end('HTTP/1.1 101 Switching Protocols\r\n\r\n'));
+    const switching = 'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: other\r\n\r\n';
+    const site = await startSite(HOST, (reply) => reply.socket?.end(switching));
     const { lookupUrl } = await startLookup((type) => (type === 'A' ? found(1, '127.0.0.1') : NO_NAME));
     const { options, pauses } = clocked({ lookupUrl, testServer: site.testServer, now: fastClock() });
     await expect(waitForHttps(HOST, options)).rejects.toMatchObject({ conditionId: 'setup.https-timeout' });

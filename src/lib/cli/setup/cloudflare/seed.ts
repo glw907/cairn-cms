@@ -125,9 +125,9 @@ function isNotReady(line: string): boolean {
  */
 export async function sendFirstMail(cf: CfRunner, { host, email }: OwnerSignIn, options: FirstMailOptions): Promise<void> {
   const { cwd, signal, now = () => performance.now(), sleep = (ms) => pause(ms, undefined, { signal }) } = options;
-  const text = `Your site is live at https://${host}.\n\nTo edit it, go to https://${host}/admin and sign in with this email address.`;
+  const text = `Your site is live at https://${host}.\n\nTo edit it, go to https://${host}/admin and enter this email address. You'll get a sign-in link by email.`;
   const args = ['email-sending', 'send', '--from-address', `no-reply@${host}`, `--to-address=${normalizeEmail(email)}`];
-  args.push('--subject', 'Your site is ready to edit', '--text', text);
+  args.push('--subject', `${host} is ready to edit`, '--text', text);
 
   const lastTry = now() + RETRY_MS;
   for (;;) {

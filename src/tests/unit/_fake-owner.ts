@@ -282,7 +282,8 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
       await github.close();
       site.closeAllConnections();
       await new Promise((resolve) => site.close(resolve));
-      rmSync(folder, { recursive: true, force: true });
+      // A program that a stop cut short can still be writing here.
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
     },
   };
 }

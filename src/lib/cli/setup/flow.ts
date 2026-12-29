@@ -31,11 +31,12 @@ import { checkAddress, checkNames, listDomains, type Domain } from './cloudflare
 import { createCfRunner, credentialSource, type CfRunner } from './cloudflare/run.js';
 import { canCreateTokens, checkSuppliedToken, hasProfile, readSession, startSignIn, type CfSession } from './cloudflare/session.js';
 import { failureFor } from './failures.js';
+import { UNSEEN } from './github/push.js';
 import { APP_KEY_PATH } from './key-file.js';
-import { leftInPlace, listFinished } from './left.js';
+import { leftInPlace, listFinished, readNames } from './left.js';
 import { deriveNames } from './names.js';
 import { deleteOldRecords, findOldRecords } from './old-records.js';
-import { readRunFile, readRunFileNow, requireLearned, updateRunFile, type RunFile } from './run-file.js';
+import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile, type RunFile } from './run-file.js';
 import { runSetup } from './run.js';
 import { createScrubber, type Scrubber } from './scrub.js';
 import type { StepReport, StepsOptions } from './step.js';
@@ -95,9 +96,6 @@ const FAILED = 1;
 /** How long a finished run waits for a browser that is still starting, in milliseconds. */
 const BROWSER_GRACE_MS = 5000;
 
-/** What is left of a control sequence after one pass, as when one was nested in another. */
-const CONTROL_CODES = /[^\P{Cc}\n\t]/gu;
-
 /** What every part of one run shares. */
 interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'> {
   readonly streams: TerminalStreams;
@@ -136,8 +134,10 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
     const ended = await openRun(live);
     if (ended !== undefined) {
       await learnSignIn(live);
-      const lines = leftInPlace(readRunFileNow(root), findLocalState(live));
-      if (lines.length > 0) streams.output.write(`\n${lines.join('\n').replaceAll('`', '')}\n`);
+      const run = readRunFileNow(root);
+      // Until Review is accepted there is nothing to continue.
+      const lines = [...(run.answers ? [STOP_LINE] : []), ...leftInPlace(run, findLocalState(live))];
+      if (lines.length > 0) streams.output.write(`\n${dropUnseen(lines.join('\n')).replace(/\*\*|`/g, '')}\n`);
       return ended;
     }
     const code = await build(live);
@@ -159,9 +159,9 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
  */
 async function openRun(live: LiveRun): Promise<number | undefined> {
   const { root, terminal, createRunner, signal } = live;
+  live.mayBeSignedIn = existsSync(join(root, RUN_PATH));
   const { answers, cloudflare, finishedRows } = await readRunFile(root);
   if (answers === undefined) return askEverything(live);
-  live.mayBeSignedIn = true;
   // A run that was killed left no count, and a finished one has nothing left to go on with.
   if (finishedRows !== undefined && finishedRows < ROWS.length) {
     const resumed = await showResume(terminal, { siteName: answers.siteName, steps: ROWS, finished: finishedRows });
@@ -203,7 +203,7 @@ async function askEverything(live: LiveRun): Promise<number | undefined> {
   const { account, address, domain } = chosen.answer;
   const names = deriveNames(site.name);
   const accounts = { ...names, domain: domain.zoneName, address, email: session.email ?? '', folder: root };
-  const reviewed = await showReview(terminal, { kinds, answers: site, accounts });
+  const reviewed = await showReview(terminal, { kinds, answers: site, accounts, deriveNames: readNames });
   if (reviewed.kind === 'stopped') return reviewed.code;
   const { name: siteName, ...settled } = reviewed.answer;
   const settledNames = deriveNames(siteName);
@@ -393,11 +393,16 @@ function findLocalState({ root, isSignedIn }: LiveRun): { keyFileExists: boolean
   return { keyFileExists: existsSync(join(root, APP_KEY_PATH)), signedIn: isSignedIn };
 }
 
+/**
+ * Drops control sequences and every character the owner can't see. One inside a secret would hide it from the
+ * scrubber, and the owner would still see the whole secret.
+ */
+const dropUnseen = (text: string): string => stripVTControlCharacters(text).replaceAll(UNSEEN, '');
+
 /** Words an error for the screen, with every secret the run has met taken out. */
 function describeFailure(live: LiveRun, error: unknown): StepFailure {
   const run: RunFile = readRunFileNow(live.root);
-  // The screen drops control codes, so a secret with one inside it is whole again by then.
-  const scrub = (text: string): string => live.scrubber.scrub(stripVTControlCharacters(text).replaceAll(CONTROL_CODES, ''));
+  const scrub = (text: string): string => live.scrubber.scrub(dropUnseen(text));
   const { happened, did, left, do: toDo, detail } = failureFor(error, { run, ...findLocalState(live) });
   return {
     happened: scrub(happened),

@@ -11,7 +11,7 @@ import { closed, describeProblem, readStateFile, TEXT } from './state.js';
 import { placeFile, WORK_DIR } from './write-files.js';
 
 /** The run file's path from the site's root. */
-const RUN_PATH = `${WORK_DIR}/run.json`;
+export const RUN_PATH = `${WORK_DIR}/run.json`;
 
 /** What a finished run can leave for the owner to look at. */
 const ATTENTION = ['workflow-failed', 'workflow-slow', 'mail-refused', 'sign-out-failed', 'key-file-kept'] as const;
@@ -39,6 +39,8 @@ export interface RunFile {
     readonly zoneId?: string;
     readonly zoneName?: string;
     readonly databaseId?: string;
+    /** True once setup starts to create the database, so a run cut short before it has the id still names it. */
+    readonly databaseStarted?: boolean;
     /** True after the first deploy. */
     readonly deployed?: boolean;
   };
@@ -54,7 +56,8 @@ export interface RunFile {
     readonly repositoryName?: string;
   };
   readonly deployToken?: {
-    readonly id: string;
+    /** Absent while setup creates the token, so a run cut short there still names it. */
+    readonly id?: string;
     /** True after the token's value is a secret in the repository. */
     readonly stored: boolean;
   };
@@ -89,12 +92,12 @@ const validate = new Ajv2020({ strict: false }).compile(
       address: TEXT,
       email: TEXT,
     }),
-    cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, deployed: FLAG }),
+    cloudflare: partial({ accountId: TEXT, accountName: TEXT, zoneId: TEXT, zoneName: TEXT, databaseId: TEXT, databaseStarted: FLAG, deployed: FLAG }),
     github: partial({
       ...{ appId: ID, ownerId: ID, installationId: ID, repositoryId: ID },
       ...{ appSlug: TEXT, clientId: TEXT, ownerLogin: TEXT, repositoryName: TEXT },
     }),
-    deployToken: closed({ id: TEXT, stored: FLAG }),
+    deployToken: closed({ id: TEXT, stored: FLAG }, ['id']),
     signIn: closed({ expiresAt: ID }),
     attention: { type: 'array', items: { enum: ATTENTION } },
     leftBehind: { type: 'array', items: closed({ kind: TEXT, name: TEXT, link: TEXT }) },

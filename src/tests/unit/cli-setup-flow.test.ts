@@ -218,6 +218,11 @@ it('creates nothing and opens no GitHub page before Review is accepted', async (
   expect(world.readRun().answers).toBeUndefined();
 });
 
+/** What the stopped screen says of something that the provider may have made before setup had its id. */
+const CUT_SHORT: Readonly<Partial<Record<string, string>>> = {
+  'Store the deploy token in GitHub': 'Deploy token cairn-deploy-tidewater. Setup might have stopped before creating it.',
+};
+
 it('stopped with Ctrl+C at each of the twelve rows, a second run finishes and creates nothing twice', { timeout: 300_000 }, async () => {
   const stopAt = async (index: number): Promise<void> => {
     const [label, reach] = ROWS[index];
@@ -233,6 +238,8 @@ it('stopped with Ctrl+C at each of the twelve rows, a second run finishes and cr
     failed.catch(() => undefined);
     first.stop();
     await first.see('Run `npx cairn new` in this folder to continue.'.replaceAll('`', ''));
+    const cutShort = CUT_SHORT[label];
+    if (cutShort !== undefined) expect(readSentences(first.fake), label).toContain(cutShort);
     if (typeof release === 'function') release();
     expect(await first.code, label).toBe(130);
     await finish();
@@ -307,6 +314,8 @@ it('a second run stopped on the resumed screen names what the first one left', a
   for (const left of ['tidewater-auth', 'tidewater-media', 'cairn-tidewater', APP_KEY_PATH, 'npx cf auth delete cairn-setup']) {
     expect(text).toContain(left);
   }
+  expect(text).toContain('Run npx cairn new in this folder to continue.');
+  expect(text).not.toContain('**');
 });
 
 it('a stop between the approval and the answer from Cloudflare says the sign-in is left', async () => {
@@ -397,6 +406,67 @@ it('a name changed at Review to a taken one creates nothing', async () => {
   expect(readSentences(run.fake)).toContain('harbor-media');
   expect(listCreations(world)).toEqual([]);
   expect(world.readRun()).toEqual({});
+});
+
+it('Review shows the names that a changed site name gives, and setup creates those', async () => {
+  const world = await open();
+  world.setOrders({ hold: 'build' });
+  const finish = world.approve();
+  const run = world.start();
+  await run.answer();
+  await run.see('REVIEW THE SETTINGS');
+  run.press(ENTER);
+  await run.see('Enter keep');
+  run.press(CLEAR, 'Harbor', ENTER);
+  await run.see('Site name Harbor');
+  const shown = ['Repository harbor', 'Worker harbor', 'Database harbor-auth', 'Bucket harbor-media', 'GitHub App cairn-harbor'];
+  for (const row of shown) expect(readSentences(run.fake)).toContain(row);
+  await run.accept();
+  await world.waitHeld();
+  run.stop();
+  expect(await run.code).toBe(130);
+  await finish();
+  const made = world.listCalls().filter((call) => /^(d1|r2 buckets) create /.test(call));
+  expect(made).toEqual([expect.stringContaining('harbor-auth'), expect.stringContaining('harbor-media')]);
+});
+
+it('a site name with no letter that a provider takes ends at Review with nothing created', async () => {
+  const world = await open();
+  const run = world.start();
+  await run.answer();
+  await run.see('REVIEW THE SETTINGS');
+  run.press(ENTER);
+  await run.see('Enter keep');
+  run.press(CLEAR, '\u6e2f', ENTER);
+  await run.see('Site name \u6e2f');
+  await run.accept();
+  expect(await run.code).toBe(1);
+  expect(readSentences(run.fake)).toContain('needs at least one letter');
+  expect(listCreations(world)).toEqual([]);
+});
+
+it('a run file that setup cannot read is not taken for a run that created nothing', async () => {
+  const world = await open();
+  await stopAtBuild(world);
+  writeFileSync(join(world.root, '.cairn', 'run.json'), '{');
+  const second = world.start();
+  expect(await second.code).toBe(1);
+  const text = readSentences(second.fake);
+  expect(text).toContain('Setup left the file untouched.');
+  expect(text).toContain('npx cf auth delete cairn-setup');
+  expect(text).not.toContain('created anything');
+});
+
+it('a stop while Cloudflare creates the database names it', async () => {
+  const world = await open();
+  world.setOrders({ hold: 'd1 create' });
+  const run = world.start();
+  await run.answer();
+  await run.accept();
+  await world.waitHeld();
+  run.stop();
+  expect(await run.code).toBe(130);
+  expect(readSentences(run.fake)).toContain('Database tidewater-auth. Setup might have stopped before creating it.');
 });
 
 it('a folder that holds files stops before any question', async () => {

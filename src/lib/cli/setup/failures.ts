@@ -18,6 +18,7 @@ const DID: Readonly<Partial<Record<string, string>>> = {
   'setup.approval-timed-out': 'Setup closed the local page and kept what it had finished.',
   'setup.install-refused': "Setup removed each install it couldn't use.",
   'setup.app-key-lost': "Setup forgot the app, since it can't sign in as it.",
+  'setup.state-unreadable': 'Setup left the file untouched.',
   'setup.key-file-refused': 'Setup left the file untouched.',
   'setup.https-timeout': 'Setup deployed the site and stopped waiting.',
 };

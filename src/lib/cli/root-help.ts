@@ -1,6 +1,6 @@
 // cairn-cms: the `cairn` root help, printed by `cairn --help`, `cairn help`, and a usage error at
-// the root. It lists only the commands the frame's table holds, so a new command adds its line
-// here with its module.
+// the root. It lists only commands the frame's table holds, so a new command adds its line
+// here with its module. `new` is in the table and has no line yet.
 
 /** The root help text, ending with one newline. */
 export const ROOT_HELP = `Usage: cairn <command> [options]

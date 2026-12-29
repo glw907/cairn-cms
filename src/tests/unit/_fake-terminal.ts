@@ -5,7 +5,7 @@ import { WriteStream, type ReadStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
 import { expect } from 'vitest';
 export { measureText } from '../../lib/cli/term/cells.js';
-import { openTerminal, type Terminal, type TerminalOptions, type View } from '../../lib/cli/term/index.js';
+import { openTerminal, type Terminal, type TerminalOptions, type TerminalStreams, type View } from '../../lib/cli/term/index.js';
 import type { Key } from '../../lib/cli/term/keys.js';
 
 /** The environment of a terminal with every color and Unicode marks. */
@@ -95,11 +95,14 @@ export function readSentences(fake: FakeTerminal): string {
   return readPlainLines(fake).join(' ').replaceAll(/[\s▌]+/g, ' ');
 }
 
+/** The fake as the streams a caller hands over. It carries only the members the terminal reads, not a whole tty stream. */
+export function asStreams({ input, output, env }: Pick<FakeTerminal, 'input' | 'output' | 'env'>): TerminalStreams {
+  return { input: input as unknown as ReadStream, output: output as unknown as WriteStream, env };
+}
+
 /** Opens the screens' terminal on the fake streams, or returns nothing when they don't pass for a terminal. */
-export function tryOpen({ input, output, env, isAsked }: FakeTerminal, options: TerminalOptions = {}): Promise<Terminal | undefined> {
-  // The fakes carry only the members the module reads, not a whole tty stream.
-  const streams = { input: input as unknown as ReadStream, output: output as unknown as WriteStream, env };
-  return openTerminal(streams, { query: isAsked, ...options });
+export function tryOpen(fake: FakeTerminal, options: TerminalOptions = {}): Promise<Terminal | undefined> {
+  return openTerminal(asStreams(fake), { query: fake.isAsked, ...options });
 }
 
 /** Opens the screens' terminal on the fake streams, for a test that needs one. */

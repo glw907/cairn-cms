@@ -1,5 +1,5 @@
-// cairn-cms: the entry of setup's terminal screens. No command reaches it until `cairn new` ships, so
-// `knip.jsonc` names it as an entry. The repo's `scripts/lab/term-screens.mjs` imports its built form.
+// cairn-cms: the entry of setup's terminal screens. Setup draws them for `cairn new`. The
+// repo's `scripts/lab/term-screens.mjs` imports its built form, so `knip.jsonc` names it as an entry.
 export { openTerminal, STOPPED_CODE, type Result, type Terminal, type TerminalOptions, type TerminalStreams, type View, type Work } from './terminal.js';
 export { showSignIn, type SignInCode, type SignInOptions } from './sign-in.js';
 export { showChoose, type AccountChoice, type ChooseOptions, type CloudflareAccount } from './choose.js';

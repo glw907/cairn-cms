@@ -31,7 +31,7 @@ const RECORDS = [
 ] as const;
 
 /** Where a test's server listens, and the authority that signed its certificate. */
-export interface TestServer {
+interface TestServer {
   readonly port: number;
   readonly ca: string;
 }

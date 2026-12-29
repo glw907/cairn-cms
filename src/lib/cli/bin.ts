@@ -4,4 +4,5 @@
 import { runCli } from './frame.js';
 import { printOutcome } from './report/print.js';
 
-printOutcome(await runCli(process.argv.slice(2)));
+const streams = { input: process.stdin, output: process.stdout, env: process.env };
+printOutcome(await runCli(process.argv.slice(2), { streams }));

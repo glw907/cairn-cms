@@ -45,7 +45,7 @@ import { isPastGithub, runDeploySteps, type DeployEndpoints, type DeployOutcome 
 import { checkNewFolder } from './write-files.js';
 
 /** Where setup reaches the services, and the programs it starts. Only a test gives another one than the default. */
-export interface LiveEndpoints extends DeployEndpoints {
+interface LiveEndpoints extends DeployEndpoints {
   /** The script to run in place of the engine's own `cf`. */
   readonly cf?: string;
   /** The program that opens a file in the browser, in place of the platform's own. */

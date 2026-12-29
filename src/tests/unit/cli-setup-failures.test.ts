@@ -147,6 +147,13 @@ describe('what a run left in place', () => {
     const forgotten = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' }, leftBehind: [old] }, NOWHERE);
     expect(forgotten.join(' ')).not.toContain('might have stopped');
 
+    // Once the app is installed, a deploy that failed can have left a Worker.
+    const undeployed = leftInPlace({ ...FULL, cloudflare: { databaseId: 'd1' } }, NOWHERE);
+    expect(undeployed).toContain(
+      '**Worker** harbor. Setup might have stopped before creating it. To remove it, go to Workers & Pages in the Cloudflare account.',
+    );
+    expect(early.join(' ')).not.toContain('Worker');
+
     // Before the install, no line claims one, and no line claims GitHub holds a token it doesn't.
     expect(leftInPlace({ github: { appSlug: 'cairn-harbor' } }, NOWHERE)).toEqual([
       '**GitHub App** cairn-harbor. To remove it, go to github.com/settings/apps/cairn-harbor.',

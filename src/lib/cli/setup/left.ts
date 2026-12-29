@@ -45,10 +45,11 @@ function listCloudflare(run: RunFile): string[] {
       `${label('Email sending', address && `for ${address}`)}.${doubt('turning it on')} The site sends its sign-in links through it. To remove it, open ${address ?? 'the site'} under Email Sending in the Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain's DNS records.`,
     );
   }
-  if (deployed) {
-    lines.push(
-      `${label('Worker', names.worker)}. It serves ${address ?? 'the site'}. To remove it, go to Workers & Pages in the Cloudflare account.`,
-    );
+  // The run file records a deploy only once it succeeds, and one that fails can leave its Worker behind. The
+  // deploy follows the install.
+  if (deployed || run.github?.installationId !== undefined) {
+    const about = deployed ? `It serves ${address ?? 'the site'}.` : 'Setup might have stopped before creating it.';
+    lines.push(`${label('Worker', names.worker)}. ${about} To remove it, go to Workers & Pages in the Cloudflare account.`);
   }
   return lines;
 }

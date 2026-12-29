@@ -4,8 +4,9 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { generateToken, hashToken, TOKEN_TTL_MS } from '../../../auth/crypto.js';
 import { CairnError } from '../../../diagnostics/error.js';
-import { updateRunFile } from '../run-file.js';
+import { noteAttention } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
+import { isListOf } from './resources.js';
 import type { CfCallOptions, CfRunner } from './run.js';
 
 /** The codes Cloudflare refuses a mail with while email is still being turned on for an address. */
@@ -88,6 +89,10 @@ export async function ownerStatements({ email, now }: OwnerInput): Promise<Owner
   };
 }
 
+/** The arguments that run a statement. The `=` form keeps a value that starts with a hyphen from being read as a flag. */
+const buildQuery = (databaseId: string, { sql, params }: Statement): string[] =>
+  ['d1', 'query', databaseId, '--sql', sql, ...params.map((value) => `--params=${value}`)];
+
 /**
  * Writes the owner and a new sign-in row into the site's database.
  * @returns the link, which works once, and when it stops working, in epoch milliseconds
@@ -99,11 +104,37 @@ export async function seedOwner(
 ): Promise<{ readonly link: string; readonly expiresAt: number }> {
   const { statements, token, expiresAt } = await ownerStatements({ email, now: Date.now() });
   scrubber.add(token);
-  for (const { sql, params } of statements) {
-    // The `=` form keeps a value that starts with a hyphen from being read as a flag.
-    await cf.run(['d1', 'query', databaseId, '--sql', sql, ...params.map((value) => `--params=${value}`)], call);
-  }
+  for (const statement of statements) await cf.run(buildQuery(databaseId, statement), call);
   return { link: `https://${host}/admin/auth/confirm?token=${encodeURIComponent(token)}`, expiresAt };
+}
+
+/** A sign-in that setup wrote. */
+export interface SavedSignIn {
+  readonly email: string;
+  /** When it stops working, in epoch milliseconds. */
+  readonly expiresAt: number;
+}
+
+/** The statement that finds a sign-in row. A row is there until its link is used. */
+export function signInQuery({ email, expiresAt }: SavedSignIn): Statement {
+  return {
+    sql: 'SELECT email FROM magic_token WHERE email = ? AND expires_at = ?',
+    params: [normalizeEmail(email), String(expiresAt)],
+  };
+}
+
+const isQueryReply = isListOf((value: unknown): value is { results: unknown[] } =>
+  Array.isArray((value as { results?: unknown } | null)?.results),
+);
+
+/** Whether the site's database still holds a sign-in, which means that no one has used its link. */
+export async function hasUnusedSignIn(
+  cf: CfRunner,
+  { databaseId, ...signIn }: SavedSignIn & Pick<SeedInput, 'databaseId'>,
+  call: CfCallOptions,
+): Promise<boolean> {
+  const replies = await cf.runJson(buildQuery(databaseId, signInQuery(signIn)), { ...call, isExpected: isQueryReply });
+  return replies.some(({ results }) => results.length > 0);
 }
 
 /** Whether a line `cf` printed is an error that carries one of the codes worth another try. */
@@ -120,7 +151,8 @@ function isNotReady(line: string): boolean {
 /**
  * Sends the owner a mail that says where the admin is. Cloudflare can refuse mail for a minute or more after
  * email is turned on, so that refusal is tried again every 10 seconds for 3 minutes. Any other failure is
- * final. A mail that never went out is noted in the run file as `mail-refused`, and nothing is thrown for it.
+ * final. A mail that never went out is noted in the run file as `mail-refused`, and nothing is thrown for it. One
+ * that did clears the note.
  * @throws the signal's `AbortError` when the run is stopped
  */
 export async function sendFirstMail(cf: CfRunner, { host, email }: OwnerSignIn, options: FirstMailOptions): Promise<void> {
@@ -137,12 +169,12 @@ export async function sendFirstMail(cf: CfRunner, { host, email }: OwnerSignIn, 
     };
     try {
       await cf.run(args, { cwd, signal, onOutput });
-      return;
+      return noteAttention(cwd, ['mail-refused'], []);
     } catch (err) {
       if (!(err instanceof CairnError)) throw err;
     }
     if (!notReady || now() + PAUSE_MS > lastTry) break;
     await sleep(PAUSE_MS);
   }
-  await updateRunFile(cwd, (run) => ({ ...run, attention: [...new Set([...(run.attention ?? []), 'mail-refused' as const])] }));
+  await noteAttention(cwd, ['mail-refused'], ['mail-refused']);
 }

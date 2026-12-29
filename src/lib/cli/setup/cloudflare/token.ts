@@ -73,6 +73,22 @@ export async function createDeployToken(
   }
 }
 
+async function listTokens(cf: CfRunner, call: CfCallOptions): Promise<Record<'id' | 'name', string>[]> {
+  try {
+    return await readPages(cf, ['accounts', 'tokens', 'list'], { size: TOKEN_PAGE, isItem: isToken, call });
+  } catch (err) {
+    throw nameRefusal(err, cf);
+  }
+}
+
+/**
+ * Whether the account still has the token of this id.
+ * @throws CairnError as `createDeployToken` does, when Cloudflare won't let the owner list tokens
+ */
+export async function hasDeployToken(cf: CfRunner, id: string, call: CfCallOptions): Promise<boolean> {
+  return (await listTokens(cf, call)).some((token) => token.id === id);
+}
+
 /** Which deploy tokens an earlier run may have made. */
 export interface EarlierTokens {
   readonly name: string;
@@ -90,15 +106,11 @@ export async function deleteDeployTokens(
   { id, name }: EarlierTokens,
   call: CfCallOptions,
 ): Promise<void> {
-  try {
-    const tokens = await readPages(cf, ['accounts', 'tokens', 'list'], { size: TOKEN_PAGE, isItem: isToken, call });
-    const ids = new Set(tokens.filter((token) => token.name === name).map((token) => token.id));
-    // The run file is a plain file anyone can edit, so an id that `cf` could read as a flag is left out.
-    if (id !== undefined && TOKEN_ID.test(id)) ids.add(id);
-    for (const each of ids) await deleteToken(cf, each, call);
-  } catch (err) {
-    throw nameRefusal(err, cf);
-  }
+  const tokens = await listTokens(cf, call);
+  const ids = new Set(tokens.filter((token) => token.name === name).map((token) => token.id));
+  // The run file is a plain file anyone can edit, so an id that `cf` could read as a flag is left out.
+  if (id !== undefined && TOKEN_ID.test(id)) ids.add(id);
+  for (const each of ids) await deleteToken(cf, each, call);
 }
 
 /** Deletes one token, unless Cloudflare has none of this id. */
@@ -107,6 +119,6 @@ async function deleteToken(cf: CfRunner, id: string, call: CfCallOptions): Promi
     // Without `--force`, `cf` asks for a confirmation that no one can give it here.
     await cf.run(['accounts', 'tokens', 'delete', id, '--force'], call);
   } catch (err) {
-    if (!hasStatus(err, 404)) throw err;
+    if (!hasStatus(err, 404)) throw nameRefusal(err, cf);
   }
 }

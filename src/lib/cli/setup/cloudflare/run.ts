@@ -9,8 +9,8 @@ import { childOutput, runChild, type ChildResult } from '../../site/child.js';
 /** The `cf` profile that holds setup's sign-in, apart from any sign-in the owner already has. */
 export const PROFILE = 'cairn-setup';
 
-/** The commands that take a profile's name as an argument. `cf` refuses the `--profile` flag on them. */
-const NAMES_ITS_PROFILE = ['create', 'delete'];
+/** The `cf auth` commands that refuse the `--profile` flag: two take a profile's name instead, and one lists them all. */
+const REFUSES_PROFILE_FLAG = ['create', 'delete', 'list'];
 
 /**
  * How `cf` words a request that got no answer. "Request timed out" is spelled out, since a sign-in the owner
@@ -188,7 +188,7 @@ export function createCfRunner(options: CfRunnerOptions): CfRunner {
    */
   const start = async (args: readonly string[], call: CfRunOptions, isReply = false): Promise<string> => {
     const { cwd, signal, onOutput } = call;
-    const takesProfile = source.kind === 'profile' && !(args[0] === 'auth' && NAMES_ITS_PROFILE.includes(args[1]));
+    const takesProfile = source.kind === 'profile' && !(args[0] === 'auth' && REFUSES_PROFILE_FLAG.includes(args[1]));
     const profile = takesProfile ? ['--profile', PROFILE] : [];
     // A secret can arrive split between two chunks, so only whole lines are scrubbed and handed on.
     const print = (line: string): void => onOutput?.(scrub(line));

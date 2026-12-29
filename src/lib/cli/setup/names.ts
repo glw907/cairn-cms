@@ -33,3 +33,6 @@ export function deriveNames(siteName: string) {
     deployToken: `cairn-deploy-${slug}`,
   };
 }
+
+/** The branch setup commits and pushes the site to, and the one the site's workflow deploys. */
+export const SITE_BRANCH = 'main';

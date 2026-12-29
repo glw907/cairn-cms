@@ -1,13 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { TLSSocket } from 'node:tls';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { waitForHttps, type HttpsWaitOptions } from '../../lib/cli/setup/https-wait.js';
+import { certify } from './_certify.js';
 import { startFakeGithub, type FakeGithub, type FakeReply } from './_fake-github.js';
 
 const HOST = 'www.example.test';
@@ -16,18 +13,6 @@ const MINUTE = 60_000;
 const NO_NAME = { json: { Status: 3 } };
 
 const closers: (() => Promise<unknown>)[] = [];
-let folder: string;
-
-/** Makes a certificate for a host, which is its own authority. */
-function certify(host: string): { key: string; cert: string } {
-  const key = join(folder, `${host}.key`);
-  const cert = join(folder, `${host}.pem`);
-  const subject = ['-subj', `/CN=${host}`, '-addext', `subjectAltName=DNS:${host}`];
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1', ...subject], {
-    stdio: 'ignore',
-  });
-  return { key: readFileSync(key, 'utf8'), cert: readFileSync(cert, 'utf8') };
-}
 
 /** A site on loopback that records what it was asked. It answers 503 unless `answer` does something else. */
 async function startSite(certHost: string, answer = (reply: ServerResponse): unknown => reply.writeHead(503).end()) {
@@ -85,12 +70,6 @@ function clocked(options: Pick<HttpsWaitOptions, 'lookupUrl'> & Partial<HttpsWai
     },
   };
 }
-
-beforeAll(() => {
-  folder = mkdtempSync(join(tmpdir(), 'cairn-https-wait-'));
-});
-
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 afterEach(async () => {
   vi.unstubAllEnvs();

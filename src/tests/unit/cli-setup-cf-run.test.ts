@@ -114,7 +114,7 @@ describe('the environment and arguments cf gets', () => {
     expect('CAIRN_CF_SETUP_TOKEN' in env).toBe(false);
   });
 
-  it.each(['create', 'delete'])('leaves the profile flag off cf auth %s, which refuses it', async (verb) => {
+  it.each(['create', 'delete', 'list'])('leaves the profile flag off cf auth %s, which refuses it', async (verb) => {
     expect((await logged(['auth', verb, 'cairn-setup'])).args).toEqual(['auth', verb, 'cairn-setup']);
   });
 

@@ -3,7 +3,7 @@
 import { CairnError } from '../../diagnostics/error.js';
 import { childOutput, runChild, runNpm, type ChildOptions, type ChildResult } from '../site/child.js';
 import type { Wait } from '../term/progress-state.js';
-import type { CfRunner } from './cloudflare/run.js';
+import type { CfCallOptions, CfRunner } from './cloudflare/run.js';
 import type { GithubEndpoints } from './github/app.js';
 import type { Scrubber } from './scrub.js';
 import type { SetupInputs } from './state.js';
@@ -42,6 +42,9 @@ export interface LiveContext {
   /** Stops the run, along with any program or request it's waiting for. */
   readonly signal?: AbortSignal;
 }
+
+/** How a step calls `cf`: from the site's folder, until the run stops. */
+export const buildCall = ({ root, signal }: Pick<LiveContext, 'root' | 'signal'>): CfCallOptions => ({ cwd: root, signal });
 
 /** One step of setup. */
 export interface SetupStep<Context = SetupContext> {

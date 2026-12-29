@@ -14,6 +14,9 @@ const RUN_PATH = `${WORK_DIR}/run.json`;
 /** What a finished run can leave for the owner to look at. */
 const ATTENTION = ['workflow-failed', 'workflow-slow', 'mail-refused', 'sign-out-failed', 'key-file-kept'] as const;
 
+/** Something a run leaves for the owner to look at. */
+export type AttentionId = (typeof ATTENTION)[number];
+
 /** What a run has learned so far. A section, or an id inside one, is absent until the run learns it. */
 export interface RunFile {
   /** What the person settled on in Review. */
@@ -57,7 +60,7 @@ export interface RunFile {
     /** When the owner's sign-in link stops working, in epoch milliseconds. */
     readonly expiresAt: number;
   };
-  readonly attention?: readonly (typeof ATTENTION)[number][];
+  readonly attention?: readonly AttentionId[];
   /** What a stopped or repaired run made and can't remove, each with the page that removes it. */
   readonly leftBehind?: readonly { readonly kind: string; readonly name: string; readonly link: string }[];
 }
@@ -119,6 +122,20 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
   }
   await placeFile(root, RUN_PATH, text);
   return run;
+}
+
+/**
+ * Replaces some of what the finished screen says needs attention, and keeps the rest.
+ * @param root - the site's folder
+ * @param judged - everything the caller looked at, whether it holds or not
+ * @param found - the part of it that holds
+ */
+export async function noteAttention(root: string, judged: readonly AttentionId[], found: readonly AttentionId[]): Promise<void> {
+  await updateRunFile(root, (run) => {
+    const others = (run.attention ?? []).filter((id) => !judged.includes(id));
+    const attention = [...others, ...found];
+    return { ...run, attention: attention.length > 0 ? attention : undefined };
+  });
 }
 
 /**

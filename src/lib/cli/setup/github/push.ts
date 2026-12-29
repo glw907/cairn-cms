@@ -11,11 +11,11 @@ import { stripVTControlCharacters } from 'node:util';
 import { CairnError } from '../../../diagnostics/error.js';
 import { githubHeaders } from '../../../github/http.js';
 import { childOutput, runChild } from '../../site/child.js';
-import { createClient } from '../http.js';
-import { updateRunFile } from '../run-file.js';
+import { createClient, type ProviderResponse } from '../http.js';
+import { noteAttention } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
 import { runStepGit } from '../step.js';
-import { isId, type GithubEndpoints } from './app.js';
+import { isId, refuse, type GithubEndpoints } from './app.js';
 
 /** How long the wait for the first deploy lasts. */
 const WAIT_MS = 10 * 60_000;
@@ -42,6 +42,11 @@ export interface PushOptions {
   readonly signal?: AbortSignal;
 }
 
+/** Reads the id of a branch's newest commit in the site's folder. */
+export async function readHead(step: Parameters<typeof runStepGit>[0], branch: string): Promise<string> {
+  return (await runStepGit(step, ['rev-parse', '--verify', `refs/heads/${branch}`])).trim();
+}
+
 /**
  * Pushes the site's branch to its repository, and sets `origin` to the repository's plain address. Pushing
  * a branch that GitHub already has changes nothing, and a push never overwrites a commit GitHub has.
@@ -54,7 +59,7 @@ export async function pushSite(options: PushOptions): Promise<string> {
   scrubber.add(token);
   const address = `${remoteBase}/${repository}.git`;
   const step = { root, step: 'push' };
-  const commit = (await runStepGit(step, ['rev-parse', '--verify', `refs/heads/${branch}`])).trim();
+  const commit = await readHead(step, branch);
   const scratch = await mkdtemp(join(tmpdir(), 'cairn-push-'));
 
   const runIsolated = async (args: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<void> => {
@@ -115,19 +120,23 @@ export async function pushSite(options: PushOptions): Promise<string> {
   return commit;
 }
 
-/** What the wait for the first deploy needs. */
-export interface WorkflowOptions {
-  /** The site's folder, which holds the run file. */
-  readonly root: string;
+/** Which commit to look for on GitHub, and what a look needs. */
+export interface CommitOptions {
   /** The repository on GitHub, as `owner/name`. */
   readonly repository: string;
-  /** The id of the commit pushed. */
+  /** The commit's id. */
   readonly commit: string;
-  /** Gives a token that can read the repository's workflow runs. */
+  /** Gives a token that can read the repository's files and workflow runs. */
   readonly takeToken: () => Promise<string>;
   readonly endpoints: GithubEndpoints;
   readonly scrubber: Scrubber;
   readonly signal?: AbortSignal;
+}
+
+/** What the wait for the first deploy needs. */
+export interface WorkflowOptions extends CommitOptions {
+  /** The site's folder, which holds the run file. */
+  readonly root: string;
   /** A clock in milliseconds. Only a test passes one. */
   readonly now?: () => number;
   /** Waits that many milliseconds. Only a test passes one. */
@@ -154,6 +163,65 @@ function parseRuns(json: unknown, commit: string): WorkflowRun[] | undefined {
   return runs.filter((run) => run?.head_sha === commit && isId(run.id));
 }
 
+/** Asks GitHub for something in the commit's repository. */
+async function askAbout({ repository, takeToken, endpoints, scrubber, signal }: CommitOptions, path: string): Promise<ProviderResponse> {
+  const token = await takeToken();
+  scrubber.add(token);
+  const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
+  return request('GET', `/repos/${repository}/${path}`, { headers: githubHeaders(token) });
+}
+
+/**
+ * Whether a branch on GitHub holds a commit, as its newest or an earlier one.
+ * @throws CairnError `setup.provider-refused` for an answer that doesn't say
+ */
+export async function isPushed(options: CommitOptions & { readonly branch: string }): Promise<boolean> {
+  const { repository, commit, branch } = options;
+  const answer = await askAbout(options, `compare/${commit}...${branch}`);
+  // GitHub answers this way for a commit or a branch it doesn't have, and for an empty repository.
+  if (answer.status === 404 || answer.status === 409) return false;
+  const status = (answer.json as { status?: unknown } | null | undefined)?.status;
+  if (answer.status !== 200 || typeof status !== 'string') throw refuse(`say whether ${repository} has your site's newest commit`, answer);
+  return status === 'identical' || status === 'ahead';
+}
+
+/** Asks GitHub for a commit's runs. It returns none when GitHub is busy or out of reach. */
+async function readRuns(options: CommitOptions): Promise<WorkflowRun[]> {
+  const { repository, commit, signal } = options;
+  try {
+    const answer = await askAbout(options, `actions/runs?head_sha=${commit}`);
+    const runs = answer.status === 200 ? parseRuns(answer.json, commit) : undefined;
+    if (runs) return runs;
+    // GitHub can be busy for a moment, and the next look asks again.
+    if (answer.status === 429 || answer.status >= 500) return [];
+    throw refuse(`show its first deploy of ${repository}`, answer);
+  } catch (err) {
+    signal?.throwIfAborted();
+    if (err instanceof CairnError && err.conditionId === 'setup.provider-unreachable') return [];
+    throw err;
+  }
+}
+
+/** The page of a repository's workflow runs, or of one run. An address in GitHub's answer could lead anywhere. */
+export const buildRunsUrl = ({ web }: GithubEndpoints, repository: string, run?: WorkflowRun): string =>
+  `${web}/${repository}/actions${run ? `/runs/${run.id}` : ''}`;
+
+/** Judges a commit's runs once every one has finished. */
+function judge(runs: readonly WorkflowRun[], { endpoints, repository }: CommitOptions): WorkflowOutcome | undefined {
+  if (runs.length === 0 || runs.some(({ status }) => status !== 'completed')) return undefined;
+  const failed = runs.find(({ conclusion }) => conclusion !== 'success');
+  return { result: failed ? 'workflow-failed' : 'passed', link: buildRunsUrl(endpoints, repository, failed ?? runs[0]) };
+}
+
+/**
+ * Looks once at the workflow runs of a pushed commit, and notes nothing.
+ * @returns how the deploy went, or nothing while no run has finished
+ * @throws CairnError as `waitForWorkflow` does
+ */
+export async function checkWorkflow(options: CommitOptions): Promise<WorkflowOutcome | undefined> {
+  return judge(await readRuns(options), options);
+}
+
 /**
  * Waits for GitHub to finish the workflow runs of the pushed commit. It looks every 10 seconds for 10
  * minutes. A run that failed or hasn't finished never stops setup, since the site is already live. It goes
@@ -163,52 +231,24 @@ function parseRuns(json: unknown, commit: string): WorkflowRun[] | undefined {
  *  gives comes through as it is
  */
 export async function waitForWorkflow(options: WorkflowOptions): Promise<WorkflowOutcome> {
-  const { root, repository, commit, takeToken, endpoints, scrubber, signal } = options;
+  const { root, repository, endpoints, signal } = options;
   // An abort ends the pause early, and the next look then throws the signal's reason.
   const { now = () => performance.now(), sleep = (ms) => pause(ms, undefined, { signal }).catch(() => {}) } = options;
-  const request = createClient(endpoints.api, { scrub: scrubber.scrub, signal });
-
-  const look = async (): Promise<WorkflowRun[]> => {
-    try {
-      const token = await takeToken();
-      scrubber.add(token);
-      const path = `/repos/${repository}/actions/runs?head_sha=${commit}`;
-      const { status, json } = await request('GET', path, { headers: githubHeaders(token) });
-      const runs = status === 200 ? parseRuns(json, commit) : undefined;
-      if (runs) return runs;
-      // GitHub can be busy for a moment, and the next look asks again.
-      if (status === 429 || status >= 500) return [];
-      throw new CairnError('setup.provider-refused', {
-        message: `Setup asked GitHub to show its first deploy of ${repository} and can't use the answer (HTTP status ${status})`,
-      });
-    } catch (err) {
-      signal?.throwIfAborted();
-      if (err instanceof CairnError && err.conditionId === 'setup.provider-unreachable') return [];
-      throw err;
-    }
-  };
-
-  const finish = async (result: WorkflowOutcome['result'], run?: WorkflowRun): Promise<WorkflowOutcome> => {
-    await updateRunFile(root, (saved) => {
-      const others = (saved.attention ?? []).filter((id) => id !== 'workflow-failed' && id !== 'workflow-slow');
-      const attention = result === 'passed' ? others : [...others, result];
-      return { ...saved, attention: attention.length > 0 ? attention : undefined };
-    });
-    // The address is built from the run's id, since the one in GitHub's answer could lead anywhere.
-    const page = `${endpoints.web}/${repository}/actions`;
-    return { result, link: run ? `${page}/runs/${run.id}` : page };
+  const finish = async (outcome: WorkflowOutcome): Promise<WorkflowOutcome> => {
+    await noteAttention(root, ['workflow-failed', 'workflow-slow'], outcome.result === 'passed' ? [] : [outcome.result]);
+    return outcome;
   };
 
   const end = now() + WAIT_MS;
   for (;;) {
     signal?.throwIfAborted();
-    const runs = await look();
-    const unfinished = runs.find(({ status }) => status !== 'completed');
-    if (runs.length > 0 && !unfinished) {
-      const failed = runs.find(({ conclusion }) => conclusion !== 'success');
-      return finish(failed ? 'workflow-failed' : 'passed', failed ?? runs[0]);
+    const runs = await readRuns(options);
+    const outcome = judge(runs, options);
+    if (outcome) return finish(outcome);
+    if (now() >= end) {
+      const unfinished = runs.find(({ status }) => status !== 'completed');
+      return finish({ result: 'workflow-slow', link: buildRunsUrl(endpoints, repository, unfinished) });
     }
-    if (now() >= end) return finish('workflow-slow', unfinished);
     await sleep(PAUSE_MS);
   }
 }

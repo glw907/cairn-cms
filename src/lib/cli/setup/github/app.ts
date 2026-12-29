@@ -7,7 +7,7 @@ import { githubHeaders } from '../../../github/http.js';
 import { createClient, type ProviderResponse } from '../http.js';
 import { deleteAppKey, readAppKey, writeAppKey } from '../key-file.js';
 import { deriveNames } from '../names.js';
-import { readRunFile, updateRunFile, type RunFile } from '../run-file.js';
+import { readRunFile, requireLearned, type RunFile, updateRunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
 import { INSTALLED_PATH, MANIFEST_PATH, type LocalServer } from './server.js';
 
@@ -67,6 +67,14 @@ export async function readApp(root: string): Promise<GithubApp | undefined> {
   return { appId, appSlug, clientId, ownerId, ownerLogin };
 }
 
+/**
+ * Reads the app, for a step that can't run without one.
+ * @throws CairnError `setup.state-unreadable` when the run file doesn't hold the whole app
+ */
+export async function requireApp(root: string): Promise<GithubApp> {
+  return requireLearned(await readApp(root), 'complete GitHub App details');
+}
+
 /** Checks an id from GitHub's answer. */
 export const isId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
 
@@ -88,11 +96,16 @@ export function buildInstallUrl(webOrigin: string, appSlug: string): string {
   return `${webOrigin}/apps/${appSlug}/installations/new`;
 }
 
-/** Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. */
+/**
+ * Moves an app whose key is gone to what the owner has to remove, and returns the error that says where. The site's
+ * Worker holds that app's key and its repository the deploy token, so both are to be done again for the next app.
+ */
 async function forgetApp(root: string, { appSlug }: GithubApp, webOrigin: string): Promise<CairnError> {
   const link = `${webOrigin}/settings/apps/${encodeURIComponent(appSlug)}/advanced`;
-  await updateRunFile(root, ({ github: _, ...run }) => ({
+  await updateRunFile(root, ({ github: _, cloudflare, deployToken, ...run }) => ({
     ...run,
+    ...(cloudflare && { cloudflare: { ...cloudflare, deployed: false } }),
+    ...(deployToken && { deployToken: { ...deployToken, stored: false } }),
     leftBehind: [...(run.leftBehind ?? []), { kind: 'GitHub App', name: appSlug, link }],
   }));
   return new CairnError('setup.app-key-lost', { message: `Setup has no key for the GitHub App ${appSlug}. The app is at ${link}` });

@@ -1,7 +1,7 @@
 # Approve round `setup-agent`: an agent can set up a cairn site for its owner
 
 Initiative: cairn-setup
-Status: proposed
+Status: approved 2026-12-28 (Geoff: "yes", to the spec with the 30-day token that can create other tokens)
 Merge rule: deviation
 
 After this round, an owner can ask an agent for a cairn site. The agent asks a few questions and shows a plan, then builds the site while the owner approves pages in a browser. Today no agent can do it: setup needs a person at a terminal, and the guide for agents describes a tool that was deleted. The round is done when two agents, one with cairn's plugin and one without, each get a live site and a signed-in owner from the docs alone, and cleanup leaves nothing on the test accounts.
@@ -18,9 +18,9 @@ You are needed once more only if no two agents have passed after fifteen runs. T
 
 Approving this spec approves the tasks, two records, two rulings, the backlog verdicts, and the calls at the end. The evidence is in `2026-12-28-setup-agent-research.md` ("research"), measured at `4343a3a3a`.
 
-## Questions for Geoff
+## The question Geoff answered
 
-1. **May the clean room hold a Cloudflare token that can create other tokens, for 30 days?** Setup now makes each site a deploy token, so it refuses a token without that right, and no agent run can finish without one. Your account's rule is that no standing token can manage tokens. An agent under test will hold this one. It reaches every Worker, database, and bucket in the account, as you accepted on 2026-11-09, and it could now also make a token that outlives it. The cleanup lists the account's tokens after each round and fails on one it can't name. Drafted: yes, ending by itself after 30 days. Passed over: a separate Cloudflare account for tests, which is safer but needs its own domain and paid plan and a changed harness.
+1. **May the clean room hold a Cloudflare token that can create other tokens, for 30 days?** Setup now makes each site a deploy token, so it refuses a token without that right, and no agent run can finish without one. Your account's rule is that no standing token can manage tokens. An agent under test will hold this one. It reaches every Worker, database, and bucket in the account, as you accepted on 2026-11-09, and it could now also make a token that outlives it. The cleanup lists the account's tokens after each round and fails on one it can't name. Answered: yes, ending by itself after 30 days. Passed over: a separate Cloudflare account for tests, which is safer but needs its own domain and paid plan and a changed harness.
 
 ## Intent
 

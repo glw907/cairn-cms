@@ -63,8 +63,8 @@ export const commitStep: SetupStep = {
           `Add the line /.cairn/ to the end of .gitignore. If Git already tracks the file, run git rm --cached ${APP_KEY_PATH}`,
       });
     }
-    // A new commit keeps the files of the one before it, and a push sends them all.
-    if ((await runStepGit(context, ['rev-list', '--all', '--max-count=1', '--', APP_KEY_PATH])) !== '') {
+    // A push sends every earlier commit too, so none is passed over: not one behind a merge, nor a replaced one.
+    if ((await runStepGit(context, ['--no-replace-objects', 'rev-list', '--all', '--full-history', '--max-count=1', '--', APP_KEY_PATH])) !== '') {
       const problem = `A commit in this folder already holds ${APP_KEY_PATH}, so a push would publish the app's private key`;
       const repair = `Take the file out of every commit, since git rm --cached leaves it in the earlier ones. If you pushed that commit, delete the key at GitHub too`;
       throw new CairnError('setup.key-file-refused', { message: `${problem}. ${repair}` });

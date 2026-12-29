@@ -56,6 +56,7 @@ async function buildFiles({ record, siteName }: SiteFilesInput): Promise<Map<str
 export async function placeFile(root: string, path: string, bytes: Buffer | string): Promise<void> {
   const target = join(root, path);
   const unfinished = join(root, WORK_DIR, 'unfinished.tmp');
+  await mkdir(root, { recursive: true });
   await mkdir(dirname(unfinished), { recursive: true, mode: 0o700 });
   await mkdir(dirname(target), { recursive: true });
   // A link left at this path would carry the bytes elsewhere, so the file is always a new one.

@@ -216,5 +216,16 @@ describe('the key file', () => {
     rmSync(file);
     symlinkSync(join(site, 'absent'), file);
     await expect(readAppKey(site)).rejects.toMatchObject(REFUSED);
+    rmSync(file);
+
+    // A new file there reports a wide mode, and the key is still saved.
+    const handle = await open(site);
+    const methods = Object.getPrototypeOf(handle) as typeof handle;
+    const wide = await handle.stat();
+    await handle.close();
+    wide.mode = 0o100666;
+    vi.spyOn(methods, 'stat').mockResolvedValueOnce(wide);
+    await writeAppKey(site, PEM);
+    expect(await readAppKey(site)).toBe(KEY);
   });
 });

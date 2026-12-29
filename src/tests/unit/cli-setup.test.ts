@@ -600,6 +600,20 @@ if (args[0] === 'install') {
     });
     expect(git('rev-parse', 'HEAD')).toBe(head);
 
+    // A merge that drops the file still brings along the branch that held it.
+    const tree = git('mktree');
+    const asAda = (...args: string[]): string => git('-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', ...args);
+    const start = asAda('commit-tree', tree, '-m', 'start');
+    const held = asAda('commit-tree', `${head}^{tree}`, '-p', start, '-m', 'held');
+    const merge = asAda('commit-tree', tree, '-p', start, '-p', held, '-m', 'merge');
+    git('update-ref', 'HEAD', merge);
+    const refusal = { conditionId: 'setup.key-file-refused', message: expect.stringContaining('already holds') };
+    await expect(runSetup(site)).rejects.toMatchObject(refusal);
+    // A replacement hides the commit from Git's own log, and a push sends it all the same.
+    git('replace', '--graft', merge, start);
+    await expect(runSetup(site)).rejects.toMatchObject(refusal);
+    git('replace', '--delete', merge);
+
     git('update-ref', '-d', 'HEAD');
     expect((await steps()).at(-1)).toBe('commit finished');
   });

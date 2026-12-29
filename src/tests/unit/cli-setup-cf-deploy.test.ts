@@ -103,7 +103,7 @@ it('build is done when a finished build is newer than the last commit', async ()
     cwd: root,
     env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
   });
-  const context = { root, inputs: {}, step: 'build' };
+  const context = { root, step: 'build' };
   // The folder alone is what a build that stopped partway leaves.
   const result = join(root, '.cloudflare/output/v1/config.json');
   mkdirSync(dirname(result), { recursive: true });

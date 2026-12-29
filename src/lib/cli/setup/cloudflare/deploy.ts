@@ -4,6 +4,7 @@
 import { join } from 'node:path';
 import { CairnError } from '../../../diagnostics/error.js';
 import { lstatOrNull } from '../../../guidance/install.js';
+import { MIGRATIONS_DIR } from '../../../scaffold/owner.js';
 import { APP_KEY_PATH, readAppKey } from '../key-file.js';
 import { readRunFile, updateRunFile } from '../run-file.js';
 import type { Scrubber } from '../scrub.js';
@@ -13,9 +14,6 @@ import type { CfCallOptions, CfRunner, CfRunOptions } from './run.js';
 
 /** The last file a build writes, in the folder `cf deploy --prebuilt` reads. A build empties that folder first. */
 const BUILD_RESULT = '.cloudflare/output/v1/config.json';
-
-/** The installed engine's migrations, from the site's root. */
-const MIGRATIONS_DIR = 'node_modules/@glw907/cairn-cms/migrations';
 
 /** How `cf` marks a migration it applied. */
 const APPLIED = '✅';
@@ -31,7 +29,7 @@ export const build = {
    * Whether a finished build is newer than the last commit. Git keeps whole seconds, so a build that ended in
    * the commit's own second counts as older and runs again.
    */
-  async done(context: SetupContext): Promise<boolean> {
+  async done(context: Pick<SetupContext, 'root' | 'step'>): Promise<boolean> {
     const result = await lstatOrNull(join(context.root, BUILD_RESULT));
     if (result === null) return false;
     // The owner's git config can add signature lines to a log, which would hide the time.

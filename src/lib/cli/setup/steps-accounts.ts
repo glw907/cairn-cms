@@ -143,7 +143,8 @@ function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: Git
 
 /** Builds the refusal for site files that hold a value setup has since replaced. The way on is to write them again. */
 function refuseSiteFiles(problem: string): CairnError {
-  return new CairnError('setup.folder-not-empty', { message: `${problem}, so setup has to write those files again:\n  everything in the site's folder except .cairn` });
+  const message = `${problem}. Setup has to write them again. These are in the way:\n  everything in the site's folder except the .cairn folder, which holds setup's saved progress`;
+  return new CairnError('setup.folder-not-empty', { message });
 }
 
 /**
@@ -153,7 +154,7 @@ function refuseSiteFiles(problem: string): CairnError {
 async function checkSiteApp(root: string, { github }: RunFile): Promise<void> {
   const appId = (await saveInputs(root, {})).record?.deploy.github.appId;
   if (appId === undefined || appId === String(github?.appId) || !(await hasSiteFiles(root))) return;
-  throw refuseSiteFiles(`The site's files name the GitHub App with the id ${appId}, which setup no longer has`);
+  throw refuseSiteFiles(`The site's files were made for the GitHub App with the id ${appId}, which setup no longer uses`);
 }
 
 /**
@@ -167,7 +168,7 @@ async function saveLearnedInputs(root: string, answers: Answers): Promise<void> 
   const inputs = buildInputs(answers, await readRunFile(root), await requireApp(root), engine);
   const written = await hasSiteFiles(root);
   if (written && saved.record !== undefined && !isDeepStrictEqual(saved, { ...saved, ...inputs })) {
-    throw refuseSiteFiles("The site's files name a database, a repository, or an app install that has since changed");
+    throw refuseSiteFiles("The site's files were made for a database, a repository, or a GitHub App installation that setup has since replaced");
   }
   await saveInputs(root, inputs, !written);
 }

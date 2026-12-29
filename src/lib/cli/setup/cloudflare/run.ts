@@ -120,6 +120,8 @@ function cfEnv({ source, accountId = '' }: CfRunnerOptions): Record<string, stri
     CLOUDFLARE_CI_MATCH_WORKER_TAG: '',
     WRANGLER_CI_MATCH_TAG: '',
     CLOUDFLARE_PREVIEW_BUILD: '',
+    // An end-to-end build keeps the development backend, which a deployed site must not have.
+    VITE_CAIRN_E2E: '',
     // A shell can turn certificate checks off, and anyone on the network could then read the credential.
     NODE_TLS_REJECT_UNAUTHORIZED: '1',
     // With any value here, `cf` prints the replies it gets while it signs in.

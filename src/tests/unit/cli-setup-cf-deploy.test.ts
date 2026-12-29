@@ -156,13 +156,14 @@ it('deploys the built site with the key file as its secrets file', async () => {
   expect(await readRunFile(root)).toEqual({ cloudflare: { databaseId: DATABASE, deployed: true } });
 });
 
-it("the shell's Workers Builds variables never reach a build or a deploy", async () => {
+it("the shell can't change which Worker gets the deploy or what the build holds", async () => {
   await saveKey();
   const names = [
     'CLOUDFLARE_CI_OVERRIDE_WORKER_NAME',
     'CLOUDFLARE_CI_MATCH_WORKER_TAG',
     'WRANGLER_CI_MATCH_TAG',
     'CLOUDFLARE_PREVIEW_BUILD',
+    'VITE_CAIRN_E2E',
   ];
   for (const name of names) vi.stubEnv(name, 'planted');
   const cf = fakeCf({ match: [] });

@@ -74,6 +74,8 @@ A DMARC record is a mail-policy entry at `_dmarc.yourdomain`. When your domain h
 2. Follow each one's instructions for authenticating against your domain's mail records.
 3. Do the same for any service you add afterward.
 
+If the site's address is a name under your domain, such as `www.example.com`, Cloudflare adds the entry at `_dmarc.www.example.com`. It then covers mail from that name and leaves mail from `example.com` alone.
+
 A new domain has no sending history, so mail providers can delay mail from it. If someone's first sign-in link doesn't arrive at once, this delay is the usual reason. It isn't a sign that anything is broken.
 
 The running site reads none of your SPF, DKIM, or DMARC records, so a broken record never shows up as a site error. Only `cairn doctor` looks at them. It checks that a DMARC record with a real policy exists, that an SPF record names Cloudflare's mail servers, and that a DKIM record answers under one of a short list of common selector names. A DKIM record under any other name goes unseen, so a missing result there doesn't prove the record is absent.

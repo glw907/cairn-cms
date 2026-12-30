@@ -24,7 +24,7 @@ Two credentials stay with the site, because it needs them to work:
 
 Setup deletes each of the following at a fixed moment:
 
-- **An installation of the App on the wrong repositories.** The App must reach exactly one empty repository in your GitHub account. If you install it on all repositories, on several, or on one that already has files, setup removes that installation and asks you to install the App again. After three removals, setup stops.
+- **An installation of the App on the wrong repositories.** The App must reach exactly one empty repository in your GitHub account. If you install it on all repositories, on several, or on one that already has files, setup removes that installation and asks you to install the App again. After three removals, setup stops. Once setup has accepted an installation, it doesn't remove it. If you widen that one later, setup stops and asks you to select only the site's repository.
 - **The key file.** Setup deletes `app-key.json` in its last step, after the first deploy, when the site is live. The Worker keeps its copy of the key. If setup can't delete the file, the last screen asks you to delete it yourself.
 - **The Cloudflare sign-in.** The same step signs cf out of the `cairn-setup` profile. If that fails, the last screen tells you to run `npx cf auth delete cairn-setup`.
 
@@ -36,7 +36,7 @@ A run that stops before the end leaves its credentials in place, so that the nex
 
 ## Remove what an unfinished run holds
 
-Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon, and skip a step if the run didn't create that part. The stop's message lists the parts by name. If you no longer have the message, the file `run.json` in the site's `.cairn` folder holds the App's name as `appSlug` and the site's name as `siteName`. The names in the steps use the site's name in lowercase, with hyphens in place of spaces.
+Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon, and skip a step if the run didn't create that part. The stop's message lists the parts by name. If you no longer have the message, the file `run.json` in the site's `.cairn` folder holds the App's name as `appSlug` and the site's name as `siteName`. The names in the steps use a short form of the site's name: lowercase, with a hyphen in place of each run of spaces or punctuation, and at most 40 characters.
 
 1. To sign out of Cloudflare, run the following command in the site's folder. It also signs out any other unfinished run on this computer. Skip it if you supplied a token.
 

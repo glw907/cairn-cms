@@ -4,7 +4,7 @@ The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and
 
 A coding agent can set up a cairn site from flags and a plan file, with no prompt in a terminal. The agent runs `cairn new` in two calls: one writes a plan and creates nothing on Cloudflare, and the second creates the site from that plan once the owner has reviewed it. The owner still approves each browser step, because setup reaches into the owner's Cloudflare and GitHub accounts and the agent can't consent for them.
 
-This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the generated [setup reference](./setup-reference.md) describes the flags, derived names, steps, events, and exit codes. To answer the questions yourself in a terminal, run `npm install @glw907/cairn-cms` and then `npx cairn new` in a new, empty folder. `npx cairn help agents` prints this page.
+This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the [setup reference](./setup-reference.md) describes the flags, derived names, steps, events, and exit codes. To answer the questions yourself in a terminal, run `npm install @glw907/cairn-cms` and then `npx cairn new` in a new, empty folder. `npx cairn help agents` prints this page.
 
 The owner needs the accounts and the computer that [Before you start](./before-you-start.md) lists, and the agent needs a terminal on that computer. The owner's browser opens on the same computer.
 
@@ -51,7 +51,7 @@ Create the token as an account-owned token, with these permissions:
 - On the account: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Email Sending Edit, Account API Tokens Edit, and Account Settings Read.
 - On the site's zone: Zone Read, DNS Edit, and Workers Routes Edit.
 
-The token can't read the owner's email address, so setup asks for it. A resume needs the variable set again. `CLOUDFLARE_API_TOKEN` in the environment never selects this mode.
+The token can't read the owner's email address, so the owner has to give it. A resume needs the variable set again. `CLOUDFLARE_API_TOKEN` in the environment never selects this mode.
 
 Setup never stores the owner's token and doesn't revoke it, so ask the owner to revoke it when the site is live. Setup still creates a narrower deploy token for GitHub Actions and stores that one as the `CLOUDFLARE_API_TOKEN` repository secret. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the deploy token can change.
 

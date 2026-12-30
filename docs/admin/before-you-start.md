@@ -4,12 +4,12 @@ Setting up a cairn site takes accounts you own, a domain on Cloudflare, and one 
 
 ## What you end up owning
 
-Setup creates three things and connects your domain, all in accounts you own.
+You create a GitHub repository and a GitHub App from pages that setup opens. Setup creates the Cloudflare resources and connects your domain. All of it is in accounts you own.
 
 ```mermaid
 flowchart LR
-  accTitle: Diagram of setup creating three assets and connecting a domain
-  accDescr: Setup sits outside a group of assets it creates or connects. They are the GitHub repository, the GitHub App, the Cloudflare resources (one Worker, one database, and one bucket), and the domain you already have on Cloudflare. The group is labeled as yours, not cairn's.
+  accTitle: Diagram of the assets a setup run leaves in your accounts
+  accDescr: Setup sits outside a group of assets that it creates, connects, or walks you through creating. They are the GitHub repository, the GitHub App, the Cloudflare resources (one Worker, one database, and one bucket), and the domain you already have on Cloudflare. The group is labeled as yours, not cairn's.
 
   tool["Setup"]
 
@@ -20,46 +20,48 @@ flowchart LR
     domain["Domain<br/>already on Cloudflare"]
   end
 
-  tool -->|creates| repo
-  tool -->|creates| app
+  tool -->|walks you through| repo
+  tool -->|walks you through| app
   tool -->|creates| cf
   tool -->|connects| domain
 ```
 
-*Setup creates or connects each of these once, then holds none of them.*
+*Everything in the group stays in your accounts after setup finishes.*
 
-- Your GitHub repository is private. It holds the site's code and everything anyone writes.
+- Your GitHub repository holds the site's code and everything anyone writes. You choose whether it's private when you create it.
 - A GitHub App commits on your writers' behalf, so your writers don't need GitHub accounts.
 - Your Cloudflare account holds three resources. Your site runs on one Worker, the part of Cloudflare that serves your pages. One storage bucket holds images. One database records who may sign in.
 - Your domain serves the site. Setup connects it, and you keep it.
+- A deploy token lets GitHub deploy the site. It can change every Worker and every database in the Cloudflare account, and it doesn't expire. GitHub holds it as a secret of your repository.
 
-Setup also leaves a working copy of the site in a folder on your computer, named for the repository.
+The names come from your site's name, and setup never adds a suffix to one that's taken. [Setup reference](./setup-reference.md#names) lists them.
+
+Setup also leaves a working copy of the site in the folder where you ran it.
 
 Every entry is a markdown file in the repository, and no database holds content that only cairn can read. Cloning the repository takes every entry with you. Uploaded images live in the storage bucket, so leaving with everything also means copying the bucket's contents from your Cloudflare account.
 
 ## What you need on your computer
 
-Setup runs on the computer where you use your browser, and it checks each item in this section before it creates anything. If a check fails, setup names this section and creates nothing. When you run setup again, it resumes at the same place.
+Setup runs on the computer where you use your browser. Have these ready:
 
-- A browser on the same computer. Setup opens its approval pages there, so it stops when you run it over SSH or without a display. Run it in a terminal on the computer you browse with.
+- A desktop session with a browser and a terminal window. GitHub sends each approval back to the computer that runs setup, so setup refuses to run over SSH.
 - [Git](https://git-scm.com/downloads).
-- [Node.js](https://nodejs.org) 24 or later. Setup reads the version and reports the one it found when it is older.
-- Port 49152 free. Setup serves its approval pages from `http://127.0.0.1:49152`, so a second setup running at the same time, or any other program using that port, stops it. Finish or stop the other one and run setup again.
-- A keyring you can unlock: the macOS Keychain, the Windows Credential Manager, or the Linux Secret Service. Setup keeps its credentials there while it runs and deletes them when it finishes.
-- An internet connection. Setup downloads the site template from npm.
-- No folder named for your repository where you run setup, or an empty one. Setup writes the site into a folder in the directory where you start it, and it stops rather than write into a folder that holds files.
+- [Node.js](https://nodejs.org) 24 or later.
+- A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, this is your desktop's keyring. `cf` reaches it with the `secret-tool` program, which must be installed.
+- An internet connection. Setup downloads the site's packages from npm.
+- An empty folder. Setup writes the site there, and it stops when the folder holds anything other than the files npm adds with cairn.
 
 ## What you need on GitHub
 
-Setup needs a personal [GitHub account](https://github.com/signup). It creates the repository there, and it doesn't support a GitHub organization.
+Setup needs a personal [GitHub account](https://github.com/signup). You create the repository in that account during the run. An organization's repository isn't supported.
 
 ## What you need on Cloudflare
 
-Have each of these ready before you start. Setup checks the account and the domain right after you approve Cloudflare's first request, and it stops there when one is missing.
+Have each of these ready before you start. Setup checks the domain right after you sign in to Cloudflare, and it stops there when the account has none that is active.
 
-- A [Cloudflare account](https://dash.cloudflare.com/sign-up). Setup signs in to an account you already have and doesn't create one. When the account has none, setup says so and creates nothing.
-- The Workers Paid plan, $5 a month, turned on from [your account's Workers plans page](https://dash.cloudflare.com/?to=/:account/workers/plans). A cairn site needs it from its first deploy. Setup can't read the plan from your account, so a missing plan shows only as a failed first deploy that names no cause. [What it costs](#what-it-costs) has the price.
-- A domain that is active on Cloudflare. Setup has no `workers.dev` path, because sign-in links go out by email and Cloudflare sends email only from a domain on your account. You can [register a domain with Cloudflare](https://developers.cloudflare.com/registrar/get-started/register-domain/), or [add a domain you already own](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Adding one changes its nameservers, and Cloudflare can take hours to mark it active. When no domain on the account is active yet, setup reports the pending one, creates nothing, and resumes when you run it again. [Own your domain](./own-your-domain.md) covers the existing records and the email that come with a domain you add.
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up). To create the deploy token, you need to be a Super Administrator of the account or have its API Token Provisioning role.
+- The Workers Paid plan, turned on from [your account's Workers plans page](https://dash.cloudflare.com/?to=/:account/workers/plans). Setup doesn't check the plan, so confirm it yourself. [What it costs](#what-it-costs) covers the charge.
+- A domain that is active on Cloudflare. Setup has no `workers.dev` path, because sign-in links go out by email and Cloudflare sends email only from a domain on your account. You can [register a domain with Cloudflare](https://developers.cloudflare.com/registrar/get-started/register-domain/), or [add a domain you already own](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Adding one changes its nameservers, and Cloudflare can take hours to mark it active. Wait until it shows **Active** before you run setup. [Own your domain](./own-your-domain.md) covers the existing records and the email that come with a domain you add.
 
 ## What it costs
 
@@ -70,13 +72,13 @@ Two things cost money.
 
 The plan and a year of domain renewal come to about $6 a month for a small site on its own domain. The database, the storage bucket, and the GitHub repository cost nothing at this size.
 
-Each publish deploys the site through GitHub Actions. A private repository on GitHub's free plan gets about 2,000 Actions minutes a month ([GitHub's Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)), which covers roughly 650 deploys. The summary you review before setup creates anything states this limit.
+Each publish deploys the site through GitHub Actions, which has a [free monthly allowance](./deploys.md#know-the-free-deploy-allowance) for private repositories.
 
 One item is unconfirmed. Connecting your domain issues a certificate for it, and Cloudflare doesn't say whether the plan includes that certificate or charges for it as an add-on. Your first bill shows which.
 
 ## What a second writer needs
 
-Everyone other than you signs in through a link sent to their email address, and setup turns on the sending for you. It onboards your site's address for Cloudflare's email sending and sends your own first sign-in link by email as well as through your browser, so you can see that the mail arrives.
+Everyone other than you signs in through a link sent to their email address, and setup turns on the sending for you. It adds your site's address to Cloudflare's email sending. It also emails you a short note, so you can see that the site's mail arrives.
 
 Workers Paid includes 3,000 outbound emails a month, and Cloudflare charges $0.35 per 1,000 beyond that ([Email Service pricing](https://developers.cloudflare.com/email-service/platform/pricing/), as of 2026-10-31).
 

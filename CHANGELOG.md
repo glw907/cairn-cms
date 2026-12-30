@@ -499,7 +499,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **Programs that the `cairn` CLI starts get no Cloudflare or GitHub token.** A command such as `cairn update` starts npm, Git, and Node without these variables: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. `cairn new` withholds more, including every `GIT_` variable. If your `.npmrc` reads one of these, such as `GITHUB_TOKEN`, an install that needs it fails under `cairn update`.
+- **Programs that the `cairn` CLI starts get no Cloudflare or GitHub token.** A command such as `cairn update` starts npm, Git, and Node without these variables: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. They also start without any `GIT_` variable, and without the variables that point `cf` at another host, account, or sign-in. If your `.npmrc` reads one of these, such as `GITHUB_TOKEN`, an install that needs it fails under `cairn update`.
 
   Consumers must: nothing.
 

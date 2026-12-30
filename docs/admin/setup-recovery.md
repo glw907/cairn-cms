@@ -24,7 +24,7 @@ Setup keeps its files in the `.cairn` folder inside your site's folder. The run 
 
 Setup starts at the first step that isn't done. It asks you to sign in to Cloudflare again only when the earlier sign-in no longer works. If you used a token in `CAIRN_CF_SETUP_TOKEN`, set it again before you run the command.
 
-Setup saves its progress from the moment you choose **Create the site**. A run that stopped before then created nothing, and the next one starts with the questions.
+Setup saves its progress from the moment you choose **Create the site**. A run that stopped before then created nothing in your accounts, and the next one starts with the questions.
 
 ## Verify that the run continued
 
@@ -32,39 +32,38 @@ A continued run ends like any other, on the screen titled **Your site is live**.
 
 ## Read a stop
 
-A stop says what went wrong, what setup did, what it left in place, and what to do. The tables on this page list each stop by the first line it shows. After any fix, run `npx cairn new` in the same folder unless the table says otherwise.
+A stop says what went wrong, what setup did, what it left in place, and what to do. The tables on this page list each stop by the words setup shows, which most screens put beside **What happened**. After any fix, run `npx cairn new` in the same folder unless the table says otherwise.
 
 [Setup reference](./setup-reference.md#exit-codes) lists the exit codes, for a script or a helper who asks for one.
 
 ## Fix a stop before setup creates anything
 
-These stops happen before you choose **Create the site**, so there is nothing to remove.
+These stops happen before setup creates anything in your accounts. This computer can still be signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup` in the site's folder.
 
 | What setup says | What to do |
 | --- | --- |
 | Setup needs a terminal | Run the command in a terminal window, not through a pipe or a script. |
 | Setup can't run over SSH | Run setup in a terminal on the computer where you use your browser. |
 | The site's folder holds something setup doesn't expect | Move the files that setup lists somewhere else, or start in a new empty folder. |
-| This computer has no keychain setup can reach | Run setup in a desktop session. Cloudflare's `cf` tool keeps your sign-in in the keychain, and setup won't let it use a plain file. If the computer has none, put a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN`. |
+| This computer has no keychain setup can reach | Run setup in a desktop session, where Cloudflare's `cf` tool can keep your sign-in in the keychain. If the computer has no keychain, put a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN`. |
 | Cloudflare sign-in didn't finish | Check your internet connection. |
-| Cloudflare rejected the token in `CAIRN_CF_SETUP_TOKEN` | Check that the token is active, and that no IP filter on it excludes this computer. It must be able to read zones and create account API tokens. |
-| Your Cloudflare role can't create API tokens | Ask the owner of the Cloudflare account for the Super Administrator or API Token Provisioning role. |
+| Cloudflare rejected the token in `CAIRN_CF_SETUP_TOKEN` | Check that the token is active, and that no IP filter on it excludes this computer. It must be able to read zones, create account API tokens, and give them permission to edit Workers scripts and D1. |
 | The Cloudflare account has no active domain | Add a domain to Cloudflare, and wait until it shows **Active**. [Own your domain](./own-your-domain.md) covers adding one. |
-| The address already has a DNS record | Choose another address, or delete the record in Cloudflare if nothing uses it. |
+| The address already has a DNS record | Enter another address when setup asks, or delete the record in Cloudflare if nothing uses it. |
 | Cloudflare already has something with this site's name | Choose another site name. If you don't need the Worker, database, or bucket that setup names, you can delete it in Cloudflare instead. |
 
 ## Fix a stop on the GitHub pages
 
-These stops happen after setup has created the database, the bucket, and the email sending. Setup keeps those, and it keeps the App if you had created it.
+These stops happen after setup has created the database, the bucket, and the email sending. Setup keeps those, and it keeps the App you created unless the App's key is gone.
+
+If you delete a key file that setup had written, the next run stops because the App's key is gone. GitHub gives setup that key only once.
 
 | What setup says | What to do |
 | --- | --- |
 | A browser approval wasn't finished in time | Run the command again, and finish the page that setup opens. You have 15 minutes for each approval of the App. |
 | The GitHub App isn't installed on one empty repository | Create an empty repository in your personal account, and install the App on that repository only. Setup had already removed three installs that didn't fit. An organization's repository isn't supported. |
 | The GitHub App's key is gone | Delete the App at the address setup names, then run the command again. Setup creates a new App. |
-| Setup won't use the key file | Delete `app-key.json` from the `.cairn` folder if you didn't expect it. Check that no one else can open the site's folder. |
-
-If you delete a key file that setup had written, the next run stops because the App's key is gone. GitHub gives setup that key only once.
+| Setup won't use the key file | Fix what the message names, such as who can open the file or its folder. Delete `app-key.json` from the `.cairn` folder only if setup didn't write it. |
 
 ## Fix a stop while setup builds the site
 
@@ -73,6 +72,7 @@ These stops can happen in any later step, and some can happen earlier. Everythin
 | What setup says | What to do |
 | --- | --- |
 | A setup step failed | Fix the problem that the message describes. If it shows an error from npm or a build that you can't read, ask a developer. |
+| Your Cloudflare role can't create API tokens | Ask the owner of the Cloudflare account for the Super Administrator or API Token Provisioning role. |
 | A setup input is missing or can't be used | Correct what the message names. To use a different value from the saved one, start again in a new folder. |
 | Setup can't read a file it saved | If the message names `setup.json`, delete that file from the `.cairn` folder. If it names `run.json`, ask a developer to correct it, because setup needs it to find what it created. If no one can, abandon the run. |
 | Setup couldn't reach Cloudflare or GitHub | Check your internet connection. |
@@ -95,13 +95,18 @@ A note can also name a GitHub App that the site no longer uses. Delete it at the
 
 ## Abandon a run
 
-Setup never deletes what an unfinished run created. The stop screen lists each thing and where to remove it. To set up a different site, run setup in a new empty folder.
+When you abandon a run, what it created stays in your accounts. The stop screen lists each thing. To set up a different site, run setup in a new empty folder.
 
-1. Delete the GitHub App at the address the stop screen shows, and the repository if you created one.
-2. In Cloudflare, delete the deploy token if setup had created it. That token can change every Worker and every database in the account.
-3. In Cloudflare, delete the site's Worker, database, and bucket, and remove the address from **Email Sending**.
-4. In the site's folder, run `npx cf auth delete cairn-setup` to sign this computer out of Cloudflare.
-5. Delete the site's folder. The key file goes with it.
+1. Delete the GitHub App at the address the stop screen shows.
+2. If you created the repository, delete it on GitHub.
+3. If setup created the deploy token, delete it in Cloudflare. That token can change every Worker and every database in the account.
+4. In Cloudflare, delete the site's Worker if setup had deployed it.
+5. Delete the site's database.
+6. Empty the site's bucket, and then delete it.
+7. Under **Email Sending**, open the address, and select **Remove Domain** in its settings.
+8. In the domain's DNS records, delete the `_dmarc` record for the address.
+9. In the site's folder, run `npx cf auth delete cairn-setup` to sign this computer out of Cloudflare.
+10. Delete the site's folder. The key file goes with it.
 
 ## See also
 

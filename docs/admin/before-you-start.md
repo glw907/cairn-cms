@@ -34,7 +34,7 @@ flowchart LR
 - Your domain serves the site. Setup connects it, and you keep it.
 - A deploy token lets GitHub deploy the site. It can change every Worker and every database in the Cloudflare account, and it doesn't expire. GitHub holds it as a secret of your repository.
 
-The names come from your site's name, with no suffix. [Setup reference](./setup-reference.md#names) lists them.
+The names come from your site's name, and setup never adds a suffix to one that's taken. [Setup reference](./setup-reference.md#names) lists them.
 
 Setup also leaves a working copy of the site in the folder where you ran it.
 
@@ -47,7 +47,7 @@ Setup runs on the computer where you use your browser. Have these ready:
 - A desktop session with a browser and a terminal window. GitHub sends each approval back to the computer that runs setup, so setup refuses to run over SSH.
 - [Git](https://git-scm.com/downloads).
 - [Node.js](https://nodejs.org) 24 or later.
-- A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, the keychain is a keyring that supports the Secret Service.
+- A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, this is your desktop's keyring, which must support the Secret Service, the standard way for programs to store passwords.
 - An internet connection. Setup downloads the site's packages from npm.
 - An empty folder. Setup writes the site there, and it stops when the folder holds anything other than the files npm adds with cairn.
 
@@ -60,7 +60,7 @@ Setup needs a personal [GitHub account](https://github.com/signup). You create t
 Have each of these ready before you start. Setup checks the domain right after you sign in to Cloudflare, and it stops there when the account has none that is active.
 
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up). To create the deploy token, you need to be a Super Administrator of the account or have its API Token Provisioning role.
-- The Workers Paid plan, $5 a month, turned on from [your account's Workers plans page](https://dash.cloudflare.com/?to=/:account/workers/plans). A cairn site needs it from its first deploy. Setup doesn't check the plan, so confirm it yourself. [What it costs](#what-it-costs) has the price.
+- The Workers Paid plan, $5 a month, turned on from [your account's Workers plans page](https://dash.cloudflare.com/?to=/:account/workers/plans). A cairn site needs it from its first deploy. Setup doesn't check the plan, so confirm it yourself. [What it costs](#what-it-costs) covers how Cloudflare bills it.
 - A domain that is active on Cloudflare. Setup has no `workers.dev` path, because sign-in links go out by email and Cloudflare sends email only from a domain on your account. You can [register a domain with Cloudflare](https://developers.cloudflare.com/registrar/get-started/register-domain/), or [add a domain you already own](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Adding one changes its nameservers, and Cloudflare can take hours to mark it active. Wait until it shows **Active** before you run setup. [Own your domain](./own-your-domain.md) covers the existing records and the email that come with a domain you add.
 
 ## What it costs
@@ -72,7 +72,7 @@ Two things cost money.
 
 The plan and a year of domain renewal come to about $6 a month for a small site on its own domain. The database, the storage bucket, and the GitHub repository cost nothing at this size.
 
-Each publish deploys the site through GitHub Actions. A private repository on GitHub's free plan gets about 2,000 Actions minutes a month ([GitHub's Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions)). In a test run of setup, the first deploy on GitHub took 1 minute 14 seconds.
+Each publish deploys the site through GitHub Actions. GitHub's free plan includes $12 of Actions use a month for private repositories, about 2,000 minutes on its standard Linux runner ([GitHub's Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions), as of 2026-12-30). In a test run of setup in December 2026, the first deploy on GitHub took 1 minute 14 seconds.
 
 One item is unconfirmed. Connecting your domain issues a certificate for it, and Cloudflare doesn't say whether the plan includes that certificate or charges for it as an add-on. Your first bill shows which.
 

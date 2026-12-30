@@ -4,23 +4,25 @@ This page lists the names, files, steps, and exit codes of `cairn new`, the comm
 
 ## Command
 
-Run `npx cairn new` in the folder that will hold the site, after `npm install @glw907/cairn-cms` there. The command takes no arguments, and its one option is `--help`. It needs a terminal window on the computer where you use your browser.
+Run `npx cairn new` in the folder for the site, after `npm install @glw907/cairn-cms` there. The command takes no arguments, and its one option is `--help`. It needs a terminal window on the computer where you use your browser.
 
 A new folder can hold only npm's files for cairn: `package.json`, `package-lock.json`, and `node_modules`.
 
 ## Environment
 
+The following table describes the variable you can set for a run.
+
 | Variable | Meaning |
 | --- | --- |
 | `CAIRN_CF_SETUP_TOKEN` | A Cloudflare API token that setup uses instead of signing you in. Setup checks the token before it creates anything, and never stores it. |
 
-The token must be active, and any IP filter on it must allow your computer. It must be able to read zones, which are your domains in Cloudflare, and create account API tokens. A continued run needs the variable again.
+The token must be active, and any IP filter on it must allow your computer. It must be able to read zones, which are your domains in Cloudflare. It must also be able to create account API tokens, and give them permission to edit Workers scripts and D1. A continued run needs the variable again.
 
 The token replaces only the Cloudflare sign-in. You still answer the questions and approve the GitHub pages.
 
 ## Names
 
-Setup makes every name from the site name, in lower case, with a hyphen in place of spaces and punctuation. The following table shows the names for a site named `My Site`.
+Setup makes every name from the site name, in lower case. A hyphen replaces each run of characters other than `a` to `z` and `0` to `9`. Setup shortens the site's part of a name to 40 characters, and the App's whole name to 34. The following table shows the names for a site named `My Site`.
 
 | What | Name |
 | --- | --- |
@@ -31,7 +33,7 @@ Setup makes every name from the site name, in lower case, with a hyphen in place
 | GitHub App | `cairn-my-site` |
 | Deploy token | `cairn-deploy-my-site` |
 
-No name takes a suffix. When Cloudflare already has a Worker, database, or bucket with one of these names, setup stops before it creates anything.
+Setup never adds a suffix to a name that's taken. When Cloudflare already has a Worker, database, or bucket with one of these names, setup stops before it creates anything.
 
 You can change the repository's name and the App's name on GitHub's pages, and setup uses what you chose. The site's folder is the one where you run the command, whatever its name.
 
@@ -71,6 +73,8 @@ The deploy token can change every Worker and every database in the Cloudflare ac
 The GitHub App can read and write the repository's contents, workflow files, and secrets, and read its workflow runs.
 
 ## Exit codes
+
+The following table lists the code that `cairn new` returns when it ends.
 
 | Code | Meaning |
 | --- | --- |

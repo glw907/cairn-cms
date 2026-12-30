@@ -1,6 +1,6 @@
 # Create your site
 
-A cairn site runs on accounts you own: a GitHub account holds its content, and a Cloudflare account runs it. The setup command, `npx cairn new`, creates the site, connects it to both accounts, deploys it, and signs you in as its owner. You answer a few questions in the terminal, sign in to Cloudflare, review the settings, and approve three pages on GitHub. This page walks one run from an empty folder to a signed-in admin.
+A cairn site runs on accounts you own: a GitHub account holds its content, and a Cloudflare account runs it. The setup command, `npx cairn new`, creates the site, connects it to both accounts, deploys it, and signs you in as its owner. You answer a few questions in the terminal, sign in to Cloudflare, review the settings, and approve three pages on GitHub. This page walks through one run, from an empty folder to a signed-in admin.
 
 The page is for someone who is comfortable pasting a command into a terminal and clicking through a dashboard, and who writes no code. [Before you start](./before-you-start.md) covers what setup creates and what it costs. [Own your domain](./own-your-domain.md) covers a domain and the email that comes with it, and [Recover a setup that stopped](./setup-recovery.md) covers a run that stops partway.
 
@@ -74,7 +74,7 @@ Setup refuses an address that already has an A, AAAA, or CNAME record, and asks 
 
 ## Review the settings
 
-The **Review the settings** screen lists every setting and every name before setup creates anything. For a site named `My Site`, setup uses these names:
+The **Review the settings** screen lists your answers and the names of what setup is about to create. For a site named `My Site`, setup uses these names:
 
 | Setting | Name |
 | --- | --- |
@@ -84,7 +84,7 @@ The **Review the settings** screen lists every setting and every name before set
 | Bucket | `my-site-media` |
 | GitHub App | `cairn-my-site` |
 
-Setup never adds a suffix to a name. When Cloudflare already has something with one of these names, setup stops and asks you to choose another site name.
+Setup never adds a suffix to a name that's taken. When Cloudflare already has a Worker, database, or bucket with one of these names, setup stops, and you choose another site name.
 
 1. Check **Sign-in email**. It starts as the email address of your Cloudflare account, and the admin sends your sign-in links there.
 2. To change that address or an answer about the site, choose its row with the arrow keys and press Enter.
@@ -94,15 +94,19 @@ The **Deploy token** row shows what the token can reach, which is every Worker a
 
 ## Approve three pages on GitHub
 
-Setup first creates the database, the storage bucket, and the email sending in Cloudflare. It then opens a page in your browser titled **Set up GitHub for** and your site's name. That page lists three things to do on GitHub.
+Setup first creates the database, the storage bucket, and the email sending in Cloudflare. It then opens a page in your browser. For a site named `My Site`, the title is **Set up GitHub for My Site**. That page lists three things to do on GitHub.
 
-1. Select **Create the repository**. Keep the name that setup filled in, choose who can see the repository, and leave it empty, with no README, license, or `.gitignore`.
+You have 15 minutes to create the App, and 15 more to install it. The App must reach your new, empty repository and nothing else.
+
+1. Select **Create the repository**.
+   1. Keep the name that setup filled in.
+   2. Choose who can see the repository.
+   3. Leave it empty, with no README, license, or `.gitignore`.
+   4. Create the repository.
 2. Return to setup's page, and select **Create the GitHub App**. On GitHub, check the App's name and permissions, and create it. The admin saves your edits through this App.
 3. On the install page that GitHub opens next, choose **Only select repositories**, select your new repository, and install the App.
 
-When setup's page says that GitHub is set up, return to the terminal. You have 15 minutes for each approval of the App.
-
-The App must reach that one empty repository and nothing else. If you install it more widely, or on a repository that has files, setup removes the install and asks you to install it again.
+When setup's page says that GitHub is set up, return to the terminal. If you install the App more widely, or on a repository that has files, setup removes the install and asks you to install it again.
 
 ## Watch setup run
 
@@ -156,7 +160,7 @@ The folder is a working copy of your repository. Before you add a second writer,
 
 ## If setup stops
 
-Press Ctrl+C at any point to stop. Once you've chosen **Create the site**, setup saves its progress in the folder. To continue, run `npx cairn new` in the same folder. Setup shows how many of the twelve steps are done, and continues from the next one. If you stop before then, nothing exists yet, and the next run starts with the questions.
+Press Ctrl+C at any point to stop. Once you've chosen **Create the site**, setup saves its progress in the folder. To continue, run `npx cairn new` in the same folder. Setup shows how many of the twelve steps are done, and continues from the next one. If you stop before then, setup has created nothing in your accounts, and the next run starts with the questions.
 
 [Recover a setup that stopped](./setup-recovery.md) covers each stop by what it says.
 

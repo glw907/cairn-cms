@@ -1,110 +1,85 @@
 # The cairn new setup reference
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
+This page lists the names, files, steps, and exit codes of `cairn new`, the command that creates a cairn site. It is for a reader who already knows how setup runs and wants one fact. [Create your site](./create-your-site.md) walks through a run, and [Recover a setup that stopped](./setup-recovery.md) covers each stop.
 
-This page describes how to run `cairn new` without a terminal: the flags that answer each question, the
-names setup derives, the steps it takes, the events it writes, and the exit codes it returns.
-Run `cairn new --plan plan.json` with the answers as flags, review the plan, and then run
-`cairn new --apply plan.json`. [Set up a site with an agent](./set-up-with-an-agent.md) walks
-through the two calls.
+## Command
 
-## Flags
+Run `npx cairn new` in the folder that will hold the site, after `npm install @glw907/cairn-cms` there. The command takes no arguments, and its one option is `--help`. It needs a terminal window on the computer where you use your browser.
 
-| Flag | Value | Meaning |
-| --- | --- | --- |
-| `--name` | string | the site's name, from which the repository, Worker, and database names derive; required with --plan and --dry-run |
-| `--email` | string | the first owner's email address; required with --plan and --dry-run |
-| `--posture` | string | decline or invite: what the site does about AI crawlers; required with --plan and --dry-run |
-| `--site-theme` | string | the theme id, when the template offers several |
-| `--account` | string | the Cloudflare account id, not its name, when setup finds several accounts |
-| `--zone` | string | the Cloudflare domain to serve the site from, when the account has several and --host doesn't name one |
-| `--host` | string | the site's address: a domain the account holds, or a subdomain of one |
-| `--plan` | string | run the questions and approvals, write the plan to this file, and create nothing |
-| `--apply` | string | create the site from a plan file |
-| `--resume` | string | continue the unfinished setup with this site id |
-| `--new` | none | start a new site instead of continuing an unfinished one |
-| `--dry-run` | none | print the names setup would use and create nothing |
-| `--json` | none | write the dry run as a JSON payload on stdout |
-| `--tag` | string | the engine's npm dist-tag to build the site from, or npm's own tag setting when it is set (default "latest") |
+A new folder can hold only npm's files for cairn: `package.json`, `package-lock.json`, and `node_modules`.
 
 ## Environment
 
 | Variable | Meaning |
 | --- | --- |
-| `CAIRN_CF_SETUP_TOKEN` | A Cloudflare API token that setup uses in place of the Cloudflare approval, read from the environment only, never a flag. Setup uses it for every Cloudflare call, stores it as the site's deploy key, and mints no token. The token can't read the owner's email, so give `--email` with it. A resume needs the same variable. |
+| `CAIRN_CF_SETUP_TOKEN` | A Cloudflare API token that setup uses instead of signing you in. Setup checks the token before it creates anything, and never stores it. |
 
-Setup never reads `CLOUDFLARE_API_TOKEN`.
+The token must be active, and any IP filter on it must allow your computer. It must be able to read zones, which are your domains in Cloudflare, and create account API tokens. A continued run needs the variable again.
 
-## Derived names
+The token replaces only the Cloudflare sign-in. You still answer the questions and approve the GitHub pages.
 
-Setup derives every name from the site name. For the site name "My Site":
+## Names
 
-| Name | Example |
+Setup makes every name from the site name, in lower case, with a hyphen in place of spaces and punctuation. The following table shows the names for a site named `My Site`.
+
+| What | Name |
 | --- | --- |
 | Repository | `my-site` |
 | Worker | `my-site` |
 | D1 database | `my-site-auth` |
 | R2 bucket | `my-site-media` |
 | GitHub App | `cairn-my-site` |
-| Folder | `./my-site` |
+| Deploy token | `cairn-deploy-my-site` |
 
-A taken name adds a suffix such as `-2` to the repository, Worker, database, and bucket names.
-The App name never takes the suffix.
+No name takes a suffix. When Cloudflare already has a Worker, database, or bucket with one of these names, setup stops before it creates anything.
+
+You can change the repository's name and the App's name on GitHub's pages, and setup uses what you chose. The site's folder is the one where you run the command, whatever its name.
+
+## Files
+
+Setup keeps its progress in a `.cairn` folder inside the site's folder, and Git ignores that folder.
+
+| File | What it holds |
+| --- | --- |
+| `run.json` | Your answers and what setup learns as it runs, such as the ids of what it creates. It holds no secret. |
+| `setup.json` | The inputs that setup builds the site from. It holds no secret. |
+| `app-key.json` | The GitHub App's private key. Setup limits the file to your user account, and deletes it in the last step. |
+
+Deleting the key file doesn't revoke the key, because the site's Worker holds a copy as a secret. [Rotate the GitHub App key](./rotate-the-github-app-key.md) covers replacing it.
 
 ## Steps
 
-| Step | Who | What happens |
-| --- | --- | --- |
-| `opening-checks` | tool | Check git, Node 24 or later, port 49152, the keyring, the template, and the folder |
-| `approve-cloudflare` | owner | Approve Cloudflare sign-in |
-| `cloudflare-checks` | tool | Check accounts, zones, names, and the address |
-| `approve-create-app` | owner | Create the GitHub App |
-| `approve-install-all` | owner | Install and authorize the App on all repositories |
-| `approve-install-repo` | owner | Approve, install, and authorize the App on the new repository only |
-| `summary` | owner | Read the summary and press Enter |
-| `scaffold` | tool | Scaffold the site folder |
-| `provision` | tool | Create the D1 database, the R2 bucket, and the email sending subdomain |
-| `commit` | tool | Write the config and commit locally |
-| `deploy-key` | tool | Mint the deploy key and store it as a repository secret |
-| `push` | tool | Recheck the Worker name and push to GitHub |
-| `first-deploy` | tool | Deploy for the first time and set the Worker secret |
-| `domains` | tool | Attach the custom domains and wait for HTTPS |
-| `sign-in` | tool | Check the sign-in row and redirect |
+Setup shows these steps after you choose **Create the site**. A continued run starts at the first one that isn't done.
 
-## Events
-
-With `--apply`, setup writes one JSON object per line to stdout. Each carries `schemaVersion`,
-`kind`, and `timestamp`.
-
-| Kind | Meaning |
+| Step | What happens |
 | --- | --- |
-| `step_started` | a step began |
-| `step_done` | a step finished |
-| `step_failed` | a step stopped the run, with the four-part failure |
-| `waiting` | setup waits on the owner in the browser |
-| `resumed` | the run picked up an unfinished record |
-| `summary` | every derived value, for the owner to review |
+| Create the database, storage bucket, and email | Setup creates the D1 database and the R2 bucket, and turns on email sending for the address. |
+| Create the repository and the GitHub App | You create both on GitHub, from the page setup opens. |
+| Install the app on the repository | You install the App on the one new repository. Setup removes an install on all repositories, on several, or on one that has files, and asks again. |
+| Write the site files | Setup writes the site, installs its packages, and commits it. |
+| Build the site | Your computer builds the site. |
+| Set up the database tables | Setup creates the tables that hold sign-ins. |
+| Deploy the site | Your computer deploys the site to Cloudflare. |
+| Connect your address | Setup waits up to 15 minutes for the address to answer over HTTPS. |
+| Store the deploy token in GitHub | Setup creates the token and stores it as the repository secret `CLOUDFLARE_API_TOKEN`. |
+| Push the site to GitHub | Setup pushes the site and waits up to 10 minutes for GitHub's first deploy. |
+| Create your sign-in | Setup adds you as the owner, opens a sign-in link, and emails you a note that the site is live. |
+| Finish | Setup deletes the key file and signs out of Cloudflare. |
 
-The `step_done` event of `approve-cloudflare` and every `summary` carry `credential`: `token`
-when the run used the setup token, and `approval` otherwise.
+The deploy token can change every Worker and every database in the Cloudflare account, and it doesn't expire.
 
-A `waiting` event carries one of these states:
-
-| State | Sentence |
-| --- | --- |
-| `approve-cloudflare` | On the Cloudflare page, turn on API Tokens Write under Sensitive scopes, and then select Authorize. Cloudflare leaves API Tokens Write off, and setup needs it to create your site's deploy key. |
-| `approve-create-app` | Select Create GitHub App to add the App for <name>. The admin saves changes to your site through the App. |
-| `approve-install-all` | Select Install & Authorize to let setup create the <repo> repository. This access covers all your repositories. Setup removes it within seconds. |
-| `approve-install-repo` | Select Approve, Install, & Authorize to give the App access to <repo> only. Setup uses this access to push your site and store the deploy key. |
-| `reconsent-cloudflare` | On the Cloudflare page, turn on API Tokens Write under Sensitive scopes, and then select Authorize. The earlier approval no longer works, so setup asks again. |
+The GitHub App can read and write the repository's contents, workflow files, and secrets, and read its workflow runs.
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| 0 | the run finished, the plan file was written, or the command only listed or printed |
-| 1 | setup stopped at a step, including a refusal found after the run began; the run is saved, and cairn new --resume continues it |
-| 2 | setup stopped: interrupted or timed out; cairn new --resume continues it |
-| 3 | a usage error: a flag or the plan file was refused before anything ran, and stdout is empty |
+| 0 | The site is live. |
+| 1 | Setup couldn't start or couldn't finish. |
+| 2 | The command had an argument or an option it doesn't take. |
+| 130 | You stopped setup with Ctrl+C. |
 
-A stream of events that does not end with a summary is unfinished.
+## See also
+
+- [Credentials](./credentials.md) lists each credential a site uses.
+- [Before you start](./before-you-start.md) covers what the accounts and the computer need.

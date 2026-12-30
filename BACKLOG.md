@@ -238,6 +238,13 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#905** Lift the `@lucide/svelte` cap once a fixed release is out `#improvement` `#cairn-cms` *(2026-12-30)*
+  `package.json` holds `>=1.84.0 <1.97.0`. 1.97.0 was built with `dist/src` and `dist/types` while its exports point at `dist/` (lucide-icons/lucide#5545), so an admin build on a fresh install failed. The published 0.98.0 allows `^1.49.0` and stays exposed until Lucide ships a good release. Left alone, sites stay on old icons.
+  Placement: trigger a `@lucide/svelte` release above 1.97.0 ships the files its exports name.
+
+- [ ] **#906** Map `setup/commit.ts` and `setup/browser.ts` as `auth-data`, and keep the admin smoke off setup paths `#improvement` `#cairn-cms` *(2026-12-30)*
+  `.claude/skills/cairn-build/SKILL.md` leaves both files out of the `auth-data` path map, so a change to either skips the security review. Its live admin smoke also applies to the setup paths #541 added, which it can't exercise. The workstation's `claude-show-merge` `CAIRN_CMS` list (workstation repo) lacks all of setup's credential paths, so the script may merge one without Geoff. Found by pull request 541.
+  Placement: on touch `.claude/skills/cairn-build/SKILL.md`.
 - [ ] **#903** Keep a theme question from crashing in a narrow window `#bug` `#cairn-cms` *(2026-12-28)*
   `drawPage` in `src/lib/cli/term/theme-sample.ts` pads each sample line with `' '.repeat(width - MARGIN.length - measureText(text))`, which goes negative in a window under about 39 columns and throws `RangeError: Invalid count value`. `drawSampledChoices` calls it before its fallback to a list with no sample, so setup exits with a stack trace. Seen on Ctrl+C at a theme or option question. Found by #507.
   Placement: on touch `src/lib/cli/term/theme-sample.ts`.
@@ -893,6 +900,21 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#907** Setup says a wait can take 30 minutes longer, and the wait ends at 15 `#bug` `#cairn-cms` *(2026-12-30)*
+  `src/lib/cli/setup/steps-deploy.ts:103` promises up to 30 more minutes. `waitForHttps` (`src/lib/cli/setup/https-wait.ts:174,193`) fails with `setup.https-timeout` after 15, so an owner who waits as told sees a failure. Found by pull request 539.
+  Placement: unplaced.
+
+- [ ] **#908** The supplied-token check misses rights that later setup steps use `#bug` `#cairn-cms` *(2026-12-30)*
+  `checkSuppliedToken` (`src/lib/cli/setup/cloudflare/session.ts:243`) doesn't test every permission setup uses later. A token that passes can fail partway through a run, after setup has created parts. Found by pull request 539.
+  Placement: unplaced.
+
+- [ ] **#909** Setup takes a public repository without saying so `#improvement` `#cairn-cms` *(2026-12-30)*
+  Setup accepts a public repository with no notice, so an owner can publish the site's source without meaning to. The missing-repository screen also doesn't say that setup removed the App's install. Found by pull request 525.
+  Placement: unplaced.
+
+- [ ] **#910** The scripted gate run waits for a setup sentence that no longer exists `#bug` `#cairn-cms` *(2026-12-30)*
+  `scripts/gate/scripted.mjs:144` matches `Shown at the top of every page`, which no file under `src/lib` prints since the wording change. A scripted run stalls at the site-name question. Found by the setup-live chain.
+  Placement: unplaced.
 - [ ] **#882** Keep field edits when a save posted without JavaScript is refused `#bug` `#cairn-cms` *(2026-12-26)*
   A refusal returns only `body` (`src/lib/sveltekit/content-routes-shared.ts:47`), and `EditPage.svelte:140` restores only that. A page with JavaScript applies the refusal in place and keeps every field. Without it, the page reloads the stored record, so a new title is lost.
   Placement: unplaced.

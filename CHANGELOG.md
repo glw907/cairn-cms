@@ -144,7 +144,7 @@
 
 - **The surface leak check follows a type alias's type arguments.** An instantiated alias such as `Omit<T, 'k'>` no longer hides `T` from `check:surface`. The 19 unexported `/sveltekit` types the walk now finds belong to the results and failures of the nine media actions that `CairnAdminRoutes` leaves out of its `Pick`. The walk reaches them only through that `Pick`'s type argument, and each stays unnamed. The public surface is unchanged, and a site has nothing to do.
 
-- **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and the command is being rebuilt inside the `@glw907/cairn-cms` package.
+- **The Go tool is removed.** The `cairn` command, the `create-cairn-site` launcher, and the per-platform packages are gone from the repository, and `cairn new` is rebuilt inside the `@glw907/cairn-cms` package.
 
 - **A new site's deploy workflow applies its migrations with `--force`.** The `.github/workflows/deploy.yml` step that runs `npx wrangler d1 migrations apply AUTH_DB --remote` now passes `--force`, wrangler's flag for applying pending migrations without a confirmation prompt. A deploy no longer depends on wrangler skipping that prompt in CI. The flag needs wrangler 4.165.0 or later.
 
@@ -586,6 +586,50 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 - **Lucide is held below 1.97.0.** `@lucide/svelte` 1.97.0 exports icon paths that point at missing files, so an admin build on a fresh install failed ([lucide#5545](https://github.com/lucide-icons/lucide/issues/5545)).
 
   Consumers must: nothing.
+
+- **Setup failures have their own conditions.** The condition registry gains 16 `setup.*` ids, and `cairn new` raises them when it stops. A site has nothing to do.
+
+- **`cairn new` asks for the Cloudflare sign-in, the account, and the domain.** Its screens cover the sign-in, the account, the domain, and the site's address, and the Review screen can change the sign-in email. A site has nothing to do.
+
+- **`cairn new` shows how a run ended.** Its screens show the live site, what setup left in place, and where a stopped setup continues. A step that waits on you shows its link and the time left. A site has nothing to do.
+
+- **`cairn new` runs the engine's own `cf` 1.4.0.** `cf` is now a runtime dependency of the engine, and a new site pins `cf` 1.4.0. Setup runs it with one Cloudflare credential. An existing site doesn't have to change its pin. A site has nothing to do.
+
+- **`cairn new` keeps its progress and the GitHub App's key in private files.** Both live in the site's `.cairn/` folder, and setup won't commit the site when git could take the key. A site has nothing to do.
+
+- **`cairn new` creates the site's GitHub App from a page on your computer.** It keeps only the App's ids and private key. A site has nothing to do.
+
+- **`cairn new` finds the domain and creates what the site needs on Cloudflare.** It refuses an address or a name that is already in use, and creates the database, the bucket, and email sending once. A site has nothing to do.
+
+- **`cairn new` signs in to Cloudflare through `cf`.** You can instead supply a token in `CAIRN_CF_SETUP_TOKEN`, which setup checks before it creates anything. A site has nothing to do.
+
+- **`cairn new` builds and deploys the site from your computer.** It applies the database migrations and deploys the site with its GitHub App's key. A site has nothing to do.
+
+- **`cairn new` checks which repositories the GitHub App covers.** It makes sure the install covers only the site's empty repository, repairs one that is too wide, and takes tokens for that repository alone. A site has nothing to do.
+
+- **`cairn new` signs the owner in.** It writes the owner's one-time sign-in link and sends the first mail from the new site. A site has nothing to do.
+
+- **A stopped `cairn new` explains itself.** It says what happened, what setup did, what is left in place and how to remove it, and what to do. A site has nothing to do.
+
+- **`cairn new` stores the deploy token in GitHub.** The token is a sealed secret in the site's repository. A site has nothing to do.
+
+- **`cairn new` pushes the site to GitHub.** It pushes without saving the token and reports how the first deploy went. Programs that `cairn` starts no longer inherit `GIT_` variables from your shell. A site has nothing to do.
+
+- **`cairn new` prepares both accounts in one run.** The Cloudflare and GitHub steps continue where they stopped when you run the command again. A site has nothing to do.
+
+- **`cairn new` takes a new site live.** Its later steps run from the first build through the GitHub Actions deploy to the owner's sign-in. A site has nothing to do.
+
+- **`cairn new` runs from the first question to a live site.** A run that stopped continues from where it left off. A site has nothing to do.
+
+- **`cairn new` sets up a real site from a terminal.** It refuses to run over SSH or through a pipe. A site has nothing to do.
+
+- **A failed setup lists what it left in place as bullets.** Commands and the sign-in link each stay in one piece. A site has nothing to do.
+
+- **The setup pages teach `npx cairn new`.** The four admin pages on setup now describe the rebuilt command. A site has nothing to do.
+
+- **The admin docs say where setup keeps each credential.** They also say what the deploy token can do, and how to revoke or remove each credential. A site has nothing to do.
+
+- **`cairn --help` lists `cairn new`.** The command sets up a new site and publishes it. A site has nothing to do.
 
 ## 0.99.0-rc.4
 

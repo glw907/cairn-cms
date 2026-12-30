@@ -20,7 +20,7 @@ Cloudflare calls the settings and records it holds for your domain a zone. A nam
 4. At your registrar, the company where you bought the domain, replace the domain's nameservers with the pair Cloudflare gave you.
 5. Wait until Cloudflare shows the domain as active.
 
-The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, it finds no active domain and stops before it creates anything. Run `npx cairn new` again once Cloudflare shows the domain as active.
+The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, the domain isn't in its list. With no other active domain, setup stops before it creates anything. Run `npx cairn new` again once Cloudflare shows the domain as active.
 
 ### Carry over existing DNS records
 

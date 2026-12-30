@@ -2,6 +2,8 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
+An agent can't run setup yet. `cairn new` takes no flags and needs a terminal, so the plan file, the two calls, and the event stream on this page aren't built. Until they are, the owner runs `npx cairn new`.
+
 A coding agent can set up a cairn site from flags and a plan file, with no prompt in a terminal. The agent runs `cairn new` in two calls: one writes a plan and creates nothing on Cloudflare, and the second creates the site from that plan once the owner has reviewed it. The owner still approves each browser step, because setup reaches into the owner's Cloudflare and GitHub accounts and the agent can't consent for them.
 
 This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the [setup reference](./setup-reference.md) describes the flags, derived names, steps, events, and exit codes. To answer the questions yourself in a terminal, run `npm install @glw907/cairn-cms` and then `npx cairn new` in a new, empty folder. `npx cairn help agents` prints this page.

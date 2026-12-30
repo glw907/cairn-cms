@@ -39,7 +39,7 @@ Setup writes the site into the folder where you run it.
 
 5. Read the welcome screen, and press Enter.
 
-The files that npm adds in step 3 are the only ones setup accepts in a new folder. The command takes no options, because setup asks for everything on screen.
+The files that npm adds in step 3 are the only ones setup accepts in a new folder. The command takes no options, because setup asks for everything on screen. If an earlier version of cairn left records on your computer, the welcome screen says so, and pressing Enter deletes them.
 
 ## Describe the site
 
@@ -88,7 +88,7 @@ Setup never adds a suffix to a name that's taken. When Cloudflare already has a 
 
 The **Deploy token** row shows what the token can reach, which is every Worker and every database in the Cloudflare account. It doesn't expire. GitHub holds it as a secret of your repository and uses it to deploy the site each time you publish.
 
-1. Check **Sign-in email**. It starts as the email address of your Cloudflare account, and the admin sends your sign-in links there.
+1. Check **Sign-in email**. It starts as the email address of your Cloudflare account, and the admin sends your sign-in links there. If the row is empty, enter an address.
 2. To change that address or an answer about the site, choose its row with the arrow keys and press Enter.
 3. Choose **Create the site**, and press Enter.
 

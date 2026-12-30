@@ -16,7 +16,26 @@ The following table describes the variable you can set for a run.
 | --- | --- |
 | `CAIRN_CF_SETUP_TOKEN` | A Cloudflare API token that setup uses instead of signing you in. Setup checks the token before it creates anything, and never stores it. |
 
-The token must be active, and any IP filter on it must allow your computer. It must be able to read zones, which are your domains in Cloudflare. It must also be able to create account API tokens, and give them permission to edit Workers scripts and D1. Set the variable again to continue a stopped run. Without it, setup asks you to sign in to Cloudflare.
+The token must be active, and any IP filter on it must allow your computer. Give it the permissions that setup asks for when you sign in, on the account and the domain that the site uses. The following table lists them.
+
+| Permission | Access |
+| --- | --- |
+| Account API Tokens | Edit |
+| Account Settings | Read |
+| D1 | Edit |
+| DNS | Edit |
+| Email Sending | Edit |
+| User Details, for a token that belongs to a user | Read |
+| Workers R2 Storage | Edit |
+| Workers Routes | Edit |
+| Workers Scripts | Edit |
+| Zone | Read |
+
+Cloudflare's screens for account tokens and user tokens name some permissions differently.
+
+Setup's first check doesn't test every permission. It tests that the token can read zones, which are your domains in Cloudflare. It also tests that the token can create the deploy token. Without another permission, setup can stop at a later step, after it has created something in your account.
+
+Set the variable again to continue a stopped run. Without it, setup asks you to sign in to Cloudflare.
 
 The token replaces only the Cloudflare sign-in. You still answer the questions and approve the GitHub pages.
 

@@ -3,6 +3,7 @@
 Initiative: cairn-setup
 Status: approved 2026-12-25 (Geoff: "approved", to the spec with all three questions at their drafted yes)
 Merge rule: deviation
+Next: docs/internal/plans/2026-12-28-setup-agent-spec.md
 
 This round makes `cairn new` do the real work. Today its screens run on sample data and the command is hidden.
 After this round a person runs `npx cairn new` in an empty folder, signs in to Cloudflare once, approves three

@@ -700,7 +700,7 @@ The goal is met when each item holds or is listed unmet with its reason in the p
 
 ## Launch
 
-The chain starts after `setup-live` closes, on your word. Its checks, in research 18:
+The chain starts by itself when `setup-live` closes, by that spec's `Next:` line (Geoff, 2026-12-29). Its checks, in research 18:
 
 1. Each of the nine checks prints what it should. Check 4 reads the parts of `setup-live` this spec knows only from its spec. If one differs, the session corrects this spec before the start.
 2. The newest completed run of each workflow on `main` passed.

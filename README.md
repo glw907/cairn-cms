@@ -20,7 +20,7 @@ claude plugin marketplace add glw907/cairn-cms
 claude plugin install cairn@cairn
 ```
 
-The agent runs `cairn new`, shows you each step, and waits while you approve it in your browser. [Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the whole run. Without an agent, `npx cairn new` starts the same setup in your terminal.
+Once the rebuilt command ships, the agent runs `cairn new`, shows you each step, and waits while you approve it in your browser. [Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the whole run. Without an agent, `npx cairn new` starts the same setup in your terminal.
 
 ## Where to start
 
@@ -71,7 +71,7 @@ developer's screens extend it in.
 
 `npx cairn new` creates a complete starter in the theme you choose, such as Waymark: a working site
 with a component library already wired in, built to be restyled or replaced rather than started from
-a blank page. A second, documentation-focused template, Topo, is planned but not shipped yet.
+a blank page. A documentation-focused template, Topo, is planned but not shipped yet.
 
 To add cairn to an existing SvelteKit app, follow
 [the adopt-cairn reference](./skills/cairn-extending-a-site/references/adopt-cairn.md) in the

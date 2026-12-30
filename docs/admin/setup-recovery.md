@@ -27,7 +27,7 @@ Setup saves its progress from the moment you choose **Create the site**. A run t
 
 ## Verify that the run continued
 
-A continued run ends like any other, on the screen titled **Your site is live**. If it stops again, the screen names the step and what to do. The steps before that one stay done.
+A continued run ends like any other, on the screen titled **Your site is live**. If it stops again, the screen says what to do, and names the step if one was running. The finished steps stay done.
 
 ## Read a stop
 
@@ -94,11 +94,13 @@ A note can also name a GitHub App that the site no longer uses. Delete it at the
 
 ## Abandon a run
 
-When you abandon a run, what it created stays in your accounts. The stop screen lists each thing. To set up a different site, run setup in a new empty folder.
+When you abandon a run, what it created stays in your accounts. The stop screen lists each thing, unless setup can't read `run.json`. To set up a different site, run setup in a new empty folder.
 
-1. Delete the GitHub App at the address the stop screen shows.
+If setup can't read `run.json`, the stop screen leaves out what setup created. Look for each item yourself, by the names in [Setup reference](./setup-reference.md#names). The repository and the App can have other names if you changed them on GitHub. Your Apps are listed at [github.com/settings/apps](https://github.com/settings/apps). In Cloudflare, look for a deploy token whose name starts with `cairn-deploy-`.
+
+1. Delete the GitHub App, at the address the stop screen shows or from your list of Apps.
 2. If you created the repository, delete it on GitHub.
-3. If setup created the deploy token, delete it in Cloudflare. That token can change every Worker and every database in the account.
+3. If setup created the deploy token, delete it under **API tokens** in the Cloudflare account. That token can change every Worker and every database in the account.
 4. In Cloudflare, delete the site's Worker if setup had deployed it.
 5. Delete the site's database.
 6. Empty the site's bucket, and then delete it.

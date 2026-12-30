@@ -33,7 +33,7 @@ The token must be active, and any IP filter on it must allow your computer. Give
 
 Cloudflare's screens for account tokens and user tokens name some permissions differently.
 
-Setup's first check doesn't test every permission. It tests that the token can read zones, which are your domains in Cloudflare. It also tests that the token can create the deploy token. Without another permission, setup can stop at a later step, after it has created something in your account.
+Setup's first check doesn't test every permission. It tests that the token can read zones, which are your domains in Cloudflare. For a token that belongs to the account, it also tests that the token can create the deploy token. It can't test that for a token that belongs to a user. Without a permission it needs, setup can stop at a later step, after it has created something in your account.
 
 Set the variable again to continue a stopped run. Without it, setup asks you to sign in to Cloudflare.
 
@@ -41,7 +41,7 @@ The token replaces only the Cloudflare sign-in. You still answer the questions a
 
 ## Names
 
-Setup makes every name from the site name, in lower case. A hyphen replaces each run of characters other than `a` to `z` and `0` to `9`. Setup shortens the site's part of a name to 40 characters, and the App's whole name to 34. The following table shows the names for a site named `My Site`.
+Setup makes every name from the site name, in lower case. A hyphen replaces each run of characters other than `a` to `z` and `0` to `9`. The site name needs at least one of those letters or digits. Setup shortens the site's part of a name to 40 characters, and the App's whole name to 34. If the site's part already starts with `cairn-`, the App's name doesn't repeat it. The following table shows the names for a site named `My Site`.
 
 | What | Name |
 | --- | --- |

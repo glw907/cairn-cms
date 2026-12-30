@@ -55,7 +55,7 @@ describe('a failure', () => {
       'setup.provider-refused': KEPT,
       'setup.approval-timed-out': 'Setup closed the local page. Finished steps are saved.',
       'setup.install-refused': "Setup removed each install it couldn't use.",
-      'setup.app-key-lost': "Setup no longer uses the app. Setup can't sign in as the app without its key.",
+      'setup.app-key-lost': "Setup forgot the app. It can't sign in without the app's key.",
       'setup.key-file-refused': "Setup didn't change the file.",
       'setup.https-timeout': 'Setup deployed the site and stopped waiting.',
     });

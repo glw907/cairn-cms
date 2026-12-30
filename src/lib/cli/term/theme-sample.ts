@@ -39,7 +39,7 @@ export function drawSampledChoices(
       .map((text) => ({ text }));
   if (look.depth < DEPTH_256) {
     // One ink can come from the terminal or from the person's settings, so the line blames neither.
-    const reason = look.depth === 1 ? 'No sample is shown without color.' : "This terminal can't show the theme's colors.";
+    const reason = look.depth === 1 ? "Setup isn't using color, so there's no sample." : "This terminal can't show the theme's colors.";
     const foot = [BLANK, { lead: MARGIN, text: look.paint('muted', reason) }];
     return [...drawList(countLines(foot, columns)), ...foot];
   }

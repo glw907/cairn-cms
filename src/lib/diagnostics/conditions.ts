@@ -578,7 +578,7 @@ const REGISTRY: Record<string, CairnCondition> = {
     id: 'setup.app-key-lost',
     severity: 'blocker',
     title: "The GitHub App's key is gone",
-    why: "GitHub gives setup the app's private key once, when the app is created. Setup has the app's ids from an earlier run but not its key. Setup can't sign in as the app without the key.",
+    why: "GitHub gives setup the app's private key once, when the app is created. Setup has the app's ids from an earlier run but not its key, so setup can't sign in as the app.",
     remediation: 'Delete the app at the address the message names, then run the command again. Setup creates a new app.',
     docsAnchor: 'is-it-working.md#fix-what-the-error-message-names',
   },

@@ -6,6 +6,8 @@ An App can hold several private keys at once, and a new key doesn't cancel the o
 
 Proving the new key takes at least 55 minutes. Your site reuses each short-lived token it gets from GitHub for 55 minutes, so a publish inside that window can still run on a token the old key made. If the key may have been exposed, the old key stays valid until you delete it, so delete it as soon as the checks pass.
 
+Setup kept the App's first key in the file `app-key.json`, in the site's `.cairn` folder, and deleted that file after the first deploy, when the site was live. If setup's last screen asked you to delete the file yourself, do that now. Deleting a file doesn't revoke a key. The Worker still holds the key, and the key stays valid until you delete it on the App's settings page on GitHub. Without the file, you can't roll back to that first key. If the new key fails, [generate a third key](#generate-a-third-key).
+
 ## Before you begin
 
 You need the following:
@@ -96,7 +98,8 @@ The `commit.failed` and `publish.failed` events come only from actions that comm
 
 Delete the old key on GitHub once every check passes. GitHub can't restore a deleted key. After you delete the old key, recover from a failed new key with a third key: see [Generate a third key](#generate-a-third-key).
 
-- On the App's settings page on GitHub, delete the old private key.
+1. On the App's settings page on GitHub, delete the old private key.
+2. Move the new key's PEM file into a password manager, or delete the file.
 
 ## Recover from a failed key
 

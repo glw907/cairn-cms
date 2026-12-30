@@ -310,7 +310,7 @@ again, and commits the new result straight to `main`.
 | Create your sign-in | passed | 3 s |
 | Finish | passed | setup printed `exit 0`; the site answered 200 |
 | Time from deploy to HTTPS | passed | 11 s, the "Connect your address" row |
-| Label of Cloudflare's API tokens switch | not recorded | the approval gave a token that could create the deploy token |
+| Label of Cloudflare's API tokens switch | not recorded at the sitting. Setup now says "Account API Token Provisioning", the permission's name on the Connected Applications page as reported in [cloudflare/cf issue 433](https://github.com/cloudflare/cf/issues/433) | the approval gave a token that could create the deploy token |
 | Workflow run in the site's repository | passed | success, 1 min 14 s, run 52676694507 |
 | Sign-in link reached the admin | passed | Geoff, after clicking **Sign in**: "Looks good!" |
 | Rerun after Ctrl+C at the install row | passed | `exit 130`, then continued from the install row with no new Cloudflare approval |

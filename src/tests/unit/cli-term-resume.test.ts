@@ -17,7 +17,7 @@ describe('the resume screen', () => {
       const { fake, stop } = await start(finished);
       expect(readPlainLines(fake)).toContain('  Site name        Field Notes');
       expect(readSentences(fake)).toContain(
-        `Setup stopped earlier. It finished ${finished} of 12 steps. Press Enter to continue from Do step ${finished}.`,
+        `Setup stopped after ${finished} of 12 steps. Press Enter to continue from Do step ${finished}.`,
       );
       await stop();
     }

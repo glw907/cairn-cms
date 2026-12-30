@@ -263,7 +263,7 @@ describe('the size of Review', () => {
       expect(lines.length, `${count} options`).toBeLessThanOrEqual(24);
       drawings.push({
         hasSample: lines.some((line) => line.includes('Body text looks like this.')),
-        hasRows: lines.some((line) => /^ {4}(Site name|Kind of site|AI crawlers|Domain|Ink \d+|[↑↓] \d+ more)/.test(line)),
+        hasRows: lines.some((line) => /^ {4}(Site name|Kind of site|AI crawlers|Domain|Ink \d+ {2,}|[↑↓] \d+ more)/.test(line)),
       });
       await run.stop();
     }

@@ -143,7 +143,7 @@ export async function updateRunFile(root: string, change: (run: RunFile) => RunF
   const text = `${JSON.stringify(change(await readRunFile(root)), null, 2)}\n`;
   const run = JSON.parse(text) as RunFile;
   if (!validate(run)) {
-    throw new CairnError('setup.inputs-invalid', { message: `Setup didn't save ${RUN_PATH}, because the new contents aren't valid: ${describeProblem(validate)}` });
+    throw new CairnError('setup.inputs-invalid', { message: `Setup didn't save ${RUN_PATH}. The new contents aren't valid: ${describeProblem(validate)}` });
   }
   await placeFile(root, RUN_PATH, text);
   return run;
@@ -169,7 +169,7 @@ export async function noteAttention(root: string, judged: readonly AttentionId[]
  */
 export function requireLearned<T>(value: T | undefined, name: string): T {
   if (value === undefined) {
-    throw new CairnError('setup.state-unreadable', { message: `${RUN_PATH} has no ${name}, which setup needs to go on` });
+    throw new CairnError('setup.state-unreadable', { message: `${RUN_PATH} has no ${name}. Setup needs it to continue` });
   }
   return value;
 }

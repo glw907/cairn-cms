@@ -216,10 +216,11 @@ describe('the questions', () => {
 
   it('the question name is a heading and its help is muted italic', async () => {
     const run = await start({ env: DARK });
+    await run.send('Field Notes', ENTER);
     const lines = run.fake.lastLines();
-    const heading = lines.indexOf(`  \x1b[1m${VIOLET}Site name\x1b[39m\x1b[22m`);
+    const heading = lines.indexOf(`  \x1b[1m${VIOLET}Kind of site\x1b[39m\x1b[22m`);
     expect(heading).toBeGreaterThan(0);
-    expect(lines.slice(heading + 1, heading + 4)).toEqual(['', `  \x1b[3m${MUTED}It shows at the top of every page.\x1b[39m\x1b[23m`, '']);
+    expect(lines.slice(heading + 1, heading + 4)).toEqual(['', `  \x1b[3m${MUTED}This sets your starter pages and theme choices.\x1b[39m\x1b[23m`, '']);
     await run.stop();
   });
 

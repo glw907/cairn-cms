@@ -61,7 +61,7 @@ export const migrate = {
     const failed = migrations.find(({ status }) => status !== APPLIED);
     if (failed) {
       throw new CairnError('setup.provider-refused', {
-        message: `Cloudflare didn't apply the database migration ${failed.name}, and gave no reason`,
+        message: `Cloudflare didn't apply the database migration ${failed.name}. Cloudflare gave no reason`,
       });
     }
   },
@@ -86,7 +86,7 @@ export const deploy = {
     if (key === undefined) {
       // On the next run, the step that creates the app finds the same gap and names the app to delete.
       throw new CairnError('setup.step-failed', {
-        message: `The deploy step failed. ${APP_KEY_PATH} is missing, so the site can't get its GitHub App's private key`,
+        message: `The deploy step failed. ${APP_KEY_PATH} is missing. The site needs the GitHub App's private key from that file`,
       });
     }
     scrubber.add(key);

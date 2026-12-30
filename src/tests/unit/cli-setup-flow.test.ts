@@ -220,7 +220,7 @@ it('creates nothing and opens no GitHub page before Review is accepted', async (
 
 /** What the stopped screen says of something that the provider may have made before setup had its id. */
 const CUT_SHORT: Readonly<Partial<Record<string, string>>> = {
-  'Store the deploy token in GitHub': 'Deploy token cairn-deploy-tidewater. Setup might have stopped before creating it.',
+  'Store the deploy token in GitHub': 'Deploy token cairn-deploy-tidewater. It might not have been created.',
 };
 
 it('stopped with Ctrl+C at each of the twelve rows, a second run finishes and creates nothing twice', { timeout: 300_000 }, async () => {
@@ -452,7 +452,7 @@ it('a run file that setup cannot read is not taken for a run that created nothin
   const second = world.start();
   expect(await second.code).toBe(1);
   const text = readSentences(second.fake);
-  expect(text).toContain('Setup left the file untouched.');
+  expect(text).toContain("Setup didn't change the file.");
   expect(text).toContain('npx cf auth delete cairn-setup');
   expect(text).not.toContain('created anything');
 });
@@ -466,7 +466,7 @@ it('a stop while Cloudflare creates the database names it', async () => {
   await world.waitHeld();
   run.stop();
   expect(await run.code).toBe(130);
-  expect(readSentences(run.fake)).toContain('Database tidewater-auth. Setup might have stopped before creating it.');
+  expect(readSentences(run.fake)).toContain('Database tidewater-auth. It might not have been created.');
 });
 
 it('a folder that holds files stops before any question', async () => {

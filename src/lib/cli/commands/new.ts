@@ -13,13 +13,16 @@ export const maxPositionals = 0;
 /** The text `cairn new --help` prints. */
 export const help = `Usage: cairn new
 
-Set up a new cairn site in the current folder and put it live at an address on
-your domain. Start in an empty folder. You need a domain on Cloudflare and the
-Workers Paid plan. Setup asks about the site, signs you in to Cloudflare, and
-shows every setting before it creates anything. Once you accept them, it
-creates what the site needs on Cloudflare and opens GitHub in your browser,
-where you create the repository and the GitHub App. If a run stops partway, run
-the command again in the same folder to continue.
+Set up a cairn site in the current folder and publish it at an address on your
+domain. Start in an empty folder. You need a domain on Cloudflare and the
+Workers Paid plan.
+
+Setup asks about the site, signs you in to Cloudflare, and shows every setting.
+Nothing is created until you accept them. Setup then creates what the site
+needs on Cloudflare and opens GitHub in your browser, where you create the
+repository and the GitHub App.
+
+If a run stops partway, run the command again in the same folder to continue.
 
 Run it in a terminal on the computer you browse from. Setup can't run over SSH
 or through a pipe.

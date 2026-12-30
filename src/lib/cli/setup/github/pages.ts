@@ -41,7 +41,7 @@ function link(url: string, label: string, newTab = false): string {
 
 /** The step that creates the repository, on each page that starts with it. */
 function buildRepositoryItem(name: string, url: string, action = 'Create the repository.'): string {
-  return `<li><p>${action} Keep the name <strong>${name}</strong> and leave it empty, with no README, license, or .gitignore.</p>
+  return `<li><p>${action} Keep the name <strong>${name}</strong>. Leave the repository empty, with no README, license, or .gitignore.</p>
 ${link(url, 'Create the repository', true)}</li>`;
 }
 
@@ -57,7 +57,7 @@ function buildBody(page: LocalPage): string {
       const slug = escapeHtml(page.slug);
       return `<ol>
 ${buildRepositoryItem(slug, page.repositoryUrl)}
-<li><p>Create the GitHub App. GitHub shows its name and what it can do.</p>
+<li><p>Create the GitHub App. GitHub shows its name and permissions.</p>
 <form action="${escapeHtml(page.appUrl)}" method="post"><input type="hidden" name="manifest" value="${escapeHtml(page.manifest)}"><button>Create the GitHub App</button></form></li>
 ${buildInstallItem(slug)}
 </ol>`;
@@ -65,21 +65,21 @@ ${buildInstallItem(slug)}
     case 'install': {
       const name = escapeHtml(page.repository);
       return `<ol>
-${buildRepositoryItem(name, page.repositoryUrl, "If you haven't created the repository yet, create it.")}
+${buildRepositoryItem(name, page.repositoryUrl, "Create the repository if you haven't yet.")}
 ${buildInstallItem(name, link(page.installUrl, 'Install the app'))}
 </ol>
-<p>After you install the app, return to the terminal. Your browser may show an error page, and setup finds the install anyway.</p>`;
+<p>After you install the app, return to the terminal. If your browser shows an error page, ignore it. Setup still finds the install.</p>`;
     }
     case 'installed':
       return '<p>GitHub is set up. Return to the terminal.</p>';
     case 'all-repositories':
     case 'several-repositories': {
       const where = page.kind === 'all-repositories' ? 'all repositories' : 'more than one repository';
-      return `<p>The app was installed on ${where}. Setup removed that install, because the app should reach one repository. Install it again on <strong>${escapeHtml(page.repository)}</strong> only.</p>
+      return `<p>The app was installed on ${where}. It should reach only one. Setup removed that install. Install the app again on <strong>${escapeHtml(page.repository)}</strong> only.</p>
 ${link(page.installUrl, 'Install the app')}`;
     }
     case 'has-files':
-      return `<p><strong>${escapeHtml(page.repository)}</strong> already has files, and setup needs an empty repository. Setup removed the install. Create an empty repository, then install the app on it.</p>
+      return `<p><strong>${escapeHtml(page.repository)}</strong> already has files. Setup removed the install. Create an empty repository, then install the app on it.</p>
 ${link(page.repositoryUrl, 'Create the repository', true)}
 ${link(page.installUrl, 'Install the app')}`;
     case 'no-repository':

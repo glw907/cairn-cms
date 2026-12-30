@@ -316,7 +316,7 @@ function makeOwner(fake: FakeTerminal) {
     await describe();
     await see('These domains are active');
     press(ENTER);
-    await see("The site's address");
+    await see('Enter the domain itself');
     await sendKeys(fake, [CLEAR, HOST, ENTER]);
   };
   /** Accepts Review, whose last row creates the site. */

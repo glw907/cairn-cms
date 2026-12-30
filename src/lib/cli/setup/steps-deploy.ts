@@ -100,7 +100,7 @@ function createHttpsStep(host: string): DeployStep {
     async run(context) {
       const wait = (rest: string): void => context.report({ kind: 'waiting', sentence: `Waiting for ${host} to answer. ${rest}` });
       wait('This can take a few minutes.');
-      const onFallback = (): void => wait("Setup can't reach its lookup service, so this can take up to 30 minutes longer.");
+      const onFallback = (): void => wait("Setup can't reach its lookup service. This can take up to 30 minutes longer.");
       await waitForHttps(host, { ...buildTry(context), onFallback });
     },
   };

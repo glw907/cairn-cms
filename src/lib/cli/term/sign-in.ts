@@ -36,7 +36,7 @@ type SignInState =
   | { readonly phase: 'ended' };
 
 /** The name of the switch on Cloudflare's page, in bold wherever it's mentioned. */
-const SWITCH = 'API tokens';
+const SWITCH = 'Account API Token Provisioning';
 
 /** Shows the sign-in until the person has approved it with permission to create API tokens, or stops. */
 export function showSignIn<Session>(
@@ -64,7 +64,7 @@ export function showSignIn<Session>(
     if (outcome === 'expired') return move(() => ({ state: { phase: 'expired' } }));
     const session = await showWhile(check(signal), (elapsed) => ({
       phase: 'working',
-      words: 'Checking what Cloudflare granted.',
+      words: 'Checking permissions.',
       elapsed,
     }));
     move((): Next<SignInState, Session> =>
@@ -101,7 +101,7 @@ function drawRequest(state: Exclude<SignInState, { phase: 'working' | 'ended' }>
   if (state.phase === 'expired') return drawNotice('The code expired. Press Enter for a new one.');
   if (state.phase === 'refused') {
     return drawNotice(
-      `Cloudflare signed you in without permission to create API tokens. Press Enter to sign in again, and turn on the ${name} switch before you approve.`,
+      `This sign-in can't create API tokens. Press Enter to sign in again. Before you approve, turn on ${name}.`,
     );
   }
   return [
@@ -114,7 +114,7 @@ function drawRequest(state: Exclude<SignInState, { phase: 'working' | 'ended' }>
     { lead: MARGIN, text: `The code expires in ${formatClock(state.left)}.` },
     BLANK,
     ...drawNotice(
-      `On Cloudflare's page, turn on the ${name} switch before you approve. It starts off, and setup needs it to create the deploy token.`,
+      `Before you approve on Cloudflare's page, turn on ${name}. It's off by default. Setup needs it to create the deploy token.`,
     ),
   ];
 }

@@ -88,7 +88,7 @@ function createAccountStep(look: Look, accounts: readonly CloudflareAccount[], d
   const question = createChoiceQuestion(look, {
     label,
     title: 'Choose a Cloudflare account',
-    help: ['You belong to more than one account. Choose the one that holds your domain.'],
+    help: ['Choose the account that holds your domain.'],
     choices: accounts.map((account) => ({ value: account, label: account.name })),
     chosen: draft.account,
   });
@@ -117,9 +117,9 @@ function createAddressStep(look: Look, draft: ChooseDraft): Step<ChooseDraft> {
   if (domain === undefined) return { label };
   const question = createTextQuestion(look, {
     label,
-    help: [`The site's address. Use the domain itself or a name under it, such as www.${domain}.`],
+    help: [`Enter the domain itself or a name under it, such as www.${domain}.`],
     value: taken ?? domain,
-    refusal: taken && `${taken} already has a DNS record. Setup doesn't replace a record it didn't make. Choose another address, or delete the record in Cloudflare.`,
+    refusal: taken && `${taken} already has a DNS record. Setup won't replace it. Choose another address, or delete the record in Cloudflare.`,
     refuse: (answer) => (isUnder(answer.toLowerCase(), domain) ? undefined : `Enter ${domain} or a name under it, such as www.${domain}.`),
   });
   return createStep(question, address, (answer) => ({ ...draft, address: answer.toLowerCase() }));

@@ -39,7 +39,7 @@ describe('the finished screen', () => {
 
   it('says where to get a link when an earlier run opened it', async () => {
     const { fake } = await show({ signInLink: undefined });
-    expect(readSentences(fake)).toContain('get a new one at https://www.example.com/admin/login');
+    expect(readSentences(fake)).toContain('To get a new one, go to https://www.example.com/admin/login');
     expect(readSentences(fake)).not.toContain('works once');
   });
 

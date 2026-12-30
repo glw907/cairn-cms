@@ -579,6 +579,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **Setup's wording is shorter and plainer.** The Cloudflare sign-in screen names the switch to turn on, **Account API Token Provisioning**, as Cloudflare's page does.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

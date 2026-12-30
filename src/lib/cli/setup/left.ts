@@ -25,7 +25,7 @@ export function readNames(siteName = ''): ReturnType<typeof deriveNames> | undef
 }
 
 /** What a line adds when the run was cut short while setup created the thing. */
-const MAYBE_CREATED = ' Setup might have stopped before creating it.';
+const MAYBE_CREATED = ' It might not have been created.';
 
 /** Starts a line with a thing's kind and, when it is known, its name. */
 function label(kind: string, name: string | undefined): string {
@@ -39,24 +39,24 @@ function listCloudflare(run: RunFile): string[] {
   const address = run.answers?.address;
   const lines: string[] = [];
   const describeDatabase = (doubt: string) =>
-    `${label('Database', names?.database ?? databaseId)}.${doubt} It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.`;
+    `${label('Database', names?.database ?? databaseId)}.${doubt} It stores the list of people who can sign in. To remove it, open D1 SQL database in Cloudflare.`;
   if (databaseId === undefined && databaseStarted) lines.push(describeDatabase(MAYBE_CREATED));
   if (databaseId !== undefined) {
     // The run file records neither the bucket nor email. Setup makes both right after the database and
     // before the app, so an app proves them, even one the run no longer uses, and so does a deploy.
     const proven = deployed || run.github !== undefined || run.leftBehind !== undefined;
-    const doubt = (action: string) => (proven ? '' : ` Setup might have stopped before ${action}.`);
+    const doubt = (action: string) => (proven ? '' : ` It might not have been ${action}.`);
     lines.push(
       describeDatabase(''),
-      `${label('Storage bucket', names?.bucket)}.${doubt('creating it')} It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.`,
-      `${label('Email sending', address && `for ${address}`)}.${doubt('turning it on')} The site sends its sign-in links through it. To remove it, open ${address ?? 'the site'} under Email Sending in the Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain's DNS records.`,
+      `${label('Storage bucket', names?.bucket)}.${doubt('created')} It stores the site's media files. To remove it, open R2 object storage in Cloudflare, empty the bucket, then delete it.`,
+      `${label('Email sending', address && `for ${address}`)}.${doubt('turned on')} It sends the site's sign-in links. To remove it, open ${address ?? 'the site'} under Email Sending in Cloudflare. In its settings, select Remove Domain. Then delete its _dmarc record from the domain's DNS records.`,
     );
   }
   // The run file records a deploy only once it succeeds, and one that fails can leave its Worker behind. The
   // deploy follows the install, which an app the run no longer uses may have had.
   if (deployed || run.github?.installationId !== undefined || run.leftBehind !== undefined) {
-    const about = deployed ? `It serves ${address ?? 'the site'}.` : 'Setup might have stopped before creating it.';
-    lines.push(`${label('Worker', names?.worker)}. ${about} To remove it, go to Workers & Pages in the Cloudflare account.`);
+    const about = deployed ? `It serves ${address ?? 'the site'}.` : MAYBE_CREATED.trim();
+    lines.push(`${label('Worker', names?.worker)}. ${about} To remove it, open Workers & Pages in Cloudflare.`);
   }
   return lines;
 }
@@ -68,7 +68,7 @@ function listApp({ github = {} }: RunFile): string[] {
   const installed =
     installationId === undefined || ownerLogin === undefined || repositoryName === undefined
       ? ''
-      : `, installed on ${ownerLogin}/${repositoryName}. The site saves your edits through it`;
+      : `, installed on ${ownerLogin}/${repositoryName}. The site uses it to save your edits`;
   return [`${label('GitHub App', appSlug)}${installed}. To remove it, go to github.com/settings/apps/${appSlug}.`];
 }
 
@@ -77,7 +77,7 @@ function listDeployToken(run: RunFile): string[] {
   if (run.deployToken === undefined) return [];
   const { id, stored } = run.deployToken;
   const unstored = id === undefined ? MAYBE_CREATED.trim() : "It isn't stored in GitHub yet.";
-  const place = stored ? 'It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN.' : unstored;
+  const place = stored ? "It's stored in GitHub as the secret CLOUDFLARE_API_TOKEN." : unstored;
   return [
     `${label('Deploy token', readNames(run.answers?.siteName)?.deployToken)}. ${place} It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.`,
   ];

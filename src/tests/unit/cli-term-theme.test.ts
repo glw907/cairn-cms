@@ -155,7 +155,7 @@ describe('the sample', () => {
 
   it('with fewer than 256 colors the sample is left out and the screen says so', async () => {
     const limited = "This terminal can't show the theme's colors.";
-    const off = "Setup isn't using color, so there's no sample.";
+    const off = 'No sample is shown without color.';
     for (const [env, reason] of [
       [{ TERM: 'xterm' }, limited],
       [{ ...TRUE_COLOR, NO_COLOR: '1' }, off],

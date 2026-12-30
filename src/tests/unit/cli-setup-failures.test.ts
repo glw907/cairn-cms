@@ -25,8 +25,8 @@ const FULL: RunFile = {
 const NOWHERE = { keyFileExists: false, signedIn: false };
 const NOTHING = { run: {}, ...NOWHERE };
 
-const KEPT = 'Setup stopped at this step and kept what it had finished.';
-const CREATED_NOTHING = 'Setup stopped before it created anything.';
+const KEPT = 'Setup stopped at this step. Finished steps are saved.';
+const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
 const KEY_FILE = "The app's key is in .cairn/app-key.json. Setup needs it to continue. To abandon this site, delete the file and the app.";
 const SIGN_IN = 'This computer is still signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup`.';
 
@@ -39,7 +39,7 @@ describe('a failure', () => {
     const said = Object.fromEntries(SETUP_IDS.map((id) => [id, failureFor(new CairnError(id), NOTHING).did]));
     expect(said).toEqual({
       'setup.folder-not-empty': CREATED_NOTHING,
-      'setup.state-unreadable': 'Setup left the file untouched.',
+      'setup.state-unreadable': "Setup didn't change the file.",
       'setup.inputs-invalid': CREATED_NOTHING,
       'setup.step-failed': CREATED_NOTHING,
       'setup.no-terminal': CREATED_NOTHING,
@@ -53,10 +53,10 @@ describe('a failure', () => {
       'setup.name-taken': CREATED_NOTHING,
       'setup.provider-unreachable': KEPT,
       'setup.provider-refused': KEPT,
-      'setup.approval-timed-out': 'Setup closed the local page and kept what it had finished.',
+      'setup.approval-timed-out': 'Setup closed the local page. Finished steps are saved.',
       'setup.install-refused': "Setup removed each install it couldn't use.",
-      'setup.app-key-lost': "Setup forgot the app, since it can't sign in as it.",
-      'setup.key-file-refused': 'Setup left the file untouched.',
+      'setup.app-key-lost': "Setup no longer uses the app. Setup can't sign in as the app without its key.",
+      'setup.key-file-refused': "Setup didn't change the file.",
       'setup.https-timeout': 'Setup deployed the site and stopped waiting.',
     });
   });
@@ -122,32 +122,32 @@ describe('a failure', () => {
 describe('what a run left in place', () => {
   it('lists the database, bucket, email, Worker, app, install, and deploy token the run file names, each with how to remove it', () => {
     const DATABASE =
-      '**Database** harbor-auth. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.';
+      '**Database** harbor-auth. It stores the list of people who can sign in. To remove it, open D1 SQL database in Cloudflare.';
     const APP =
-      '**GitHub App** cairn-harbor, installed on ada/harbor. The site saves your edits through it. To remove it, go to github.com/settings/apps/cairn-harbor.';
+      '**GitHub App** cairn-harbor, installed on ada/harbor. The site uses it to save your edits. To remove it, go to github.com/settings/apps/cairn-harbor.';
     const MAYBE_WORKER =
-      '**Worker** harbor. Setup might have stopped before creating it. To remove it, go to Workers & Pages in the Cloudflare account.';
+      '**Worker** harbor. It might not have been created. To remove it, open Workers & Pages in Cloudflare.';
     expect(leftInPlace(FULL, NOWHERE)).toEqual([
       DATABASE,
-      "**Storage bucket** harbor-media. It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the bucket, and then delete it.",
-      '**Email sending** for harbor.example.com. The site sends its sign-in links through it. To remove it, open harbor.example.com under Email Sending in the Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain\'s DNS records.',
-      '**Worker** harbor. It serves harbor.example.com. To remove it, go to Workers & Pages in the Cloudflare account.',
+      "**Storage bucket** harbor-media. It stores the site's media files. To remove it, open R2 object storage in Cloudflare, empty the bucket, then delete it.",
+      '**Email sending** for harbor.example.com. It sends the site\'s sign-in links. To remove it, open harbor.example.com under Email Sending in Cloudflare. In its settings, select Remove Domain. Then delete its _dmarc record from the domain\'s DNS records.',
+      '**Worker** harbor. It serves harbor.example.com. To remove it, open Workers & Pages in Cloudflare.',
       APP,
-      '**Deploy token** cairn-deploy-harbor. It is stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
+      '**Deploy token** cairn-deploy-harbor. It\'s stored in GitHub as the secret CLOUDFLARE_API_TOKEN. It can change every Worker and database in this Cloudflare account. To revoke it, delete it under API tokens in the Cloudflare account.',
     ]);
 
     // Right after the database, the run file can't say whether the bucket and email exist.
     const early = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' } }, NOWHERE);
     expect(early).toEqual([
       DATABASE,
-      expect.stringContaining('**Storage bucket** harbor-media. Setup might have stopped before creating it.'),
-      expect.stringContaining('**Email sending** for harbor.example.com. Setup might have stopped before turning it on.'),
+      expect.stringContaining('**Storage bucket** harbor-media. It might not have been created.'),
+      expect.stringContaining('**Email sending** for harbor.example.com. It might not have been turned on.'),
     ]);
 
     // An app proves both, and so does one the run no longer uses, whose install a failed deploy can have followed.
     const old = { kind: 'GitHub App', name: 'cairn-old', link: 'https://github.com/settings/apps/cairn-old/advanced' };
     const forgotten = leftInPlace({ answers: ANSWERS, cloudflare: { databaseId: 'd1' }, leftBehind: [old] }, NOWHERE);
-    expect(forgotten.filter((line) => line.includes('might have stopped'))).toEqual([MAYBE_WORKER]);
+    expect(forgotten.filter((line) => line.includes('might not have been'))).toEqual([MAYBE_WORKER]);
 
     // Once the app is installed, a deploy that failed can have left a Worker.
     const undeployed = leftInPlace({ ...FULL, cloudflare: { databaseId: 'd1' } }, NOWHERE);
@@ -164,8 +164,8 @@ describe('what a run left in place', () => {
 
     // A stop or a lost answer while Cloudflare creates one leaves no id.
     expect(leftInPlace({ answers: ANSWERS, cloudflare: { databaseStarted: true }, deployToken: { stored: false } }, NOWHERE)).toEqual([
-      expect.stringContaining('**Database** harbor-auth. Setup might have stopped before creating it.'),
-      expect.stringContaining('**Deploy token** cairn-deploy-harbor. Setup might have stopped before creating it. It can change every Worker'),
+      expect.stringContaining('**Database** harbor-auth. It might not have been created.'),
+      expect.stringContaining('**Deploy token** cairn-deploy-harbor. It might not have been created. It can change every Worker'),
     ]);
 
     // A file that has lost its site name still lists the database, by its id.

@@ -59,14 +59,14 @@ export const commitStep: SetupStep = {
       throw new CairnError('setup.key-file-refused', {
         cause,
         message:
-          `Git doesn't ignore ${APP_KEY_PATH}, so a commit could include the app's private key. ` +
+          `Git doesn't ignore ${APP_KEY_PATH}. A commit could include the app's private key. ` +
           `Add the line /.cairn/ to the end of .gitignore. If Git already tracks the file, run git rm --cached ${APP_KEY_PATH}`,
       });
     }
     // A push sends every earlier commit too, so none is passed over: not one behind a merge, nor a replaced one.
     if ((await runStepGit(context, ['--no-replace-objects', 'rev-list', '--all', '--full-history', '--max-count=1', '--', APP_KEY_PATH])) !== '') {
-      const problem = `A commit in this folder already holds ${APP_KEY_PATH}, so a push would publish the app's private key`;
-      const repair = `Take the file out of every commit, since git rm --cached leaves it in the earlier ones. If you pushed that commit, delete the key at GitHub too`;
+      const problem = `A commit in this folder already holds ${APP_KEY_PATH}. A push would publish the app's private key`;
+      const repair = `Remove the file from every commit. git rm --cached leaves it in the earlier ones. If you pushed that commit, also delete the key on GitHub`;
       throw new CairnError('setup.key-file-refused', { message: `${problem}. ${repair}` });
     }
 

@@ -201,7 +201,7 @@ async function removeInstall(options: InstallOptions, installationId: number): P
   const { github } = await readRunFile(root);
   if (github?.installationId === installationId) {
     const link = `${endpoints.web}/settings/installations/${installationId}`;
-    const message = `The GitHub App ${app.appSlug} must reach only ${app.ownerLogin}/${github.repositoryName}, and its install on GitHub has changed. Setup left the install in place, because your site may use it. Select only that repository at ${link}`;
+    const message = `The GitHub App ${app.appSlug} must reach only ${app.ownerLogin}/${github.repositoryName}. Its install on GitHub has changed. Setup left the install in place because your site may use it. Select only that repository at ${link}`;
     throw new CairnError('setup.step-failed', { message });
   }
   const asApp = await sendAsApp(options);
@@ -280,7 +280,7 @@ export async function installApp(options: InstallAppOptions): Promise<Install> {
         await removeInstall(options, found.installationId);
         removed.add(found.installationId);
         if (removed.size === MAX_REPAIRS) {
-          throw new CairnError('setup.install-refused', { message: `Setup removed ${MAX_REPAIRS} installs of the GitHub App ${app.appSlug}, because none was limited to one empty repository` });
+          throw new CairnError('setup.install-refused', { message: `Setup removed ${MAX_REPAIRS} installs of the GitHub App ${app.appSlug}. None was limited to one empty repository` });
         }
         until = ask(found.page);
       }

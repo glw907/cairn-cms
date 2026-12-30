@@ -72,7 +72,7 @@ export function createClient(origin: string, options: ClientOptions): ProviderRe
     if (url?.origin !== home.origin) {
       // The address stays out of the message: parsing lowercases a host, which hides a secret from `scrub`.
       throw new CairnError('setup.step-failed', {
-        message: `This cairn release has a fault. Setup didn't send a request, because its address isn't on ${home.origin}`,
+        message: `This cairn release has a fault. Setup didn't send a request to an address outside ${home.origin}`,
       });
     }
     if (home.protocol === 'https:' && process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {

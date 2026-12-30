@@ -145,7 +145,7 @@ export function toAnswers<Settings extends SiteSettings>(settings: Settings): Om
 /** Asks for the kind of site. */
 function createKindQuestion(look: Look, kinds: readonly KindChoice[], chosen?: KindChoice): Question<number, KindChoice> {
   const choices = kinds.map((kind) => ({ value: kind, label: kind.label, description: kind.description }));
-  return createChoiceQuestion(look, { label: KIND, help: ['It sets your starter pages and the themes on offer.'], choices, chosen });
+  return createChoiceQuestion(look, { label: KIND, help: ['This sets your starter pages and theme choices.'], choices, chosen });
 }
 
 /** Asks whether AI companies can train on the site. */
@@ -160,7 +160,7 @@ function createThemeQuestion(
 ): Question<number, ThemeChoice> {
   return createChoiceQuestion(look, {
     label: THEME,
-    help: ['It controls how your site looks to readers.', 'See every theme at https://cairn.pub/themes'],
+    help: ['See every theme at https://cairn.pub/themes'],
     choices: themes.map((theme) => ({ value: theme, label: theme.name, description: theme.description })),
     chosen,
     sampleFor: (theme) => ({ siteName, theme, chosen: {} }),
@@ -181,7 +181,6 @@ function createOptionQuestion(look: Look, { key, label, values }: ThemeOption, s
 function createNameQuestion(look: Look, name = ''): Question<TextState, string> {
   return createTextQuestion(look, {
     label: NAME,
-    help: ['It shows at the top of every page.'],
     value: name,
     refuse: (answer) => (answer === '' ? 'Enter a site name.' : undefined),
   });

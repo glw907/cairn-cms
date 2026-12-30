@@ -15,7 +15,7 @@ const STAGE_WORK: Readonly<Record<StageName, string>> = {
 const NEEDS = [
   'A personal GitHub account.',
   'A Cloudflare account with the Workers Paid plan.',
-  'A domain that is active on Cloudflare.',
+  'An active domain on Cloudflare.',
 ];
 
 /** What an earlier version of cairn left on the computer. */

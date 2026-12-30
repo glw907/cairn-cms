@@ -190,7 +190,7 @@ export async function waitForHttps(host: string, options: HttpsWaitOptions): Pro
   for (;;) {
     if (await tryHttps(host, options, noteFallback)) return;
     if (now() >= end) {
-      throw new CairnError('setup.https-timeout', { message: `Setup waited 15 minutes, and https://${host} didn't answer` });
+      throw new CairnError('setup.https-timeout', { message: `https://${host} didn't answer within 15 minutes` });
     }
     await sleep(PAUSE_MS);
   }

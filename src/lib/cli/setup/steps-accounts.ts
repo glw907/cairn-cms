@@ -145,7 +145,7 @@ function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: Git
  * folder because it can hold the `cairn` command.
  */
 function refuseSiteFiles(problem: string): CairnError {
-  const message = `${problem}, so setup has to make them again, without any edits. Move everything out of the site's folder, including hidden items such as .git, but leave .cairn and node_modules there`;
+  const message = `${problem}. Setup has to make them again, without any edits. Move everything except .cairn and node_modules out of the site's folder, including hidden items such as .git`;
   return new CairnError('setup.step-failed', { message });
 }
 

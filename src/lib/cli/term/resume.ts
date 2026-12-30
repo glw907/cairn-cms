@@ -33,7 +33,7 @@ function drawResume({ siteName, steps, finished }: ResumeOptions, isOver: boolea
     ...drawStage({ title: 'Continue setting up', stage: { name: 'Build', share: finished / steps.length }, columns: size.columns }, look),
     drawSetting('Site name', siteName, look),
     BLANK,
-    { lead: MARGIN, text: `Setup stopped earlier. It finished ${finished} of ${steps.length} steps.` },
+    { lead: MARGIN, text: `Setup stopped after ${finished} of ${steps.length} steps.` },
   ];
   // The last drawing names no key, since none works by then.
   if (isOver) return drawn;

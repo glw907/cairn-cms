@@ -8,18 +8,18 @@ import type { StepFailure } from '../term/progress-state.js';
 import { leftInPlace, type LocalState } from './left.js';
 import type { RunFile } from './run-file.js';
 
-const KEPT = 'Setup stopped at this step and kept what it had finished.';
-const CREATED_NOTHING = 'Setup stopped before it created anything.';
+const KEPT = 'Setup stopped at this step. Finished steps are saved.';
+const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
 
 /** What setup did, for each condition whose answer isn't the one `failureFor` reads off what is left. */
 const DID: Readonly<Partial<Record<string, string>>> = {
   'setup.provider-unreachable': KEPT,
   'setup.provider-refused': KEPT,
-  'setup.approval-timed-out': 'Setup closed the local page and kept what it had finished.',
+  'setup.approval-timed-out': 'Setup closed the local page. Finished steps are saved.',
   'setup.install-refused': "Setup removed each install it couldn't use.",
-  'setup.app-key-lost': "Setup forgot the app, since it can't sign in as it.",
-  'setup.state-unreadable': 'Setup left the file untouched.',
-  'setup.key-file-refused': 'Setup left the file untouched.',
+  'setup.app-key-lost': "Setup no longer uses the app. Setup can't sign in as the app without its key.",
+  'setup.state-unreadable': "Setup didn't change the file.",
+  'setup.key-file-refused': "Setup didn't change the file.",
   'setup.https-timeout': 'Setup deployed the site and stopped waiting.',
 };
 

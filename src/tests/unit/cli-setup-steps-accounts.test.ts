@@ -207,7 +207,7 @@ describe('runAccountSteps', () => {
     holdAtCloudflare();
     await updateRunFile(root, () => run);
     const { outcome, states } = await runAll();
-    expect(outcome).toMatchObject({ conditionId: 'setup.state-unreadable', message: expect.stringContaining(`.cairn/run.json has no ${name},`) });
+    expect(outcome).toMatchObject({ conditionId: 'setup.state-unreadable', message: expect.stringContaining(`.cairn/run.json has no ${name}.`) });
     expect(states).toEqual([]);
   });
 

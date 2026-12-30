@@ -99,10 +99,10 @@ describe('the sign-in screen', () => {
     await run.stop();
   });
 
-  it('a sign-in without the API tokens switch says so and signs in again on Enter', async () => {
+  it('a sign-in without permission to create API tokens says so and signs in again on Enter', async () => {
     const run = await start();
     await run.finish('signed-in', undefined);
-    expect(readSentences(run.fake)).toContain('without permission to create API tokens');
+    expect(readSentences(run.fake)).toContain("can't create API tokens");
     await run.send(ENTER);
     expect(run.read()).toContain('CODE-2');
     await run.finish('signed-in', 'session');
@@ -114,7 +114,7 @@ describe('the sign-in screen', () => {
     const run = await start();
     run.outcomes[0].resolve('signed-in');
     await run.settle();
-    expect(run.read()).toContain('Checking what Cloudflare granted.');
+    expect(run.read()).toContain('Checking permissions.');
     expect(run.read()).not.toContain('Enter');
     await run.send(ENTER);
     expect(run.signals).toHaveLength(1);

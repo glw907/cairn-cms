@@ -74,12 +74,12 @@ export async function writeAppKey(root: string, pem: string): Promise<void> {
   const text = `${JSON.stringify({ [SECRET_NAME]: Buffer.from(pem).toString('base64') })}\n`;
   // `wx` creates the file or fails, and never follows a link.
   const file = await open(path, 'wx', 0o600).catch((err: NodeJS.ErrnoException) => {
-    throw err.code === 'EEXIST' ? refuse(APP_KEY_PATH, "already exists, and setup won't replace it", err) : err;
+    throw err.code === 'EEXIST' ? refuse(APP_KEY_PATH, "already exists. Setup won't replace it", err) : err;
   });
   try {
     // Some disks, such as a Windows drive under WSL, ignore the mode, so it's read back while the file is empty.
     if (isWide(await file.stat())) {
-      throw refuse(APP_KEY_PATH, "can't be kept private on this disk, which ignores file permissions. Set the site up in a folder on another disk");
+      throw refuse(APP_KEY_PATH, "can't be kept private on this disk. The disk ignores file permissions. Set the site up in a folder on another disk");
     }
     await file.writeFile(text);
   } catch (err) {

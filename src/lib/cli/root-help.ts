@@ -1,13 +1,14 @@
 // cairn-cms: the `cairn` root help, printed by `cairn --help`, `cairn help`, and a usage error at
 // the root. It lists only commands the frame's table holds, so a new command adds its line
-// here with its module. `new` is in the table and has no line yet.
+// here with its module.
 
 /** The root help text, ending with one newline. */
 export const ROOT_HELP = `Usage: cairn <command> [options]
 
-Check and maintain a cairn site.
+Set up, check, and maintain a cairn site.
 
 Commands:
+  new                 Set up a new site and publish it.
   doctor [<dir>]      Check that a site's folder is set up correctly.
   audit               Check the site's code against cairn's design rules.
   guidance <action>   Install or check the Claude Code guidance cairn ships.

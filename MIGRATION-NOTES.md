@@ -162,7 +162,7 @@ The Go tool is removed. The `cairn` command, the `create-cairn-site` launcher be
 cairn-site`, and the launcher's platform packages are gone, and `cairn new` is rebuilt inside this
 package. A site that the Go command or the earlier JavaScript wizard made keeps working, because
 nothing in a site depends on either. The wizard's setup records, kept under the operator's state
-directory, hold the GitHub App's secrets in plaintext on disk until the operator removes them by hand,
+directory, hold the GitHub App's secrets in plaintext on disk until `cairn new` or the operator removes them,
 so delete a wizard record once its site is set up.
 
 `schema/cairn-health.schema.json` no longer lists `provider-console` in the `actor` enum of a fix, so a payload naming it no longer validates. No `cairn` release ever wrote it, and `schemaVersion` stays 1. If you keep a copy of that enum, or a branch that handles the value, remove it.
@@ -354,7 +354,7 @@ Consumers must: nothing.
 
 A `cairn take-over`, `changes`, `give-back`, `pages`, or `update` run now refuses a stock index that records the wrong path for a taken-over page. [Is it working?](https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#fix-what-the-error-message-names) says how to restore the index.
 
-No command shows setup's terminal screens yet, so their layout and color changes need nothing from your site.
+Setup's terminal screens belong to `cairn new`, so their layout and color changes need nothing from your site.
 
 `npx cairn new` sets up a new site, and nothing in an existing site changes for it. A site it makes pins `cf` `1.4.0`, the version the engine now installs as a runtime dependency and runs during setup. An existing site doesn't have to change its own `cf` pin.
 

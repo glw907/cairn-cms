@@ -18,8 +18,8 @@ The following table lists every field. A dotted name such as `deploy.github.owne
 
 | Field | What it holds | Set by | Required |
 | --- | --- | --- | --- |
-| `kind` | The kind of site: `blog`, `portfolio`, `docs`, `landing`, or `organization`. | The template | Yes |
-| `features` | The features the site turns on, as a list. | The template | Yes |
+| `kind` | The kind of site: `blog`, `portfolio`, `docs`, `landing`, or `organization`. | `cairn new`, from your answer | Yes |
+| `features` | The features the site turns on, as a list. | `cairn new`, as an empty list | Yes |
 | `theme` | The id of the site's public theme, such as `waymark`. It must name a theme that ships in the installed `@glw907/cairn-cms` package. Leave it out and the site gets `waymark`. | `cairn new`, from your answer | No |
 | `themeOptions` | The theme's option choices, keyed by the option names in the theme's manifest. | `cairn new`, from your answers | Yes |
 | `aiPosture` | Whether the site invites or declines AI use of its content: `invite` or `decline`. Leave it out until the owner chooses. | `cairn new`, from your answer | No |

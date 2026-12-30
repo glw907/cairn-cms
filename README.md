@@ -13,7 +13,7 @@ Run both commands in a new, empty folder. The `cairn` command is being rebuilt i
 
 ## Setting up with an agent
 
-Install the cairn plugin in Claude Code, and ask it to set up a site:
+The cairn plugin for Claude Code carries the skill for setting up a site. To install it:
 
 ```
 claude plugin marketplace add glw907/cairn-cms

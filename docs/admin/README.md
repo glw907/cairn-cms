@@ -14,7 +14,7 @@ The following table routes you by what is happening now.
 | --- | --- |
 | You're deciding whether to set up a site | [Before you start](./before-you-start.md) |
 | You're setting up for the first time | The numbered pages in the next section, in order |
-| You want a coding agent to set up the site | [Set up a site with an agent](./set-up-with-an-agent.md) |
+| You want a coding agent to set up the site, which is planned | [Set up a site with an agent](./set-up-with-an-agent.md) |
 | A setup run stopped | [Recover a setup that stopped](./setup-recovery.md) |
 | A `cairn doctor` check failed | [Check that your site works](./is-it-working.md) |
 | The live site misbehaves | [Troubleshoot a live site](./troubleshooting.md) |
@@ -29,7 +29,7 @@ The following table routes you by what is happening now.
 
 ## Also in this track
 
-- [Set up a site with an agent](./set-up-with-an-agent.md) hands setup to a coding agent, from flags and a plan file.
+- [Set up a site with an agent](./set-up-with-an-agent.md) describes the planned way to hand setup to a coding agent. It doesn't work yet.
 - [Setup reference](./setup-reference.md) lists the names, files, steps, and exit codes of `cairn new`.
 - [Site record reference](./site-record.md) lists every field of `cairn-site.json`, the file that holds the facts a site's setup recorded.
 - [Deploys](./deploys.md) explains how the site deploys and how to move it to Cloudflare's own build service.

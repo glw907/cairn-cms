@@ -499,7 +499,7 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **Programs that the `cairn` CLI starts get no Cloudflare or GitHub token.** A command such as `cairn update` starts npm, Git, and Node without these variables: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. Every other variable still reaches them. If your `.npmrc` reads one of these, such as `GITHUB_TOKEN`, an install that needs it fails under `cairn update`.
+- **Programs that the `cairn` CLI starts get no Cloudflare or GitHub token.** A command such as `cairn update` starts npm, Git, and Node without these variables: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_API_TOKEN`, `CF_API_KEY`, `CF_EMAIL`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_PRIVATE_KEY_B64`, `CAIRN_CF_API_TOKEN`, `CAIRN_CF_READ_TOKEN`, `CAIRN_CF_SETUP_TOKEN`, and `CAIRN_GH_READ_TOKEN`. `cairn new` withholds more, including every `GIT_` variable. If your `.npmrc` reads one of these, such as `GITHUB_TOKEN`, an install that needs it fails under `cairn update`.
 
   Consumers must: nothing.
 
@@ -511,11 +511,11 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **The package holds setup's local steps, which no command runs yet.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, build its content manifest, write its Cloudflare config, and make its first commit.
+- **The package holds setup's local steps.** The steps write a new site's files into a folder that holds no other project, install its packages with scripts off, build its content manifest, write its Cloudflare config, and make its first commit.
 
   Consumers must: nothing.
 
-- **Survey is the third house theme.** It is a reading theme for a blog, drawn from topographic quad sheets, and it ships at `@glw907/cairn-cms/themes/survey/` with the views and parts the other house themes have. A site names it as `"theme": "survey"` in `cairn-site.json`. On a site with no `home` page, the front page opens on the site's description, sets the newest post apart, and lists the archive's first page by year, with a tag filter once that list passes 12 posts. Survey has two options. `map-detail` is `survey-sheet` (the default, with map details throughout) or `trace` (contour lines in the header only), and `ink` is `water-blue` (the default) or `revision-purple`. Its fonts, Spectral, Karla, and Monaspace Neon, are served from the package, and all three cover basic Latin. Only Spectral covers Cyrillic, so Cyrillic in menus, captions, tables, and code falls back to a system face, as Vietnamese and extended Cyrillic do everywhere. `cairn new` doesn't offer Survey yet, and Waymark and Pennant are unchanged.
+- **Survey is the third house theme.** It is a reading theme for a blog, drawn from topographic quad sheets, and it ships at `@glw907/cairn-cms/themes/survey/` with the views and parts the other house themes have. A site names it as `"theme": "survey"` in `cairn-site.json`. On a site with no `home` page, the front page opens on the site's description, sets the newest post apart, and lists the archive's first page by year, with a tag filter once that list passes 12 posts. Survey has two options. `map-detail` is `survey-sheet` (the default, with map details throughout) or `trace` (contour lines in the header only), and `ink` is `water-blue` (the default) or `revision-purple`. Its fonts, Spectral, Karla, and Monaspace Neon, are served from the package, and all three cover basic Latin. Only Spectral covers Cyrillic, so Cyrillic in menus, captions, tables, and code falls back to a system face, as Vietnamese and extended Cyrillic do everywhere. `cairn new` offers Survey for a blog, and Waymark and Pennant are unchanged.
 
   Consumers must: nothing.
 
@@ -535,11 +535,11 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
-- **Setup's terminal screens follow your terminal's settings.** They read `CAIRN_THEME`, `COLORFGBG`, `NO_COLOR`, and `CAIRN_PLAIN=1`. No command shows these screens yet.
+- **Setup's terminal screens follow your terminal's settings.** They read `CAIRN_THEME`, `COLORFGBG`, `NO_COLOR`, and `CAIRN_PLAIN=1`.
 
   Consumers must: nothing.
 
-- **Setup answers the Escape key after 100 ms.** Its screens can also draw links and shaded spans that wrap. No command shows these screens yet.
+- **Setup answers the Escape key after 100 ms.** Its screens can also draw links and shaded spans that wrap.
 
   Consumers must: nothing.
 

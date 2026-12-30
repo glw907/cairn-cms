@@ -12,7 +12,7 @@ A cairn site serves from a domain that is active on Cloudflare, and setup connec
 
 ## Add your domain to Cloudflare
 
-Cloudflare calls the settings and records it holds for your domain a zone. A nameserver is the server that answers questions about your domain. Your domain keeps using its old nameservers until you change them, and the change is the step that takes time. Setup checks that a domain on your account is active. When none is yet, it stops before it creates anything. Run it again once the domain is active.
+Cloudflare calls the settings and records it holds for your domain a zone. A nameserver is the server that answers questions about your domain. Your domain keeps using its old nameservers until you change them, and the change is the step that takes time. Setup needs a domain that is active on your account.
 
 1. In the Cloudflare dashboard, add your domain, following [Cloudflare's guide to adding a domain](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Adding it creates the zone and gives you a pair of nameservers.
 2. Review the DNS records Cloudflare lists for the zone. [Carry over existing DNS records](#carry-over-existing-dns-records) explains why.
@@ -40,7 +40,7 @@ Setup asks for the address right after you sign in to Cloudflare, before it crea
 2. Choose the domain. Setup lists the domains that are active in the account.
 3. Enter the address. Setup suggests the domain itself, such as `example.com`. You can enter a name under it instead, such as `www.example.com` or `blog.example.com`.
 
-The site answers at that one address. If you choose `example.com`, setup doesn't add `www.example.com`. Setup refuses an address that already has an A, AAAA, or CNAME record and asks for another. To use that address anyway, delete the record in Cloudflare first.
+The site answers at that one address. If you choose `example.com`, setup doesn't add `www.example.com`. Setup refuses an address that already has an A, AAAA, or CNAME record and asks for another. To use that address anyway, first delete the record in Cloudflare. Whatever the record points to, such as an existing website, then stops answering at that address.
 
 When the site's HTTPS certificate is ready, setup confirms that your address answers over HTTPS. This can take up to 15 minutes. If it takes longer, setup stops with the work kept, and running it again resumes at that step.
 
@@ -80,7 +80,7 @@ The running site reads none of your SPF, DKIM, or DMARC records, so a broken rec
 
 ### You know it worked when
 
-Setup sends a first email from the site to the address you gave it. If Cloudflare refuses the email, the last screen says so. Your first sign-in link opens in your browser and doesn't depend on that email. [Invite editors](./invite-editors.md) covers getting other people signed in.
+The first email from your site arrives at the address you gave setup. If Cloudflare refuses the email, setup's last screen says so. Your first sign-in link opens in your browser and doesn't depend on that email. [Invite editors](./invite-editors.md) covers getting other people signed in.
 
 ## See also
 

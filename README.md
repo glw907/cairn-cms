@@ -69,9 +69,9 @@ developer's screens extend it in.
 
 ## Start a site
 
-`npx cairn new` creates a complete starter, Waymark: a working site with a component library
-already wired in, built to be restyled or replaced rather than started from a blank page. A second,
-documentation-focused template, Topo, is planned but not shipped yet.
+`npx cairn new` creates a complete starter in the theme you choose, such as Waymark: a working site
+with a component library already wired in, built to be restyled or replaced rather than started from
+a blank page. A second, documentation-focused template, Topo, is planned but not shipped yet.
 
 To add cairn to an existing SvelteKit app, follow
 [the adopt-cairn reference](./skills/cairn-extending-a-site/references/adopt-cairn.md) in the

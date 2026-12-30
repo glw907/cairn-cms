@@ -1,21 +1,21 @@
 # Give cairn its credentials
 
-Two kinds of credential belong to a cairn site, and this page covers both in two halves. The first half is for the person who ran setup, `npx cairn new`. It says where each credential rests while setup runs, and what setup deletes when the site is live. The second half is for the person who runs health checks: the `cairn` CLI holds two read-only tokens, which it uses to check a live site's Cloudflare zone and its GitHub repository. The halves share nothing, so read the one that fits your job.
+A cairn site has two kinds of credential. Setup, `npx cairn new`, uses the first kind to create your site, and [What setup holds](#what-setup-holds) says where it keeps them. The second kind is two read-only tokens that the `cairn` CLI uses to check a live site's Cloudflare zone and its GitHub repository. To create those, start at [Before you create the tokens](#before-you-create-the-tokens).
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page that start with `cairn` or `npx cairn` don't run until it ships.
 
 ## What setup holds
 
-While it runs, setup relies on two credentials that rest on your computer:
+While it runs, setup keeps two credentials on your computer:
 
-- **Your Cloudflare sign-in.** Setup signs you in with cf, Cloudflare's command-line tool, under a profile named `cairn-setup`. cf keeps the sign-in in your computer's keyring: Keychain on macOS, Credential Manager on Windows, or the Secret Service on Linux. Setup stops on a computer with no keyring, because cf could then keep the sign-in only in a plain file.
+- **Your Cloudflare sign-in.** Setup signs you in with cf, Cloudflare's command-line tool, under a profile named `cairn-setup`. cf encrypts the sign-in with a key that it keeps in your computer's keyring: Keychain on macOS, Credential Manager on Windows, or the Secret Service on Linux. Setup stops on a computer with no keyring, because cf could then keep the sign-in only in a plain file.
 - **The GitHub App's private key.** GitHub hands the key to setup when you create the App. Setup keeps it in one file, `app-key.json` in the `.cairn` folder inside the site's folder, until the site is live. On macOS and Linux, only your user account can read the file. On Windows, the access rules of your user folder protect it. Git ignores the whole `.cairn` folder.
 
 Setup never saves a GitHub token or the App's client secret to disk. A Cloudflare token that you supply in `CAIRN_CF_SETUP_TOKEN` replaces the sign-in. Setup never stores that token.
 
-The `.cairn` folder also holds `run.json`, the record of the run. It lists your answers, the ID of each thing setup created, and what is left to do. It never holds a secret.
+The `.cairn` folder also holds `run.json`, the record of the run. It holds your answers, the names and IDs setup needs to continue, and how far the run got. It never holds a secret.
 
-Two more credentials end up with the site, and setup doesn't delete them, because the site needs them to work:
+Two credentials stay with the site, because it needs them to work:
 
 - A Cloudflare token named `cairn-deploy-` followed by the site's name, which lets GitHub Actions deploy your site. Setup stores it only as the repository secret `CLOUDFLARE_API_TOKEN`. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the token can change and how to revoke it.
 - The GitHub App's private key, which setup stores in your Worker as the secret `GITHUB_APP_PRIVATE_KEY_B64`. [Rotate the GitHub App key](./rotate-the-github-app-key.md) replaces it.
@@ -24,7 +24,7 @@ Two more credentials end up with the site, and setup doesn't delete them, becaus
 
 Setup deletes each of the following at a fixed moment:
 
-- **An installation that is too wide.** The App must reach exactly one empty repository in your GitHub account. If you install it on all repositories, or on the wrong one, setup removes that installation and asks you to install the App again. It stops after it has removed three.
+- **An installation of the App on the wrong repositories.** The App must reach exactly one empty repository in your GitHub account. If you install it on all repositories, on several, or on one that already has files, setup removes that installation and asks you to install the App again. After three removals, setup stops.
 - **The key file.** Setup deletes `app-key.json` in its last step, after the first deploy, when the site is live. The Worker keeps its copy of the key. If setup can't delete the file, the last screen asks you to delete it yourself.
 - **The Cloudflare sign-in.** The same step signs cf out of the `cairn-setup` profile. If that fails, the last screen tells you to run `npx cf auth delete cairn-setup`.
 
@@ -32,23 +32,26 @@ An earlier version of cairn kept its records in another folder, `~/.config/cairn
 
 ## What a stopped run keeps
 
-A run that stops before the end leaves its credentials in place, so that the next run can continue. The key file stays in the site's folder, and cf stays signed in to Cloudflare. The stop's message lists each thing the run left and how to remove it. To continue, run `npx cairn new` again in the same folder. A supplied token has to be set again, because setup didn't store it.
+A run that stops before the end leaves its credentials in place, so that the next run can continue. The key file stays in the site's folder, and cf stays signed in to Cloudflare. The stop's message lists each thing the run left and how to remove it. To continue, run `npx cairn new` again in the same folder. If you supplied a Cloudflare token, set `CAIRN_CF_SETUP_TOKEN` again first.
 
 ## Remove what an unfinished run holds
 
-Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon. The file `run.json` in the site's `.cairn` folder holds the names and IDs you need, so delete the folder last.
+Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon, and skip a step if the run didn't create that part. The stop's message lists the parts by name. If you no longer have the message, the file `run.json` in the site's `.cairn` folder holds the App's name as `appSlug` and the site's name as `siteName`. The names in the steps use the site's name in lowercase, with hyphens in place of spaces.
 
-1. Sign out of Cloudflare. In the site's folder, run the following command:
+1. To sign out of Cloudflare, run the following command in the site's folder. It also signs out any other unfinished run on this computer. Skip it if you supplied a token.
 
    ```sh
    npx cf auth delete cairn-setup
    ```
 
-2. Delete the GitHub App at `https://github.com/settings/apps/<app name>`. Deleting the App ends every key it has.
-3. In the Cloudflare dashboard, delete the deploy token, if the run got that far. It is an [account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) named `cairn-deploy-` followed by the site's name.
-4. In the Cloudflare dashboard, delete the Worker, the D1 database, and the R2 bucket that the stop's message lists. Empty the bucket before you delete it. If the message lists Email Sending, remove the domain there too.
-5. On GitHub, delete the repository in its **Settings**. Skip this step to keep the site's files.
-6. Delete the site's folder. To keep the files, delete only the `.cairn` folder in it, which holds the App's key.
+2. Delete each GitHub App that the message lists, at `https://github.com/settings/apps/<app name>`. Deleting the App ends every key it has.
+3. In the Cloudflare dashboard, delete the deploy token. It is an [account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) named `cairn-deploy-` followed by the site's name.
+4. Delete the Worker, which has the site's name.
+5. Delete the D1 database, which has the site's name followed by `-auth`.
+6. Empty the R2 bucket, which has the site's name followed by `-media`, and then delete it.
+7. If the run turned on Email Sending, open the site's address under Email Sending and select **Remove Domain** in its settings. Then delete the `_dmarc` record from the domain's DNS records, unless it was there before setup.
+8. Optional: On GitHub, delete the repository in its **Settings**. If you skip this step, GitHub keeps its copy of the site's files.
+9. Delete the site's folder. To keep the files on your computer, delete only its `.cairn` folder, which holds the App's key.
 
 ## Verify that the run is gone
 
@@ -124,7 +127,7 @@ Replace each `...` with the value for that name. `setx` takes effect in new shel
 
 ### Store the tokens in the system credential store
 
-`cairn auth set` keeps a value out of every file you manage. It stores the value in Keychain on macOS, Credential Manager on Windows, or the Secret Service on Linux, which needs a running service that most desktop sessions provide.
+`cairn auth set` keeps a value out of every file you manage. It stores the value in Keychain on macOS, Credential Manager on Windows, or the Secret Service on Linux. The Secret Service must be running, and most desktop sessions start it.
 
 1. Run `cairn auth set` for one name, and enter the value when it asks. It asks with echo off.
 

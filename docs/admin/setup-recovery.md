@@ -101,7 +101,7 @@ If setup can't read `run.json`, the stop screen leaves out what setup created. L
 1. Delete the GitHub App, at the address the stop screen shows or from your list of Apps.
 2. If you created the repository, delete it on GitHub.
 3. If setup created the deploy token, delete it under **API tokens** in the Cloudflare account. That token can change every Worker and every database in the account.
-4. In Cloudflare, delete the site's Worker if setup had deployed it.
+4. In Cloudflare, delete the site's Worker if there is one. A deploy that failed can leave it behind.
 5. Delete the site's database.
 6. Empty the site's bucket, and then delete it.
 7. Under **Email Sending**, open the address, and select **Remove Domain** in its settings.

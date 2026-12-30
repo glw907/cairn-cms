@@ -1,0 +1,29 @@
+Usage: cairn new
+
+Set up a cairn site in the current folder and publish it at an address on your
+domain. Start in an empty folder. You need a domain on Cloudflare and the
+Workers Paid plan.
+
+Setup asks about the site, signs you in to Cloudflare, and shows every setting.
+Nothing is created until you accept them. Setup then creates what the site
+needs on Cloudflare and opens GitHub in your browser, where you create the
+repository and the GitHub App.
+
+If a run stops partway, run the command again in the same folder to continue.
+
+Run it in a terminal on the computer you browse from. Setup can't run over SSH
+or through a pipe.
+
+Options:
+  -h, --help   Print this help.
+
+Environment:
+  CAIRN_CF_SETUP_TOKEN
+               A Cloudflare API token. Setup uses it instead of signing you
+               in, and never stores it.
+
+Exit codes:
+  0    The site is live.
+  1    There was no terminal, the run was over SSH, or setup couldn't finish.
+  2    An extra argument or an unknown option.
+  130  You stopped setup with Ctrl+C.

@@ -60,18 +60,21 @@ export function fakeTerminal({ columns = 80, rows = 24, env = {}, reply }: FakeO
       return true;
     },
   });
-  const readLastDrawing = () => writes.filter((text) => text.includes('\x1b[J')).at(-1) ?? '';
+  const listWritten = () => writes.filter((text) => text.includes('\x1b[J'));
+  /** The lines of each drawing, without the sequences that place it. */
+  const listDrawings = () => listWritten().map((text) => text.split('\x1b[J')[1].replace(/\r(\x1b\[\??\d+[ACh])*$/, '').split('\r\n'));
   return {
     writes,
     input,
     output,
     env,
     isAsked: reply !== undefined,
-    /** What one drawing shows, without the sequences that place it. */
-    lastLines: () => readLastDrawing().split('\x1b[J')[1]?.replace(/\r(\x1b\[\??\d+[ACh])*$/, '').split('\r\n') ?? [],
+    listDrawings,
+    /** The lines of the last drawing. */
+    lastLines: () => listDrawings().at(-1) ?? [],
     /** Where the last drawing shows the cursor, as a line's index and a column, or nothing when it's hidden. */
     readCursor() {
-      const place = /\r(?:\x1b\[(\d+)A)?(?:\x1b\[(\d+)C)?\x1b\[\?25h$/.exec(readLastDrawing());
+      const place = /\r(?:\x1b\[(\d+)A)?(?:\x1b\[(\d+)C)?\x1b\[\?25h$/.exec(listWritten().at(-1) ?? '');
       if (!place) return undefined;
       const [, up = '0', column = '0'] = place;
       return { line: this.lastLines().length - 1 - Number(up), column: Number(column) };

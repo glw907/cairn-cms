@@ -6,7 +6,7 @@ approves Cloudflare's page twice, once for setup and once for the removal, and c
 site. Merging this file with `Result: passed` lets the setup pages be written and the command be listed in the
 help.
 
-Result: not yet run
+Result: passed
 
 The run passes when all of these are true:
 
@@ -296,45 +296,212 @@ again, and commits the new result straight to `main`.
 
 | What | Result | Time or detail |
 | --- | --- | --- |
-| Snapshot version | not yet run | |
-| Create the database, storage bucket, and email | not yet run | |
-| Create the repository and the GitHub App | not yet run | |
-| Install the app on the repository | not yet run | |
-| Write the site files | not yet run | |
-| Build the site | not yet run | |
-| Set up the database tables | not yet run | |
-| Deploy the site | not yet run | |
-| Connect your address | not yet run | |
-| Store the deploy token in GitHub | not yet run | |
-| Push the site to GitHub | not yet run | |
-| Create your sign-in | not yet run | |
-| Finish | not yet run | |
-| Time from deploy to HTTPS | not yet run | |
-| Label of Cloudflare's API tokens switch | not yet run | |
-| Workflow run in the site's repository | not yet run | |
-| Sign-in link reached the admin | not yet run | |
-| Rerun after Ctrl+C at the install row | not yet run | |
-| Removed: GitHub App | not yet run | |
-| Removed: repository | not yet run | |
-| Removed: domain | not yet run | |
-| Removed: Worker | not yet run | |
-| Removed: database | not yet run | |
-| Removed: bucket | not yet run | |
-| Removed: email subdomain | not yet run | |
-| Removed: `_dmarc` record | not yet run | |
-| Removed: deploy token | not yet run | |
+| Snapshot version | passed | `0.99.0-dev.3`, npm tag `gate` |
+| Create the database, storage bucket, and email | passed | 3.5 s |
+| Create the repository and the GitHub App | passed | 5 min 18 s, mostly the helper failing (see below) |
+| Install the app on the repository | passed | 3 min 29 s after the restart, mostly the helper failing |
+| Write the site files | passed | 11 s |
+| Build the site | passed | 12 s |
+| Set up the database tables | passed | 2 s |
+| Deploy the site | passed | 44 s |
+| Connect your address | passed | 11 s |
+| Store the deploy token in GitHub | passed | 3 s |
+| Push the site to GitHub | passed | 1 min 26 s |
+| Create your sign-in | passed | 3 s |
+| Finish | passed | setup printed `exit 0`; the site answered 200 |
+| Time from deploy to HTTPS | passed | 11 s, the "Connect your address" row |
+| Label of Cloudflare's API tokens switch | not recorded | the approval gave a token that could create the deploy token |
+| Workflow run in the site's repository | passed | success, 1 min 14 s, run 52676694507 |
+| Sign-in link reached the admin | passed | Geoff, after clicking **Sign in**: "Looks good!" |
+| Rerun after Ctrl+C at the install row | passed | `exit 130`, then continued from the install row with no new Cloudflare approval |
+| Removed: GitHub App | removed | `live delete-app` |
+| Removed: repository | removed | sweep |
+| Removed: domain | removed | sweep |
+| Removed: Worker | removed | sweep |
+| Removed: database | removed | sweep |
+| Removed: bucket | removed | sweep |
+| Removed: email subdomain | removed | created 2026-11-10 by an earlier run, reused by this one |
+| Removed: `_dmarc` record | removed | same date |
+| Removed: deploy token | removed | by the id in `run.json` |
 
 ### What failed
 
-Not yet run.
+Setup itself did not fail. The helper script did, three times, and each step was finished with a one-off script:
+
+- GitHub showed `glw907-test` a one-time "Verify your two-factor authentication (2FA) settings" page before the new-repository form. The script answered it with the account's TOTP code.
+- The helper selects **Create repository** before GitHub has checked the name, and the page didn't move on. Waiting a few seconds first worked.
+- The install page's repository picker didn't register the helper's click on the repository name. Selecting the entry's description line did.
+
+The `progress` and `progress-end` screens weren't saved. The first showed a link with a key, and setup had finished before the second. The sheet's `tmux send-keys` steps fail while a read-only viewer is attached, so keys went through `tmux paste-buffer -S`.
+
+This computer held a record from an earlier test install, `cairn-rc2-install-91f0d5.json`, which setup offered to delete. It was moved aside for the run and then put back.
 
 ### Left behind
 
-Not yet run.
+Nothing from this run. The `ws-cairn-cleanroom` token was made again for this sitting and ends on 2027-01-06.
 
 ### Captures
 
-Not yet run.
+`site`:
+
+```text
+  DESCRIBE THE SITE                                                                                                                              1 of 4 · Site
+  ━────────────────────────────────────── ────────────────────────────────────── ────────────────────────────────────── ──────────────────────────────────────
+
+  Site name
+
+  It shows at the top of every page.
+
+  > Cairn gate 2612291749
+
+  Next: kind of site, theme, AI crawlers
+
+  Enter continue   Esc back   Ctrl+C stop
+```
+
+`choose`:
+
+```text
+  DESCRIBE THE SITE                                                                                                                              1 of 4 · Site
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ────────────────────────────────────── ────────────────────────────────────── ──────────────────────────────────────
+
+  Site name        Cairn gate 2612291749
+  Kind of site     Blog
+  Theme            Waymark
+  AI crawlers      Block AI training
+
+  SIGN IN TO CLOUDFLARE                                                                                                                      2 of 4 · Accounts
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━───────────────────────── ────────────────────────────────────── ──────────────────────────────────────
+
+
+  CHOOSE A DOMAIN                                                                                                                            2 of 4 · Accounts
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━───────────── ────────────────────────────────────── ──────────────────────────────────────
+
+  Account          [account hidden]
+  Domain
+
+  These domains are active in [account hidden].
+
+    [other domains left out]
+  > carin-test.org
+    [other domains left out]
+
+  Next: address
+
+  ↑↓ choose   Enter continue   Ctrl+C stop
+```
+
+`review`:
+
+```text
+  DESCRIBE THE SITE                                                                                                                              1 of 4 · Site
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ────────────────────────────────────── ────────────────────────────────────── ──────────────────────────────────────
+
+  Site name        Cairn gate 2612291749
+  Kind of site     Blog
+  Theme            Waymark
+  AI crawlers      Block AI training
+
+  SIGN IN TO CLOUDFLARE                                                                                                                      2 of 4 · Accounts
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━───────────────────────── ────────────────────────────────────── ──────────────────────────────────────
+
+
+  CHOOSE A DOMAIN                                                                                                                            2 of 4 · Accounts
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ────────────────────────────────────── ──────────────────────────────────────
+
+  Account          [account hidden]
+  Domain           carin-test.org
+  Address          gate.carin-test.org
+
+  REVIEW THE SETTINGS                                                                                                                          3 of 4 · Review
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ──────────────────────────────────────
+
+    Site name      Cairn gate 2612291749
+    Kind of site   Blog
+    Theme          Waymark
+    AI crawlers    Block AI training
+
+    Domain         carin-test.org
+    Address        gate.carin-test.org
+  > Sign-in email  [email hidden]
+    Repository     cairn-gate-2612291749
+    Worker         cairn-gate-2612291749
+    Database       cairn-gate-2612291749-auth
+    Bucket         cairn-gate-2612291749-media
+    GitHub App     cairn-gate-2612291749
+    Folder         ~/.cache/cairn-tmp/live-run/2612291749/site
+    Deploy token   All Workers and databases in this account
+
+    Create the site  Nothing is created before this.
+
+  ↑↓ choose   Enter change   Ctrl+C stop
+```
+
+`stopped`:
+
+```text
+    AI crawlers    Block AI training
+
+    Domain         carin-test.org
+    Address        gate.carin-test.org
+    Sign-in email  [email hidden]
+    Repository     cairn-gate-2612291749
+    Worker         cairn-gate-2612291749
+    Database       cairn-gate-2612291749-auth
+    Bucket         cairn-gate-2612291749-media
+    GitHub App     cairn-gate-2612291749
+    Folder         ~/.cache/cairn-tmp/live-run/2612291749/site
+    Deploy token   All Workers and databases in this account
+
+  SETUP STOPPED                                                                                                                          4 of 4 · Build · 5:45
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━────────────────────────────────
+
+  Site name        Cairn gate 2612291749
+
+  ● Create the database, storage bucket, and email
+  ● Create the repository and the GitHub App
+  ○ Install the app on the repository
+    This step may not have finished.
+  ○ Write the site files
+  ○ Build the site
+  ○ Set up the database tables
+  ○ Deploy the site
+  ○ Connect your address
+  ○ Store the deploy token in GitHub
+  ○ Push the site to GitHub
+  ○ Create your sign-in
+  ○ Finish
+
+  What to Do
+
+  Run npx cairn new in this folder to continue.
+
+  What Setup Left in Place
+
+  • Database cairn-gate-2612291749-auth. It stores the list of people who can sign in. To remove it, go to D1 SQL database in the Cloudflare account.
+  • Storage bucket cairn-gate-2612291749-media. It stores the site's media files. To remove it, go to R2 object storage in the Cloudflare account, empty the
+    bucket, and then delete it.
+  • Email sending for gate.carin-test.org. The site sends its sign-in links through it. To remove it, open gate.carin-test.org under Email Sending in the
+    Cloudflare account and select Remove Domain in its settings. Then delete its _dmarc record from the domain's DNS records.
+  • GitHub App cairn-gate-2612291749. To remove it, go to github.com/settings/apps/cairn-gate-2612291749.
+  • The app's key is in .cairn/app-key.json. Setup needs it to continue. To abandon this site, delete the file and the app.
+  • This computer is still signed in to Cloudflare. To sign out, run npx cf auth delete cairn-setup.
+exit 130
+```
+
+`resume`:
+
+```text
+  CONTINUE SETTING UP                                                                                                                           4 of 4 · Build
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━────────────────────────────────
+
+  Site name        Cairn gate 2612291749
+
+  Setup stopped earlier. It finished 2 of 12 steps.
+  Press Enter to continue from Install the app on the repository.
+
+  Enter continue   Ctrl+C stop
+```
 
 ## The helper script
 

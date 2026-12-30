@@ -5,8 +5,11 @@ The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and
 cairn is an editor-first, git-backed content management system (CMS) for SvelteKit sites on Cloudflare, and a toolkit a developer extends for an organization. It is free, MIT-licensed code.
 
 ```
-npx create-cairn-site
+npm install @glw907/cairn-cms
+npx cairn new
 ```
+
+Run both commands in a new, empty folder. The `cairn` command is being rebuilt inside the package, and `npx cairn new` doesn't run until it ships.
 
 ## Setting up with an agent
 
@@ -17,7 +20,7 @@ claude plugin marketplace add glw907/cairn-cms
 claude plugin install cairn@cairn
 ```
 
-The agent runs `cairn new`, shows you each step, and waits while you approve it in your browser. [Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the whole run. Without an agent, `npx create-cairn-site` starts the same setup in your terminal.
+The agent runs `cairn new`, shows you each step, and waits while you approve it in your browser. [Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the whole run. Without an agent, `npx cairn new` starts the same setup in your terminal.
 
 ## Where to start
 
@@ -66,7 +69,7 @@ developer's screens extend it in.
 
 ## Start a site
 
-`create-cairn-site` scaffolds a complete starter, Waymark: a working site with a component library
+`npx cairn new` creates a complete starter, Waymark: a working site with a component library
 already wired in, built to be restyled or replaced rather than started from a blank page. A second,
 documentation-focused template, Topo, is planned but not shipped yet.
 

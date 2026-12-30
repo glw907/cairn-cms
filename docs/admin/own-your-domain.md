@@ -12,7 +12,7 @@ A cairn site serves from a domain that is active on Cloudflare, and setup connec
 
 ## Add your domain to Cloudflare
 
-Cloudflare calls the settings and records it holds for your domain a zone. A nameserver is the server that answers questions about your domain. Your domain keeps using its old nameservers until you change them, and the change is the step that takes time. Setup checks that a domain on your account is active. When none is yet, it stops with a note that the domain is still being added, creates nothing, and resumes when you run it again.
+Cloudflare calls the settings and records it holds for your domain a zone. A nameserver is the server that answers questions about your domain. Your domain keeps using its old nameservers until you change them, and the change is the step that takes time. Setup checks that a domain on your account is active. When none is yet, it stops before it creates anything. Run it again once the domain is active.
 
 1. In the Cloudflare dashboard, add your domain, following [Cloudflare's guide to adding a domain](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Adding it creates the zone and gives you a pair of nameservers.
 2. Review the DNS records Cloudflare lists for the zone. [Carry over existing DNS records](#carry-over-existing-dns-records) explains why.
@@ -20,21 +20,27 @@ Cloudflare calls the settings and records it holds for your domain a zone. A nam
 4. At your registrar, the company where you bought the domain, replace the domain's nameservers with the pair Cloudflare gave you.
 5. Wait until Cloudflare shows the domain as active.
 
-The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, it stops at the first Cloudflare check, creates nothing, and resumes when you run `cairn new` again.
+The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, it finds no active domain and stops before it creates anything. Run `npx cairn new` again once Cloudflare shows the domain as active.
 
 ### Carry over existing DNS records
 
-DNS records are the entries that tell the internet where your domain's web traffic and mail go. Your domain probably carries records that have nothing to do with cairn, and mail records are the most common. Setup never edits or deletes a record your zone already holds. It refuses an address that already has an A, AAAA, or CNAME record or a Worker, and it adds only the records the site needs. Mail records such as MX and TXT don't count, so a domain with live mail can still host the site on its bare address.
+DNS records are the entries that tell the internet where your domain's web traffic and mail go. Your domain probably carries records that have nothing to do with cairn, and mail records are the most common. Setup never edits or deletes a record your zone already holds. It refuses an address that already has an A, AAAA, or CNAME record, and it adds only the records the site needs. Mail records such as MX and TXT don't count, so a domain with live mail can still host the site on its bare address.
 
 Cloudflare, not setup, brings records into a new zone when you add a domain, and its scan can miss a record. Compare the list with what you know before you switch nameservers. Mail that depends on a missing record stops working when the switch takes effect. An owner with live mail is the most exposed here, so read [Turn on sign-in email](#turn-on-sign-in-email) as well.
 
 ### You know it worked when
 
-Cloudflare shows the domain as active, and setup's first Cloudflare check passes with no stop about a pending domain. A domain you registered through Cloudflare is active at once, with nothing to copy.
+Cloudflare shows the domain as active, and setup finds it after you sign in to Cloudflare. A domain you registered through Cloudflare is active at once, with nothing to copy.
 
 ## Choose the site's address
 
-Setup serves the site at your bare domain and its `www` form, such as `example.com` and `www.example.com`. On the summary, you can change this to a subdomain of the domain, such as `blog.example.com`, which gets no `www`. Setup checks the address in the opening and again when you change it, and it refuses one that already points somewhere else. If the account has several active domains, setup asks which to use.
+Setup asks for the address right after you sign in to Cloudflare, before it creates anything:
+
+1. If you have several Cloudflare accounts, choose the one that holds your domain.
+2. Choose the domain. Setup lists the domains that are active in the account.
+3. Enter the address. Setup suggests the domain itself, such as `example.com`. You can enter a name under it instead, such as `www.example.com` or `blog.example.com`.
+
+The site answers at that one address. If you choose `example.com`, setup doesn't add `www.example.com`. Setup refuses an address that already has an A, AAAA, or CNAME record and asks for another. To use that address anyway, delete the record in Cloudflare first.
 
 When the site's HTTPS certificate is ready, setup confirms that your address answers over HTTPS. This can take up to 15 minutes. If it takes longer, setup stops with the work kept, and running it again resumes at that step.
 
@@ -74,7 +80,7 @@ The running site reads none of your SPF, DKIM, or DMARC records, so a broken rec
 
 ### You know it worked when
 
-Setup emails your first sign-in link to the address you gave it, and the done screen says so. [Invite editors](./invite-editors.md) covers getting other people signed in.
+Setup sends a first email from the site to the address you gave it. If Cloudflare refuses the email, the last screen says so. Your first sign-in link opens in your browser and doesn't depend on that email. [Invite editors](./invite-editors.md) covers getting other people signed in.
 
 ## See also
 

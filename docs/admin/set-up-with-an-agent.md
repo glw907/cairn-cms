@@ -4,7 +4,7 @@ The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and
 
 A coding agent can set up a cairn site from flags and a plan file, with no prompt in a terminal. The agent runs `cairn new` in two calls: one writes a plan and creates nothing on Cloudflare, and the second creates the site from that plan once the owner has reviewed it. The owner still approves each browser step, because setup reaches into the owner's Cloudflare and GitHub accounts and the agent can't consent for them.
 
-This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the generated [setup reference](./setup-reference.md) lists every flag, derived name, step, event, and exit code. To answer the questions yourself in a terminal, start with `npm create cairn-site` instead, which installs the `cairn` CLI and runs `cairn new`. A run with no terminal and no mode flag prints the agent guide.
+This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the generated [setup reference](./setup-reference.md) lists every flag, derived name, step, event, and exit code. To answer the questions yourself in a terminal, run `npx cairn new` instead. A run with no terminal and no mode flag prints the agent guide.
 
 The owner needs the accounts and the computer that [Before you start](./before-you-start.md) lists, and the agent needs a terminal on that computer. The owner's browser opens on the same computer.
 
@@ -42,16 +42,16 @@ Start the command in the background, so you can read each `waiting` sentence to 
 
 ## Use a Cloudflare token for an unattended run
 
-An owner who runs setup from CI, or who doesn't want the Cloudflare browser approval, can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Set it in the environment only, because there is no flag for it. Setup trims spaces and line breaks around the value and refuses one with a space or line break inside. With it set when a setup starts, setup skips the first approval and uses the token for every Cloudflare call. The GitHub approvals still need the owner's browser.
+An owner whose computer has no keyring, or who doesn't want the Cloudflare browser approval, can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Set it in the environment only, because there is no flag for it. With it set, setup skips the Cloudflare approval and uses the token for every Cloudflare call. Setup checks the token first, before it creates anything, and stops if the token is inactive or can't create the deploy token. The GitHub approvals still need the owner's browser.
 
 If the variable is already set when you start, the owner set it for this run. Setup reports `credential: token`. Tell the owner that setup is using their token, and go on. There is nothing to confirm, and you never print the value.
 
 Create the token as an account-owned token, with these permissions:
 
-- On the account: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Email Sending Edit, and Account Settings Read.
+- On the account: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Email Sending Edit, Account API Tokens Edit, and Account Settings Read.
 - On the site's zone: Zone Read, DNS Edit, and Workers Routes Edit.
 
-Setup stores the token as the site's `CLOUDFLARE_API_TOKEN` Actions secret, which the deploy uses. It mints no token and revokes no Cloudflare approval. When you no longer want the site to deploy, revoke the token yourself. Because the token can't read the owner's email address, `--email` is required. A resume needs the variable set again. `CLOUDFLARE_API_TOKEN` in the environment never selects this mode. The `step_done` event for the first approval and the `summary` event carry `credential`, which is `token` for this run and `approval` otherwise.
+Setup never stores the token. It still creates the site's deploy token, a narrower one that GitHub Actions uses, and stores that as the `CLOUDFLARE_API_TOKEN` repository secret. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the deploy token can change. Setup doesn't revoke your token either, so revoke it yourself when the site is live. Because the token can't read the owner's email address, `--email` is required. A resume needs the variable set again. `CLOUDFLARE_API_TOKEN` in the environment never selects this mode. The `step_done` event for the first approval and the `summary` event carry `credential`, which is `token` for this run and `approval` otherwise.
 
 ## Preview the names
 

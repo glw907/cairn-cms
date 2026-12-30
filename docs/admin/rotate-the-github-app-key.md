@@ -6,6 +6,8 @@ An App can hold several private keys at once, and a new key doesn't cancel the o
 
 Proving the new key takes at least 55 minutes. Your site reuses each short-lived token it gets from GitHub for 55 minutes, so a publish inside that window can still run on a token the old key made. If the key may have been exposed, the old key stays valid until you delete it, so delete it as soon as the checks pass.
 
+Setup kept the App's first key in the file `app-key.json`, in the `.cairn` folder inside the site's folder, and deleted that file after the first deploy, when the site was live. Deleting a file doesn't revoke a key. The Worker holds the same key, and any other copy still works. Only deleting the key on the App's settings page on GitHub revokes it.
+
 ## Before you begin
 
 You need the following:

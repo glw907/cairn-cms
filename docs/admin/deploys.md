@@ -2,7 +2,7 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-A site that `cairn new` sets up deploys itself each time a commit reaches the repository's default branch. A GitHub Actions workflow in the repository runs the deploy, using a key that setup stores as a repository secret. This page shows how to read a deploy's result, recover from a failed first deploy, and move the site to Workers Builds, Cloudflare's build service, by hand. It also explains how the deploy works and what limit a busy site can reach.
+A site that `cairn new` sets up deploys itself each time a commit reaches the repository's default branch. A GitHub Actions workflow in the repository runs the deploy, using a token that setup stores as a repository secret. This page shows how to read a deploy's result, recover from a failed first deploy, and move the site to Workers Builds, Cloudflare's build service, by hand. It also explains how the deploy works and what limit a busy site can reach.
 
 The page is for the person who owns the site's repository. Reading the page needs no code, and the move to Workers Builds needs access to the Cloudflare dashboard and the repository's settings on GitHub. For a run that stopped before the site went live, read [Recover a setup that stopped](./setup-recovery.md).
 
@@ -16,11 +16,19 @@ The workflow is a file named `deploy.yml` in your repository's `.github/workflow
 4. Applies the database migrations to the site's sign-in database (D1).
 5. Deploys the Worker, the part of your site that runs on Cloudflare.
 
-A push that arrives while a deploy is running cancels that deploy, and the newer push deploys instead. Only the last two steps use the deploy key, so the install, the checks, and the build never hold it.
-
-The deploy key is a Cloudflare API token that setup mints for the site, or, on a run with `CAIRN_CF_SETUP_TOKEN` set, the token you supplied. A minted key carries Workers Scripts, D1, and Workers R2 Storage write access on your account, and it doesn't expire. Setup seals it to the repository's public key and stores it as the repository secret `CLOUDFLARE_API_TOKEN`. Nobody can read the value back, including you.
+A push that arrives while a deploy is running cancels that deploy, and the newer push deploys instead. Only the last two steps use the deploy token, so the install, the checks, and the build never hold it.
 
 A publish from the admin commits to the repository, and a commit on the default branch starts a deploy. The live site changes when the run finishes, not when you select Publish.
+
+### Know what the deploy token can do
+
+The deploy token is a Cloudflare API token that setup creates in your account, named `cairn-deploy-` followed by the site's name. It has two permissions, Workers Scripts Write and D1 Write, on that one account. Cloudflare can't limit such a token to one Worker, so it can change every Worker and database in the account. It never expires.
+
+Setup stores the token as the repository secret `CLOUDFLARE_API_TOKEN` and keeps no copy. GitHub doesn't show a secret's value again, even to you.
+
+If you ran setup with a token of your own in `CAIRN_CF_SETUP_TOKEN`, setup checked that token first and never stored it. Setup still created the deploy token, and only the deploy token is in the repository.
+
+To revoke the deploy token, delete it from your [account API tokens](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/) in the Cloudflare dashboard. The live site keeps running, but each later deploy fails until the secret holds a new token with the same two permissions.
 
 ## Read a deploy's result
 
@@ -34,17 +42,15 @@ A green check means the Worker deployed. A red cross means it didn't, and the ru
 
 ## Handle a failed first deploy
 
-The first deploy runs while setup is still working. If it fails, setup stops with the message "The first deploy failed in GitHub Actions" and prints the address of the run. Its next step opens with "If the account isn't on Workers Paid, the first deploy fails: check the plan first." To recover:
+Setup runs the first deploy from your computer, before it pushes the site to GitHub. It gives the Worker the GitHub App's key from the file `app-key.json`, in the `.cairn` folder inside the site's folder. It never takes the key from your shell, so a `GITHUB_APP_PRIVATE_KEY_B64` variable that is set there for another site has no effect.
 
-1. Check that the account is on Workers Paid.
-2. Open the run at the address setup printed, and read which step failed. If the cause is the plan, subscribe to Workers Paid. Otherwise, hand the run's address to a developer.
-3. Run `cairn new` again.
+If this deploy fails, setup stops and shows the error. To recover:
 
-Setup resumes at the first deploy. When the earlier run ended in a failure, setup pushes one empty commit to start a new run.
+1. Check that the account is on the Workers Paid plan, which costs $5 a month. Every cairn site needs it, and setup can't read your plan.
+2. Fix what the error names. If you can't tell what it means, send it to a developer.
+3. Run `npx cairn new` again in the same folder. Setup continues from the deploy.
 
-Setup waits up to 30 minutes for the first deploy. When the run hasn't finished by then, setup stops and points you to the repository's Actions page.
-
-Every cairn site needs the Workers Paid plan, which costs $5 a month. A site on an account without it can't deploy. Setup can't read your plan, so a missing plan shows only as a failed first deploy that names no cause. The run's page in GitHub Actions shows which step failed.
+The push to GitHub then starts the workflow for the first time, and setup waits up to 10 minutes for it. A failure there doesn't stop setup, because the site is already live from your computer's deploy. The last screen says that GitHub's first deploy failed, or is still running, and links to it. Fix a failed one before you publish, because each publish reaches the live site through the same workflow.
 
 ## Know the free deploy allowance
 
@@ -94,7 +100,7 @@ Left on, the workflow and Workers Builds would both deploy the same commit, so s
 
 1. Turn off the `deploy` workflow, as [GitHub's workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) describes. Alternatively, delete the file named `deploy.yml` in the `.github/workflows` folder and commit the deletion.
 2. Optionally, in the repository's settings, delete the secret `CLOUDFLARE_API_TOKEN`.
-3. Optionally, on Cloudflare's **API Tokens** page, revoke the deploy key. Setup named it `cairn-deploy-` followed by the run's id.
+3. Optionally, on Cloudflare's **API Tokens** page, revoke the deploy token. Setup named it `cairn-deploy-` followed by the site's name.
 
 ### Verify the move
 

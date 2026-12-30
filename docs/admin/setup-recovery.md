@@ -94,7 +94,7 @@ A note can also name a GitHub App that the site no longer uses. Delete it at the
 
 ## Abandon a run
 
-When you abandon a run, what it created stays in your accounts. The stop screen lists each thing, unless setup can't read `run.json`. To set up a different site, run setup in a new empty folder.
+When you abandon a run, what it created stays in your accounts. The stop screen lists each thing, except that it can leave out the repository. To set up a different site, run setup in a new empty folder.
 
 If setup can't read `run.json`, the stop screen leaves out what setup created. Look for each item yourself, by the names in [Setup reference](./setup-reference.md#names). The repository and the App can have other names if you changed them on GitHub. Your Apps are listed at [github.com/settings/apps](https://github.com/settings/apps). In Cloudflare, look for a deploy token whose name starts with `cairn-deploy-`.
 

@@ -33,7 +33,7 @@ The token must be active, and any IP filter on it must allow your computer. Give
 
 Cloudflare's screens for account tokens and user tokens name some permissions differently.
 
-Setup's first check doesn't test every permission. It tests that the token can read zones, which are your domains in Cloudflare. For a token that belongs to the account, it also tests that the token can create the deploy token. It can't test that for a token that belongs to a user. Without a permission it needs, setup can stop at a later step, after it has created something in your account.
+Setup's first check doesn't test every permission. It tests that the token can read zones, which are your domains in Cloudflare, and that the deploy token can be given its permissions. For a token that belongs to the account, it also tests that the token can create the deploy token. It can't test that for a token that belongs to a user. Without a permission it needs, setup can stop at a later step, after it has created something in your account.
 
 Set the variable again to continue a stopped run. Without it, setup asks you to sign in to Cloudflare.
 

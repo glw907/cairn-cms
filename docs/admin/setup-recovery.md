@@ -40,18 +40,18 @@ After a stop, this computer can still be signed in to Cloudflare, which lets the
 
 ## Fix a stop before setup creates anything
 
-These stops happen before setup creates anything in your accounts.
+Most of these stops happen before setup creates anything in your accounts. Some can also happen when you continue a run.
 
 | What setup says | What to do |
 | --- | --- |
 | Setup needs a terminal | Run the command in a terminal window, not through a pipe or a script. |
 | Setup can't run over SSH | Run setup in a terminal on the computer where you use your browser. |
 | The site's folder holds something setup doesn't expect | Move the files that setup lists somewhere else, or start in a new empty folder. |
-| This computer has no keychain setup can reach | Run setup in a desktop session, where Cloudflare's `cf` tool can keep your sign-in in the keychain. If the computer has no keychain, put a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN`. |
+| This computer has no keychain setup can reach | Run setup in a desktop session, where Cloudflare's `cf` tool can keep your sign-in in the keychain. On Linux, `cf` also needs the `secret-tool` program. If the computer has no keychain, put a Cloudflare API token in `CAIRN_CF_SETUP_TOKEN`. |
 | Cloudflare sign-in didn't finish | Check your internet connection. |
 | Cloudflare rejected the token in `CAIRN_CF_SETUP_TOKEN` | Check that the token is active, and that no IP filter on it excludes this computer. It must be able to read zones, create account API tokens, and give them permission to edit Workers scripts and D1. |
-| The Cloudflare account has no active domain | Add a domain to Cloudflare, and wait until it shows **Active**. [Own your domain](./own-your-domain.md) covers adding one. |
-| The address already has a DNS record | Enter another address when setup asks, or delete the record in Cloudflare if nothing uses it. |
+| This Cloudflare account has no active domain | Add a domain to Cloudflare, and wait until it shows **Active**. [Own your domain](./own-your-domain.md) covers adding one. |
+| Your address already has a DNS record | Setup doesn't stop here. Enter another address when it asks, or delete the record in Cloudflare if nothing uses it. |
 | Cloudflare already has something with this site's name | Choose another site name. If you don't need the Worker, database, or bucket that setup names, you can delete it in Cloudflare instead. |
 
 ## Fix a stop on the GitHub pages
@@ -76,7 +76,7 @@ These stops can happen in any later step, and some can happen earlier. Everythin
 | A setup input is missing or can't be used | Correct what the message names. To use a different value from the saved one, [abandon the run](#abandon-a-run), and start again in a new folder. |
 | Setup can't read a file it saved | If the message names `setup.json`, delete that file from the `.cairn` folder. If it names `run.json`, ask a developer to correct it, because setup needs it to find what it created. If no one can, [abandon the run](#abandon-a-run). |
 | Setup couldn't reach Cloudflare or GitHub | Check your internet connection. |
-| Cloudflare or GitHub refused a request | Read the message. It carries the provider's reason. |
+| Cloudflare or GitHub refused a request | Read the message. It gives the provider's reason when there is one, or the status code of the reply. |
 | The site's address didn't answer in time | Wait a few minutes. Setup had tried the address for 15 minutes, and the next run tries again without another deploy. |
 
 ## Settle what needs attention
@@ -89,7 +89,7 @@ A run can finish with a note under **Needs Attention**. The site is live, and th
 | GitHub's first deploy is still running | Open the link, and wait for the run to pass. |
 | Cloudflare didn't accept the first mail | Sign in with the link on the screen. Later sign-in links go out by email, so also open the address under **Email Sending** in Cloudflare and look for a problem. |
 | Setup couldn't sign out of Cloudflare | Run `npx cf auth delete cairn-setup` in the site's folder. |
-| Setup couldn't delete the key file | Delete `app-key.json` from the `.cairn` folder. |
+| Setup couldn't delete `app-key.json` | Delete `app-key.json` from the `.cairn` folder. |
 
 A note can also name a GitHub App that the site no longer uses. Delete it at the address in the note.
 

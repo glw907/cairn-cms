@@ -47,7 +47,7 @@ Setup runs on the computer where you use your browser. Have these ready:
 - A desktop session with a browser and a terminal window. GitHub sends each approval back to the computer that runs setup, so setup refuses to run over SSH.
 - [Git](https://git-scm.com/downloads).
 - [Node.js](https://nodejs.org) 24 or later.
-- A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, this is your desktop's keyring, which must support the Secret Service, the standard way for programs to store passwords.
+- A keychain that your desktop session unlocks. Cloudflare's `cf` tool keeps your Cloudflare sign-in there while setup runs. On Linux, this is your desktop's keyring. `cf` reaches it with the `secret-tool` program, which must be installed.
 - An internet connection. Setup downloads the site's packages from npm.
 - An empty folder. Setup writes the site there, and it stops when the folder holds anything other than the files npm adds with cairn.
 

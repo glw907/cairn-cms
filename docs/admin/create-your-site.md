@@ -10,12 +10,12 @@ Have each of these ready before you start:
 
 - A computer with a desktop, a browser, Git, and Node.js 24 or later. [What you need on your computer](./before-you-start.md#what-you-need-on-your-computer) explains each.
 - A personal GitHub account. Setup doesn't support an organization's repository.
-- A Cloudflare account on the Workers Paid plan, $5 a month. [What it costs](./before-you-start.md#what-it-costs) covers the charge.
-- A domain that is active on Cloudflare, registered there or added from another registrar. [What you need on Cloudflare](./before-you-start.md#what-you-need-on-cloudflare) covers both.
+- A Cloudflare account on the Workers Paid plan, $5 a month. You need to be a Super Administrator of the account or have its API Token Provisioning role.
+- A domain that is active on Cloudflare, registered there or added from another registrar. [What you need on Cloudflare](./before-you-start.md#what-you-need-on-cloudflare) covers both. If the domain already sends mail, read [Turn on sign-in email](./own-your-domain.md#turn-on-sign-in-email) first.
 
 ## Start setup
 
-Setup writes the site into the folder where you run it, so begin with an empty one.
+Setup writes the site into the folder where you run it.
 
 1. Open a terminal on the computer where you use your browser.
 2. Create an empty folder, and go to it:
@@ -45,7 +45,7 @@ The files that npm adds in step 3 are the only ones setup accepts in a new folde
 
 Setup asks about your site one question at a time. Press Enter to accept an answer, or Esc to go back.
 
-1. Enter the site name. Setup makes the names of your repository and your Cloudflare resources from it.
+1. Enter the site name. Setup makes the names of your repository and your Cloudflare resources from it, so pick one that no Worker, database, or bucket in your account already uses.
 2. Choose the kind of site. This sets your starter pages and the themes on offer.
 3. Choose a theme, and answer any questions about it. Setup skips the theme when the kind of site has only one.
 4. Under **AI crawlers**, choose **Block AI training** or **Allow AI training**. The choice doesn't affect search engines.
@@ -60,7 +60,7 @@ Setup opens a Cloudflare page in your browser and shows a code in the terminal. 
 2. Turn on **Account API Token Provisioning**. It's off by default, and setup needs it to create the token that deploys your site.
 3. Approve the request, and return to the terminal.
 
-If you leave that permission off, setup says so and asks you to sign in again. Cloudflare's `cf` tool keeps the sign-in in your computer's keychain while setup runs, and setup signs out when it finishes.
+If you leave that permission off, setup says so and asks you to sign in again. Cloudflare's `cf` tool keeps the sign-in in your computer's keychain while setup runs.
 
 ## Choose the address
 
@@ -70,7 +70,7 @@ The next screen sets where your site lives.
 2. Choose the domain. The list shows the active domains in the account.
 3. Enter the address. Use the domain itself, or a name under it such as `www.example.com`.
 
-Setup refuses an address that already has an A, AAAA, or CNAME record, and asks for another. It never replaces a record it didn't make. It also checks that Cloudflare has no Worker, database, or bucket with your site's name.
+Setup refuses an address that already has an A, AAAA, or CNAME record, and asks for another. It never replaces a record it didn't make.
 
 ## Review the settings
 
@@ -86,20 +86,20 @@ The **Review the settings** screen lists your answers and the names of what setu
 
 Setup never adds a suffix to a name that's taken. When Cloudflare already has a Worker, database, or bucket with one of these names, setup stops, and you choose another site name.
 
+The **Deploy token** row shows what the token can reach, which is every Worker and every database in the Cloudflare account. It doesn't expire. GitHub holds it as a secret of your repository and uses it to deploy the site each time you publish.
+
 1. Check **Sign-in email**. It starts as the email address of your Cloudflare account, and the admin sends your sign-in links there.
 2. To change that address or an answer about the site, choose its row with the arrow keys and press Enter.
 3. Choose **Create the site**, and press Enter.
-
-The **Deploy token** row shows what the token can reach, which is every Worker and every database in the Cloudflare account. It doesn't expire. GitHub holds it as a secret of your repository and uses it to deploy the site each time you publish.
 
 ## Approve three pages on GitHub
 
 Setup first creates the database, the storage bucket, and the email sending in Cloudflare. It then opens a page in your browser. For a site named `My Site`, the title is **Set up GitHub for My Site**. That page lists three things to do on GitHub.
 
-You have 15 minutes to create the App, and 15 more to install it. The App must reach your new, empty repository and nothing else.
+You have 15 minutes to create the App, and 15 more to install it. The App can read and write the repository's contents, workflow files, and secrets, and read its workflow runs.
 
 1. Select **Create the repository**.
-   1. Keep the name that setup filled in.
+   1. Keep the name that setup filled in. If GitHub says it's taken, enter another, and setup uses that one.
    2. Choose who can see the repository.
    3. Leave it empty, with no README, license, or `.gitignore`.
    4. Create the repository.

@@ -9,7 +9,7 @@ Two other pages cover problems at other moments:
 
 ## Continue a stopped run
 
-Setup keeps its files in the `.cairn` folder inside your site's folder. The run file, `run.json`, records its progress. The key file, `app-key.json`, holds the GitHub App's private key until setup finishes. Git ignores the whole folder, so a push can't publish either file. Leave both in place to continue.
+Setup keeps its files in the `.cairn` folder inside your site's folder. The run file, `run.json`, records its progress. The key file, `app-key.json`, holds the GitHub App's private key until setup finishes. Git ignores the whole folder, so a push can't publish either file. Leave both in place to continue, because GitHub gives setup that key only once.
 
 1. Open a terminal on the computer where you ran setup.
 2. Go to the site's folder.
@@ -34,11 +34,13 @@ A continued run ends like any other, on the screen titled **Your site is live**.
 
 A stop says what went wrong, what setup did, what it left in place, and what to do. The tables on this page list each stop by the words setup shows, which most screens put beside **What happened**. After any fix, run `npx cairn new` in the same folder unless the table says otherwise.
 
+After a stop, this computer can still be signed in to Cloudflare, which lets the next run continue. To sign out, run `npx cf auth delete cairn-setup` in the site's folder.
+
 [Setup reference](./setup-reference.md#exit-codes) lists the exit codes, for a script or a helper who asks for one.
 
 ## Fix a stop before setup creates anything
 
-These stops happen before setup creates anything in your accounts. This computer can still be signed in to Cloudflare. To sign out, run `npx cf auth delete cairn-setup` in the site's folder.
+These stops happen before setup creates anything in your accounts.
 
 | What setup says | What to do |
 | --- | --- |
@@ -56,8 +58,6 @@ These stops happen before setup creates anything in your accounts. This computer
 
 These stops happen after setup has created the database, the bucket, and the email sending. Setup keeps those, and it keeps the App you created unless the App's key is gone.
 
-If you delete a key file that setup had written, the next run stops because the App's key is gone. GitHub gives setup that key only once.
-
 | What setup says | What to do |
 | --- | --- |
 | A browser approval wasn't finished in time | Run the command again, and finish the page that setup opens. You have 15 minutes for each approval of the App. |
@@ -73,8 +73,8 @@ These stops can happen in any later step, and some can happen earlier. Everythin
 | --- | --- |
 | A setup step failed | Fix the problem that the message describes. If it shows an error from npm or a build that you can't read, ask a developer. |
 | Your Cloudflare role can't create API tokens | Ask the owner of the Cloudflare account for the Super Administrator or API Token Provisioning role. |
-| A setup input is missing or can't be used | Correct what the message names. To use a different value from the saved one, start again in a new folder. |
-| Setup can't read a file it saved | If the message names `setup.json`, delete that file from the `.cairn` folder. If it names `run.json`, ask a developer to correct it, because setup needs it to find what it created. If no one can, abandon the run. |
+| A setup input is missing or can't be used | Correct what the message names. To use a different value from the saved one, [abandon the run](#abandon-a-run), and start again in a new folder. |
+| Setup can't read a file it saved | If the message names `setup.json`, delete that file from the `.cairn` folder. If it names `run.json`, ask a developer to correct it, because setup needs it to find what it created. If no one can, [abandon the run](#abandon-a-run). |
 | Setup couldn't reach Cloudflare or GitHub | Check your internet connection. |
 | Cloudflare or GitHub refused a request | Read the message. It carries the provider's reason. |
 | The site's address didn't answer in time | Wait a few minutes. Setup had tried the address for 15 minutes, and the next run tries again without another deploy. |
@@ -87,7 +87,7 @@ A run can finish with a note under **Needs Attention**. The site is live, and th
 | --- | --- |
 | GitHub's first deploy failed | Open the link, and read why. The site is live from your computer's deploy, but what you publish won't appear until a deploy on GitHub succeeds. |
 | GitHub's first deploy is still running | Open the link, and wait for the run to pass. |
-| Cloudflare didn't accept the first mail | Sign in with the link on the screen. Then check the email sending, as [Own your domain](./own-your-domain.md) describes, because later sign-in links go out by email. |
+| Cloudflare didn't accept the first mail | Sign in with the link on the screen. Later sign-in links go out by email, so also open the address under **Email Sending** in Cloudflare and look for a problem. |
 | Setup couldn't sign out of Cloudflare | Run `npx cf auth delete cairn-setup` in the site's folder. |
 | Setup couldn't delete the key file | Delete `app-key.json` from the `.cairn` folder. |
 

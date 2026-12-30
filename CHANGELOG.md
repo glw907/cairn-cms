@@ -583,6 +583,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **Lucide is held below 1.97.0.** `@lucide/svelte` 1.97.0 exports icon paths that point at missing files, so an admin build on a fresh install failed ([lucide#5545](https://github.com/lucide-icons/lucide/issues/5545)).
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

@@ -41,7 +41,7 @@ The token replaces only the Cloudflare sign-in. You still answer the questions a
 
 ## Names
 
-Setup makes every name from the site name, in lower case. A hyphen replaces each run of characters other than `a` to `z` and `0` to `9`. The site name needs at least one of those letters or digits. Setup shortens the site's part of a name to 40 characters, and the App's whole name to 34. If the site's part already starts with `cairn-`, the App's name doesn't repeat it. The following table shows the names for a site named `My Site`.
+Setup makes every name from the site name, in lower case. A hyphen replaces each run of characters other than `a` to `z` and `0` to `9`, and setup drops a hyphen at the start or end. The site name needs at least one of those letters or digits. Setup shortens the site's part of a name to 40 characters, and the App's whole name to 34. If the site's part already starts with `cairn-`, the App's name doesn't repeat it. The following table shows the names for a site named `My Site`.
 
 | What | Name |
 | --- | --- |

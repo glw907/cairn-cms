@@ -31,7 +31,7 @@ A continued run ends like any other, on the screen titled **Your site is live**.
 
 ## Read a stop
 
-A stop says what went wrong, what setup did, what it left in place, and what to do. The tables on this page list each stop by the words setup shows, which most screens put beside **What happened**. After any fix, run `npx cairn new` in the same folder unless the table says otherwise.
+Most stops say what went wrong, what setup did, what it left in place, and what to do. The tables on this page list each stop by the words setup shows, which most screens put beside **What happened**. After any fix, run `npx cairn new` in the same folder unless the table says otherwise.
 
 After a stop, this computer can still be signed in to Cloudflare, which lets the next run continue. To sign out, run `npx cf auth delete cairn-setup` in the site's folder.
 

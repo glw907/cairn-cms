@@ -17,7 +17,7 @@ The `.cairn` folder also holds `run.json`, the record of the run. It holds your 
 
 Two credentials stay with the site, because it needs them to work:
 
-- A Cloudflare token named `cairn-deploy-` followed by the site's name, which lets GitHub Actions deploy your site. The site's name is in the same short form as your repository's name. Setup stores it only as the repository secret `CLOUDFLARE_API_TOKEN`. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the token can change and how to revoke it.
+- A Cloudflare token named `cairn-deploy-` followed by your Worker's name, which lets GitHub Actions deploy your site. Setup stores it only as the repository secret `CLOUDFLARE_API_TOKEN`. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the token can change and how to revoke it.
 - The GitHub App's private key, which setup stores in your Worker as the secret `GITHUB_APP_PRIVATE_KEY_B64`. [Rotate the GitHub App key](./rotate-the-github-app-key.md) replaces it.
 
 ## When setup deletes each part
@@ -32,7 +32,7 @@ An earlier version of cairn kept its records in another folder, `~/.config/cairn
 
 ## What a stopped run keeps
 
-A run that stops before the end leaves its credentials in place, so that the next run can continue. The key file stays in the site's folder, and cf stays signed in to Cloudflare. The stop's message lists each thing the run left and how to remove it. To continue, run `npx cairn new` again in the same folder. If you supplied a Cloudflare token, set `CAIRN_CF_SETUP_TOKEN` again first.
+A run that stops before the end leaves its credentials in place, so that the next run can continue. The key file stays in the site's folder. If you signed in to Cloudflare in the browser, cf stays signed in. The stop's message lists each thing the run left and how to remove it. To continue, run `npx cairn new` again in the same folder. If you supplied a Cloudflare token, set `CAIRN_CF_SETUP_TOKEN` again first.
 
 ## Remove what an unfinished run holds
 

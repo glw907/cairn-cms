@@ -61,7 +61,7 @@ flowchart LR
   added -->|sends| signin["no-reply@yourdomain<br/>sign-in mail"]
 ```
 
-*One zone holds both groups of records. Setup leaves the existing mail records unchanged. When the domain has no DMARC policy yet, Cloudflare adds one for the whole domain, so it also governs mail your organization sends.*
+*One zone holds both groups of records. Setup leaves the existing mail records unchanged. For a site at the domain itself, Cloudflare adds a DMARC policy when the domain has none. That policy also governs mail your organization sends.*
 
 Two different things share this one domain, and they are easy to conflate:
 

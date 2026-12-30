@@ -44,7 +44,7 @@ Each `waiting` event carries a `sentence`. Show that sentence to the person as w
 
 ## With a Cloudflare token
 
-The person can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Never take it as a flag, and never print it. Setup checks the token first, skips the Cloudflare approval, and uses the token for every Cloudflare call. It never stores the token, and it still creates the site's narrower deploy token. A resume needs the variable again, and the person still approves three GitHub steps in their browser. The [set up with an agent](https://github.com/glw907/cairn-cms/blob/main/docs/admin/set-up-with-an-agent.md) page lists the token's permissions.
+The person can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Never take it as a flag, and never print it. Setup checks the token first, skips the Cloudflare approval, and uses the token for every Cloudflare call. It never stores the token, and it still creates the site's narrower deploy token. To keep using the token on a resume, the variable must be set again. Otherwise setup asks for the Cloudflare approval. The person still approves three GitHub steps in their browser. The [set up with an agent](https://github.com/glw907/cairn-cms/blob/main/docs/admin/set-up-with-an-agent.md) page lists the token's permissions.
 
 If the variable is already set when you start, the person set it for this run. Tell the person that setup is using their token, and go on. There is nothing to confirm.
 

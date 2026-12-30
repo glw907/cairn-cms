@@ -1,5 +1,6 @@
-// The exact text of every screen of setup at 80 columns, with no color. The other tests of these screens check what
-// they do, so a change of wording or layout fails here and is read here as the owner would see it.
+// The exact text at 80 columns, with no color, of Welcome, sign-in, account, domain, address, Review, Progress, stopped,
+// resumed, and finished. A change of wording or layout fails here and reads here as the owner would see it. The site
+// questions, a failed step, and the other waits have no exact text here. The other tests check what they do.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

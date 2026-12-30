@@ -223,7 +223,7 @@ describe('the sign-in', () => {
   });
 
   /** Shows the sign-in with a code that ends as told, and a check that finds no permission to create tokens. */
-  const startSignIn = (outcome: Promise<'expired' | 'signed-in'>, check: () => Promise<undefined>) =>
+  const startSignIn = (outcome: Promise<'expired' | 'signed-in'>, check: () => Promise<undefined> = async () => undefined) =>
     start((terminal) =>
       showSignIn(terminal, {
         start: async () => ({ link: DEVICE_LINK, code: 'WDJB-MJHT', deadline: new Date(Date.now() + 600_000), outcome }),
@@ -232,7 +232,7 @@ describe('the sign-in', () => {
     );
 
   it('sign-in', async () => {
-    const run = await startSignIn(new Promise(() => {}), async () => undefined);
+    const run = await startSignIn(new Promise(() => {}));
     expect(run.read()).toBe(`
   SIGN IN TO CLOUDFLARE                                      2 of 4 · Accounts
   ━━━━━━━━━━━━━━━━━━━ ━━━━━━──────────── ────────────────── ──────────────────
@@ -255,7 +255,7 @@ describe('the sign-in', () => {
   });
 
   it('sign-in with an expired code', async () => {
-    const run = await startSignIn(Promise.resolve('expired'), async () => undefined);
+    const run = await startSignIn(Promise.resolve('expired'));
     expect(run.read()).toBe(`
   SIGN IN TO CLOUDFLARE                                      2 of 4 · Accounts
   ━━━━━━━━━━━━━━━━━━━ ━━━━━━──────────── ────────────────── ──────────────────
@@ -281,7 +281,7 @@ describe('the sign-in', () => {
   });
 
   it('sign-in without permission to create tokens', async () => {
-    const run = await startSignIn(Promise.resolve('signed-in'), async () => undefined);
+    const run = await startSignIn(Promise.resolve('signed-in'));
     expect(run.read()).toBe(`
   SIGN IN TO CLOUDFLARE                                      2 of 4 · Accounts
   ━━━━━━━━━━━━━━━━━━━ ━━━━━━──────────── ────────────────── ──────────────────
@@ -295,23 +295,15 @@ describe('the sign-in', () => {
   });
 });
 
-/** Every drawing of a terminal so far, as text, without what differs from run to run. */
-const listDrawings = ({ writes }: FakeTerminal): string[] =>
-  writes
-    .filter((text) => text.includes('\x1b[J'))
-    .map((text) => joinLines(stripVTControlCharacters(text.split('\x1b[J')[1]).trimEnd().split('\r\n')))
-    .map((text) =>
-      text
-        .replace(/\d:\d\d$/m, 'm:ss')
-        .replace(/127\.0\.0\.1:\d+\/\?key=[\w-]+/, '127.0.0.1:{port}/?key={key}')
-        .replace(/token=[\w-]+/, 'token={token}'),
-    );
-
-/** Finds the last drawing that holds some words. */
+/** Finds the last drawing that holds some words, as text without what differs from run to run. */
 function findDrawing(fake: FakeTerminal, words: string): string {
-  const found = listDrawings(fake).findLast((text) => text.includes(words));
+  const drawings = fake.listDrawings().map((lines) => joinLines(lines.map((line) => stripVTControlCharacters(line))));
+  const found = drawings.filter((text) => text.includes(words)).at(-1);
   if (found === undefined) throw new Error(`no drawing holds "${words}"`);
-  return found;
+  return found
+    .replace(/\d:\d\d$/m, 'm:ss')
+    .replace(/127\.0\.0\.1:\d+\/\?key=[\w-]+/, '127.0.0.1:{port}/?key={key}')
+    .replace(/token=[\w-]+/, 'token={token}');
 }
 
 /** One run of setup against the stand-ins, stopped at the install row, and the run that finishes it. */

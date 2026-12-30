@@ -22,7 +22,7 @@ A publish from the admin commits to the repository, and a commit on the default 
 
 ### Know what the deploy token can do
 
-The deploy token is a Cloudflare API token that setup creates in your account, named `cairn-deploy-` followed by the site's name. It has two permissions, Workers Scripts Write and D1 Write, on that one account. The dashboard shows Write as Edit. Both permissions cover the whole account, so the token can change every Worker and database in it. It never expires.
+The deploy token is a Cloudflare API token that setup creates in your account, named `cairn-deploy-` followed by the site's name in the same short form as your repository's name. It has two permissions, Workers Scripts Write and D1 Write, on that one account. The dashboard shows Write as Edit. Both permissions cover the whole account, so the token can change every Worker and database in it. It never expires.
 
 Setup stores the token as the repository secret `CLOUDFLARE_API_TOKEN` and keeps no copy.
 

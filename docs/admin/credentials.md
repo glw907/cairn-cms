@@ -17,7 +17,7 @@ The `.cairn` folder also holds `run.json`, the record of the run. It holds your 
 
 Two credentials stay with the site, because it needs them to work:
 
-- A Cloudflare token named `cairn-deploy-` followed by the site's name, which lets GitHub Actions deploy your site. Setup stores it only as the repository secret `CLOUDFLARE_API_TOKEN`. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the token can change and how to revoke it.
+- A Cloudflare token named `cairn-deploy-` followed by the site's name, which lets GitHub Actions deploy your site. The site's name is in the same short form as your repository's name. Setup stores it only as the repository secret `CLOUDFLARE_API_TOKEN`. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the token can change and how to revoke it.
 - The GitHub App's private key, which setup stores in your Worker as the secret `GITHUB_APP_PRIVATE_KEY_B64`. [Rotate the GitHub App key](./rotate-the-github-app-key.md) replaces it.
 
 ## When setup deletes each part
@@ -36,7 +36,7 @@ A run that stops before the end leaves its credentials in place, so that the nex
 
 ## Remove what an unfinished run holds
 
-Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon, and skip a step if the run didn't create that part. The stop's message lists the parts by name. If you no longer have the message, the file `run.json` in the site's `.cairn` folder holds the App's name as `appSlug` and the site's name as `siteName`. The names in the steps use a short form of the site's name: lowercase, with a hyphen in place of each run of spaces or punctuation, and at most 40 characters.
+Remove a run's parts when you don't plan to continue it. Do this once for each site you abandon, and skip a step if the run didn't create that part. The stop's message lists the parts by name. If you no longer have the message, the file `run.json` in the site's `.cairn` folder holds the App's name as `appSlug` and the site's name as `siteName`. The names in the steps use a short form of the site's name. It is in lowercase, a hyphen replaces each run of characters other than a to z and 0 to 9, and it has at most 40 characters. For example, `Café Zoë` becomes `caf-zo`.
 
 1. To sign out of Cloudflare, run the following command in the site's folder. It also signs out any other unfinished run on this computer. Skip it if you supplied a token.
 

@@ -44,7 +44,7 @@ Start the command in the background, so you can read each `waiting` sentence to 
 
 An owner whose computer has no keyring, or who doesn't want the Cloudflare browser approval, can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Set it in the environment only, because there is no flag for it. With it set, setup skips the Cloudflare approval and uses the token for every Cloudflare call. Setup checks the token first, before it creates anything, and stops if the token is inactive or can't create the deploy token. The GitHub approvals still need the owner's browser.
 
-If the variable is already set when you start, the owner set it for this run. Setup reports `credential: token`. Tell the owner that setup is using their token, and go on. There is nothing to confirm, and you never print the value.
+If the variable is already set when you start, the owner set it for this run. Tell the owner that setup is using their token, and go on. There is nothing to confirm, and you never print the value.
 
 Create the token as an account-owned token, with these permissions:
 

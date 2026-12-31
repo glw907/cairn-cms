@@ -32,6 +32,8 @@ export interface SiteRegistry {
   env(extra?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
   /** Serves both packages of a fixture. */
   publish(fixture: Fixture): Promise<void>;
+  /** Serves one packed package. */
+  serve(packed: PackedPackage): Promise<void>;
   /** Points one package's tag at a version already published. */
   tag(name: string, tag: string, version: string): void;
   /** The tarball path a package version is served at. */
@@ -151,6 +153,7 @@ export async function startSiteRegistry(): Promise<SiteRegistry> {
     npmrc,
     requests,
     env: (extra = {}) => childEnv(npmrc, extra),
+    serve,
     async publish(fixture) {
       await serve(fixture.engine);
       await serve(fixture.dev);

@@ -42,6 +42,7 @@ export const RULES = {
   'package.json': everyLine((l) => VERSION_LINE.test(l)),
   'package-lock.json': everyLine((l) => VERSION_LINE.test(l)),
   'packages/cairn-cms-dev/package.json': everyLine((l) => VERSION_LINE.test(l)),
+  'packages/create-cairn-site/package.json': everyLine((l) => VERSION_LINE.test(l)),
   'CHANGELOG.md': everyLine((l) => HEADING.test(l) || SIZE_MARKER.test(l) || RELEASED_LINE.test(l)),
   // A heading, or a body line whose only change is the CHANGELOG anchor it links to.
   'MIGRATION-NOTES.md': ({ removed, added }) => {

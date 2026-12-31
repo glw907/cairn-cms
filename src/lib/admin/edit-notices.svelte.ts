@@ -15,7 +15,7 @@ export type RenderNotice = { kind: string; message: string; detail?: string; row
 export interface EditNoticesParams {
   /** The edit load's data. */
   getData: () => EditData;
-  /** The last content action's failure, or null when none arrived. */
+  /** The last content action's failure, or null when none arrived or a later attempt replaced it. */
   getForm: () => ContentFormFailure | null | undefined;
   /** The editor's live body. */
   getBody: () => string;
@@ -25,6 +25,8 @@ export interface EditNoticesParams {
   getFailedInPlace: () => boolean;
   /** The editor's wording for a failure the server did not word, or empty. */
   getFailureNotice: () => string;
+  /** The reason a save stopped, when no focus move will read it, or empty. */
+  getSpokenReason: () => string;
   /** The needs-alt signal each hero image field reported, keyed by field name. */
   getHeroNeedsAlt: () => Record<string, boolean>;
   /** One post-save redirect flag off the page's search string, or null when absent or unreadable. */
@@ -186,6 +188,8 @@ export function createEditNotices(params: EditNoticesParams) {
   const assertiveMessage = $derived.by(() => {
     const failureNotice = params.getFailureNotice();
     if (failureNotice) return failureNotice;
+    const spokenReason = params.getSpokenReason();
+    if (spokenReason) return spokenReason;
     if (formError) return formError;
     if (deleteRefusal) return deleteRefusal.announcement;
     if (visibleBrokenLinks.length) {

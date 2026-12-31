@@ -75,6 +75,12 @@ export function createEditSubmit(params: EditSubmitParams) {
   // It is kept apart from `failureNotice` because the live region reads that one, and the button
   // that takes focus here already reads this reason as its description.
   let requiredReason = $state('');
+  // The same reason for the live region, set only when the button already had focus. Focusing it
+  // again fires no event, so its description would not be read.
+  let spokenReason = $state('');
+  // The result that was showing when an attempt stopped. It answers an earlier attempt, so it
+  // stays down even after the reason clears. A new result is a new object.
+  let supersededForm = $state.raw<ContentFormFailure | null | undefined>(null);
   // The control the last refusal pointed at, while it is still described by the banner.
   let pointed: RefusableControl | null = null;
   // True once a non-edit POST (discard, delete, rename) submits. Those forms navigate the
@@ -115,7 +121,12 @@ export function createEditSubmit(params: EditSubmitParams) {
     if (empty) {
       cancel();
       failedInPlace = true;
+      supersededForm = params.getForm();
       requiredReason = empty.dataset.cairnRequired ?? '';
+      if (document.activeElement === empty) {
+        spokenReason = requiredReason;
+        params.reannounce();
+      }
       // The banner has to exist before focus lands, or the button is read without its description.
       await tick();
       pointAt(empty);
@@ -242,8 +253,12 @@ export function createEditSubmit(params: EditSubmitParams) {
   function pointAt(control: RefusableControl) {
     // ARIA has no invalid state for a button. A collapsed row opens itself on an `invalid` event
     // from inside it, which the browser fires for an input and never for a button.
-    if (control instanceof HTMLButtonElement) control.dispatchEvent(new Event('invalid'));
-    else control.setAttribute('aria-invalid', 'true');
+    // The attribute gives the button the red outline that a refused input takes from its state,
+    // because the browser draws no focus ring after a pointer click on Save.
+    if (control instanceof HTMLButtonElement) {
+      control.dispatchEvent(new Event('invalid'));
+      control.setAttribute('data-cairn-refused', '');
+    } else control.setAttribute('aria-invalid', 'true');
     if (control.closest('aside')) params.revealDetails();
     else params.revealWrite();
     control.setAttribute('aria-describedby', [...otherDescriptions(control), ERROR_BANNER_ID].join(' '));
@@ -260,9 +275,11 @@ export function createEditSubmit(params: EditSubmitParams) {
   // tries again.
   function unpoint() {
     requiredReason = '';
+    spokenReason = '';
     if (!pointed) return;
     pointed.removeEventListener('input', unpoint);
     pointed.removeAttribute('aria-invalid');
+    pointed.removeAttribute('data-cairn-refused');
     const rest = otherDescriptions(pointed);
     if (rest.length) pointed.setAttribute('aria-describedby', rest.join(' '));
     else pointed.removeAttribute('aria-describedby');
@@ -344,6 +361,14 @@ export function createEditSubmit(params: EditSubmitParams) {
     /** Why the last attempt stopped before it was sent, or empty. No live region reads it. */
     get requiredReason() {
       return requiredReason;
+    },
+    /** The reason a save stopped when focus was already on the field's button, or empty. */
+    get spokenReason() {
+      return spokenReason;
+    },
+    /** The last action's failure, or null once a later attempt stopped before it was sent. */
+    get currentForm() {
+      return form === supersededForm ? null : form;
     },
     /** The sign-in page an expired session's redirect named, or empty. */
     get signInHref() {

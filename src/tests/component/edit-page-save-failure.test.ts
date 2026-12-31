@@ -574,4 +574,29 @@ describe('EditPage: a refused title', () => {
     title.blur();
     expect(getComputedStyle(title).outlineStyle).toBe('solid');
   });
+
+  it('marks the button of an empty required image and reference', async () => {
+    const required: NamedField[] = [
+      { type: 'image', name: 'hero', label: 'Hero', required: true },
+      { type: 'reference', name: 'author', label: 'Author', concept: 'people', required: true },
+    ];
+    for (const field of required) {
+      const title: NamedField = { type: 'text', name: 'title', label: 'Title', required: true };
+      const screen = await render(EditPage, props({ fields: [title, field] }));
+      await makeDirty(screen);
+      saveButton(screen).click();
+      const marked = () => screen.container.querySelector<HTMLButtonElement>('button[data-cairn-refused]');
+      await expect.poll(() => document.activeElement === marked()).toBe(true);
+      const button = marked()!;
+      button.blur();
+      expect(getComputedStyle(button).outlineStyle).toBe('solid');
+
+      // The probe resolves the theme's error color the way the outline does.
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-error)';
+      button.appendChild(probe);
+      expect(getComputedStyle(button).outlineColor).toBe(getComputedStyle(probe).color);
+      screen.unmount();
+    }
+  });
 });

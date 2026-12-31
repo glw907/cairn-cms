@@ -562,11 +562,12 @@ island.
   // the details panel before focusing an alt input, which a hidden panel cannot take.
   const notices = createEditNotices({
     getData: () => data,
-    getForm: () => form,
+    getForm: () => submit.currentForm,
     getBody: () => body,
     setBody: (next) => (body = next),
     getFailedInPlace: () => submit.failedInPlace,
     getFailureNotice: () => submit.failureNotice,
+    getSpokenReason: () => submit.spokenReason,
     getHeroNeedsAlt: () => heroNeedsAlt,
     // A prerendered route cannot depend on a query string, so SvelteKit throws on this read while
     // building. A real SSR request still reads the flags.

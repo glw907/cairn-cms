@@ -193,6 +193,43 @@ describe('EditPage required image and reference', () => {
     expect(screen.container.querySelector('[aria-live="assertive"]')?.textContent).toBe('');
   });
 
+  it('speaks the reason each time when the button already has focus', async () => {
+    const spoken = (screen: Screen) => screen.container.querySelector('[aria-live="assertive"]')?.textContent ?? '';
+    const screen = await saveWith([hero]);
+    await expect.poll(() => document.activeElement === imageButton(screen)).toBe(true);
+    expect(spoken(screen)).toBe('');
+
+    // A keyboard save leaves focus where it is, so no focus event reads the description.
+    const saveByKey = () =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    saveByKey();
+    await expect.poll(() => spoken(screen).replace(/\u200b/g, '')).toBe('Hero is required');
+    const first = spoken(screen);
+    saveByKey();
+    await expect.poll(() => spoken(screen)).not.toBe(first);
+    expect(spoken(screen).replace(/\u200b/g, '')).toBe('Hero is required');
+    expect(enhanceRuns).toEqual([]);
+  });
+
+  it('retires an earlier refusal when a later save stops', async () => {
+    const linkTargets = [{ concept: 'people', id: 'jane', permalink: '/people/jane', title: 'Jane Doe', draft: false }];
+    const screen = await render(EditPage, {
+      ...props({ fields: [title, author], linkTargets }),
+      form: { error: 'An earlier refusal.' },
+    });
+    const live = () => screen.container.querySelector('[aria-live="assertive"]')?.textContent;
+    expect(banner(screen)?.textContent).toBe('An earlier refusal.');
+    await makeDirty(screen);
+    bandSave(screen).click();
+    await expect.poll(() => banner(screen)?.textContent).toBe('Author is required');
+    expect(live()).toBe('');
+
+    labelled(screen, 'Author').click();
+    await screen.getByRole('button', { name: /Jane Doe/ }).click();
+    await expect.poll(() => banner(screen)).toBeNull();
+    expect(live()).toBe('');
+  });
+
   it('drops the reason once the field is filled, and not before', async () => {
     const linkTargets = [
       { concept: 'people', id: 'jane', permalink: '/people/jane', title: 'Jane Doe', draft: false },

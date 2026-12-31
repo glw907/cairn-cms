@@ -1410,6 +1410,14 @@
       border-color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
     }
 
+    /* A button that stands in for a refused image or reference field takes the outline daisyUI
+       gives a refused input. It sits in this sublayer so it outranks `.btn`'s outline color and
+       the focus ring. */
+    :where([data-theme='cairn-admin'], [data-theme='cairn-admin-dark']) button[data-cairn-refused] {
+      outline: 2px solid var(--color-error);
+      outline-offset: 2px;
+    }
+
     /* The unfocused .input/.select/.textarea edge, moved out of the unlayered block for the
        identical reason the checkbox/radio rule above was. The selectors, the 55% mix, and every
        exclusion (`:focus`, `:focus-within`, `:disabled`, `[disabled]`, the

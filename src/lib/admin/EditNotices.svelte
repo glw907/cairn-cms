@@ -61,8 +61,8 @@ component only lays them out.
     {/each}
   </div>
 {/if}
-<!-- A stopped save's reason and the failure notice each describe the latest attempt, so while one
-     shows, the earlier attempt's server message and broken-link list stand down rather than read as current. -->
+<!-- The failure notice describes the latest attempt, so while it shows, the earlier attempt's server
+     message and broken-link list stand down rather than read as current. -->
 {#if submit.failureNotice}
   <div class="alert alert-warning mb-4 type-body">
     <span>{submit.failureNotice}</span>
@@ -89,7 +89,7 @@ component only lays them out.
     </ul>
   </div>
 {/if}
-{#if notices.visibleBrokenLinks.length && !submit.failureNotice && !submit.requiredReason}
+{#if notices.visibleBrokenLinks.length && !submit.failureNotice}
   <div class="alert alert-error mb-4 flex-col items-start type-body">
     <p>This entry links to {notices.visibleBrokenLinks.length === 1 ? 'an entry' : 'entries'} that {notices.visibleBrokenLinks.length === 1 ? "doesn't" : "don't"} exist. Remove the broken {notices.visibleBrokenLinks.length === 1 ? 'link' : 'links'} and save again.</p>
     <ul role="list" class="mt-1 w-full">

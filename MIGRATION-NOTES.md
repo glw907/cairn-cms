@@ -84,7 +84,7 @@ Only the release in this file has notes here. The notes of earlier releases live
 
 ## Unreleased
 
-The edit page now stops a save or publish when a required image or reference is empty, and moves focus to that field's button. You change nothing. A site test that posts an entry through the edit page with one of these fields empty no longer reaches the server. A field's `required` setting still decides the check, and the server still makes it on every save.
+The edit page now stops a save or publish when a required image or reference is empty, and moves focus to that field's button. You change nothing. An added row whose required image is still empty stops the save too, where the server used to drop a row with nothing filled in. A site test that posts an entry through the edit page with one of these fields empty no longer reaches the server. A field's `required` setting still decides the check, and the server still makes it on every save.
 
 The package has one bin, `cairn`, and the three hyphenated bins are gone. Replace `cairn-manifest` with `cairn manifest`, `cairn-audit` with `cairn audit`, and `cairn-guidance` with `cairn guidance` in every script, `package.json` script, and CI step, so that `check:cairn` reads `npm run build:admin-css && cairn audit`. A `check.yml` step that ran `cairn-guidance check` becomes `npx --no-install cairn guidance check`. The plugin's messages that opened `cairn-manifest: ` open `cairn: `, so a test or log filter on the old prefix matches the new one. Run `npm install` after you upgrade so that the `cairn` bin links into `node_modules/.bin`, then run `npx cairn help` to see the commands.
 

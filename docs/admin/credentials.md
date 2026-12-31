@@ -77,7 +77,7 @@ Four environment variables change how setup's screens look in a terminal. The ot
 
 If no source gives the background, `cairn` uses colors that are legible on both dark and light backgrounds. If the terminal answers with a middle tone, where neither set of colors is legible, `cairn` prints without color.
 
-These variables don't change `--json` output or output to a pipe or a file. Body text uses your terminal's own foreground color, so it's legible on any background.
+These variables don't change the JSON that setup's options print. Body text uses your terminal's own foreground color, so it's legible on any background.
 
 ## See also
 

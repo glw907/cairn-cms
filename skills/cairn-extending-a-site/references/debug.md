@@ -23,7 +23,8 @@ Contents:
 
 - Deployed: Workers Logs, only when `cloudflare.config.ts` sets `observability: { enabled: true }`
   under `worker`.
-  Without it the records go nowhere, so an empty result proves nothing. `npx cairn doctor` reports it as `config.observability-off`.
+  Without it the records go nowhere, so an empty result proves nothing. `npx cairn doctor` reports it as
+  `Workers Logs has no sink`, and `npx cairn doctor --json` as `config.observability-off`.
 - Live: `npx cf observability tail --worker <worker>`, with the Worker's `name`. It streams records from
   the moment it starts, so reproduce the failure while it runs. Past records are in the Workers Logs tab.
 - GitHub App key: the site's `/healthz` signs with it and answers 200 or 503.

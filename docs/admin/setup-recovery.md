@@ -21,7 +21,7 @@ Setup keeps its files in the `.cairn` folder inside your site's folder. The run 
 
 4. If the **Continue setting up** screen appears, press Enter. It says how many of the twelve steps are done, and names the next one.
 
-If an agent ran setup with `--apply`, the same steps continue that run on setup's screens. The agent can also continue it, by running the same `--apply` command in the folder.
+If an agent ran setup with `--apply`, the same steps continue that run on setup's screens. The agent can also continue it, as [Continue a run that stopped](./set-up-with-an-agent.md#continue-a-run-that-stopped) describes.
 
 Setup starts at the first step that isn't done. It asks you to sign in to Cloudflare again only when the earlier sign-in no longer works. If you used a token in `CAIRN_CF_SETUP_TOKEN`, set it again before you run the command.
 

@@ -103,11 +103,10 @@ about what a consumer inherits; the operator's own console is where the owner's 
 accumulates, and it stays lean by the same test, one job served by the thinnest mechanism.
 
 The `cairn` CLI is an assumed part of the cairn system, never an optional companion (Geoff,
-2026-09-21). It ships inside the npm package, so a site that installs the engine runs it as `npx cairn`.
-Two consequences follow. Docs, the site
-upgrade brief, the scaffold, and the admin track may assume a site's folder has `npx cairn`, and no docs or packaging answer treats it as a separate product. And its contract lives in the
-command (`cairn help agents` and each command's `--help`), and its operator how-tos under
-`docs/admin/`.
+2026-09-21). It ships inside the npm package. Two consequences follow. Docs, the site upgrade brief,
+the scaffold, and the admin track may assume a site's folder has `npx cairn`, and no docs or
+packaging answer treats it as a separate product. And its contract lives in the command
+(`cairn help agents` and each command's `--help`), and its operator how-tos under `docs/admin/`.
 
 ## Threat position (Geoff, 2026-09-30; the sign-in flow named, 2026-10-08)
 

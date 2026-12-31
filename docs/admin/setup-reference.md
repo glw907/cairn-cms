@@ -111,7 +111,7 @@ The following table lists the code that `cairn new` returns when it ends.
 | Code | Meaning |
 | --- | --- |
 | 0 | The site is live, or the plan was printed or written. |
-| 1 | Setup had no terminal, ran over SSH, or couldn't finish, or no one approved a page in time. |
+| 1 | Setup had no terminal, ran over SSH, or couldn't finish, or no one approved a page in time. An answer that fails a check with Cloudflare, such as an address already in use, also gives this code. |
 | 2 | An argument, an option, an answer, or the plan file can't be used, an answer is missing, or `--plan` ran in a folder where setup has started. |
 | 130 | You stopped setup with Ctrl+C. |
 

@@ -64,14 +64,7 @@ The report names a check by its title and never by its condition id. This page f
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
-Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. The table in the next section says "No command" or "No `cairn` command" beside each of them.
-
-Two other tools look at the live site. The first needs a Cloudflare sign-in, which `npx cf auth login` gives you.
-
-- `npx cf observability tail --worker <worker>`, run from the site's folder, streams the site's log records while you reproduce a problem. Replace `<worker>` with `worker.name` from the site's `cloudflare.config.ts`. It shows nothing until [Workers Logs is on](#turn-on-observability).
-- The site's `/healthz` page, at `https://<your-site>/healthz`, reports whether the site can sign with its GitHub App key. It contains `"ok":true` when it can. [Verify the new key](./rotate-the-github-app-key.md#verify-the-new-key) explains the rest of the answer.
-
-Neither one reports on deploys. To see whether the latest deploy worked, [read its result on GitHub](./deploys.md#read-a-deploys-result).
+Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. For a problem on the live site, start at [Troubleshoot a live site](./troubleshooting.md).
 
 ## Find a check by its title
 
@@ -80,7 +73,7 @@ The following table maps each report title to its section and to the command tha
 | Report title | Section | Checked by |
 | --- | --- | --- |
 | Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | No command |
-| Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | No `cairn` command. `npx cf email-sending subdomains list` shows it |
+| Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | No command |
 | Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | No command. `cairn doctor` reports a missing binding as "Site record does not match the Cloudflare config" |
 | Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
 | Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
@@ -137,7 +130,7 @@ To check that it's still on, run `npx cf email-sending subdomains list --zone <z
 
 **Act:** run `npx cf email-sending subdomains create --zone <zone> --name <domain>`. Replace `<domain>` with the domain of the site's configured sign-in sender, and `<zone>` with the Cloudflare zone that holds that domain.
 
-**`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error or a misconfigured `EMAIL` binding. No command checks this one. The site logs `auth.link.send_failed`.
+**`email.send-failed`, a blocker.** The sending domain is onboarded, but a real send still failed. The cause is a delivery error or a misconfigured `EMAIL` binding. No command checks this one. The site logs `auth.link.send_failed`. To see the record as it happens, run `npx cf observability tail --worker <worker>` from the site's folder and request a sign-in link. [Read your site's logs](./troubleshooting.md#read-your-sites-logs) explains the command.
 
 **Act, or ask a developer:** find the matching `auth.link.send_failed` record in your logs and read its `code` and `error` fields. [Troubleshooting](./troubleshooting.md#read-your-sites-logs) explains how to read the logs. A problem with your sender address is yours to fix. A problem with the `EMAIL` binding needs a developer.
 
@@ -247,7 +240,7 @@ The switch applies every package migration the database lacks. `0001_roles.sql` 
 
 **`github.app-unreachable`, a blocker.** No command checks this one. The App's key fails to parse, the App fails to authenticate, its short-lived token fails to mint, or the repository refuses a read. Saves and publishes can't commit while this fails.
 
-To check, publish an edit and confirm that the newest commit on `main` names your site's App, the App's name followed by `[bot]`, as its committer. An empty error log proves nothing unless `observability.enabled` is on.
+To check, publish an edit and confirm that the newest commit on `main` names your site's App, the App's name followed by `[bot]`, as its committer. An empty error log proves nothing unless `observability.enabled` is on. The site's `/healthz` page tests the key without a publish: [Verify the new key](./rotate-the-github-app-key.md#verify-the-new-key) shows how to read it.
 
 **Act, or ask a developer:** check three things before you replace any key. The App's installation covers your repository: confirm it at [GitHub's installations page](https://github.com/settings/installations). The App holds Contents read and write permission, on the App's settings page. The `deploy.github.repo` in the site's `cairn-site.json` matches the repository's current name. Any of the three can fail the token request with a good key. If all three hold, suspect the private key secret, the App id, or the installation id, after ruling out a suspended installation or GitHub outage. Cloudflare secrets are write-only, so nobody can read the key back, and a key GitHub refuses needs replacing once the `appId` proves correct. [Recover from a failed key](./rotate-the-github-app-key.md#recover-from-a-failed-key) tells the cases apart.
 

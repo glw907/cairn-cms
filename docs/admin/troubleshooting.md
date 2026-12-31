@@ -87,7 +87,7 @@ The failed read at load time logs nothing, so `config.unread` may be its only re
 
 1. Open the **Actions** tab of your repository on GitHub and look at the newest run. A failed run shows its failing step in the log. The admin doesn't show deploy status.
 2. If the newest run is missing, check whether the repository has used up its free Actions minutes. [Deploys](./deploys.md#know-the-free-deploy-allowance) gives the allowance.
-3. If the newest run succeeded, open your Worker's **Deployments** in the Cloudflare dashboard and compare the time of the latest deployment with the time of that run. An older deployment means the run didn't reach your Worker.
+3. If you moved the deploy to Workers Builds, GitHub shows no run for it. Open your Worker's **Deployments** in the Cloudflare dashboard, and look for a deployment from the newest commit.
 
 A run that fails on a build error in the site's code needs a developer.
 

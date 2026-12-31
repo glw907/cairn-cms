@@ -1,11 +1,11 @@
 // run-gate.sh's start forms against a fake `cleanroom`, a fake `tmux`, and a stub `gate.mjs`:
-// what `naive`, `scripted`, `probe`, `grade`, and `shell` run, and every reason `naive` and
-// `sweep --apply` refuse. The real clean room is never run, and no secret store is read: the rig's
+// what `naive`, `scripted`, `probe`, `grade`, and `shell` run, what `sweep --apply` clears, and every
+// reason `naive` and `sweep --apply` refuse. The real clean room is never run, and no secret store is read: the rig's
 // HOME holds a secrets file of stub values.
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -76,9 +76,16 @@ function rig(options: { ledger?: object[]; probes?: object[]; sweepCount?: numbe
   return { base, home, bin, gate, root, run, read, sessions, exe, env, transcript: join(base, 'transcript.jsonl') };
 }
 
-const naive = (r: ReturnType<typeof rig>, extra: Record<string, string> = {}) => r.run(['naive', '--conductor-transcript', r.transcript], extra);
+const naive = (r: ReturnType<typeof rig>, extra: Record<string, string> = {}) => r.run(['naive', '--round', 'round-9'], extra);
 const row = (name: string, over: Record<string, unknown> = {}) => ({ name, state: 'exited', cost: 1, ...over });
-const naiveRows = (count: number, cost = 1) => Array.from({ length: count }, (_, i) => row(`2611${String(i).padStart(2, "0")}0000`, { cost }));
+/** The rows of `count` agent runs of one round: the one the script writes, then the one `cleanroom` keeps. */
+const agentRuns = (count: number, round: string, day = 0) =>
+  Array.from({ length: count }, (_, i) => `2611${String(day + i + 1).padStart(2, '0')}0000`).flatMap((name) => [
+    row(name, { state: 'starting', leg: 'naive', round, plugin: false, version: '0.99.0-rc.4' }),
+    row(name),
+  ]);
+const ledgerOf = (r: ReturnType<typeof rig>) =>
+  readFileSync(join(r.root, 'ledger.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
 
 describe('naive', () => {
   it('prints the run id, session, and run directory, then starts the stand-in and the run', () => {
@@ -92,7 +99,7 @@ describe('naive', () => {
     const cleanroom = r.read('cleanroom').split('\n');
     expect(cleanroom).toContain(`init ${id}`);
     expect(cleanroom).toContain(
-      `run ${id} --goal ${GOAL} --secret CF_WS_CAIRN_CLEANROOM_TOKEN:CAIRN_CF_SETUP_TOKEN --secret CLAUDE_CLEANROOM_OAUTH_TOKEN:CLAUDE_CODE_OAUTH_TOKEN --env npm_config_tag=gate --cap-usd 20.00 --cap-min 60`,
+      `run ${id} --goal ${GOAL} --secret CF_WS_CAIRN_CLEANROOM_TOKEN:CAIRN_CF_SETUP_TOKEN --secret CLAUDE_CLEANROOM_OAUTH_TOKEN:CLAUDE_CODE_OAUTH_TOKEN --env npm_config_tag=gate --cap-usd 20 --cap-min 60`,
     );
     const tmux = r.read('tmux');
     expect(tmux).toContain(`new-session -d -s cleanroom-${id}-stand-in`);
@@ -102,7 +109,7 @@ describe('naive', () => {
   it("puts --headed on the stand-in's command line only when it was asked for", () => {
     const standIn = (args: string[]) => {
       const r = rig();
-      const result = r.run(['naive', ...args]);
+      const result = r.run(['naive', '--round', 'round-9', ...args]);
       expect(result.status, result.stderr).toBe(0);
       return r.read('tmux').split('\n').find((line) => line.includes('stand-in.mjs'))!;
     };
@@ -136,10 +143,53 @@ describe('naive', () => {
     expect(text).not.toContain('UNRELATED_SECRET');
   });
 
-  it('starts without the conductor transcript, which no longer counts against the budget', () => {
+  it('still takes the conductor transcript, and ignores it', () => {
     const r = rig();
-    expect(r.run(['naive']).status).toBe(0);
-    expect(r.read('cleanroom')).not.toContain('cost');
+    expect(r.run(['naive', '--conductor-transcript', r.transcript, '--round', 'round-9']).status).toBe(0);
+    expect(r.read('cleanroom')).not.toContain(r.transcript);
+  });
+
+  it('an agent run with no round is refused', () => {
+    for (const args of [['naive'], ['naive', '--round'], ['naive', '--round', ''], ['naive', '--round', '--plugin']]) {
+      const r = rig();
+      const result = r.run(args);
+      expect(result.status, args.join(' ')).toBe(2);
+      expect(result.stderr).toContain('--round <name>');
+      expect(r.read('cleanroom') + r.read('gate')).toBe('');
+    }
+  });
+
+  it('--plugin installs the plugin before the agent starts, and the ledger row says so', () => {
+    const calls = (r: ReturnType<typeof rig>, id: string) =>
+      r.read('cleanroom').split('\n').filter((line) => line.includes(id)).map((line) => line.split(' ')[0]);
+    const idOf = (stdout: string) => /run id: (\d{10})/.exec(stdout)?.[1] as string;
+    const withPlugin = rig();
+    const id = idOf(withPlugin.run(['naive', '--round', 'round-9', '--plugin']).stdout);
+    expect(calls(withPlugin, id)).toEqual(['init', 'shell', 'run']);
+    expect(withPlugin.read('cleanroom')).toContain(
+      `shell ${id} -c claude plugin marketplace add glw907/cairn-cms && claude plugin install cairn@cairn`,
+    );
+    const [written] = ledgerOf(withPlugin);
+    expect(written).toMatchObject({ name: id, leg: 'naive', round: 'round-9', plugin: true, version: '0.99.0-rc.4' });
+    // `cleanroom` reads `start` on every row when it rewrites the file.
+    expect(typeof written.start).toBe('number');
+    expect(existsSync(written.dir)).toBe(true);
+
+    const without = rig();
+    const bare = idOf(naive(without).stdout);
+    expect(calls(without, bare)).toEqual(['init', 'run']);
+    expect(ledgerOf(without)[0]).toMatchObject({ name: bare, plugin: false });
+  });
+
+  it('starts nothing and counts no run when the plugin does not install', () => {
+    const r = rig();
+    r.exe('cleanroom', `echo "$@" >> "${r.base}/cleanroom.log"\ncase "$1" in\n  init) mkdir -p "${r.root}/$2/run" ;;\n  shell) exit 1 ;;\nesac`);
+    const result = r.run(['naive', '--round', 'round-9', '--plugin']);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('The plugin did not install');
+    expect(r.read('cleanroom')).not.toMatch(/^run /m);
+    expect(r.read('tmux')).not.toContain('new-session');
+    expect(ledgerOf(r)).toEqual([]);
   });
 
   /** A refusal exits 1 naming what it found, and nothing starts. */
@@ -163,15 +213,16 @@ describe('naive', () => {
     expect(refused(r)).toContain('cleanroom-2611010000-scripted is live on the scripted socket');
   });
 
-  it('hints at cleanroom stop for a live session or process, and not for a ledger row alone', () => {
+  it('hints at the stop of each room that a live session, a process, or a running row names', () => {
     const live = rig();
-    live.sessions(['cleanroom-2611010000']);
-    expect(refused(live)).toContain('cleanroom stop geoff');
-    const owned = rig();
+    live.sessions(['cleanroom-2611010000', 'cleanroom-2611020000-stand-in', 'cleanroom-retry-probe']);
+    const stderr = refused(live);
+    for (const room of ['2611010000', '2611020000', 'retry-probe']) expect(stderr).toContain(`\`cleanroom stop ${room}\``);
+    expect(refused(rig({ ledger: [row('2611030000', { state: 'running' })] }))).toContain('`cleanroom stop 2611030000`');
+    const owned = rig({ ledger: agentRuns(2, 'round-9') });
     owned.exe('id', 'if [ "$1" = -u ] && [ "$2" = cleanroom ]; then echo 999; else exit 1; fi');
     owned.exe('pgrep', 'echo 4242');
-    expect(refused(owned)).toContain('cleanroom stop geoff');
-    expect(refused(rig({ ledger: [row('2611010000', { state: 'running' })] }))).not.toContain('cleanroom stop');
+    expect(refused(owned)).toContain('`cleanroom stop 2611020000`');
   });
 
   it('refuses a ledger row that reads running', () => {
@@ -186,30 +237,28 @@ describe('naive', () => {
     expect(refused(r)).toContain('1 process(es) owned by cleanroom are alive (first pid 4242)');
   });
 
-  it('refuses a sixteenth naive run, counting a scripted row for nothing', () => {
-    // Geoff, 2026-11-10: up to fifteen naive runs.
-    const rows = [...naiveRows(15), row('2611990000', { leg: 'scripted' })];
-    expect(refused(rig({ ledger: rows }))).toContain('holds 15 naive runs; a sixteenth is refused');
-    expect(naive(rig({ ledger: [...naiveRows(14), row('2611990000', { leg: 'scripted' })] })).status).toBe(0);
+  it('a sixth agent run in a round is refused (Revert proof)', () => {
+    expect(refused(rig({ ledger: agentRuns(5, 'round-9') }))).toContain('round round-9 holds 5 agent runs');
+    expect(naive(rig({ ledger: agentRuns(4, 'round-9') })).status).toBe(0);
+    expect(naive(rig({ ledger: agentRuns(5, 'round-8') })).status).toBe(0);
   });
 
-  it('refuses when the remaining budget is under $5, naming the budget stop', () => {
-    const stderr = refused(rig({ ledger: [row('2611010000', { cost: 96 })] }));
-    expect(stderr).toContain('the budget stop');
-    expect(stderr).toContain('under the $5 floor');
+  it('a sixteenth agent run is refused (Revert proof)', () => {
+    const three = (last: number) => [...agentRuns(5, 'round-6'), ...agentRuns(5, 'round-7', 5), ...agentRuns(last, 'round-8', 10)];
+    expect(refused(rig({ ledger: three(5) }))).toContain('the ledger holds 15 agent runs');
+    expect(naive(rig({ ledger: three(4) })).status).toBe(0);
   });
 
-  it('sets the cost cap to the remaining budget below $20, counting every ledger row and nothing else', () => {
-    const r = rig({ ledger: [row('probe', { cost: 30 }), row('2611010000', { cost: 55 })] });
+  it('counts a run however much it cost, and no probe, scripted leg, or start that reached no agent', () => {
+    const others = [
+      row('probe', { cost: 200 }),
+      row('2611280000', { leg: 'scripted', round: 'round-9' }),
+      row('2611290000', { leg: 'naive', round: 'round-9', state: 'starting' }),
+      row('2611300000', { leg: 'naive', round: 'round-9', state: 'failed' }),
+    ];
+    const r = rig({ ledger: [...agentRuns(4, 'round-9'), ...others] });
     expect(naive(r).status).toBe(0);
-    // $85 in the ledger leaves $15; the executor's own session is not priced (Geoff, 2026-11-10).
-    expect(r.read('cleanroom')).toContain('--cap-usd 15.00 --cap-min 60');
-  });
-
-  it('caps at $20 while the remaining budget is larger', () => {
-    const r = rig({ ledger: [row('2611010000', { cost: 10 })] });
-    expect(naive(r).status).toBe(0);
-    expect(r.read('cleanroom')).toContain('--cap-usd 20.00 --cap-min 60');
+    expect(r.read('cleanroom')).toContain('--cap-usd 20 --cap-min 60');
   });
 
   it('refuses when the stowed template differs from the last passing probe row, or no probe passed', () => {
@@ -344,6 +393,52 @@ describe('sweep --apply', () => {
     const dir = /^run dir: (.+)$/m.exec(result.stdout)?.[1] as string;
     expect(readFileSync(join(dir, 'exit'), 'utf8').trim()).toBe('0');
   });
+
+  /** Run folders on both sides that started `days` ago, and the row that names them. */
+  function plant(r: ReturnType<typeof rig>, days: number, version?: string) {
+    const digits = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().replace(/\D/g, '');
+    const id = digits.slice(2, 12);
+    const dir = join(r.home, '.local', 'state', 'cairn-gate', 'runs', `${digits.slice(0, 8)}T${digits.slice(8, 14)}-naive`);
+    const room = join(r.root, id);
+    mkdirSync(dir, { recursive: true });
+    mkdirSync(join(room, 'run'), { recursive: true });
+    if (version) appendFileSync(join(r.root, 'ledger.jsonl'), `${JSON.stringify(row(id, { leg: 'naive', version, dir }))}\n`);
+    return { dir, room, there: () => [existsSync(dir), existsSync(room)] };
+  }
+
+  it('a sweep removes run folders over 30 days old and keeps one a ledger row names', () => {
+    const r = rig();
+    const old = plant(r, 40);
+    const earlier = plant(r, 41, '0.99.0-rc.3');
+    const named = plant(r, 42, '0.99.0-rc.4');
+    const recent = plant(r, 28);
+    const other = join(r.root, 'probe');
+    mkdirSync(other);
+
+    expect(r.run(['sweep']).status).toBe(0);
+    expect(old.there()).toEqual([true, true]);
+
+    const result = r.run(['sweep', '--apply']);
+    expect(result.status).toBe(0);
+    expect(old.there()).toEqual([false, false]);
+    expect(earlier.there()).toEqual([false, false]);
+    expect(named.there()).toEqual([true, true]);
+    expect(recent.there()).toEqual([true, true]);
+    expect(existsSync(other)).toBe(true);
+    expect(result.stdout).toContain(`removed old run folder ${old.dir}`);
+    expect(result.stdout).toContain(`removed old run folder ${old.room}`);
+  });
+
+  it('removes no run folder when the candidate does not resolve, and still sweeps', () => {
+    const r = rig();
+    const old = plant(r, 40);
+    r.exe('npm', 'exit 1');
+    const result = r.run(['sweep', '--apply']);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('no old run folder is removed');
+    expect(old.there()).toEqual([true, true]);
+    expect(r.read('gate').trim()).toBe('sweep --apply');
+  });
 });
 
 describe('grade and shell', () => {
@@ -357,6 +452,30 @@ describe('grade and shell', () => {
     expect(names).toContain('STALWART_PASSWORD_CAIRN_GATE');
     expect(names).not.toContain('UNRELATED');
     expect(existsSync(join(r.home, '.local', 'state', 'cairn-gate', 'lock'))).toBe(false);
+  });
+
+  /** A `cleanroom` whose `stop` ends sessions as the real one does: the room's own, by name and by prefix. */
+  const stopping = (r: ReturnType<typeof rig>) =>
+    r.exe('cleanroom', `echo "$@" >> "${r.base}/cleanroom.log"\n[ "$1" = stop ] && sed -i -E "/^cleanroom-$2(-.*)?$/d" "${r.base}/sessions-default"`);
+
+  it("grading a run ends that run's sessions and no other (Revert proof)", () => {
+    for (const flags of [[], ['--end', 'stall', '--reason', 'it asked twice']]) {
+      const r = rig();
+      stopping(r);
+      r.sessions(['work', 'cleanroom-2611010000', 'cleanroom-2611010000-stand-in', 'cleanroom-2611020000-stand-in']);
+      expect(r.run(['grade', ...flags, join(r.root, '2611010000', 'run')]).status).toBe(0);
+      expect(readFileSync(join(r.base, 'sessions-default'), 'utf8').trim().split('\n')).toEqual(['work', 'cleanroom-2611020000-stand-in']);
+      expect(r.read('cleanroom').trim()).toBe('stop 2611010000');
+    }
+  });
+
+  it("keeps the grade's exit status, and stops nothing when the run was not graded", () => {
+    for (const [status, stops] of [[1, 'stop 2611010000'], [2, '']] as const) {
+      const r = rig();
+      writeFileSync(join(r.gate, 'grade.mjs'), `process.exit(${status});\n`);
+      expect(r.run(['grade', join(r.root, '2611010000', 'run')]).status).toBe(status);
+      expect(r.read('cleanroom').trim()).toBe(stops);
+    }
   });
 
   it('hands shell to cleanroom shell with its arguments', () => {

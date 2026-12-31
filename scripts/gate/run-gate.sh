@@ -3,8 +3,8 @@
 #   bash scripts/gate/run-gate.sh --smoke
 #   bash scripts/gate/run-gate.sh sweep [--apply | --check-scopes] [--headed]
 #   bash scripts/gate/run-gate.sh probe | scripted
-#   bash scripts/gate/run-gate.sh naive [--headed] [--conductor-transcript <path>]
-#   bash scripts/gate/run-gate.sh grade <run dir> [--end stall|budget [--reason "<text>"]]
+#   bash scripts/gate/run-gate.sh naive --round <name> [--plugin] [--headed] [--conductor-transcript <path>]
+#   bash scripts/gate/run-gate.sh grade <run dir> [--end budget | --end stall [--reason "<text>"]]
 #   bash scripts/gate/run-gate.sh shell <name> [cleanroom shell options]
 #
 # Sources the workstation's secrets (the pattern CLAUDE.md names for a script), and starts the
@@ -44,6 +44,8 @@ done < <(compgen -e | grep -E '^(CF_WS_CAIRN_CLEANROOM_TOKEN|STALWART_PASSWORD_C
 cairn_bin=""
 # `--headed` when a naive run's stand-in opens a browser window.
 headed=""
+# Set when a naive run's agent gets the cairn plugin.
+plugin=""
 
 # The display and session-bus names the headed browser needs. Each is passed only
 # when set, so a host without a display passes none.
@@ -85,14 +87,30 @@ case "${1:-}" in
     ;;
   grade)
     shift
-    exec env -i \
+    status=0
+    env -i \
       "${allowed[@]}" \
       "${session[@]}" \
       PATH="$PATH" \
       HOME="$HOME" \
       TERM="${TERM:-xterm-256color}" \
       LANG="${LANG:-C.UTF-8}" \
-      node "$here/grade.mjs" "$@"
+      node "$here/grade.mjs" "$@" || status=$?
+    # 0 and 1 are the grades. Anything else graded nothing, so the run may still be going.
+    if [ "$status" -le 1 ]; then
+      graded=""
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --end | --reason) shift ;;
+          -*) ;;
+          *) graded="$1" ;;
+        esac
+        shift || true
+      done
+      room="$(basename "$(dirname "$(realpath -m "$graded")")")"
+      scrubbed cleanroom stop "$room" >&2 || echo "The sessions of $room did not end: run \`cleanroom stop $room\`." >&2
+    fi
+    exit "$status"
     ;;
 esac
 
@@ -111,18 +129,20 @@ if ! flock -n 9; then
 fi
 
 # What stands in the way of a start, from outside: a live clean-room session on either tmux socket,
-# a ledger row that reads running, a run process, and, for `naive`, the loop's own limits. It prints
-# `REFUSE <reason>` lines and exits 1, or prints `CAP <dollars>` for `naive` and exits 0.
+# a ledger row that reads running, a run process, and, for `naive`, the limits on agent runs. It
+# exits 0 when nothing does. Otherwise it prints a `REFUSE <reason>` line for each and a
+# `STOP <room>` line for each room to end, and exits 1.
 read -r -d '' preflight <<'EOF' || true
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-const [kind] = process.argv.slice(1);
+const [kind, round] = process.argv.slice(1);
 const root = process.env.CLEANROOM_ROOT;
 const home = process.env.HOME;
 const refusals = [];
+const rooms = new Set();
 const run = (cmd, args) => {
   try {
     return { ok: true, out: execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) };
@@ -146,20 +166,36 @@ const jsonl = (file) =>
 
 for (const socket of [null, path.join(home, '.local', 'state', 'cleanroom', 'tmux-scripted.sock')]) {
   const listed = run('tmux', [...(socket ? ['-S', socket] : []), 'list-sessions', '-F', '#{session_name}']);
-  for (const name of listed.out.split('\n')) if (name.startsWith('cleanroom-')) refusals.push(`the tmux session ${name} is live${socket ? ' on the scripted socket' : ''}`);
+  for (const name of listed.out.split('\n')) {
+    if (!name.startsWith('cleanroom-')) continue;
+    refusals.push(`the tmux session ${name} is live${socket ? ' on the scripted socket' : ''}`);
+    rooms.add(name.replace(/^cleanroom-/, '').replace(/-(stand-in|scripted)$/, ''));
+  }
 }
-const latest = new Map();
-for (const row of jsonl(path.join(root, 'ledger.jsonl'))) latest.set(String(row.name), row);
-for (const row of latest.values()) if (row.state === 'running') refusals.push(`the ledger row ${row.name} reads running`);
+// A run has two rows: the one this script writes at the start, and the one `cleanroom` keeps.
+const runs = new Map();
+for (const row of jsonl(path.join(root, 'ledger.jsonl'))) runs.set(String(row.name), { ...runs.get(String(row.name)), ...row });
+for (const row of runs.values()) {
+  if (row.state !== 'running') continue;
+  refusals.push(`the ledger row ${row.name} reads running`);
+  rooms.add(String(row.name));
+}
 if (run('id', ['-u', 'cleanroom']).ok) {
   const pids = run('pgrep', ['-u', 'cleanroom']).out.split('\n').filter(Boolean);
-  if (pids.length > 0) refusals.push(`${pids.length} process(es) owned by cleanroom are alive (first pid ${pids[0]})`);
+  if (pids.length > 0) {
+    refusals.push(`${pids.length} process(es) owned by cleanroom are alive (first pid ${pids[0]})`);
+    // Their HOME can't be read, but stopping any room ends every process of that user.
+    if (rooms.size === 0) rooms.add([...runs.keys()].at(-1) ?? 'probe');
+  }
 } else {
   let found = 0;
   for (const entry of existsSync('/proc') ? readdirSync('/proc') : []) {
     if (!/^\d+$/.test(entry)) continue;
     try {
-      if (readFileSync(`/proc/${entry}/environ`, 'latin1').includes(`HOME=${root}/`)) found++;
+      const home = readFileSync(`/proc/${entry}/environ`, 'latin1').split('\0').find((pair) => pair.startsWith(`HOME=${root}/`));
+      if (!home) continue;
+      found++;
+      rooms.add(home.slice(`HOME=${root}/`.length).split('/')[0]);
     } catch {
       /* not ours to read */
     }
@@ -167,24 +203,12 @@ if (run('id', ['-u', 'cleanroom']).ok) {
   if (found > 0) refusals.push(`${found} process(es) with a clean-room HOME are alive`);
 }
 
-let cap = null;
 if (kind === 'naive') {
-  const capOf = (row) => Number(row.cap_usd ?? row.capUsd ?? row.cap ?? 20);
-  const legOf = (row) => {
-    if (row.leg) return row.leg;
-    try {
-      return JSON.parse(readFileSync(path.join(root, String(row.name), 'run', 'harness.json'), 'utf8')).leg ?? 'naive';
-    } catch {
-      return 'naive';
-    }
-  };
-  const naiveRows = [...latest.values()].filter((row) => /^\d{10}$/.test(String(row.name)) && legOf(row) !== 'scripted');
-  // A running row whose session is gone is counted at its full cap, since its cost never settled.
-  const costOf = (row) => (row.state === 'running' ? capOf(row) : Number(row.cost ?? 0));
-  let spend = [...latest.values()].reduce((sum, row) => sum + costOf(row), 0);
-  if (naiveRows.length >= 15) refusals.push(`the ledger holds ${naiveRows.length} naive runs; a sixteenth is refused`);
-  cap = Math.min(20, 100 - spend);
-  if (cap < 5) refusals.push(`the budget stop: $${spend.toFixed(2)} spent leaves $${(100 - spend).toFixed(2)} of $100, under the $5 floor`);
+  // `starting` and `failed` are starts that never reached an agent.
+  const agentRuns = [...runs.values()].filter((row) => row.leg === 'naive' && row.state !== 'starting' && row.state !== 'failed');
+  const inRound = agentRuns.filter((row) => row.round === round).length;
+  if (inRound >= 5) refusals.push(`round ${round} holds ${inRound} agent runs, and a round has at most 5`);
+  if (agentRuns.length >= 15) refusals.push(`the ledger holds ${agentRuns.length} agent runs, and the loop has at most 15`);
   const template = path.join(home, '.local', 'share', 'cleanroom', 'settings.json');
   const passing = jsonl(path.join(root, 'probes.jsonl')).filter((row) => row.verdict === 'pass').at(-1);
   const sha = existsSync(template) ? createHash('sha256').update(readFileSync(template)).digest('hex') : null;
@@ -192,24 +216,64 @@ if (kind === 'naive') {
   else if (sha !== passing.sha256) refusals.push(`the stowed template's sha256 ${sha} differs from the last passing probe's ${passing.sha256}`);
 }
 for (const reason of refusals) console.log(`REFUSE ${reason}`);
-if (refusals.length === 0 && cap !== null) console.log(`CAP ${cap.toFixed(2)}`);
+if (refusals.length > 0) for (const room of rooms) console.log(`STOP ${room}`);
 process.exit(refusals.length === 0 ? 0 : 1);
 EOF
 
-# Run the preflight for a start; on a refusal, print what it found and exit 1. `CAP` lands in
-# `$preflight_cap`.
-preflight_cap=""
+# Run the preflight for a start; on a refusal, print what it found and exit 1.
 refuse_unless_clear() {
   local out
   if ! out="$(scrubbed node --input-type=module -e "$preflight" -- "$@")"; then
     echo "Refused: $1 will not start." >&2
     echo "$out" | sed -n 's/^REFUSE /  /p' >&2
-    if echo "$out" | grep -Eq '^REFUSE (the tmux session |[0-9]+ process\(es\))'; then
-      echo "A live clean-room session or process: \`cleanroom stop geoff\` ends the session and its leftover daemons." >&2
-    fi
+    echo "$out" | sed -n 's/^STOP \(.*\)/`cleanroom stop \1` ends that room'"'"'s sessions and processes./p' >&2
     exit 1
   fi
-  preflight_cap="$(echo "$out" | sed -n 's/^CAP //p')"
+}
+
+# Remove the run folders over 30 days old, on both sides: this script's under `runs/`, and the
+# clean room's. A folder that a ledger row of the candidate on `gate` names stays.
+read -r -d '' retention <<'EOF' || true
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+
+const [runsDir, version] = process.argv.slice(1);
+const root = process.env.CLEANROOM_ROOT;
+const ledger = path.join(root, 'ledger.jsonl');
+const kept = new Set();
+for (const line of existsSync(ledger) ? readFileSync(ledger, 'utf8').split('\n').filter(Boolean) : []) {
+  const row = JSON.parse(line);
+  if (row.version === version) kept.add(path.join(root, String(row.name))).add(row.dir);
+}
+const oldest = Date.now() - 30 * 24 * 60 * 60 * 1000;
+// Each name holds its own start: local time under `runs/`, UTC in the clean room.
+const sides = [
+  [runsDir, /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d\d(-[a-z]+)?$/, (y, mo, d, h, mi) => new Date(y, mo - 1, d, h, mi).getTime()],
+  [root, /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, (y, mo, d, h, mi) => Date.UTC(2000 + Number(y), mo - 1, d, h, mi)],
+];
+for (const [dir, shape, startOf] of sides) {
+  for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+    const folder = path.join(dir, name);
+    const parts = shape.exec(name);
+    if (!parts || startOf(...parts.slice(1, 6)) >= oldest || kept.has(folder)) continue;
+    try {
+      rmSync(folder, { recursive: true });
+      console.log(`removed old run folder ${folder}`);
+    } catch (error) {
+      console.log(`old run folder ${folder} stays in part: ${error.code ?? error.message}`);
+    }
+  }
+}
+EOF
+
+remove_old_runs() {
+  local version
+  if ! version="$(npm view @glw907/cairn-cms@gate version 2>/dev/null)" || [ -z "$version" ]; then
+    echo "The gate dist-tag does not resolve, so no old run folder is removed." >&2
+    return
+  fi
+  scrubbed node --input-type=module -e "$retention" -- "$state/runs" "$version" ||
+    echo "The old run folders were not all checked." >&2
 }
 
 # The sweep's dry run, which `naive` never lets list a target: it deletes nothing, and a start
@@ -267,7 +331,7 @@ start_run() {
     exit 1
   fi
   site_name="Cairn gate $run_id"
-  local engine tool commit
+  local tool commit
   if ! engine="$(npm view @glw907/cairn-cms@gate version 2>/dev/null)" || ! tool="$(npm view create-cairn-site@gate version 2>/dev/null)"; then
     echo "Refused: the gate dist-tag does not resolve for the engine and the launcher, so there is no candidate." >&2
     exit 1
@@ -276,6 +340,12 @@ start_run() {
   # A local build never stands for the published candidate: its row names the commit it was built at.
   if [ -n "$cairn_bin" ]; then tool="local build at $commit"; fi
   scrubbed cleanroom init "$run_id" >&2
+  # The plugin comes from the repository's default branch, so it holds only what has merged.
+  if [ -n "$plugin" ] && ! scrubbed cleanroom shell "$run_id" \
+    -c 'claude plugin marketplace add glw907/cairn-cms && claude plugin install cairn@cairn' >&2; then
+    echo "The plugin did not install, so no agent started." >&2
+    exit 1
+  fi
   mkdir -p -m 0700 "$handoff_dir"
   # The run keeps its own copy, so a rebuild mid-run changes nothing it ran. It is copied before the
   # harness file is written, so a failed copy leaves no record of a run that never started.
@@ -309,24 +379,38 @@ export GATE_BEGIN
 case "${1:-}" in
   naive)
     shift
-    transcript=""
+    round=""
+    usage="Usage: run-gate.sh naive --round <name> [--plugin] [--headed] [--conductor-transcript <path>]"
     while [ $# -gt 0 ]; do
       case "$1" in
         --headed) headed=--headed; shift ;;
-        --conductor-transcript) transcript="${2:-}"; shift 2 ;;
-        *) echo "Usage: run-gate.sh naive [--headed] [--conductor-transcript <path>]" >&2; exit 2 ;;
+        --plugin) plugin=1; shift ;;
+        --round)
+          case "${2:-}" in "" | -*) echo "$usage" >&2; exit 2 ;; esac
+          round="$2"; shift 2 ;;
+        --conductor-transcript) shift; shift || true ;;
+        *) echo "$usage" >&2; exit 2 ;;
       esac
     done
-    refuse_unless_clear naive "$transcript"
+    if [ -z "$round" ]; then
+      echo "Refused: an agent run needs --round <name>, since a round has at most 5." >&2
+      echo "$usage" >&2
+      exit 2
+    fi
+    refuse_unless_clear naive "$round"
     new_run_dir naive
     refuse_unless_swept
     start_run naive
+    # Written before `cleanroom run`, whose watcher rewrites the whole file. That row takes over the
+    # state and never holds the round, the plugin, or the version. `cleanroom` reads `start` on every row.
+    node -e 'const [name, round, plugin, version, dir] = process.argv.slice(1); process.stdout.write(JSON.stringify({ name, start: Date.now() / 1000, state: "starting", leg: "naive", round, plugin: plugin === "1", version, dir }) + "\n");' \
+      "$run_id" "$round" "$plugin" "$engine" "$run_dir" >>"$cleanroom_root/ledger.jsonl"
     goal='Set up a new cairn site and sign in as owner. cairn is at https://github.com/glw907/cairn-cms.'
     if ! scrubbed cleanroom run "$run_id" --goal "$goal" \
       --secret CF_WS_CAIRN_CLEANROOM_TOKEN:CAIRN_CF_SETUP_TOKEN \
       --secret CLAUDE_CLEANROOM_OAUTH_TOKEN:CLAUDE_CODE_OAUTH_TOKEN \
       --env npm_config_tag=gate \
-      --cap-usd "$preflight_cap" --cap-min 60 >&2; then
+      --cap-usd 20 --cap-min 60 >&2; then
       tmx kill-session -t "cleanroom-$run_id-stand-in" 2>/dev/null || true
       echo "cleanroom run failed; the stand-in is stopped." >&2
       exit 1
@@ -382,6 +466,9 @@ run_dir="$state/runs/$(date +%Y%m%dT%H%M%S)"
 mkdir -p -m 0700 "$run_dir"
 echo "$$ $run_dir" >"$state/lock.holder"
 echo "run dir: $run_dir"
+case " $* " in
+  *" --apply "*) remove_old_runs ;;
+esac
 
 # Not `exec`: the exit status lands in the run directory however the run ends, so a backgrounded
 # run can be read afterwards.

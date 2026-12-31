@@ -46,6 +46,10 @@ export const SECRETS = {
 /** The Cloudflare account, as `_fake-account.mjs` keeps it. */
 export interface Account {
   isSignedIn: boolean;
+  /** The accounts the sign-in sees, in place of the one that holds everything here. */
+  accounts?: { id: string; name: string }[];
+  /** What the sign-in may do, in place of all setup needs. */
+  scopes?: string[];
   zones: unknown[];
   databases: string[];
   buckets: string[];
@@ -63,7 +67,7 @@ export interface Orders {
   /** The first words of a command that hangs after it did its work. */
   hold?: string;
   /** The first words of a command that Cloudflare refuses, and what it prints. */
-  refusal?: { words: string; stderr: string };
+  refusal?: { words: string; stdout?: string; stderr: string };
 }
 
 const certificate = certify(HOST);

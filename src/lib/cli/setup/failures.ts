@@ -7,6 +7,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import type { StepFailure } from '../term/progress-state.js';
 import { leftInPlace, type LocalState } from './left.js';
 import type { RunFile } from './run-file.js';
+import { dropUnseen, type Scrubber } from './scrub.js';
 
 const KEPT = 'Setup stopped at this step. Finished steps are saved.';
 const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
@@ -44,4 +45,29 @@ export function failureFor(error: unknown, { run, ...local }: LocalState & { rea
     do: remediation,
     ...(detail !== '' && detail !== title && { detail }),
   };
+}
+
+/** What a failure is worded from, besides its error. */
+interface FailureFacts extends LocalState {
+  readonly run: RunFile;
+  readonly scrubber: Scrubber;
+}
+
+/** Words an error for a person, with every secret the run has met taken out. */
+export function describeFailure(error: unknown, { scrubber, ...facts }: FailureFacts): StepFailure {
+  const clean = (text: string): string => scrubber.scrub(dropUnseen(text));
+  const { happened, did, left, do: toDo, detail } = failureFor(error, facts);
+  return {
+    happened: clean(happened),
+    did: clean(did),
+    left: left && clean(left),
+    do: clean(toDo),
+    detail: detail && clean(detail),
+  };
+}
+
+/** Words an error that stopped a plan, which creates nothing, and names the condition it met. */
+export function describePlanFailure(error: unknown, facts: Omit<FailureFacts, 'run' | 'keyFileExists'>): StepFailure & { readonly reason: string } {
+  const failure = describeFailure(error, { ...facts, run: {}, keyFileExists: false });
+  return { reason: readError(error).id, ...failure, did: 'Setup stopped. The plan created nothing.' };
 }

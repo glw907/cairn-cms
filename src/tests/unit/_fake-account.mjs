@@ -39,8 +39,8 @@ const replies = [
       ? {
           authenticated: true,
           email: 'marlow@example.com',
-          accounts: [{ id: 'fedcba9876543210fedcba9876543210', name: 'Marlow' }],
-          scopes: ['zone:read', 'account_api_tokens:create'],
+          accounts: account.accounts ?? [{ id: 'fedcba9876543210fedcba9876543210', name: 'Marlow' }],
+          scopes: account.scopes ?? ['zone:read', 'account_api_tokens:create'],
           tokenValid: true,
         }
       : { authenticated: false },
@@ -73,7 +73,8 @@ const replies = [
   { match: ['build'] },
   { match: ['deploy'] },
 ];
-if (fails) replies.unshift({ match: refusal.words.split(' '), stderr: refusal.stderr, exit: 1 });
+// A refused command still prints what it had printed by then, such as the code of a sign-in that expires.
+if (fails) replies.unshift({ match: refusal.words.split(' '), stdout: refusal.stdout, stderr: refusal.stderr, exit: 1 });
 replaceFile(scenarios, JSON.stringify(replies));
 
 if (!fails) {

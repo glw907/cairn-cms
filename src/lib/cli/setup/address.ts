@@ -19,6 +19,11 @@ export function readHostName(typed: string): string | undefined {
   return isHostName(address) ? address : undefined;
 }
 
+/** Whether a host name is the domain or a name under it. */
+export function isOnDomain(address: string, zoneName: string): boolean {
+  return address === zoneName || address.endsWith(`.${zoneName}`);
+}
+
 /** Says what the address has to be. Without the domain's name, it says so of any domain. */
 export function describeAddressRule(zoneName?: string): string {
   return `The site's address has to be ${zoneName ?? 'your domain'} or a name under it, such as www.${zoneName ?? 'example.com'}, with no https:// or path`;

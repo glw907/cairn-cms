@@ -257,6 +257,26 @@ export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions):
   }
 }
 
+/**
+ * Finds a session that setup can go on with.
+ * @returns undefined when the owner has to sign in: no one is, or the sign-in can't create the deploy token
+ * @throws CairnError as `checkSuppliedToken` does, for a token that no one is signed in by
+ */
+export async function findSession(runner: CfRunner, call: CfCallOptions): Promise<CfSession | undefined> {
+  const session = await readSession(runner, call);
+  if (runner.source === 'token') return session ?? (await checkSuppliedToken(runner, call));
+  return canCreateTokens(session) && session?.tokenValid !== false ? session : undefined;
+}
+
+/**
+ * Checks that a session came with an account to put the site in.
+ * @throws CairnError `setup.provider-unreachable` when it has none, since `cf` reads a lost connection that way
+ */
+export function requireAccounts(session: CfSession): CfSession {
+  if (session.accounts.length > 0) return session;
+  throw new CairnError('setup.provider-unreachable', { message: 'Setup got no list of accounts from Cloudflare' });
+}
+
 /** Checks an `auth list` reply for the names setup reads. */
 const isProfiles = (value: unknown): value is { name: string }[] =>
   Array.isArray(value) && value.every((profile) => typeof profile?.name === 'string');

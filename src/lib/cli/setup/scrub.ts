@@ -2,12 +2,25 @@
 // request that failed can each quote a token, whole, cut short, or encoded, so every line a person or
 // a log sees goes through `scrub` first. It matches short runs of characters and not whole values,
 // because an error message often quotes only part of what it was given.
+import { stripVTControlCharacters } from 'node:util';
 
 /** The shortest run of a secret's characters that `scrub` removes. A shorter secret is matched whole. */
 const RUN = 8;
 
 /** What stands in the text where a secret was. */
 const REMOVED = '[removed]';
+
+/** What a screen drops or shows at no width, other than line breaks and tabs. */
+const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
+/**
+ * Drops control sequences and every character the owner can't see. One inside a secret would hide it from the
+ * scrubber, and the owner would still see the whole secret. So text a provider had a part in comes through here
+ * before `scrub`.
+ */
+export function dropUnseen(text: string): string {
+  return stripVTControlCharacters(text).replaceAll(UNSEEN, '');
+}
 
 /** Holds a run's secrets, and takes them out of text. */
 export interface Scrubber {

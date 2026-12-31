@@ -344,3 +344,26 @@ describe('vocabularySaveAction', () => {
     expect(result.data.error).toBe('Another change was saved at the same moment. Save again.');
   });
 });
+
+describe('a refused save on a site with a vocabulary', () => {
+  it('echoes every checked tag', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    seeded();
+    // The entry read fails, so the refusal comes before the entry's own tags are known.
+    const double = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return url.includes('/contents/') ? new Response('boom', { status: 500 }) : double(input, init);
+    });
+    const routes = createContentRoutesInternal({
+      runtime: runtime({ vocabulary: [{ value: 'svelte', label: 'Svelte' }, { value: 'rust', label: 'Rust' }] }),
+    });
+    // `extra` is a tag outside the vocabulary that the entry already carries.
+    const form = new URLSearchParams([['title', 'Hi'], ['topics', 'svelte'], ['topics', 'rust'], ['topics', 'extra'], ['body', 'b']]);
+    const result = (await routes.saveAction(
+      contentEvent({ url: 'https://t.example/admin/posts/first', params: { concept: 'posts', id: 'first' }, form }),
+    )) as unknown as { status: number; data: { frontmatter: Record<string, unknown> } };
+    expect(result.status).toBe(503);
+    expect(result.data.frontmatter).toEqual({ title: 'Hi', topics: ['svelte', 'rust', 'extra'] });
+  });
+});

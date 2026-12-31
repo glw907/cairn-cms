@@ -138,6 +138,10 @@ island.
   // body, so it falls back to the committed data.body. untrack() captures the initial value without
   // subscribing to future prop changes.
   let body = $state(untrack(() => form?.body ?? data.body));
+  // The field values the form renders, seeded once like `body`. A refused save returns every
+  // submitted field, and that record replaces the stored one whole: a field the author cleared can
+  // be missing from it, and a merge would bring the stored value back.
+  const frontmatter = untrack(() => form?.frontmatter ?? data.frontmatter);
   // The save and publish requests, the dirty tracking and the one Save guard, the refused-field
   // pointer, and the leave guard (edit-submit.svelte.ts). Built here, during init, so its
   // beforeNavigate registers. The `.cm-` reads stay in this file, so the module takes them as
@@ -803,11 +807,11 @@ island.
         <input
           class="cairn-doc-title validator w-full border-0 bg-transparent text-[1.875rem]/[2.25rem] font-bold font-[family-name:var(--font-display)] placeholder:text-muted aria-invalid:outline-1 aria-invalid:-outline-offset-1 aria-invalid:outline-error user-invalid:outline-1 user-invalid:-outline-offset-1 user-invalid:outline-error {prefs.focusMode ? 'cairn-doc-title-dim' : ''}"
           name="title"
-          value={String(data.frontmatter.title ?? '')}
+          value={String(frontmatter.title ?? '')}
           placeholder={titleField.label}
           aria-label={titleField.label}
           required={titleField.required}
-          {@attach titleBounds && checkLength(titleBounds, titleBounds.label, String(data.frontmatter.title ?? ''))}
+          {@attach titleBounds && checkLength(titleBounds, titleBounds.label, String(frontmatter.title ?? ''))}
         />
       </div>
     {/if}
@@ -962,7 +966,7 @@ island.
        physically inside the edit form so its uncontrolled fields submit. -->
   <EditDetails
     bind:this={details}
-    {data}
+    data={{ ...data, frontmatter }}
     open={detailsOpen}
     fields={detailFields}
     hasDraft={!!draftField}

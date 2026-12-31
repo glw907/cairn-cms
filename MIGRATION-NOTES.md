@@ -372,6 +372,8 @@ If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold work
 
 `/healthz?live=1` now asks GitHub for a token only when the browser is signed in as an owner. A script or uptime monitor that called it gets the plain answer, with no `githubAppToken`, so point the monitor at `/healthz` and open the live check yourself in a signed-in browser. Outside `/admin`, the guard names the owner at that address alone, so move a health route mounted elsewhere to `/healthz` if you use the live check. The guard also calls your `identity` resolver there, if you wrote one. A gate that covers only `/admin` never sees that request, so the resolver must verify a signed credential and never trust a plain header. On a site behind Cloudflare Access, follow the publish steps in [Rotate the GitHub App key](https://github.com/glw907/cairn-cms/blob/main/docs/admin/rotate-the-github-app-key.md#verify-the-new-key) instead.
 
+A refused save or publish now returns the submitted fields as `frontmatter` on `ContentFormFailure`, and the built-in edit screen shows them. A site that mounts the built-in admin changes nothing. A site with an edit screen of its own can read `form.frontmatter` in place of the stored record after a refusal. A missing default branch now answers a save with a 503 refusal and a `commit.failed` record, where it threw a 500, so repoint any alert that watched for the 500.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

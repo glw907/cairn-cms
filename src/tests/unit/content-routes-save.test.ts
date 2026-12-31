@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { stringify as devalueStringify } from 'devalue';
 import { makeGithubBackend } from '../../lib/github/backend.js';
 import { GithubDouble } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
@@ -118,7 +119,7 @@ describe('saveAction', () => {
     expect(writes).toEqual([]);
     // conventions pass, Task 5: saveAction now declares ActionFailure<ContentFormFailure> (the
     // flattened type); this holds the key set a SaveFailure carried.
-    expect(Object.keys(result.data).sort()).toEqual(['body', 'brokenLinks', 'error', 'field']);
+    expect(Object.keys(result.data).sort()).toEqual(['body', 'brokenLinks', 'error', 'field', 'frontmatter']);
   });
 
   it('rejects an invalid id before any commit', async () => {
@@ -395,6 +396,152 @@ describe('saveAction belt-and-braces date guard', () => {
     expect(result.data.error).toMatch(/Pick a date/i);
     expect(result.data.body).toBe('plain body');
     expect(gh.calls.some((c) => c.method === 'POST' && c.url.endsWith('/git/trees'))).toBe(false);
+  });
+});
+
+describe('the submitted fields on a refused save', () => {
+  const TITLE = { type: 'text' as const, name: 'title', label: 'Title', required: true };
+  const passes = (fm: Record<string, unknown>): ValidationResult => ({ ok: true, data: fm });
+
+  type Refusal = { status: number; data: { error: string; body: string; frontmatter: Record<string, unknown> } };
+
+  function postsRuntime(concept: Parameters<typeof postsConcept>[0] = {}, over: Partial<CairnRuntime> = {}): CairnRuntime {
+    return baseRuntime({ concepts: [postsConcept({ fields: [TITLE], validate: passes, ...concept })], ...over });
+  }
+
+  /** Answer the requests `match` picks with `status`, leaving the rest on the installed double. */
+  function failRequests(status: number, match: (method: string, url: string) => boolean): void {
+    const double = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (match((init?.method ?? 'GET').toUpperCase(), url)) return new Response('{"message":"no"}', { status });
+      return double(input, init);
+    });
+  }
+
+  it('returns the submitted fields with every refusal', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const topics = { type: 'multiselect' as const, name: 'topics', label: 'Topics', taxonomy: true };
+    const cases: {
+      name: string;
+      status: number;
+      error: RegExp;
+      runtime?: CairnRuntime;
+      concept?: string;
+      body?: string;
+      form?: Record<string, string>;
+      echoed?: Record<string, unknown>;
+      branches?: ConstructorParameters<typeof GithubDouble>[0];
+      arrange?: () => void;
+    }[] = [
+      {
+        name: 'an unreadable prior version',
+        status: 503,
+        error: /read the current version/,
+        arrange: () => failRequests(500, (method, url) => method === 'GET' && url.includes('/contents/')),
+      },
+      {
+        name: 'a failed validation',
+        status: 400,
+        error: /Title is too long/,
+        runtime: postsRuntime({ validate: () => ({ ok: false, errors: { title: 'Title is too long' } }) }),
+      },
+      {
+        name: 'a nested fragment',
+        status: 400,
+        error: /include another fragment/,
+        runtime: postsRuntime({ id: 'fragments', dir: 'src/content/fragments' }),
+        concept: 'fragments',
+        body: '::include{fragment="other"}',
+      },
+      {
+        name: 'a missing date',
+        status: 400,
+        error: /Pick a date/,
+        runtime: postsRuntime({ permalink: '/:year/:month/:slug', datePrefix: 'month' }),
+      },
+      {
+        name: 'an unlisted tag',
+        status: 400,
+        error: /not in your tag list/,
+        runtime: postsRuntime({ fields: [TITLE, topics] }, { vocabulary: [{ value: 'a', label: 'A' }] }),
+        form: { topics: 'brandnew' },
+        echoed: { topics: ['brandnew'] },
+      },
+      { name: 'a broken link', status: 400, error: /1 missing entry/, body: 'see [gone](cairn:pages/gone)' },
+      { name: 'an include with no fragment', status: 400, error: /missing its fragment/, body: '::include{}' },
+      { name: 'an unknown fragment', status: 400, error: /does not exist: gone/, body: '::include{fragment="gone"}' },
+      { name: 'a default branch with no head', status: 503, error: /weren't saved/, branches: {} },
+      {
+        name: 'a conflicting commit',
+        status: 409,
+        error: /changed since/,
+        arrange: () => failRequests(422, (method, url) => method === 'PATCH' && url.includes('/git/refs/')),
+      },
+    ];
+    for (const c of cases) {
+      new GithubDouble(c.branches ?? { main: {} }).install();
+      c.arrange?.();
+      const concept = c.concept ?? 'posts';
+      const id = '2026-05-hi';
+      const body = c.body ?? 'typed body';
+      const routes = createContentRoutesInternal({ runtime: c.runtime ?? postsRuntime() });
+      const result = (await routes.saveAction(
+        contentEvent({
+          url: `https://t.example/admin/${concept}/${id}`,
+          params: { concept, id },
+          form: { title: 'Typed title', ...c.form, body },
+        }),
+      )) as unknown as Refusal;
+      expect(result.status, c.name).toBe(c.status);
+      expect(result.data.error, c.name).toMatch(c.error);
+      expect(result.data.body, c.name).toBe(body);
+      expect(result.data.frontmatter, c.name).toEqual({ title: 'Typed title', ...c.echoed });
+    }
+  });
+
+  it('echoes an empty string for a file posted as text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    new GithubDouble({ main: {} }).install();
+    const summary = { type: 'textarea' as const, name: 'summary', label: 'Summary' };
+    const routes = createContentRoutesInternal({
+      runtime: postsRuntime({ fields: [TITLE, summary], validate: () => ({ ok: false, errors: { title: 'Enter a title' } }) }),
+    });
+    const form = new FormData();
+    form.append('title', new File(['x'], 'title.txt'));
+    form.append('summary', 'typed summary');
+    form.append('body', 'typed body');
+    const result = (await routes.saveAction(
+      contentEvent({ url: 'https://t.example/admin/posts/2026-05-hi', params: { concept: 'posts', id: '2026-05-hi' }, body: form }),
+    )) as unknown as Refusal;
+    expect(result.status).toBe(400);
+    expect(result.data.frontmatter).toEqual({ title: '', summary: 'typed summary' });
+    // SvelteKit serializes an action's answer with devalue, which throws on a File.
+    expect(() => devalueStringify(result.data)).not.toThrow();
+  });
+
+  it("refuses with the author's work when the default branch has no head", async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const routes = createContentRoutesInternal({ runtime: postsRuntime() });
+    for (const action of [routes.saveAction, routes.publishAction]) {
+      const gh = new GithubDouble({});
+      gh.install();
+      errorSpy.mockClear();
+      const result = (await action(saveEvent('2026-05-hi', { title: 'Typed title', body: 'typed body' }))) as unknown as Refusal;
+      expect(result.status).toBe(503);
+      expect(result.data).toMatchObject({
+        error: "Your changes weren't saved. Try again, and tell your site's developer if this keeps happening.",
+        body: 'typed body',
+        frontmatter: { title: 'Typed title' },
+      });
+      expect(gh.calls.filter((c) => c.method !== 'GET')).toEqual([]);
+      const record = errorSpy.mock.calls
+        .map((c) => c[0] as { event?: string; editor?: string; error?: string })
+        .find((r) => r.event === 'commit.failed');
+      expect(record?.editor).toBe('ed@t');
+      expect(record?.error).toMatch(/main.*no head/);
+    }
   });
 });
 

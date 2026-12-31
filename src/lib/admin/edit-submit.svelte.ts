@@ -1,7 +1,7 @@
 // cairn-cms: the edit screen's save and publish state, its dirty tracking, and its leave guard,
 // out of EditPage.svelte.
 
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { beforeNavigate } from '$app/navigation';
 import { applyAction, type SubmitFunction } from '$app/forms';
 import { FAILURE_NOTICE } from './refusal.js';
@@ -161,9 +161,11 @@ export function createEditSubmit(params: EditSubmitParams) {
   // a flag on any input event, and the navigation a save triggers reloads the page, which resets
   // both. After a failure answered in place the baseline is the loaded text whatever the refusal
   // echoed: the echo is the editor's unsaved text, not something committed.
+  // The flag starts true when the page loads from a refusal that returned the fields: they are
+  // unsaved, so Save has to be there to send them again.
   const bodyBaseline = $derived(failedInPlace ? data.body : (form?.body ?? data.body));
   const bodyDirty = $derived(params.getBody() !== bodyBaseline);
-  let fieldsDirty = $state(false);
+  let fieldsDirty = $state(untrack(() => form?.frontmatter !== undefined));
   const dirty = $derived(bodyDirty || fieldsDirty);
   const saveState = $derived(dirty ? 'Unsaved changes' : data.flash === 'saved' && !failedInPlace ? 'Saved' : '');
   // The one Save guard: every Save control and the Ctrl/Cmd+S chord read it. A running request

@@ -67,7 +67,7 @@ If every admin page, the sign-in page included, shows the same branded error, th
 
 The **Publish all** button appears only when something is waiting to publish. Its absence usually means nothing is pending, or that you're inside an entry, where the button never shows. If an editor has saved work that hasn't gone live and the button is still missing from the main screen, the site couldn't read GitHub to count what is pending. It hid the button rather than guess. Check the App the same way.
 
-**The log events:** `commit.failed` for an ordinary save and `publish.failed` for a publish. Their `reason` field is `conflict` in the ordinary case. Otherwise their `error` field carries what GitHub said. A `github.unreachable` record from the admin screens is the case where the missing button means something is wrong.
+**The log events:** `commit.failed` for an ordinary save and `publish.failed` for a publish. Their `reason` field is `conflict` in the ordinary case. Otherwise their `error` field carries what GitHub said, or says that the default branch has no head. In that case, the branch the site is set to use is missing on GitHub, often because someone renamed it. A `github.unreachable` record from the admin screens is the case where the missing button means something is wrong.
 
 ## A menu, Tags, or Settings save is refused
 

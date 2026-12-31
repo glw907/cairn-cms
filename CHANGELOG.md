@@ -659,6 +659,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: verify a signed credential in an `identity` resolver of your own, since the guard now also calls it on `/healthz?live=1`, where a gate that covers only `/admin` lets a visitor send any header.
 
+- **A refused save or publish keeps the fields the author typed.** Every refusal now returns the submitted fields beside the body, as the optional `frontmatter` member of `ContentFormFailure`. The edit screen shows them in place of the stored values, leaves a cleared field empty, and turns **Save** on. Before this, a refusal that loaded a full page put the stored fields back. When the repository's default branch is missing, a first save or publish now refuses in the editor with a 503 and logs `commit.failed`, where it showed an error page and lost the work.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

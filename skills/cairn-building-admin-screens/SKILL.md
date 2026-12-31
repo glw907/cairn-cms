@@ -5,8 +5,6 @@ description: Guides building, gating, arranging, or reviewing a screen inside a 
 
 # cairn-building-admin-screens
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 A custom admin screen is a SvelteKit route under `src/routes/admin/` that renders inside
 `CairnAdminShell`. The engine's TSDoc carries each export's contract; this skill carries the
 recipes, the orderings, and the traps between exports. Open the reference for the job.
@@ -98,11 +96,12 @@ The audit cannot judge these, because each needs to know what the screen is for:
 A screen is done, in order, only after:
 
 1. **The static audit passes**: `npm run check:cairn` (it compiles the admin sheet first) or
-   `npx cairn audit`. If `cairn` is on `PATH`, run `cairn doctor` too.
+   `npx cairn audit`. Run `npx cairn doctor` too.
 2. **For a derivation or a composition the toolkit does not cover**, the grader prompt
    (`references/grader-prompt.md`) passes against your captures.
-3. **The new route answers at run time.** Start `npm run dev -- --port 4173 --strictPort --host 127.0.0.1`
-   in the background (it signs you in as owner), then
+3. **The new route answers at run time.** Start
+   `CAIRN_DEV_BACKEND=1 npm run dev -- --port 4173 --strictPort --host 127.0.0.1`
+   in the background (the variable signs you in as owner), then
    `curl -sL -o /dev/null -w '%{http_code} %{url_effective}' http://127.0.0.1:4173/admin/<route>`.
    Expect a final `200` that is not `/admin/login`. A refusal or a login landing usually means the
    screen's access-map rule is missing. Stop the server afterward.

@@ -190,8 +190,7 @@ unmeasured.
 | `public-literals` on a color | a literal outside a token | move it to a token (`references/retheme-by-tokens.md`) |
 
 The audit reads values and never replaces the page. Also start the dev server with
-`CAIRN_DEV_BACKEND=1` (the scaffold's `npm run dev` sets it, and `/admin` opens as an owner with no
-sign-in email), open an entry in the editor, and confirm the preview renders in the theme's styles
+`CAIRN_DEV_BACKEND=1 npm run dev` (`/admin` opens as an owner with no sign-in email), open an entry in the editor, and confirm the preview renders in the theme's styles
 on the `--color-base-100` ground of the OS scheme. A scaffolded site carries a sample
 post that shows every element; open `/posts/every-element-on-this-site`, which renders the type scale
 and each directive against the current `theme.css`.

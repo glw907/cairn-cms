@@ -1,7 +1,5 @@
 # Pre-flight
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands in this skill don't run until it ships.
-
 Run this before calling a piece of extension work done, whether it built a custom admin screen,
 a login channel, or anything else that reaches into a cairn seam.
 
@@ -53,8 +51,7 @@ It does not inspect the `Stop` hook. If a developer added the hook from `referen
 to `.claude/settings.json`, it runs `npm run check:cairn --if-present` at the end of every session
 and blocks the stop on a finding; let it run rather than skipping past a failure. If the change
 touched anything under `/admin`, load the `cairn-building-admin-screens` skill and run its done-gate
-(the static `cairn audit` pass, plus `cairn doctor` when `cairn` is on `PATH`) before calling the
-screen finished. If
+(the static `npx cairn audit` pass, plus `npx cairn doctor`) before calling the screen finished. If
 `.claude/agents/cairn-extension-reviewer.md` is installed, run it over the diff: it is read-only,
 asks whether a new component could have been a stock daisyUI one and whether an action with more
 than two outcomes uses the `outcome` grammar, and returns accept, fix, or escalate.

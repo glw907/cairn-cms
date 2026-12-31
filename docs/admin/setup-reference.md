@@ -4,9 +4,21 @@ This page lists the names, files, steps, and exit codes of `cairn new`, the comm
 
 ## Command
 
-Run `npx cairn new` in the folder for the site, after `npm install @glw907/cairn-cms` there. The command takes no arguments, and its one option is `--help`. It needs a terminal window on the computer where you use your browser.
+In a new folder, run `npm create cairn-site`. It installs cairn in the folder and starts `cairn new`. In a folder that already has cairn, which includes the folder of a stopped run, `npx cairn new` does the same. Setup has been tested on Linux only.
 
-A new folder can hold only npm's files for cairn: `package.json`, `package-lock.json`, and `node_modules`.
+With no options, setup asks its questions on screen. It needs a terminal window on the computer where you use your browser, and it can't run over SSH.
+
+Three options run setup without its screens. A run takes one of them at a time, and each prints JSON.
+
+| Option | What it does | Over SSH |
+| --- | --- | --- |
+| `--dry-run` | Checks the form of the answers and prints the plan. It connects to nothing. | Yes |
+| `--plan` | Checks the answers with Cloudflare and writes the plan to `plan.json` in the `.cairn` folder. It creates nothing in your accounts. | Only with `CAIRN_CF_SETUP_TOKEN` set |
+| `--apply <plan>` | Creates the site from the plan in that file. You still approve pages in your browser. | No |
+
+`--dry-run` and `--plan` take the answers as more options, and [Set up a site with an agent](./set-up-with-an-agent.md#ask-the-owner-for-the-answers) lists them. When you use `npm create cairn-site`, put `--` before the options, as in `npm create cairn-site -- --help`. `--help` prints every option.
+
+A new folder can hold only npm's files for cairn, which are `package.json`, `package-lock.json`, and `node_modules`, and the `.cairn` folder that an earlier plan or run left.
 
 ## Environment
 
@@ -37,7 +49,7 @@ Setup's first check doesn't test every permission. It tests that the token can r
 
 Set the variable again to continue a stopped run. Without it, setup asks you to sign in to Cloudflare.
 
-The token replaces only the Cloudflare sign-in. You still answer the questions and approve the GitHub pages.
+The token replaces only the Cloudflare sign-in. You still give the answers and approve the GitHub pages.
 
 ## Names
 
@@ -62,6 +74,7 @@ Setup keeps its progress in a `.cairn` folder inside the site's folder, and Git 
 
 | File | What it holds |
 | --- | --- |
+| `plan.json` | The plan that `--plan` writes, with your answers and what setup would create. It holds no secret. |
 | `run.json` | Your answers and what setup learns as it runs, such as the ids of what it creates. It holds no secret. |
 | `setup.json` | The inputs that setup builds the site from. It holds no secret. |
 | `app-key.json` | The GitHub App's private key. Setup limits the file to your user account, and deletes it in the last step. |
@@ -70,7 +83,7 @@ Deleting the key file doesn't revoke the key, because the site's Worker holds a 
 
 ## Steps
 
-Setup shows these steps after you choose **Create the site**. A continued run starts at the first one that isn't done.
+Setup runs these steps after you choose **Create the site**, or when you run `--apply`. A continued run starts at the first one that isn't done.
 
 | Step | What happens |
 | --- | --- |
@@ -97,9 +110,9 @@ The following table lists the code that `cairn new` returns when it ends.
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The site is live. |
-| 1 | Setup couldn't start or couldn't finish. |
-| 2 | The command had an argument or an option it doesn't take. |
+| 0 | The site is live, or the plan was printed or written. |
+| 1 | Setup had no terminal, ran over SSH, or couldn't finish, or no one approved a page in time. An answer that fails a check with Cloudflare, such as an address already in use, also gives this code. |
+| 2 | An argument, an option, an answer, or the plan file can't be used, an answer is missing, or `--plan` ran in a folder where setup has started. |
 | 130 | You stopped setup with Ctrl+C. |
 
 ## See also

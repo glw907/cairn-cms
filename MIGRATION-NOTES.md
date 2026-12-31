@@ -159,16 +159,16 @@ A new site's starter content is a standard set of pages and posts in place of th
 A site whose `.github/workflows/deploy.yml` came from an earlier template needs no change, because a workflow without `--force` keeps working while wrangler skips its confirmation prompt in CI. To match a new site, add the flag to the migrations step, so the line reads `npx wrangler d1 migrations apply AUTH_DB --remote --force`. The flag needs wrangler 4.165.0 or later.
 
 The Go tool is removed. The `cairn` command, the `create-cairn-site` launcher behind `npm create
-cairn-site`, and the launcher's platform packages are gone, and the command is being rebuilt inside
-this package. A site that the Go command or the earlier JavaScript wizard made keeps working, because
+cairn-site`, and the launcher's platform packages are gone, and `cairn new` is rebuilt inside this
+package. A site that the Go command or the earlier JavaScript wizard made keeps working, because
 nothing in a site depends on either. The wizard's setup records, kept under the operator's state
-directory, hold the GitHub App's secrets in plaintext on disk until the operator removes them by hand,
+directory, hold the GitHub App's secrets in plaintext on disk until `cairn new` or the operator removes them,
 so delete a wizard record once its site is set up.
 
 `schema/cairn-health.schema.json` no longer lists `provider-console` in the `actor` enum of a fix, so a payload naming it no longer validates. No `cairn` release ever wrote it, and `schemaVersion` stays 1. If you keep a copy of that enum, or a branch that handles the value, remove it.
 
 The engine package also ships the Waymark site template and its theme catalog beside `dist`, for the
-`cairn new` command that a later release adds. A site that already deploys is unaffected, and no
+`cairn new` command. A site that already deploys is unaffected, and no
 export, entry point, or migration changes.
 
 A new site's template also carries a `.claude/settings.json` that offers the Svelte, Cloudflare, and
@@ -354,7 +354,11 @@ Consumers must: nothing.
 
 A `cairn take-over`, `changes`, `give-back`, `pages`, or `update` run now refuses a stock index that records the wrong path for a taken-over page. [Is it working?](https://github.com/glw907/cairn-cms/blob/main/docs/admin/is-it-working.md#fix-what-the-error-message-names) says how to restore the index.
 
-No command shows setup's terminal screens yet, so their layout and color changes need nothing from your site.
+Setup's terminal screens belong to `cairn new`, so their layout and color changes need nothing from your site.
+
+`npx cairn new` sets up a new site, and nothing in an existing site changes for it. A site it makes pins `cf` `1.4.0`, the version the engine now installs as a runtime dependency and runs during setup. An existing site doesn't have to change its own `cf` pin.
+
+If the retired JavaScript wizard left records in your state directory, the first screen of `cairn new` says how many, and setup deletes them when you continue. They hold the GitHub App's secrets in plaintext.
 
 ## 0.99.0-rc.4
 

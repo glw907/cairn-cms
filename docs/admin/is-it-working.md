@@ -64,7 +64,7 @@ The report names a check by its title and never by its condition id. This page f
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
-Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential. `cairn health` runs two of them, for a site in cairn's registry, which `cairn new` adds a site to and `cairn adopt` adds any other to. No command runs the others yet. Each section says which case it is.
+Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential. `cairn health` runs two of them, for a site in cairn's registry, which `cairn adopt` adds a site to. No command runs the others yet. Each section says which case it is.
 
 A site that `cairn new` made deploys through GitHub Actions. For such a site, the `cairn health` deploy check reads the latest deployment of the site's Worker, because such a site has no Workers Builds trigger to read. The check fails when the Worker has never deployed, and otherwise it reports when the latest deployment was made.
 

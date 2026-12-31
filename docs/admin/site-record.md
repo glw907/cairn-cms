@@ -6,7 +6,7 @@ This page lists every field of `cairn-site.json`, the file at the root of your s
 
 ## The site record
 
-`cairn new` writes `cairn-site.json` when it creates the site and rewrites its `deploy` values as setup finishes. It writes no TypeScript. The site's `cairn.config.ts` imports the record and reads the public address, the sign-in sender, the GitHub App's identity, and the AI posture from it, so you change a value in the record.
+`cairn new` writes `cairn-site.json`, with its `deploy` values, when it writes the site's files. The site's `cairn.config.ts` imports the record and reads the public address, the sign-in sender, the GitHub App's identity, and the AI posture from it, so you change a value in the record.
 
 The record follows a fixed set of rules, written down in [`schema/cairn-site-1.schema.json`](https://github.com/glw907/cairn-cms/blob/main/schema/cairn-site-1.schema.json). When the site builds, cairn's Vite plugin, `cairnManifest()`, checks the record against those rules before it does anything else. A record that isn't JSON or breaks a rule stops the build with one line that names the file and, for a broken rule, the first field at fault. Three of the rules govern a value's form: `theme` must be a lowercase id, `deploy.publicOrigin` must be an `https` origin with no path, and `deploy.emailFrom` must be an email address. A `theme` that names a theme the installed package doesn't include stops the build the same way, and the line lists the themes it does include. The plugin skips the check for a site with no record. [Check that your site works](./is-it-working.md#validate-the-site-record) covers the same check in `cairn doctor`.
 
@@ -18,10 +18,10 @@ The following table lists every field. A dotted name such as `deploy.github.owne
 
 | Field | What it holds | Set by | Required |
 | --- | --- | --- | --- |
-| `kind` | The kind of site: `blog`, `portfolio`, `docs`, `landing`, or `organization`. | The template | Yes |
-| `features` | The features the site turns on, as a list. | The template | Yes |
-| `theme` | The id of the site's public theme, such as `waymark`. It must name a theme that ships in the installed `@glw907/cairn-cms` package. Leave it out and the site gets `waymark`. | Not set by `cairn new` | No |
-| `themeOptions` | The theme's option choices, keyed by the option names in the theme's manifest. | The template | Yes |
+| `kind` | The kind of site: `blog`, `portfolio`, `docs`, `landing`, or `organization`. | `cairn new`, from your answer | Yes |
+| `features` | The features the site turns on, as a list. | `cairn new`, as an empty list | Yes |
+| `theme` | The id of the site's public theme, such as `waymark`. It must name a theme that ships in the installed `@glw907/cairn-cms` package. Leave it out and the site gets `waymark`. | `cairn new`, from your answer | No |
+| `themeOptions` | The theme's option choices, keyed by the option names in the theme's manifest. | `cairn new`, from your answers | Yes |
 | `aiPosture` | Whether the site invites or declines AI use of its content: `invite` or `decline`. Leave it out until the owner chooses. | `cairn new`, from your answer | No |
 | `scaffold.engine` | The engine version that `cairn new` installed. | `cairn new` | Yes |
 | `scaffold.composer` | The composer that assembled the site, when one did. `cairn new` doesn't write it. | Not set by `cairn new` | No |

@@ -3,6 +3,7 @@
 Initiative: cairn-setup
 Status: approved 2026-12-28 (Geoff: "yes", to the spec with the 30-day token that can create other tokens)
 Merge rule: deviation
+Next: docs/internal/plans/2026-12-30-site-features-spec.md
 
 After this round, an owner can ask an agent for a cairn site. The agent asks a few questions and shows a plan, then builds the site while the owner approves pages in a browser. Today no agent can do it: setup needs a person at a terminal, and the guide for agents describes a tool that was deleted. The round is done when two agents, one with cairn's plugin and one without, each get a live site and a signed-in owner from the docs alone, and cleanup leaves nothing on the test accounts.
 

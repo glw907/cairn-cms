@@ -190,12 +190,21 @@ export const prerender = false;
 ```
 
 The stock handler wraps `loadHealth`: it answers 200 or 503 by the check's verdict, sets `no-store`
-on every answer, and answers a thrown check with 503 and a fixed body in place of an unguarded 500.
+and `nosniff` on every answer, and answers a thrown check with 503 and a fixed body in place of an
+unguarded 500.
 A site that wants another shape writes its own handler over `loadHealth` from
-`@glw907/cairn-cms/sveltekit`. `/healthz?live=1` mints one installation token and
-reports it under `githubAppToken`. A settled verdict answers every live request in the same
-isolate for 60 seconds, and parallel callers share one mint. The admin side of the check is
+`@glw907/cairn-cms/sveltekit`.
+
+`/healthz?live=1` in a browser signed in as an owner also mints one installation token and reports
+the result under `githubAppToken`. A visitor, an editor, or a `curl` gets the plain answer with no
+`githubAppToken`. A settled verdict answers every live request from an owner in the same isolate for
+60 seconds, and parallel callers share one mint. The admin side of the check is
 `docs/admin/rotate-the-github-app-key.md`.
+
+The guard sets `event.locals.cairnEditor` for this check at `/healthz?live=1` and nowhere else
+outside `/admin`. A health route at another address outside `/admin` always gives the plain answer.
+So does `/healthz` on a site whose identity gate, such as Cloudflare Access, covers only `/admin`,
+since the resolver finds no identity to prove there.
 
 `prerender = false` is required on a site that prerenders by default: without it the build
 freezes a permanent `ok: false` taken when the GitHub App key is absent.

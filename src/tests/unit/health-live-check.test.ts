@@ -6,6 +6,7 @@ import type { CheckClock } from '../../lib/sveltekit/health.js';
 import { testEvent } from '../helpers/test-event.js';
 import { setFakeEnv } from '../helpers/cloudflare-workers-fake.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
+import type { Editor } from '../../lib/auth/types.js';
 
 // A key pair generated for this file, never a real App key. The PEM label is assembled at run
 // time; the signer reads any label other than the PKCS#1 one as PKCS#8.
@@ -50,9 +51,15 @@ function runtime(installationId: string): CairnRuntime {
   };
 }
 
-function healthEvent(env: Record<string, unknown>, live: boolean) {
+const owner: Editor = { email: 'own@x.dev', displayName: 'Own', role: 'owner', capability: 'owner' };
+
+/** A health request, from a signed-in owner unless `editor` says otherwise; `null` is a visitor. */
+function healthEvent(env: Record<string, unknown>, live: boolean, editor: Editor | null = owner) {
   setFakeEnv(env);
-  return testEvent({ url: live ? 'https://t.example/healthz?live=1' : 'https://t.example/healthz' });
+  return testEvent({
+    url: live ? 'https://t.example/healthz?live=1' : 'https://t.example/healthz',
+    locals: editor ? { cairnEditor: editor } : {},
+  });
 }
 
 function tokenResponse(): Response {
@@ -448,5 +455,38 @@ describe('loadHealth with ?live=1', () => {
     const data = await loadHealth(healthEvent({ GITHUB_APP_PRIVATE_KEY_B64: keyB64 }, false), { runtime: runtime(nextInstallation()) });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(data.checks).not.toHaveProperty('githubAppToken');
+  });
+});
+
+describe('loadHealth with ?live=1 from anyone but an owner', () => {
+  const others: Array<Editor | null> = [
+    null,
+    { ...owner, role: 'editor', capability: 'editor' },
+    // The capability decides, never the role's name.
+    { ...owner, capability: 'none' },
+  ];
+
+  it('answers a visitor and an editor exactly as the plain call, with no fetch', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => tokenResponse());
+    const env = { GITHUB_APP_PRIVATE_KEY_B64: keyB64 };
+    const rt = runtime(nextInstallation());
+    const plain = JSON.stringify(await loadHealth(healthEvent(env, false, null), { runtime: rt }));
+    for (const editor of others) {
+      expect(JSON.stringify(await loadHealth(healthEvent(env, true, editor), { runtime: rt }))).toBe(plain);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers a visitor plainly inside the minute after an owner's check", async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const env = { GITHUB_APP_PRIVATE_KEY_B64: keyB64 };
+    const rt = runtime(nextInstallation());
+    const checked = await loadHealth(healthEvent(env, true), { runtime: rt });
+    expect(checked.checks.githubAppToken).toEqual({ ok: false, detail: 'key_refused' });
+    const visitor = await loadHealth(healthEvent(env, true, null), { runtime: rt });
+    expect(visitor.ok).toBe(true);
+    expect(visitor.checks).not.toHaveProperty('githubAppToken');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

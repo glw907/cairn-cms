@@ -28,7 +28,7 @@ cairn owns markdown content and the editor and admin frame. Everything else a si
 - `render` is the site's renderer, which turns markdown into the public page. Public output stays design-agnostic, so each site brings its own.
 - The role list names the site's roles, and the access map narrows what each reaches. Owner and editor with magic-link sign-in are the defaults.
 - The `identity` option on the auth guard replaces magic links with an outside gate, such as Cloudflare Access.
-- A route file under `src/routes/admin/` renders inside the admin shell behind the same guard, and `navLayout` lists it in the sidebar. The guard sets `locals.cairnEditor` to the signed-in editor on admin routes only. The admin toolkit, built with DaisyUI and Tailwind, supplies the components.
+- A route file under `src/routes/admin/` renders inside the admin shell behind the same guard, and `navLayout` lists it in the sidebar. The guard sets `locals.cairnEditor` to the signed-in editor on admin routes and on the health check's live request, `/healthz?live=1`, and nowhere else. The admin toolkit, built with DaisyUI and Tailwind, supplies the components.
 - `media` configures the media store.
 
 ## Stability tiers

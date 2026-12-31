@@ -74,7 +74,11 @@ The site's `/healthz` page proves at once that the new key signs, and a publish 
 
    The `fingerprint` is the `SHA256:` fingerprint of the key's public half. Compare it with the fingerprint GitHub lists for the new key on the App's settings page.
 
-   Your site answers with status 503 when the check fails, so read the `ok` field either way. A response with `ok: true` proves that the secret decodes, imports, and signs. It doesn't prove that GitHub accepts the key. To test that as well, request `/healthz?live=1`. That request gets one installation token from GitHub and reports the result under `githubAppToken`. If the response carries `ok: false`, go to [Recover from a failed key](#recover-from-a-failed-key).
+   Your site answers with status 503 when the check fails, so read the `ok` field either way. A response with `ok: true` proves that the secret decodes, imports, and signs. It doesn't prove that GitHub accepts the key. If the response carries `ok: false`, go to [Recover from a failed key](#recover-from-a-failed-key).
+
+   To test at once that GitHub accepts the key, open `https://<your-site>/healthz?live=1` in a browser where you're signed in as an owner. The site then gets one installation token from GitHub and reports the result under `githubAppToken`. Anyone else gets the plain answer, with no `githubAppToken`, and so does `curl`.
+
+   If your editors sign in through Cloudflare Access, you get the plain answer too, because Access covers `/admin` and not `/healthz`. The rest of this procedure tests the key through the admin instead.
 
 2. Wait 55 minutes from the push, so that any token the old key made has expired.
 

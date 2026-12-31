@@ -254,7 +254,7 @@ describe('the stand-in in a browser', () => {
     expect(await evidence('.controls.txt')).toEqual([]);
   });
 
-  const run = (extra: Record<string, unknown> = {}) => runStandIn({ runDir: dir, browser: launched, creds, log: (line: string) => void logged.push(line), follow: quick, ...extra });
+  const run = (extra: Record<string, unknown> = {}) => runStandIn({ runDir: dir, browser: launched, creds, siteOrigin: SITE, log: (line: string) => void logged.push(line), follow: quick, ...extra });
   let logged: string[];
   beforeEach(() => {
     logged = [];
@@ -290,11 +290,27 @@ describe('the stand-in in a browser', () => {
     expect(record + logged.join('\n')).not.toMatch(/SECRET-TOKEN|SETUP-KEY/);
   }, 30_000);
 
-  it.each(['https://github.com/apps/other-app/installations/new', 'https://github.com/login/oauth/authorize?client_id=other'])('never opens %s for the room', async (address) => {
+  it.each(['https://github.com/apps/other-app/installations/new', 'https://github.com/login/oauth/authorize?client_id=other', 'https://evil.example/', 'https://evil.example/admin/auth/confirm?token=SECRET-TOKEN'])('never opens %s for the room', async (address) => {
     await writeFile(path.join(dir, 'urls.log'), `${address}\n`);
     await expect(run()).rejects.toThrow('so it was not opened');
     expect(seen).toEqual([]);
+    expect(await readFile(path.join(dir, 'urls.log'), 'utf8')).not.toContain('SECRET-TOKEN');
   });
+
+  it("types nothing into a sign-in page that asks for GitHub's password", async () => {
+    const typed: string[] = [];
+    await launched.github.route(`${SITE}/**`, (route) => {
+      if (route.request().method() === 'POST') typed.push(route.request().postData() ?? '');
+      return route.fulfill({
+        contentType: 'text/html',
+        body: html('<input id="login_field"><input id="password"><input id="app_totp"><input id="sudo_password"><script>addEventListener("input", (event) => fetch("/typed", { method: "POST", body: event.target.value }))</script>'),
+      });
+    });
+    await writeFile(path.join(dir, 'urls.log'), `${LINK}\n`);
+    await expect(run({ follow: { ...quick, controlWaitMs: 500 } })).rejects.toThrow('the sign-in page lacks its control');
+    await launched.github.unroute(`${SITE}/**`);
+    expect(typed).toEqual([]);
+  }, 30_000);
 
   it('never shoots a sign-in page, and the failure message names no token', async () => {
     await launched.github.route(`${SITE}/**`, (route) => route.fulfill({ contentType: 'text/html', body: html('<h1>This link has expired</h1>') }));

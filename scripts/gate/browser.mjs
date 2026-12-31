@@ -136,7 +136,8 @@ export async function showsChallenge(page) {
 }
 
 /**
- * Handle GitHub's sign-in, two-factor, and sudo prompts when the page is one.
+ * Handle GitHub's sign-in, two-factor, and sudo prompts when the page is one. A page on any other
+ * site gets nothing typed into it, whatever fields it shows.
  * @param {import('playwright').Page} page the page
  * @param {Creds} creds the machine account
  * @param {number} pauseMs the pause after the page moves on
@@ -144,6 +145,7 @@ export async function showsChallenge(page) {
  * @throws {ChallengeError} when the page shows a challenge, before anything is filled in
  */
 export async function answerAccountPrompts(page, creds, pauseMs = 500) {
+  if (!URL.canParse(page.url()) || new URL(page.url()).origin !== 'https://github.com') return false;
   if (await showsChallenge(page)) throw new ChallengeError(`a challenge page at ${where(page.url())}: only a person may answer it`);
   if (await visible(page.locator('#login_field'))) {
     await page.locator('#login_field').fill(creds.login);
@@ -489,6 +491,8 @@ export async function stepGithubPage(page, { creds, repository, evidence, pauseM
       await failPage(page, evidence, `${why}, so nothing was installed`);
     }
     await writeControls(page, evidence, 'install');
+    // A challenge can appear while the repository is chosen.
+    if (await answerOrStop(page, creds, evidence, pauseMs)) return 'account-prompt';
     await install.first().click();
     // GitHub sends the browser back to setup's page, which can be gone by then.
     await page.waitForURL((url) => !url.pathname.includes('/installations/'), { timeout: 30_000 }).catch(() => {});

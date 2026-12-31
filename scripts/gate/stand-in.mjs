@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { classifyUrl, clearLoggedQuery, createRepository, failPage, handleUrl, isLoopback, readOpenedAddress, sleep as realSleep, stepGithubPage, tailUrlLog, visible } from './browser.mjs';
 import { authoritativeAddress } from './resolve.mjs';
 import { makeSession } from './gate.mjs';
+import { LIVE_ORIGIN } from './grade.mjs';
 
 /**
  * Whether the server behind setup's page has gone: a connection to its origin is refused.
@@ -216,6 +217,7 @@ export async function openSignInLink(link, options) {
  * @property {string} runDir the run directory, holding `urls.log`
  * @property {import('./browser.mjs').Launched} browser the machine account's browser
  * @property {import('./browser.mjs').Creds} creds the machine account
+ * @property {string} siteOrigin the origin of the site the run sets up, the only one a sign-in link may name
  * @property {AbortSignal} [signal] ends the tail early
  * @property {(line: string) => void} [log] one line per event
  * @property {Partial<FollowOptions> & { controlWaitMs?: number }} [follow] replaces how setup's page is followed;
@@ -225,12 +227,12 @@ export async function openSignInLink(link, options) {
 
 /**
  * Tail the run's URL log and handle each line until the owner is signed in. Setup's page is followed,
- * the sign-in link is opened once, and any other address goes through `handleUrl`. Setup never opens a
- * GitHub approval itself, so one in the log is refused: the room is not trusted to choose it.
+ * the sign-in link is opened once, and Cloudflare's sign-in is left alone. The room is not trusted to
+ * choose any other address, so one in the log is refused and never opened.
  * @param {StandInOptions} options
  * @returns {Promise<void>} when the admin shows the owner signed in
  */
-export async function runStandIn({ runDir, browser, creds, signal, log = console.log, follow = {}, signIn = {} }) {
+export async function runStandIn({ runDir, browser, creds, siteOrigin, signal, log = console.log, follow = {}, signIn = {} }) {
   await mkdir(runDir, { recursive: true, mode: 0o700 });
   const out = path.join(runDir, 'stand-in.jsonl');
   const urls = path.join(runDir, 'urls.log');
@@ -266,6 +268,7 @@ export async function runStandIn({ runDir, browser, creds, signal, log = console
       }
       if (kind === 'signin') {
         try {
+          if (new URL(url).origin !== siteOrigin) throw new Error(`the sign-in link is for ${new URL(url).origin}, not ${siteOrigin}, so it was not opened`);
           await openSignInLink(url, { open, ...signIn });
         } finally {
           await clearLoggedQuery(urls, line);
@@ -275,7 +278,7 @@ export async function runStandIn({ runDir, browser, creds, signal, log = console
         finish();
         return;
       }
-      if (kind === 'install' || kind === 'authorize') throw new Error(`the room asked for a GitHub ${kind} page that setup's page did not lead to, so it was not opened`);
+      if (kind !== 'skip') throw new Error(`setup never opens ${cutQueries(url)}, so it was not opened`);
       await open(url);
       await record(kind, 'handled');
     } catch (error) {
@@ -317,7 +320,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const session = makeSession(process.env, { headed: process.argv.includes('--headed') });
     try {
       const browser = await session.getBrowser();
-      await runStandIn({ runDir, browser, creds: session.creds });
+      await runStandIn({ runDir, browser, creds: session.creds, siteOrigin: LIVE_ORIGIN });
     } catch (error) {
       console.error(`stand-in failed: ${cutQueries(error)}`);
       // A line in stand-in.jsonl too, so whoever watches that file sees the stand-in stop.

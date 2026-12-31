@@ -44,7 +44,7 @@ const CREATE_TOKENS_GROUP = /\bAPI Tokens (?:Write|Edit)$/i;
 const TOKEN_ADVICE = /\s*If you don't want to do this consider passing an API token.*/;
 
 /** Tells whether a value is an id that is safe to pass to a command, where a leading dash would make it a flag. */
-const isId = (value: unknown): value is string => typeof value === 'string' && /^\w[\w-]*$/.test(value);
+export const isCloudflareId = (value: unknown): value is string => typeof value === 'string' && /^\w[\w-]*$/.test(value);
 
 /** Who is signed in, as `cf auth whoami` tells it. */
 export interface CfSession {
@@ -121,7 +121,7 @@ function isWhoami(value: unknown): value is { authenticated: false } | ({ authen
     authenticated === true &&
     (email === undefined || typeof email === 'string') &&
     Array.isArray(accounts) &&
-    accounts.every((account) => isId(account?.id) && typeof account.name === 'string') &&
+    accounts.every((account) => isCloudflareId(account?.id) && typeof account.name === 'string') &&
     (scopes === undefined || (Array.isArray(scopes) && scopes.every((scope) => typeof scope === 'string'))) &&
     (tokenValid === null || typeof tokenValid === 'boolean')
   );
@@ -155,7 +155,7 @@ export function canCreateTokens(session: CfSession | undefined): boolean {
 /** Checks a `tokens verify` reply. */
 function isVerified(value: unknown): value is { id: string; status: string } {
   const { id, status } = (value ?? {}) as Record<string, unknown>;
-  return isId(id) && typeof status === 'string';
+  return isCloudflareId(id) && typeof status === 'string';
 }
 
 /** One permission group. Cloudflare says `is_selectable` tells whether the caller can give it to a new token. */

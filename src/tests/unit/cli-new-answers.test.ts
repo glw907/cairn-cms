@@ -63,7 +63,7 @@ it('an answer the screens refuse is refused with the same words', async () => {
     [answerFlags({ theme: 'pennant' }), '--theme: "pennant" isn\'t one of the choices.'],
     [[...answerFlags(), '--name=Other'], '--name: Give this flag once.'],
     [answerFlags({ name: 'Tern\nnotes' }), '--name: The value has a line break or another control character in it.'],
-    [[...answerFlags(), '--account='], '--account: Enter the id of a Cloudflare account.'],
+    ...['', '--profile', '../x'].map((id): [string[], string] => [[...answerFlags(), `--account=${id}`], '--account: Enter the id of a Cloudflare account.']),
   ];
   for (const [flags, words] of cases) {
     const refusal = await readRefusal(['--dry-run', ...flags]);

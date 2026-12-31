@@ -18,9 +18,13 @@
       "type": "string",
       "enum": ["approve-cloudflare", "approve-create-repository", "approve-create-app", "approve-install-repo"]
     },
-    "link": { "type": "string", "description": "The page the approval is on, for a person whose browser didn't open." },
+    "link": {
+      "type": "string",
+      "pattern": "^(https://dash\\.cloudflare\\.com(/[A-Za-z0-9_./?=~-]*)?|http://127\\.0\\.0\\.1:[0-9]+/?)$",
+      "description": "The page the approval is on, for a person whose browser didn't open. It is on Cloudflare's dashboard, or it is setup's local page without that page's key."
+    },
     "until": { "type": "string", "description": "When setup stops waiting, as an ISO 8601 time." },
-    "code": { "type": "string", "description": "The short code Cloudflare's sign-in page shows, for the person to compare. It is meant to be shown." },
+    "code": { "type": "string", "pattern": "^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$", "description": "The short code Cloudflare's sign-in page shows, for the person to compare. It is meant to be shown." },
     "path": { "type": "string", "description": "The plan file a planned event wrote." },
     "review": {
       "type": "array",

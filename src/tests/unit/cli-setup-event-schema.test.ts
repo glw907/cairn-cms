@@ -11,11 +11,18 @@ const waiting = { ...event, kind: 'waiting', waiting: 'approve-cloudflare', sent
 it('an event takes a link and an end only while it waits, and a code only for Cloudflare', () => {
   const page = { link: 'https://dash.cloudflare.com/', until: '2027-01-02T03:19:05.000Z' };
   expect(validate({ ...waiting, ...page, code: 'ABCD-EFGH' }), JSON.stringify(validate.errors)).toBe(true);
-  expect(validate({ ...waiting, ...page, waiting: 'approve-create-app' })).toBe(true);
-  expect(validate({ ...waiting, waiting: 'approve-create-app', code: 'ABCD-EFGH' })).toBe(false);
+  const github = { ...waiting, waiting: 'approve-create-app' };
+  expect(validate({ ...github, link: 'http://127.0.0.1:4567/' })).toBe(true);
+  expect(validate({ ...github, code: 'ABCD-EFGH' })).toBe(false);
   for (const extra of [{ link: page.link }, { until: page.until }, { code: 'ABCD-EFGH', waiting: 'approve-cloudflare' }]) {
     expect(validate({ ...event, kind: 'step_done', ...extra }), Object.keys(extra)[0]).toBe(false);
   }
+});
+
+it("a waiting event refuses a sign-in link, the local page's key, and a code of another form", () => {
+  const links = ['https://notes.example.org/admin/auth/confirm?token=planted', 'http://127.0.0.1:4567/?key=planted', 'https://dash.cloudflare.com.example.org/'];
+  for (const link of links) expect(validate({ ...waiting, link }), link).toBe(false);
+  expect(validate({ ...waiting, code: 'planted-device-code' })).toBe(false);
 });
 
 it("a summary refuses a sign-in link as the admin's address", () => {

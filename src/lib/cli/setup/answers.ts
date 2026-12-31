@@ -4,6 +4,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import { AI_CHOICES, AI_HELP, fitsOnALine, refuseEmail, refuseSiteName } from '../term/index.js';
 import { describeAddressRule, readHostName } from './address.js';
 import type { KindChoice, ThemeChoice } from './choices.js';
+import { isCloudflareId } from './cloudflare/session.js';
 import { deriveNames } from './names.js';
 import type { SetupAnswers } from './run-file.js';
 
@@ -73,7 +74,8 @@ export function readAnswers(flags: AnswerFlags, kinds: readonly KindChoice[]): A
   const email = readText('email', 'The email address of the person who signs in first.', refuseEmail);
   const ai = readChoice('ai', AI_HELP, AI_CHOICES, ({ value, label }) => ({ value, words: `${label}.` }));
   const accountId = readOne('account');
-  if (accountId === '') refuse('account', 'Enter the id of a Cloudflare account.');
+  // The value isn't repeated, since a token could be pasted here by mistake.
+  if (accountId !== undefined && !isCloudflareId(accountId)) refuse('account', 'Enter the id of a Cloudflare account.');
 
   if (problems.length > 0 || !siteName || !kind || !theme || !address || !email || !ai) return { problems };
   return {

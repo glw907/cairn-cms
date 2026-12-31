@@ -858,6 +858,77 @@ describe('EditPage', () => {
       .toBe('edited [gone](cairn:pages/gone) text');
   });
 
+  it('shows the fields a refused save returned', async () => {
+    const props = postProps({
+      fields: [
+        { type: 'text', name: 'title', label: 'Title', required: true, max: 60 },
+        { type: 'date', name: 'date', label: 'Date' },
+        { type: 'multiselect', name: 'tags', label: 'Tags', options: ['a', 'b', 'c'] },
+        { type: 'boolean', name: 'draft', label: 'Draft' },
+      ] satisfies NamedField[],
+      frontmatter: { title: 'Hello', date: '2026-05-01', tags: ['a'], draft: false },
+    });
+    (props as Record<string, unknown>).form = {
+      error: "Couldn't read the current version of this entry. Try saving again.",
+      brokenLinks: [],
+      body: 'The body.',
+      frontmatter: { title: 'Typed title', date: '2026-06-02', tags: ['b', 'c'], draft: true },
+    };
+    const screen = await render(EditPage, props);
+    const input = (selector: string) => screen.container.querySelector<HTMLInputElement>(selector)!;
+    expect(input('input[name="title"]').value).toBe('Typed title');
+    expect(input('input[name="date"]').value).toBe('2026-06-02');
+    expect(input('input[name="draft"]').checked).toBe(true);
+    const checked = [...screen.container.querySelectorAll<HTMLInputElement>('input[name="tags"]:checked')].map((el) => el.value);
+    expect(checked).toEqual(['b', 'c']);
+  });
+
+  it('keeps a field the author cleared empty after a refusal', async () => {
+    const props = postProps({
+      fields: [
+        { type: 'text', name: 'title', label: 'Title', required: true },
+        { type: 'date', name: 'date', label: 'Date' },
+        { type: 'image', name: 'hero', label: 'Hero' },
+      ] satisfies NamedField[],
+      frontmatter: { title: 'Hello', date: '2026-05-01', hero: { src: '/hero.jpg', alt: 'A hill' } },
+    });
+    const src = (root: Element) => root.querySelector<HTMLInputElement>('input[name="hero.src"]')?.value ?? '';
+    const stored = await render(EditPage, props);
+    expect(src(stored.container)).toBe('/hero.jpg');
+    await stored.unmount();
+
+    // A cleared date posts an empty string; a removed hero posts nothing, so its key is absent.
+    (props as Record<string, unknown>).form = {
+      error: 'Edited elsewhere.',
+      brokenLinks: [],
+      body: 'The body.',
+      frontmatter: { title: 'Hello', date: '' },
+    };
+    const refused = await render(EditPage, props);
+    expect(refused.container.querySelector<HTMLInputElement>('input[name="date"]')!.value).toBe('');
+    expect(src(refused.container)).toBe('');
+  });
+
+  it('enables Save after a refusal that returned fields', async () => {
+    const save = (root: Element) =>
+      root.querySelector<HTMLButtonElement>(
+        '[data-testid="cairn-band"] button[type="submit"][form="cairn-edit-form"]:not([formaction]):not(.sr-only)',
+      )!;
+    const props = postProps();
+    const clean = await render(EditPage, props);
+    expect(save(clean.container).disabled).toBe(true);
+    await clean.unmount();
+
+    (props as Record<string, unknown>).form = {
+      error: 'Edited elsewhere.',
+      brokenLinks: [],
+      body: 'The body.',
+      frontmatter: { title: 'Typed title', date: '2026-05-01', draft: false },
+    };
+    const refused = await render(EditPage, props);
+    expect(save(refused.container).disabled).toBe(false);
+  });
+
   it('surfaces a refused delete naming the new linkers', async () => {
     // `singular` ("Post") set apart from `label` ("Posts") makes a wrong plural-noun render
     // unambiguous: task 3's defect rendered "This posts could not be deleted."

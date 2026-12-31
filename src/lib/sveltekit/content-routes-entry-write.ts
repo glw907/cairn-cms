@@ -33,6 +33,7 @@ import {
   type ManifestEntry,
 } from '../content/manifest.js';
 import { CommitConflictError, isConflict } from '../github/types.js';
+import { CairnError } from '../diagnostics/error.js';
 import { commitFailure, logCommitFailed } from './commit-log.js';
 import { log } from '../log/emit.js';
 import { parseMediaEntries, readMediaManifest, upsertMediaEntry, serializeMediaManifest } from '../media/manifest.js';
@@ -50,21 +51,25 @@ import {
   type ContentFormFailure,
 } from './content-routes-shared.js';
 
+/** What the author posted, handed back with every refusal so the edit screen redraws the unsaved work. */
+interface PostedWork {
+  /** The author's edited markdown. */
+  body: string;
+  /** The submitted fields, decoded and not yet validated. */
+  frontmatter: Record<string, unknown>;
+}
 
 /**
- * A blocked save or publish: `fail(400)` when the body links to a target absent from main.
+ * A blocked save or publish, as {@link saveRefusal} builds it.
  *  Module-internal (`convention-internal-sibling-comment`): its fields were flattened into
  *  {@link ContentFormFailure}, the exported carrier every action's `form` prop reads,
- *  so this narrower shape stays only as the `satisfies` clause each `fail()` call site below
- *  validates its literal against.
+ *  so this narrower shape holds each refusal to carrying the posted work.
  */
-interface SaveFailure {
+interface SaveFailure extends PostedWork {
   /** The one-line human summary every content action failure carries. */
   error: string;
   /** The cairn tokens that resolve to no entry, for the editor's fix-it banner. */
   brokenLinks: string[];
-  /** The author's edited markdown, so the editor reseeds with the unsaved work. */
-  body: string;
   /** The key of the field a validation error refused, so the editor can point at its control. */
   field?: string;
 }
@@ -79,11 +84,8 @@ interface SaveFailure {
 interface SaveHold {
   path: string;
   markdown: string;
-  /**
-   * The posted body alone, frontmatter stripped: publish's conflict reseeds SaveFailure.body
-   *  from this rather than the frontmatter-bearing `markdown`, mirroring what the editor typed.
-   */
-  body: string;
+  /** The posted work, so publish's own refusals hand it back as save's do. */
+  posted: PostedWork;
   branch: string;
   branchSha: string;
   manifest: Manifest;
@@ -117,13 +119,23 @@ interface SaveHold {
 }
 
 /**
- * A save refusal's payload: the one-line summary over an empty broken-link list, reseeding the
- *  posted body so the editor re-renders with the unsaved work intact. The broken-link list is
- *  empty on every refusal but the link guard's, which builds its payload with the tokens it
- *  found.
+ * A save refusal's payload: the one-line summary beside the posted work. The broken-link list is
+ *  empty on every refusal but the link guard's, which passes the tokens it found.
  */
-function saveRefusal(message: string, body: string, field?: string): SaveFailure {
-  return field === undefined ? { error: message, brokenLinks: [], body } : { error: message, brokenLinks: [], body, field };
+function saveRefusal(
+  message: string,
+  posted: PostedWork,
+  extra: Partial<Pick<SaveFailure, 'brokenLinks' | 'field'>> = {},
+): SaveFailure {
+  return { error: message, brokenLinks: [], ...posted, ...extra };
+}
+
+/**
+ * The decoded fields as a refusal echoes them. A file posted under a text field's name becomes an
+ *  empty string, since an action's answer can't serialize a `File`.
+ */
+function echoFields(decoded: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(decoded).map(([name, value]) => [name, value instanceof File ? '' : value]));
 }
 
 /**
@@ -137,10 +149,12 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
    * The shared core of save and publish: parse the posted form, validate the frontmatter,
    *  guard the body's cairn links, ensure the pending branch, and commit the entry file there
    *  with the session editor as author. Returns the held state, or the `fail()` the page renders
-   *  in place: a broken-link refusal, a validation refusal (invalid frontmatter, a nested
-   *  include, a missing date, an out-of-vocabulary tag), or a branch-commit conflict. Main stays
-   *  untouched. With `guardMainHead`, the default branch's head is read before the first read of
-   *  main's media.json or index.json and returned as `mainHead`; publish commits with it.
+   *  in place: an unreadable prior version, a validation refusal (invalid frontmatter, a nested
+   *  include, a missing date, an out-of-vocabulary tag), a link or include that resolves to
+   *  nothing, a default branch with no head, or a branch-commit conflict. Every refusal carries
+   *  the posted work. Main stays untouched. With `guardMainHead`, the default branch's head is read
+   *  before the first read of main's media.json or index.json and returned as `mainHead`; publish
+   *  commits with it.
    */
   async function saveToBranch(
     event: CairnEvent,
@@ -152,6 +166,11 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     const path = `${concept.dir}/${filenameFromId(id)}`;
     const form = await event.request.formData();
     const body = String(form.get('body') ?? '');
+    const vocabValues = runtime.vocabulary.map((v) => v.value);
+    // With a vocabulary, the tag field closes over an empty list: a closed field decodes every
+    // checked box, and the allowed values are checked once the entry's own tags are read.
+    const decoded = frontmatterFromForm(vocabValues.length > 0 ? closeTaxonomyField(concept.fields, []) : concept.fields, form);
+    const posted: PostedWork = { body, frontmatter: echoFields(decoded) };
 
     const backend = ctx.resolveBackend(event);
 
@@ -180,30 +199,23 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
         branch: priorPending,
         error: (err instanceof Error ? err.message : String(err)).slice(0, 300),
       });
-      return fail(503, saveRefusal("Couldn't read the current version of this entry. Try saving again.", body));
+      return fail(503, saveRefusal("Couldn't read the current version of this entry. Try saving again.", posted));
     }
 
     // Tag-vocabulary enforcement, opt-in: only when the site configures a vocabulary AND this
     //  concept marks a taxonomy field. Otherwise the bare path runs unchanged (the open creatable
     //  multiselect an unadopted site has today). When enforced, the allowed set is the vocabulary
     //  unioned with the entry's prior committed tags, so a re-saved pre-existing orphan passes
-    //  while a genuinely new value is rejected; the closed field drives the getAll decode.
-    const vocabValues = runtime.vocabulary.map((v) => v.value);
+    //  while a genuinely new value is rejected.
     const taxField = resolveTaxonomyField(concept.fields);
 
-    let decoded: Record<string, unknown>;
-    let allowed: string[] | null = null;
-    if (vocabValues.length === 0 || taxField === null) {
-      decoded = frontmatterFromForm(concept.fields, form);
-    } else {
-      allowed = resolveAllowed(vocabValues, coerceStringList(priorData[taxField]));
-      decoded = frontmatterFromForm(closeTaxonomyField(concept.fields, allowed), form);
-    }
+    const allowed =
+      vocabValues.length === 0 || taxField === null ? null : resolveAllowed(vocabValues, coerceStringList(priorData[taxField]));
 
     const result = concept.validate(decoded, body);
     if (!result.ok) {
       const message = Object.values(result.errors)[0] ?? 'Invalid frontmatter';
-      return fail(400, saveRefusal(message, body, Object.keys(result.errors)[0]));
+      return fail(400, saveRefusal(message, posted, { field: Object.keys(result.errors)[0] }));
     }
 
     // A fragment can never include another fragment (the engine resolves an include only one
@@ -212,7 +224,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // nesting rule. The check runs readIncludes, the same extraction the manifest builds its
     // includes row from, so the refusal and the where-used index agree on what counts as an include.
     if (concept.id === FRAGMENTS_CONCEPT_ID && readIncludes(body).length > 0) {
-      return fail(400, saveRefusal("A fragment can't include another fragment.", body));
+      return fail(400, saveRefusal("A fragment can't include another fragment.", posted));
     }
 
     // Belt and braces: normalizeConcepts already forces a date-token concept's `date` field to
@@ -222,13 +234,13 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // exactly that case. Catch it here with the same editor-voiced refusal every other save
     // failure uses, rather than letting that throw escape as a raw 500.
     if (hasPermalinkDateToken(concept.permalink) && !asDate(result.data.date)) {
-      return fail(400, saveRefusal('Pick a date for this entry.', body));
+      return fail(400, saveRefusal('Pick a date for this entry.', posted));
     }
 
     if (allowed !== null && taxField !== null) {
       const tagError = enforceTaxonomy(coerceStringList(decoded[taxField]), allowed);
       if (tagError) {
-        return fail(400, saveRefusal(tagError, body));
+        return fail(400, saveRefusal(tagError, posted));
       }
     }
 
@@ -287,11 +299,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     }
     if (absent.length) {
       const noun = absent.length === 1 ? 'entry' : 'entries';
-      return fail(400, {
-        error: `This entry links to ${absent.length} missing ${noun}.`,
-        brokenLinks: absent,
-        body,
-      } satisfies SaveFailure);
+      return fail(400, saveRefusal(`This entry links to ${absent.length} missing ${noun}.`, posted, { brokenLinks: absent }));
     }
 
     // Include guard: an include must name a fragment with a row in the upserted manifest. A draft
@@ -299,11 +307,11 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // has no rows, so its include refuses, matching the build's throw. An include with no id is
     // refused too, since readIncludes skips it and the build's resolver does not.
     if (hasIdlessInclude(body)) {
-      return fail(400, saveRefusal('An include is missing its fragment. Pick a fragment or remove the include.', body));
+      return fail(400, saveRefusal('An include is missing its fragment. Pick a fragment or remove the include.', posted));
     }
     const unknownFragments = readIncludes(body).filter((fid) => !byKey.has(`${FRAGMENTS_CONCEPT_ID}/${fid}`));
     if (unknownFragments.length) {
-      return fail(400, saveRefusal(`This entry includes a fragment that does not exist: ${unknownFragments.join(', ')}.`, body));
+      return fail(400, saveRefusal(`This entry includes a fragment that does not exist: ${unknownFragments.join(', ')}.`, posted));
     }
 
     // Frontmatter reference warning: classify each typed reference edge against the same upserted
@@ -322,15 +330,23 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     // commit only the entry file there. Main stays untouched until publish, so the branch differs
     // from main at exactly this entry's path.
     const branch = pendingBranch(concept.id, id);
+    const commitFields = { concept: concept.id, id, editor: editor.email, branch };
     if ((await backend.branchHead(branch)) === null) {
-      // The default-branch head read distinguishes a first save from a re-save; a null is the
-      // unreadable-default-branch case the create cannot recover from, so fail with the 500.
-      const mainHead = await backend.branchHead(backend.defaultBranch);
-      if (mainHead === null) throw error(500, "Your changes weren't saved. Try again, and tell your site's developer if this keeps happening.");
+      // With no head on the default branch (it was renamed, say) there is nothing to cut the pending
+      // branch from. Refuse in place, so the author keeps the work.
+      if ((await backend.branchHead(backend.defaultBranch)) === null) {
+        logCommitFailed(
+          commitFields,
+          new CairnError('github.request-failed', { message: `The default branch ${backend.defaultBranch} has no head` }),
+        );
+        return fail(
+          503,
+          saveRefusal("Your changes weren't saved. Try again, and tell your site's developer if this keeps happening.", posted),
+        );
+      }
       await backend.createBranch(branch, backend.defaultBranch);
     }
 
-    const commitFields = { concept: concept.id, id, editor: editor.email, branch };
     let branchSha: string;
     try {
       branchSha = await backend.commit(
@@ -344,10 +360,10 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       return commitFailure(
         commitFields,
         err,
-        saveRefusal('This entry changed since you opened it. Re-read the draft and save again.', body),
+        saveRefusal('This entry changed since you opened it. Re-read the draft and save again.', posted),
       );
     }
-    return { path, markdown, body, branch, branchSha, manifest: upserted, row, priorRow, draftLinks, referenceWarnings, backend, mediaChange, mainHead: guardedHead };
+    return { path, markdown, posted, branch, branchSha, manifest: upserted, row, priorRow, draftLinks, referenceWarnings, backend, mediaChange, mainHead: guardedHead };
   }
 
   /**
@@ -382,7 +398,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
     const { editor, concept, id } = requireEntryFromParams(runtime, event);
     const saved = await saveToBranch(event, editor, concept, id, true);
     if (!('branchSha' in saved)) return saved;
-    const { path, markdown, body, branch, branchSha, manifest: upserted, row, priorRow, backend, mediaChange, mainHead } = saved;
+    const { path, markdown, posted, branch, branchSha, manifest: upserted, row, priorRow, backend, mediaChange, mainHead } = saved;
 
     // Stamp the first publish here, not in saveToBranch: a save commits no manifest, so the moment an
     // entry goes live is this commit. The stamped row replaces the unstamped one saveToBranch
@@ -418,7 +434,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
         409,
         saveRefusal(
           `Another entry already uses the address ${row.permalink}. Your edits are saved. Change the address of one of the two, then publish again.`,
-          body,
+          posted,
         ),
       );
     }
@@ -440,7 +456,7 @@ export function createEntryWriteActions(ctx: ContentRoutesContext) {
       return commitFailure(
         commitFields,
         err,
-        saveRefusal('Your edits are saved. Publish again.', body),
+        saveRefusal('Your edits are saved. Publish again.', posted),
         { event: 'publish.failed' },
       );
     }

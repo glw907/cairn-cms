@@ -90,7 +90,9 @@ and commits nothing, and it fails the build. Guard absent optional values.
 A refused save shows one banner with the first message. The form also moves focus to the field
 that message names, when the form holds one visible control for it, and marks it `aria-invalid`.
 Otherwise focus lands on the banner, so write each message as a complete sentence an editor can
-act on.
+act on. The refusal returns the submitted fields as `form.frontmatter` beside `form.body`, and the
+edit screen shows those in place of the stored values, so the author's entries survive a full page
+load. The values are the decoded form and may be ones your `validate` refused.
 
 ```ts
 import { defineConcept, fields } from '@glw907/cairn-cms';

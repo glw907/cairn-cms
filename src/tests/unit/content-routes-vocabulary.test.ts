@@ -5,7 +5,7 @@
 // isConflict reload bounce. The save mirrors settingsSaveAction/navSaveAction exactly; the load's usage overlay
 // degrades best-effort like mediaLibraryLoad, so a transient read keeps the committed list visible.
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { GithubDouble } from './_github-double.js';
+import { GithubDouble, failRequests } from './_github-double.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseSiteConfig, readVocabulary } from '../../lib/nav/site-config.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
@@ -342,5 +342,24 @@ describe('vocabularySaveAction', () => {
     )) as unknown as { status: number; data: { error: string } };
     expect(result.status).toBe(409);
     expect(result.data.error).toBe('Another change was saved at the same moment. Save again.');
+  });
+});
+
+describe('a refused save on a site with a vocabulary', () => {
+  it('echoes every checked tag', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    seeded();
+    // The entry read fails, so the refusal comes before the entry's own tags are known.
+    failRequests(500, (_method, url) => url.includes('/contents/'));
+    const routes = createContentRoutesInternal({
+      runtime: runtime({ vocabulary: [{ value: 'svelte', label: 'Svelte' }, { value: 'rust', label: 'Rust' }] }),
+    });
+    // `extra` is a tag outside the vocabulary that the entry already carries.
+    const form = new URLSearchParams([['title', 'Hi'], ['topics', 'svelte'], ['topics', 'rust'], ['topics', 'extra'], ['body', 'b']]);
+    const result = (await routes.saveAction(
+      contentEvent({ url: 'https://t.example/admin/posts/first', params: { concept: 'posts', id: 'first' }, form }),
+    )) as unknown as { status: number; data: { frontmatter: Record<string, unknown> } };
+    expect(result.status).toBe(503);
+    expect(result.data.frontmatter).toEqual({ title: 'Hi', topics: ['svelte', 'rust', 'extra'] });
   });
 });

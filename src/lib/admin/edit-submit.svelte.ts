@@ -1,7 +1,7 @@
 // cairn-cms: the edit screen's save and publish state, its dirty tracking, and its leave guard,
 // out of EditPage.svelte.
 
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { beforeNavigate } from '$app/navigation';
 import { applyAction, type SubmitFunction } from '$app/forms';
 import { FAILURE_NOTICE } from './refusal.js';
@@ -156,14 +156,13 @@ export function createEditSubmit(params: EditSubmitParams) {
   // while the first is still pending.
   const busy = $derived(saving || publishing);
 
-  // Dirty tracking. The body compares against the text the page loaded with (or the edited body a
-  // full-page blocked save returned, which seeded the editor); the uncontrolled sidebar fields flip
-  // a flag on any input event, and the navigation a save triggers reloads the page, which resets
-  // both. After a failure answered in place the baseline is the loaded text whatever the refusal
-  // echoed: the echo is the editor's unsaved text, not something committed.
-  const bodyBaseline = $derived(failedInPlace ? data.body : (form?.body ?? data.body));
-  const bodyDirty = $derived(params.getBody() !== bodyBaseline);
-  let fieldsDirty = $state(false);
+  // Dirty tracking. The body compares against the stored text, so an edited body that a refusal
+  // returned still counts as unsaved. The uncontrolled sidebar fields flip a flag on any input
+  // event, and the navigation a save triggers reloads the page, which resets both. The flag starts
+  // true when the page loads from a refusal that returned the fields: they are unsaved, so Save has
+  // to be there to send them again.
+  const bodyDirty = $derived(params.getBody() !== data.body);
+  let fieldsDirty = $state(untrack(() => form?.frontmatter !== undefined));
   const dirty = $derived(bodyDirty || fieldsDirty);
   const saveState = $derived(dirty ? 'Unsaved changes' : data.flash === 'saved' && !failedInPlace ? 'Saved' : '');
   // The one Save guard: every Save control and the Ctrl/Cmd+S chord read it. A running request

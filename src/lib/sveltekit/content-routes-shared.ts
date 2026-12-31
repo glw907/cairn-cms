@@ -45,6 +45,8 @@ export interface ContentFormFailure {
   brokenLinks?: string[];
   /** The author's edited markdown, set by a blocked `saveAction`/`publishAction` so the editor reseeds with the unsaved work. */
   body?: string;
+  /** The submitted fields, decoded, set by a blocked `saveAction`/`publishAction` so the edit screen shows them in place of the stored ones. */
+  frontmatter?: Record<string, unknown>;
   /**
    * The entries whose bodies link to (or include) the refused one, set by a blocked
    *  `deleteAction`/`listDeleteAction`. Empty when a blocking draft is one the editor can't open:

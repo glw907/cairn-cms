@@ -42,7 +42,7 @@ The fix is the same whatever the cause:
 
 ## A save or publish is refused
 
-When you select **Save** or **Publish** and the editor refuses, a message appears above your draft. The refusal doesn't discard your work. Your text stays in the editor exactly as you left it. When a message names a field with one visible box, the editor moves the cursor there, opening the **Details** panel first if needed.
+When you select **Save** or **Publish** and the editor refuses, a message appears above your draft. The refusal doesn't discard your work. Your text and the fields you filled in stay as you left them. When a message names a field with one visible box, the editor moves the cursor there, opening the **Details** panel first if needed.
 
 The following table lists the messages, what each one means, and what to do.
 
@@ -58,6 +58,7 @@ The following table lists the messages, what each one means, and what to do.
 | **"Another entry already uses the address /posts/hello. Your edits are saved. Change the address of one of the two, then publish again."** | Another entry already has the address your entry would publish to. Yours may name a different address. Two entries can't share an address, so nothing was published. | Open the other entry and select **Change address** in its **Details** panel. If that entry has unpublished edits, publish or discard them first. Then select **Publish** again. |
 | **"This entry includes a fragment that does not exist: welcome."** | The entry includes a fragment the site doesn't have. The message names the fragment. | Remove the **Include:** chip, or include a fragment that exists. Then save again. |
 | **"An include is missing its fragment. Pick a fragment or remove the include."** | An **Include:** chip in the entry has no fragment chosen. | Remove the chip, or include a fragment again. Then save. |
+| **"Your changes weren't saved. Try again, and tell your site's developer if this keeps happening."** | The editor couldn't find the main copy of your site, so it had nowhere to start a draft. | Select **Save** or **Publish** again. If the message comes back, copy your work somewhere safe and tell your site's developer. |
 
 <!-- vale Microsoft.Contractions = YES -->
 

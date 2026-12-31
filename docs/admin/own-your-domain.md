@@ -78,7 +78,7 @@ If the site's address is a name under your domain, such as `www.example.com`, Cl
 
 A new domain has no sending history, so mail providers can delay mail from it. If someone's first sign-in link doesn't arrive at once, this delay is the usual reason. It isn't a sign that anything is broken.
 
-The running site reads none of your SPF, DKIM, or DMARC records, and no `cairn` command checks them, so a broken record never shows up as a site error.
+The running site reads none of your SPF, DKIM, or DMARC records, and no `cairn` command checks them. If sign-in email stops arriving, look at those records yourself.
 
 ### You know it worked when
 

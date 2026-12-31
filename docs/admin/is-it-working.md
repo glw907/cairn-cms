@@ -2,7 +2,7 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-The `cairn doctor` command runs six checks on a cairn site's configuration and prints the result of each. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder. It needs no credential and changes nothing in the site.
+The `cairn doctor` command checks a cairn site's configuration and prints the result of each check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder. It needs no credential and changes none of the files you wrote.
 
 The following list routes you to the right page for each situation.
 
@@ -41,7 +41,7 @@ Each check's line starts with one of five words:
 - `FAIL`: the check ran and found a problem. A blocker stops someone from signing in or the site from working. A warning is a real problem that blocks nobody today.
 - `SKIP`: the check doesn't apply, usually because there was nothing local to read.
 - `UNCHECKED`: the check applied but couldn't read the input it needed.
-- `INFO`: the check has a note for you and found no failure. None of the six checks prints one today.
+- `INFO`: the check has a note for you and found no failure. No check prints one today.
 
 A skip is neither a pass nor a failure. It means the check had nothing to examine. The Referrer-Policy check, for one, skips a site that has neither of the two files it reads, and its line says to check the policy by hand.
 
@@ -58,7 +58,7 @@ Workers Logs has no sink failed.
 5 passed, 1 failed, 0 skipped, 0 info, 0 unchecked
 ```
 
-The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. A check's title changes with its result, so a passing line and a failing line word the same check differently. Each section heading names the remedy.
+The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. Each section heading names the remedy.
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging check fails, and the site record check reports a missing binding, only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
@@ -66,7 +66,7 @@ A site that `cairn new` built starts with Workers Logs switched on and the `EMAI
 
 ## Find a check by its title
 
-`cairn doctor` runs six checks, listed here in the order the report prints them. A failing line opens with the first title, and a passing line with the second.
+`cairn doctor` runs the checks in this table, in this order. A check's title changes with its result.
 
 | Title when it fails | Title when it passes | Section |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ A site that `cairn new` built starts with Workers Logs switched on and the `EMAI
 
 The site record check also covers three problems that have sections here: [a missing `EMAIL` or `AUTH_DB` binding](#deploy-the-worker-with-its-bindings), [a missing media bucket binding](#declare-the-media-bucket-binding), and [a missing or wrong `PUBLIC_ORIGIN`](#set-the-public-origin). The report prints each one under the site record title.
 
-No command checks the conditions in these sections: [Force HTTPS at the edge](#force-https-at-the-edge), [Onboard the sending domain](#onboard-the-sending-domain), [Provision the auth store](#provision-the-auth-store), and [Install the GitHub App](#install-the-github-app).
+`cairn doctor` checks none of the conditions in these sections: [Force HTTPS at the edge](#force-https-at-the-edge), [Onboard the sending domain](#onboard-the-sending-domain), [Provision the auth store](#provision-the-auth-store), and [Install the GitHub App](#install-the-github-app).
 
 Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Six older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), [Probe the deployed admin](#probe-the-deployed-admin), [Make the stated AI posture effective](#make-the-stated-ai-posture-effective), and [Wire the admin mount](#wire-the-admin-mount).
 
@@ -171,7 +171,7 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 ## Validate the site record
 
-**`config.site-record-invalid`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. A failure appears in a report under the title `Site record does not match the Cloudflare config`.
+**`config.site-record-invalid`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy.
 
 With a valid record, the check compares it with the site's other files. It fails when any of these is true:
 
@@ -179,7 +179,7 @@ With a valid record, the check compares it with the site's other files. It fails
 - `PUBLIC_ORIGIN` is missing or isn't a URL, or it names an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The failing line names both addresses when they differ. A `PUBLIC_ORIGIN` stored as a secret passes, because its value can't be read.
 - Neither the `migrate` nor the `migrate:remote` script in `package.json` applies migrations to the `AUTH_DB` database, or one of them applies them from a folder outside the site.
 
-**Ask a developer:** the failing line names each problem. Correct `cairn-site.json`, `cloudflare.config.ts`, or the scripts in `package.json` to match, then redeploy.
+**Ask a developer:** the failing line names the problem. Correct `cairn-site.json`, `cloudflare.config.ts`, or the scripts in `package.json` to match, then redeploy.
 
 ## Meet the dependency floors
 
@@ -189,13 +189,13 @@ With a valid record, the check compares it with the site's other files. It fails
 
 ## Make the stated AI posture effective
 
-**`ai.posture-not-effective`, a warning.** An earlier `cairn doctor` checked this. That check is retired, and no command replaces it. The site states a position on AI crawlers, but the `robots.txt` it serves carries nothing consistent with that position, so crawlers read a different position than the one the site states.
+**`ai.posture-not-effective`, a warning.** `cairn doctor` no longer checks this, and no command replaces it. The site states a position on AI crawlers, but the `robots.txt` it serves carries nothing consistent with that position, so crawlers read a different position than the one the site states.
 
 **Act, or ask a developer:** open `/robots.txt` on the live site and compare it with the position the site declares. If the served file doesn't match, something ahead of the site is probably adding to it, usually a managed `robots.txt` on your Cloudflare zone. That layer prepends its rules to the site's file and serves both as one response, so it adds to the site's file and doesn't replace it. Check the zone's settings on Cloudflare's [managed `robots.txt`](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/) page. If the served file matches what the site declares and the position is still wrong, a developer has to fix it. The [tidy and AI posture guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes how a site declares one.
 
 ## Provision the auth store
 
-Seven conditions concern the database that records who may sign in, and the roles those people hold. No command checks the database. The site record check of `cairn doctor` reads only the migrate scripts that update it.
+Seven conditions concern the database that records who may sign in, and the roles those people hold. `cairn doctor` never reads the database. Its site record check covers only the `AUTH_DB` binding and the migrate scripts.
 
 **`auth.store-unreachable`, a blocker.** The `AUTH_DB` database is missing, lacks the sign-in tables, or holds no owner row, so nobody can sign in. No command checks this condition, and a real failure almost always means a site wired by hand.
 
@@ -245,7 +245,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Wire the admin mount
 
-**`admin.mount-incomplete`, a warning.** An earlier `cairn doctor` looked for signs that the site's `/admin` route renders cairn's admin shell. That check is retired, and no command replaces it. If a custom admin screen or the admin's sidebar doesn't appear, the route may be wired incompletely.
+**`admin.mount-incomplete`, a warning.** `cairn doctor` no longer checks that the site's `/admin` route renders cairn's admin shell, and no command replaces it. If a custom admin screen or the admin's sidebar doesn't appear, the route may be wired incompletely.
 
 **Ask a developer:** compare the site's `/admin` mount with the canonical mount in the [admin mount guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/admin-mount.md).
 

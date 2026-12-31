@@ -1,18 +1,10 @@
 // cairn-cms: a plan of a setup run, which an agent shows to the owner before anything is made. It takes its names, its
 // steps, and its settings from the code that a run and its screens use, so it says what a run does.
-import { readFile } from 'node:fs/promises';
-import { Ajv2020 } from 'ajv/dist/2020.js';
-import { resolveSourceRoot } from '../../guidance/install.js';
-import { listReviewRows, type ReviewRow } from '../term/index.js';
-import type { SetupAnswers } from './answers.js';
+import { API_TOKENS_SWITCH, listReviewRows, type ReviewRow } from '../term/index.js';
 import type { KindChoice } from './choices.js';
 import { deriveNames } from './names.js';
-import { readStateFile } from './state.js';
+import type { SetupAnswers } from './run-file.js';
 import { STEP_ROWS } from './step-rows.js';
-import { WORK_DIR } from './write-files.js';
-
-/** Where a checked plan is saved, from the site's folder. */
-export const PLAN_PATH = `${WORK_DIR}/plan.json`;
 
 /** The Cloudflare account and domain a site goes on. */
 interface PlanCloudflare {
@@ -68,7 +60,7 @@ export function makePlan({ answers, kinds, engine, folder, cloudflare }: PlanInp
     approvals: [
       {
         waiting: 'approve-cloudflare',
-        sentence: 'Sign in to Cloudflare in the page that opens, check the code, turn on the API tokens switch, and approve.',
+        sentence: `Sign in to Cloudflare in the page that opens, check the code, turn on ${API_TOKENS_SWITCH}, and approve.`,
       },
       { waiting: 'approve-create-repository', sentence: `On the page that opens, make the empty repository ${creates.repository}.` },
       { waiting: 'approve-create-app', sentence: `On the same page, create the GitHub app ${creates.app}.` },
@@ -80,14 +72,4 @@ export function makePlan({ answers, kinds, engine, folder, cloudflare }: PlanInp
       accounts: { ...creates, domain: cloudflare?.zoneName, address, email, folder },
     }),
   };
-}
-
-/**
- * Reads a plan file, or gives nothing when there is none.
- * @throws CairnError `setup.state-unreadable` when the file can't be read or isn't a plan
- */
-export async function readPlan(root: string): Promise<SetupPlan | undefined> {
-  const schema = JSON.parse(await readFile(resolveSourceRoot('schema/cairn-setup-plan.schema.json'), 'utf8')) as object;
-  const plan = await readStateFile<SetupPlan>(root, PLAN_PATH, new Ajv2020({ strict: false }).compile(schema));
-  return 'schemaVersion' in plan ? (plan as SetupPlan) : undefined;
 }

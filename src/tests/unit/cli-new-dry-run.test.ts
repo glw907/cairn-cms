@@ -1,7 +1,7 @@
 // cairn-cms: `cairn new --dry-run`, which prints a plan and reaches nothing. The test that proves it reaches nothing
 // runs the built bin, so run `npm run package` first. The file fails, never skips, when the build is missing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -9,11 +9,12 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { runCli } from '../../lib/cli/frame.js';
 import { resolveInstalledVersion } from '../../lib/guidance/install.js';
 import { deriveNames } from '../../lib/cli/setup/names.js';
-import { makePlan, PLAN_PATH, readPlan, type SetupPlan } from '../../lib/cli/setup/plan.js';
+import { makePlan, type SetupPlan } from '../../lib/cli/setup/plan.js';
 import { readKindChoices } from '../../lib/cli/setup/choices.js';
 import { answerFlags } from './_new-flags.js';
 
 const BIN = resolve('dist/cli/bin.js');
+const GUARD = resolve('src/tests/fixtures/deny-reach.mjs');
 const validate = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync('schema/cairn-setup-plan.schema.json', 'utf8')));
 
 let folder: string;
@@ -57,47 +58,14 @@ it('a dry run prints a plan that matches its schema, marked unchecked', async ()
   expect(checked.review).toContainEqual({ label: 'Domain', value: 'example.org' });
   expect(validate({ ...plan, checked: true })).toBe(false);
   expect(validate({ ...plan, cloudflare })).toBe(false);
-
-  // What the schema takes is what a later run reads back.
-  expect(await readPlan(folder)).toBeUndefined();
-  mkdirSync(join(folder, '.cairn'));
-  writeFileSync(join(folder, PLAN_PATH), JSON.stringify(checked));
-  expect(await readPlan(folder)).toEqual(checked);
-  writeFileSync(join(folder, PLAN_PATH), JSON.stringify({ ...checked, checked: 'yes' }));
-  await expect(readPlan(folder)).rejects.toThrow(".cairn/plan.json doesn't match its schema: checked must be boolean");
 });
 
 it('a dry run opens no connection, looks up no name, and starts no program (Revert proof)', () => {
   if (!existsSync(BIN)) throw new Error('dist/cli/bin.js is missing; run `npm run package` before this test.');
-  // Each way out throws, and says so on stderr even where the caller catches the throw.
-  const guard = join(folder, 'guard.mjs');
-  writeFileSync(
-    guard,
-    `import { createRequire, syncBuiltinESMExports } from 'node:module';
-const require = createRequire(import.meta.url);
-const ways = {
-  net: ['connect', 'createConnection'],
-  tls: ['connect'],
-  dns: ['lookup', 'resolve'],
-  'dns/promises': ['lookup', 'resolve'],
-  child_process: ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork'],
-};
-const refuse = (way) => () => {
-  process.stderr.write('reached ' + way + '\\n');
-  throw new Error('reached ' + way);
-};
-for (const [name, methods] of Object.entries(ways)) {
-  for (const method of methods) require('node:' + name)[method] = refuse(name + '.' + method);
-}
-require('node:net').Socket.prototype.connect = refuse('net.Socket.connect');
-globalThis.fetch = refuse('fetch');
-syncBuiltinESMExports();
-`,
-  );
   const site = join(folder, 'site');
   mkdirSync(site);
   const run = (command: string[]) =>
-    spawnSync(process.execPath, ['--import', guard, ...command], { encoding: 'utf8', cwd: site, env: { PATH: process.env.PATH, SSH_TTY: '/dev/pts/3' } });
+    spawnSync(process.execPath, ['--import', GUARD, ...command], { encoding: 'utf8', cwd: site, env: { PATH: process.env.PATH, SSH_TTY: '/dev/pts/3' } });
 
   const planned = run([BIN, 'new', '--dry-run', ...answerFlags()]);
   expect(planned.stderr).toBe('');

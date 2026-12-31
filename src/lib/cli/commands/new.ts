@@ -96,8 +96,8 @@ Exit codes:
 export const failureCode = 1;
 
 /**
- * Runs setup in the current folder. The screens print everything, so the outcome is only the exit code. A mode that
- * never asks needs no terminal and may run over SSH.
+ * Runs setup in the current folder. The screens print everything, so the outcome is only the exit code. A dry
+ * run prints a plan instead, needs no terminal, and may run over SSH.
  * @throws CairnError `setup.over-ssh` in an SSH session, and `setup.no-terminal` when the caller handed over no streams
  */
 export async function run({ streams, values }: CommandInput): Promise<Outcome> {
@@ -105,7 +105,9 @@ export async function run({ streams, values }: CommandInput): Promise<Outcome> {
   const answers = Object.keys(answerOptions).filter((flag) => values[flag] !== undefined);
   const refusal = refuseCombination(modes, answers, values.json !== undefined);
   if (refusal !== undefined) return usageError(`cairn new: ${refusal}`, help);
-  if (modes.length > 0) return printPlan(values as AnswerFlags);
+  const [mode] = modes;
+  if (mode === 'dry-run') return printPlan(values as AnswerFlags);
+  if (mode !== undefined) return usageError(`cairn new: --${mode} isn't available in this version. Use --dry-run to see a plan.`, help);
 
   if (streams === undefined) throw new CairnError('setup.no-terminal');
   const { env } = streams;
@@ -127,7 +129,6 @@ function refuseCombination(modes: readonly string[], answers: readonly string[],
     return `Use ${named} with --dry-run or --plan. Without one of those, setup asks for each answer on its screens.`;
   }
   if (modes.length === 0 && json) return 'Use --json with --dry-run, --plan, or --apply.';
-  if (modes.length === 1 && modes[0] !== 'dry-run') return `--${modes[0]} isn't available in this version. Use --dry-run to see a plan.`;
   return undefined;
 }
 

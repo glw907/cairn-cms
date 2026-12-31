@@ -76,13 +76,12 @@ const ROW_LABEL_WIDTH = LABEL_WIDTH - POINTER_WIDTH;
 /** Shows the settings until the person creates the site, with the answers as they are then, or stops. */
 export function showReview(terminal: Terminal, { kinds, answers, accounts, deriveNames }: ReviewOptions): Promise<Result<ReviewAnswers>> {
   const { look } = terminal;
-  const kind = findChoice(kinds, answers.kind);
   const listRows = (draft: ReviewDraft): Rows => ({
     site: listSiteSteps(draft, kinds, look),
     accounts: listAccountSteps(draft, { ...accounts, ...deriveNames?.(draft.name ?? answers.name) }, look),
   });
   return terminal.show<ReviewState, ReviewAnswers>({
-    initial: { settings: { ...answers, email: accounts.email, kind, theme: findChoice(kind.themes, answers.theme) }, marked: 0 },
+    initial: { settings: openDraft(kinds, answers, accounts.email), marked: 0 },
     render(state, size) {
       const rows = listRows(state.editing?.draft ?? state.settings);
       return state.editing ? drawEditing(state.editing, rows, size, look) : drawList(state, rows, size, look);
@@ -91,6 +90,12 @@ export function showReview(terminal: Terminal, { kinds, answers, accounts, deriv
     // An open question closes without its answer, so what stays is every setting as it was kept.
     stop: ({ settings, marked }) => ({ settings, marked, isDone: true }),
   });
+}
+
+/** Makes the settings Review starts from, with the kind and the theme in place of their ids. */
+function openDraft(kinds: readonly KindChoice[], answers: SiteAnswers, email: string): SiteSettings & { readonly email: string } {
+  const kind = findChoice(kinds, answers.kind);
+  return { ...answers, email, kind, theme: findChoice(kind.themes, answers.theme) };
 }
 
 /** Says why the text can't be the sign-in email, or gives nothing when it can. */
@@ -112,8 +117,7 @@ interface ReviewRowsInput extends Pick<ReviewOptions, 'kinds' | 'answers'> {
 
 /** Lists the screen's settings in its order and words, for a reader with no terminal. */
 export function listReviewRows({ kinds, answers, accounts }: ReviewRowsInput): ReviewRow[] {
-  const kind = findChoice(kinds, answers.kind);
-  const draft = { ...answers, email: accounts.email, kind, theme: findChoice(kind.themes, answers.theme) };
+  const draft = openDraft(kinds, answers, accounts.email);
   // The steps carry the words, and a look only matters once a question is drawn.
   const look = readLook({ output: { getColorDepth: () => 1 }, env: { CAIRN_PLAIN: '1' } });
   return [...listSiteSteps(draft, kinds, look), ...listAccountSteps(draft, accounts, look)].flatMap(({ label, value }) =>

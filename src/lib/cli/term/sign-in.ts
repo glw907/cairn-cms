@@ -36,7 +36,7 @@ type SignInState =
   | { readonly phase: 'ended' };
 
 /** The name of the switch on Cloudflare's page, in bold wherever it's mentioned. */
-const SWITCH = 'Account API Token Provisioning';
+export const API_TOKENS_SWITCH = 'Account API Token Provisioning';
 
 /** Shows the sign-in until the person has approved it with permission to create API tokens, or stops. */
 export function showSignIn<Session>(
@@ -96,7 +96,7 @@ function drawSignIn(state: SignInState, size: Size, look: Look): readonly Row[] 
 /** Draws what the person has to do now. */
 function drawRequest(state: Exclude<SignInState, { phase: 'working' | 'ended' }>, look: Look): Row[] {
   const { paint, link } = look;
-  const name = paint('strong', SWITCH);
+  const name = paint('strong', API_TOKENS_SWITCH);
   const drawNotice = (text: string) => drawCallout('unknown', [{ lead: MARGIN, text }], look);
   if (state.phase === 'expired') return drawNotice('The code expired. Press Enter for a new one.');
   if (state.phase === 'refused') {

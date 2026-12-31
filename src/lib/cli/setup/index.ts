@@ -5,4 +5,3 @@ export { hasSiteFiles, writeSiteFiles, type SiteFilesInput } from './write-files
 export { runLiveSetup, type LiveSetupOptions } from './flow.js';
 export { runSetup, type SetupOptions } from './run.js';
 export type { SetupInputs } from './state.js';
-export { PLAN_PATH, readPlan, type SetupPlan } from './plan.js';

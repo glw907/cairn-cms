@@ -5,22 +5,12 @@ import { AI_CHOICES, AI_HELP, fitsOnALine, refuseEmail, refuseSiteName } from '.
 import { describeAddressRule, readHostName } from './address.js';
 import type { KindChoice, ThemeChoice } from './choices.js';
 import { deriveNames } from './names.js';
-import type { RunFile } from './run-file.js';
-
-/** The answers as the run file and a plan hold them. */
-export type SetupAnswers = NonNullable<RunFile['answers']>;
+import type { SetupAnswers } from './run-file.js';
 
 /** What each answer flag was given, once for each time it was used. */
-export interface AnswerFlags {
-  readonly name?: readonly string[];
-  readonly kind?: readonly string[];
-  readonly theme?: readonly string[];
-  readonly 'theme-option'?: readonly string[];
-  readonly address?: readonly string[];
-  readonly email?: readonly string[];
-  readonly ai?: readonly string[];
-  readonly account?: readonly string[];
-}
+export type AnswerFlags = Readonly<
+  Partial<Record<'name' | 'kind' | 'theme' | 'theme-option' | 'address' | 'email' | 'ai' | 'account', readonly string[]>>
+>;
 
 /** A value a flag takes, with what it means. */
 interface FlagChoice {
@@ -36,8 +26,10 @@ export interface AnswerProblem {
   readonly choices?: readonly FlagChoice[];
 }
 
-/** The answers when every flag is right, or else every problem. */
-export type AnswersResult = { readonly answers: SetupAnswers } | { readonly problems: readonly AnswerProblem[] };
+/** The answers, and the Cloudflare account when one is named, when every flag is right. Otherwise every problem. */
+export type AnswersResult =
+  | { readonly answers: SetupAnswers; readonly accountId?: string }
+  | { readonly problems: readonly AnswerProblem[] };
 
 const NOT_ONE_LINE = 'The value has a line break or another control character in it.';
 
@@ -73,15 +65,15 @@ export function readAnswers(flags: AnswerFlags, kinds: readonly KindChoice[]): A
 
   const siteName = readText('name', "The site's name.", (given) => refuseSiteName(given) ?? refuseUnnamable(given));
   const kind = readChoice('kind', 'The kind of site.', kinds, ({ id, label, description }) => ({ value: id, words: `${label}. ${description}` }));
-  const themes = kind?.themes ?? [...new Map(kinds.flatMap((each) => each.themes).map((theme) => [theme.id, theme])).values()];
+  const themes = kind?.themes ?? [...new Set(kinds.flatMap((each) => each.themes))];
   const theme = readChoice('theme', "The site's theme.", themes, (each) => describeTheme(each, kind ? [] : kinds));
   const themeOptions = readThemeOptions(flags['theme-option'] ?? [], theme, (reason, choices) => refuse('theme-option', reason, choices));
-  const address = readText('address', "The site's address, on a domain in your Cloudflare account, such as www.example.org.", (given) =>
-    readHostName(given) === undefined ? `${describeAddressRule()}.` : undefined,
-  );
+  const typed = readOne('address', "The site's address, on a domain in your Cloudflare account, such as www.example.org.");
+  const address = typed === undefined ? undefined : (readHostName(typed) ?? refuse('address', `${describeAddressRule()}.`));
   const email = readText('email', 'The email address of the person who signs in first.', refuseEmail);
   const ai = readChoice('ai', AI_HELP, AI_CHOICES, ({ value, label }) => ({ value, words: `${label}.` }));
-  if (readOne('account') === '') refuse('account', 'Enter the id of a Cloudflare account.');
+  const accountId = readOne('account');
+  if (accountId === '') refuse('account', 'Enter the id of a Cloudflare account.');
 
   if (problems.length > 0 || !siteName || !kind || !theme || !address || !email || !ai) return { problems };
   return {
@@ -91,9 +83,10 @@ export function readAnswers(flags: AnswerFlags, kinds: readonly KindChoice[]): A
       theme: theme.id,
       themeOptions,
       aiPosture: ai.value,
-      address: readHostName(address) ?? address,
+      address,
       email,
     },
+    ...(accountId !== undefined && { accountId }),
   };
 }
 
@@ -109,8 +102,9 @@ function refuseUnnamable(siteName: string): string | undefined {
 }
 
 /** Describes a theme and the options it takes. With kinds, it also names those the theme is for. */
-function describeTheme({ id, name, description, options }: ThemeChoice, kinds: readonly KindChoice[]): FlagChoice {
-  const usedBy = kinds.filter(({ themes }) => themes.some((theme) => theme.id === id)).map((kind) => kind.id);
+function describeTheme(theme: ThemeChoice, kinds: readonly KindChoice[]): FlagChoice {
+  const { id, name, description, options } = theme;
+  const usedBy = kinds.filter(({ themes }) => themes.includes(theme)).map((kind) => kind.id);
   const words = [
     `${name}. ${description}`,
     ...(usedBy.length > 0 ? [`For --kind ${usedBy.join(' or ')}.`] : []),

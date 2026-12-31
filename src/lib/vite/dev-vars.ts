@@ -13,6 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import type { ResolvedConfig } from 'vite';
+import { kitOptionsOf } from './kit-options.js';
 
 /** The local secrets file, at a site's root and where the adapter's platform proxy reads it. */
 const DEV_VARS = '.dev.vars';
@@ -44,13 +45,9 @@ function readAdapterMajor(root: string): number | undefined {
   }
 }
 
-/**
- * The `outDir` SvelteKit's Vite plugin resolved, as an absolute path. SvelteKit reads its own config
- *  back from this `api.options` but doesn't document it, so a missing value means the default.
- */
+/** The `outDir` SvelteKit resolved, as an absolute path, or the default when Kit doesn't expose one. */
 function readOutDir({ root, plugins }: Pick<ResolvedConfig, 'root' | 'plugins'>): string {
-  const setup = plugins.find((plugin) => plugin.name === 'vite-plugin-sveltekit-setup');
-  const outDir = (setup?.api as { options?: { outDir?: unknown } } | undefined)?.options?.outDir;
+  const outDir = plugins.map(kitOptionsOf).find((options) => options !== undefined)?.outDir;
   return resolve(root, typeof outDir === 'string' ? outDir : DEFAULT_OUT_DIR);
 }
 

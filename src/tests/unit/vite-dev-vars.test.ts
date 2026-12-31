@@ -1,9 +1,10 @@
 // Under `vite dev`, adapter-cloudflare's platform proxy reads a site's local secrets from
 // `cloudflare/.dev.vars` under SvelteKit's `outDir` (`.svelte-kit` by default), beside the config it
-// writes there, and never from the site's root `.dev.vars`. The cairnManifest plugin copies the root file across before any server
-// starts its proxy. Each case drives the real plugin object's `config` and `configResolved` hooks
-// against a throwaway site folder, the order Vite calls them in. Adapter 8 builds its deployable
-// static assets into `.svelte-kit/cloudflare`, so the copy must never land there for an older adapter.
+// writes there, and never from the site's root `.dev.vars`. The cairnManifest plugin copies the root
+// file across before any server starts its proxy. Most cases drive the real plugin object's `config`
+// and `configResolved` hooks against a throwaway site folder, in the order Vite calls them. The
+// `outDir` cases resolve a config over the installed SvelteKit. Adapter 8 builds its deployable static
+// assets into `.svelte-kit/cloudflare`, so the copy must never land there for an older adapter.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,14 +51,18 @@ function leaveCopy(root: string): void {
 }
 
 /**
- * Run the plugin's two config hooks for one Vite command. A build passes the define, so the
+ * Run the plugin's two config hooks for one Vite command, over the resolved `plugins`. A build passes the define, so the
  *  hook never loads the site's Vite to read the e2e flag.
  */
-async function start(root: string, command: 'serve' | 'build', isPreview = false): Promise<void> {
+async function start(
+  root: string,
+  command: 'serve' | 'build',
+  { isPreview = false, plugins = [] }: { isPreview?: boolean; plugins?: ResolvedConfig['plugins'] } = {},
+): Promise<void> {
   const plugin = cairnManifest({ configModule: '/src/lib/cairn.config.ts' });
   const userConfig = command === 'build' ? { root, define: { __CAIRN_DEV_BUILD__: 'false' } } : { root };
   await (plugin.config as ConfigHook)(userConfig, { command, mode: 'development', isPreview });
-  (plugin.configResolved as ResolvedHook)({ root, plugins: [] });
+  (plugin.configResolved as ResolvedHook)({ root, plugins });
 }
 
 /** Resolve a `vite dev` config over the installed SvelteKit, whose `outDir` is `outDir`. */
@@ -102,10 +107,8 @@ describe('cairnManifest copies .dev.vars for vite dev', () => {
 
   it('falls back to .svelte-kit when SvelteKit exposes no outDir', async () => {
     const root = site(SECRET);
-    const plugin = cairnManifest({ configModule: '/src/lib/cairn.config.ts' });
-    await (plugin.config as ConfigHook)({ root }, { command: 'serve', mode: 'development' });
 
-    (plugin.configResolved as ResolvedHook)({ root, plugins: [{ name: 'vite-plugin-sveltekit-setup', api: {} }] });
+    await start(root, 'serve', { plugins: [{ name: 'vite-plugin-sveltekit-setup', api: {} }] });
 
     expect(readFileSync(join(root, COPY), 'utf8')).toBe(SECRET);
   });
@@ -155,7 +158,7 @@ describe('cairnManifest copies .dev.vars for vite dev', () => {
   it('never copies for vite preview, which reads the root file itself', async () => {
     const root = site(SECRET);
 
-    await start(root, 'serve', true);
+    await start(root, 'serve', { isPreview: true });
 
     expect(existsSync(join(root, COPY))).toBe(false);
   });

@@ -92,7 +92,7 @@ export function buildPreviewDoc(html: string, preview: ResolvedPreview | null, l
   // its animation and decides what to suppress under [data-cairn-preview].
   return [
     '<!doctype html>',
-    lang ? `<html data-cairn-preview lang="${escapeHtml(lang)}">` : '<html data-cairn-preview>',
+    `<html data-cairn-preview${lang ? ` lang="${escapeHtml(lang)}"` : ''}>`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',

@@ -445,7 +445,7 @@ artifact directory; each entry links its subsystem's ranking file.
 - **Reopens on:** A recorded incident where the missing check would have caught a hook that left the runtime out of the auth guard.
 
 ## doctor-drop-ai-posture-effective: `ai.posture-effective` check dropped, not ported, from `cairn doctor`  (retire, 2026-12-15, command spec)
-- **Reopens on:** A recorded incident where the missing check would have caught a robots.txt that contradicts the declared AI posture, or a later `cairn health` probe takes it.
+- **Reopens on:** A recorded incident where the missing check would have caught a robots.txt that contradicts the declared AI posture.
 
 ## doctor-fold-site-record: `config.bindings`, `config.public-origin`, `config.migrations`, and `config.media-bucket` fold into `config.site-record`  (reshape, 2026-12-15, command spec)
 - **Verdict:** reshape. The site record fixes each binding, the public origin, and the migrations folder, so one check compares `wrangler.jsonc` with the record where four read separate pieces of it.
@@ -629,7 +629,12 @@ artifact directory; each entry links its subsystem's ranking file.
 - **Verdict:** accept. Both become errors at the first minor cut after ecxc.ski, 907.life, aksailingclub.org, and cairn.pub all report zero findings, as `cairn-releasing` counts them. `public-literals` stays advisory. This is an intent, not a published promise.
 - **Reopens on:** a site that can't reach zero without giving up a design Geoff approved.
 
-## beta-terms: Version, support, and naming terms for the beta  (accept, 2026-07-02, Geoff, updated 2026-12-20)
+## beta-terms: Version, support, and naming terms for the beta  (accept, 2026-07-02, Geoff, updated 2026-12-28)
 
-- **Verdict:** accept. Betas are `1.0.0-beta.N`, and each publishes to the npm `gate` tag and moves to `next` when it passes the release gate. From beta day the version number states compatibility, and a breaking bump carries `Consumers must:` lines. Only the latest beta is supported, with no backports, and `SECURITY.md` changes to say so when the project goes public. From `1.0.0`, breaking changes batch into majors, and a release candidate exists only ahead of a major. The package takes the unscoped name `cairn-cms` on beta day, and the repository keeps its name. The docs and the issue tracker open to the public at `1.0.0`.
-- **Reopens on:** a consumer outside Geoff's sites, or the name `cairn-cms` being taken on npm.
+- **Verdict:** accept. Betas are `1.0.0-beta.N`, and each publishes to the npm `gate` tag and moves to `next` when it passes the release gate. From beta day the version number states compatibility, and a breaking bump carries `Consumers must:` lines. Only the latest beta is supported, with no backports, and `SECURITY.md` changes to say so when the project goes public. From `1.0.0`, breaking changes batch into majors, and a release candidate exists only ahead of a major. The package keeps the name `@glw907/cairn-cms` (Geoff, 2026-12-28). `latest` moves with `next` when a beta passes the release gate. The docs and the issue tracker open to the public at `1.0.0`.
+- **Reopens on:** a consumer outside Geoff's sites.
+
+## cli-health-logs-declined: `cairn health` and `cairn logs` are not built  (decline, 2026-12-28, Geoff)
+
+- **Verdict:** decline. Cloudflare's own `cf observability tail` shows a Worker's log, `/healthz` answers for the site, and `cairn doctor` checks its setup. It overtakes ruling 2 of the 2026-11-17 route rounds.
+- **Reopens on:** 907.life missing its HTTPS, email-domain, or deploy-time check, which would go in `cairn doctor`.

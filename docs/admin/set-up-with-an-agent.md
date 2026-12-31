@@ -1,213 +1,150 @@
 # Set up a site with an agent
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
+A coding agent can set up a cairn site from start to finish. The agent makes two calls. The first checks the owner's answers and writes a plan, and the second creates the site from it. The owner answers questions, says yes to the plan, and approves a few pages in the browser.
 
-An agent can't run setup yet. `cairn new` takes no flags and needs a terminal, so the plan file, the two calls, and the event stream on this page aren't built. Until they are, the owner runs `npx cairn new`.
+On this page, *you* are the agent, and *the owner* is the person whose accounts hold the site. Setup is tested on Linux only. If you own the site, give this page to your agent, or follow [Create your site](./create-your-site.md) to run setup yourself. After the first command has installed cairn in a folder, `npx cairn help agents` prints this page there, and the pages it links to are in `node_modules/@glw907/cairn-cms/docs/admin`.
 
-A coding agent can set up a cairn site from flags and a plan file, with no prompt in a terminal. The agent runs `cairn new` in two calls: one writes a plan and creates nothing on Cloudflare, and the second creates the site from that plan once the owner has reviewed it. The owner still approves each browser step, because setup reaches into the owner's Cloudflare and GitHub accounts and the agent can't consent for them.
+## Prerequisites
 
-This page is for two readers. If you own the site, hand this page to your agent. If you are the agent, it is the whole contract, and the [setup reference](./setup-reference.md) describes the flags, derived names, steps, events, and exit codes. To answer the questions yourself in a terminal, run `npm install @glw907/cairn-cms` and then `npx cairn new` in a new, empty folder. `npx cairn help agents` prints this page.
+The owner needs each of these before you start, and [Before you start](./before-you-start.md) explains them:
 
-The owner needs the accounts and the computer that [Before you start](./before-you-start.md) lists, and the agent needs a terminal on that computer. The owner's browser opens on the same computer.
+- A personal GitHub account, because setup can't use an organization's repository
+- A Cloudflare account that has a domain and the Workers Paid plan, where the owner has the Super Administrator or API Token Provisioning role
+- A computer with a desktop, a browser, Git, a keychain, and Node.js 24 or later
 
-## Teach your agent the steps
+Run every command on that computer. Setup opens pages in its browser, so it can't create a site over SSH. It also serves one page from a local port, so run it outside any sandbox that blocks the network or hides local ports from the browser.
 
-The `cairn` plugin for Claude Code holds a skill, `cairn-setting-up-a-site`, that carries this page's rules into the agent's session. Install it once for each person:
+## Know which steps are the owner's
 
-1. In Claude Code, add the marketplace: `/plugin marketplace add glw907/cairn-cms`.
-2. Install the plugin: `/plugin install cairn@cairn`.
+You collect the answers, run the commands, and pass on what setup says. The owner signs in and approves. Never type a password, a code, or a token for the owner, and never open or fill in a page that's waiting for them.
 
-The plugin is optional. This page works without it. [Suggested plugins](./suggested-plugins.md) covers the other plugins a new site offers.
+Setup doesn't give you the owner's first sign-in link. It opens the link in the owner's browser.
 
-## Run the command
+## Ask the owner for the answers
 
-Run `cairn` as one bare call, and make the call before you ask the owner anything about the sandbox. Setup serves its approval tab on a local port, and a sandboxed command's localhost is private to the sandbox, so the owner's browser can reach the tab only when the call runs outside the sandbox. What happens to the bare call depends on the owner's Claude Code settings ([Claude Code sandboxing](https://code.claude.com/docs/en/sandboxing)):
-
-- With the sandbox off, the call runs as it is.
-- With `cairn *` and `npx create-cairn-site *` in `sandbox.excludedCommands`, a bare call runs outside the sandbox with no prompt.
-- With neither, the call runs inside the sandbox, and `--plan`, `--apply`, and `--resume` stop at once, before they serve the tab, with a message that says so. A dry run still runs.
-
-When the call stops that way, take these steps in order:
-
-1. Run the same call again, bare, as the list after these steps describes. If the owner has set the two exclusions above, a bare call matches them and runs outside the sandbox with no prompt.
-2. If a bare call stops with this message, run it again with the Bash tool's `dangerouslyDisableSandbox` parameter. Don't ask first. Claude Code asks the owner to approve the call in a prompt titled `Bash command (unsandboxed)`, and that prompt is the owner's approval, unless an allow rule already covers it.
-3. If the retry stops with the same message, the owner has most likely switched the parameter off with `allowUnsandboxedCommands: false`, and the retry ran inside the sandbox too. Ask the owner to add the two exclusions above, and make the same call again.
-
-Claude Code matches a sandbox exclusion against the text of the call, so keep the call bare:
-
-- Write no `cd`, redirect, pipe, `;`, `&&`, or `$(...)` in it. Claude Code keeps a call sandboxed when it has a `cd`, a redirect, or `$(...)`, and in a chain every command has to match an exclusion, so treat a pipe or `;` the same way. Change to the folder in a separate call first, and don't pipe the output through `tail` or `head` to shorten it.
-- Put no npx option in front of the package name, not `--yes` and not `-y`, and add no version or tag to it. With no terminal, npx installs the package without asking, so an option adds nothing.
-- Write no `new` after the package name. The launcher already runs `cairn new`, and it drops a leading `new`.
-- Run the call from an empty folder, and never from inside a clone of the cairn-cms repository. npx matches the package name against the local project before it fetches anything, and a clone holds a package of the same name that isn't installed, so the call fails at once with `command not found`.
-
-Start the command in the background, so you can read each `waiting` sentence to the owner while the run blocks. In Claude Code, that's the Bash tool's `run_in_background` option. When `cairn` isn't installed, run `npx create-cairn-site` followed by the flags.
-
-## Use a Cloudflare token for an unattended run
-
-An owner whose computer has no keyring, or who doesn't want the Cloudflare browser approval, can put a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable. Set it in the environment only, because there is no flag for it. With it set, setup skips the Cloudflare approval and uses the token for every Cloudflare call. Setup checks the token first, before it creates anything, and stops if the token is inactive or can't create the deploy token. The GitHub approvals still need the owner's browser.
-
-If the variable is already set when you start, the owner set it for this run. Tell the owner that setup is using their token, and go on. There is nothing to confirm, and you never print the value.
-
-Create the token as an account-owned token, with these permissions:
-
-- On the account: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Email Sending Edit, Account API Tokens Edit, and Account Settings Read.
-- On the site's zone: Zone Read, DNS Edit, and Workers Routes Edit.
-
-The token can't read the owner's email address, so the owner has to give it. To keep using the token on a resume, set the variable again. Otherwise setup asks for the Cloudflare approval. `CLOUDFLARE_API_TOKEN` in the environment never selects this mode.
-
-Setup never stores the owner's token and doesn't revoke it, so ask the owner to revoke it when the site is live. Setup still creates a narrower deploy token for GitHub Actions and stores that one as the `CLOUDFLARE_API_TOKEN` repository secret. [Deploys](./deploys.md#know-what-the-deploy-token-can-do) says what the deploy token can change.
-
-## Preview the names
-
-A dry run prints the names setup would use and creates nothing. It needs `--name`, `--email`, and `--posture`, which is `decline` or `invite` and sets what the site does about AI crawlers. It reads no registry, makes no network call, and asks for no approval, so it is a safe first call.
+List the kinds of site, the themes, and the other fixed choices by running a dry run with no answers in a new, empty folder:
 
 ```bash
-cairn new --dry-run --json --name "My Site" --host example.com --email me@example.com --posture decline
+npm create cairn-site -- --dry-run
 ```
 
-With `--json`, the dry run writes one payload to stdout:
+It exits 2, because the answers are missing, and prints the choices to stderr. To read about every option, use `--help` in place of `--dry-run`. A dry run contacts neither Cloudflare nor GitHub. In a new folder, the command first installs cairn from npm.
 
-```
-{"schemaVersion":1,"kind":"dryRun","siteName":"My Site","repository":"my-site","worker":"my-site","database":"my-site-auth","bucket":"my-site-media","app":"cairn-my-site","folder":"./my-site","ownerEmail":"me@example.com","posture":"decline"}
-```
+Ask for everything in one message, and don't choose for the owner. Say that setup needs about ten minutes of their attention at the computer. Each answer is an option:
 
-A taken repository, Worker, database, or bucket name takes a suffix such as `-2` at run time. The dry run reads no account, so it can't show one.
+| Option | What to ask |
+| --- | --- |
+| `--name` | What is the site called? Setup names the repository and the Cloudflare resources after it. |
+| `--kind` | Which kind of site is it? |
+| `--theme` | Which theme? Each theme goes with one kind of site. |
+| `--theme-option` | Which of the theme's choices, such as `colors=navy`? Repeat the option for each choice. One you leave out takes the theme's first value. |
+| `--address` | What address? It must be on a domain in the owner's Cloudflare account. |
+| `--email` | Which email address signs in first? |
+| `--ai` | Can AI companies use the site's content to train their models? Use `invite` for yes and `decline` for no. |
+| `--account` | Leave this out unless the plan asks for it. It takes a Cloudflare account ID. |
 
 ## Write the plan
 
-Answer every question with a flag, and name a file for the plan:
+The plan call needs the owner at the computer, because it can wait for them to sign in to Cloudflare. It creates nothing in their accounts.
+
+1. Stay in the empty folder. Setup writes the site there, and accepts only what npm and an earlier plan put there.
+2. Tell the owner that a Cloudflare page is about to open.
+3. Run the plan with the owner's answers. For example:
+
+   ```bash
+   npm create cairn-site -- --plan --name "Juniper Creek Trails" --kind organization --theme pennant --theme-option colors=navy --address www.example.com --email owner@example.com --ai decline
+   ```
+
+4. Follow the output as [Read the events](#read-the-events) describes, and pass on the Cloudflare sentence when it arrives.
+
+The last line has the kind `planned`, and its `path` field names the plan file, which is `plan.json` in the `.cairn` folder. If the sign-in reaches several Cloudflare accounts, the call exits 2 and lists them. Ask the owner which to use, and run the plan again with `--account`.
+
+## Get a yes to the plan
+
+The `planned` event has a `review` list, and each entry has a `label` and a `value`. Show the owner every entry word for word, and wait for a yes. The list includes what the deploy token can reach, which is every Worker and database in the Cloudflare account.
+
+To change an answer, run `--plan` again with the new one. Don't edit the plan file, because setup refuses a plan that changed.
+
+## Create the site
+
+Run this call in the background, with the longest time limit you can set, and read each line as it arrives:
 
 ```bash
-cairn new --plan plan.json --name "My Site" --email me@example.com --posture decline
+npm create cairn-site -- --apply <plan>
 ```
 
-This call runs the owner's four browser approvals, or three when the owner sets a Cloudflare token. The first signs in to Cloudflare. The other three create the site's GitHub App and give it access to the repository. The call then stops where the summary would appear and writes `plan.json`. Nothing exists on Cloudflare yet. The plan holds no credential.
+Replace `<plan>` with the `path` from the `planned` event.
 
-Give the flags only for the choices that apply:
+The owner's approvals come early in the run. Later, setup can wait up to 15 minutes for the site to answer at its address, and up to 10 more for GitHub's first deploy. No `waiting` event marks those waits, so a quiet run isn't a stuck one.
 
-- `--account` names the Cloudflare account by its id, never by its name, when the sign-in lists several.
-- `--zone` names the Cloudflare domain to serve the site from, when the account has several.
-- `--host` sets the site's address: a domain the account holds, or a subdomain of one. The host names its zone: the longest domain the account holds that is the host or a parent of it. `--host blog.example.com` serves from `example.com` when the account holds that domain and no closer one. Give `--zone` only when the host doesn't name one.
-- `--site-theme` names the theme, when the template offers several.
+Don't open or look up the site's address before the run ends. A computer can remember that an address had no answer, and the owner's first visit then fails.
 
-An account that no flag answered, or a domain that neither `--zone` nor `--host` answered, stays open. The call exits 0 and its stream has no `summary` event. The plan lists the options, and it lists no domains while the account is open, so give `--account` with `--plan`. A theme that no flag answered is a usage error, because setup asks for it before it writes a record.
+## Read the events
 
-A second `--plan` refuses to start while an unfinished setup exists. It names the unfinished setup and asks you to resume it or add `--new`.
+`--plan` and `--apply` print one JSON object per line on stdout. npm can print lines of its own first, so skip any line that isn't JSON. Setup also writes its messages for a person to stderr. The `kind` of each event says what to do:
 
-## Review the plan with the owner
-
-Show the owner `plan.json` before anything is created. The fields that derive from the site's name are closed, and `--apply` refuses a plan that changed one. Four fields are open, and the owner or the agent may edit them:
-
-| Field | What it holds |
+| `kind` | What to do |
 | --- | --- |
-| `account` | The Cloudflare account id. Fill it in when the plan lists several `accounts`. |
-| `zone` | The Cloudflare domain. Fill it in when the plan lists several `zones`. |
-| `address` | The site's address: the zone, or a subdomain of it. |
-| `ownerEmail` | The first owner's email address, which setup takes from `--email`. |
+| `step_started`, `step_done` | Nothing. The `step` field names the step. |
+| `waiting` | Show the owner the `sentence` at once, word for word. |
+| `resumed` | Nothing. Setup is continuing an earlier run. |
+| `step_failed` | Show the owner what the `failure` field says. The run is over. |
+| `planned` | Show the owner the `review`. The plan is written. |
+| `summary` | Tell the owner that the site is live. |
 
-Confirm the email address with the owner. Setup sends the sign-in link there.
+`--dry-run` prints one JSON plan, over several lines, instead of events. These calls always print JSON, so `--json` adds nothing.
 
-## Apply the plan
+## Pass on each wait
 
-Create the site from the reviewed plan. This command creates the site:
+A `waiting` event means that setup has stopped for the owner. Setup opens the page itself. The `waiting` field names the approval:
 
-```bash
-cairn new --apply plan.json
-```
+| `waiting` | What the owner does | Time limit |
+| --- | --- | --- |
+| `approve-cloudflare` | Signs in to Cloudflare, checks the code, turns on **Account API Token Provisioning**, and approves | About 5 minutes for each code, and up to three codes |
+| `approve-create-repository` | Creates the empty repository | 15 minutes, together with creating the App |
+| `approve-create-app` | Creates the GitHub App | The same 15 minutes |
+| `approve-install-repo` | Installs the App on that repository only | 15 minutes |
 
-`--apply` takes no answer flags, because the plan holds the answers. It refuses a plan that leaves the account or the domain open, before anything runs. Apply can still wait on the owner for a browser approval.
+A new Cloudflare code comes as a new event, so show the newest sentence. The first wait belongs to `--plan`, and `--apply` repeats it only when the sign-in has ended.
 
-## Wait for the run
+If no page opened for Cloudflare, the owner can go to the address in the sentence. The address in a GitHub sentence shows only a note to run the command again when the owner opens it by hand. In that case, stop the run and [continue it](#continue-a-run-that-stopped).
 
-A run usually takes a few minutes. The step that connects the domain waits for the new address to answer over HTTPS, and that wait can last up to 15 more minutes. It needs nothing from the owner, so it prints no `waiting` event. A stream that goes quiet there isn't stuck.
+## Use a Cloudflare token
 
-Leave the new address alone until the `summary` event arrives. Then visit it to [verify the site](#verify-the-site). A `curl`, `dig`, or browser visit to the address before setup has created the address's record makes the computer's resolver remember that the name doesn't exist. The computer can then keep answering that way for up to 30 minutes after the record is live, and the owner's first visit fails.
+The owner can set a Cloudflare API token in the `CAIRN_CF_SETUP_TOKEN` environment variable in place of the Cloudflare sign-in. The [setup reference](./setup-reference.md#environment) lists the permissions it needs. Never ask for the token's value, print it, or put it in a command. Set the variable for both calls, because a call without it uses the Cloudflare sign-in. The GitHub approvals stay the same. With the token, `--plan` can also run over SSH, but `--apply` can't.
 
-## Read a usage error
+## Continue a run that stopped
 
-A usage error exits 3 before anything runs and leaves stdout empty. The message goes to stderr, and this block merges both streams:
+Check that the earlier run has ended, because two runs in one folder can clash. After a `step_failed` event, settle what its `failure` field names. [Recover a setup that stopped](./setup-recovery.md) covers each stop.
 
-```
-cairn: --posture is required with --dry-run.
-Run `cairn new --help` for the flags
-```
+- If `--plan` stopped, run it again. When the failure calls for a different answer, such as another name, ask the owner for it. Then get a yes to the new plan.
+- If `--apply` stopped, run the same command in the same folder. Setup continues from the first step that isn't done. Do this after a time limit cuts the call off, too.
+- If `--apply` stopped because a name or an address is taken, ask the owner for another and run `--plan`. When `--plan` exits 2 because setup has started, keep the answers, settle the failure, and run the same `--apply`.
 
-The command that produced it left out `--posture`:
-
-```bash
-cairn new --dry-run --name "My Site" --host example.com --email me@example.com --color never
-```
-
-## Read the event stream
-
-`--plan`, `--apply`, and `--resume` write one JSON object per line to stdout. Each carries `schemaVersion`, `kind`, and `timestamp`. A stream is finished only when its last line is a `summary` event, so a stream that ends any other way is unfinished.
-
-| Kind | What the agent does |
-| --- | --- |
-| `step_started`, `step_done` | Track progress. The `step` field names the step. |
-| `waiting` | Read the `sentence` field to the owner, word for word. The run blocks until the owner finishes that browser step. |
-| `step_failed` | The run stopped. The `failure` field holds the four-part reason: what happened, what setup already did, what it left in place, and what to do. When a request to a provider failed, `failure` also carries a `detail` field. |
-| `resumed` | The run picked up an unfinished record. |
-| `summary` | Every derived value. The run finished. |
-
-A `waiting` event names one approval: `approve-cloudflare`, `approve-create-app`, `approve-install-all`, `approve-install-repo`, or `reconsent-cloudflare`. The last one means an earlier Cloudflare approval no longer works, so the owner approves again. The whole chain of approvals has a 30-minute limit.
-
-## Handle a stop
-
-Check the exit code first.
+The exit code says how a call ended:
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The run finished, the plan file was written, or the command only listed or printed. |
-| 1 | Setup stopped at a step. A stop after setup saved its record resumes with `cairn new --resume`. |
-| 2 | Setup stopped because it was interrupted or timed out. `cairn new --resume` continues it. |
-| 3 | A usage error. A flag or the plan file was refused before anything ran, and stdout is empty. |
+| 0 | The site is live, or the plan was printed or written. |
+| 1 | An approval timed out, a step couldn't finish, or the call ran over SSH. |
+| 2 | An option, an answer, or the plan file can't be used, or `--plan` ran in a folder where setup has started. The message is on stderr. |
+| 130 | Ctrl+C or another stop signal ended the run. |
 
-On exit 1 or 2, setup prints the four-part failure to stderr. Show the owner what it says to do.
+## Verify the finished site
 
-When a provider answered a request with an error, setup adds a fifth line with the cause: the provider, its reason, the HTTP status, the error code when the provider gives one, and the request. For example, `cloudflare: forbidden (status 403, code 10000) on GET /zones/<id>/dns_records` means the credential lacks a permission for that request. Pass the line on with the four parts. In a token run, it means the token lacks one of the permissions this page lists.
+A finished run ends with a `summary` event and exits 0. Check the result in this order:
 
-When a request got no answer at all, the same line names the method, the host, and the kind of failure, such as `cloudflare: Get request to api.cloudflare.com: DNS lookup of api.cloudflare.com failed: i/o timeout`. The kinds are a failed lookup, a timeout, a refused or unreachable connection, a connection that could not be made, a TLS error, a proxy error, a connection that closed unexpectedly, and a plain transport error. That is a problem on the owner's computer or network, not a refusal. Setup already tried a lookup or connection that failed before the request left up to three times, and it repeats a read-only request that timed out or dropped the same way. It never repeats a write that may have reached the provider, so a stop with this line after a write can be the first and only attempt. Run the setup command again.
+1. Read the lines on stderr just before the `summary` event. They list anything that needs the owner's attention and what setup left in place. Pass them on.
+2. Show the owner the `sentence` in the `summary` event. It says where the admin is and how to sign in.
+3. In the site's folder, run `npx cairn doctor`. [Check that your site works](./is-it-working.md) explains each result.
 
-To find an unfinished run, including one the agent didn't start, list the setup records. The command reads the local record only, with no network and no keyring:
+If the run stopped after the Cloudflare sign-in and the owner won't continue it, `npx cf auth delete cairn-setup` signs the computer out.
 
-```bash
-cairn new status
-```
-
-Each row names a site id, whether the run is finished, and its current step. Continue an unfinished run with its id:
-
-```bash
-cairn new --resume <id>
-```
-
-A resume confirms the summary as the record holds it, with no second review, so the owner reviews the plan before `--apply`. `--resume` takes `--account` and `--zone`, for a run that stopped at one of those choices. To start another site while one is unfinished, add `--new` to `--plan`. `--new` can't combine with `--resume` or `--apply`.
-
-## Follow the hard rules
-
-1. Never print a sign-in link, in output, in a log, or in a message to the owner. No event carries one. Setup emails the sign-in link to the owner, and the link works once, for 10 minutes. If it has expired, the owner requests a new one on the site's sign-in page.
-2. If no browser opens, setup prints a link to stderr for the owner to open on this computer. It is the setup tab's one-time link. Hand it to the owner and keep it out of any record.
-3. The owner approves each browser step. The agent reads each `waiting` sentence to the owner and waits.
-4. The owner reviews the plan before `--apply`.
-5. Fill in no choice for the owner. An unanswered required flag is a usage error that names the flag, and setup never prompts.
-
-## Verify the site
-
-A finished run ends its stream with a `summary` event and exits 0. Check these results:
-
-1. The `summary` event is the last line of the stream.
-2. The site answers at the address the summary lists.
-3. The owner received the sign-in email, and can sign in to `/admin` at the address.
-
-The deploy runs in GitHub Actions, and the admin doesn't show its status. [Deploys](./deploys.md) says where to read it and what a failed first deploy means.
-
-## If something fails
-
-A stopped run keeps what it created and resumes from the last completed step. [Recover a setup that stopped](./setup-recovery.md) covers each stop by name, and [Troubleshoot a live site](./troubleshooting.md) covers a site that is up and misbehaves.
+The folder now holds a working copy of the owner's repository. To change the site, read the skills that cairn installs in `node_modules/@glw907/cairn-cms/skills`, starting with `cairn-extending-a-site`.
 
 ## See also
 
-- [Setup reference](./setup-reference.md) lists every flag, name, step, event, and exit code.
-- [Deploys](./deploys.md) explains how the site deploys and how to move to Cloudflare's own builds.
-- [Suggested plugins](./suggested-plugins.md) lists the plugins a new site offers.
+- [Setup reference](./setup-reference.md) lists the names, files, and steps of setup.
+- [Suggested plugins](./suggested-plugins.md) covers the Claude Code plugins for a cairn site.
+- [Deploys](./deploys.md) explains how the site deploys after setup.
 - [Invite editors](./invite-editors.md) adds the people who write on the site.

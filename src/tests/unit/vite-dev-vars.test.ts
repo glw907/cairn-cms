@@ -1,6 +1,6 @@
 // Under `vite dev`, adapter-cloudflare's platform proxy reads a site's local secrets from
-// `.svelte-kit/cloudflare/.dev.vars`, beside the config it writes there, and never from the
-// site's root `.dev.vars`. The cairnManifest plugin copies the root file across before any server
+// `cloudflare/.dev.vars` under SvelteKit's `outDir` (`.svelte-kit` by default), beside the config it
+// writes there, and never from the site's root `.dev.vars`. The cairnManifest plugin copies the root file across before any server
 // starts its proxy. Each case drives the real plugin object's `config` and `configResolved` hooks
 // against a throwaway site folder, the order Vite calls them in. Adapter 8 builds its deployable
 // static assets into `.svelte-kit/cloudflare`, so the copy must never land there for an older adapter.
@@ -8,14 +8,15 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ResolvedConfig } from 'vite';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { resolveConfig, type ResolvedConfig } from 'vite';
 import { cairnManifest } from '../../lib/vite/internal.js';
 
 const SECRET = 'GITHUB_APP_PRIVATE_KEY_B64=dGhyb3dhd2F5LXRlc3Qta2V5LXZhbHVl\n';
 const COPY = join('.svelte-kit', 'cloudflare', '.dev.vars');
 
 type ConfigHook = (c: object, env: { command: string; mode: string; isPreview?: boolean }) => Promise<unknown>;
-type ResolvedHook = (c: Pick<ResolvedConfig, 'root'>) => void;
+type ResolvedHook = (c: Pick<ResolvedConfig, 'root' | 'plugins'>) => void;
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -56,7 +57,21 @@ async function start(root: string, command: 'serve' | 'build', isPreview = false
   const plugin = cairnManifest({ configModule: '/src/lib/cairn.config.ts' });
   const userConfig = command === 'build' ? { root, define: { __CAIRN_DEV_BUILD__: 'false' } } : { root };
   await (plugin.config as ConfigHook)(userConfig, { command, mode: 'development', isPreview });
-  (plugin.configResolved as ResolvedHook)({ root });
+  (plugin.configResolved as ResolvedHook)({ root, plugins: [] });
+}
+
+/** Resolve a `vite dev` config over the installed SvelteKit, whose `outDir` is `outDir`. */
+async function startWithSvelteKit(root: string, outDir: string): Promise<void> {
+  await resolveConfig(
+    {
+      root,
+      configFile: false,
+      envDir: false,
+      logLevel: 'silent',
+      plugins: [sveltekit({ outDir }), cairnManifest({ configModule: '/src/lib/cairn.config.ts' })],
+    },
+    'serve',
+  );
 }
 
 describe('cairnManifest copies .dev.vars for vite dev', () => {
@@ -64,6 +79,33 @@ describe('cairnManifest copies .dev.vars for vite dev', () => {
     const root = site(SECRET);
 
     await start(root, 'serve');
+
+    expect(readFileSync(join(root, COPY), 'utf8')).toBe(SECRET);
+  });
+
+  it('copies under the outDir the installed SvelteKit resolves', async () => {
+    const root = site(SECRET);
+
+    await startWithSvelteKit(root, '.kit-probe');
+
+    expect(readFileSync(join(root, '.kit-probe', 'cloudflare', '.dev.vars'), 'utf8')).toBe(SECRET);
+  });
+
+  it('removes the stray copy when outDir is not .svelte-kit', async () => {
+    const root = site(SECRET);
+    leaveCopy(root);
+
+    await startWithSvelteKit(root, '.kit-probe');
+
+    expect(existsSync(join(root, COPY))).toBe(false);
+  });
+
+  it('falls back to .svelte-kit when SvelteKit exposes no outDir', async () => {
+    const root = site(SECRET);
+    const plugin = cairnManifest({ configModule: '/src/lib/cairn.config.ts' });
+    await (plugin.config as ConfigHook)({ root }, { command: 'serve', mode: 'development' });
+
+    (plugin.configResolved as ResolvedHook)({ root, plugins: [{ name: 'vite-plugin-sveltekit-setup', api: {} }] });
 
     expect(readFileSync(join(root, COPY), 'utf8')).toBe(SECRET);
   });

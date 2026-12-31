@@ -631,6 +631,14 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **`cairn --help` lists `cairn new`.** The command sets up a new site and publishes it. A site has nothing to do.
 
+- **`vite dev` refuses to serve a site's local secrets.** The dev server answered `/.dev.vars` with the file, and any computer on the network could read it under `vite dev --host`. `cairnManifest` now adds `.dev.vars` and `.dev.vars.*` to Vite's `server.fs.deny`, beside Vite's defaults or the list the site sets, so each request gets the 403 that `.env` gets.
+
+  Consumers must: nothing.
+
+- **Local secrets load in a site that sets its own `outDir`.** `cairnManifest` now copies the root `.dev.vars` under the `outDir` that SvelteKit resolved. Earlier versions always copied it under `.svelte-kit`, where the adapter didn't look. The plugin also deletes the copy that an earlier version left in `.svelte-kit`.
+
+  Consumers must: nothing.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

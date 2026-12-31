@@ -40,9 +40,14 @@ function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
-/** Whether this is the health check's live call, the one request outside `/admin` that names its editor. */
-function isLiveHealthRequest(url: URL): boolean {
-  return url.pathname === '/healthz' && url.searchParams.get('live') === '1';
+/**
+ * Whether this is the health check's live call, the one request outside `/admin` that names its
+ * editor. False during a build, where SvelteKit makes any read of `url.searchParams` throw and a
+ * crawled link to `/healthz` would fail the build.
+ */
+async function isLiveHealthRequest(url: URL): Promise<boolean> {
+  if (url.pathname !== '/healthz' || (await isBuilding())) return false;
+  return url.searchParams.get('live') === '1';
 }
 
 /** Who the guard proved is asking, or why it could prove nobody. */
@@ -91,7 +96,8 @@ export interface IdentityResolver {
   /**
    * Prove who is making this request, or say why it could not be proven. The guard calls it on every
    * guarded admin path, and on `/healthz?live=1`, where a refusal or a throw names nobody and the
-   * request goes on.
+   * request goes on. A gate that covers only `/admin` never sees that second request, so verify a
+   * signed credential here and never trust a plain header, which any visitor can send.
    */
   resolve(event: CairnEvent): Promise<ResolvedIdentity | IdentityFailure>;
   /**
@@ -336,7 +342,7 @@ export function createAuthGuard(config: AuthGuardConfig): Handle {
     // is asking, and only the guard knows how this site signs people in. SvelteKit checks a form
     // POST's Origin before any handle runs, on every route, so this guard adds no Origin check.
     if (!isAdminPath(pathname)) {
-      if (isLiveHealthRequest(event.url)) await nameEditor(event);
+      if (await isLiveHealthRequest(event.url)) await nameEditor(event);
       return resolve(event);
     }
 

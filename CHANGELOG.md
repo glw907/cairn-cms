@@ -655,7 +655,9 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: open `/healthz?live=1` in a browser signed in as an owner in place of any `curl` or monitor that read `githubAppToken`.
 
-  Consumers must: serve the health check at `/healthz` to use the live check, since a health route at another address no longer runs it.
+  Consumers must: serve the health check at `/healthz` to use the live check, since a health route at another address outside `/admin` no longer runs it.
+
+  Consumers must: verify a signed credential in an `identity` resolver of your own, since the guard now also calls it on `/healthz?live=1`, where a gate that covers only `/admin` lets a visitor send any header.
 
 ## 0.99.0-rc.4
 

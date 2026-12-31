@@ -370,7 +370,7 @@ If the limiter that you return from `auth.rateLimit` throws a SvelteKit `redirec
 
 If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold working preview links. Each link stops working when it expires, or sooner if you revoke it.
 
-`/healthz?live=1` now asks GitHub for a token only when the browser is signed in as an owner. A script or uptime monitor that called it gets the plain answer, with no `githubAppToken`, so point the monitor at `/healthz` and open the live check yourself in a signed-in browser. The guard names the owner at that address alone, so move a health route mounted elsewhere to `/healthz` if you use the live check. On a site behind Cloudflare Access, follow the publish steps in [Rotate the GitHub App key](https://github.com/glw907/cairn-cms/blob/main/docs/admin/rotate-the-github-app-key.md#verify-the-new-key) instead.
+`/healthz?live=1` now asks GitHub for a token only when the browser is signed in as an owner. A script or uptime monitor that called it gets the plain answer, with no `githubAppToken`, so point the monitor at `/healthz` and open the live check yourself in a signed-in browser. Outside `/admin`, the guard names the owner at that address alone, so move a health route mounted elsewhere to `/healthz` if you use the live check. The guard also calls your `identity` resolver there, if you wrote one. A gate that covers only `/admin` never sees that request, so the resolver must verify a signed credential and never trust a plain header. On a site behind Cloudflare Access, follow the publish steps in [Rotate the GitHub App key](https://github.com/glw907/cairn-cms/blob/main/docs/admin/rotate-the-github-app-key.md#verify-the-new-key) instead.
 
 ## 0.99.0-rc.4
 

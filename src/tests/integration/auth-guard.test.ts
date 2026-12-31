@@ -6,6 +6,9 @@ import { createSession } from '../../lib/auth/store.js';
 import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/crypto.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
+import { loadHealth } from '../../lib/sveltekit/health.js';
+import { createGithubApp } from '../../lib/index.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 import { condition } from '../../lib/diagnostics/conditions.js';
@@ -209,6 +212,42 @@ describe('the live health request, /healthz?live=1', () => {
     const { seen } = await run(event('/healthz?live=1', cookies));
     expect(seen?.cairnEditor?.capability).toBe('none');
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("lets loadHealth ask GitHub for an owner's request and nobody else's", async () => {
+    // A key made for this test. The label is assembled so no key block sits in the file.
+    const pair = (await crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    )) as CryptoKeyPair;
+    const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', pair.privateKey)) as ArrayBuffer);
+    const label = ['PRIVATE', 'KEY'].join(' ');
+    const pem = `-----BEGIN ${label}-----${btoa(String.fromCharCode(...pkcs8))}-----END ${label}-----`;
+    const backend = createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: 'joined' });
+    const runtime = { backend } as unknown as CairnRuntime;
+    const fetched = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ token: 'ghs_joined' }, { status: 201 }));
+
+    /** The names of the checks that a request carrying `cookies` gets back through the guard. */
+    async function checksFor(cookies: ReturnType<typeof makeCookies>): Promise<string[]> {
+      const res = await withTestEnv({ GITHUB_APP_PRIVATE_KEY_B64: btoa(pem) }, () =>
+        handle({
+          event: event('/healthz?live=1', cookies),
+          resolve: async (e) => Response.json(await loadHealth(e, { runtime })),
+        }),
+      );
+      return Object.keys(((await res.json()) as { checks: object }).checks);
+    }
+
+    expect(await checksFor(makeCookies())).toEqual(['githubAppSigning']);
+    const cookies = await seedSession('ed@x.dev', 'editor');
+    expect(await checksFor(cookies)).toEqual(['githubAppSigning']);
+    expect(fetched).not.toHaveBeenCalled();
+    await db.prepare("UPDATE editor SET role = 'owner' WHERE email = 'ed@x.dev'").run();
+    expect(await checksFor(cookies)).toEqual(['githubAppSigning', 'githubAppToken']);
+    expect(fetched).toHaveBeenCalled();
   });
 
   it.each(['/healthz', '/healthz?live=0', '/healthz/deep?live=1', '/about?live=1'])(

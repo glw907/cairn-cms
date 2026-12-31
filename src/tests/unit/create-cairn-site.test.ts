@@ -114,10 +114,11 @@ describe('create-cairn-site', () => {
     expect(result.stdout.trim().split('\n')).toHaveLength(1);
   }, NEW_FOLDER_TIMEOUT);
 
-  it('a failed install ends the run with an error and starts no engine', async () => {
+  it('a failed install says why, even under npm create --silent, and starts no engine', async () => {
     const folder = newFolder();
     writeFileSync(join(folder, 'package.json'), '{ not json');
-    const result = await launch(folder);
+    const silent = { ...env(), npm_config_loglevel: 'silent' };
+    const result = await runCommand(process.execPath, [LAUNCHER], { cwd: folder, env: silent });
     expect(result.code).toBeGreaterThan(0);
     expect(result.stderr).toMatch(/JSON/);
     expect(result.stdout).toBe('');

@@ -38,7 +38,9 @@ function install() {
   const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'));
   // With no package.json here, npm would install into the nearest parent folder that has one.
   if (!existsSync('package.json')) writeFileSync('package.json', '{\n  "private": true\n}\n');
-  const args = ['install', '--save-exact', '--ignore-scripts', '--no-audit', '--no-fund', `${ENGINE}@${version}`];
+  // `npm create --silent` would silence this install too, and hide why it failed.
+  const flags = ['--loglevel=notice', '--save-exact', '--ignore-scripts', '--no-audit', '--no-fund'];
+  const args = ['install', ...flags, `${ENGINE}@${version}`];
   const stdio = ['ignore', 2, 2];
   if (process.platform !== 'win32') return run('npm', args, stdio);
   // Node can't start Windows' `npm.cmd` without a shell, so npm's script runs under Node. Another

@@ -9,7 +9,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { HOST, SCREENS, ZONE, chooseRow, commandFor, identify, runScripted, shotCommand } from '../../../scripts/gate/scripted.mjs';
 import { makeWorld, SECRETS, stubPrograms, ZONE as USUAL_ZONE, type World } from './_fake-owner.js';
-import { DARK, DOWN, ENTER, UP, readPlainLines, type FakeTerminal } from './_fake-terminal.js';
+import { DARK, DOWN, ENTER, UP, type FakeTerminal } from './_fake-terminal.js';
 
 const RUN_ID = '2611091430';
 const RUN_DIR = `/var/tmp/cleanroom/${RUN_ID}/run`;
@@ -154,6 +154,8 @@ const HAPPY: string[] = [
 describe("scripted leg: a whole run on setup's own screens", () => {
   /** The bytes a terminal sends for the keys the leg names to tmux. */
   const BYTES: Record<string, string> = { Enter: ENTER, Down: DOWN, Up: UP, Home: '\x1b[H' };
+  /** A drawing as tmux captures it: text alone, without the cursor that setup draws. */
+  const toPane = (lines: readonly string[]) => stripVTControlCharacters(lines.join('\n')).replaceAll('▌', '');
   const bin = mkdtempSync(join(tmpdir(), 'cairn-scripted-'));
   let world: World;
   let fake: FakeTerminal | undefined;
@@ -167,7 +169,7 @@ describe("scripted leg: a whole run on setup's own screens", () => {
     world.setAccount({ accounts: [{ id, name: 'Marlow' }, { id: id.replaceAll('f', 'e'), name: 'Harbor Club' }], email: undefined });
     let approve = async (): Promise<void> => undefined;
     let line = '';
-    const readPane = () => (fake ? readPlainLines(fake).map((l) => l.replaceAll('▌', '')).join('\n') : `$ ${line}`);
+    const readPane = () => (fake ? toPane(fake.lastLines()) : `$ ${line}`);
     const deps = {
       tmux: async (args: string[]) => {
         const sent = args.at(-1)!;
@@ -199,7 +201,7 @@ describe("scripted leg: a whole run on setup's own screens", () => {
   });
 
   it('each screen it answers is one the step table can show (Revert proof)', () => {
-    const drawn = fake!.listDrawings().map((lines) => stripVTControlCharacters(lines.join('\n')).replaceAll('▌', ''));
+    const drawn = fake!.listDrawings().map(toPane);
     const shown = new Set(drawn.map((pane) => identify(pane)?.name));
     // The shell's prompt and npm's question come before setup.
     const answered = SCREENS.filter(({ name, answer }) => answer && name !== 'shell' && name !== 'npx').map(({ name }) => name);
@@ -208,10 +210,12 @@ describe("scripted leg: a whole run on setup's own screens", () => {
 
   it('it answers every screen from Welcome to the finished screen in order', () => {
     if (outcome.status === 'rejected') throw outcome.reason;
-    expect(outcome.value.steps.filter((name) => name !== 'waiting')).toEqual([
+    // These show for a moment, so whether a look catches one is chance.
+    const passing = ['waiting', 'progress-done'];
+    expect(outcome.value.steps.filter((name) => !passing.includes(name))).toEqual([
       'shell', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'account', 'domain', 'address', 'review', 'email', 'create', 'progress', 'live',
     ]);
-    expect(world.readRun().address ?? readPlainLines(fake!).join('\n')).toContain(HOST);
+    expect(toPane(fake!.lastLines())).toContain(`https://${HOST}`);
   });
 });
 

@@ -25,9 +25,6 @@ export const COMMAND = 'npm create cairn-site';
  */
 export const HOST = 'gate.carin-test.org';
 export const ZONE = 'carin-test.org';
-/** Review's address row when it holds the subdomain and nothing else. */
-const ADDRESS_SET = new RegExp(`^ {4}Address +${HOST.replaceAll('.', '\\.')}$`, 'm');
-
 /**
  * The line the owner types. A local build (`GATE_CAIRN_BIN`, set by `run-gate.sh scripted
  * --cairn-bin`) replaces the registry launcher with that `cairn` binary, so a fix is proved on the
@@ -71,7 +68,22 @@ function readQuestion(body) {
 }
 
 /**
- * The keys that move a list's pointer to the choice `target`, then Enter. A list always has a marked row.
+ * Reads the rows of a screen's list: the choices of a question, or Review's settings.
+ * @param {string[]} body the lines under the stage line
+ * @returns {{ isMarked: boolean, label: string, value: string }[]} each row, with what stands beside its label
+ */
+function readRows(body) {
+  return body
+    .filter((l) => /^ {2}[> ] \S/.test(l))
+    .map((l) => {
+      const [label, ...rest] = l.slice(4).split(/ {2,}/);
+      return { isMarked: l.startsWith('  >'), label, value: rest.join(' ') };
+    });
+}
+
+/**
+ * The keys that move a list's pointer to the choice `target`, then Enter. Some of Review's rows don't take the
+ * pointer, so the count can be high for its last row, where the pointer stays.
  * @param {string} pane the captured pane text
  * @param {string} target the choice's label
  * @param {string} step the screen's name, for the failure
@@ -79,25 +91,13 @@ function readQuestion(body) {
  * @throws {ScriptedError} when the list has no such choice, or no marked row
  */
 export function chooseRow(pane, target, step) {
-  const rows = (readScreen(pane)?.body ?? []).filter((l) => /^ {2}[> ] \S/.test(l));
-  const marked = rows.findIndex((l) => l.startsWith('  >'));
-  const wanted = rows.findIndex((l) => l.slice(4) === target);
+  const rows = readRows(readScreen(pane)?.body ?? []);
+  const marked = rows.findIndex((row) => row.isMarked);
+  const wanted = rows.findIndex((row) => row.label === target);
   if (marked === -1 || wanted === -1) {
     throw new ScriptedError(`the ${step} screen offers no "${target}" row to choose:\n${pane.trim()}`, step);
   }
   return [...press(wanted > marked ? 'Down' : 'Up', Math.abs(wanted - marked)), ...enter];
-}
-
-/**
- * The keys that go to Review's last row, which creates the site, then Enter. Only some rows take the pointer,
- * and it stays on the last one, so a Down for each line under it always arrives.
- * @param {string} pane the captured pane text
- * @returns {Op[]}
- */
-function chooseLast(pane) {
-  const { body } = /** @type {{ body: string[] }} */ (readScreen(pane));
-  const rows = body.filter((l) => /^ {2}[> ] \S/.test(l));
-  return [...press('Down', rows.length - 1 - rows.findIndex((l) => l.startsWith('  >'))), ...enter];
 }
 
 /**
@@ -139,7 +139,7 @@ const enter = [{ key: 'Enter' }];
  * @param {string} name
  * @param {string} title the title, in capitals as setup draws it
  * @param {Screen['answer']} answer
- * @param {(body: string[], pane: string) => boolean} [test]
+ * @param {(body: string[]) => boolean} [test] what the lines under the title must show
  * @returns {Screen}
  */
 function setupScreen(name, title, answer, test = () => true) {
@@ -148,7 +148,7 @@ function setupScreen(name, title, answer, test = () => true) {
     answer,
     test: (pane) => {
       const screen = readScreen(pane);
-      return screen?.title === title && test(screen.body, pane);
+      return screen?.title === title && test(screen.body);
     },
   };
 }
@@ -180,8 +180,12 @@ const DOMAIN = 'CHOOSE A DOMAIN';
 const REVIEW = 'REVIEW THE SETTINGS';
 /** The titles of the screens that show for a moment with no question, while setup looks something up. */
 const PASSING = ['SET UP A NEW SITE', DESCRIBE, 'CHOOSE A CLOUDFLARE ACCOUNT', DOMAIN, REVIEW];
-/** Review's email row with no email in it. A supplied token doesn't tell setup who the owner is. */
-const EMAIL_MISSING = /^ {2}[> ] Sign-in email$/;
+/**
+ * One of Review's settings.
+ * @param {string[]} body
+ * @param {string} label
+ */
+const readSetting = (body, label) => readRows(body).find((row) => row.label === label);
 /** The name every passing screen goes by. It is never the step the leg is said to have reached. */
 const WAITING = 'waiting';
 
@@ -212,11 +216,11 @@ export const SCREENS = [
   question('domain', DOMAIN, 'Domain', (_answers, pane) => chooseRow(pane, ZONE, 'domain')),
   // The field opens with the domain in it, and setup has no key that empties one.
   question('address', DOMAIN, 'Address', () => [{ key: 'Home' }, { type: HOST.slice(0, -ZONE.length) }, ...enter]),
-  { ...setupScreen('wrong-address', REVIEW, null, (_body, p) => !ADDRESS_SET.test(p)), end: 'fail' },
-  // Creating the site with no email opens the email's question.
-  setupScreen('email', REVIEW, ({ email }) => [{ paste: email }, ...enter], (body) => hasKey(body, 'Enter keep') && body.includes('  > Sign-in email')),
-  setupScreen('review', REVIEW, (_answers, pane) => chooseLast(pane), (body) => isReviewList(body) && body.some((l) => EMAIL_MISSING.test(l))),
-  setupScreen('create', REVIEW, (_answers, pane) => chooseLast(pane), isReviewList),
+  { ...setupScreen('wrong-address', REVIEW, null, (body) => readSetting(body, 'Address')?.value !== HOST), end: 'fail' },
+  // A supplied token doesn't tell setup who the owner is. Creating the site with no email opens the email's question.
+  setupScreen('email', REVIEW, ({ email }) => [{ paste: email }, ...enter], (body) => hasKey(body, 'Enter keep') && readSetting(body, 'Sign-in email')?.isMarked === true),
+  setupScreen('review', REVIEW, (_answers, pane) => chooseRow(pane, 'Create the site', 'review'), (body) => isReviewList(body) && readSetting(body, 'Sign-in email')?.value === ''),
+  setupScreen('create', REVIEW, (_answers, pane) => chooseRow(pane, 'Create the site', 'create'), isReviewList),
   setupScreen('progress', 'SETTING UP YOUR SITE', null),
   setupScreen('progress-done', 'YOUR SITE IS SET UP', null),
   ...PASSING.map((title) => setupScreen(WAITING, title, null, (body) => !takesEnter(body))),
@@ -260,6 +264,13 @@ function title(pane) {
   if (screen) return [screen.title, readQuestion(screen.body)].filter(Boolean).join(': ');
   return pane.split('\n').map((l) => l.trim()).find((l) => l !== '' && !l.startsWith('> ')) ?? '';
 }
+
+/**
+ * What stays the same while a pane shows one thing: the title and question of setup's screen, which can hold a
+ * moving part, or else the whole text.
+ * @param {string} pane the captured pane text
+ */
+const identityOf = (pane) => (readScreen(pane) ? title(pane) : pane);
 
 /**
  * @typedef {object} Deps
@@ -331,12 +342,11 @@ export async function runScripted({ runDir, env, deps }) {
   const steps = [];
   let reached = 'start';
   let last = null;
-  let typed = false;
-  let answeredPane = '';
+  let answeredIdentity = '';
   let answeredAt = 0;
   /** @type {Set<string>} */
   const answered = new Set();
-  let unknownText = null;
+  let unknownIdentity = null;
   let unknownSince = 0;
   try {
     for (;;) {
@@ -346,16 +356,13 @@ export async function runScripted({ runDir, env, deps }) {
       let pane = up ? await tmux('capture-pane', '-p', '-t', session) : '';
       const screen = identify(pane, answers.command);
       if (screen) {
-        unknownText = null;
+        unknownIdentity = null;
         // The prompt again with the typed command above it means the command ended, whether or not the
         // screen before it was also the shell.
-        if (screen.name === 'shell' && typed && squash(pane).includes(squash(answers.command))) {
+        if (screen.name === 'shell' && answered.has('shell') && (last !== 'shell' || squash(pane).includes(squash(answers.command)))) {
           throw new ScriptedError(`the command ended and the pane is back at the shell prompt; it reached step "${reached}":\n${pane.trim()}`, reached);
         }
         if (screen.name !== last) {
-          if (screen.name === 'shell' && typed) {
-            throw new ScriptedError(`the command ended and the pane is back at the shell prompt; it reached step "${reached}":\n${pane.trim()}`, reached);
-          }
           if (answered.has(screen.name)) {
             throw new ScriptedError(`setup asked "${screen.name}" again, so it refused the answer:\n${pane.trim()}`, reached);
           }
@@ -383,21 +390,18 @@ export async function runScripted({ runDir, env, deps }) {
               else if ('paste' in op) await send('-l', `${PASTE_ON}${op.paste}${PASTE_OFF}`);
               else await send('-l', op.type);
             }
-            if (screen.name === 'shell') typed = true;
             answered.add(screen.name);
-            answeredPane = pane;
+            answeredIdentity = identityOf(pane);
             answeredAt = deps.now();
           }
           await deps.record({ at: new Date(deps.now()).toISOString(), screen: screen.name, action: screen.answer ? 'answered' : 'seen' });
           if (screen.end === 'done') return { ok: true, steps };
-        } else if (screen.answer && (pane === answeredPane || readScreen(pane)) && deps.now() - answeredAt >= ANSWER_MS) {
+        } else if (screen.answer && identityOf(pane) === answeredIdentity && deps.now() - answeredAt >= ANSWER_MS) {
           throw new ScriptedError(`the "${screen.name}" screen did not take its answer in ${ANSWER_MS / 1000} seconds:\n${pane.trim()}`, reached);
         }
       } else if (pane.trim() !== '') {
-        // One of setup's screens can hold a moving part, so its title and question say whether it changed.
-        const text = readScreen(pane) ? title(pane) : pane;
-        if (text !== unknownText) {
-          unknownText = text;
+        if (identityOf(pane) !== unknownIdentity) {
+          unknownIdentity = identityOf(pane);
           unknownSince = deps.now();
         } else if (deps.now() - unknownSince >= UNKNOWN_MS) {
           throw new ScriptedError(`unknown screen "${title(pane)}" after step "${reached}":\n${pane.trim()}`, reached);

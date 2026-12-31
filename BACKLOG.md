@@ -913,6 +913,11 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#917** Clear the `ws` Dependabot alerts `#bug` `#cairn-setup` *(2026-12-30)*
+  Three high alerts opened on 2026-12-30: `ws` below 8.23.2 can be crashed by a crafted frame. The root lockfile
+  holds 8.23.1 through `@vitest/browser` and `miniflare`, both test and build tools, and `examples/showcase`
+  has its own copy. Goes through `standards:dependency-upgrade`.
+  Placement: unplaced.
 - [ ] **#911** Setup accepts an extra certificate authority from the shell `#improvement` `#cairn-setup` *(2026-12-30)*
   `src/lib/cli/setup/http.ts:78` refuses a shell with `NODE_TLS_REJECT_UNAUTHORIZED=0` but not one with
   `NODE_EXTRA_CA_CERTS`. Someone who controls that variable and the network path could pose as GitHub and read

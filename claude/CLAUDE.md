@@ -26,6 +26,18 @@ declaration in `node_modules/@glw907/cairn-cms/dist/`, and the installed skills 
 - `createLogger`: structured logs in the engine's record shape, with the same redaction
   rules. The `cairn-extending-a-site` skill's log-events reference lists the record shape.
 
+## When something looks wrong
+
+Run these first, in the folder that holds `package.json`, before you read code or logs:
+
+1. `npx cairn doctor` checks the site's configuration, bindings, and dependency versions. It reads
+   local files only. Each failure prints a link to the fix.
+2. `npm run check:cairn` compiles the admin sheet, then runs `cairn audit`, which checks the site's
+   admin code and theme against cairn's design rules.
+
+If both pass, go to the `cairn-extending-a-site` skill's `debug.md` reference, which starts from the
+symptom and the structured logs.
+
 ## The gates
 
 A scaffolded site's `package.json` carries `check:cairn` (the design-language audit against the

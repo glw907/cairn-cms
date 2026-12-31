@@ -1,7 +1,5 @@
 # Why cairn
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
 Before cairn, the small organizations I run sites for lived on WordPress, and later on static site generators with a git-backed editor in front. WordPress was hard to manage and hard to design in, a mass of plugins and theme customization that resisted integration with anything else, and casual editors found its block editor confusing. The static site generators were much cleaner technically, but the problem of editing for non-technical people remained. The aim was a clean place for editors to write, and a site that is dependable and cheap for the person who runs it.
 
 Today, cairn is an editor-first, git-backed content management system (CMS) for SvelteKit sites hosted on Cloudflare. It is also a toolkit that a developer extends into the organization's admin. It was first framed for small organizations. Since a site can replace the default sign-in with its identity provider, cairn also suits larger organizations, especially ones already committed to Cloudflare.
@@ -12,18 +10,18 @@ This page is for someone deciding whether cairn fits, most often a developer who
 
 ## What cairn offers
 
-A new site works as a CMS before anyone writes code. cairn has one fixed concept shape and is not an open-ended collection model, and each site brings its own `render` for the public output. Editors sign in from a link emailed to them, with no GitHub account and no password. They write markdown in a plain-text editor beside a live preview, which the same render function that draws the public pages produces. A save holds the edit on a branch for that entry. Publishing copies it to the site's default branch through the site's GitHub App, with the editor recorded as the commit's author, and the site's existing deploy carries it live. The default roles are owner and editor, and an owner also manages who may sign in.
+A new site works as a CMS before anyone writes code. Every content type is a set of markdown files with declared fields, not an open-ended collection model. Each site brings its own `render`, the function that turns an entry's markdown into a public page. Editors sign in from a link emailed to them, with no GitHub account and no password. They write markdown in a plain-text editor and switch to a preview, which the same `render` function that draws the public pages produces. A save holds the edit on a branch for that entry. Publishing copies it to the site's default branch through the site's GitHub App, with the editor recorded as the commit's author, and the site's existing deploy carries it live. The default roles are owner and editor, and an owner also manages who may sign in.
 
 The admin is also where a developer adds the organization's screens. A route under `src/routes/admin/` renders inside the admin shell and sits behind the same sign-in guard as the engine's screens. It can compose from the admin toolkit, which is built with DaisyUI and Tailwind, as the admin is. Editors and staff then work in one admin, with the organization's screens beside the engine's.
 
-The following are the kinds of things a developer builds on those seams:
+The following are the kinds of things a developer builds there:
 
 - A `staff` role that signs in by the same emailed link and lands on a screen made for it.
 - A members area with a separate login, built on `/auth-crypto`, outside `/admin`.
 - A screen that lists signups from a database the site provisions.
 - Screens for events, reservations, or rosters.
 
-Each of these is the developer's code. The engine ships two roles, owner and editor. A site declares any others and writes the code behind them. The engine also supplies the access map, the custom-route seam, and the `/auth-crypto` primitives for a sign-in flow of your own. The default magic-link sign-in can be replaced as well, as the `cairn-extending-a-site` skill's [Cloudflare Access reference](../skills/cairn-extending-a-site/references/cloudflare-access.md) describes.
+Each of these is the developer's code. The engine ships two roles, owner and editor. A site declares any others and writes the code behind them. The engine also supplies the access map, which says what each role can open, support for custom routes, and the `/auth-crypto` primitives for a sign-in flow of your own. The default magic-link sign-in can be replaced as well, as the `cairn-extending-a-site` skill's [Cloudflare Access reference](../skills/cairn-extending-a-site/references/cloudflare-access.md) describes.
 
 ## The stack
 
@@ -40,10 +38,10 @@ A competent team often builds an organization's site another way. A managed CMS 
 
 Next to that, cairn collapses several of those concerns into one app on one platform, and that shape has costs. Each of the following costs comes with the fact that offsets it:
 
-- Extending cairn means custom code written by a developer, with no plugin market. The code starts from the site `cairn new` creates, the documented seams, and the agent skills that ship in the package.
+- Extending cairn means custom code written by a developer, with no plugin market. The code starts from the site that setup creates, the documented extension points, and the agent skills that ship in the package.
 - Content is files, so relational queries, reporting, and full-text search are the developer's job at build or request time. A committed manifest indexes every entry, so a build can list and filter entries without reading each file.
 - One platform account is one vendor for hosting, data, media, and mail. The same account is one bill, and with the GitHub repository it is all a successor needs access to.
-- Editors learn markdown syntax, where a rich-text editor needs none. The live preview shows the result as they type. A site can also turn on tidy, an AI copy-edit; see the skill's [tidy reference](../skills/cairn-extending-a-site/references/tidy-and-ai-posture.md).
+- Editors learn markdown syntax, where a rich-text editor needs none. The preview shows the result before they publish. A site can also turn on tidy, an AI copy-edit; see the skill's [tidy reference](../skills/cairn-extending-a-site/references/tidy-and-ai-posture.md).
 
 Neither shape is the better one in general. The right choice depends on whether the organization has a developer and wants its tools in one place.
 
@@ -68,7 +66,7 @@ These checks hold names, tags, samples, and links to the code. None of them read
 
 ## Where cairn stands
 
-The engine is pre-1.0 and changes often. Its seams form a narrow, versioned public surface, and the tiers and snapshot gate above detect and disclose every break in the changelog, with the action a release asks in its `Consumers must:` line, and in the migration notes. Before 1.0, a break can arrive in a minor release. From 1.0, breaking the surface is a major-version event.
+The engine is pre-1.0 and changes often. Its extension points form a narrow, versioned public surface, and the tiers and snapshot gate above detect and disclose every break in the changelog, with the action a release asks in its `Consumers must:` line, and in the migration notes. Before 1.0, a break can arrive in a minor release. From 1.0, breaking the surface is a major-version event.
 
 The content stays yours. Every entry is a markdown file in your repository and every image is in your R2 bucket, so leaving cairn means cloning the repository and copying the bucket's contents from your Cloudflare account. Blocks, `cairn:` links, and `media:` references mean nothing to another markdown tool, so a move also means converting those. The accounts that hold the site are yours too.
 

@@ -230,6 +230,35 @@ describe('deleteAction when main moves under it', () => {
     await expectRedirect(() => routes.deleteAction(deleteEvent(ID)));
     expect(mainReadRefs(gh)).toEqual([head]);
   });
+
+  it('changes nothing when the head cannot be read by its commit id', async () => {
+    const pending = `cairn/posts/${ID}`;
+    const gh = repo();
+    gh.createBranch(pending, 'main');
+    gh.hideHead('main');
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    await expect(routes.deleteAction(deleteEvent(ID))).rejects.toMatchObject({ conditionId: 'github.request-failed' });
+    expect(gh.read('main', ENTRY_PATH)).toContain('body');
+    expect(gh.read(pending, ENTRY_PATH)).toContain('body');
+    expect(gh.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
+
+  it('refuses to delete a never-published entry that is published during the request', async () => {
+    const pending = `cairn/posts/${ID}`;
+    const gh = new GithubDouble({
+      main: { [MANIFEST_PATH]: formatManifest(emptyManifest()) },
+      [pending]: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody' },
+    });
+    gh.install();
+    const fired = injectAfterFirstRead(MANIFEST_PATH, () => gh.commit('main', ENTRY_PATH, '---\ntitle: Hi\n---\nbody'));
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    const result = await routes.deleteAction(deleteEvent(ID)).catch((thrown: unknown) => thrown);
+    expect(fired()).toBe(true);
+    expect(result).toMatchObject({ status: 409, data: { error: RELOAD, inboundLinks: [], id: ID } });
+    expect(gh.read('main', ENTRY_PATH)).toContain('body');
+    expect(gh.read(pending, ENTRY_PATH)).toContain('body');
+  });
 });
 
 describe('deleteAction and drafts the editor cannot open', () => {
@@ -282,7 +311,10 @@ describe('deleteAction and drafts the editor cannot open', () => {
     gh.install();
     const routes = createContentRoutesInternal({ runtime: closedPages() });
     const result = (await routes.deleteAction(deleteEvent(ID))) as unknown as { data: { error: string } };
-    expect(result.data.error).toMatch(/^Cannot delete 2026-05-hi: 1 entry references it/);
+    // Naming the published copy beside the count would say whose draft the editor can't open.
+    expect(result.data.error).toBe(
+      `Cannot delete ${ID}: 1 entry references it. Another editor has unpublished edits in 1 entry you can't open.`,
+    );
   });
 
   it('names a draft the editor can open beside the count', async () => {

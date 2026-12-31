@@ -57,6 +57,10 @@ Filtering, sorting, and paging run over the loaded entries in component state.
       : null,
   );
 
+  // A delete refused with an empty blockers list. Only a delete's refusal carries `inboundLinks`, so
+  // a create refusal never matches.
+  const unlistedDelete = $derived(form?.inboundLinks?.length === 0 ? form : null);
+
   // One DeleteDialog serves every row. Its entry is the row the editor picked, else the refused
   // row; the dialog carries the CSRF field and posts `concept` and `id` itself.
   let deleteDialog = $state<ReturnType<typeof DeleteDialog> | null>(null);
@@ -345,17 +349,18 @@ Filtering, sorting, and paging run over the loaded entries in component state.
   // of a blocked delete and a create result leads, then the publish-all survivor's relayed
   // formError, then a load error. A create refused while its dialog is open speaks nothing here:
   // its alert takes focus, which speaks it. The delete announcement speaks the banner's words,
-  // blocker count included, so a screen reader hears the magnitude before reaching the list.
+  // blocker count included, so a screen reader hears the magnitude before reaching the list. A
+  // delete refused with no blockers to list speaks its own sentence, the one the banner shows.
   const lifecycleErrorNow = $derived(
     createResultCurrent
       ? (createResultCurrent.text ?? '')
-      : (deleteRefusal?.announcement ?? data.formError ?? data.error ?? ''),
+      : (deleteRefusal?.announcement ?? unlistedDelete?.error ?? data.formError ?? data.error ?? ''),
   );
 
   // The polite live region re-announces a repeated error (reannounce.svelte.ts). The outcome's
   // source is the create result that leads, else the `form` a delete refusal arrives on, else the
   // `data` a load hands over, so a create refusal does not re-announce a load error.
-  const liveSourceNow = $derived(createResultCurrent ?? (deleteRefused ? form : data));
+  const liveSourceNow = $derived(createResultCurrent ?? (deleteRefused || unlistedDelete ? form : data));
 
   // While a create request is in flight, the banner and the region hold what they showed. Kit's
   // `applyAction` clears `form` and flushes before it sets the result, and in that empty moment the

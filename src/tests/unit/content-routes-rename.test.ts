@@ -349,6 +349,15 @@ describe('renameAction when main moves under it', () => {
     expect(gh.read('main', LINKER_PATH)).toContain('cairn:posts/2026-05-01-new');
     expect(mainReadRefs(gh)).toEqual([head]);
   });
+
+  it('changes nothing when the head cannot be read by its commit id', async () => {
+    const gh = repo();
+    gh.hideHead('main');
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: runtime(() => ({ ok: true, data: {} })) });
+    await expect(routes.renameAction(renameEvent('2026-05-01-hi', 'new'))).rejects.toMatchObject({ conditionId: 'github.request-failed' });
+    expect(gh.calls.filter((call) => call.method !== 'GET')).toEqual([]);
+  });
 });
 
 describe('renameAction and drafts the editor cannot open', () => {

@@ -67,6 +67,11 @@ export class GithubDouble {
     this.snapshots.set(sha, { ...this.branches.get(branch) });
   }
 
+  /** Head the branch at a commit the contents API can't resolve yet, as a lagging copy would. */
+  hideHead(branch: string): void {
+    this.shas.set(branch, 'f'.repeat(40));
+  }
+
   read(branch: string, path: string): string | null {
     return this.branches.get(branch)?.[path] ?? null;
   }
@@ -127,6 +132,10 @@ export class GithubDouble {
         return file === undefined ? new Response('Not Found', { status: 404 }) : new Response(file, { status: 200 });
       }
       const historical = this.history.find((h) => h.sha === ref && h.paths.includes(filePath));
+      if (!historical && !this.history.some((h) => h.sha === ref)) {
+        // GitHub words an unknown ref apart from a missing file, though both are 404s.
+        return new Response(JSON.stringify({ message: `No commit found for the ref ${ref}`, status: '404' }), { status: 404 });
+      }
       const content = historical?.contentByPath[filePath];
       if (content === undefined || content === null) return new Response('Not Found', { status: 404 });
       return new Response(content, { status: 200 });

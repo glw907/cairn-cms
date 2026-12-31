@@ -313,10 +313,14 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       }));
       const n = referencingEntries.length;
       logRefused('entry.delete_refused', editor, concept, id, 'inbound_references', n);
-      const { open, closed } = splitDrafts(editor, refRows.filter((row) => row.origin.kind === 'branch'));
+      const drafts = refRows.filter((row) => row.origin.kind === 'branch');
+      const { open, closed } = splitDrafts(editor, drafts);
       if (closed > 0) {
-        const published = refRows.filter((row) => row.origin.kind === 'published').map(entryName);
-        const named = [...new Set([...published, ...open])];
+        // An entry with a closed draft goes unnamed even when its published copy also blocks, since
+        // naming it beside the count would say whose draft it is.
+        const drafted = new Set(drafts.map(entryName));
+        const publishedOnly = refRows.map(entryName).filter((name) => !drafted.has(name));
+        const named = [...new Set([...publishedOnly, ...open])];
         const total = distinctEntryCount(refRows);
         return fail(409, {
           error: closedDeleteRefusal(id, 'reference', total, named, closed),
@@ -336,6 +340,11 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // the pending edits.
     const onMain = await backend.readFile(path, mainHead);
     if (onMain === null) {
+      // No commit carries the head here, so check it by hand: a publish that landed meanwhile would
+      // leave the entry live behind a delete that reported success.
+      if ((await backend.branchHead(backend.defaultBranch)) !== mainHead) {
+        return commitFailure(commitFields, new CommitConflictError(backend.defaultBranch), changed);
+      }
       await backend.deleteBranch(pendingBranch(concept.id, id));
       log.info('entry.discarded', { concept: concept.id, id, editor: editor.email });
       await clearPreviewTokens(concept, id);

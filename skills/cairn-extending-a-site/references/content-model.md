@@ -189,8 +189,9 @@ Delete checks, in order:
    referencing entry's concept, id, title, and permalink.
 
 When a blocking draft sits in a concept the access map closes to the editor, checks 2 and 4 return an
-empty `inboundLinks`. `error` then names the published blockers and the drafts the editor can open, and
-counts the other drafts: `Another editor has unpublished edits in N entries you can't open.`
+empty `inboundLinks`. `error` then names the drafts the editor can open and the published blockers that
+have no closed draft. It counts the closed drafts: `Another editor has unpublished edits in N entries you
+can't open.`
 
 A rename refuses with 409 when the new id collides, the entry has unpublished edits, or another
 open branch holds an inbound reference (naming the blockers the editor can open, counting the rest). A fragment rename also refuses with
@@ -202,8 +203,8 @@ other frontmatter byte. These 409 refusals log `entry.delete_refused` or `entry.
 A delete or rename reads `main` at the commit it pointed at when the request began and commits only on
 that commit. When anything lands on `main` in between, or `main` has no head, it answers 409 `This
 entry changed since you opened it. Reload and try again.` and logs `commit.failed` with
-`reason: conflict`. A change made before the request began is not detected. Deleting an entry that was
-never published commits nothing to `main`, so a move of `main` does not refuse it.
+`reason: conflict`. A change made before the request began is not detected.
+When GitHub can't find that commit, the read throws `github.request-failed` and nothing changes.
 
 Address collisions: two published routable entries on one permalink fail the build, so a publish
 onto an address a live entry holds is refused. The edit page shows an `address-collision` advisory

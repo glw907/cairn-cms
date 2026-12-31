@@ -192,15 +192,21 @@ describe('the Progress screen: motion', () => {
     return started;
   }
 
+  /** Moves the wall clock and draws one frame. Drawing every frame of a five-minute wait takes seconds. */
+  function skipTime(ms: number) {
+    vi.setSystemTime(Date.now() + ms - 120);
+    vi.advanceTimersByTime(120);
+  }
+
   it('shows the time left in the last five minutes of an approval', async () => {
     const { fake, result, read } = await startWait(301_000);
     expect(read()).not.toContain(' left');
     vi.advanceTimersByTime(1_080);
     expect(read()).toContain('▌ 4:59 left\n');
-    vi.advanceTimersByTime(60_000);
+    skipTime(60_000);
     expect(read()).toContain('▌ 3:59 left\n');
     // An approval that ran out doesn't count below zero.
-    vi.advanceTimersByTime(300_000);
+    skipTime(300_000);
     expect(read()).toContain('▌ 0:00 left\n');
     fake.input.write(CTRL_C);
     await result;
@@ -209,7 +215,7 @@ describe('the Progress screen: motion', () => {
 
   it('shows no countdown before that', async () => {
     const { fake, result, read } = await startWait(600_000);
-    vi.advanceTimersByTime(299_880);
+    skipTime(299_880);
     expect(read()).toContain('https://example.com/');
     expect(read()).not.toContain(' left');
     fake.input.write(CTRL_C);
@@ -229,8 +235,11 @@ describe('the Progress screen: motion', () => {
     expect(read()).toContain('4 of 4 · Build · 0:00');
     vi.advanceTimersByTime(65_040);
     expect(read()).toContain('4 of 4 · Build · 1:05');
-    vi.advanceTimersByTime(660_000);
+    // Eleven more minutes pass in one frame, since drawing each frame of them can outlast the test's time limit.
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 660_000);
+    vi.advanceTimersByTime(120);
     expect(read()).toContain('4 of 4 · Build · 12:05');
+    later.mockRestore();
     fake.input.write(CTRL_C);
     await result;
   });

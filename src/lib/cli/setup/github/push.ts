@@ -12,7 +12,7 @@ import { githubHeaders } from '../../../github/http.js';
 import { childOutput, runChild } from '../../site/child.js';
 import { createClient, type ProviderResponse } from '../http.js';
 import { noteAttention } from '../run-file.js';
-import { dropUnseen, type Scrubber } from '../scrub.js';
+import { cleanText, type Scrubber } from '../scrub.js';
 import { runStepGit } from '../step.js';
 import { isId, refuse, type GithubEndpoints } from './app.js';
 
@@ -80,7 +80,7 @@ export async function pushSite(options: PushOptions): Promise<string> {
     });
     if (result.code === 0) return;
     // GitHub's reply is in this text.
-    const output = scrubber.scrub(dropUnseen(childOutput(result)));
+    const output = cleanText(scrubber, childOutput(result));
     throw new CairnError('setup.step-failed', {
       message: `Setup couldn't push the site to ${repository} on GitHub. git ${args[0]} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });

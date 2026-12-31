@@ -3,10 +3,9 @@
 // over the terminal. With `--dry-run` or `--plan` it takes the answers as flags and asks nothing. A dry run
 // reaches nothing, and a plan checks the answers with Cloudflare.
 import { CairnError } from '../../diagnostics/error.js';
-import { usageError, type CommandInput, type Outcome } from '../command.js';
+import { STOP_SIGNALS, usageError, type CommandInput, type Outcome } from '../command.js';
 import type { AnswerFlags } from '../setup/answers.js';
-import type { KindChoice } from '../setup/choices.js';
-import type { SetupAnswers } from '../setup/run-file.js';
+import type { PlanOptions } from '../setup/index.js';
 import { refuseOverSsh } from '../setup/ssh.js';
 
 /** The flags that answer setup's questions. Each may repeat, so that a second value is refused and never dropped. */
@@ -146,12 +145,7 @@ function refuseCombination(modes: readonly string[], answers: readonly string[],
 }
 
 /** What a plan is made from. */
-interface PlanInputs {
-  readonly answers: SetupAnswers;
-  readonly accountId?: string;
-  readonly kinds: readonly KindChoice[];
-  readonly engine: string;
-}
+type PlanInputs = Pick<PlanOptions, 'answers' | 'accountId' | 'kinds' | 'engine'>;
 
 /** Reads a plan's answers from the flags, or says every answer that is missing or wrong. */
 async function readPlanInputs(flags: AnswerFlags): Promise<PlanInputs | Outcome> {
@@ -176,14 +170,14 @@ async function printPlan(flags: AnswerFlags, env: NodeJS.ProcessEnv): Promise<Ou
   return { exitCode: 0, json: makePlan({ answers, kinds, engine, folder: process.cwd(), hasToken }) };
 }
 
-/** Checks the answers with Cloudflare and writes the plan file. Ctrl+C or a request to end stops it cleanly. */
+/** Checks the answers with Cloudflare and writes the plan file. A signal stops it cleanly, and a second one ends it at once. */
 async function checkPlan(flags: AnswerFlags, streams: CommandInput['streams']): Promise<Outcome> {
   const inputs = await readPlanInputs(flags);
   if ('exitCode' in inputs) return inputs;
   const { runPlan } = await import('../setup/index.js');
   const stop = new AbortController();
   const onSignal = (): void => stop.abort();
-  process.once('SIGINT', onSignal).once('SIGTERM', onSignal);
+  for (const signal of STOP_SIGNALS) process.once(signal, onSignal);
   try {
     const { exitCode, usage } = await runPlan({
       ...inputs,
@@ -194,6 +188,6 @@ async function checkPlan(flags: AnswerFlags, streams: CommandInput['streams']): 
     });
     return usage === undefined ? { exitCode } : usageError(`cairn new: ${usage}`, help, exitCode);
   } finally {
-    process.off('SIGINT', onSignal).off('SIGTERM', onSignal);
+    for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
   }
 }

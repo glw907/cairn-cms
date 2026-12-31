@@ -29,6 +29,15 @@ const readSchema = (name: string) => new Ajv2020({ strict: false }).compile(JSON
 const isEvent = readSchema('cairn-setup-event');
 const isPlan = readSchema('cairn-setup-plan');
 
+const ANSWERS: PlanOptions['answers'] = {
+  siteName: 'Tidewater',
+  kind: 'blog',
+  theme: 'survey',
+  themeOptions: {},
+  aiPosture: 'decline',
+  address: HOST,
+  email: 'marlow@example.com',
+};
 const ACCOUNT_ID = ZONE.account.id;
 const OTHER = { id: '00112233445566778899aabbccddeeff', name: 'Harbor club' };
 const CODE_PROMPT = '\n  https://dash.cloudflare.com/oauth2/device?user_code=ABCD-EFGH\n\n  ABCD-EFGH\n\nYou have 5 minutes to approve this request.\n';
@@ -47,13 +56,12 @@ afterEach(async () => {
 async function plan(changes: Partial<PlanOptions> = {}, address = HOST) {
   let stdout = '';
   let stderr = '';
-  const answers = { siteName: 'Tidewater', kind: 'blog', theme: 'survey', themeOptions: {}, aiPosture: 'decline' as const, address, email: 'marlow@example.com' };
   const ended = await runPlan({
     root: world.root,
     streams: { output: { write: (text) => (stdout += text) }, error: { write: (text) => (stderr += text) } },
     env: { HOME: world.folder },
     endpoints: world.endpoints,
-    answers,
+    answers: { ...ANSWERS, address },
     kinds: await readKindChoices(),
     engine: '1.2.3',
     ...changes,
@@ -222,8 +230,7 @@ it('an address goes on the closest of two domains that hold it', async () => {
 
 it('a plan refuses a folder whose run has started', async () => {
   mkdirSync(join(world.root, '.cairn'));
-  const answers = { siteName: 'Tidewater', kind: 'blog', theme: 'survey', themeOptions: {}, aiPosture: 'decline', address: HOST, email: 'marlow@example.com' };
-  writeFileSync(join(world.root, '.cairn/run.json'), JSON.stringify({ answers }));
+  writeFileSync(join(world.root, '.cairn/run.json'), JSON.stringify({ answers: ANSWERS }));
   const { ended, lines } = await plan();
   expect(ended).toEqual({ exitCode: 2, usage: expect.stringContaining('`npx cairn new`') });
   expect(lines).toEqual([]);

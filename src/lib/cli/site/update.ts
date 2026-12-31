@@ -15,6 +15,7 @@ import { basename, join } from 'node:path';
 import { CairnError } from '../../diagnostics/error.js';
 import { readIfExists } from '../../guidance/install.js';
 import type { SiteRecord } from '../../site/record.js';
+import { STOP_SIGNALS } from '../command.js';
 import { childOutput, INSTALL_FLAGS, runChild, runNpm, type ChildResult } from './child.js';
 import { messageOf, putBackFile, putBackFiles, saveFile, type FileLedger } from './saved-files.js';
 import { copyPaths, INDEX_PATH, loadStockIndex, readStockIndex, writeStockIndex, type StockIndex } from './stock-index.js';
@@ -40,9 +41,6 @@ const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json'
 
 /** The files every update can change: the ones npm writes for an install, and the stock index. */
 const CHANGED_FILES = ['package.json', ...LOCKFILES, INDEX_PATH];
-
-/** The signals that ask a running update to stop: Ctrl+C, a closed terminal, and a plain `kill`. */
-const STOP_SIGNALS = ['SIGINT', 'SIGHUP', 'SIGTERM'] as const;
 
 /** What a failed update restored. */
 interface RestoreReport {

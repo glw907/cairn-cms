@@ -3,7 +3,7 @@
 // through the scrubber here, so no caller has to remember to.
 import type { StepFailure } from '../term/progress-state.js';
 import type { SetupPlan } from './plan.js';
-import { dropUnseen, type Scrubber } from './scrub.js';
+import { cleanText, type Scrubber } from './scrub.js';
 
 /** Something that happened, before it's a line. */
 export type RunEvent =
@@ -52,15 +52,11 @@ function describeEvent(event: RunEvent): string | undefined {
 
 /** Makes the function that prints each event of a run, with every secret the run has met taken out. */
 export function createEventPrinter({ output, error }: EventStreams, scrubber: Scrubber): (event: RunEvent) => void {
-  const clean = (text: string): string => scrubber.scrub(dropUnseen(text));
+  const clean = (text: string): string => cleanText(scrubber, text);
   return (event) => {
-    const { failure, ...rest } = { failure: undefined, ...event };
-    const line = {
-      schemaVersion: 1,
-      timestamp: new Date().toISOString(),
-      ...rest,
-      ...(failure && { failure: { step: event.kind === 'step_failed' && event.step, ...failure } }),
-    };
+    // The schema's failure names its step too.
+    const failure = event.kind === 'step_failed' && { failure: { step: event.step, ...event.failure } };
+    const line = { schemaVersion: 1, timestamp: new Date().toISOString(), ...event, ...failure };
     // Each value is cleaned before JSON escapes it, since an escape inside a secret would hide it.
     const cleanValue = (_key: string, value: unknown): unknown => (typeof value === 'string' ? clean(value) : value);
     output.write(`${JSON.stringify(line, cleanValue)}\n`);

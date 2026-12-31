@@ -51,7 +51,7 @@ it('refuses over SSH when SSH_CONNECTION or SSH_TTY is set', async () => {
     expect(await runCli(['new'], { streams })).toEqual({
       exitCode: 1,
       stderr:
-        "Setup can't run over SSH. GitHub sends each approval back to a browser on the computer that runs setup. " +
+        "Setup can't run over SSH. The pages you approve open on the computer that runs setup. " +
         'Run setup in a terminal on the computer you browse from.',
     });
     expect(writes).toEqual([]);

@@ -7,7 +7,7 @@ import { CairnError } from '../../diagnostics/error.js';
 import type { StepFailure } from '../term/progress-state.js';
 import { leftInPlace, type LocalState } from './left.js';
 import type { RunFile } from './run-file.js';
-import { dropUnseen, type Scrubber } from './scrub.js';
+import { cleanText, type Scrubber } from './scrub.js';
 
 const KEPT = 'Setup stopped at this step. Finished steps are saved.';
 const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
@@ -44,7 +44,7 @@ interface FailureFacts extends LocalState {
  * names no setup condition reads as a failed step.
  */
 export function describeFailure(error: unknown, { run, scrubber, ...local }: FailureFacts): StepFailure {
-  const clean = (text: string): string => scrubber.scrub(dropUnseen(text));
+  const clean = (text: string): string => cleanText(scrubber, text);
   const { id, detail } = readError(error);
   const { title, remediation } = condition(id);
   const left = leftInPlace(run, local);

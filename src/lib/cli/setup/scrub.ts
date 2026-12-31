@@ -15,11 +15,16 @@ const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
 /**
  * Drops control sequences and every character the owner can't see. One inside a secret would hide it from the
- * scrubber, and the owner would still see the whole secret. So text a provider had a part in comes through here
- * before `scrub`.
+ * scrubber, and the owner would still see the whole secret. So `cleanText` does
+ * this before it scrubs.
  */
 export function dropUnseen(text: string): string {
   return stripVTControlCharacters(text).replaceAll(UNSEEN, '');
+}
+
+/** Cleans text a provider had a part in: what no one can see goes first, and then every secret the run has met. */
+export function cleanText(scrubber: Scrubber, text: string): string {
+  return scrubber.scrub(dropUnseen(text));
 }
 
 /** Holds a run's secrets, and takes them out of text. */

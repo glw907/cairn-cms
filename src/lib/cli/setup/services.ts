@@ -1,9 +1,7 @@
 // cairn-cms: what every run of setup works with outside its own process, whether it draws screens or makes a plan:
 // where the services are, a runner for `cf`, a browser, and the scrubber that keeps the run's secrets off both.
 import { createOpener, type Opener } from './browser.js';
-import { listDomains, type Domain } from './cloudflare/resources.js';
-import { createCfRunner, credentialSource, type CfCallOptions, type CfRunner } from './cloudflare/run.js';
-import { checkSuppliedToken } from './cloudflare/session.js';
+import { createCfRunner, credentialSource, type CfRunner } from './cloudflare/run.js';
 import { createScrubber, type Scrubber } from './scrub.js';
 import type { DeployEndpoints } from './steps-deploy.js';
 
@@ -43,14 +41,4 @@ export function createServices(root: string, env: NodeJS.ProcessEnv, endpoints =
     opener: createOpener(root, endpoints.opener),
     createRunner: (accountId) => createCfRunner({ source, scrub: scrubber.scrub, binary: endpoints.cf, accountId }),
   };
-}
-
-/**
- * Lists the domains of the chosen account. A supplied token is checked there first, since `cf` can't check it
- * before one of several accounts is chosen.
- * @throws CairnError as `checkSuppliedToken` and `listDomains` do
- */
-export async function listAccountDomains(runner: CfRunner, accountId: string, call: CfCallOptions): Promise<Domain[]> {
-  if (runner.source === 'token') await checkSuppliedToken(runner, call);
-  return listDomains(runner, accountId, call);
 }

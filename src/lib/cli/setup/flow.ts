@@ -31,6 +31,7 @@ import {
   checkSuppliedToken,
   findSession,
   hasProfile,
+  listAccountDomains,
   readSession,
   requireAccounts,
   startSignIn,
@@ -44,7 +45,7 @@ import { deleteOldRecords, findOldRecords } from './old-records.js';
 import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile } from './run-file.js';
 import { runSetup } from './run.js';
 import { dropUnseen } from './scrub.js';
-import { createServices, listAccountDomains, type LiveEndpoints, type Services } from './services.js';
+import { createServices, type LiveEndpoints, type Services } from './services.js';
 import type { StepReport, StepsOptions } from './step.js';
 import { STEP_ROWS } from './step-rows.js';
 import { runAccountSteps } from './steps-accounts.js';

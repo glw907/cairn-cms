@@ -6,14 +6,24 @@ import { isOnDomain } from './address.js';
 import type { KindChoice } from './choices.js';
 import { checkAddress, checkNames, type Domain } from './cloudflare/resources.js';
 import type { CfCallOptions, CfRunner } from './cloudflare/run.js';
-import { canCreateTokens, findSession, hasProfile, readSession, requireAccounts, startSignIn, type CfSession } from './cloudflare/session.js';
+import {
+  canCreateTokens,
+  findSession,
+  hasProfile,
+  listAccountDomains,
+  readSession,
+  requireAccounts,
+  startSignIn,
+  type CfSession,
+} from './cloudflare/session.js';
 import { createEventPrinter, type EventStreams, type RunEvent } from './events.js';
 import { describePlanFailure } from './failures.js';
 import { makePrivateDir } from './key-file.js';
 import { deriveNames } from './names.js';
 import { makePlan } from './plan.js';
 import { readRunFile, type SetupAnswers } from './run-file.js';
-import { createServices, listAccountDomains, type LiveEndpoints, type Services } from './services.js';
+import { cleanText, type Scrubber } from './scrub.js';
+import { createServices, type LiveEndpoints, type Services } from './services.js';
 import { refuseOverSsh } from './ssh.js';
 import { checkNewFolder, placeFile, WORK_DIR } from './write-files.js';
 
@@ -81,7 +91,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
     const { accounts } = requireAccounts((await findSession(runner, { cwd: root, signal })) ?? (await signIn(run, runner)));
     print({ kind: 'step_done', step });
     const account = chooseAccount(accounts, options.accountId);
-    if (account === undefined) return { exitCode: 2, usage: scrubber.scrub(listAccounts(accounts, options.accountId)) };
+    if (account === undefined) return { exitCode: 2, usage: listAccounts(accounts, options.accountId, scrubber) };
 
     start('check');
     const plan = await checkPlan(run, account);
@@ -109,7 +119,8 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
  */
 async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner): Promise<CfSession> {
   const call: CfCallOptions = { cwd: root, signal };
-  for (let asked = 1; ; asked += 1) {
+  let isExpired = false;
+  for (let asked = 0; asked < CODES; asked += 1) {
     const { link, code, deadline, outcome } = await startSignIn(runner, call);
     opener.open(link);
     print({
@@ -121,14 +132,13 @@ async function signIn({ root, signal, opener, print }: PlanRun, runner: CfRunner
       until: deadline,
       code,
     });
-    const isExpired = (await outcome) === 'expired';
+    isExpired = (await outcome) === 'expired';
     const session = isExpired ? undefined : await readSession(runner, call);
     if (session !== undefined && canCreateTokens(session)) return session;
-    if (asked < CODES) continue;
-    if (isExpired) throw new CairnError('setup.approval-timed-out', { message: `Nobody approved the Cloudflare sign-in before ${CODES} codes ran out` });
-    const message = `This sign-in can't create API tokens. Before you approve, turn on ${API_TOKENS_SWITCH}`;
-    throw new CairnError('setup.sign-in-failed', { message });
   }
+  if (isExpired) throw new CairnError('setup.approval-timed-out', { message: `Nobody approved the Cloudflare sign-in before ${CODES} codes ran out` });
+  const message = `This sign-in can't create API tokens. Before you approve, turn on ${API_TOKENS_SWITCH}`;
+  throw new CairnError('setup.sign-in-failed', { message });
 }
 
 /** Finds the account that was named, or the only one when none was. */
@@ -138,9 +148,9 @@ function chooseAccount(accounts: CfSession['accounts'], accountId?: string): CfS
 }
 
 /** Says which accounts `--account` can name. */
-function listAccounts(accounts: CfSession['accounts'], accountId?: string): string {
+function listAccounts(accounts: CfSession['accounts'], accountId: string | undefined, scrubber: Scrubber): string {
   const problem = accountId === undefined ? 'This sign-in can use more than one Cloudflare account.' : "This sign-in can't use the account that --account names.";
-  return [`${problem} Name one with --account:`, ...accounts.map(({ id, name }) => `  ${id}  ${name}`)].join('\n');
+  return [`${problem} Name one with --account:`, ...accounts.map(({ id, name }) => `  ${id}  ${cleanText(scrubber, name)}`)].join('\n');
 }
 
 /** Runs the checks of the address and the names, and makes the plan they allow. */
@@ -158,7 +168,7 @@ async function checkPlan(run: PlanRun, account: CfSession['accounts'][number]) {
     folder: root,
     hasToken: runner.source === 'token',
     // The name only helps a person know the account. Cloudflare sent it, and the plan is a file.
-    cloudflare: { accountId: account.id, accountName: scrubber.scrub(account.name), ...domain },
+    cloudflare: { accountId: account.id, accountName: cleanText(scrubber, account.name), ...domain },
   });
 }
 

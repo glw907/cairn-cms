@@ -7,6 +7,6 @@ import { CairnError } from '../../diagnostics/error.js';
  */
 export function refuseOverSsh(env: Readonly<Record<string, string | undefined>>): void {
   if (!env.SSH_CONNECTION && !env.SSH_TTY) return;
-  const message = "Setup can't run over SSH. GitHub sends each approval back to a browser on the computer that runs setup";
+  const message = "Setup can't run over SSH. The pages you approve open on the computer that runs setup";
   throw new CairnError('setup.over-ssh', { message });
 }

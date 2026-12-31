@@ -2,6 +2,7 @@
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { CloudflareAccount, SignInCode } from '../../term/index.js';
+import { listDomains, type Domain } from './resources.js';
 import { PROFILE, readFailure, type CfCallOptions, type CfRunner } from './run.js';
 import { DEPLOY_GROUPS } from './token.js';
 
@@ -275,6 +276,16 @@ export async function findSession(runner: CfRunner, call: CfCallOptions): Promis
 export function requireAccounts(session: CfSession): CfSession {
   if (session.accounts.length > 0) return session;
   throw new CairnError('setup.provider-unreachable', { message: 'Setup got no list of accounts from Cloudflare' });
+}
+
+/**
+ * Lists the domains of the chosen account. A supplied token is checked there first, since `cf` can't check it
+ * before one of several accounts is chosen.
+ * @throws CairnError as `checkSuppliedToken` and `listDomains` do
+ */
+export async function listAccountDomains(runner: CfRunner, accountId: string, call: CfCallOptions): Promise<Domain[]> {
+  if (runner.source === 'token') await checkSuppliedToken(runner, call);
+  return listDomains(runner, accountId, call);
 }
 
 /** Checks an `auth list` reply for the names setup reads. */

@@ -15,10 +15,10 @@
 import type { DevEnvironment, Plugin, PluginOption, UserConfig, ViteDevServer } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveViteRoot } from './resolve-root.js';
-import { copyRootDevVars } from './dev-vars.js';
+import { DEV_VARS_DENY, copyRootDevVars } from './dev-vars.js';
 import { parseManifest, formatManifest, diffManifests } from '../content/manifest.js';
 import type { Manifest, ManifestProblem } from '../content/manifest.js';
 import { formatManifestSummary, type ManifestReport } from './assemble.js';
@@ -297,6 +297,19 @@ function engineRoot(): string {
 }
 let enginePackageRoot: string | undefined;
 
+/**
+ * The `server.fs.deny` list the plugin adds, so the dev server refuses the site's `.dev.vars` as it
+ *  refuses `.env`. Vite concatenates a plugin's list with one the site set, but a plugin's list alone
+ *  replaces Vite's defaults, so with no site list this returns the defaults of the site's Vite too.
+ */
+async function devServerDeny(config: UserConfig): Promise<string[]> {
+  if (config.server?.fs?.deny) return DEV_VARS_DENY;
+  const vite = await importSiteVite(resolve(config.root ?? '.'));
+  // envDir: false keeps this read from loading the site's `.env` files, which can set NODE_ENV.
+  const defaults = await vite.resolveConfig({ configFile: false, envDir: false }, 'serve');
+  return [...defaults.server.fs.deny, ...DEV_VARS_DENY];
+}
+
 /** The global the dev-backend gate reads at every call site, defined by the plugin's `config` hook. */
 const DEV_BUILD_DEFINE = '__CAIRN_DEV_BUILD__';
 
@@ -328,11 +341,13 @@ async function e2eFlagSet(mode: string): Promise<boolean> {
  * already sets for the name wins. The hook also adds `@glw907/cairn-cms` and `@glw907/cairn-cms-dev`
  * to `ssr.noExternal`, merged with any list the site sets, so a site's config names neither. Under
  * `vite dev` it also adds the engine's root to `server.fs.allow`, so the dev server can read an
- * engine linked from a checkout, which resolves outside the site's `node_modules`.
+ * engine linked from a checkout, which resolves outside the site's `node_modules`, and adds
+ * `.dev.vars` and `.dev.vars.*` to `server.fs.deny`, beside Vite's defaults or the list the site sets,
+ * so the dev server answers 403 for the site's local secrets.
  *
  * Whenever Vite serves the site (`vite dev`, or a Vitest run that loads the site's Vite config),
- * the plugin copies the site's root `.dev.vars` to `.svelte-kit/cloudflare/.dev.vars`, where
- * adapter-cloudflare's platform proxy reads local secrets, and removes that copy when the root
+ * the plugin copies the site's root `.dev.vars` to `cloudflare/.dev.vars` under SvelteKit's `outDir`,
+ * where adapter-cloudflare's platform proxy reads local secrets, and removes that copy when the root
  * file is gone. It logs nothing from the file.
  *
  * Before the manifest check, `buildStart` validates the site's `cairn-site.json` against
@@ -369,7 +384,9 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
     async config(config, { command, mode, isPreview }) {
       devStart = command === 'serve' && isPreview !== true;
       const result: UserConfig = { ...CAIRN_SSR_CONFIG };
-      if (command === 'serve') result.server = { fs: { allow: [engineRoot()] } };
+      if (command === 'serve') {
+        result.server = { fs: { allow: [engineRoot()], deny: await devServerDeny(config) } };
+      }
       if (!(config.define && DEV_BUILD_DEFINE in config.define)) {
         const flagged = command === 'serve' || (await e2eFlagSet(mode));
         result.define = { [DEV_BUILD_DEFINE]: JSON.stringify(flagged) };
@@ -381,7 +398,7 @@ export function cairnManifest(opts: CairnManifestOptions): Plugin {
       root = config.root;
       // Every configureServer hook runs after this one, the adapter's platform proxy start among
       // them, so the copy is in place before the proxy reads its secrets file.
-      if (devStart) copyRootDevVars(root);
+      if (devStart) copyRootDevVars(config);
     },
     configureServer(server) {
       devServer = server;

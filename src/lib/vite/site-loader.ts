@@ -4,14 +4,11 @@
 // The binding is evaluated by a virtual module through the site's own resolution, so the value is
 // the one the build sees, never a pattern read of the config's text.
 //
-// SvelteKit's resolved options come from its `vite-plugin-sveltekit-setup` plugin's `api.options`,
-// which Kit's source sets and no Kit page documents. When the field is absent the loader returns no
-// Kit options, and a check that needs them reports that it couldn't read them.
+// When the installed Kit doesn't expose its resolved options the loader returns none, and a check
+// that needs them reports that it couldn't read them.
 import type { PluginOption } from 'vite';
 import { evalVirtual, loadCairnBuild, type CairnManifestOptions } from './internal.js';
-
-/** SvelteKit's resolved options, as its setup plugin holds them. */
-type KitOptions = Readonly<Record<string, unknown>>;
+import { kitOptionsOf, type KitOptions } from './kit-options.js';
 
 /** What {@link loadSite} reads from a site. */
 export interface LoadedSite {
@@ -24,9 +21,6 @@ export interface LoadedSite {
   /** The adapter's `media.bucketBinding`, or `undefined` when the adapter declares no media. */
   mediaBucketBinding: string | undefined;
 }
-
-/** The SvelteKit plugin whose `api.options` holds Kit's resolved options. */
-const KIT_SETUP_PLUGIN = 'vite-plugin-sveltekit-setup';
 
 /**
  * Loads the site in `dir` through its Vite config and evaluates what the doctor reads from it.
@@ -55,11 +49,7 @@ async function kitOptionsFrom(plugins: PluginOption): Promise<KitOptions | undef
     }
     return undefined;
   }
-  if (!resolved || typeof resolved !== 'object' || !('name' in resolved) || resolved.name !== KIT_SETUP_PLUGIN) {
-    return undefined;
-  }
-  const options = (resolved as { api?: { options?: unknown } }).api?.options;
-  return options && typeof options === 'object' ? (options as KitOptions) : undefined;
+  return kitOptionsOf(resolved);
 }
 
 /** The virtual module source that exports the adapter's media binding as JSON, `null` when it has none. */

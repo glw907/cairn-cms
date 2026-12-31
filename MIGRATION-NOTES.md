@@ -360,6 +360,10 @@ Setup's terminal screens belong to `cairn new`, so their layout and color change
 
 If the retired JavaScript wizard left records in your state directory, the first screen of `cairn new` says how many, and setup deletes them when you continue. They hold the GitHub App's secrets in plaintext.
 
+`vite dev` now answers 403 for `.dev.vars` and `.dev.vars.*`, where earlier versions served the file to anyone who could reach the dev server. By default only your own computer can. If you ran `vite dev --host` on a network you don't trust, replace the secrets in that file, the GitHub App's private key included. Vite's `server.fs.strict: false` turns off this refusal, as it does for `.env`, and a `.dev.vars` in `static/` is still served.
+
+A site that sets SvelteKit's `outDir` now gets its `.dev.vars` values under `vite dev`. Remove any step you added to copy the file there yourself.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

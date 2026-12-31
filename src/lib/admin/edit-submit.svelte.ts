@@ -4,6 +4,7 @@
 import { tick, untrack } from 'svelte';
 import { beforeNavigate } from '$app/navigation';
 import { applyAction, type SubmitFunction } from '$app/forms';
+import { afterRender } from '../admin-toolkit/after-render.js';
 import { FAILURE_NOTICE } from './refusal.js';
 import { resetOnPageShow, whenRestored } from './page-restore.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
@@ -105,12 +106,11 @@ export function createEditSubmit(params: EditSubmitParams) {
   // deadline, so the wait never blocks the save on a dictionary failure or a stalled request.
   const onEditSubmit: SubmitFunction = async ({ submitter, cancel }) => {
     unpoint();
-    requiredReason = '';
     failureNotice = '';
     signInHref = '';
     // The browser can't check these fields, because they submit through hidden inputs. Each one
-    // marks its button while it is required and empty, with the sentence the server would refuse it
-    // with. The server still checks every save.
+    // marks its button while it is required and empty, with the reason to show. The server still
+    // checks every save.
     const empty = params.getEditForm()?.querySelector<HTMLButtonElement>('button[data-cairn-required]');
     if (empty) {
       cancel();
@@ -230,38 +230,36 @@ export function createEditSubmit(params: EditSubmitParams) {
       found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement || found instanceof HTMLSelectElement
         ? found
         : null;
-    if (control && control.type !== 'hidden') {
-      pointAt(control);
-      return;
-    }
     const button = [...(editForm?.querySelectorAll<HTMLButtonElement>('button[data-cairn-field]') ?? [])].find(
       (el) => el.dataset.cairnField === field,
     );
-    if (button) pointAt(button);
+    const target = control && control.type !== 'hidden' ? control : button;
+    if (target) pointAt(target);
     else document.getElementById(ERROR_BANNER_ID)?.focus();
   }
 
-  // Reveals a refused control, describes it by the banner, and focuses it. A button isn't marked
-  // invalid, because ARIA has no invalid state for one.
+  // Reveals a refused control, describes it by the banner, and focuses it.
   function pointAt(control: RefusableControl) {
-    // A collapsed row opens itself on an `invalid` event from inside it, which the browser fires
-    // for an input and never for a button.
+    // ARIA has no invalid state for a button. A collapsed row opens itself on an `invalid` event
+    // from inside it, which the browser fires for an input and never for a button.
     if (control instanceof HTMLButtonElement) control.dispatchEvent(new Event('invalid'));
+    else control.setAttribute('aria-invalid', 'true');
     if (control.closest('aside')) params.revealDetails();
     else params.revealWrite();
-    if (!(control instanceof HTMLButtonElement)) control.setAttribute('aria-invalid', 'true');
     control.setAttribute('aria-describedby', [...otherDescriptions(control), ERROR_BANNER_ID].join(' '));
     control.addEventListener('input', unpoint);
     pointed = control;
     control.focus();
   }
 
-  function otherDescriptions(control: Element): string[] {
+  function otherDescriptions(control: RefusableControl): string[] {
     return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== ERROR_BANNER_ID);
   }
 
-  // Takes back what pointAt set, once the author edits the control or tries again.
+  // Takes back what pointAt set and the reason shown with it, once the author edits the control or
+  // tries again.
   function unpoint() {
+    requiredReason = '';
     if (!pointed) return;
     pointed.removeEventListener('input', unpoint);
     pointed.removeAttribute('aria-invalid');
@@ -273,12 +271,10 @@ export function createEditSubmit(params: EditSubmitParams) {
 
   // The `input` listener's counterpart for a button, which fires no such event. A reason this page
   // gave holds until its field is filled or gone. The field reports its change before its button
-  // re-renders, so this waits for that.
-  async function settleButton() {
-    await tick();
+  // re-renders, so this runs after a render.
+  function settleButton() {
     if (requiredReason && pointed?.isConnected && pointed.hasAttribute('data-cairn-required')) return;
     unpoint();
-    requiredReason = '';
   }
 
   // Whether leaving now would lose an edit. A successful save's reload passes through because the
@@ -406,7 +402,7 @@ export function createEditSubmit(params: EditSubmitParams) {
     /** Mark the details fields dirty without an input event, for a field that writes hidden inputs. */
     markFieldsDirty() {
       fieldsDirty = true;
-      if (pointed instanceof HTMLButtonElement) void settleButton();
+      if (pointed instanceof HTMLButtonElement) void afterRender(settleButton);
     },
     /**
      * The form's capture-phase invalid listener. An invisible control cannot take the browser's

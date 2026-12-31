@@ -50,8 +50,9 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
   // The array's current ids, seeded once from the prop and updated as chips are added and removed.
   let ids = $state<string[]>(untrack(() => (Array.isArray(value) ? [...value] : [])));
 
-  // The server's sentence for an empty required field, carried by the picker's button so the submit
-  // handler can stop the save there. The hidden inputs are out of reach of the browser's own check.
+  // The reason an empty required field stops a save, in the server's words. The picker's button
+  // carries it, so the submit handler can stop there. The hidden inputs are out of reach of the
+  // browser's own check.
   const requiredReason = $derived(
     field.required && (field.type === 'array' ? ids.length === 0 : !singleId) ? `${field.label} is required` : undefined,
   );

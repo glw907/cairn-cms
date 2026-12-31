@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import EditPage from './_EditPageDesk.svelte';
+import { ERROR_BANNER_ID } from '../../lib/admin/edit-submit.svelte.js';
 import type { NamedField } from '../../lib/content/types.js';
 import type { EditData } from '../../lib/sveltekit/content-routes.js';
 import { enhanceRuns, resetEnhance } from './_app-forms.js';
@@ -117,20 +118,32 @@ describe('EditPage required image and reference', () => {
     type: 'array',
     name: 'gallery',
     label: 'Gallery',
-    item: { type: 'image', label: 'Photo', required: true },
+    item: {
+      type: 'object',
+      label: 'Picture',
+      fields: {
+        place: { type: 'text', label: 'Place' },
+        photo: { type: 'image', label: 'Photo', required: true },
+      },
+    },
   };
 
   const aside = (screen: Screen) => screen.container.querySelector('aside')!;
-  const banner = (screen: Screen) => screen.container.querySelector<HTMLElement>('#cairn-edit-error');
+  const banner = (screen: Screen) => screen.container.querySelector<HTMLElement>(`#${ERROR_BANNER_ID}`);
   const imageButton = (screen: Screen) =>
     [...aside(screen).querySelectorAll('button')].find((b) => b.textContent?.includes('Drop an image here'))!;
   const labelled = (screen: Screen, label: string) =>
     aside(screen).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
-  /** Mount with these fields beside the title, dirty the body, and select Save. */
-  async function saveWith(fields: NamedField[], over: Partial<EditData> = {}) {
+  /** Mount with these fields beside the title, and dirty the body so Save is enabled. */
+  async function openWith(fields: NamedField[], over: Partial<EditData> = {}) {
     const screen = await render(EditPage, props({ fields: [title, ...fields], ...over }));
     await makeDirty(screen);
+    return screen;
+  }
+
+  async function saveWith(fields: NamedField[], over: Partial<EditData> = {}) {
+    const screen = await openWith(fields, over);
     bandSave(screen).click();
     return screen;
   }
@@ -162,11 +175,7 @@ describe('EditPage required image and reference', () => {
   });
 
   it('opens the closed row that holds the empty required image', async () => {
-    const screen = await render(
-      EditPage,
-      props({ fields: [title, gallery], frontmatter: { title: 'Hello', gallery: [{ src: '', alt: '' }] } }),
-    );
-    await makeDirty(screen);
+    const screen = await openWith([gallery], { frontmatter: { title: 'Hello', gallery: [{ place: 'Hatcher Pass' }] } });
     const toggle = aside(screen).querySelector('[data-cairn-row-toggle]')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     bandSave(screen).click();
@@ -198,7 +207,7 @@ describe('EditPage required image and reference', () => {
     await screen.getByRole('button', { name: /Other post/ }).click();
     await expect.poll(() => aside(screen).querySelector('input[name="related"]')).not.toBeNull();
     expect(banner(screen)?.textContent).toBe('Author is required');
-    expect(button.getAttribute('aria-describedby')).toBe('cairn-edit-error');
+    expect(button.getAttribute('aria-describedby')).toBe(ERROR_BANNER_ID);
 
     button.click();
     await screen.getByRole('button', { name: /Jane Doe/ }).click();
@@ -211,7 +220,7 @@ describe('EditPage required image and reference', () => {
     const optionalReference: NamedField = { type: 'reference', name: 'editor', label: 'Editor', concept: 'people' };
     const image = { src: 'media:photo.0123456789abcdef', alt: 'A photo' };
     const screen = await saveWith([optionalImage, optionalReference, hero, author, related, gallery], {
-      frontmatter: { title: 'Hello', hero: image, author: 'jane', related: ['other'], gallery: [image] },
+      frontmatter: { title: 'Hello', hero: image, author: 'jane', related: ['other'], gallery: [{ photo: image }] },
     });
     await expect.poll(() => enhanceRuns.length).toBe(1);
     expect(banner(screen)).toBeNull();

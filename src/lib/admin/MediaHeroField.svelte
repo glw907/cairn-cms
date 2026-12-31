@@ -452,8 +452,8 @@ popover's runUpload but resolves to this field, not an editor placeholder.
       {/if}
     </div>
   {:else}
-    <!-- The empty state: a slim labeled dropzone plus one plain unify line. The button carries the
-         server's sentence for an empty required image, so the submit handler can stop the save here. -->
+    <!-- The empty state: a slim labeled dropzone plus one plain unify line. The button carries
+         the reason an empty required image stops a save, in the server's words. -->
     <span class="type-body font-medium">{field.label}</span>
     <button
       type="button"

@@ -327,7 +327,7 @@ refuse_unless_swept() {
   summary="$(echo "$out" | sed -n 's/^sweep: \([0-9]*\) target(s) to delete, \([0-9]*\) old gate name(s), \([0-9]*\) record(s).*/\1 \2 \3/p' | tail -n 1)"
   if [ "$rc" -ne 0 ] || [ -z "$summary" ] || [ "$summary" != "0 0 0" ]; then
     echo "Refused: the sweep's dry run lists leftovers or failed (exit $rc, counts: ${summary:-none}). Nothing is deleted here." >&2
-    echo "$out" | grep -E '^(delete |old gate |RECORD )' >&2 || true
+    echo "$out" | grep -E '^(delete |old gate |RECORD |TOKEN )' >&2 || true
     exit 1
   fi
 }

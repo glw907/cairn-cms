@@ -205,6 +205,7 @@ async function fakeApis(refuse: string[] = [], jmap: 'ok' | 'error' = 'ok') {
       if (key === `GET ${acct}/workers/scripts`) return reply(200, ok([{ id: 'w', etag: 'x' }]));
       if (key === `GET ${acct}/d1/database`) return reply(200, ok([{ uuid: 'u', name: 'n' }]));
       if (key === `GET ${acct}/r2/buckets`) return reply(200, ok({ buckets: [{ name: 'b' }] }));
+      if (key === `GET ${acct}/tokens`) return reply(200, ok([{ id: 't', name: 'n', status: 'active' }]));
       if (key === `GET ${acct}`) return reply(200, ok({ id: GATE_ACCOUNT_ID, name: 'acct' }));
       if (key === 'GET /v4/zones/zone1') return reply(200, ok({ id: 'zone1' }));
       if (key === 'GET /v4/zones/zone1/dns_records') return reply(200, ok([{ id: 'r', type: 'TXT' }]));
@@ -243,7 +244,7 @@ describe('runSmoke', () => {
     expect(lines.filter((line) => line.startsWith('FAIL'))).toEqual([]);
     expect(ok).toBe(true);
     expect(lines[0]).toMatch(/^host \S+/);
-    expect(lines.filter((line) => line.startsWith('ok'))).toHaveLength(14);
+    expect(lines.filter((line) => line.startsWith('ok'))).toHaveLength(15);
     for (const secret of [CLEANROOM_TOKEN, GITHUB_TOKEN, MAIL_PASSWORD, 'pw-never-printed', PARENT_ENV.GITHUB_TEST_TOTP_SECRET]) {
       expect(lines.join('\n')).not.toContain(secret);
     }
@@ -253,7 +254,7 @@ describe('runSmoke', () => {
   it('checks the token at the account verify route and reads one endpoint per permission group', async () => {
     const { lines } = await smoke(PARENT_ENV);
     expect(lines.some((l) => l.startsWith('ok') && l.includes('/accounts/<id>/tokens/verify'))).toBe(true);
-    for (const group of ['Workers Scripts', 'D1', 'Workers R2 Storage', 'Account Settings', 'Zone', 'DNS', 'Email Sending', 'Workers Routes']) {
+    for (const group of ['Workers Scripts', 'D1', 'Workers R2 Storage', 'Account Settings', 'Account API Tokens', 'Zone', 'DNS', 'Email Sending', 'Workers Routes']) {
       expect(lines.some((l) => l.startsWith('ok') && l.includes(`permission group ${group}`)), group).toBe(true);
     }
   });

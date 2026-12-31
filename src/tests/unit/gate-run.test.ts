@@ -5,9 +5,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 const CF = 'cfut_StubCleanroomTokenNeverPrinted';
 const GH = 'ghp_StubMachineTokenNeverPrinted';
@@ -428,6 +428,30 @@ describe('sweep --apply', () => {
     expect(result.stdout).toContain(`removed old run folder ${old.room}`);
   });
 
+  it("removes a clean room's home as the user who owns it", () => {
+    const r = rig();
+    const old = plant(r, 40);
+    const home = join(old.room, 'home');
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'session.jsonl'), '{}\n');
+    // The caller can't empty a folder of the other user's; here the mode bits stand in for the owner.
+    chmodSync(join(home, '.claude'), 0o555);
+    r.exe('id', 'if [ "$1" = -u ] && [ "$2" = cleanroom ]; then echo 999; else exit 1; fi');
+    r.exe('pgrep', 'exit 1');
+
+    r.exe('sudo', 'exit 1');
+    expect(r.run(['sweep', '--apply']).stdout).toContain(`old run folder ${old.room} stays in part`);
+    expect(existsSync(join(home, '.claude', 'session.jsonl'))).toBe(true);
+
+    r.exe('sudo', `printf "%s\\n" "$*" >> "${r.base}/sudo.log"\nchmod -R u+w "${home}" && rm -r "${home}"`);
+    const result = r.run(['sweep', '--apply']);
+    expect(result.status).toBe(0);
+    expect(existsSync(old.room)).toBe(false);
+    expect(r.read('sudo').trim()).toBe(
+      `-n -u cleanroom --preserve-env=CLEANROOM_ROOT -- /usr/bin/python3 -I ${realpathSync(join(r.bin, 'cleanroom'))} _child ${basename(old.room)} remove`,
+    );
+  });
+
   it('removes no run folder when the candidate does not resolve, and still sweeps', () => {
     const r = rig();
     const old = plant(r, 40);
@@ -458,13 +482,27 @@ describe('grade and shell', () => {
     r.exe('cleanroom', `echo "$@" >> "${r.base}/cleanroom.log"\n[ "$1" = stop ] && sed -i -E "/^cleanroom-$2(-.*)?$/d" "${r.base}/sessions-default"`);
 
   it("grading a run ends that run's sessions and no other (Revert proof)", () => {
+    const own = ['cleanroom-2611010000', 'cleanroom-2611010000-stand-in'];
     for (const flags of [[], ['--end', 'stall', '--reason', 'it asked twice']]) {
       const r = rig();
       stopping(r);
-      r.sessions(['work', 'cleanroom-2611010000', 'cleanroom-2611010000-stand-in', 'cleanroom-2611020000-stand-in']);
+      r.sessions(['work', ...own]);
       expect(r.run(['grade', ...flags, join(r.root, '2611010000', 'run')]).status).toBe(0);
-      expect(readFileSync(join(r.base, 'sessions-default'), 'utf8').trim().split('\n')).toEqual(['work', 'cleanroom-2611020000-stand-in']);
+      expect(readFileSync(join(r.base, 'sessions-default'), 'utf8').trim().split('\n')).toEqual(['work']);
       expect(r.read('cleanroom').trim()).toBe('stop 2611010000');
+    }
+    // The real stop ends every process of the clean room's user, so it never runs beside a live room.
+    for (const sock of ['default', 'scripted']) {
+      const r = rig();
+      r.sessions(['work', ...own]);
+      r.sessions([...(sock === 'default' ? ['work', ...own] : []), 'cleanroom-2611020000'], sock);
+      const result = r.run(['grade', join(r.root, '2611010000', 'run')]);
+      expect(result.status).toBe(0);
+      expect(r.read('cleanroom')).toBe('');
+      const killed = r.read('tmux').split('\n').filter((line) => line.includes('kill-session'));
+      expect(killed).toEqual(own.map((name) => `kill-session -t =${name}`));
+      expect(result.stderr).toContain('Another room is live (cleanroom-2611020000)');
+      expect(result.stderr).toContain('`cleanroom stop 2611010000`');
     }
   });
 

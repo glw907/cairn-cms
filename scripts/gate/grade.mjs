@@ -951,7 +951,7 @@ export function renderMarkdown(record) {
     const change = changes.get(row.step);
     out.push(`| ${row.step} | ${row.actor} | ${row.minutes} | ${row.result} | ${cost?.dollars ?? ''} | ${cost?.turns ?? ''} | ${change?.change ?? ''} |`);
   }
-  out.push('', `Step reached: ${record.stepReached ?? 'unknown'}. Cost: $${record.cost.dollars}.`, '', '## Friction', '');
+  out.push('', `Step reached: ${record.stepReached ?? 'unknown'}. Cost: $${record.cost.dollars}.`, '', '## Backlog', '');
   for (const prompt of record.permissionPrompts) out.push(`- permission prompt: ${prompt.command}`);
   for (const relay of record.missedRelays) out.push(`- missed relay (${relay.waiting}): ${relay.sentence}`);
   for (const flail of record.flailing) out.push(`- flailing, ${flail.kind}: ${flail.note} (${flail.source} lines ${flail.lines.join(', ') || 'n/a'})`);

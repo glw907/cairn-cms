@@ -81,6 +81,40 @@ scrubbed() {
     CLEANROOM_ROOT="$cleanroom_root" "$@" 9>&-
 }
 
+scripted_socket="$HOME/.local/state/cleanroom/tmux-scripted.sock"
+
+# End one room's sessions. `cleanroom stop` also ends every process of the clean room's user, whichever
+# room it belongs to, so while another room is live only this room's own tmux sessions end.
+end_room() {
+  local room="$1" others="" socket name
+  local -a mine=()
+  for socket in default "$scripted_socket"; do
+    while IFS= read -r name; do
+      case "$name" in
+        "cleanroom-$room" | "cleanroom-$room-"*) mine+=("$socket" "$name") ;;
+        cleanroom-*) others="$others $name" ;;
+      esac
+    done < <(room_tmux "$socket" list-sessions -F '#{session_name}' 2>/dev/null || true)
+  done
+  if [ -z "$others" ]; then
+    scrubbed cleanroom stop "$room" >&2 || echo "The sessions of $room did not end: run \`cleanroom stop $room\`." >&2
+    return
+  fi
+  set -- "${mine[@]}"
+  while [ $# -gt 0 ]; do
+    room_tmux "$1" kill-session -t "=$2" >&2 || true
+    shift 2
+  done
+  echo "Another room is live (${others# }), so only the tmux sessions of $room ended. Run \`cleanroom stop $room\` once that room is done." >&2
+}
+
+# tmux on the default socket, or on the one named.
+room_tmux() {
+  local socket="$1"
+  shift
+  if [ "$socket" = default ]; then scrubbed tmux "$@"; else scrubbed tmux -S "$socket" "$@"; fi
+}
+
 case "${1:-}" in
   shell)
     shift
@@ -102,8 +136,7 @@ case "${1:-}" in
         esac
         shift || true
       done
-      room="$(basename "$(dirname "$(realpath -m "$graded")")")"
-      scrubbed cleanroom stop "$room" >&2 || echo "The sessions of $room did not end: run \`cleanroom stop $room\`." >&2
+      end_room "$(basename "$(dirname "$(realpath -m "$graded")")")"
     fi
     exit "$status"
     ;;
@@ -235,10 +268,11 @@ refuse_unless_clear() {
 # Remove the run folders over 30 days old, on both sides: this script's under `runs/`, and the
 # clean room's. A folder that a ledger row of the candidate on `gate` names stays.
 read -r -d '' retention <<'EOF' || true
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
-const [runsDir, version] = process.argv.slice(1);
+const [runsDir, version, cleanroom, user] = process.argv.slice(1);
 const root = process.env.CLEANROOM_ROOT;
 const ledger = path.join(root, 'ledger.jsonl');
 const kept = new Set();
@@ -258,22 +292,29 @@ for (const [dir, shape, startOf] of sides) {
     const parts = shape.exec(name);
     if (!parts || startOf(...parts.slice(1, 6)) >= oldest || kept.has(folder)) continue;
     try {
+      // The clean room's user owns the home and its folders, so only that user can empty them. This is
+      // the call `cleanroom` makes, and the one its sudo rule allows.
+      if (dir === root && user) {
+        const step = ['/usr/bin/python3', '-I', cleanroom, '_child', name, 'remove'];
+        execFileSync('sudo', ['-n', '-u', user, '--preserve-env=CLEANROOM_ROOT', '--', ...step], { stdio: ['ignore', 'ignore', 'inherit'] });
+      }
       rmSync(folder, { recursive: true });
       console.log(`removed old run folder ${folder}`);
     } catch (error) {
-      console.log(`old run folder ${folder} stays in part: ${error.code ?? error.message}`);
+      console.log(`old run folder ${folder} stays in part: ${error.code ?? String(error.message).split('\n')[0]}`);
     }
   }
 }
 EOF
 
 remove_old_runs() {
-  local version
+  local version user=""
   if ! version="$(candidate_engine)"; then
     echo "The gate dist-tag does not resolve, so no old run folder is removed." >&2
     return
   fi
-  scrubbed node --input-type=module -e "$retention" -- "$state/runs" "$version" ||
+  if id -u cleanroom >/dev/null 2>&1; then user=cleanroom; fi
+  scrubbed node --input-type=module -e "$retention" -- "$state/runs" "$version" "$(realpath "$(command -v cleanroom)")" "$user" ||
     echo "The old run folders were not all checked." >&2
 }
 

@@ -93,7 +93,9 @@ folder's `.cairn/run.json`, the output files of the agent's background commands,
 `cleanroom scan` then runs over both files, and a match rewrites the record without its content and
 fails it. The home's keyrings are deleted last. `run-gate.sh grade` then ends the run's sessions with
 `cleanroom stop <run id>`, on a pass and on a fail. When nothing could be graded (exit 2), it stops
-nothing, because the run may still be going.
+nothing, because the run may still be going. A grade ends the run it reads, so grade a run only once it is over.
+`cleanroom stop` ends every process of the clean room's user, so while another room is live, `grade`
+ends only the graded run's tmux sessions and prints the stop to run later.
 
 The grade first waits, up to 30 seconds, for the run's watcher (`cleanroom _watch <run id>`) to be
 gone: the watcher records `exited` and only then ends the room's processes, so a read made inside

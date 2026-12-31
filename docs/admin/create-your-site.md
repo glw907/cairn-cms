@@ -36,7 +36,7 @@ The example site is a complete cairn site with sample posts. It needs no GitHub,
    CAIRN_DEV_BACKEND=1 npm run dev
    ```
 
-   The first part of this command turns on a practice version of the admin that needs no accounts. The site is ready when the terminal shows a line that starts with **Local**. You can ignore the messages above it. They include a warning about a missing `GITHUB_APP_PRIVATE_KEY_B64` and, on the first start, a block that says **Build failed with 1 error**.
+   The first part of this command turns on a practice version of the admin. The site is ready when the terminal shows a line that starts with **Local**. You can ignore the messages above it. They include a warning about a missing `GITHUB_APP_PRIVATE_KEY_B64` and, on the first start, a block that says **Build failed with 1 error**.
 
 5. In your browser, go to the address on that line, usually `http://localhost:5173/`. The example site is named Waymark.
 
@@ -56,7 +56,7 @@ The admin holds your edits in memory and discards them when you stop the site. I
 
 - In the terminal, press Ctrl+C.
 
-To use the site again, run the command from step 4 in the same folder. When you're done with it, delete the `cairn-cms` folder. Setup uses nothing from it.
+To use the site again, run the command from step 4 in the same folder. When you're done with it, delete the `cairn-cms` folder.
 
 ## Prerequisites for the live site
 

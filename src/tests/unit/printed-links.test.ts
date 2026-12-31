@@ -1,11 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { walk } from '../../../scripts/walk-files.mjs';
 
 const LIB = join(import.meta.dirname, '../../lib');
-
-/** The folders whose text the `cairn` command prints, or writes into a new site. */
-const PRINTED = ['cli', 'diagnostics', 'scaffold'];
 
 /** The cairn.pub pages that answer. Request a page before adding it here. */
 const PAGES = ['/', '/help'];
@@ -13,16 +11,13 @@ const PAGES = ['/', '/help'];
 /** A cairn.pub address in the source, with its path. A subdomain is another site. */
 const CAIRN_PUB = /(?<![\w.-])cairn\.pub((?:\/[\w./-]*)?)/g;
 
-/** Finds every cairn.pub address in the printed folders. */
+/** Finds every cairn.pub address in the package's TypeScript, since the command prints text from most of its folders. */
 function readLinks(): { file: string; path: string }[] {
-  return PRINTED.flatMap((folder) =>
-    readdirSync(join(LIB, folder), { recursive: true, encoding: 'utf8' })
-      .filter((name) => name.endsWith('.ts'))
-      .flatMap((name) => {
-        const file = join(folder, name);
-        const source = readFileSync(join(LIB, file), 'utf8');
-        return [...source.matchAll(CAIRN_PUB)].map(([, path]) => ({ file, path: path.replace(/\.$/, '') || '/' }));
-      }),
+  return walk(LIB, (name) => name.endsWith('.ts')).flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(CAIRN_PUB)].map(([, path]) => ({
+      file: relative(LIB, file),
+      path: path.replace(/\.$/, '') || '/',
+    })),
   );
 }
 

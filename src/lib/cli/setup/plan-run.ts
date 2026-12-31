@@ -85,7 +85,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
       const usage = 'Setup has already started in this folder. To continue that run, use `npx cairn new` in a terminal. To plan another site, use a new folder.';
       return { exitCode: 2, usage };
     }
-    // The answers go into the plan file and to Cloudflare, so a token pasted into one stops here.
+    // The answers go into the plan file and to Cloudflare, so the supplied token pasted into one stops here.
     if (holdsSecret(scrubber, options.answers)) {
       return { exitCode: 2, usage: 'An answer has part of the token from CAIRN_CF_SETUP_TOKEN in it. Setup saves the answers, so leave the token out of them.' };
     }

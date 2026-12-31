@@ -33,7 +33,7 @@ export interface Scrubber {
   add(secret: string): void;
   /**
    * Returns the text with `[removed]` in place of each run of eight or more characters that comes from
-   * a secret, or from its base64, base64url, or URL-encoded form. Give it whole lines: a secret that is
+   * a secret, or from its lowercase, base64, base64url, or URL-encoded form. Give it whole lines: a secret that is
    * split between two calls can come through.
    */
   scrub(text: string): string;
@@ -54,7 +54,8 @@ function listForms(secret: string): string[] {
     }
   }
   const base64url = base64.map((form) => form.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''));
-  return [secret, encodeURIComponent(bytes.toString()), ...base64, ...base64url];
+  // A host name keeps only small letters, so a secret pasted into one comes back in them.
+  return [secret, secret.toLowerCase(), encodeURIComponent(bytes.toString()), ...base64, ...base64url];
 }
 
 /** Makes a scrubber that holds no secret yet. */

@@ -41,6 +41,8 @@ const ANSWERS: PlanOptions['answers'] = {
 const ACCOUNT_ID = ZONE.account.id;
 const OTHER = { id: '00112233445566778899aabbccddeeff', name: 'Harbor club' };
 const CODE_PROMPT = '\n  https://dash.cloudflare.com/oauth2/device?user_code=ABCD-EFGH\n\n  ABCD-EFGH\n\nYou have 5 minutes to approve this request.\n';
+/** A token in capitals and small letters, which a host name loses. */
+const MIXED = 'ThImBlE-LaGoOn-ScArLeT-93';
 const WITH_TOKEN = { CAIRN_CF_SETUP_TOKEN: SECRETS.suppliedToken };
 
 let world: World;
@@ -169,14 +171,18 @@ it('an approval without the API token switch asks again, and names the switch wh
 
 it('a supplied token opens no page and appears in no event and no file (Revert proof)', async () => {
   // The provider repeats the token in a name it returns, and then in what it says when it refuses.
-  world.setAccount({ accounts: [{ id: ACCOUNT_ID, name: `Marlow ${SECRETS.suppliedToken}` }] });
+  // Characters no one can see split it, one time after eight characters and the next after seven.
+  const split = SECRETS.suppliedToken.replace(/(.{8})(.{7})/, '$1\u200b$2\u200b');
+  world.setAccount({ accounts: [{ id: ACCOUNT_ID, name: `Marlow ${split}` }] });
   // A token opens no page, so a run over SSH may use one.
   const done = await plan({ env: { ...WITH_TOKEN, SSH_CONNECTION: '10.0.0.1' } });
   expect(done.ended).toEqual({ exitCode: 0 });
   expect(done.lines.some(({ kind }) => kind === 'waiting')).toBe(false);
   expect(readPlan().cloudflare?.accountName).toBe('Marlow [removed]');
-  world.setOrders({ refusal: { words: 'zones list', stderr: `Bad token ${SECRETS.suppliedToken}` } });
+  world.setOrders({ refusal: { words: 'zones list', stderr: `Bad token ${split}` } });
   const refused = await plan({ env: WITH_TOKEN });
+  expect(refused.lines.at(-1)?.failure?.detail).toContain('Bad token [removed]');
+  expect(refused.stdout).not.toContain('lagoon');
   expect(refused.ended).toEqual({ exitCode: 1 });
   world.setAccount({ accounts: [OTHER, { id: ACCOUNT_ID, name: SECRETS.suppliedToken }] });
   const unnamed = await plan({ env: WITH_TOKEN });
@@ -238,10 +244,14 @@ it('a supplied token that cannot create the deploy token stops the plan and writ
   expect(existsSync(planPath())).toBe(false);
 });
 
-it('a token pasted into an answer is refused before anything is sent or saved', async () => {
-  const { ended, stdout, stderr } = await plan({ env: WITH_TOKEN, answers: { ...ANSWERS, siteName: `Tide ${SECRETS.suppliedToken}` } });
+it.each<[string, Partial<PlanOptions['answers']>]>([
+  ['the site name', { siteName: `Tide ${MIXED}` }],
+  ['the email, split by characters no one can see', { email: `${MIXED.replace(/.{7}/g, '$&\u200b')}@example.org` }],
+  ['the address, in the small letters setup gives it', { address: `${MIXED.toLowerCase()}.${HOST}` }],
+])('a token pasted into an answer is refused before anything is sent or saved: %s', async (_, change) => {
+  const { ended, stdout, stderr } = await plan({ env: { CAIRN_CF_SETUP_TOKEN: MIXED }, answers: { ...ANSWERS, ...change } });
   expect(ended).toEqual({ exitCode: 2, usage: expect.stringContaining('CAIRN_CF_SETUP_TOKEN') });
-  expect([ended.usage, stdout, stderr].join()).not.toContain(SECRETS.suppliedToken);
+  expect([ended.usage, stdout, stderr].join().toLowerCase()).not.toContain(MIXED.toLowerCase());
   expect(world.listCalls()).toEqual([]);
   expect(readdirSync(world.root)).toEqual([]);
 });
@@ -286,4 +296,14 @@ it('a stop ends the plan with 130 and prints no failure', async () => {
 it('the command reads the answers before it starts a plan', async () => {
   const outcome = await runCli(['new', '--plan', ...answerFlags({ name: undefined })]);
   expect(outcome).toMatchObject({ exitCode: 2, stderr: expect.stringContaining('--name') });
+});
+
+it('the command turns a refused plan into a usage error with its help', async () => {
+  mkdirSync(join(world.root, '.cairn'));
+  writeFileSync(join(world.root, '.cairn/run.json'), JSON.stringify({ answers: ANSWERS }));
+  for (const name of ['SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY']) vi.stubEnv(name, undefined);
+  vi.spyOn(process, 'cwd').mockReturnValue(world.root);
+  const outcome = await runCli(['new', '--plan', ...answerFlags()]).finally(() => vi.restoreAllMocks());
+  expect(outcome).toMatchObject({ exitCode: 2, stderr: expect.stringMatching(/Setup has already started in this folder[^]*Usage: cairn new/) });
+  expect(process.listenerCount('SIGTERM')).toBe(0);
 });

@@ -2,6 +2,7 @@
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { CloudflareAccount, SignInCode } from '../../term/index.js';
+import { dropUnseen } from '../scrub.js';
 import { listDomains, type Domain } from './resources.js';
 import { PROFILE, readFailure, type CfCallOptions, type CfRunner } from './run.js';
 import { DEPLOY_GROUPS } from './token.js';
@@ -32,8 +33,8 @@ const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)?
 /** The two ways `cf` says the owner ran out of time: Cloudflare's answer, and its own clock. */
 const EXPIRED = /device code expired|device authorization timed out/i;
 
-/** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
-const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+/** What a name from Cloudflare shows as a space, so that it stays on one line. */
+const BLANK = /[\n\t\u2800]/g;
 
 /**
  * The group a token needs before it can create another. Cloudflare publishes its name and no id. Its dashboard says
@@ -136,7 +137,7 @@ export async function readSession(runner: CfRunner, call: CfCallOptions): Promis
   const reply = await runner.runJson(['auth', 'whoami', '--json'], { ...call, isExpected: isWhoami });
   if (!reply.authenticated) return undefined;
   const { email, accounts, scopes, tokenValid } = reply;
-  const clean = (text: string): string => text.replace(UNPRINTABLE, ' ');
+  const clean = (text: string): string => dropUnseen(text).replace(BLANK, ' ');
   return {
     email: email === undefined ? undefined : clean(email),
     accounts: accounts.map(({ id, name }) => ({ id, name: clean(name) })),

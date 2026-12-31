@@ -35,7 +35,7 @@ function props(over: Partial<Props> = {}): Props {
   return {
     data: { flash: null, publishActions: [] },
     notices: notices(),
-    submit: { failedInPlace: false, failureNotice: '', signInHref: '' },
+    submit: { failedInPlace: false, failureNotice: '', signInHref: '', requiredReason: '' },
     ...over,
   };
 }
@@ -80,7 +80,7 @@ describe('EditNotices', () => {
       EditNotices,
       props({
         notices: notices({ formError: 'Fix the links', visibleBrokenLinks: ['cairn:posts/gone'] }),
-        submit: { failedInPlace: true, failureNotice: 'Your session ended', signInHref: '/admin/login' },
+        submit: { failedInPlace: true, failureNotice: 'Your session ended', requiredReason: '', signInHref: '/admin/login' },
       }),
     );
     expect(screen.container.textContent).toContain('Your session ended');
@@ -92,7 +92,7 @@ describe('EditNotices', () => {
   it('says that Sign in opens a new tab', async () => {
     const screen = await render(
       EditNotices,
-      props({ submit: { failedInPlace: true, failureNotice: 'Your session ended', signInHref: '/admin/login' } }),
+      props({ submit: { failedInPlace: true, failureNotice: 'Your session ended', requiredReason: '', signInHref: '/admin/login' } }),
     );
     const link = screen.getByRole('link', { name: 'Sign in' });
     await expect.element(link).toHaveAttribute('target', '_blank');

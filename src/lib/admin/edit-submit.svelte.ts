@@ -4,6 +4,7 @@
 import { tick, untrack } from 'svelte';
 import { beforeNavigate } from '$app/navigation';
 import { applyAction, type SubmitFunction } from '$app/forms';
+import { afterRender } from '../admin-toolkit/after-render.js';
 import { FAILURE_NOTICE } from './refusal.js';
 import { resetOnPageShow, whenRestored } from './page-restore.js';
 import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.js';
@@ -12,6 +13,9 @@ import type { ContentFormFailure, EditData } from '../sveltekit/content-routes.j
 export const ERROR_BANNER_ID = 'cairn-edit-error';
 
 const SESSION_ENDED_NOTICE = 'Your session ended. Please sign in again in a new tab, then save. Your text is still here.';
+
+/** What a refusal can point at: a field's one control, or the button of a field that has only hidden inputs. */
+type RefusableControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
 
 /** The host-supplied reads and actions `createEditSubmit` needs. */
 export interface EditSubmitParams {
@@ -55,7 +59,7 @@ export function createEditSubmit(params: EditSubmitParams) {
   // submit function reads the submitter to flip the right one, so Save never reads "Saving…" while
   // a publish is in flight.
   let publishing = $state(false);
-  // True once a save or publish has failed without leaving the page. The document did not reload, so
+  // True once a save or publish has failed, or stopped unsent, without leaving the page. The document did not reload, so
   // the page-load facts it carries (the saved flash, the draft and reference warnings, an echoed body
   // a refusal returned) describe an earlier request and no longer describe the editor. Cleared only
   // by the reload a successful save ends in, or by hopping to another entry.
@@ -67,6 +71,18 @@ export function createEditSubmit(params: EditSubmitParams) {
   // The sign-in page an expired session's redirect pointed at, offered as a new-tab link beside the
   // notice so the author can sign in again without leaving the unsaved text. Empty otherwise.
   let signInHref = $state('');
+  // The reason the last attempt stopped before it was sent: a required image or reference is empty.
+  // It is kept apart from `failureNotice` because the live region reads that one, and the button
+  // that takes focus here already reads this reason as its description.
+  let requiredReason = $state('');
+  // The same reason for the live region, set only when the button already had focus. Focusing it
+  // again fires no event, so its description would not be read.
+  let spokenReason = $state('');
+  // The result that was showing when an attempt stopped. It answers an earlier attempt, so it
+  // stays down even after the reason clears. A new result is a new object.
+  let supersededForm = $state.raw<ContentFormFailure | null | undefined>(null);
+  // The control the last refusal pointed at, while it is still described by the banner.
+  let pointed: RefusableControl | null = null;
   // True once a non-edit POST (discard, delete, rename) submits. Those forms navigate the
   // document without flipping busy, so without this the leave guard would fire mid-discard while
   // the page is still dirty, which is the primary discard scenario.
@@ -94,12 +110,31 @@ export function createEditSubmit(params: EditSubmitParams) {
   // author keeps the text. The request waits for the pending personal-dictionary commit, which
   // resolves fail-closed (an add that does not land stays pending for the next save) under its
   // deadline, so the wait never blocks the save on a dictionary failure or a stalled request.
-  const onEditSubmit: SubmitFunction = async ({ submitter }) => {
+  const onEditSubmit: SubmitFunction = async ({ submitter, cancel }) => {
+    unpoint();
+    failureNotice = '';
+    signInHref = '';
+    // The browser can't check these fields, because they submit through hidden inputs. Each one
+    // marks its button while it is required and empty, with the reason to show. The server still
+    // checks every save.
+    const empty = params.getEditForm()?.querySelector<HTMLButtonElement>('button[data-cairn-required]');
+    if (empty) {
+      cancel();
+      failedInPlace = true;
+      supersededForm = params.getForm();
+      requiredReason = empty.dataset.cairnRequired ?? '';
+      if (document.activeElement === empty) {
+        spokenReason = requiredReason;
+        params.reannounce();
+      }
+      // The banner has to exist before focus lands, or the button is read without its description.
+      await tick();
+      pointAt(empty);
+      return;
+    }
     const formaction = submitter?.getAttribute('formaction');
     if (formaction?.startsWith('?/publish')) publishing = true;
     else saving = true;
-    failureNotice = '';
-    signInHref = '';
     // The surface goes read-only while the request runs, which drops its focus. An author who
     // saved from the keyboard gets the caret back if the attempt fails.
     const editorHadFocus = params.editorHasFocus();
@@ -195,8 +230,9 @@ export function createEditSubmit(params: EditSubmitParams) {
   // controls by `name` alone (`namedItem` would also match an `id`), so no name needs escaping; it
   // counts only when the name resolves to exactly one non-hidden control. It is revealed the way
   // onFormInvalid reveals one, then focused, and until the next input it is marked invalid and
-  // described by the banner, so the reason is read with the field. With no such control (a hero's
-  // hidden inputs, a media field, a checkbox group, a nested key) the banner takes focus instead.
+  // described by the banner, so the reason is read with the field. An image or a reference submits
+  // through hidden inputs, so its button, which carries the field's name, stands in for it. With
+  // neither (a checkbox group, a nested key) the banner takes focus instead.
   function pointAtRefusedField(field: string) {
     const editForm = params.getEditForm();
     const named = editForm ? [...editForm.elements].filter((el) => (el as HTMLInputElement).name === field) : [];
@@ -205,27 +241,57 @@ export function createEditSubmit(params: EditSubmitParams) {
       found instanceof HTMLInputElement || found instanceof HTMLTextAreaElement || found instanceof HTMLSelectElement
         ? found
         : null;
-    if (!control || control.type === 'hidden') {
-      document.getElementById(ERROR_BANNER_ID)?.focus();
-      return;
-    }
+    const button = [...(editForm?.querySelectorAll<HTMLButtonElement>('button[data-cairn-field]') ?? [])].find(
+      (el) => el.dataset.cairnField === field,
+    );
+    const target = control && control.type !== 'hidden' ? control : button;
+    if (target) pointAt(target);
+    else document.getElementById(ERROR_BANNER_ID)?.focus();
+  }
+
+  // Reveals a refused control, describes it by the banner, and focuses it.
+  function pointAt(control: RefusableControl) {
+    // ARIA has no invalid state for a button. A collapsed row opens itself on an `invalid` event
+    // from inside it, which the browser fires for an input and never for a button.
+    // The attribute gives the button the red outline that a refused input takes from its state,
+    // because the browser draws no focus ring after a pointer click on Save.
+    if (control instanceof HTMLButtonElement) {
+      control.dispatchEvent(new Event('invalid'));
+      control.setAttribute('data-cairn-refused', '');
+    } else control.setAttribute('aria-invalid', 'true');
     if (control.closest('aside')) params.revealDetails();
     else params.revealWrite();
-    const otherDescriptions = () =>
-      (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== ERROR_BANNER_ID);
-    control.setAttribute('aria-invalid', 'true');
-    control.setAttribute('aria-describedby', [...otherDescriptions(), ERROR_BANNER_ID].join(' '));
-    control.addEventListener(
-      'input',
-      () => {
-        control.removeAttribute('aria-invalid');
-        const rest = otherDescriptions();
-        if (rest.length) control.setAttribute('aria-describedby', rest.join(' '));
-        else control.removeAttribute('aria-describedby');
-      },
-      { once: true },
-    );
+    control.setAttribute('aria-describedby', [...otherDescriptions(control), ERROR_BANNER_ID].join(' '));
+    control.addEventListener('input', unpoint);
+    pointed = control;
     control.focus();
+  }
+
+  function otherDescriptions(control: RefusableControl): string[] {
+    return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== ERROR_BANNER_ID);
+  }
+
+  // Takes back what pointAt set and the reason shown with it, once the author edits the control or
+  // tries again.
+  function unpoint() {
+    requiredReason = '';
+    spokenReason = '';
+    if (!pointed) return;
+    pointed.removeEventListener('input', unpoint);
+    pointed.removeAttribute('aria-invalid');
+    pointed.removeAttribute('data-cairn-refused');
+    const rest = otherDescriptions(pointed);
+    if (rest.length) pointed.setAttribute('aria-describedby', rest.join(' '));
+    else pointed.removeAttribute('aria-describedby');
+    pointed = null;
+  }
+
+  // The `input` listener's counterpart for a button, which fires no such event. A reason this page
+  // gave holds until its field is filled or gone. The field reports its change before its button
+  // re-renders, so this runs after a render.
+  function settleButton() {
+    if (requiredReason && pointed?.isConnected && pointed.hasAttribute('data-cairn-required')) return;
+    unpoint();
   }
 
   // Whether leaving now would lose an edit. A successful save's reload passes through because the
@@ -284,13 +350,25 @@ export function createEditSubmit(params: EditSubmitParams) {
     get discarding() {
       return discarding;
     },
-    /** True once a save or publish failed without leaving the page. */
+    /** True once a save or publish failed, or stopped unsent, without leaving the page. */
     get failedInPlace() {
       return failedInPlace;
     },
     /** The editor's wording for a failure the server did not word, or empty. */
     get failureNotice() {
       return failureNotice;
+    },
+    /** Why the last attempt stopped before it was sent, or empty. No live region reads it. */
+    get requiredReason() {
+      return requiredReason;
+    },
+    /** The reason a save stopped when focus was already on the field's button, or empty. */
+    get spokenReason() {
+      return spokenReason;
+    },
+    /** Whether a later attempt stopped before it was sent, which makes the last action's failure old. */
+    get formSuperseded() {
+      return !!form && form === supersededForm;
     },
     /** The sign-in page an expired session's redirect named, or empty. */
     get signInHref() {
@@ -349,6 +427,7 @@ export function createEditSubmit(params: EditSubmitParams) {
     /** Mark the details fields dirty without an input event, for a field that writes hidden inputs. */
     markFieldsDirty() {
       fieldsDirty = true;
+      if (pointed instanceof HTMLButtonElement) void afterRender(settleButton);
     },
     /**
      * The form's capture-phase invalid listener. An invisible control cannot take the browser's

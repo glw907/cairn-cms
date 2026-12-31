@@ -34,8 +34,8 @@ component only lays them out.
       | 'referenceBody'
       | 'referenceNotice'
     >;
-    /** The submit state, for the in-place failure notice and its sign-in link. */
-    submit: Pick<ReturnType<typeof createEditSubmit>, 'failedInPlace' | 'failureNotice' | 'signInHref'>;
+    /** The submit state, for the reason a save stopped, and the in-place failure notice with its sign-in link. */
+    submit: Pick<ReturnType<typeof createEditSubmit>, 'failedInPlace' | 'failureNotice' | 'requiredReason' | 'signInHref'>;
   }
 
   let { data, notices, submit }: Props = $props();
@@ -61,8 +61,8 @@ component only lays them out.
     {/each}
   </div>
 {/if}
-<!-- The editor's failure notice describes the latest attempt, so while it shows, the earlier
-     attempt's server message and broken-link list stand down rather than read as current. -->
+<!-- The failure notice describes the latest attempt, so while it shows, the earlier attempt's server
+     message and broken-link list stand down rather than read as current. -->
 {#if submit.failureNotice}
   <div class="alert alert-warning mb-4 type-body">
     <span>{submit.failureNotice}</span>
@@ -73,8 +73,8 @@ component only lays them out.
       <span id="cairn-edit-sign-in-tab" class="sr-only">(opens in a new tab)</span>
     {/if}
   </div>
-{:else if notices.formError}
-  <div id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{notices.formError}</div>
+{:else if submit.requiredReason || notices.formError}
+  <div id={ERROR_BANNER_ID} tabindex="-1" class="alert alert-error mb-4 type-body">{submit.requiredReason || notices.formError}</div>
 {/if}
 {#if notices.deleteRefusal}
   <div class="alert alert-error mb-4 flex-col items-start type-body">

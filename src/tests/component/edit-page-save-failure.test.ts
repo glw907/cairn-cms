@@ -512,6 +512,24 @@ describe('EditPage refusal points at its field', () => {
     expect(title.getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('focuses the image button a refusal names', async () => {
+    // The field is optional, so the refusal is a site rule only the server knows.
+    const refusal = { error: 'Hero is required on a featured post', field: 'hero' };
+    const screen = await render(EditPage, {
+      ...props({ fields: [...fields, { type: 'image', name: 'hero', label: 'Hero' }] satisfies NamedField[] }),
+      form: refusal,
+    });
+    await submitSave(screen);
+    settleEnhance({ type: 'failure', status: 400, data: refusal });
+
+    const aside = screen.container.querySelector('aside')!;
+    const button = [...aside.querySelectorAll('button')].find((b) => b.textContent?.includes('Drop an image here'))!;
+    await expect.poll(() => document.activeElement === button).toBe(true);
+    expect(aside.hasAttribute('hidden')).toBe(false);
+    expect(button.getAttribute('aria-describedby')).toBe(banner(screen).id);
+    expect(button.hasAttribute('aria-invalid')).toBe(false);
+  });
+
   for (const [what, field] of [
     ['a nested key', 'faq'],
     ['a hidden input', 'body'],
@@ -555,5 +573,36 @@ describe('EditPage: a refused title', () => {
     // Focus also draws an outline, so blur first: what remains is the refusal's own mark.
     title.blur();
     expect(getComputedStyle(title).outlineStyle).toBe('solid');
+  });
+
+  it('marks the button of an empty required image and reference', async () => {
+    const required: NamedField[] = [
+      { type: 'image', name: 'hero', label: 'Hero', required: true },
+      { type: 'reference', name: 'author', label: 'Author', concept: 'people', required: true },
+    ];
+    for (const field of required) {
+      const title: NamedField = { type: 'text', name: 'title', label: 'Title', required: true };
+      const screen = await render(EditPage, props({ fields: [title, field] }));
+      await makeDirty(screen);
+      saveButton(screen).click();
+      const marked = () => screen.container.querySelector<HTMLButtonElement>('button[data-cairn-refused]');
+      await expect.poll(() => document.activeElement === marked()).toBe(true);
+      const button = marked()!;
+      const outline = () => {
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(button);
+        return [outlineStyle, outlineWidth, outlineOffset];
+      };
+      expect(outline()).toEqual(['solid', '2px', '2px']);
+      // The mark stays without focus, in a shape that tells the two states apart.
+      button.blur();
+      expect(outline()).toEqual(['solid', '1px', '0px']);
+
+      // The probe resolves the theme's error color the way the outline does.
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-error)';
+      button.appendChild(probe);
+      expect(getComputedStyle(button).outlineColor).toBe(getComputedStyle(probe).color);
+      screen.unmount();
+    }
   });
 });

@@ -2,6 +2,10 @@
 
 <!-- release-size: minor -->
 
+- **A save stops at an empty required image or reference.** The edit page now checks these fields before it sends a save or publish. It shows the server's sentence, such as "Hero is required", opens Details and any closed row that holds the field, and moves focus to the field's button. A refusal from the server that names an image or a reference moves focus to the same button. The server still checks every save.
+
+  Consumers must: nothing.
+
 - **The package has one bin, `cairn`.** `cairn help` prints the root help, `cairn help <command>` prints a command's help, and `cairn help agents` prints `docs/admin/set-up-with-an-agent.md` from the installed package. An unknown command exits 2 with the root help on stderr. The commands that follow in this list are the old bins, now run through it.
 
   Consumers must: nothing.

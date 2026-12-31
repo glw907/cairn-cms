@@ -388,7 +388,7 @@ one-level nesting cap (the declaration guard) bounds so the recursion terminates
   {@const heroValue = frontmatter[field.name] as ImageValue | undefined}
   <MediaHeroField
     bind:this={heroRef}
-    field={{ name, label: field.label }}
+    field={{ name, label: field.label, required: field.required }}
     value={heroValue}
     decorative={heroValue?.decorative ?? false}
     lead={field.type === 'image' && field.seo === true}

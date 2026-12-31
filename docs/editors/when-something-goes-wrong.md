@@ -42,7 +42,7 @@ The fix is the same whatever the cause:
 
 ## A save or publish is refused
 
-When you select **Save** or **Publish** and the editor refuses, a message appears above your draft. The refusal doesn't discard your work. Your text and the fields you filled in stay as you left them. When a message names a field with one visible box, the editor moves the cursor there, opening the **Details** panel first if needed.
+When you select **Save** or **Publish** and the editor refuses, a message appears above your draft. The refusal doesn't discard your work. Your text and the fields you filled in stay as you left them. When a message names a field with one visible box that isn't inside a group or a row, the editor moves the cursor there, opening the **Details** panel first if needed. An image, or a field that points to other entries, has a button in place of a box. When one of those fields must be filled in and is empty, the editor moves to its button instead, opening the **Details** panel and the closed row that holds it.
 
 The following table lists the messages, what each one means, and what to do.
 

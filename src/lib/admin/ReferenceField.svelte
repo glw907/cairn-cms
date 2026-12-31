@@ -50,6 +50,13 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
   // The array's current ids, seeded once from the prop and updated as chips are added and removed.
   let ids = $state<string[]>(untrack(() => (Array.isArray(value) ? [...value] : [])));
 
+  // The reason an empty required field stops a save, in the server's words. The picker's button
+  // carries it, so the submit handler can stop there. The hidden inputs are out of reach of the
+  // browser's own check.
+  const requiredReason = $derived(
+    field.required && (field.type === 'array' ? ids.length === 0 : !singleId) ? `${field.label} is required` : undefined,
+  );
+
   // The headless picker; this component drives it so it can carry the concept filter and the held ids.
   let picker = $state<{ open: () => void } | null>(null);
 
@@ -91,7 +98,7 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
       </ul>
     {/if}
     <div>
-      <button type="button" class="btn btn-sm btn-ghost" aria-haspopup="dialog" aria-label={`Add ${field.label}`} onclick={() => picker?.open()}>
+      <button type="button" class="btn btn-sm btn-ghost" aria-haspopup="dialog" aria-label={`Add ${field.label}`} data-cairn-field={field.name} data-cairn-required={requiredReason} onclick={() => picker?.open()}>
         Add {field.label}
       </button>
     </div>
@@ -109,7 +116,7 @@ component owns the cardinality, the chips, and the hidden inputs the form submit
 {:else}
   <div class="flex flex-col gap-1">
     <span class="type-body font-medium">{field.label}</span>
-    <button type="button" class="btn btn-sm btn-ghost justify-start" aria-haspopup="dialog" aria-label={field.label} onclick={() => picker?.open()}>
+    <button type="button" class="btn btn-sm btn-ghost justify-start" aria-haspopup="dialog" aria-label={field.label} data-cairn-field={field.name} data-cairn-required={requiredReason} onclick={() => picker?.open()}>
       {#if singleId}{titleFor(singleId)}{:else}<span class="text-muted">Choose {field.label}</span>{/if}
     </button>
     {#if singleId}

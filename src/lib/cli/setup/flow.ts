@@ -3,7 +3,6 @@
 // the Progress screen. A run that was stopped goes on from the run file and asks no question again.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import { condition } from '../../diagnostics/conditions.js';
 import { CairnError } from '../../diagnostics/error.js';
 import {
@@ -24,33 +23,34 @@ import {
   type Terminal,
   type TerminalStreams,
 } from '../term/index.js';
-import type { ProgressStep, SetupEvent, StepFailure } from '../term/progress-state.js';
-import { createOpener, type Opener } from './browser.js';
+import type { SetupEvent, StepFailure } from '../term/progress-state.js';
 import { readKindChoices } from './choices.js';
-import { checkAddress, checkNames, listDomains, type Domain } from './cloudflare/resources.js';
-import { createCfRunner, credentialSource, type CfRunner } from './cloudflare/run.js';
-import { canCreateTokens, checkSuppliedToken, hasProfile, readSession, startSignIn, type CfSession } from './cloudflare/session.js';
-import { failureFor } from './failures.js';
-import { UNSEEN } from './github/push.js';
+import { checkAddress, checkNames, type Domain } from './cloudflare/resources.js';
+import {
+  canCreateTokens,
+  checkSuppliedToken,
+  findSession,
+  hasProfile,
+  listAccountDomains,
+  readSession,
+  requireAccounts,
+  startSignIn,
+  type CfSession,
+} from './cloudflare/session.js';
+import { describeFailure } from './failures.js';
 import { APP_KEY_PATH } from './key-file.js';
 import { leftInPlace, listFinished, readNames } from './left.js';
 import { deriveNames } from './names.js';
 import { deleteOldRecords, findOldRecords } from './old-records.js';
-import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile, type RunFile } from './run-file.js';
+import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile } from './run-file.js';
 import { runSetup } from './run.js';
-import { createScrubber, type Scrubber } from './scrub.js';
+import { dropUnseen } from './scrub.js';
+import { createServices, type LiveEndpoints, type Services } from './services.js';
 import type { StepReport, StepsOptions } from './step.js';
+import { STEP_ROWS } from './step-rows.js';
 import { runAccountSteps } from './steps-accounts.js';
-import { isPastGithub, runDeploySteps, type DeployEndpoints, type DeployOutcome } from './steps-deploy.js';
+import { isPastGithub, runDeploySteps, type DeployOutcome } from './steps-deploy.js';
 import { checkNewFolder } from './write-files.js';
-
-/** Where setup reaches the services, and the programs it starts. Only a test gives another one than the default. */
-interface LiveEndpoints extends DeployEndpoints {
-  /** The script to run in place of the engine's own `cf`. */
-  readonly cf?: string;
-  /** The program that opens a file in the browser, in place of the platform's own. */
-  readonly opener?: string;
-}
 
 /** What one run of setup reads. */
 export interface LiveSetupOptions {
@@ -64,31 +64,8 @@ export interface LiveSetupOptions {
   readonly signal?: AbortSignal;
 }
 
-const ENDPOINTS: LiveEndpoints = {
-  api: 'https://api.github.com',
-  web: 'https://github.com',
-  remoteBase: 'https://github.com',
-  lookupUrl: 'https://1.1.1.1/dns-query',
-};
-
-/** The rows of the Progress screen in order, each with the step that ends it. */
-const ROWS = [
-  { id: 'cloudflare', label: 'Create the database, storage bucket, and email', lastStep: 'email' },
-  { id: 'app', label: 'Create the repository and the GitHub App', lastStep: 'app' },
-  { id: 'app-install', label: 'Install the app on the repository', lastStep: 'app-install' },
-  { id: 'files', label: 'Write the site files', lastStep: 'commit' },
-  { id: 'build', label: 'Build the site', lastStep: 'build' },
-  { id: 'migrate', label: 'Set up the database tables', lastStep: 'migrate' },
-  { id: 'deploy', label: 'Deploy the site', lastStep: 'deploy' },
-  { id: 'https', label: 'Connect your address', lastStep: 'https' },
-  { id: 'deploy-token', label: 'Store the deploy token in GitHub', lastStep: 'deploy-token' },
-  { id: 'push', label: 'Push the site to GitHub', lastStep: 'workflow' },
-  { id: 'owner', label: 'Create your sign-in', lastStep: 'owner' },
-  { id: 'cleanup', label: 'Finish', lastStep: 'cleanup' },
-] as const satisfies readonly (ProgressStep & { readonly lastStep: string })[];
-
 /** The rows of the account steps. Those steps need the app's key, which the last row deletes. */
-const ACCOUNT_ROWS = ROWS.slice(0, 3);
+const ACCOUNT_ROWS = STEP_ROWS.slice(0, 3);
 
 const STOP_LINE = 'Run `npx cairn new` in this folder to continue.';
 /** The exit code when the run ends early and the screen says why. */
@@ -97,14 +74,9 @@ const FAILED = 1;
 const BROWSER_GRACE_MS = 5000;
 
 /** What every part of one run shares. */
-interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'> {
+interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'>, Services {
   readonly streams: TerminalStreams;
-  readonly endpoints: LiveEndpoints;
   readonly terminal: Terminal;
-  readonly scrubber: Scrubber;
-  readonly opener: Opener;
-  /** Makes a runner for `cf`, in the account once it's chosen. */
-  readonly createRunner: (accountId?: string) => CfRunner;
   /** Whether this computer holds the owner's Cloudflare sign-in, as far as the run knows. */
   isSignedIn: boolean;
   /** Whether this run or an earlier one in the folder got as far as the sign-in. */
@@ -116,7 +88,7 @@ interface LiveRun extends Omit<LiveSetupOptions, 'endpoints' | 'streams'> {
  * @returns the exit code: 0 for a live site, 1 for a failure the screen explains, and 130 when the owner stopped
  */
 export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
-  const { root, env, endpoints = ENDPOINTS, signal } = options;
+  const { root, env, endpoints, signal } = options;
   const streams = { ...options.streams, env };
   const terminal = await openTerminal(streams);
   if (terminal === undefined) {
@@ -124,12 +96,9 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
     process.stderr.write(`${title}. ${remediation.replaceAll('`', '')}\n`);
     return 1;
   }
-  const source = credentialSource(env);
-  const scrubber = createScrubber();
-  if (source.kind === 'token') scrubber.add(source.token);
-  const opener = createOpener(root, endpoints.opener);
-  const createRunner = (accountId?: string) => createCfRunner({ source, scrub: scrubber.scrub, binary: endpoints.cf, accountId });
-  const live: LiveRun = { root, env, signal, streams, endpoints, terminal, scrubber, opener, createRunner, isSignedIn: false, mayBeSignedIn: false };
+  const services = createServices(root, env, endpoints);
+  const { opener } = services;
+  const live: LiveRun = { ...services, root, env, signal, streams, terminal, isSignedIn: false, mayBeSignedIn: false };
   try {
     const ended = await openRun(live);
     if (ended !== undefined) {
@@ -146,7 +115,7 @@ export async function runLiveSetup(options: LiveSetupOptions): Promise<number> {
   } catch (err) {
     if (signal?.aborted) return STOPPED_CODE;
     await learnSignIn(live);
-    const shown = await showFailure(terminal, describeFailure(live, err));
+    const shown = await showFailure(terminal, describeRunFailure(live, err));
     return shown.kind === 'stopped' ? shown.code : FAILED;
   } finally {
     await opener.close();
@@ -163,8 +132,8 @@ async function openRun(live: LiveRun): Promise<number | undefined> {
   const { answers, cloudflare, finishedRows } = await readRunFile(root);
   if (answers === undefined) return askEverything(live);
   // A run that was killed left no count, and a finished one has nothing left to go on with.
-  if (finishedRows !== undefined && finishedRows < ROWS.length) {
-    const resumed = await showResume(terminal, { siteName: answers.siteName, steps: ROWS, finished: finishedRows });
+  if (finishedRows !== undefined && finishedRows < STEP_ROWS.length) {
+    const resumed = await showResume(terminal, { siteName: answers.siteName, steps: STEP_ROWS, finished: finishedRows });
     if (resumed.kind === 'stopped') return resumed.code;
   }
   const runner = createRunner(requireLearned(cloudflare?.accountId, 'cloudflare.accountId'));
@@ -224,16 +193,8 @@ async function signIn(live: LiveRun): Promise<Result<CfSession>> {
   const { root, terminal, opener, createRunner } = live;
   live.mayBeSignedIn = true;
   const runner = createRunner();
-  const read = async (signal = live.signal): Promise<CfSession | undefined> => {
-    const session = await readSession(runner, { cwd: root, signal });
-    live.isSignedIn = runner.source === 'profile' && session !== undefined;
-    return session;
-  };
-  let session = await read();
-  if (runner.source === 'token') {
-    // This names what is wrong with a token that no one is signed in by.
-    session ??= await checkSuppliedToken(runner, { cwd: root, signal: live.signal });
-  } else if (session === undefined || !canCreateTokens(session) || session.tokenValid === false) {
+  let session = await findSession(runner, { cwd: root, signal: live.signal });
+  if (session === undefined) {
     const granted = await showSignIn(terminal, {
       async start(signal) {
         const code = await startSignIn(runner, { cwd: root, signal });
@@ -241,18 +202,15 @@ async function signIn(live: LiveRun): Promise<Result<CfSession>> {
         return code;
       },
       async check(signal) {
-        const found = await read(signal);
+        const found = await readSession(runner, { cwd: root, signal });
         return canCreateTokens(found) ? found : undefined;
       },
     });
     if (granted.kind === 'stopped') return granted;
     session = granted.answer;
   }
-  if (session.accounts.length === 0) {
-    // `cf` reads a lost connection as a person with no account.
-    throw new CairnError('setup.provider-unreachable', { message: "Setup got no list of accounts from Cloudflare" });
-  }
-  return { kind: 'finished', answer: session };
+  live.isSignedIn = runner.source === 'profile';
+  return { kind: 'finished', answer: requireAccounts(session) };
 }
 
 /**
@@ -277,10 +235,8 @@ async function chooseAddress(
   const domains = new Map<string, Domain>();
   const lookups: Omit<ChooseOptions, 'accounts'> = {
     async listDomains(account, signal) {
-      const call = { cwd: root, signal };
-      const runner = createRunner(account.id);
-      if (runner.source === 'token') await checkSuppliedToken(runner, call);
-      const found = await listDomains(runner, account.id, call).catch(readCondition('setup.no-domain', []));
+      const listed = listAccountDomains(createRunner(account.id), account.id, { cwd: root, signal });
+      const found = await listed.catch(readCondition('setup.no-domain', []));
       for (const domain of found) domains.set(domain.zoneName, domain);
       return found.map(({ zoneName }) => zoneName);
     },
@@ -321,7 +277,7 @@ async function build(live: LiveRun): Promise<number> {
   let running: Promise<DeployOutcome | undefined> = Promise.resolve(undefined);
   const result = await showProgress(terminal, {
     siteName,
-    steps: ROWS,
+    steps: STEP_ROWS,
     stopLine: STOP_LINE,
     listLeft: () => leftInPlace(readRunFileNow(root), findLocalState(live)),
     async run(report, signal) {
@@ -355,10 +311,10 @@ async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signa
   const { scrub } = scrubber;
   let finished = 0;
   // The rows run in order, so the first one that isn't finished is the one under way.
-  const getRow = (): string => ROWS[Math.min(finished, ROWS.length - 1)].id;
+  const getRow = (): string => STEP_ROWS[Math.min(finished, STEP_ROWS.length - 1)].id;
   const onStep: StepsOptions['onStep'] = (id, state) => {
     if (state === 'running') return report({ kind: 'step_started', step: getRow() });
-    if (ROWS[finished]?.lastStep !== id) return;
+    if (STEP_ROWS[finished]?.lastStep !== id) return;
     report({ kind: 'step_done', step: getRow() });
     finished += 1;
   };
@@ -380,7 +336,7 @@ async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signa
     return outcome;
   } catch (err) {
     signal.throwIfAborted();
-    report({ kind: 'step_failed', step: getRow(), failure: describeFailure(live, err) });
+    report({ kind: 'step_failed', step: getRow(), failure: describeRunFailure(live, err) });
     return undefined;
   } finally {
     // Only the resumed screen reads the count, so losing it stops nothing.
@@ -393,22 +349,7 @@ function findLocalState({ root, isSignedIn }: LiveRun): { keyFileExists: boolean
   return { keyFileExists: existsSync(join(root, APP_KEY_PATH)), signedIn: isSignedIn };
 }
 
-/**
- * Drops control sequences and every character the owner can't see. One inside a secret would hide it from the
- * scrubber, and the owner would still see the whole secret.
- */
-const dropUnseen = (text: string): string => stripVTControlCharacters(text).replaceAll(UNSEEN, '');
-
-/** Words an error for the screen, with every secret the run has met taken out. */
-function describeFailure(live: LiveRun, error: unknown): StepFailure {
-  const run: RunFile = readRunFileNow(live.root);
-  const scrub = (text: string): string => live.scrubber.scrub(dropUnseen(text));
-  const { happened, did, left, do: toDo, detail } = failureFor(error, { run, ...findLocalState(live) });
-  return {
-    happened: scrub(happened),
-    did: scrub(did),
-    left: left && scrub(left),
-    do: scrub(toDo),
-    detail: detail && scrub(detail),
-  };
+/** Words an error for the screen. */
+function describeRunFailure(live: LiveRun, error: unknown): StepFailure {
+  return describeFailure(error, { run: readRunFileNow(live.root), scrubber: live.scrubber, ...findLocalState(live) });
 }

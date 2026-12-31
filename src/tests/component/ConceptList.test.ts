@@ -781,6 +781,13 @@ describe('ConceptList', () => {
     await expect.poll(() => region.textContent ?? '').toContain(refusalLines(screen.container).join(' '));
   });
 
+  it('announces a delete refusal that arrives with no list of blockers', async () => {
+    const error = "Cannot delete post-1: 1 entry references it. Another editor has unpublished edits in 1 entry you can't open.";
+    const screen = await render(ConceptList, { data: data(), form: { error, inboundLinks: [], id: 'post-1' } });
+    const region = screen.container.querySelectorAll('[aria-live="polite"]')[1];
+    await expect.poll(() => region.textContent ?? '').toContain(error);
+  });
+
   it('surfaces a refused fragment delete from the list with the include copy family, not the link family', async () => {
     const form = {
       error: 'Cannot delete welcome: 1 entry includes it. Remove the include first.',

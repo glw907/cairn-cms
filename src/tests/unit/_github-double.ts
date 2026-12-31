@@ -1,6 +1,6 @@
 // A stateful in-memory GitHub for the publish-workflow tests. Branches map to flat
 // path-to-content trees; the API surface is the slice the engine's transports use: contents
-// reads (?ref= aware, and a historical commit sha via the recorded `history`), the recursive
+// reads (?ref= a branch name or any commit sha a branch has headed), the recursive
 // trees listing, the Git Data commit sequence (ref read, commit read, trees POST, commits POST,
 // ref PATCH), the commits-API path filter (`listCommits`), and ref create/delete plus
 // matching-refs listing. `install()` stubs global fetch; vi.restoreAllMocks() in afterEach
@@ -30,6 +30,8 @@ interface HistoryRecord {
 export class GithubDouble {
   branches = new Map<string, Tree>();
   private shas = new Map<string, string>();
+  /** The whole tree at every sha a branch has headed, what a contents read by commit id serves. */
+  private snapshots = new Map<string, Tree>();
   private seq = 0;
   /** Pending tree-create payloads keyed by their returned sha, applied at ref PATCH time. */
   private stagedTrees = new Map<string, { base: string; changes: { path: string; content?: string; sha?: null }[] }>();
@@ -51,12 +53,23 @@ export class GithubDouble {
   constructor(initial: Record<string, Tree>) {
     for (const [name, tree] of Object.entries(initial)) {
       this.branches.set(name, { ...tree });
-      this.shas.set(name, this.nextSha());
+      this.moveHead(name, this.nextSha());
     }
   }
 
   private nextSha(): string {
     return `sha${++this.seq}`;
+  }
+
+  /** Point the branch at `sha` and keep its tree as that commit's own, out of reach of later writes. */
+  private moveHead(branch: string, sha: string): void {
+    this.shas.set(branch, sha);
+    this.snapshots.set(sha, { ...this.branches.get(branch) });
+  }
+
+  /** Head the branch at a commit the contents API can't resolve yet, as a lagging copy would. */
+  hideHead(branch: string): void {
+    this.shas.set(branch, 'f'.repeat(40));
   }
 
   read(branch: string, path: string): string | null {
@@ -69,7 +82,7 @@ export class GithubDouble {
 
   createBranch(name: string, from: string): void {
     this.branches.set(name, { ...(this.branches.get(from) ?? {}) });
-    this.shas.set(name, this.nextSha());
+    this.moveHead(name, this.nextSha());
   }
 
   /** Write a file straight onto a branch and move its head, like a commit landing out of band.
@@ -78,7 +91,7 @@ export class GithubDouble {
     const tree = this.branches.get(branch);
     if (!tree) throw new Error(`github-double: no branch ${branch}`);
     tree[path] = content;
-    this.shas.set(branch, this.nextSha());
+    this.moveHead(branch, this.nextSha());
   }
 
   /** Run `fn` once, just before the next ref PATCH is evaluated, so a test can land a racing
@@ -100,10 +113,10 @@ export class GithubDouble {
     const u = new URL(url);
     const path = u.pathname;
 
-    // Contents API: GET /repos/o/r/contents/<path>?ref=<branch-or-historical-sha>. A `ref` naming
-    // a live branch reads its current tree; a `ref` naming a recorded commit sha instead (a
-    // revert's target, read at a past commit rather than a branch head) replays that commit's own
-    // change to the path from `history`, the same commit `listCommits` would have offered it from.
+    // Contents API: GET /repos/o/r/contents/<path>?ref=<branch-or-commit-sha>. A `ref` naming a
+    // live branch reads its current tree; a `ref` naming a commit sha reads the whole tree as that
+    // commit left it. A sha that only a test pushed onto `history` has no tree here, so it replays
+    // that record's own change to the path.
     const contents = path.match(/^\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/);
     if (contents && method === 'GET') {
       const ref = u.searchParams.get('ref') ?? 'main';
@@ -113,7 +126,16 @@ export class GithubDouble {
         if (file === null) return new Response('Not Found', { status: 404 });
         return new Response(file, { status: 200 });
       }
+      const snapshot = this.snapshots.get(ref);
+      if (snapshot) {
+        const file = snapshot[filePath];
+        return file === undefined ? new Response('Not Found', { status: 404 }) : new Response(file, { status: 200 });
+      }
       const historical = this.history.find((h) => h.sha === ref && h.paths.includes(filePath));
+      if (!historical && !this.history.some((h) => h.sha === ref)) {
+        // GitHub words an unknown ref apart from a missing file, though both are 404s.
+        return new Response(JSON.stringify({ message: `No commit found for the ref ${ref}`, status: '404' }), { status: 404 });
+      }
       const content = historical?.contentByPath[filePath];
       if (content === undefined || content === null) return new Response('Not Found', { status: 404 });
       return new Response(content, { status: 200 });
@@ -188,7 +210,7 @@ export class GithubDouble {
       if (this.branches.has(name)) return new Response('Reference already exists', { status: 422 });
       const source = [...this.shas.entries()].find(([, sha]) => sha === body?.sha)?.[0];
       this.branches.set(name, { ...(this.branches.get(source ?? 'main') ?? {}) });
-      this.shas.set(name, String(body?.sha ?? this.nextSha()));
+      this.moveHead(name, String(body?.sha ?? this.nextSha()));
       return json({ ref }, 201);
     }
 
@@ -253,7 +275,7 @@ export class GithubDouble {
           contentByPath[change.path] = change.content ?? '';
         }
       }
-      this.shas.set(branch, commitSha);
+      this.moveHead(branch, commitSha);
       const meta = this.stagedCommitMeta.get(commitSha);
       this.history.push({
         branch,

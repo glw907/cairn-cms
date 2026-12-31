@@ -31,8 +31,8 @@ export interface BranchState<T> {
 
 /**
  * Refuse a commit the live backend would refuse. An empty change set is a programming error, as in
- * the real `commitFiles`. A stale `expectedHead` throws the `CommitConflictError` the entry and
- * publish paths' fail-closed guard matches.
+ * the real `commitFiles`. A stale `expectedHead` throws the `CommitConflictError` the engine's
+ * writes to the default branch match.
  */
 export function guardCommit<T>(
   state: BranchState<T>,
@@ -66,6 +66,18 @@ export function logCommit<T>(
     contentByPath,
   });
   return sha;
+}
+
+/**
+ * The live file map `ref` names: a branch by name, or the branch whose head is that commit sha. The
+ * engine's delete and rename read main by its head's sha, and a head that no logged commit made (the
+ * seed, a new branch) can be read no other way.
+ */
+export function treeAt<T>(state: BranchState<T>, ref: string): Map<string, T> | undefined {
+  const named = state.branches.get(ref);
+  if (named) return named;
+  for (const [branch, head] of state.heads) if (head === ref) return state.branches.get(branch);
+  return undefined;
 }
 
 /** A path's content at a recorded commit sha, or null when no logged commit at `ref` touched it. */

@@ -10,7 +10,7 @@
 import { describe, it, expect, afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { ViteDevServer } from 'vite';
+import { resolveConfig, type ViteDevServer } from 'vite';
 import { cairnManifest } from '../../lib/vite/internal.js';
 import { formatManifestSummary, manifestExitCode, type ManifestReport } from '../../lib/vite/assemble.js';
 import { formatManifest, type ManifestEntry, type ManifestProblem } from '../../lib/content/manifest.js';
@@ -471,7 +471,7 @@ describe('cairnManifest under vite build', () => {
   });
 });
 
-describe('cairnManifest ssr.noExternal', () => {
+describe('cairnManifest config hook', () => {
   const NO_EXTERNAL = ['@glw907/cairn-cms', '@glw907/cairn-cms-dev'];
   // The repo is the engine package, so the engine's root is the repo root.
   const ENGINE_ROOT = resolve(import.meta.dirname, '../../..');
@@ -479,8 +479,12 @@ describe('cairnManifest ssr.noExternal', () => {
     c: object,
     env: { command: string; mode: string },
   ) => Promise<Record<string, unknown> | undefined>;
-  const configOf = (c: object): Promise<Record<string, unknown> | undefined> =>
-    (cairnManifest(OPTS).config as ConfigHook)(c, { command: 'serve', mode: 'development' });
+  const configOf = (c: object, command = 'serve'): Promise<Record<string, unknown> | undefined> =>
+    (cairnManifest(OPTS).config as ConfigHook)(c, { command, mode: 'development' });
+  const DEV_VARS_DENY = ['.dev.vars', '.dev.vars.*'];
+  /** The deny list a dev server over this repo's Vite ends up with. */
+  const resolvedDeny = async (config: Parameters<typeof resolveConfig>[0]): Promise<string[]> =>
+    (await resolveConfig({ configFile: false, envDir: false, logLevel: 'silent', ...config }, 'serve')).server.fs.deny;
 
   it('returns both engine packages beside the dev-build define', async () => {
     const result = await configOf({});
@@ -491,13 +495,36 @@ describe('cairnManifest ssr.noExternal', () => {
   it('keeps a site-set define as the winner and still returns the packages', async () => {
     const result = await configOf({ define: { __CAIRN_DEV_BUILD__: 'false' } });
 
-    expect(result).toEqual({ ssr: { noExternal: NO_EXTERNAL }, server: { fs: { allow: [ENGINE_ROOT] } } });
+    expect(result).toEqual({
+      ssr: { noExternal: NO_EXTERNAL },
+      server: { fs: { allow: [ENGINE_ROOT], deny: expect.any(Array) } },
+    });
   });
 
   it("allows the dev server to read the engine's own root, which a linked engine resolves outside node_modules", async () => {
     const result = await configOf({});
 
     expect(result).toMatchObject({ server: { fs: { allow: [ENGINE_ROOT] } } });
+  });
+
+  it('denies .dev.vars beside every default the installed Vite denies', async () => {
+    const defaults = await resolvedDeny({});
+
+    expect(defaults).toContain('.env');
+    expect(await resolvedDeny({ plugins: [cairnManifest(OPTS)] })).toEqual([...defaults, ...DEV_VARS_DENY]);
+  });
+
+  it('adds .dev.vars to a deny list the site set', async () => {
+    const deny = await resolvedDeny({ server: { fs: { deny: ['private.txt'] } }, plugins: [cairnManifest(OPTS)] });
+
+    expect(deny).toEqual(['private.txt', ...DEV_VARS_DENY]);
+  });
+
+  it('returns no fs.allow and no fs.deny for a build', async () => {
+    const result = await configOf({}, 'build');
+
+    expect(result).toBeDefined();
+    expect(result).not.toHaveProperty('server');
   });
 
   it('hands the packages to each nested verify server through the virtual-only plugin', async () => {

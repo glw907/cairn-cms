@@ -2,6 +2,8 @@
 // a token the owner supplied instead, and signs out.
 import { CairnError } from '../../../diagnostics/error.js';
 import type { CloudflareAccount, SignInCode } from '../../term/index.js';
+import { dropUnseen } from '../scrub.js';
+import { listDomains, type Domain } from './resources.js';
 import { PROFILE, readFailure, type CfCallOptions, type CfRunner } from './run.js';
 import { DEPLOY_GROUPS } from './token.js';
 
@@ -31,8 +33,8 @@ const TIME_LINE = /^\s*You have (?:(\d+) minutes?)?(?: and )?(?:(\d+) seconds?)?
 /** The two ways `cf` says the owner ran out of time: Cloudflare's answer, and its own clock. */
 const EXPIRED = /device code expired|device authorization timed out/i;
 
-/** What a name from Cloudflare can't bring to the screen: control codes, invisible characters, and line breaks. */
-const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+/** What a name from Cloudflare shows as a space, so that it stays on one line. */
+const BLANK = /[\n\t\u2800]/g;
 
 /**
  * The group a token needs before it can create another. Cloudflare publishes its name and no id. Its dashboard says
@@ -44,7 +46,7 @@ const CREATE_TOKENS_GROUP = /\bAPI Tokens (?:Write|Edit)$/i;
 const TOKEN_ADVICE = /\s*If you don't want to do this consider passing an API token.*/;
 
 /** Tells whether a value is an id that is safe to pass to a command, where a leading dash would make it a flag. */
-const isId = (value: unknown): value is string => typeof value === 'string' && /^\w[\w-]*$/.test(value);
+export const isCloudflareId = (value: unknown): value is string => typeof value === 'string' && /^\w[\w-]*$/.test(value);
 
 /** Who is signed in, as `cf auth whoami` tells it. */
 export interface CfSession {
@@ -121,7 +123,7 @@ function isWhoami(value: unknown): value is { authenticated: false } | ({ authen
     authenticated === true &&
     (email === undefined || typeof email === 'string') &&
     Array.isArray(accounts) &&
-    accounts.every((account) => isId(account?.id) && typeof account.name === 'string') &&
+    accounts.every((account) => isCloudflareId(account?.id) && typeof account.name === 'string') &&
     (scopes === undefined || (Array.isArray(scopes) && scopes.every((scope) => typeof scope === 'string'))) &&
     (tokenValid === null || typeof tokenValid === 'boolean')
   );
@@ -135,7 +137,7 @@ export async function readSession(runner: CfRunner, call: CfCallOptions): Promis
   const reply = await runner.runJson(['auth', 'whoami', '--json'], { ...call, isExpected: isWhoami });
   if (!reply.authenticated) return undefined;
   const { email, accounts, scopes, tokenValid } = reply;
-  const clean = (text: string): string => text.replace(UNPRINTABLE, ' ');
+  const clean = (text: string): string => dropUnseen(text).replace(BLANK, ' ');
   return {
     email: email === undefined ? undefined : clean(email),
     accounts: accounts.map(({ id, name }) => ({ id, name: clean(name) })),
@@ -155,7 +157,7 @@ export function canCreateTokens(session: CfSession | undefined): boolean {
 /** Checks a `tokens verify` reply. */
 function isVerified(value: unknown): value is { id: string; status: string } {
   const { id, status } = (value ?? {}) as Record<string, unknown>;
-  return isId(id) && typeof status === 'string';
+  return isCloudflareId(id) && typeof status === 'string';
 }
 
 /** One permission group. Cloudflare says `is_selectable` tells whether the caller can give it to a new token. */
@@ -255,6 +257,36 @@ export async function checkSuppliedToken(runner: CfRunner, call: CfCallOptions):
     if (isRefusal(err)) throw new CairnError('setup.token-rejected', { message: err.detail });
     throw err;
   }
+}
+
+/**
+ * Finds a session that setup can go on with.
+ * @returns undefined when the owner has to sign in: no one is, or the sign-in can't create the deploy token
+ * @throws CairnError as `checkSuppliedToken` does, for a token that no one is signed in by
+ */
+export async function findSession(runner: CfRunner, call: CfCallOptions): Promise<CfSession | undefined> {
+  const session = await readSession(runner, call);
+  if (runner.source === 'token') return session ?? (await checkSuppliedToken(runner, call));
+  return canCreateTokens(session) && session?.tokenValid !== false ? session : undefined;
+}
+
+/**
+ * Checks that a session came with an account to put the site in.
+ * @throws CairnError `setup.provider-unreachable` when it has none, since `cf` reads a lost connection that way
+ */
+export function requireAccounts(session: CfSession): CfSession {
+  if (session.accounts.length > 0) return session;
+  throw new CairnError('setup.provider-unreachable', { message: 'Setup got no list of accounts from Cloudflare' });
+}
+
+/**
+ * Lists the domains of the chosen account. A supplied token is checked there first, since `cf` can't check it
+ * before one of several accounts is chosen.
+ * @throws CairnError as `checkSuppliedToken` and `listDomains` do
+ */
+export async function listAccountDomains(runner: CfRunner, accountId: string, call: CfCallOptions): Promise<Domain[]> {
+  if (runner.source === 'token') await checkSuppliedToken(runner, call);
+  return listDomains(runner, accountId, call);
 }
 
 /** Checks an `auth list` reply for the names setup reads. */

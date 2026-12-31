@@ -44,7 +44,7 @@ export interface Backend {
    * Commit a set of path changes atomically on a branch; returns the new commit sha. When
    * `expectedHead` is given the commit is fail-closed: it makes one attempt and throws
    * CommitConflictError if the branch head is not `expectedHead`. Omitting it keeps the head-merge
-   * retry the entry and publish paths rely on.
+   * retry, which a save to an entry's pending branch relies on.
    */
   commit(
     branch: string,

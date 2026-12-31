@@ -631,6 +631,34 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
 - **`cairn --help` lists `cairn new`.** The command sets up a new site and publishes it. A site has nothing to do.
 
+- **`vite dev` refuses to serve a site's local secrets.** The dev server answered `/.dev.vars` with the file, and any computer on the network could read it under `vite dev --host`. `cairnManifest` now adds `.dev.vars` and `.dev.vars.*` to Vite's `server.fs.deny`, beside Vite's defaults or the list the site sets, so each request gets the 403 that `.env` gets.
+
+  Consumers must: nothing.
+
+- **Local secrets load in a site that sets its own `outDir`.** `cairnManifest` now copies the root `.dev.vars` under the `outDir` that SvelteKit resolved. Earlier versions always copied it under `.svelte-kit`, where the adapter didn't look. The plugin also deletes the copy that an earlier version left in `.svelte-kit`.
+
+  Consumers must: nothing.
+
+- **A rate limiter's own `redirect()` or `error()` now reaches the response.** When the `limit` call of the limiter that `auth.rateLimit` returns throws a SvelteKit `redirect()` or `error()`, sign-in now sends that answer to the browser. Earlier versions logged `auth.rate_limit_failed` and let the request through. Any other throw still does that.
+
+  Consumers must: nothing.
+
+- **The guard no longer logs a preview link's token.** A deployed site that carries `CAIRN_DEV_BACKEND` refuses every request, and its `guard.refused` record held the full path, so a visit to a preview link put a working token in the log. The record's `path` now reads `/preview/*` for those requests.
+
+  Consumers must: nothing.
+
+- **Admin responses now send `base-uri 'none'`.** The policy on every guarded admin page is now `frame-ancestors 'none'; base-uri 'none'`, so the browser ignores the `href` of any `<base>` element on an admin page. A public page's headers are still the site's.
+
+  Consumers must: drop any reliance on a `<base href>` in `src/app.html` for admin pages, where the browser now ignores it.
+
+- **The live health check runs only for an owner.** `/healthz?live=1` asked GitHub for a token for anyone who called it, and those requests count toward the limits that publishing shares. It now asks only when the browser is signed in as an owner, and everyone else gets the answer that `/healthz` gives. To tell, the guard sets `event.locals.cairnEditor` on that one request outside `/admin`, or clears it when nobody is signed in. On a site behind Cloudflare Access that covers only `/admin`, an owner gets the plain answer too. `/healthz` also sends `X-Content-Type-Options: nosniff` on every answer.
+
+  Consumers must: open `/healthz?live=1` in a browser signed in as an owner in place of any `curl` or monitor that read `githubAppToken`.
+
+  Consumers must: serve the health check at `/healthz` to use the live check, since a health route at another address outside `/admin` no longer runs it.
+
+  Consumers must: verify a signed credential in an `identity` resolver of your own, since the guard now also calls it on `/healthz?live=1`, where a gate that covers only `/admin` lets a visitor send any header.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

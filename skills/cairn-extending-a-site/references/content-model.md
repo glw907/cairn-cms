@@ -188,12 +188,23 @@ Delete checks, in order:
 4. Inbound reference edges: 409 `Cannot delete <id>: N entries reference it.`, listing each
    referencing entry's concept, id, title, and permalink.
 
+When a draft in a concept the access map closes to the editor blocks check 4, or blocks check 2 through an
+open branch, `inboundLinks` is empty. `error` then names the drafts the editor can open and the published
+blockers that have no closed draft. It counts the closed drafts: `Another editor has unpublished edits in N
+entries you can't open.`
+
 A rename refuses with 409 when the new id collides, the entry has unpublished edits, or another
-open branch holds an inbound reference (naming the blockers). A fragment rename also refuses with
-409 while an open branch includes it. A rename answers 503 when the reference index cannot be
+open branch holds an inbound reference (naming the blockers the editor can open, counting the rest). A fragment rename also refuses with
+409 while an open branch includes it, worded the same way. A rename answers 503 when the reference index cannot be
 built, and a fragment rename answers 503 when the branches cannot be read; both log
 `entry.reference_check_failed`. Otherwise it rewrites each referencing entry's stored id and no
-other frontmatter byte. The 409 refusals leave no log record; the editor's banner is the trace.
+other frontmatter byte. These 409 refusals log `entry.delete_refused` or `entry.rename_refused`.
+
+A delete or rename reads `main` at the commit it pointed at when the request began and commits only on
+that commit. When anything lands on `main` in between, or `main` has no head, it answers 409 `This
+entry changed since you opened it. Reload and try again.` and logs `commit.failed` with
+`reason: conflict`. A change made before the request began is not detected.
+When GitHub can't find that commit, the read throws `github.request-failed` and nothing changes.
 
 Address collisions: two published routable entries on one permalink fail the build, so a publish
 onto an address a live entry holds is refused. The edit page shows an `address-collision` advisory

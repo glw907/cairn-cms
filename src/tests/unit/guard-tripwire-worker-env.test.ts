@@ -19,13 +19,13 @@ const handle = createAuthGuard({ runtime: {} }) as unknown as (input: {
 const OK = new Response('ok');
 
 /** A non-admin request, so an unrefused guard reaches `resolve` without any further gate. */
-function event(): CairnEvent {
-  const url = 'https://test.dev/blog';
+function event(pathname: string): CairnEvent {
+  const url = `https://test.dev${pathname}`;
   return {
     url: new URL(url),
     request: new Request(url),
     params: {},
-    route: { id: '/blog' },
+    route: { id: pathname },
     cookies: {
       get: () => undefined,
       set: () => {},
@@ -37,10 +37,10 @@ function event(): CairnEvent {
 }
 
 /** Run the guard over {@link event}, reporting whether it reached `resolve`. */
-async function run(): Promise<{ res: Response; resolved: boolean }> {
+async function run(pathname = '/blog'): Promise<{ res: Response; resolved: boolean }> {
   let resolved = false;
   const res = await handle({
-    event: event(),
+    event: event(pathname),
     resolve: async () => {
       resolved = true;
       return OK;
@@ -77,6 +77,16 @@ describe('dev-backend tripwire reads the Worker env alone', () => {
     ).toBe(true);
   });
 
+  it('masks the token of a preview path in the refusal log', async () => {
+    setFakeEnv({ CAIRN_DEV_BACKEND: '1' });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { res } = await run('/preview/a-live-token');
+    expect(res.status).toBe(503);
+    const records = errorSpy.mock.calls.map((c) => c[0] as { event?: string; path?: string });
+    expect(records.filter((r) => r.event === 'guard.refused').map((r) => r.path)).toEqual(['/preview/*']);
+    expect(JSON.stringify(records)).not.toContain('a-live-token');
+  });
+
   it('never reads the Worker env while the build prerenders', async () => {
     __setBuilding(true);
     // Any env read now throws, the way the adapter's stub does during prerender.
@@ -84,5 +94,18 @@ describe('dev-backend tripwire reads the Worker env alone', () => {
     const { res, resolved } = await run();
     expect(resolved).toBe(true);
     expect(res).toBe(OK);
+  });
+
+  it('passes a crawled health link through while the build prerenders', async () => {
+    __setBuilding(true);
+    setFakeEnvThrowing();
+    const crawled = event('/healthz');
+    // SvelteKit makes this getter throw before it calls `handle` for a prerendered request.
+    Object.defineProperty(crawled.url, 'searchParams', {
+      get() {
+        throw new Error('Cannot access url.searchParams while prerendering');
+      },
+    });
+    expect(await handle({ event: crawled, resolve: async () => OK })).toBe(OK);
   });
 });

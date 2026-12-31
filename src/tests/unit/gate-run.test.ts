@@ -99,6 +99,17 @@ describe('naive', () => {
     expect(tmux).toContain('stand-in.mjs');
   });
 
+  it("puts --headed on the stand-in's command line only when it was asked for", () => {
+    const standIn = (args: string[]) => {
+      const r = rig();
+      const result = r.run(['naive', ...args]);
+      expect(result.status, result.stderr).toBe(0);
+      return r.read('tmux').split('\n').find((line) => line.includes('stand-in.mjs'))!;
+    };
+    expect(standIn(['--headed'])).toMatch(/stand-in\.mjs \S+\/run --headed/);
+    expect(standIn([])).not.toContain('--headed');
+  });
+
   it('records the leg, the commit, and the candidate versions beside the run', () => {
     const r = rig();
     const id = /run id: (\d{10})/.exec(naive(r).stdout)?.[1] as string;

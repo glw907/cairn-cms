@@ -432,6 +432,16 @@ describe('sign-in rate limit', () => {
     return JSON.stringify({ result, sets: jar.sets });
   }
 
+  /** What one request throws under `rateLimit`, once it is shown that nothing was sent or minted. */
+  async function thrownThrough(rateLimit: Parameters<typeof routesLimitedBy>[0]): Promise<unknown> {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(rateLimit);
+    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
+    expect(sent).toHaveLength(0);
+    expect(await countRows('magic_token')).toBe(0);
+    return outcome;
+  }
+
   it('answers a limited request exactly as a throttled one, for an editor and a non-editor alike', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const { routes: open } = routesWithSink();
@@ -512,27 +522,39 @@ describe('sign-in rate limit', () => {
   });
 
   it('lets a redirect thrown by the rate-limit resolver reach the response', async () => {
-    await seedEditor('ed@x.dev', 'Ed', 'editor');
-    const { routes, sent } = routesLimitedBy(() => {
+    const outcome = await thrownThrough(() => {
       throw redirect(303, '/elsewhere');
     });
-    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
     expect(isRedirect(outcome)).toBe(true);
     expect(outcome).toMatchObject({ status: 303, location: '/elsewhere' });
-    expect(sent).toHaveLength(0);
-    expect(await countRows('magic_token')).toBe(0);
   });
 
   it('lets an error thrown by the rate-limit resolver reach the response', async () => {
-    await seedEditor('ed@x.dev', 'Ed', 'editor');
-    const { routes, sent } = routesLimitedBy(() => {
+    const outcome = await thrownThrough(() => {
       throw error(503, 'limiter offline');
     });
-    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
     expect(isHttpError(outcome)).toBe(true);
     expect(outcome).toMatchObject({ status: 503, body: { message: 'limiter offline' } });
-    expect(sent).toHaveLength(0);
-    expect(await countRows('magic_token')).toBe(0);
+  });
+
+  it('lets a redirect thrown by the limiter call reach the response', async () => {
+    const outcome = await thrownThrough(() => ({
+      limit: async () => {
+        throw redirect(303, '/elsewhere');
+      },
+    }));
+    expect(isRedirect(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 303, location: '/elsewhere' });
+  });
+
+  it('lets an error thrown by the limiter call reach the response', async () => {
+    const outcome = await thrownThrough(() => ({
+      limit: async () => {
+        throw error(503, 'limiter offline');
+      },
+    }));
+    expect(isHttpError(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 503, body: { message: 'limiter offline' } });
   });
 
   it('still signs in when the rate-limit resolver throws anything else', async () => {

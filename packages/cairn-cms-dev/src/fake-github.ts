@@ -12,7 +12,7 @@
 // process singletons. createDevBackend returns a thin facade over that one shared store, so a
 // commit on one request is visible to the recorder route on the next.
 import type { Backend, FileChange, RepoFile, CommitAuthor } from '@glw907/cairn-cms';
-import { branchMethods, guardCommit, logCommit, readAtCommit, type BranchState } from './branch-log.js';
+import { branchMethods, guardCommit, logCommit, readAtCommit, treeAt, type BranchState } from './branch-log.js';
 
 /** The shape the E2E reads from /test/last-commit. */
 export interface RecordedCommit {
@@ -715,9 +715,9 @@ export function createDevBackend(): Backend {
     defaultBranch: 'main',
 
     async readFile(path: string, ref: string): Promise<string | null> {
-      const tree = branches.get(ref);
+      const tree = treeAt(state, ref);
       if (tree) return tree.get(path) ?? null;
-      // `ref` may name a recorded commit sha rather than a live branch (a revert's target read at
+      // `ref` may name a past commit rather than a live branch (a revert's target read at
       // a past commit, not the branch head); replay that commit's change to the path.
       return readAtCommit(state, path, ref);
     },

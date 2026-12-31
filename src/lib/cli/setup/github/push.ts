@@ -7,13 +7,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { stripVTControlCharacters } from 'node:util';
 import { CairnError } from '../../../diagnostics/error.js';
 import { githubHeaders } from '../../../github/http.js';
 import { childOutput, runChild } from '../../site/child.js';
 import { createClient, type ProviderResponse } from '../http.js';
 import { noteAttention } from '../run-file.js';
-import type { Scrubber } from '../scrub.js';
+import { cleanText, type Scrubber } from '../scrub.js';
 import { runStepGit } from '../step.js';
 import { isId, refuse, type GithubEndpoints } from './app.js';
 
@@ -22,9 +21,6 @@ const WAIT_MS = 10 * 60_000;
 
 /** The pause between two looks at the deploy. */
 const PAUSE_MS = 10_000;
-
-/** What the screen drops or shows at no width, other than line breaks and tabs. */
-export const UNSEEN = /(?![\n\t])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
 /** What the push needs. */
 export interface PushOptions {
@@ -83,10 +79,8 @@ export async function pushSite(options: PushOptions): Promise<string> {
       },
     });
     if (result.code === 0) return;
-    // GitHub's reply is in this text. An unseen character inside a token would hide it from the scrubber, and
-    // the owner would still see the whole token.
-    const text = stripVTControlCharacters(childOutput(result)).replace(UNSEEN, '');
-    const output = scrubber.scrub(text);
+    // GitHub's reply is in this text.
+    const output = cleanText(scrubber, childOutput(result));
     throw new CairnError('setup.step-failed', {
       message: `Setup couldn't push the site to ${repository} on GitHub. git ${args[0]} stopped with exit code ${result.code}${output && `:\n${output}`}`,
     });

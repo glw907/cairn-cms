@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { GithubDouble } from './_github-double.js';
 import { injectAfterFirstRead } from './_inject-after-read.js';
+import { headlessBackend } from './_main-reads.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { formatManifest, type ManifestEntry } from '../../lib/content/manifest.js';
 import { parseMediaManifest, serializeMediaManifest, type MediaEntry, type MediaManifest } from '../../lib/media/manifest.js';
@@ -105,22 +106,6 @@ function mediaOnMain(gh: GithubDouble): MediaManifest {
   return parseMediaManifest(JSON.parse(gh.read('main', MEDIA_PATH)!));
 }
 
-/** A backend whose default branch has no readable head and which records every commit target. */
-function headless(): { backend: Backend; commits: string[] } {
-  const commits: string[] = [];
-  return {
-    commits,
-    backend: {
-      ...backend,
-      branchHead: (branch) => (branch === 'main' ? Promise.resolve(null) : backend.branchHead(branch)),
-      commit: (branch, ...rest) => {
-        commits.push(branch);
-        return backend.commit(branch, ...rest);
-      },
-    },
-  };
-}
-
 afterEach(() => vi.restoreAllMocks());
 
 describe('publish head guard', () => {
@@ -171,7 +156,7 @@ describe('publish head guard', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = repo();
     gh.install();
-    const headlessBackend = headless();
+    const headless = headlessBackend();
 
     const result = (await createContentRoutesInternal({ runtime: runtime() }).publishAction(
       contentEvent({
@@ -179,14 +164,14 @@ describe('publish head guard', () => {
         params: { concept: 'posts', id: ID },
         form: { title: 'Hi', body: 'typed text' },
         env: { GITHUB_APP_PRIVATE_KEY_B64: 'x' },
-        eventBackend: headlessBackend.backend,
+        eventBackend: headless.backend,
       }),
     )) as unknown as { status: number; data: { error: string } };
 
     expect(result.status).toBe(409);
     expect(result.data.error).toBe(CALM_CONFLICT);
     // The branch holds the edits (the message is true); nothing reached the default branch.
-    expect(headlessBackend.commits).not.toContain('main');
+    expect(headless.commits).not.toContain('main');
     expect(gh.read('main', ENTRY_PATH)).toBeNull();
     expect(gh.read(BRANCH, ENTRY_PATH)).toContain('typed text');
   });
@@ -266,12 +251,12 @@ describe('publish-all head guard', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const gh = repo();
     gh.install();
-    const headlessBackend = headless();
+    const headless = headlessBackend();
 
-    const location = await redirectedTo(createContentRoutesInternal({ runtime: runtime() }).publishAllAction(listEvent(headlessBackend.backend)));
+    const location = await redirectedTo(createContentRoutesInternal({ runtime: runtime() }).publishAllAction(listEvent(headless.backend)));
 
     expect(location).toBe('/admin/posts?error=publish_conflict');
-    expect(headlessBackend.commits).toEqual([]);
+    expect(headless.commits).toEqual([]);
     expect(gh.read('main', ENTRY_PATH)).toBeNull();
     expect(gh.branches.has(BRANCH)).toBe(true);
   });

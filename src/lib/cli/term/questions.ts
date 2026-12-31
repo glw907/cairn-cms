@@ -51,11 +51,13 @@ const KIND = 'Kind of site';
 const THEME = 'Theme';
 const AI_CRAWLERS = 'AI crawlers';
 
-const AI_CHOICES: readonly Choice<AiPosture>[] = [
+/** The answers about AI training, with the default first. */
+export const AI_CHOICES: readonly Choice<AiPosture>[] = [
   { value: 'decline', label: 'Block AI training' },
   { value: 'invite', label: 'Allow AI training' },
 ];
-const AI_HELP =
+/** What the question about AI training asks. */
+export const AI_HELP =
   "Choose whether AI companies can use your content to train their models. This setting doesn't affect search engines.";
 
 /**
@@ -182,8 +184,13 @@ function createNameQuestion(look: Look, name = ''): Question<TextState, string> 
   return createTextQuestion(look, {
     label: NAME,
     value: name,
-    refuse: (answer) => (answer === '' ? 'Enter a site name.' : undefined),
+    refuse: refuseSiteName,
   });
+}
+
+/** Says why the text can't be a site's name, or gives nothing when it can. */
+export function refuseSiteName(answer: string): string | undefined {
+  return answer === '' ? 'Enter a site name.' : undefined;
 }
 
 /** A text field, and why the last answer in it was refused. */

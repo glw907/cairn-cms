@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cairn.pub/schema/cairn-setup-plan.schema.json",
+  "title": "cairn new plan",
+  "description": "What `cairn new` is about to do, with the answers it was given. `--dry-run` prints an unchecked plan to stdout. `--plan` signs in to Cloudflare, checks the answers, and writes a checked one to .cairn/plan.json. A plan holds the owner's email and no secret.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "engine",
+    "madeAt",
+    "folder",
+    "checked",
+    "answers",
+    "creates",
+    "steps",
+    "approvals",
+    "review"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The version of @glw907/cairn-cms that made the plan."
+    },
+    "madeAt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "When the plan was made, as an ISO 8601 time."
+    },
+    "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The absolute path of the folder the site goes in."
+    },
+    "checked": {
+      "type": "boolean",
+      "description": "Whether setup checked the domain, the address, and the names on Cloudflare."
+    },
+    "cloudflare": {
+      "type": "object",
+      "description": "The account and the domain the site goes on. Only a checked plan has them.",
+      "required": [
+        "accountId",
+        "accountName",
+        "zoneId",
+        "zoneName"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "zoneId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "zoneName": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "answers": {
+      "type": "object",
+      "required": [
+        "siteName",
+        "kind",
+        "theme",
+        "themeOptions",
+        "aiPosture",
+        "address",
+        "email"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 1
+        },
+        "themeOptions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "aiPosture": {
+          "type": "string",
+          "enum": [
+            "invite",
+            "decline"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "creates": {
+      "type": "object",
+      "description": "The name of each thing setup creates.",
+      "required": [
+        "repository",
+        "worker",
+        "database",
+        "bucket",
+        "app",
+        "deployToken"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "worker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "database": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bucket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deployToken": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The steps of the run, in order.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "description": "What the owner does in a browser during the run, in order.",
+      "items": {
+        "type": "object",
+        "required": [
+          "waiting",
+          "sentence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "waiting": {
+            "type": "string",
+            "enum": [
+              "approve-cloudflare",
+              "approve-create-repository",
+              "approve-create-app",
+              "approve-install-repo"
+            ]
+          },
+          "sentence": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "array",
+      "description": "The settings, in the words of setup's Review screen. An unchecked plan has no Domain row.",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "checked": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "cloudflare"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "checked": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "cloudflare": false
+        }
+      }
+    }
+  ]
+}

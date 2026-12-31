@@ -12,9 +12,10 @@
 import { setImmediate, setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { CairnError } from '../../dist/diagnostics/error.js';
-import { failureFor } from '../../dist/cli/setup/failures.js';
+import { describeFailure } from '../../dist/cli/setup/failures.js';
 import { leftInPlace, listFinished } from '../../dist/cli/setup/left.js';
 import { deriveNames } from '../../dist/cli/setup/names.js';
+import { createScrubber } from '../../dist/cli/setup/scrub.js';
 
 /** @typedef {import('../../dist/cli/term/index.js').Terminal} Terminal */
 /** @typedef {typeof import('../../dist/cli/term/index.js')} Screens */
@@ -119,10 +120,11 @@ async function runToFailure(steps, report, signal) {
   report({
     kind: 'step_failed',
     step: 'deploy',
-    failure: failureFor(new CairnError('setup.step-failed', { message: 'npm error code ETIMEDOUT' }), {
+    failure: describeFailure(new CairnError('setup.step-failed', { message: 'npm error code ETIMEDOUT' }), {
       run: RUN,
       keyFileExists: true,
       signedIn: true,
+      scrubber: createScrubber(),
     }),
   });
 }

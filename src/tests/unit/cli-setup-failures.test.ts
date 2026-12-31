@@ -1,9 +1,10 @@
 // cairn-cms: how a failed run of setup reads, and what a run lists as left in place. Each case gives the
 // functions a run file as plain data, so nothing here touches a disk or a provider.
 import { describe, expect, it } from 'vitest';
-import { failureFor } from '../../lib/cli/setup/failures.js';
+import { describeFailure } from '../../lib/cli/setup/failures.js';
 import { leftInPlace } from '../../lib/cli/setup/left.js';
 import type { RunFile } from '../../lib/cli/setup/run-file.js';
+import { createScrubber } from '../../lib/cli/setup/scrub.js';
 import { allConditions, condition } from '../../lib/diagnostics/conditions.js';
 import { CairnError } from '../../lib/diagnostics/error.js';
 
@@ -22,8 +23,9 @@ const FULL: RunFile = {
   github: { appId: 1, appSlug: 'cairn-harbor', ownerLogin: 'ada', installationId: 3, repositoryId: 4, repositoryName: 'harbor' },
   deployToken: { id: 't1', stored: true },
 };
+const scrubber = createScrubber();
 const NOWHERE = { keyFileExists: false, signedIn: false };
-const NOTHING = { run: {}, ...NOWHERE };
+const NOTHING = { run: {}, scrubber, ...NOWHERE };
 
 const KEPT = 'Setup stopped at this step. Finished steps are saved.';
 const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
@@ -36,7 +38,7 @@ const SETUP_IDS = allConditions()
 
 describe('a failure', () => {
   it('every setup condition has a did sentence', () => {
-    const said = Object.fromEntries(SETUP_IDS.map((id) => [id, failureFor(new CairnError(id), NOTHING).did]));
+    const said = Object.fromEntries(SETUP_IDS.map((id) => [id, describeFailure(new CairnError(id), NOTHING).did]));
     expect(said).toEqual({
       'setup.folder-not-empty': CREATED_NOTHING,
       'setup.state-unreadable': "Setup didn't change the file.",
@@ -73,18 +75,18 @@ describe('a failure', () => {
     };
     for (const [thing, facts] of Object.entries(leftovers)) {
       for (const id of SETUP_IDS) {
-        const { did, left } = failureFor(new CairnError(id), facts);
+        const { did, left } = describeFailure(new CairnError(id), { ...facts, scrubber });
         expect(did, `${thing}, ${id}`).not.toBe(CREATED_NOTHING);
         expect(left, `${thing}, ${id}`).toBeTruthy();
       }
-      expect(failureFor(new CairnError('setup.token-role-missing'), facts).did, thing).toBe(KEPT);
+      expect(describeFailure(new CairnError('setup.token-role-missing'), { ...facts, scrubber }).did, thing).toBe(KEPT);
     }
   });
 
   it('a failure is the title, what setup did, what is left, and the remediation', () => {
     const { title, remediation } = condition('setup.https-timeout');
-    const facts = { run: { github: { appSlug: 'cairn-harbor' } }, keyFileExists: false, signedIn: true };
-    expect(failureFor(new CairnError('setup.https-timeout', { message: 'No answer in 10 minutes' }), facts)).toEqual({
+    const facts = { scrubber, run: { github: { appSlug: 'cairn-harbor' } }, keyFileExists: false, signedIn: true };
+    expect(describeFailure(new CairnError('setup.https-timeout', { message: 'No answer in 10 minutes' }), facts)).toEqual({
       happened: title,
       did: 'Setup deployed the site and stopped waiting.',
       left: `**GitHub App** cairn-harbor. To remove it, go to github.com/settings/apps/cairn-harbor.\n${SIGN_IN}`,
@@ -92,7 +94,7 @@ describe('a failure', () => {
       detail: 'No answer in 10 minutes',
     });
     // A run that left nothing has no third part, and an error that adds nothing to the title has no detail.
-    expect(failureFor(new CairnError('setup.https-timeout'), NOTHING)).toEqual({
+    expect(describeFailure(new CairnError('setup.https-timeout'), NOTHING)).toEqual({
       happened: title,
       did: 'Setup deployed the site and stopped waiting.',
       do: remediation,
@@ -108,7 +110,7 @@ describe('a failure', () => {
       [new CairnError(other.id, { message: 'something else broke' }), 'something else broke'],
     ];
     for (const [error, detail] of cases) {
-      expect(failureFor(error, { ...NOTHING, signedIn: true })).toEqual({
+      expect(describeFailure(error, { ...NOTHING, signedIn: true })).toEqual({
         happened: title,
         did: KEPT,
         left: SIGN_IN,

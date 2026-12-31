@@ -360,6 +360,18 @@ Setup's terminal screens belong to `cairn new`, so their layout and color change
 
 If the retired JavaScript wizard left records in your state directory, the first screen of `cairn new` says how many, and setup deletes them when you continue. They hold the GitHub App's secrets in plaintext.
 
+`vite dev` now answers 403 for `.dev.vars` and `.dev.vars.*`, where earlier versions served the file to anyone who could reach the dev server. By default only your own computer can. If you ran `vite dev --host` on a network you don't trust, replace the secrets in that file, the GitHub App's private key included. Vite's `server.fs.strict: false` turns off this refusal, as it does for `.env`, and a `.dev.vars` in `static/` is still served.
+
+A site that sets SvelteKit's `outDir` now gets its `.dev.vars` values under `vite dev`. Remove any step you added to copy the file there yourself.
+
+Admin pages now send `Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'`, so the browser ignores the `href` of a `<base>` in your `src/app.html` under `/admin`. Your public pages keep it. If an admin screen of your own used relative links that needed that base, write them as root-relative links. A test that matches the old policy string needs the new one.
+
+If the limiter that you return from `auth.rateLimit` throws a SvelteKit `redirect()` or `error()` from its `limit` call, the browser now gets that answer. Earlier versions logged the throw and let the sign-in request through.
+
+If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold working preview links. Each link stops working when it expires, or sooner if you revoke it.
+
+`/healthz?live=1` now asks GitHub for a token only when the browser is signed in as an owner. A script or uptime monitor that called it gets the plain answer, with no `githubAppToken`, so point the monitor at `/healthz` and open the live check yourself in a signed-in browser. Outside `/admin`, the guard names the owner at that address alone, so move a health route mounted elsewhere to `/healthz` if you use the live check. The guard also calls your `identity` resolver there, if you wrote one. A gate that covers only `/admin` never sees that request, so the resolver must verify a signed credential and never trust a plain header. On a site behind Cloudflare Access, follow the publish steps in [Rotate the GitHub App key](https://github.com/glw907/cairn-cms/blob/main/docs/admin/rotate-the-github-app-key.md#verify-the-new-key) instead.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

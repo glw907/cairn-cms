@@ -157,6 +157,12 @@ To delete the entry:
 1. Save and publish the entry. For links in the text, the check looks at the published site, so a change you saved but didn't publish doesn't clear this message.
 1. Open the entry you want to delete and delete it again.
 
+If someone publishes a change to the site while your delete or rename is running, you see this message:
+
+**"This entry changed since you opened it. Reload and try again."**
+
+Nothing was deleted or renamed. Reload the page, check the entry, and then delete or rename it again.
+
 ## A draft has a broken link
 
 When a draft links to an entry that doesn't exist, or to one that has never been published, the editor refuses to save it. It shows this message above the draft:

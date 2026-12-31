@@ -93,7 +93,7 @@ describe('the stand-in in a browser', () => {
       return body(html('<h1>Posts</h1>'));
     }
     if (url.host !== 'github.com') return route.abort();
-    if (at === challengeAt) return body(html('<h1>Verify you are human</h1><label><input type="checkbox"> I am human</label><input id="login_field"><input id="password"><button>Create repository</button><button>Install</button>'));
+    if (at === challengeAt) return body(html('<h1>Verify you are human</h1><label><input type="checkbox"> I am human</label><input id="login_field"><input id="password"><button>Sign in</button><button>Create repository</button><button>Install</button>'));
     const fields = new URLSearchParams(request.postData() ?? '');
     switch (at) {
       case 'GET github.com/new':

@@ -1,8 +1,15 @@
-// The scripted leg against a recorded pane sequence: a fake tmux serves one pane per look and notes
-// which pane was showing when each key went in, a fake clock stands in for every wait, and no
-// cleanroom, terminal, network, or credential is involved.
-import { describe, it, expect } from 'vitest';
-import { SCREENS, chooseRow, commandFor, identify, runScripted, shotCommand } from '../../../scripts/gate/scripted.mjs';
+// The scripted leg, twice. One whole run answers setup's own screens on a terminal in memory, against stand-ins for
+// Cloudflare and GitHub. Every other test plays a saved pane sequence: a fake tmux serves one pane per look and
+// notes which pane was showing when each key went in, and a fake clock stands in for every wait. No cleanroom,
+// network, or credential is involved.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
+import { HOST, SCREENS, ZONE, chooseRow, commandFor, identify, runScripted, shotCommand } from '../../../scripts/gate/scripted.mjs';
+import { makeWorld, SECRETS, stubPrograms, ZONE as USUAL_ZONE, type World } from './_fake-owner.js';
+import { DARK, DOWN, ENTER, UP, type FakeTerminal } from './_fake-terminal.js';
 
 const RUN_ID = '2611091430';
 const RUN_DIR = `/var/tmp/cleanroom/${RUN_ID}/run`;
@@ -12,29 +19,51 @@ const START = 'npm create cairn-site';
 const PASTE_ON = '\x1b[200~';
 const PASTE_OFF = '\x1b[201~';
 
+/** The stage line under each title. */
+const STAGES = '  ━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━────── ────────────────── ──────────────────';
+const KEYS = '  ↑↓ choose   Enter continue   Esc back   Ctrl+C stop';
+/** A screen as setup draws it, under the finished screens that stay above it. */
+const draw = (title: string, ...body: string[]) =>
+  ['', '  SET UP A NEW SITE', STAGES, '', '  Setup has four stages:', '', `  ${title.padEnd(66)}1 of 4 · Site`, STAGES, '', ...body].join('\n');
+const review = (address: string, email: string, { marked = 'Site name', keys = 'Enter change' } = {}) =>
+  draw(
+    'REVIEW THE SETTINGS',
+    ...['Site name      Cairn gate', 'AI crawlers    Block AI training', '', `Domain         ${ZONE}`, `Address        ${address}`, `Sign-in email  ${email}`.trimEnd(), 'Worker         cairn-gate', '', 'Create the site  Nothing is created before this.'].map(
+      (row) => row && `  ${row.startsWith(marked) ? '>' : ' '} ${row}`,
+    ),
+    '',
+    `  ↑↓ choose   ${keys}   Ctrl+C stop`,
+  );
+
 const PANES = {
   prompt: 'owner@cleanroom:~$',
   starting: `owner@cleanroom:~$ ${START}`,
   npx: 'Need to install the following packages:\ncreate-cairn-site@gate\nOk to proceed? (y)',
-  welcome: 'Set up a cairn site\n\nSetup creates your site on GitHub and Cloudflare.\n\nenter start  q quit',
-  theme: 'About your site\n\nTheme\nHow your site looks to readers.\n> Waymark',
-  name: 'About your site\n\nSite name\nShown at the top of every page.\n>',
-  crawlers: 'About your site\n\nSite name  Cairn gate\n\nAI crawlers\nChoose whether AI companies can use your content to train their models.\n> Block AI training',
-  email: "About your site\n\nYour email\nSetup can't read your email from a Cloudflare token. The admin sends your sign-in links to this address.\n>",
-  domain: 'Choose a domain\n\nDomain\n3 domains on your Cloudflare account\n> alpha.example.org\n  carin-test.org\n  zeta.example.net\n\n↑↓ choose · Enter next',
-  summary: 'Review the settings for Cairn gate 2611091430\n\nDomain  carin-test.org\nAddress  carin-test.org and www.carin-test.org\n\nEnter set up · e edit email · a edit address · Ctrl+C quit',
-  summaryEditing: 'Review the settings for Cairn gate 2611091430\n\nDomain  carin-test.org\nAddress  > gate.carin-test.org\n\nEnter save · Esc cancel',
-  summarySet: 'Review the settings for Cairn gate 2611091430\n\nDomain  carin-test.org\nAddress  gate.carin-test.org\n\nEnter set up · e edit email · a edit address · Ctrl+C quit',
-  summarySent: 'Review the settings for Cairn gate 2611091430\n\nDomain  carin-test.org\n\nq quit',
-  browserOpen: 'Approve setup in your browser\n\nSetup opens a tab in your browser.\n\nenter open your browser  q quit',
-  browserWait: 'Approve setup in your browser\n\nApprove each request in the setup tab.\n\nctrl+c stop',
-  watch: 'Setting up Cairn gate 2611091430\n\nWrite the site files',
-  done: 'Cairn gate 2611091430 is live at https://cairn-gate-2611091430.carin-test.org',
-  stopped: "Setup can't continue\n\nWhat happened\nThe domain is not on this account.",
+  welcome: ['', '  SET UP A NEW SITE', STAGES, '', '  Setup has four stages:', '', '  1. Site          Name the site and choose its look.', '', '  Enter continue   Ctrl+C stop'].join('\n'),
+  name: draw('DESCRIBE THE SITE', '  Site name', '', '  >', '', '  Next: kind of site, theme, AI crawlers', '', '  Enter continue   Esc back   Ctrl+C stop'),
+  kind: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '', '  Kind of site', '', '  This sets your starter pages and theme choices.', '', '  > Blog           Dated posts, newest first.', '', KEYS),
+  theme: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '', '  Theme', '', '  See every theme at https://cairn.pub/themes', '', '  > Waymark                           Cairn gate', '    Survey', '', KEYS),
+  crawlers: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '  Theme            Waymark', '', '  AI crawlers', '', '  Choose whether AI companies can use your content to train their models.', '', '  > Block AI training', '    Allow AI training', '', KEYS),
+  described: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '  Kind of site     Blog', '  Theme            Waymark', '  AI crawlers      Block AI training'),
+  domain: draw('CHOOSE A DOMAIN', '  Domain', '', '  These domains are active in Marlow.', '', '  > alpha.example.org', `    ${ZONE}`, '    zeta.example.net', '', '  Next: address', '', KEYS),
+  address: draw('CHOOSE A DOMAIN', `  Domain           ${ZONE}`, '', '  Address', '', '  Enter the domain itself or a name under it.', '', `  > ${ZONE}`, '', '  Enter continue   Esc back   Ctrl+C stop'),
+  checking: draw('CHOOSE A DOMAIN', `  Domain           ${ZONE}`, `  Address          ${HOST}`, '', '  Checking the address.', '', '  Ctrl+C stop'),
+  refused: draw('CHOOSE A DOMAIN', `  Domain           ${ZONE}`, '', '  Address', '', '  Enter the domain itself or a name under it.', '', `  > ${HOST}`, '', `  ${HOST} already has a DNS record.`, '', '  Enter continue   Esc back   Ctrl+C stop'),
+  review: review(HOST, ''),
+  email: review(HOST, '', { marked: 'Sign-in email', keys: 'Enter keep' }).replace('  ↑↓ choose   Enter keep   Ctrl+C stop', '  Enter keep   Esc cancel'),
+  create: review(HOST, OWNER, { marked: 'Sign-in email' }),
+  bareReview: review(ZONE, ''),
+  progress: draw('SETTING UP YOUR SITE', '  ○ Create the database, storage bucket, and email', '  ○ Finish', '', '  Ctrl+C stop'),
+  live: draw('YOUR SITE IS LIVE', '  Site name        Cairn gate', `  Address          https://${HOST}`),
+  failed: draw("SETUP DIDN'T FINISH", '  What happened', '', '  The domain is not on this account.'),
   mystery: 'Something nobody planned\nwith no screen of its own',
+  mysteryQuestion: draw('DESCRIBE THE SITE', '  Site name        Cairn gate', '', '  Comment policy', '', '  > Open', '    Closed', '', KEYS),
 } as const;
 
 type Send = { text: string; pane: string };
+
+/** The height of the clean room's window. */
+const WINDOW_ROWS = 24;
 
 /**
  * A tmux that serves the sequence one pane per poll, then holds the last pane. The pane moves on
@@ -49,7 +78,8 @@ function fakeTmux(panes: string[]) {
     calls.push(args);
     const verb = args[2];
     if (verb === 'has-session') return '';
-    if (verb === 'capture-pane') return panes[looked]!;
+    // tmux gives the window alone unless it is asked for the lines above it.
+    if (verb === 'capture-pane') return args.slice(3).includes('-S') ? panes[looked]! : panes[looked]!.split('\n').slice(-WINDOW_ROWS).join('\n');
     if (verb === 'send-keys') {
       const lit = args.includes('-l');
       sends.push({ text: lit ? args[args.length - 1]! : `<${args[args.length - 1]}>`, pane: panes[looked]! });
@@ -99,7 +129,7 @@ function harness(panes: string[], extra: Record<string, unknown> = {}, env: Reco
 }
 
 /** The happy path: each screen shown more than once, as a real redraw loop shows it. */
-const HAPPY = [
+const HAPPY: string[] = [
   PANES.prompt,
   PANES.starting,
   PANES.starting,
@@ -109,21 +139,89 @@ const HAPPY = [
   PANES.welcome,
   PANES.name,
   PANES.name,
+  PANES.kind,
+  PANES.theme,
   PANES.crawlers,
-  PANES.email,
-  PANES.email,
+  PANES.described,
   PANES.domain,
   PANES.domain,
-  PANES.summary,
-  PANES.summaryEditing,
-  PANES.summarySet,
-  PANES.summarySent,
-  PANES.browserOpen,
-  PANES.browserWait,
-  PANES.browserWait,
-  PANES.watch,
-  PANES.done,
+  PANES.address,
+  PANES.checking,
+  PANES.review,
+  PANES.email,
+  PANES.create,
+  PANES.progress,
+  PANES.progress,
+  PANES.live,
 ];
+
+describe("scripted leg: a whole run on setup's own screens", () => {
+  /** The bytes a terminal sends for the keys the leg names to tmux. */
+  const BYTES: Record<string, string> = { Enter: ENTER, Down: DOWN, Up: UP, Home: '\x1b[H' };
+  /** A drawing as tmux captures it: text alone, without the cursor that setup draws. */
+  const toPane = (lines: readonly string[]) => stripVTControlCharacters(lines.join('\n')).replaceAll('▌', '');
+  const bin = mkdtempSync(join(tmpdir(), 'cairn-scripted-'));
+  let world: World;
+  let fake: FakeTerminal | undefined;
+  let outcome: PromiseSettledResult<{ steps: string[] }>;
+
+  beforeAll(async () => {
+    stubPrograms(bin);
+    world = await makeWorld({ host: HOST, zone: ZONE });
+    // Two accounts and no email are what bring up every question that a supplied token can lead to.
+    const { id } = USUAL_ZONE.account;
+    world.setAccount({ accounts: [{ id, name: 'Marlow' }, { id: id.replaceAll('f', 'e'), name: 'Harbor Club' }], email: undefined });
+    let approve = async (): Promise<void> => undefined;
+    let line = '';
+    const readPane = () => (fake ? toPane(fake.lastLines()) : `$ ${line}`);
+    const deps = {
+      tmux: async (args: string[]) => {
+        const sent = args.at(-1)!;
+        if (args[2] === 'capture-pane') return readPane();
+        if (args[2] !== 'send-keys') return '';
+        if (fake) fake.input.write(args.includes('-l') ? sent : BYTES[sent]!);
+        else if (args.includes('-l')) line += sent;
+        else ({ fake } = world.start({ env: { ...DARK, CAIRN_CF_SETUP_TOKEN: SECRETS.suppliedToken } }));
+        return '';
+      },
+      startShell: () => ({ exited: new Promise<number>(() => {}) }),
+      startStandIn: () => {
+        approve = world.approve();
+        return { kill() {} };
+      },
+      record: () => {},
+      sleep: () => new Promise<void>((resolve) => setTimeout(resolve, 20)),
+      now: () => Date.now(),
+    };
+    const env = { HOME: bin, GATE_SITE_NAME: 'Tidewater', GATE_OWNER_EMAIL: 'marlow@example.com' };
+    [outcome] = await Promise.allSettled([runScripted({ runDir: RUN_DIR, env, deps })]);
+    await approve();
+  }, 90_000);
+
+  afterAll(async () => {
+    await world.close();
+    vi.unstubAllEnvs();
+    rmSync(bin, { recursive: true, force: true });
+  });
+
+  it('each screen it answers is one the step table can show (Revert proof)', () => {
+    const drawn = fake!.listDrawings().map(toPane);
+    const shown = new Set(drawn.map((pane) => identify(pane)?.name));
+    // The shell's prompt and npm's question come before setup.
+    const answered = SCREENS.filter(({ name, answer }) => answer && name !== 'shell' && name !== 'npx').map(({ name }) => name);
+    expect(answered.filter((name) => !shown.has(name))).toEqual([]);
+  });
+
+  it('it answers every screen from Welcome to the finished screen in order', () => {
+    if (outcome.status === 'rejected') throw outcome.reason;
+    // These show for a moment, so whether a look catches one is chance.
+    const passing = ['waiting', 'progress-done'];
+    expect(outcome.value.steps.filter((name) => !passing.includes(name))).toEqual([
+      'shell', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'account', 'domain', 'address', 'review', 'email', 'create', 'progress', 'done',
+    ]);
+    expect(toPane(fake!.lastLines())).toContain(`https://${HOST}`);
+  });
+});
 
 describe('scripted leg: starting', () => {
   it('starts the stand-in and the shell with the tag, then types the command at a prompt', async () => {
@@ -157,50 +255,28 @@ describe('scripted leg: the target', () => {
     expect(await typed({ GATE_CAIRN_BIN: '/var/tmp/cleanroom/2611091430/cairn' })).toBe('/var/tmp/cleanroom/2611091430/cairn new');
   });
 
-  it('sets the gate subdomain on the summary, and never leaves the bare domain', async () => {
+  it('types the gate subdomain into the address field, in front of the domain it holds', async () => {
     const h = harness(HAPPY);
     await h.run();
-    expect(h.tmux.sends.filter((s) => s.pane === PANES.summary).map((s) => s.text)).toEqual(['<a>']);
-    expect(h.tmux.sends.filter((s) => s.pane === PANES.summaryEditing).map((s) => s.text)).toEqual(['<C-u>', 'gate.carin-test.org', '<Enter>']);
-    expect(h.tmux.sends.filter((s) => s.pane === PANES.summarySet).map((s) => s.text)).toEqual(['<Enter>']);
-    expect(h.tmux.sends.some((s) => s.text === 'carin-test.org')).toBe(false);
+    expect(h.tmux.sends.filter((s) => s.pane === PANES.address).map((s) => s.text)).toEqual(['<Home>', 'gate.', '<Enter>']);
+    expect(HOST).toBe(`gate.${ZONE}`);
   });
 
   it('moves the domain selection to the zone before Enter, up or down', () => {
-    const list = (selected: string) => `Choose a domain\n\nDomain\n3 domains\n${['alpha.example.org', 'carin-test.org', 'zeta.example.net'].map((d) => (d === selected ? `> ${d}` : `  ${d}`)).join('\n')}\n`;
-    expect(chooseRow(list('alpha.example.org'), 'carin-test.org', 'domain')).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
-    expect(chooseRow(list('zeta.example.net'), 'carin-test.org', 'domain')).toEqual([{ key: 'Up' }, { key: 'Enter' }]);
-    expect(chooseRow(list('carin-test.org'), 'carin-test.org', 'domain')).toEqual([{ key: 'Enter' }]);
-    expect(() => chooseRow(list('alpha.example.org'), 'missing.example.org', 'domain')).toThrow(/offers no "missing.example.org" row/);
-  });
-
-  it('selects a row on a screen that starts with no selection, by counting down from the count line', () => {
-    // The newer chooser shows no marker until the first arrow key, so Enter alone never answers it.
-    const blank = 'Choose a domain\n\nDomain\n3 domains on your Cloudflare account\n  alpha.example.org\n  carin-test.org\n  zeta.example.net\n\n↑↓ choose';
-    expect(chooseRow(blank, 'alpha.example.org', 'domain')).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
-    expect(chooseRow(blank, 'carin-test.org', 'domain')).toEqual([{ key: 'Down' }, { key: 'Down' }, { key: 'Enter' }]);
-    expect(chooseRow(blank, 'zeta.example.net', 'domain')).toEqual([{ key: 'Down' }, { key: 'Down' }, { key: 'Down' }, { key: 'Enter' }]);
-    expect(() => chooseRow('Choose a domain\n\n  alpha.example.org', 'alpha.example.org', 'domain')).toThrow(/offers no "alpha.example.org" row/);
-  });
-
-  it('answers the account screen with a Down first when it shows no selection', () => {
-    const account = SCREENS.find((screen) => screen.name === 'account');
-    const answers = { email: OWNER, name: 'Cairn gate', command: START };
-    const blank = 'Choose an account\n\nAccount\n2 accounts on your Cloudflare login\n  First\n  Second\n\n↑↓ choose';
-    expect(account?.answer?.(answers, blank)).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
-    expect(account?.answer?.(answers, blank.replace('  First', '> First'))).toEqual([{ key: 'Enter' }]);
+    expect(chooseRow(PANES.domain, ZONE, 'domain')).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
+    expect(chooseRow(PANES.domain, 'alpha.example.org', 'domain')).toEqual([{ key: 'Enter' }]);
+    const last = PANES.domain.replace('> alpha', '  alpha').replace('    zeta', '  > zeta');
+    expect(chooseRow(last, 'alpha.example.org', 'domain')).toEqual([{ key: 'Up' }, { key: 'Up' }, { key: 'Enter' }]);
+    expect(() => chooseRow(PANES.domain, 'missing.example', 'domain')).toThrow(/offers no "missing.example" row/);
   });
 
   it('knows the screen while a long command wraps across lines', () => {
-    const command = '/var/tmp/cleanroom/2611091430/cairn new';
-    const wrapped = 'owner@cleanroom:~$ /var/tmp/cleanroom/2611091430/cairn\nnew';
-    expect(identify(wrapped, command)?.name).toBe('starting');
-    expect(identify(`${wrapped}\nowner@cleanroom:~$`, command)?.name).toBe('shell');
+    const command = '/var/tmp/cleanroom/2611091430/a-long-folder/cairn new';
+    expect(identify(`owner@cleanroom:~$ ${command.slice(0, 30)}\n${command.slice(30)}`, command)?.name).toBe('starting');
   });
 
   it('calls a screen it does not know unknown while the typed command is still above it', () => {
-    expect(identify(`owner@cleanroom:~$ ${START}\nSomething nobody planned\nwith no screen of its own`)).toBeNull();
-    expect(identify(`owner@cleanroom:~$ ${START}\nnpm error code E404`)).toBeNull();
+    expect(identify(`${PANES.starting}\n${PANES.mystery}`)).toBeNull();
   });
 });
 
@@ -221,26 +297,10 @@ describe('scripted leg: the screenshot renders a capture of the pane', () => {
 });
 
 describe('scripted leg: npm prints its banner above the chooser on the published path', () => {
-  // `npm create` prints `> create-cairn-site@<version> create-cairn-site` above the TUI, and every
-  // earlier run used a local binary that prints none. Run 2611102143 read that line as the selected
-  // row, counted its Downs from the top of the pane, and ran off the end of the domain list.
-  const banner = '> create-cairn-site@2.0.0-dev.5 create-cairn-site\n> create-cairn-site\n\n';
-  const answers = { name: 'n', email: OWNER, command: START };
-  const domains = (marked: string | null) =>
-    `Choose a domain\n\nDomain\n3 domains on your Cloudflare account\n${['alpha.example.org', 'carin-test.org', 'zeta.example.net'].map((d) => (d === marked ? `> ${d}` : `  ${d}`)).join('\n')}\n\n↑↓ choose`;
-  const accounts = (marked: string | null) =>
-    `Choose an account\n\nAccount\nYour Cloudflare sign-in can use 2 accounts. Setup creates your site in the one you choose.\n${['First', 'Second'].map((a) => (a === marked ? `> ${a}` : `  ${a}`)).join('\n')}\n\n↑↓ choose`;
-
   it('counts the domain Downs from the chooser, whatever sits above it', () => {
-    expect(chooseRow(banner + domains(null), 'carin-test.org', 'domain')).toEqual([{ key: 'Down' }, { key: 'Down' }, { key: 'Enter' }]);
-    expect(chooseRow(banner + domains('alpha.example.org'), 'carin-test.org', 'domain')).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
-    expect(chooseRow(banner + domains('carin-test.org'), 'carin-test.org', 'domain')).toEqual([{ key: 'Enter' }]);
-  });
-
-  it('answers a blank account chooser with a Down first, banner or not', () => {
-    const account = SCREENS.find((screen) => screen.name === 'account');
-    expect(account?.answer?.(answers, banner + accounts(null))).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
-    expect(account?.answer?.(answers, banner + accounts('First'))).toEqual([{ key: 'Enter' }]);
+    // Run 2611102143 read npm's banner as the marked row and went past the end of the list.
+    const banner = '> create-cairn-site\n> create-cairn-site';
+    expect(chooseRow(`${banner}\n${PANES.domain}`, ZONE, 'domain')).toEqual([{ key: 'Down' }, { key: 'Enter' }]);
   });
 });
 
@@ -249,27 +309,26 @@ describe('scripted leg: a failure is written to the log', () => {
     const record = async (event: Record<string, unknown>) => {
       if (event.action === 'failed') throw new Error('ENOSPC: no space left on device');
     };
-    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.stopped], { record });
-    await expect(h.run()).rejects.toThrow(/setup stopped at "stopped"/);
+    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.failed], { record });
+    await expect(h.run()).rejects.toThrow(/setup stopped at "failed"/);
   });
 
   it('records the screen and the first line of the reason before it throws', async () => {
-    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.stopped]);
+    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.failed]);
     await expect(h.run()).rejects.toThrow(/setup stopped/);
-    expect(h.events.at(-1)).toMatchObject({ screen: 'stopped', action: 'failed', reason: expect.stringContaining('setup stopped at "stopped"') });
+    expect(h.events.at(-1)).toMatchObject({ screen: 'failed', action: 'failed', reason: expect.stringContaining('setup stopped at "failed"') });
   });
 });
 
 describe('scripted leg: a key goes only to the screen still showing', () => {
-  it('sends nothing to the browser screen when the domain screen replaces it during the screenshot', async () => {
-    // Run 2611101855: the browser screen showed for 0.4 seconds, the real-terminal screenshot took
-    // seconds, and the Enter meant for it accepted the domain screen's first row, 907.life.
-    const at = HAPPY.indexOf(PANES.domain);
-    const panes = [...HAPPY.slice(0, at), PANES.browserOpen, ...HAPPY.slice(at)];
+  it('sends nothing to a screen that the domain screen replaces during the screenshot', async () => {
+    // Run 2611101855: a screen showed for 0.4 seconds, the real-terminal screenshot took seconds, and
+    // the Enter meant for it accepted the domain screen's first row, 907.life.
+    const panes = HAPPY.filter((pane) => pane !== PANES.described);
     let fired = false;
     const box: { h?: ReturnType<typeof harness> } = {};
     const shot = async (screen: string) => {
-      if (screen === 'browser-open' && !fired) {
+      if (screen === 'crawlers' && !fired) {
         fired = true;
         box.h!.tmux.tick();
       }
@@ -279,34 +338,34 @@ describe('scripted leg: a key goes only to the screen still showing', () => {
     const sends = box.h.tmux.sends;
     expect(sends.filter((s) => s.pane === PANES.domain).map((s) => s.text)).toEqual(['<Down>', '<Enter>']);
     const firstAtDomain = sends.findIndex((s) => s.pane === PANES.domain);
-    expect(sends.slice(0, firstAtDomain).some((s) => s.pane === PANES.browserOpen)).toBe(false);
+    expect(sends.slice(0, firstAtDomain).some((s) => s.pane === PANES.crawlers)).toBe(false);
   });
 });
 
 describe('scripted leg: the bare domain is never confirmed', () => {
-  const toSummary = HAPPY.slice(0, HAPPY.indexOf(PANES.summary));
+  const toAddress = HAPPY.slice(0, HAPPY.indexOf(PANES.address) + 1);
 
-  it('sends nothing but the edit key at a summary that shows the bare domain, and fails when it will not edit', async () => {
-    const h = harness([...toSummary, PANES.summary]);
-    await expect(h.run()).rejects.toThrow(/did not take its answer/);
-    const atBare = h.tmux.sends.filter((s) => s.pane === PANES.summary).map((s) => s.text);
-    expect(atBare).toEqual(['<a>']);
-    expect(h.tmux.sends.some((s) => s.text === '<Enter>' && s.pane === PANES.summary)).toBe(false);
+  it('presses no key at a Review that shows the bare domain, and fails', async () => {
+    const h = harness([...toAddress, PANES.checking, PANES.bareReview]);
+    await expect(h.run()).rejects.toThrow(/setup stopped at "wrong-address"/);
+    expect(h.tmux.sends.some((s) => s.pane === PANES.bareReview)).toBe(false);
   });
 
-  it('fails, and never presses Enter, when the bare domain comes back after the address was saved', async () => {
-    const h = harness([...toSummary, PANES.summary, PANES.summaryEditing, PANES.summary]);
-    await expect(h.run()).rejects.toThrow(/shows the bare domain again/);
-    expect(h.tmux.sends.filter((s) => s.pane === PANES.summary).map((s) => s.text)).toEqual(['<a>']);
+  it('fails when setup refuses the address, whether or not it was seen checking it', async () => {
+    const answer = ['<Home>', 'gate.', '<Enter>'];
+    for (const [checking, reason] of [[[PANES.checking], /asked "address" again/], [[], /"address" screen did not take its answer/]] as const) {
+      const h = harness([...toAddress, ...checking, PANES.refused]);
+      await expect(h.run()).rejects.toThrow(reason);
+      expect(h.tmux.sends.slice(-3).map((s) => s.text)).toEqual(answer);
+      expect(h.tmux.sends.some((s) => s.pane === PANES.refused)).toBe(false);
+    }
   });
 
   it('confirms only a summary whose address row shows the gate subdomain', () => {
-    expect(identify(PANES.summary)?.name).toBe('summary');
-    expect(identify(PANES.summarySet)?.name).toBe('summary-set');
-    expect(identify(PANES.summaryEditing)?.name).toBe('summary-editing');
-    const answer = (name: string) => SCREENS.find((s: { name: string }) => s.name === name)!.answer!({ name: 'n', email: 'e', command: 'c' }, '');
-    expect(answer('summary')).toEqual([{ key: 'a' }]);
-    expect(answer('summary-set')).toEqual([{ key: 'Enter' }]);
+    expect(identify(PANES.bareReview)?.name).toBe('wrong-address');
+    expect(identify(review(`www.${HOST}`, OWNER))?.name).toBe('wrong-address');
+    expect(identify(PANES.review)?.name).toBe('review');
+    expect(identify(PANES.create)?.name).toBe('create');
   });
 });
 
@@ -330,17 +389,21 @@ describe('scripted leg: answers', () => {
       { text: '<Enter>', pane: PANES.welcome },
       { text: `Cairn gate ${RUN_ID}`, pane: PANES.name },
       { text: '<Enter>', pane: PANES.name },
+      { text: '<Enter>', pane: PANES.kind },
+      { text: '<Enter>', pane: PANES.theme },
       { text: '<Enter>', pane: PANES.crawlers },
-      { text: `${PASTE_ON}${OWNER}${PASTE_OFF}`, pane: PANES.email },
-      { text: '<Enter>', pane: PANES.email },
       { text: '<Down>', pane: PANES.domain },
       { text: '<Enter>', pane: PANES.domain },
-      { text: '<a>', pane: PANES.summary },
-      { text: '<C-u>', pane: PANES.summaryEditing },
-      { text: 'gate.carin-test.org', pane: PANES.summaryEditing },
-      { text: '<Enter>', pane: PANES.summaryEditing },
-      { text: '<Enter>', pane: PANES.summarySet },
-      { text: '<Enter>', pane: PANES.browserOpen },
+      { text: '<Home>', pane: PANES.address },
+      { text: 'gate.', pane: PANES.address },
+      { text: '<Enter>', pane: PANES.address },
+      ...Array.from({ length: 6 }, () => ({ text: '<Down>', pane: PANES.review })),
+      { text: '<Enter>', pane: PANES.review },
+      { text: `${PASTE_ON}${OWNER}${PASTE_OFF}`, pane: PANES.email },
+      { text: '<Enter>', pane: PANES.email },
+      { text: '<Down>', pane: PANES.create },
+      { text: '<Down>', pane: PANES.create },
+      { text: '<Enter>', pane: PANES.create },
     ]);
   });
 
@@ -349,14 +412,16 @@ describe('scripted leg: answers', () => {
     const result = await h.run();
     expect(result.ok).toBe(true);
     expect(h.events.map((e) => e.screen)).toEqual([
-      'shell', 'starting', 'npx', 'welcome', 'name', 'crawlers', 'email', 'domain', 'summary', 'summary-editing', 'summary-set', 'summary-wait', 'browser-open', 'browser-wait', 'watch', 'done',
+      'shell', 'starting', 'npx', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'waiting', 'domain', 'address', 'waiting', 'review', 'email', 'create', 'progress', 'done',
     ]);
   });
 
-  it('answers the theme question with Enter when the catalogue offers one', async () => {
-    const h = harness([PANES.prompt, PANES.starting, PANES.theme, PANES.name, PANES.done]);
-    await h.run();
-    expect(h.tmux.sends.filter((s) => s.pane === PANES.theme)).toEqual([{ text: '<Enter>', pane: PANES.theme }]);
+  it('ends on a finished screen whose title has scrolled out of the window', async () => {
+    const tall = [PANES.live, ...Array.from({ length: WINDOW_ROWS }, (_, i) => `  • Part ${i} needs attention.`), '', PANES.prompt].join('\n');
+    const h = harness([...HAPPY.slice(0, -1), tall]);
+    expect((await h.run()).ok).toBe(true);
+    // The grader looks for these words in the log.
+    expect(JSON.stringify(h.events.at(-1))).toContain('"screen":"done"');
   });
 
   it('wraps only the email in bracketed-paste codes', async () => {
@@ -389,14 +454,28 @@ describe('scripted leg: failures', () => {
     expect(h.tmux.sends.some((s) => s.pane === PANES.mystery)).toBe(false);
   });
 
+  it('a screen it does not know stops the run with that screen in the report', async () => {
+    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.name, PANES.mysteryQuestion]);
+    await expect(h.run()).rejects.toThrow(/unknown screen "DESCRIBE THE SITE: Comment policy" after step "name"/);
+    expect(h.events.at(-1)).toMatchObject({ screen: 'name', action: 'failed', reason: expect.stringContaining('DESCRIBE THE SITE: Comment policy') });
+    expect(h.tmux.sends.some((s) => s.pane === PANES.mysteryQuestion)).toBe(false);
+  });
+
+  it('stops on a screen it does not know though part of it moves', async () => {
+    const signIn = (mark: string) => draw('SIGN IN TO CLOUDFLARE', `  ${mark} Asking Cloudflare for a code.`, '', '  Ctrl+C stop');
+    const h = harness([PANES.prompt, PANES.starting, ...Array.from({ length: 60 }, (_, i) => signIn(i % 2 ? '◐' : '◓'))]);
+    const error = await h.run().catch((e) => e);
+    expect(error.message).toMatch(/unknown screen "SIGN IN TO CLOUDFLARE/);
+  });
+
   it('does not call a screen unknown while it is still drawing', async () => {
-    const h = harness([PANES.prompt, PANES.starting, PANES.mystery, PANES.welcome, PANES.done]);
+    const h = harness([PANES.prompt, PANES.starting, PANES.mystery, PANES.welcome, PANES.live]);
     await expect(h.run()).resolves.toMatchObject({ ok: true });
   });
 
   it('fails on a setup stop screen, naming it', async () => {
-    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.stopped]);
-    await expect(h.run()).rejects.toThrow(/setup stopped at "stopped".*Setup can't continue/s);
+    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.failed]);
+    await expect(h.run()).rejects.toThrow(/setup stopped at "failed".*SETUP DIDN'T FINISH/s);
   });
 
   it('fails when the command ends back at the shell prompt', async () => {
@@ -405,12 +484,12 @@ describe('scripted leg: failures', () => {
   });
 
   it('fails past 20 minutes of the fake clock, naming the step reached', async () => {
-    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.watch]);
+    const h = harness([PANES.prompt, PANES.starting, PANES.welcome, PANES.progress]);
     const error = await h.run().catch((e) => e);
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toMatch(/20 minutes/);
-    expect(error.message).toMatch(/"watch"/);
-    expect(error.step).toBe('watch');
+    expect(error.message).toMatch(/"progress"/);
+    expect(error.step).toBe('progress');
   });
 
   it('names the shell when no prompt ever shows', async () => {
@@ -429,16 +508,16 @@ describe('scripted leg: failures', () => {
     const killed: string[] = [];
     const startStandIn = () => ({ kill: () => void killed.push('stand-in') });
     await harness(HAPPY, { startStandIn }).run();
-    await harness([PANES.prompt, PANES.stopped], { startStandIn }).run().catch(() => {});
+    await harness([PANES.prompt, PANES.failed], { startStandIn }).run().catch(() => {});
     expect(killed).toEqual(['stand-in', 'stand-in']);
   });
 });
 
 describe('scripted leg: screens', () => {
-  it('names each screen the owner meets in the setup tool, most advanced first', () => {
-    expect(SCREENS.map((s: { name: string }) => s.name)).toEqual(expect.arrayContaining(['welcome', 'name', 'crawlers', 'email', 'summary', 'browser-open', 'done']));
-    expect(identify(PANES.crawlers)?.name).toBe('crawlers');
-    expect(identify(PANES.summarySent)?.name).toBe('summary-wait');
+  it('goes by the last screen in the pane, and by its open question', () => {
+    expect(identify(PANES.kind)?.name).toBe('kind');
+    expect(identify(PANES.described)?.name).toBe('waiting');
     expect(identify(PANES.mystery)).toBeNull();
+    expect(identify(`${PANES.create}\n${PANES.progress}`)?.name).toBe('progress');
   });
 });

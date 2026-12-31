@@ -162,8 +162,9 @@ discipline:
   session valid until it expires.
 - End a removed person's sessions at removal by deleting their rows.
 - Never set `locals.cairnEditor`. `requireSession` trusts the value. The guard writes it on guarded
-  admin paths and clears it on public ones, so a value a site handle sets survives on every path
-  outside `/admin`. Keep the group's session in a `locals` key of its own.
+  admin paths, clears it on public ones, and writes or clears it on `/healthz?live=1`, so a value a
+  site handle sets survives on every other path outside `/admin`. Keep the group's session in a
+  `locals` key of its own.
 
 ## Server-only subpaths
 

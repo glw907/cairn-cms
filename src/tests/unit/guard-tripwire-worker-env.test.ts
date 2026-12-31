@@ -95,4 +95,17 @@ describe('dev-backend tripwire reads the Worker env alone', () => {
     expect(resolved).toBe(true);
     expect(res).toBe(OK);
   });
+
+  it('passes a crawled health link through while the build prerenders', async () => {
+    __setBuilding(true);
+    setFakeEnvThrowing();
+    const crawled = event('/healthz');
+    // SvelteKit makes this getter throw before it calls `handle` for a prerendered request.
+    Object.defineProperty(crawled.url, 'searchParams', {
+      get() {
+        throw new Error('Cannot access url.searchParams while prerendering');
+      },
+    });
+    expect(await handle({ event: crawled, resolve: async () => OK })).toBe(OK);
+  });
 });

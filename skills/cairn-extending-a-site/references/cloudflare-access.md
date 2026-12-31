@@ -128,9 +128,10 @@ export const handle = createSiteHandle({ guard: { identity: accessIdentity } });
 ```
 
 Build and deploy; the hooks change and the `workersDev` and `previewUrls` settings go live together.
-After that: the guard awaits `resolve` on every guarded request (no caching), the Access session
-duration replaces cairn's 30-day session, sign-out clears cairn cookies and redirects to
-`logoutUrl`, and a revocation takes effect only where Access sits in the request path.
+After that: the guard awaits `resolve` on every guarded request (no caching) and on
+`/healthz?live=1`, where a refusal names nobody and the visitor gets the plain health answer, the
+Access session duration replaces cairn's 30-day session, sign-out clears cairn cookies and redirects
+to `logoutUrl`, and a revocation takes effect only where Access sits in the request path.
 
 Under the resolver the guard sets `event.locals.cairnIdentity = { label, logoutUrl }` on every
 `/admin/**` path, so a custom admin route can read who the gate admitted. The magic-link request

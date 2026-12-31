@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:test';
+import { vi } from 'vitest';
 import type { CookieJar, CookieSetOptions } from '../../lib/sveltekit/types.js';
 import type { Editor } from '../../lib/auth/types.js';
 
@@ -21,6 +22,16 @@ export async function seedEditor(email: string, displayName: string, role: strin
 export async function countRows(table: 'editor' | 'magic_token' | 'session'): Promise<number> {
   const row = await env.AUTH_DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>();
   return row?.n ?? 0;
+}
+
+/**
+ * Silence and spy on every console sink the log chokepoint writes to, so a test can prove nothing
+ * was logged. The caller restores the mocks.
+ */
+export function spyOnLogs() {
+  return (['log', 'info', 'warn', 'error'] as const).map((level) =>
+    vi.spyOn(console, level).mockImplementation(() => {}),
+  );
 }
 
 /** An in-memory cookie jar matching the slice of SvelteKit's `cookies` API the engine uses. */

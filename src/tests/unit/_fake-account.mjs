@@ -8,10 +8,9 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const HOST = 'tidewater.example.com';
 const DATABASE = '01234567-89ab-4cde-8f01-23456789abcd';
 const GROUPS = ['e086da7e2179491d91ee5f35b3ca210a', '09b2857d1c31407795e75e3fed8617a1'];
-const { CAIRN_FAKE_CF_SCENARIOS: scenarios } = process.env;
+const { CAIRN_FAKE_CF_SCENARIOS: scenarios, CAIRN_FAKE_HOST: host } = process.env;
 const folder = dirname(scenarios);
 const path = join(folder, 'account.json');
 const before = readFileSync(path, 'utf8');
@@ -38,8 +37,8 @@ const replies = [
     account.isSignedIn || process.env.CLOUDFLARE_API_TOKEN
       ? {
           authenticated: true,
-          email: 'marlow@example.com',
-          accounts: account.accounts ?? [{ id: 'fedcba9876543210fedcba9876543210', name: 'Marlow' }],
+          email: account.email,
+          accounts: account.accounts,
           scopes: account.scopes ?? ['zone:read', 'account_api_tokens:create'],
           tokenValid: true,
         }
@@ -67,7 +66,7 @@ const replies = [
   reply('r2 buckets list', { buckets: account.buckets.map((name) => ({ name, location: 'WNAM' })) }),
   reply('r2 buckets create', { name: 'tidewater-media' }),
   reply('email-sending subdomains list', account.senders.map((name) => ({ name, enabled: true }))),
-  reply('email-sending subdomains create', { name: HOST, enabled: true }),
+  reply('email-sending subdomains create', { name: host, enabled: true }),
   reply('email-sending send', {}),
   reply('workers list', account.workers.map((name) => ({ id: name, name }))),
   { match: ['build'] },
@@ -84,7 +83,7 @@ if (!fails) {
   if (command.startsWith('d1 migrations apply')) account.isMigrated = true;
   if (command.includes('INSERT INTO magic_token')) account.hasSignInLink = true;
   if (command.startsWith('r2 buckets create')) account.buckets.push('tidewater-media');
-  if (command.startsWith('email-sending subdomains create')) account.senders.push(HOST);
+  if (command.startsWith('email-sending subdomains create')) account.senders.push(host);
   if (command.startsWith('deploy') && !account.workers.includes('tidewater')) account.workers.push('tidewater');
   if (command.startsWith('accounts tokens create')) {
     account.tokens.push({ id: `c0ffee${account.tokenCount}`, name: 'cairn-deploy-tidewater' });

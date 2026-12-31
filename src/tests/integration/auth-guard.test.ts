@@ -1,11 +1,14 @@
 import { env } from 'cloudflare:test';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { seedEditor, makeCookies, expectRedirect } from './_auth-harness.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { seedEditor, makeCookies, spyOnLogs, expectRedirect } from './_auth-harness.js';
 import { createAuthGuard } from '../../lib/sveltekit/guard.js';
 import { createSession } from '../../lib/auth/store.js';
 import { buildSessionCookieName, buildCsrfCookieName } from '../../lib/auth/crypto.js';
 import { defineRoles } from '../../lib/auth/roles.js';
 import type { CairnEvent } from '../../lib/sveltekit/types.js';
+import { loadHealth } from '../../lib/sveltekit/health.js';
+import { createGithubApp } from '../../lib/index.js';
+import type { CairnRuntime } from '../../lib/site/types.js';
 import { withTestEnv } from '../helpers/with-test-env.js';
 import type { AccessMap } from '../../lib/auth/access.js';
 import { condition } from '../../lib/diagnostics/conditions.js';
@@ -84,8 +87,8 @@ function formEvent(
   };
 }
 
-async function seedSession(email: string): Promise<ReturnType<typeof makeCookies>> {
-  await seedEditor(email, 'Ed', 'owner');
+async function seedSession(email: string, role = 'owner'): Promise<ReturnType<typeof makeCookies>> {
+  await seedEditor(email, 'Ed', role);
   await createSession(db, 'sid-ok', email, Date.now() + 10_000, Date.now());
   return makeCookies({ [buildSessionCookieName(true)]: 'sid-ok' });
 }
@@ -138,6 +141,122 @@ describe('locals.cairnEditor on a public admin path', () => {
     });
     expect(seen).toBeUndefined();
   });
+});
+
+describe('the live health request, /healthz?live=1', () => {
+  const planted = { email: 'forged@x.dev', displayName: 'F', role: 'owner', capability: 'owner' } as const;
+
+  /** Run the guard, and return what the route saw on locals with the response it got back. */
+  async function run(ev: CairnEvent) {
+    let seen: CairnEvent['locals'] | undefined;
+    const res = await handle({
+      event: ev,
+      resolve: async (e) => {
+        seen = { ...e.locals };
+        return new Response('ok');
+      },
+    });
+    return { res, seen };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('names the signed-in editor on a live health request', async () => {
+    const spies = spyOnLogs();
+    const { res, seen } = await run(event('/healthz?live=1', await seedSession('own@x.dev')));
+    expect(seen).toEqual({
+      cairnEditor: { email: 'own@x.dev', displayName: 'Ed', role: 'owner', capability: 'owner' },
+    });
+    expect([...res.headers.keys()]).toEqual(['content-type']);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('clears a planted editor and passes a live health request through', async () => {
+    const spies = spyOnLogs();
+    const stale = makeCookies({ [buildSessionCookieName(true)]: 'no-such-session' });
+    for (const cookies of [makeCookies(), stale]) {
+      const ev = event('/healthz?live=1', cookies);
+      ev.locals.cairnEditor = { ...planted };
+      const { res, seen } = await run(ev);
+      expect(seen).toEqual({});
+      expect(res.status).toBe(200);
+      expect([...res.headers.keys()]).toEqual(['content-type']);
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('passes a live health request through when the database read throws', async () => {
+    const cookies = await seedSession('own@x.dev');
+    const spies = spyOnLogs();
+    const broken = {
+      prepare() {
+        throw new Error('D1_ERROR: no such table: session');
+      },
+    };
+    for (const AUTH_DB of [broken, undefined]) {
+      const ev = event('/healthz?live=1', cookies);
+      ev.locals.cairnEditor = { ...planted };
+      const { res, seen } = await withTestEnv({ AUTH_DB }, () => run(ev));
+      expect(seen).toEqual({});
+      expect(res.status).toBe(200);
+      expect([...res.headers.keys()]).toEqual(['content-type']);
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('logs nothing for a role the vocabulary lacks, and gives it no capability', async () => {
+    const cookies = await seedSession('ghost@x.dev', 'retired');
+    const spies = spyOnLogs();
+    const { seen } = await run(event('/healthz?live=1', cookies));
+    expect(seen?.cairnEditor?.capability).toBe('none');
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("lets loadHealth ask GitHub for an owner's request and nobody else's", async () => {
+    // A key made for this test. The label is assembled so no key block sits in the file.
+    const pair = (await crypto.subtle.generateKey(
+      { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify'],
+    )) as CryptoKeyPair;
+    const pkcs8 = new Uint8Array((await crypto.subtle.exportKey('pkcs8', pair.privateKey)) as ArrayBuffer);
+    const label = ['PRIVATE', 'KEY'].join(' ');
+    const pem = `-----BEGIN ${label}-----${btoa(String.fromCharCode(...pkcs8))}-----END ${label}-----`;
+    const backend = createGithubApp({ owner: 'o', repo: 'r', branch: 'main', appId: '1', installationId: 'joined' });
+    const runtime = { backend } as unknown as CairnRuntime;
+    const fetched = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ token: 'ghs_joined' }, { status: 201 }));
+
+    /** The names of the checks that a request carrying `cookies` gets back through the guard. */
+    async function checksFor(cookies: ReturnType<typeof makeCookies>): Promise<string[]> {
+      const res = await withTestEnv({ GITHUB_APP_PRIVATE_KEY_B64: btoa(pem) }, () =>
+        handle({
+          event: event('/healthz?live=1', cookies),
+          resolve: async (e) => Response.json(await loadHealth(e, { runtime })),
+        }),
+      );
+      return Object.keys(((await res.json()) as { checks: object }).checks);
+    }
+
+    expect(await checksFor(makeCookies())).toEqual(['githubAppSigning']);
+    const cookies = await seedSession('ed@x.dev', 'editor');
+    expect(await checksFor(cookies)).toEqual(['githubAppSigning']);
+    expect(fetched).not.toHaveBeenCalled();
+    await db.prepare("UPDATE editor SET role = 'owner' WHERE email = 'ed@x.dev'").run();
+    expect(await checksFor(cookies)).toEqual(['githubAppSigning', 'githubAppToken']);
+    expect(fetched).toHaveBeenCalled();
+  });
+
+  it.each(['/healthz', '/healthz?live=0', '/healthz/deep?live=1', '/about?live=1'])(
+    'resolves no session on %s',
+    async (path) => {
+      const { seen } = await run(event(path, await seedSession('own@x.dev')));
+      expect(seen).toEqual({});
+    },
+  );
 });
 
 describe('capability resolution (a site-declared vocabulary)', () => {

@@ -1,19 +1,17 @@
 # Troubleshoot a live site
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
-A cairn site writes a log record for every event that matters, and each symptom below names the event to look for. This page is for the owner of a live site made by `cairn new` who sees it do something wrong when no `cairn doctor` check names the problem. Each section gives what you see, what it means, and the log event that confirms the cause. A cause you can fix yourself comes with the fix. A cause that needs code changed says so and points a developer to the [debug guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/debug.md).
+A cairn site writes a log record for every event that matters, and each symptom below names the event to look for. This page is for the owner of a live site made by `npm create cairn-site` who sees it do something wrong when no `cairn doctor` check names the problem. Each section gives what you see, what it means, and the log event that confirms the cause. A cause you can fix yourself comes with the fix. A cause that needs code changed says so and points a developer to the [debug guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/debug.md).
 
 Two other pages cover problems at other moments:
 
 - If a `cairn doctor` check named a problem, read [Check that your site works](./is-it-working.md).
-- If `cairn new` stopped before the site went live, read [Recover a setup that stopped](./setup-recovery.md).
+- If setup stopped before the site went live, read [Recover a setup that stopped](./setup-recovery.md).
 
 ## Read your site's logs
 
 Logging has to be on before any section below can help.
 
-1. Run `cairn doctor` and look for the failure `Workers Logs has no sink`.
+1. In the site's folder, run `npx cairn doctor` and look for the failure `Workers Logs has no sink`. In a fresh copy of the repository, run `npm ci` once before it.
 2. If the report lists it, follow [Turn on observability](./is-it-working.md#turn-on-observability).
 
 Once logging is on, the site writes one structured record for each meaningful event. Each record carries an event name, a level, a timestamp, and fields that belong to that event.

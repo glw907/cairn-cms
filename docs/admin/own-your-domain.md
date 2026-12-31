@@ -1,8 +1,6 @@
 # Own your domain
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
-A cairn site serves from a domain that is active on Cloudflare, and setup connects that domain for you. This page is for the person who is about to run setup, or already has, and wants to use a domain registered somewhere else. It gets the domain onto Cloudflare and states what the sign-in email does to the domain's mail. It leaves the run itself to [Create your site](./create-your-site.md), and a part that stalls to [Recover a setup that stopped](./setup-recovery.md).
+A cairn site serves from a domain that is active on Cloudflare, and setup connects that domain for you. Setup has been tested on Linux only. This page is for the person who is about to run setup, or already has, and wants to use a domain registered somewhere else. It gets the domain onto Cloudflare and states what the sign-in email does to the domain's mail. It leaves the run itself to [Create your site](./create-your-site.md), and a part that stalls to [Recover a setup that stopped](./setup-recovery.md).
 
 ## Prerequisites
 
@@ -20,7 +18,7 @@ Cloudflare calls the settings and records it holds for your domain a zone. A nam
 4. At your registrar, the company where you bought the domain, replace the domain's nameservers with the pair Cloudflare gave you.
 5. Wait until Cloudflare shows the domain as active.
 
-The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, the domain isn't in its list. With no other active domain, setup stops before it creates anything. Run `npx cairn new` again once Cloudflare shows the domain as active.
+The change spreads across the internet gradually, which is called propagation, and it can take hours. If you run setup before then, the domain isn't in its list. With no other active domain, setup stops before it creates anything. Once Cloudflare shows the domain as active, run `npm create cairn-site` again in the same folder.
 
 ### Carry over existing DNS records
 

@@ -1,7 +1,5 @@
 # Check that your site works
 
-The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
-
 The `cairn doctor` command checks a cairn site's configuration and prints the result of each check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder. It needs no credential and changes none of the files you wrote.
 
 The following list routes you to the right page for each situation.
@@ -13,11 +11,12 @@ The following list routes you to the right page for each situation.
 
 ## Run the check
 
-1. Open a terminal in the site's folder.
-2. Run the check:
+1. Open a terminal in the site's folder, the one that holds `package.json`.
+2. If the folder is a fresh copy of the repository, install the site's packages with `npm ci`.
+3. Run the check:
 
    ```
-   cairn doctor
+   npx cairn doctor
    ```
 
 The report prints one line for each check, then a block for each failure, then a count. It reads the same in a terminal, a file, and a CI log.
@@ -60,7 +59,7 @@ Workers Logs has no sink failed.
 
 The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. Each section heading names the remedy.
 
-A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging check fails, and the site record check reports a missing binding, only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
+A site that setup built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging check fails, and the site record check reports a missing binding, only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
 `cairn doctor` makes no network request, so it can't run a check that needs a deployed site or a credential. No other `cairn` command runs one either. For a problem on the live site, start at [Troubleshoot a live site](./troubleshooting.md).
 
@@ -115,7 +114,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Onboard the sending domain
 
-**`email.sender-not-onboarded`, a blocker.** The domain in your site's sign-in address must be an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody can sign in with an emailed link. `cairn new` turns on sending for your domain.
+**`email.sender-not-onboarded`, a blocker.** The domain in your site's sign-in address must be an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody can sign in with an emailed link. Setup turns on sending for your domain.
 
 To check that it's still on, run `npx cf email-sending subdomains list --zone <zone>` from the site's folder, and look for the domain with `enabled` set to `true`. Replace `<zone>` with the Cloudflare zone that holds the domain.
 

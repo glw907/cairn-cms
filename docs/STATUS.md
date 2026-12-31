@@ -5,8 +5,8 @@ Present tense only; history lives in git and PR bodies, orientation in `CLAUDE.m
 ## Current state
 
 Published stable: **`0.98.0`** on npm `latest` (`@glw907/cairn-cms`, `@glw907/cairn-cms-dev`).
-The `cairn` command lives in the engine package, and `cairn help` lists what it runs. The parts of `cairn new` that
-need no account are built, its screens included, and the account steps aren't.
+The `cairn` command lives in the engine package, and `cairn help` lists what it runs. `cairn new` is built, its account
+steps and screens included.
 `next` serves **`0.99.0-rc.4`**; nothing new is published. Geoff ruled on 2026-11-07 that `0.99.0` takes no stable
 from it: the setup rebuild (`cairn new`) forms the next release, and nothing ships until then.
 
@@ -15,14 +15,9 @@ from it: the setup rebuild (`cairn new`) forms the next release, and nothing shi
 
 ## Immediate next action
 
-Round `setup-live` is approved (Geoff, 2026-12-25) and makes `cairn new` create a real site. The `setup-format`
-closeout starts it, or this line does if no tab opened. Geoff merges `live-look`, `live-run`, and `live-paths`:
-```text
-Start the chain for docs/internal/plans/2026-12-25-setup-live-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-25-setup-live-spec.md, by building-from-specs "Chains".`
-```
-
-Round `setup-agent` is approved (Geoff, 2026-12-28) and lets an agent set up a site for its owner. It starts once
-`setup-live` has closed, on Geoff's word. The release round, which cuts the beta, follows it:
+Round `setup-live` is done, so `cairn new` creates a real site. Nothing from it is published. Round `setup-agent`
+is approved (Geoff, 2026-12-28) and lets an agent set up a site for its owner. It starts on Geoff's word, and the
+release round, which cuts the beta, follows it:
 ```text
 Start the chain for docs/internal/plans/2026-12-28-setup-agent-spec.md by building-from-specs "Chains": run the launch checks and the usage read, under 85 percent of the weekly usage, then arm `/loop 15m Run one chain tick for docs/internal/plans/2026-12-28-setup-agent-spec.md, by building-from-specs "Chains".`
 ```

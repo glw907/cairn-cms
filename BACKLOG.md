@@ -238,6 +238,19 @@ Nothing is filed yet.
 
 Each item fires when a task changes the path it names, or when the event it names happens.
 
+- [ ] **#912** Two setup error messages show the reader something wrong `#bug` `#cairn-setup` *(2026-12-30)*
+  The `setup.token-rejected` title in `src/lib/diagnostics/conditions.ts:508` holds backticks that
+  `drawFailure` prints raw. `setup.provider-refused` says a provider refused a request, and setup also uses it
+  for a successful answer it can't read. Found in #528 and #529.
+  Placement: on touch `src/lib/diagnostics/conditions.ts`.
+- [ ] **#913** The condition counts in is-it-working.md are stale `#bug` `#cairn-setup` *(2026-12-30)*
+  `docs/admin/is-it-working.md` lines 97 and 259 say "Fix what the error message names" covers 23 conditions,
+  and 43 conditions in `conditions.ts` point at it. Found in #514.
+  Placement: on touch `docs/admin/is-it-working.md`.
+- [ ] **#916** The close checklist asks for an admin smoke that can't exercise setup `#improvement` `#cairn-setup` *(2026-12-30)*
+  `cairn-build` asks for a live admin smoke on every `auth-data` change. A change under `src/lib/cli/setup/`
+  can't be exercised by it, so the line should exclude those paths. Found in #541.
+  Placement: on touch `.claude/skills/cairn-build/SKILL.md`.
 - [ ] **#905** Lift the `@lucide/svelte` cap once a fixed release is out `#improvement` `#cairn-cms` *(2026-12-30)*
   `package.json` holds `>=1.84.0 <1.97.0`. 1.97.0 was built with `dist/src` and `dist/types` while its exports point at `dist/` (lucide-icons/lucide#5545), so an admin build on a fresh install failed. The published 0.98.0 allows `^1.49.0` and stays exposed until Lucide ships a good release. Left alone, sites stay on old icons.
   Placement: trigger a `@lucide/svelte` release above 1.97.0 ships the files its exports name.
@@ -900,6 +913,19 @@ Each item fires when a task changes the path it names, or when the event it name
 
 Swept first. Each sweep places these items or drops them.
 
+- [ ] **#911** Setup accepts an extra certificate authority from the shell `#improvement` `#cairn-setup` *(2026-12-30)*
+  `src/lib/cli/setup/http.ts:78` refuses a shell with `NODE_TLS_REJECT_UNAUTHORIZED=0` but not one with
+  `NODE_EXTRA_CA_CERTS`. Someone who controls that variable and the network path could pose as GitHub and read
+  a token. Found in #529.
+  Placement: unplaced.
+- [ ] **#914** Check whether Cloudflare can now limit the deploy token to one Worker `#improvement` `#cairn-setup` *(2026-12-30)*
+  `cloudflare/token.ts`, `term/review.ts`, and decision 0033 say it can't, after Cloudflare refused such a
+  policy. #540 found that Cloudflare now lists a role for it. Not tested.
+  Placement: unplaced.
+- [ ] **#915** Signing out with `cf auth delete` may leave the grant active `#improvement` `#cairn-setup` *(2026-12-30)*
+  Setup and `docs/admin/credentials.md` tell the owner to run `npx cf auth delete cairn-setup`. Reading cf's
+  source suggests the grant can stay active at Cloudflare. Not run. Found in #540.
+  Placement: unplaced.
 - [ ] **#907** Setup says a wait can take 30 minutes longer, and the wait ends at 15 `#bug` `#cairn-cms` *(2026-12-30)*
   `src/lib/cli/setup/steps-deploy.ts:103` promises up to 30 more minutes. `waitForHttps` (`src/lib/cli/setup/https-wait.ts:174,193`) fails with `setup.https-timeout` after 15, so an owner who waits as told sees a failure. Found by pull request 539.
   Placement: unplaced.

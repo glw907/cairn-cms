@@ -87,7 +87,7 @@ The failed read at load time logs nothing, so `config.unread` may be its only re
 
 1. Open the **Actions** tab of your repository on GitHub and look at the newest run. A failed run shows its failing step in the log. The admin doesn't show deploy status.
 2. If the newest run is missing, check whether the repository has used up its free Actions minutes. [Deploys](./deploys.md#know-the-free-deploy-allowance) gives the allowance.
-3. If you've installed the `cairn` CLI and stored its tokens ([Give cairn its credentials](./credentials.md)), run `cairn health <site>`. For a site made by `cairn new`, the deploy check reads the latest deployment of your Worker. It fails when the Worker has never deployed, and otherwise it reports when the latest deployment was made. It doesn't compare that deployment with your newest commit, so a recent time doesn't prove that the latest publish went live.
+3. If the newest run succeeded, open your Worker's **Deployments** in the Cloudflare dashboard and compare the time of the latest deployment with the time of that run. An older deployment means the run didn't reach your Worker.
 
 A run that fails on a build error in the site's code needs a developer.
 

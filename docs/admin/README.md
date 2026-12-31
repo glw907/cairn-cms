@@ -35,5 +35,4 @@ The following table routes you by what is happening now.
 - [Deploys](./deploys.md) explains how the site deploys and how to move it to Cloudflare's own build service.
 - [Suggested plugins](./suggested-plugins.md) lists the Claude Code plugins a new site offers and how to install them.
 - [Rotate the GitHub App key](./rotate-the-github-app-key.md) replaces the key your site signs its commits with.
-- [Credentials](./credentials.md) says where setup keeps each secret, when it deletes it, and which tokens the health checks read.
-- [Run cairn on a schedule](./tripwire.md) describes a scheduled health check that pages someone when a site needs attention.
+- [Credentials](./credentials.md) says where setup keeps each secret and when it deletes it.

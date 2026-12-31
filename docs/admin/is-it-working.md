@@ -64,9 +64,14 @@ The report names a check by its title and never by its condition id. This page f
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
-Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential. `cairn health` runs two of them, for a site in cairn's registry, which `cairn adopt` adds a site to. No command runs the others yet. Each section says which case it is.
+Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. The table in the next section marks each of them "No command" or "No `cairn` command".
 
-A site that `cairn new` made deploys through GitHub Actions. For such a site, the `cairn health` deploy check reads the latest deployment of the site's Worker, because such a site has no Workers Builds trigger to read. The check fails when the Worker has never deployed, and otherwise it reports when the latest deployment was made.
+Two other tools look at the live site. The first needs a Cloudflare sign-in, which `npx cf auth login` gives you.
+
+- `npx cf observability tail --worker <worker>`, run from the site's folder, streams the site's log records while you reproduce a problem. Replace `<worker>` with `worker.name` from the site's `cloudflare.config.ts`. It shows nothing until [Workers Logs is on](#turn-on-observability).
+- The site's `/healthz` page, at `https://<your-site>/healthz`, reports whether the site can sign with its GitHub App key. It contains `"ok":true` when it can. [Verify the new key](./rotate-the-github-app-key.md#verify-the-new-key) explains the rest of the answer.
+
+Neither one reports on deploys. To see whether the latest deploy worked, [read its result on GitHub](./deploys.md#read-a-deploys-result).
 
 ## Find a check by its title
 
@@ -74,8 +79,8 @@ The following table maps each report title to its section and to the command tha
 
 | Report title | Section | Checked by |
 | --- | --- | --- |
-| Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | `cairn health` |
-| Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | `cairn health` |
+| Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | No command |
+| Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | No `cairn` command. `npx cf email-sending subdomains list` shows it |
 | Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | No command. `cairn doctor` reports a missing binding as "Site record does not match the Cloudflare config" |
 | Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
 | Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
@@ -98,7 +103,7 @@ Two sections cover 24 more conditions that have no line of their own in a report
 
 ## Force HTTPS at the edge
 
-**`edge.https-not-forced`, a blocker.** `cairn health` confirms that your Cloudflare zone sends every visit to HTTPS. The admin's sign-in page posts a plain form, and cairn refuses to serve the admin over plain HTTP, so an admin reached over `http://` shows a help page and nobody can sign in.
+**`edge.https-not-forced`, a blocker.** No command checks this one. Your Cloudflare zone must send every visit to HTTPS. The admin's sign-in page posts a plain form, and cairn refuses to serve the admin over plain HTTP, so an admin reached over `http://` shows a help page and nobody can sign in.
 
 **Act:** turn on Always Use HTTPS for the zone and keep HSTS on. Cloudflare's [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) page shows where the setting lives.
 
@@ -126,7 +131,9 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Onboard the sending domain
 
-**`email.sender-not-onboarded`, a blocker.** `cairn health` confirms that the domain in your site's sign-in address has an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody besides the owner can sign in. `cairn new` turns on sending for your domain, and `cairn health` confirms that it held.
+**`email.sender-not-onboarded`, a blocker.** The domain in your site's sign-in address must be an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody besides the owner can sign in. `cairn new` turns on sending for your domain.
+
+To check that it's still on, run `npx cf email-sending subdomains list --zone <zone>` from the site's folder, and look for the domain with `enabled` set to `true`. Replace `<zone>` with the Cloudflare zone that holds the domain.
 
 **Act:** run `npx cf email-sending subdomains create --zone <zone> --name <domain>`. Replace `<domain>` with the domain of the site's configured sign-in sender, and `<zone>` with the Cloudflare zone that holds that domain.
 

@@ -46,6 +46,10 @@ export const SECRETS = {
 /** The Cloudflare account, as `_fake-account.mjs` keeps it. */
 export interface Account {
   isSignedIn: boolean;
+  /** The accounts the owner can open. More than one has setup ask which. */
+  accounts: { id: string; name: string }[];
+  /** The owner's email, which Cloudflare leaves out for some tokens. */
+  email?: string;
   zones: unknown[];
   databases: string[];
   buckets: string[];
@@ -66,7 +70,14 @@ export interface Orders {
   refusal?: { words: string; stderr: string };
 }
 
-const certificate = certify(HOST);
+const certificates = new Map<string, ReturnType<typeof certify>>();
+
+/** The certificate of a host, made once, since each one takes a new key. */
+function certifyOnce(host: string): ReturnType<typeof certify> {
+  const known = certificates.get(host) ?? certify(host);
+  certificates.set(host, known);
+  return known;
+}
 
 /** Writes a program that Node runs. */
 function writeProgram(path: string, text: string): string {
@@ -103,11 +114,15 @@ if (process.argv[2] === 'install') {
   vi.stubEnv('XDG_CONFIG_HOME', undefined);
 }
 
-/** Makes a world with an empty folder for the site, and an owner nobody has asked anything yet. */
-export async function makeWorld() {
+/**
+ * Makes a world with an empty folder for the site, and an owner nobody has asked anything yet. The site's address
+ * and its domain are the usual ones unless a test names its own.
+ */
+export async function makeWorld({ host = HOST, zone = ZONE.name } = {}) {
   await sodium.ready;
   const pair = sodium.crypto_box_keypair();
   const folder = mkdtempSync(join(tmpdir(), 'cairn-flow-'));
+  const certificate = certifyOnce(host);
   const root = join(folder, 'site');
   const hosted = join(folder, 'host/marlow/tidewater.git');
   mkdirSync(root);
@@ -116,6 +131,7 @@ export async function makeWorld() {
 
   const cf = join(folder, 'cf.mjs');
   const setEnv = `process.env.CAIRN_FAKE_CF_SCENARIOS = ${JSON.stringify(join(folder, 'scenarios.json'))};
+process.env.CAIRN_FAKE_HOST = ${JSON.stringify(host)};
 process.env.CAIRN_FAKE_CF_LOG = ${JSON.stringify(join(folder, 'calls.jsonl'))};`;
   writeFileSync(cf, `${setEnv}\nawait import(${JSON.stringify(ACCOUNT_PROGRAM)});\n`);
   writeFileSync(join(folder, 'calls.jsonl'), '');
@@ -144,7 +160,9 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
   setOrders({});
   const empty: Account = {
     isSignedIn: false,
-    zones: [ZONE],
+    accounts: [{ id: ZONE.account.id, name: 'Marlow' }],
+    email: 'marlow@example.com',
+    zones: [{ ...ZONE, name: zone }],
     databases: [],
     buckets: [],
     senders: [],
@@ -172,7 +190,7 @@ appendFileSync(${JSON.stringify(join(folder, 'visits.jsonl'))}, JSON.stringify({
   };
   const readHead = (): string => execFileSync('git', ['for-each-ref', '--format=%(objectname)'], { cwd: hosted, encoding: 'utf8' }).trim();
   const known: FakeRoutes = {
-    'GET /dns-query': ({ path }) => ({ json: { Status: 0, Answer: path.includes('type=AAAA') ? [] : [{ name: HOST, type: 1, TTL: 300, data: '127.0.0.1' }] } }),
+    'GET /dns-query': ({ path }) => ({ json: { Status: 0, Answer: path.includes('type=AAAA') ? [] : [{ name: host, type: 1, TTL: 300, data: '127.0.0.1' }] } }),
     [`POST /app-manifests/${SECRETS.manifestCode}/conversions`]: {
       status: 201,
       json: {

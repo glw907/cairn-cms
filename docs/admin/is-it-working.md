@@ -64,7 +64,7 @@ The report names a check by its title and never by its condition id. This page f
 
 A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
-Apart from fetching the public `robots.txt`, `cairn doctor` never runs the checks that need a deployed site or a credential, and neither does any other `cairn` command. For a problem on the live site, start at [Troubleshoot a live site](./troubleshooting.md).
+`cairn doctor` makes no network request, so it can't run a check that needs a deployed site or a credential. No other `cairn` command runs one either. For a problem on the live site, start at [Troubleshoot a live site](./troubleshooting.md).
 
 ## Find a check by its title
 
@@ -124,7 +124,7 @@ An earlier version of cairn refused a form outside the admin when its `Origin` h
 
 ## Onboard the sending domain
 
-**`email.sender-not-onboarded`, a blocker.** The domain in your site's sign-in address must be an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody besides the owner can sign in. `cairn new` turns on sending for your domain.
+**`email.sender-not-onboarded`, a blocker.** The domain in your site's sign-in address must be an enabled Cloudflare sending subdomain. Without one, the site can't send a sign-in email, and nobody can sign in with an emailed link. `cairn new` turns on sending for your domain.
 
 To check that it's still on, run `npx cf email-sending subdomains list --zone <zone>` from the site's folder, and look for the domain with `enabled` set to `true`. Replace `<zone>` with the Cloudflare zone that holds the domain.
 

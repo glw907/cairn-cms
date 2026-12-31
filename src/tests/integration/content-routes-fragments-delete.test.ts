@@ -166,6 +166,19 @@ describe('deleteEntry: the pending-branch include gate (#137)', () => {
     expect(gh.read('main', 'src/content/fragments/welcome.md')).toContain('title: Welcome');
   });
 
+  it('counts an includer the editor cannot open and does not name it', async () => {
+    await pendingIncluder();
+    const closed = createContentRoutesInternal({ runtime: runtime({ access: { posts: ['owner'] } }) });
+    const out = await del(closed, 'fragments', 'welcome');
+    expect(out.status).toBe(409);
+    expect(out.data).toEqual({
+      error: "Cannot delete welcome: 1 entry includes it. Another editor has unpublished edits in 1 entry you can't open.",
+      inboundLinks: [],
+      inboundKind: 'include',
+      id: 'welcome',
+    });
+  });
+
   it('refuses (503) when a branch read throws', async () => {
     const { gh, routes } = await pendingIncluder();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

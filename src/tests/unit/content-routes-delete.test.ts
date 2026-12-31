@@ -3,11 +3,10 @@ import { GithubDouble } from './_github-double.js';
 import { injectAfterFirstRead } from './_inject-after-read.js';
 import { mainReadRefs, headlessBackend } from './_main-reads.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
-import { parseManifest, formatManifest } from '../../lib/content/manifest.js';
+import { emptyManifest, formatManifest, manifestEntryFromFile, parseManifest, upsertEntry } from '../../lib/content/manifest.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
 import { routingRule } from '../helpers/routing.js';
-import type { NamedField } from '../../lib/content/types.js';
-import type { ValidationResult } from '../../lib/content/types.js';
+import type { NamedField, ValidationResult } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 
 function runtime(validate: (fm: Record<string, unknown>, body: string) => ValidationResult): CairnRuntime {
@@ -270,6 +269,20 @@ describe('deleteAction and drafts the editor cannot open', () => {
     );
     expect(result.data.inboundLinks).toEqual([]);
     expect(JSON.stringify(result.data)).not.toMatch(/secret|other-plan/i);
+  });
+
+  it('counts an entry once when its published copy and its draft both reference the target', async () => {
+    const [, pages] = closedPages().concepts;
+    const path = 'src/content/pages/live-page.md';
+    const manifest = upsertEntry(emptyManifest(), manifestEntryFromFile(pages, { path, raw: DRAFT }));
+    const gh = new GithubDouble({
+      main: { [ENTRY_PATH]: '---\ntitle: Hi\n---\nbody', [path]: DRAFT, [closedPages().manifestPath]: formatManifest(manifest) },
+      'cairn/pages/live-page': { [path]: DRAFT },
+    });
+    gh.install();
+    const routes = createContentRoutesInternal({ runtime: closedPages() });
+    const result = (await routes.deleteAction(deleteEvent(ID))) as unknown as { data: { error: string } };
+    expect(result.data.error).toMatch(/^Cannot delete 2026-05-hi: 1 entry references it/);
   });
 
   it('names a draft the editor can open beside the count', async () => {

@@ -5,9 +5,8 @@ import { mainReadRefs, headlessBackend } from './_main-reads.js';
 import { createContentRoutesInternal } from '../../lib/sveltekit/content-routes.js';
 import { parseManifest } from '../../lib/content/manifest.js';
 import { defineFieldset } from '../../lib/content/fieldset.js';
-import type { NamedField } from '../../lib/content/types.js';
+import type { NamedField, ValidationResult } from '../../lib/content/types.js';
 import { runtime as baseRuntime, postsConcept, contentEvent, json, expectRedirect } from './_content-harness.js';
-import type { ValidationResult } from '../../lib/content/types.js';
 import type { CairnRuntime } from '../../lib/site/types.js';
 import { routingRule } from '../helpers/routing.js';
 

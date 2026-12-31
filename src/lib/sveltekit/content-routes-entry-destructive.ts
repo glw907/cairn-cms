@@ -31,6 +31,7 @@ import {
   type EntryRef,
 } from '../content/manifest.js';
 import { log } from '../log/emit.js';
+import { distinctEntryCount } from './content-routes-media-shared.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { Editor } from '../auth/types.js';
@@ -81,14 +82,33 @@ function entryName(row: { concept: string; id: string }): string {
   return `${row.concept}/${row.id}`;
 }
 
-/** The clause a delete refusal adds to name the blockers it may; empty when there are none to name. */
-function including(names: string[]): string {
-  return names.length ? `, including ${names.join(', ')}` : '';
+/** The drafts blocking a delete or rename, split by whether the editor may be told their names. */
+interface DraftSplit {
+  /** The drafts the editor can open, by name. */
+  open: string[];
+  /** How many more there are that the editor can't open. */
+  closed: number;
+  /** Every blocking draft, counted once each. */
+  total: number;
+}
+
+/** The conflict a write to main raises when main has no head to commit on. */
+function noHead(backend: Backend): CommitConflictError {
+  return new CommitConflictError(`${backend.defaultBranch} (no head)`);
 }
 
 /** The sentence that stands in for the drafts a refusal can't name to this editor. */
 function closedDraftsSentence(count: number): string {
   return `Another editor has unpublished edits in ${count} ${count === 1 ? 'entry' : 'entries'} you can't open.`;
+}
+
+/**
+ * Word a delete's refusal when some blocking drafts are closed to the editor: `total` entries block
+ *  it, `named` are the ones the message may name, and `closed` counts the drafts it may not.
+ */
+function closedDeleteRefusal(id: string, verb: 'include' | 'reference', total: number, named: string[], closed: number): string {
+  const including = named.length ? `, including ${named.join(', ')}` : '';
+  return `Cannot delete ${id}: ${total} ${total === 1 ? `entry ${verb}s` : `entries ${verb}`} it${including}. ${closedDraftsSentence(closed)}`;
 }
 
 /**
@@ -152,15 +172,15 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
    *  the rest. A draft in a concept the access map closes to the editor is only ever counted, since
    *  its id and title are what the map keeps from them.
    */
-  function splitDrafts(editor: Editor, drafts: { concept: string; id: string }[]): { open: string[]; closed: number } {
+  function splitDrafts(editor: Editor, drafts: { concept: string; id: string }[]): DraftSplit {
     const open = new Set<string>();
     const closed = new Set<string>();
     for (const draft of drafts) (canReach(runtime.access, editor, draft.concept) ? open : closed).add(entryName(draft));
-    return { open: [...open], closed: closed.size };
+    return { open: [...open], closed: closed.size, total: open.size + closed.size };
   }
 
   /** Word a rename's refusal over other editors' drafts; `lead` opens the sentence that names the open ones. */
-  function draftsRefusal(lead: string, { open, closed }: { open: string[]; closed: number }): string {
+  function draftsRefusal(lead: string, { open, closed }: DraftSplit): string {
     return [
       ...(open.length ? [`${lead}: ${open.join(', ')}.`] : []),
       ...(closed ? [closedDraftsSentence(closed)] : []),
@@ -203,7 +223,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // older than the head the commit is guarded on, and the commit would then land them.
     const mainHead = await backend.branchHead(backend.defaultBranch);
     if (mainHead === null) {
-      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), changed);
+      return commitFailure(commitFields, noHead(backend), changed);
     }
 
     // An absent manifest degrades the inbound gate to "allow": with no manifest there is nothing to
@@ -247,11 +267,10 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       }
       if (pending.length) {
         logRefused('entry.delete_refused', editor, concept, id, 'pending_includes', pending.length);
-        const { open, closed } = splitDrafts(editor, pending);
+        const { open, closed, total } = splitDrafts(editor, pending);
         if (closed > 0) {
-          const n = open.length + closed;
           return fail(409, {
-            error: `Cannot delete ${id}: ${n} ${n === 1 ? 'entry includes' : 'entries include'} it${including(open)}. ${closedDraftsSentence(closed)}`,
+            error: closedDeleteRefusal(id, 'include', total, open, closed),
             inboundLinks: [],
             inboundKind: 'include',
             id,
@@ -298,9 +317,9 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       if (closed > 0) {
         const published = refRows.filter((row) => row.origin.kind === 'published').map(entryName);
         const named = [...new Set([...published, ...open])];
-        const total = named.length + closed;
+        const total = distinctEntryCount(refRows);
         return fail(409, {
-          error: `Cannot delete ${id}: ${total} ${total === 1 ? 'entry references' : 'entries reference'} it${including(named)}. ${closedDraftsSentence(closed)}`,
+          error: closedDeleteRefusal(id, 'reference', total, named, closed),
           inboundLinks: [],
           id,
         } satisfies DeleteFailure);
@@ -417,7 +436,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // Read by commit id, never by branch name, for the reason deleteEntry gives.
     const mainHead = await backend.branchHead(backend.defaultBranch);
     if (mainHead === null) {
-      return commitFailure(commitFields, new CommitConflictError(`${backend.defaultBranch} (no head)`), changed);
+      return commitFailure(commitFields, noHead(backend), changed);
     }
 
     // Collision guard: refuse if a file already exists at the new path. This 409 covers two cases a
@@ -457,8 +476,8 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       editor,
       (refIndex.get(`${concept.id}/${id}`) ?? []).filter((row) => row.origin.kind === 'branch' && row.origin.branch !== ownBranch),
     );
-    if (conflicts.open.length + conflicts.closed > 0) {
-      logRefused('entry.rename_refused', editor, concept, id, 'branch_references', conflicts.open.length + conflicts.closed);
+    if (conflicts.total > 0) {
+      logRefused('entry.rename_refused', editor, concept, id, 'branch_references', conflicts.total);
       return fail(409, { error: draftsRefusal('Another editor has unpublished edits referencing this entry', conflicts) } satisfies RenameFailure);
     }
 
@@ -475,7 +494,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       }
       if (pending.length) {
         const includers = splitDrafts(editor, pending);
-        logRefused('entry.rename_refused', editor, concept, id, 'branch_includes', includers.open.length + includers.closed);
+        logRefused('entry.rename_refused', editor, concept, id, 'branch_includes', includers.total);
         return fail(409, { error: draftsRefusal('Another editor has unpublished edits including this fragment', includers) } satisfies RenameFailure);
       }
     }

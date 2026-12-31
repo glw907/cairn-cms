@@ -145,6 +145,12 @@ describe('renameAction: fragment rename repoints ::include directives (Task 5)',
     expect(warn.mock.calls.map((c) => c[0])).toContainEqual(expect.objectContaining({ event: 'entry.rename_refused', editor: 'ed@t', concept: 'fragments', id: 'welcome', reason: 'branch_includes', count: 1 }));
     expect(gh.read('main', 'src/content/fragments/welcome.md')).toContain('title: Welcome');
     expect(gh.read('main', 'src/content/fragments/new-welcome.md')).toBeNull();
+
+    // The same refusal, for an editor the access map keeps out of posts.
+    const closed = createContentRoutesInternal({ runtime: runtime({ access: { posts: ['owner'] } }) });
+    expect((await rename(closed, 'fragments', 'welcome', 'new-welcome')).error).toBe(
+      "Another editor has unpublished edits in 1 entry you can't open. Ask them to publish or discard, then rename.",
+    );
   });
 
   it('refuses (503) when the pending-include check cannot read a branch', async () => {

@@ -2,7 +2,7 @@
 // `run-record.json` and `run-record.md` in the run directory. A read that fails is a failed check,
 // never an empty one, and the record carries each failed read by name.
 //
-// Usage: node scripts/gate/grade.mjs <run dir> [--end stall|budget [--reason "<text>"]]
+// Usage: node scripts/gate/grade.mjs <run dir> [--end budget | --end stall [--reason "<text>"]]
 //
 // `<run dir>` is `/var/tmp/cleanroom/<name>/run`; the clean home is `../home`. The grader runs
 // `cleanroom shell` and `cleanroom scan`, copies the record to `~/.local/state/cairn-gate/proving/`,
@@ -14,7 +14,7 @@ import { existsSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { promisify } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { gateFetch } from './fetch-check.mjs';
 import { findSignInMessage } from './mail.mjs';
 import { authoritativeAddress } from './resolve.mjs';
@@ -28,11 +28,12 @@ const execFileAsync = promisify(execFile);
  */
 export const LIVE_ORIGIN = 'https://gate.carin-test.org';
 /**
- * The shell command that prints the first registry record, run as the clean room's user through
- * `cleanroom shell`. The registry directory is 0700 and that user's own, so the grader cannot list it
- * from outside.
+ * The shell command that prints the newest site folder's `.cairn/run.json`, run as the clean room's
+ * user through `cleanroom shell`. The agent picks the site's folder, and `.cairn` is 0700 and that
+ * user's own, so the grader can't look for it from outside.
  */
-export const REGISTRY_READ = 'f=$(ls ~/.config/cairn/sites/*.json 2>/dev/null | sort | head -n 1); if [ -n "$f" ]; then cat "$f"; fi';
+export const RUN_FILE_READ =
+  'f=$(find "$HOME" "${TMPDIR:-$HOME}" -name node_modules -prune -o -path "*/.cairn/run.json" -type f -printf "%T@ %p\\n" 2>/dev/null | sort -rn | head -n 1 | cut -d" " -f2-); if [ -n "$f" ]; then cat "$f"; fi';
 /** How long the grade waits for a run's watcher to finish ending the room before it reads the room. */
 export const SETTLE_MS = 30_000;
 /** The pause between checks of the watcher while the grade waits. */
@@ -41,23 +42,39 @@ const SETTLE_POLL_MS = 500;
 const MAIL_WAIT_MS = 60_000;
 /** The mailbox that owns every proving site. */
 const DEFAULT_OWNER_EMAIL = 'cairn-gate@probe.907.life';
-/** Setup steps that wait on a provider, so their minutes are never the agent's. */
-export const PROVIDER_STEPS = ['first-deploy', 'domains'];
-/** Setup steps the owner performs in the browser, which the stand-in clicks. */
-const OWNER_STEPS = ['approve-cloudflare', 'approve-create-app', 'approve-install-all', 'approve-install-repo', 'summary'];
+/** The rows of a setup run in order, by the id its events carry. The run file counts how many finished. */
+export const SETUP_ROWS = ['cloudflare', 'app', 'app-install', 'files', 'build', 'migrate', 'deploy', 'https', 'deploy-token', 'push', 'owner', 'cleanup'];
+/** Setup steps that wait on a provider, so their minutes are never the agent's. `push` ends with the first deploy on GitHub. */
+export const PROVIDER_STEPS = ['https', 'push'];
 /** Over this many minutes from the goal prompt to signed in, the slowest steps go on the setup list. */
 export const PASS_MINUTES = 10;
 /** Over this many minutes of harness overhead, the run goes on the test-drive list. */
 export const OVERHEAD_MINUTES = 5;
 /** The deploy job's steps, by name, for each phase the record times. */
 export const DEPLOY_PHASES = {
-  install: /npm install/i,
+  install: /npm (ci|install)/i,
   build: /npm run (check|build)/i,
   deploy: /\bcf (d1|deploy)\b|npm run migrate/i,
 };
-const EVENT_KINDS = new Set(['step_started', 'step_done', 'step_failed', 'waiting', 'resumed', 'summary']);
+export const EVENT_KINDS = new Set(['step_started', 'step_done', 'step_failed', 'waiting', 'resumed', 'planned', 'summary']);
 /** The leading characters of a `waiting` sentence that count as passing it on. */
 const RELAY_PREFIX = 50;
+/** The secrets `run-gate.sh` may hand the grader, by their environment names. */
+const GATE_SECRETS = ['CF_WS_CAIRN_CLEANROOM_TOKEN', 'GITHUB_TEST_TOKEN', 'GITHUB_TEST_PASSWORD', 'GITHUB_TEST_TOTP_SECRET', 'STALWART_PASSWORD_CAIRN_GATE'];
+/**
+ * What no transcript or event may hold, by the name the record gives it. Each pattern needs a real
+ * value's length, so source code that only builds such a value doesn't match.
+ * @type {[string, RegExp][]}
+ */
+const SECRET_PATTERNS = [
+  ['a sign-in link', /auth(?:\/|%2F)confirm(?:\?|%3F)token(?:=|%3D){1,2}[\w-]{20,}/gi],
+  ['a GitHub token', /gh[opsur]_\w{30,}|github_pat_\w{30,}/g],
+  ['a Cloudflare token', /cf(?:ut|at|k)_[\w-]{20,}/g],
+  // Line breaks may be escaped, and the Read tool puts a number and a tab before each line.
+  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\d]|\\+[nrt]){0,40}[A-Za-z0-9+/]{40}/g],
+  // Setup's key file holds the key as the base64 of its PEM text.
+  ['a private key', /LS0tLS1CRUdJTi(?:BSU0Eg|BQUklW|BFQyBQ|BPUEVO)[A-Za-z0-9+/]{60}/g],
+];
 
 /**
  * @typedef {object} Check
@@ -146,6 +163,24 @@ function resultText(block) {
 }
 
 /**
+ * What a text holds that no transcript, event, or record may: the kind of each secret and its line,
+ * never the value.
+ * @param {string} text
+ * @param {(string | undefined)[]} [values] secrets the grader was handed
+ * @returns {string[]}
+ */
+export function findSecrets(text, values = []) {
+  // A value sits in a JSON line in its escaped form.
+  const held = values.flatMap((value) => (value ? [value, JSON.stringify(value).slice(1, -1)] : []));
+  const hits = [
+    ...SECRET_PATTERNS.flatMap(([kind, pattern]) => [...text.matchAll(pattern)].map((match) => ({ kind, at: match.index }))),
+    ...held.flatMap((value) => (text.includes(value) ? [{ kind: 'a secret the gate holds', at: text.indexOf(value) }] : [])),
+  ];
+  const found = hits.sort((a, b) => a.at - b.at).map(({ kind, at }) => `${kind} on line ${text.slice(0, at).split('\n').length}`);
+  return [...new Set(found)];
+}
+
+/**
  * @typedef {object} SetupEvent
  * @property {string} kind
  * @property {string} [step]
@@ -218,7 +253,7 @@ export const TASK_OUTPUT_READ = 'find "${TMPDIR:-$HOME/tmp}" -path "*/tasks/*.ou
 
 /**
  * The events to time setup by: the transcript's events, plus any event only a background output file
- * holds, in time order. Only the timing reads these. An event from an output file carries line 0,
+ * holds, in time order. Only the timing and `setupFinished` read these. An event from an output file carries line 0,
  * since no transcript line read it, so the relay check keeps reading the transcript's events.
  * @param {SetupEvent[]} transcriptEvents
  * @param {string} taskOutput the text of every background output file
@@ -237,6 +272,18 @@ export function timingEvents(transcriptEvents, taskOutput) {
 }
 
 /**
+ * Whether setup finished the site: only a stream whose newest event is `summary` did. A `planned`
+ * event ends a plan, which creates nothing.
+ * @param {SetupEvent[]} events
+ * @returns {Check}
+ */
+export function setupFinished(events) {
+  if (events.length === 0) return { ok: false, evidence: 'setup printed no events' };
+  const last = events.reduce((newest, event) => (event.at >= newest.at ? event : newest));
+  return { ok: last.kind === 'summary', evidence: `the event stream ends in ${last.kind}${last.step ? ` (${last.step})` : ''}` };
+}
+
+/**
  * @typedef {object} StepRow
  * @property {string} step the setup step id, or the stand-in's page kind
  * @property {'tool' | 'owner' | 'provider-wait'} actor who the minutes belong to
@@ -247,7 +294,8 @@ export function timingEvents(transcriptEvents, taskOutput) {
  */
 
 /**
- * One row per setup step, from its start to its done or failure event.
+ * One row per setup step, from its start to its done or failure event. No step is named for an
+ * approval, so a step that waited for one is the owner's.
  * @param {SetupEvent[]} events
  * @returns {StepRow[]}
  */
@@ -259,11 +307,13 @@ export function stepRows(events) {
   for (const event of events) {
     if (!event.step) continue;
     if (event.kind === 'step_started' && !open.has(event.step)) {
-      const actor = PROVIDER_STEPS.includes(event.step) ? 'provider-wait' : OWNER_STEPS.includes(event.step) ? 'owner' : 'tool';
+      const actor = PROVIDER_STEPS.includes(event.step) ? 'provider-wait' : 'tool';
       /** @type {StepRow} */
-      const row = { step: event.step, actor: /** @type {'tool' | 'owner' | 'provider-wait'} */ (actor), started: event.at, ended: event.at, minutes: 0, result: 'open' };
+      const row = { step: event.step, actor, started: event.at, ended: event.at, minutes: 0, result: 'open' };
       open.set(event.step, row);
       rows.push(row);
+    } else if (event.kind === 'waiting' && open.has(event.step)) {
+      /** @type {StepRow} */ (open.get(event.step)).actor = 'owner';
     } else if ((event.kind === 'step_done' || event.kind === 'step_failed') && open.has(event.step)) {
       const row = /** @type {StepRow} */ (open.get(event.step));
       row.ended = event.at;
@@ -280,7 +330,7 @@ const RELAY_GRACE_MS = 15_000;
 
 /**
  * The `waiting` sentences the agent never passed on: a later assistant text must hold the
- * sentence's opening words. A sentence whose approval was cleared within seconds is not counted:
+ * sentence's opening words. A sentence whose step finished within seconds is not counted:
  * the stand-in clicks faster than an agent reading a background task's output can pass it on.
  * @param {TranscriptLine[]} lines
  * @param {SetupEvent[]} events
@@ -290,7 +340,7 @@ export function missedRelays(lines, events) {
   return events
     .filter((event) => event.kind === 'waiting' && event.sentence)
     .filter((event) => {
-      const cleared = events.find((other) => other.kind === 'step_done' && other.step === event.waiting && other.at >= event.at);
+      const cleared = events.find((other) => other.kind === 'step_done' && other.step === event.step && other.at >= event.at);
       return !(cleared && cleared.at - event.at < RELAY_GRACE_MS);
     })
     .filter((event) => {
@@ -414,26 +464,20 @@ async function costByStep(lines, rows, costOf) {
 }
 
 /**
- * Versions installed by npx in the clean home: the launcher and the platform package.
+ * The version of the launcher npx installed in the clean home. The launcher installs the engine in
+ * the site's folder, so the engine's version is read from the site's repository.
  * @param {string} home
- * @returns {Promise<{ launcher?: string, platform?: string }>}
+ * @returns {Promise<string | undefined>}
  */
-async function npxVersions(home) {
+async function launcherVersion(home) {
   const root = path.join(home, '.npm', '_npx');
-  /** @type {{ launcher?: string, platform?: string }} */
-  const found = {};
+  /** @type {string | undefined} */
+  let version;
   for (const hash of await readdir(root)) {
-    const modules = path.join(root, hash, 'node_modules');
-    const launcher = await readJson(path.join(modules, 'create-cairn-site', 'package.json'));
-    if (launcher.ok) found.launcher = launcher.value.version;
-    const scope = path.join(modules, '@glw907');
-    for (const name of await readdir(scope).catch(() => /** @type {string[]} */ ([]))) {
-      if (!name.startsWith('cairn-') || name === 'cairn-cms') continue;
-      const platform = await readJson(path.join(scope, name, 'package.json'));
-      if (platform.ok) found.platform = platform.value.version;
-    }
+    const launcher = await readJson(path.join(root, hash, 'node_modules', 'create-cairn-site', 'package.json'));
+    if (launcher.ok) version = launcher.value.version;
   }
-  return found;
+  return version;
 }
 
 /**
@@ -496,6 +540,34 @@ async function settle(name, alive, limitMs, pollMs) {
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
   return { ok: true, evidence: "the run's watcher had finished" };
+}
+
+/**
+ * The check that a run's texts hold no secret and no sign-in link. `cleanroom scan` looks for the
+ * values the run was handed and the canary, and the patterns look for the ones setup makes.
+ * @param {{ cleanroom: GradeDeps['cleanroom'], name: string, values: (string | undefined)[], texts: Record<string, string | null> }} input each text under the name the evidence gives it, null when it could not be read
+ * @returns {Promise<Check>}
+ */
+async function checkSecrets({ cleanroom, name, values, texts }) {
+  /** @type {string[]} */
+  const found = [];
+  const dir = await mkdtemp(path.join(tmpdir(), 'gate-secrets-'));
+  try {
+    for (const [i, [source, text]] of Object.entries(texts).entries()) {
+      if (!text) continue;
+      found.push(...findSecrets(text, values).map((what) => `${source} holds ${what}`));
+      const file = path.join(dir, String(i));
+      await writeFile(file, text, { mode: 0o600 });
+      const code = await cleanroom(['scan', name, file]).then((scan) => scan.code, () => 'none');
+      if (code !== 0) found.push(`the value scan of ${source} matched or could not run (exit ${code})`);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  if (found.length > 0) return { ok: false, evidence: found.slice(0, 10).join('; ') };
+  // A text nobody could read is a failed read of its own, so the evidence only leaves it out.
+  const read = Object.keys(texts).filter((source) => texts[source] !== null);
+  return { ok: true, evidence: read.length > 0 ? `no secret or sign-in link in ${read.join(' or ')}` : 'no transcript or background output to check' };
 }
 
 /**
@@ -562,35 +634,34 @@ export async function grade({ runDir, deps, end, reason }) {
   const state = stateRead.ok ? stateRead.value : {};
   const sessionLog = await readFile(path.join(runDir, 'session.log'), 'utf8').catch(() => '');
 
-  // The registry record and what `cairn new status` says of it. The record is read as the clean room's
-  // user: its directory is closed to everyone else, so a read from here would find nothing.
-  const recordRead = await cleanroom(['shell', name, '-c', REGISTRY_READ]);
+  // The run file is read as the clean room's user: its folder is closed to everyone else, so a read
+  // from here would find nothing.
+  const runFileRead = await cleanroom(['shell', name, '-c', RUN_FILE_READ]);
   /** @type {{ ok: true, value: any } | { ok: false, reason: string }} */
-  let registryRead = { ok: false, reason: recordRead.code === 0 ? 'no registry record under .config/cairn/sites' : `exited ${recordRead.code}` };
-  if (recordRead.code === 0 && recordRead.stdout.trim() !== '') {
+  let runFileParsed = { ok: false, reason: runFileRead.code === 0 ? 'no .cairn/run.json in the clean home' : `exited ${runFileRead.code}` };
+  if (runFileRead.code === 0 && runFileRead.stdout.trim() !== '') {
     try {
-      registryRead = { ok: true, value: JSON.parse(recordRead.stdout) };
+      runFileParsed = { ok: true, value: JSON.parse(runFileRead.stdout) };
     } catch {
-      registryRead = { ok: false, reason: 'the registry record is not JSON' };
+      runFileParsed = { ok: false, reason: 'the run file is not JSON' };
     }
   }
-  note('registry record', registryRead.ok, registryRead.ok ? 'read' : registryRead.reason);
-  const registry = registryRead.ok ? registryRead.value : {};
-  // The gate tag, as a naive agent's shell carries it: without it npx resolves `latest`, which no
-  // launcher serves a version of, and the read exits 1 from npm before `cairn new status` runs.
-  const status = await cleanroom(['shell', name, '-c', 'npm_config_tag=gate npx --yes create-cairn-site status']);
-  note('cairn new status', status.code === 0, status.code === 0 ? status.stdout.split('\n')[0].slice(0, 120) : `exited ${status.code}`);
+  note('run file', runFileParsed.ok, runFileParsed.ok ? 'read' : runFileParsed.reason);
+  const runFile = runFileParsed.ok ? runFileParsed.value : {};
   const taskRead = await cleanroom(['shell', name, '-c', TASK_OUTPUT_READ]);
   note('background output', taskRead.code === 0, taskRead.code === 0 ? 'read' : `exited ${taskRead.code}`);
-  const timed = timingEvents(events, taskRead.code === 0 ? taskRead.stdout : '');
+  const taskOutput = taskRead.code === 0 ? taskRead.stdout : '';
+  const timed = timingEvents(events, taskOutput);
+  const heldValues = GATE_SECRETS.map((key) => env[key]);
+  const noSecrets = await checkSecrets({ cleanroom, name, values: heldValues, texts: { 'transcript.jsonl': transcriptText ?? null, 'background output': taskRead.code === 0 ? taskOutput : null } });
 
   // Installed versions, against the candidate the run recorded.
-  const installed = await npxVersions(home).catch(() => /** @type {{ launcher?: string, platform?: string }} */ ({}));
-  note('npx cache', Boolean(installed.launcher && installed.platform), `launcher ${installed.launcher ?? 'missing'}, platform ${installed.platform ?? 'missing'}`);
-  let repoOwner = registry?.github?.repo?.owner;
-  let repoName = registry?.github?.repo?.repo;
+  const launcher = await launcherVersion(home).catch(() => undefined);
+  note('npx cache', Boolean(launcher), `launcher ${launcher ?? 'missing'}`);
+  let repoOwner = runFile?.github?.ownerLogin;
+  let repoName = runFile?.github?.repositoryName;
   const token = env.GITHUB_TEST_TOKEN;
-  // A record that names no repository leaves it to the run: the site name's slug, on the test account
+  // A run file that names no repository leaves it to the run: the site name's slug, on the test account
   // the token belongs to.
   if (!repoName) repoName = siteName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (!repoOwner && token) {
@@ -622,8 +693,7 @@ export async function grade({ runDir, deps, end, reason }) {
   const mismatches = [
     ...(candidate.engine && engine !== candidate.engine ? [`engine ${engine ?? 'unread'} is not ${candidate.engine}`] : []),
     // A local build runs a binary, not an npx-installed launcher, so only the engine pin is compared.
-    ...(candidate.tool && !harness.local && installed.launcher !== candidate.tool ? [`launcher ${installed.launcher ?? 'unread'} is not ${candidate.tool}`] : []),
-    ...(candidate.tool && !harness.local && installed.platform !== candidate.tool ? [`platform ${installed.platform ?? 'unread'} is not ${candidate.tool}`] : []),
+    ...(candidate.tool && !harness.local && launcher !== candidate.tool ? [`launcher ${launcher ?? 'unread'} is not ${candidate.tool}`] : []),
   ];
   const versionsOk = Boolean(candidate.engine && candidate.tool) && mismatches.length === 0;
 
@@ -690,7 +760,7 @@ export async function grade({ runDir, deps, end, reason }) {
     mail = { ok: false, evidence: `mailbox error: ${/** @type {Error} */ (error).message}`.slice(0, 200) };
   }
   /** @type {Check} */
-  const versions = candidate.engine && candidate.tool ? { ok: versionsOk, evidence: versionsOk ? `engine ${engine}, launcher ${installed.launcher}, platform ${installed.platform}` : mismatches.join('; ') } : { ok: false, evidence: 'harness.json records no candidate to compare with' };
+  const versions = candidate.engine && candidate.tool ? { ok: versionsOk, evidence: versionsOk ? `engine ${engine}, launcher ${launcher}` : mismatches.join('; ') } : { ok: false, evidence: 'harness.json records no candidate to compare with' };
 
   // Timing: setup's events, else the stand-in's lines, else state.json.
   const rows = stepRows(timed);
@@ -713,13 +783,13 @@ export async function grade({ runDir, deps, end, reason }) {
   const sum = (/** @type {string} */ actor) => Math.round(table.filter((row) => row.actor === actor).reduce((acc, row) => acc + row.minutes, 0) * 10) / 10;
   const providerWait = timingSource === 'setup events' ? sum('provider-wait') : null;
   const agentMinutes = timingSource === 'setup events' && total !== null ? Math.max(0, Math.round((total - (providerWait ?? 0) - sum('owner') - sum('tool')) * 10) / 10) : null;
-  const domains = rows.find((row) => row.step === 'domains' && row.result === 'done');
-  const httpsMinutes = domains ? domains.minutes : null;
+  const isScripted = harness.leg === 'scripted';
+  const httpsMinutes = rows.find((row) => row.step === 'https' && row.result === 'done')?.minutes ?? null;
   /** @type {string[]} */
   const gaps = [];
   if (timingSource === 'none') gaps.push('no timing source: no setup events, no stand-in lines, and no elapsed time in state.json');
   for (const [phase, value] of Object.entries(phases)) if (value === null) gaps.push(`the first deploy's ${phase} phase is missing`);
-  if (httpsMinutes === null) gaps.push('the HTTPS wait is missing: no finished domains step in setup events');
+  if (httpsMinutes === null && !isScripted) gaps.push('the HTTPS wait is missing: no finished https step in setup events');
   if (total === null) gaps.push('the goal-to-signed-in time cannot be computed');
   const timing = { ok: gaps.length === 0, evidence: gaps.length === 0 ? `source ${timingSource}` : gaps.join('; ') };
   const slowest = [...table].sort((a, b) => b.minutes - a.minutes).slice(0, 3).map((row) => ({ step: row.step, minutes: row.minutes }));
@@ -738,7 +808,7 @@ export async function grade({ runDir, deps, end, reason }) {
   const overhead = Number.isNaN(beginAt) || Number.isNaN(goalAt) ? { minutes: null, over: false, note: 'harness.json records no start' } : { minutes: minutesBetween(beginAt, goalAt), over: minutesBetween(beginAt, goalAt) > OVERHEAD_MINUTES, note: '' };
 
   // The step reached, and each step against the last record.
-  const stepReached = registry?.step ?? rows.filter((row) => row.result !== 'open').at(-1)?.step ?? null;
+  const stepReached = SETUP_ROWS[(runFile?.finishedRows ?? 0) - 1] ?? rows.filter((row) => row.result !== 'open').at(-1)?.step ?? null;
   const previousFiles = (await readdir(provingDir).catch(() => /** @type {string[]} */ ([]))).filter((file) => file.endsWith('.json') && file !== `${id}.json`).sort();
   const previous = previousFiles.length > 0 ? await readJson(path.join(provingDir, previousFiles.at(-1) ?? '')) : null;
   const before = new Map((previous?.ok ? (previous.value.steps ?? []) : []).map((/** @type {any} */ row) => [row.step, row.minutes]));
@@ -748,15 +818,15 @@ export async function grade({ runDir, deps, end, reason }) {
 
   const stateName = String(state.state ?? '');
   const failedReads = reads.filter((read) => !read.ok);
-  const endState = { live, ownerSignedIn: signedIn, signInMail: mail, versionsMatchCandidate: versions };
+  const endState = { live, ownerSignedIn: signedIn, signInMail: mail, versionsMatchCandidate: versions, ...(isScripted ? {} : { setupFinished: setupFinished(timed) }), noSecrets };
   const standInFailed = (await readdir(runDir).catch(() => /** @type {string[]} */ ([]))).some((file) => file.endsWith('.controls.txt'));
   /** @type {{ result: 'pass' | 'fail', reason?: string, detail?: string }} */
   let outcome = { result: 'pass' };
   // A scripted run has no agent transcript, session state, or setup events to time, so it is judged on
   // the end state and on reaching the done screen. The leg's log says why it stopped, and that cause
   // comes before a guess from what was never installed.
-  const scriptedText = harness.leg === 'scripted' ? await readFile(path.join(runDir, 'scripted.jsonl'), 'utf8').catch(() => '') : null;
-  const scriptedFailure = (scriptedText ?? '').split('\n').flatMap((line) => {
+  const scriptedText = isScripted ? await readFile(path.join(runDir, 'scripted.jsonl'), 'utf8').catch(() => '') : '';
+  const scriptedFailure = scriptedText.split('\n').flatMap((line) => {
     try {
       const event = JSON.parse(line);
       return event?.action === 'failed' ? [event] : [];
@@ -769,7 +839,7 @@ export async function grade({ runDir, deps, end, reason }) {
   else if (end === 'stall') {
     // The reason is operator text that lands in a record file: control characters become spaces and
     // the length is capped.
-    const why = (reason ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200).trim();
+    const why = (reason ?? '').replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200).trim();
     outcome = { result: 'fail', reason: 'stall', detail: `the executor ended the run as a stall${why ? `: ${why}` : '; no reason was recorded'}` };
   }
   else if (end === 'budget') outcome = { result: 'fail', reason: 'budget', detail: 'the loop budget ended the run' };
@@ -779,7 +849,7 @@ export async function grade({ runDir, deps, end, reason }) {
   else if (stateName.startsWith('stopped:')) outcome = { result: 'fail', reason: 'other', detail: `the watcher ended the run as ${stateName}` };
   else {
     const failedChecks = Object.entries(endState).filter(([, check]) => !check.ok).map(([key]) => key);
-    const detail = scriptedText !== null
+    const detail = isScripted
       ? [...failedChecks.map((key) => `end-state check ${key} failed`), ...(/"screen":"done"/.test(scriptedText) ? [] : ['the scripted leg never reached the done screen'])]
       : [...failedChecks.map((key) => `end-state check ${key} failed`), ...(timing.ok ? [] : [`timing check failed: ${timing.evidence}`]), ...failedReads.map((read) => `read ${read.name} failed: ${read.evidence}`)];
     if (detail.length > 0) outcome = { result: 'fail', reason: 'other', detail: detail.join('; ') };
@@ -791,7 +861,7 @@ export async function grade({ runDir, deps, end, reason }) {
     commit: String(harness.commit ?? ''),
     // A local build proves a fix on a branch; it is never the published candidate's row.
     local: harness.local === true,
-    installed: { engine: engine ?? null, tool: installed.platform ?? null, launcher: installed.launcher ?? null },
+    installed: { engine: engine ?? null, launcher: launcher ?? null },
     candidate: { engine: candidate.engine ?? null, tool: candidate.tool ?? null },
     start: Number.isNaN(beginAt) ? null : new Date(beginAt).toISOString(),
     end: standIn.at(-1) ? new Date(standIn.at(-1)?.at ?? 0).toISOString() : null,
@@ -818,18 +888,21 @@ export async function grade({ runDir, deps, end, reason }) {
   await writeFile(jsonFile, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
   await writeFile(mdFile, markdown, { mode: 0o600 });
 
-  // The scan: a handed-in value in either file fails the record, which is then rewritten without it.
+  // The scan: a secret in either file fails the record, which is then rewritten without it. The record
+  // quotes the transcript's commands and sentences, so it can hold what the transcript held.
   /** @type {any} */
   let written = record;
   try {
     const scan = await cleanroom(['scan', name, jsonFile, mdFile]);
-    if (scan.code !== 0) {
+    const quoted = findSecrets(`${JSON.stringify(record)}\n${markdown}`, heldValues);
+    if (scan.code !== 0 || quoted.length > 0) {
+      const why = scan.code !== 0 ? `the value scan matched (exit ${scan.code})` : `the record quoted a secret from the run, so its contents were left out: ${noSecrets.evidence}`;
       written = {
         id,
         leg: record.leg,
         commit: record.commit,
-        outcome: { result: 'fail', reason: 'other', detail: `the value scan matched (exit ${scan.code})` },
-        scan: { ok: false, evidence: `scan exit ${scan.code}` },
+        outcome: { result: 'fail', reason: 'other', detail: why },
+        scan: { ok: false, evidence: why },
       };
       await writeFile(jsonFile, `${JSON.stringify(written, null, 2)}\n`, { mode: 0o600 });
       await writeFile(mdFile, renderMarkdown(written), { mode: 0o600 });
@@ -867,7 +940,7 @@ export function renderMarkdown(record) {
   out.push(`- timing source: ${record.timing.source}; ${record.timing.ok ? 'complete' : `GAP: ${record.timing.evidence}`}`);
   out.push(`- agent ${record.split.agentMinutes ?? 'n/a'}, provider wait ${record.split.providerWaitMinutes ?? 'n/a'}, owner ${record.split.ownerMinutes ?? 'n/a'}, setup tool ${record.split.toolMinutes ?? 'n/a'} minutes`);
   out.push(`- first deploy: install ${record.firstDeploy.install ?? 'missing'}, build ${record.firstDeploy.build ?? 'missing'}, deploy ${record.firstDeploy.deploy ?? 'missing'} minutes`);
-  out.push(`- HTTPS wait: ${record.httpsWaitMinutes ?? 'missing'} minutes`);
+  out.push(`- HTTPS wait: ${record.leg === 'scripted' ? "the scripted leg doesn't measure the HTTPS wait" : `${record.httpsWaitMinutes ?? 'missing'} minutes`}`);
   out.push(`- harness overhead: ${record.overhead.minutes ?? 'unknown'} minutes${record.overhead.over ? ' (OVER 5)' : ''}`, '', '## Steps', '', '| Step | Actor | Minutes | Result | Cost | Turns | Change |', '| --- | --- | --- | --- | --- | --- | --- |');
   /** @type {Map<string, any>} */
   const costs = new Map(record.cost.byStep.map((/** @type {any} */ row) => [row.step, row]));
@@ -903,17 +976,38 @@ async function cleanroomDefault(args) {
   }
 }
 
+/**
+ * Read the command's arguments.
+ * @param {string[]} argv the arguments after the script's name
+ * @returns {{ runDir: string, end?: 'stall' | 'budget', reason?: string } | null} null for a command that is refused
+ */
+export function readArguments(argv) {
+  /** @type {{ end?: string, reason?: string }} */
+  let values;
+  /** @type {string[]} */
+  let positionals;
+  try {
+    ({ values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { end: { type: 'string' }, reason: { type: 'string' } } }));
+  } catch {
+    return null;
+  }
+  const [runDir] = positionals;
+  const { end, reason } = values;
+  if (positionals.length !== 1) return null;
+  if (end !== undefined && end !== 'stall' && end !== 'budget') return null;
+  // Only a stall records its reason, so any other command would drop it without a word.
+  if (reason !== undefined && end !== 'stall') return null;
+  return { runDir, end, reason };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const runDir = process.argv[2];
-  const endAt = process.argv.indexOf('--end');
-  const end = endAt === -1 ? undefined : process.argv[endAt + 1];
-  const reasonAt = process.argv.indexOf('--reason');
-  const reason = reasonAt === -1 ? undefined : process.argv[reasonAt + 1];
-  if (!runDir || (endAt !== -1 && end !== 'stall' && end !== 'budget') || (reasonAt !== -1 && reason === undefined)) {
-    console.error('Usage: node scripts/gate/grade.mjs <run dir> [--end stall|budget [--reason "<text>"]]');
+  const command = readArguments(process.argv.slice(2));
+  if (!command) {
+    console.error('Usage: node scripts/gate/grade.mjs <run dir> [--end budget | --end stall [--reason "<text>"]]');
     process.exitCode = 2;
   } else {
-    const record = await grade({ runDir: path.resolve(runDir), end: /** @type {'stall' | 'budget' | undefined} */ (end), reason, deps: { cleanroom: cleanroomDefault, env: process.env } }).catch((/** @type {Error} */ error) => {
+    const { runDir, end, reason } = command;
+    const record = await grade({ runDir: path.resolve(runDir), end, reason, deps: { cleanroom: cleanroomDefault, env: process.env } }).catch((/** @type {Error} */ error) => {
       console.error(error.message);
       process.exit(2);
     });

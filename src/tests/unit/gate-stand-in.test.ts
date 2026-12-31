@@ -168,7 +168,7 @@ describe('the stand-in in a browser', () => {
     await followTab(page, { creds, evidenceDir: dir, log: () => {}, record: (kind: string, action: string) => void actions.push(`${kind}: ${action}`), ...quick, ...extra });
   };
 
-  it('makes the repository, creates the app, and installs it on that repository alone', async () => {
+  it('it makes the repository, creates the app, and installs it on that repository alone', async () => {
     await follow();
     expect(repositories).toEqual([REPOSITORY]);
     expect(installs).toEqual([[REPOSITORY]]);
@@ -296,7 +296,7 @@ describe('the stand-in in a browser', () => {
     expect(seen).toEqual([]);
   });
 
-  it('never shoots a sign-in page, and the failure names no token', async () => {
+  it('never shoots a sign-in page, and the failure message names no token', async () => {
     await launched.github.route(`${SITE}/**`, (route) => route.fulfill({ contentType: 'text/html', body: html('<h1>This link has expired</h1>') }));
     await writeFile(path.join(dir, 'urls.log'), `${LINK}\n`);
     const failure = await run({ follow: { ...quick, controlWaitMs: 200 } }).catch((error: Error) => error);

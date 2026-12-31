@@ -2,7 +2,7 @@
 
 The `cairn` command is being rebuilt inside the `@glw907/cairn-cms` package, and the commands on this page don't run until it ships.
 
-The `cairn doctor` command checks a cairn site's configuration and prints a report of every check. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder, makes one request for the site's `robots.txt`, needs no credential, and changes nothing.
+The `cairn doctor` command runs six checks on a cairn site's configuration and prints the result of each. When a check fails, the report also prints a link to the section of this page that explains the check. A reader who arrives from one result needs only the section its link names. `cairn doctor` reads the files in the site's folder. It needs no credential and changes nothing in the site.
 
 The following list routes you to the right page for each situation.
 
@@ -20,7 +20,7 @@ The following list routes you to the right page for each situation.
    cairn doctor
    ```
 
-In a terminal, the report groups the checks under headings: failing checks first, each with its fix and link, then the checks that couldn't run, then any notes. The passing checks fold to one count line, such as `3 passing`, and the skipped ones to one line, such as `2 do not apply`, that names them. When the output goes to a pipe, a file, or a CI log, the report prints one line for each check instead, in the form that follows.
+The report prints one line for each check, then a block for each failure, then a count. It reads the same in a terminal, a file, and a CI log.
 
 The following report comes from a run against the showcase site in cairn's repository. Every check passed.
 
@@ -35,15 +35,13 @@ PASS  No site-wide no-referrer policy: checked src/hooks.server.ts
 6 passed, 0 failed, 0 skipped, 0 info, 0 unchecked
 ```
 
-In this form, each line starts with one of five words:
+Each check's line starts with one of five words:
 
 - `PASS`: the check ran and the site is fine.
 - `FAIL`: the check ran and found a problem. A blocker stops someone from signing in or the site from working. A warning is a real problem that blocks nobody today.
 - `SKIP`: the check doesn't apply, usually because there was nothing local to read.
 - `UNCHECKED`: the check applied but couldn't read the input it needed.
-- `INFO`: the check couldn't see enough to answer, or it carries an advisory.
-
-A terminal shows the same five results without the words. A `FAIL` check sits under `failing`, an `UNCHECKED` one under `could not run`, and an `INFO` one under `notes`. A `PASS` counts toward the `passing` line, and the skip line, which reads `1 does not apply` or `<n> do not apply`, names each `SKIP`. The rest of this page uses the five words for both forms.
+- `INFO`: the check has a note for you and found no failure. None of the six checks prints one today.
 
 A skip is neither a pass nor a failure. It means the check had nothing to examine. The Referrer-Policy check, for one, skips a site that has neither of the two files it reads, and its line says to check the policy by hand.
 
@@ -60,37 +58,30 @@ Workers Logs has no sink failed.
 5 passed, 1 failed, 0 skipped, 0 info, 0 unchecked
 ```
 
-The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. A check's title changes with its result, so a passing line and a failing line word the same check differently. Each section heading names the remedy. The following table maps each title to its section.
+The report names a check by its title and never by its condition id. This page files each check under its condition id, a name such as `config.bindings-missing`, because the id is how the rest of cairn's diagnostics refer to the same problem. A check's title changes with its result, so a passing line and a failing line word the same check differently. Each section heading names the remedy.
 
-A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging and bindings checks fail only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
+A site that `cairn new` built starts with Workers Logs switched on and the `EMAIL`, `AUTH_DB`, and `MEDIA_BUCKET` bindings declared in its template, so the logging check fails, and the site record check reports a missing binding, only after someone changes the site's configuration. The dependency check can still fail later as packages drift, with nothing customized.
 
 `cairn doctor` makes no network request, so it can't run a check that needs a deployed site or a credential. No other `cairn` command runs one either. For a problem on the live site, start at [Troubleshoot a live site](./troubleshooting.md).
 
 ## Find a check by its title
 
-The following table maps each report title to its section and to the command that runs the check.
+`cairn doctor` runs six checks, listed here in the order the report prints them. A failing line opens with the first title, and a passing line with the second.
 
-| Report title | Section | Checked by |
+| Title when it fails | Title when it passes | Section |
 | --- | --- | --- |
-| Always Use HTTPS | [Force HTTPS at the edge](#force-https-at-the-edge) | No command |
-| Email sending domain | [Onboard the sending domain](#onboard-the-sending-domain) | No command |
-| Worker bindings | [Deploy the Worker with its bindings](#deploy-the-worker-with-its-bindings) | No command. `cairn doctor` reports a missing binding as "Site record does not match the Cloudflare config" |
-| Media bucket binding | [Declare the media bucket binding](#declare-the-media-bucket-binding) | `cairn doctor` |
-| Workers Logs | [Turn on observability](#turn-on-observability) | `cairn doctor` |
-| Trusted origins | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) | `cairn doctor` |
-| Site-wide Referrer-Policy | [Scope a site-wide no-referrer policy](#scope-a-site-wide-no-referrer-policy) | `cairn doctor` |
-| PUBLIC_ORIGIN | [Set the public origin](#set-the-public-origin) | `cairn doctor` |
-| Site config | [Validate the site config](#validate-the-site-config) | `cairn doctor` |
-| Site record | [Validate the site record](#validate-the-site-record) | `cairn doctor` |
-| Framework dependencies | [Meet the dependency floors](#meet-the-dependency-floors) | `cairn doctor` |
-| AI posture | [Make the stated AI posture effective](#make-the-stated-ai-posture-effective) | `cairn doctor` |
-| Guard role vocabulary | [Provision the auth store](#provision-the-auth-store) | No command |
-| Auth store migrations | [Provision the auth store](#provision-the-auth-store) | No command |
-| Sign-in database | [Provision the auth store](#provision-the-auth-store) | No command |
-| Custom /admin mount | [Wire the admin mount](#wire-the-admin-mount) | `cairn doctor` |
-| GitHub App | [Install the GitHub App](#install-the-github-app) | No command |
+| Site record does not match the Cloudflare config | Site record matches cloudflare.config.ts | [Validate the site record](#validate-the-site-record) |
+| Site config does not validate | Site config validates | [Validate the site config](#validate-the-site-config) |
+| Workers Logs has no sink | Workers Logs keeps the logs | [Turn on observability](#turn-on-observability) |
+| A framework dependency sits below the engine floor | Framework dependencies meet the engine floors | [Meet the dependency floors](#meet-the-dependency-floors) |
+| Trusted origins bypass SvelteKit's origin check | SvelteKit's origin check is on | [Keep SvelteKit's origin check on](#keep-sveltekits-origin-check-on) |
+| Site-wide Referrer-Policy: no-referrer | No site-wide no-referrer policy | [Scope a site-wide no-referrer policy](#scope-a-site-wide-no-referrer-policy) |
 
-Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Four older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), and [Probe the deployed admin](#probe-the-deployed-admin).
+The site record check also covers three problems that have sections here: [a missing `EMAIL` or `AUTH_DB` binding](#deploy-the-worker-with-its-bindings), [a missing media bucket binding](#declare-the-media-bucket-binding), and [a missing or wrong `PUBLIC_ORIGIN`](#set-the-public-origin). The report prints each one under the site record title.
+
+No command checks the conditions in these sections: [Force HTTPS at the edge](#force-https-at-the-edge), [Onboard the sending domain](#onboard-the-sending-domain), [Provision the auth store](#provision-the-auth-store), and [Install the GitHub App](#install-the-github-app).
+
+Three conditions never appear in a report, because your site answers with the refusal itself, at the moment it happens: [Admin CSRF token rejected](#admin-csrf-token-rejected), [Sign-in gate refused the request](#sign-in-gate-refused-the-request), and [You're not on this site's editor roster](#youre-not-on-this-sites-editor-roster). Six older checks no longer exist, and a short note for each keeps its link working: [Non-admin origin rejected](#non-admin-origin-rejected), [Wire cairn's CSRF guard](#wire-cairns-csrf-guard), [Configure the Tidy API key](#configure-the-tidy-api-key), [Probe the deployed admin](#probe-the-deployed-admin), [Make the stated AI posture effective](#make-the-stated-ai-posture-effective), and [Wire the admin mount](#wire-the-admin-mount).
 
 Two sections cover 24 more conditions that have no line of their own in a report. [Fix what the error message names](#fix-what-the-error-message-names) covers 23, and [Install the GitHub App](#install-the-github-app) covers `github.request-failed`.
 
@@ -136,13 +127,13 @@ To check that it's still on, run `npx cf email-sending subdomains list --zone <z
 
 ## Deploy the Worker with its bindings
 
-**`config.bindings-missing`, a blocker.** `cloudflare.config.ts`, which is Cloudflare's configuration file for the site, declares no `bindings.sendEmail` binding named `EMAIL`, no `bindings.d1` binding named `AUTH_DB`, or neither. Sign-in mail then has nothing to send through and sessions have nowhere to live.
+**`config.bindings-missing`, a blocker.** `cloudflare.config.ts`, which is Cloudflare's configuration file for the site, declares no `bindings.sendEmail` binding named `EMAIL`, no `bindings.d1` binding named `AUTH_DB`, or neither. Sign-in mail then has nothing to send through and sessions have nowhere to live. `cairn doctor` reports a missing binding as a failure of its [site record check](#validate-the-site-record).
 
 **Ask a developer:** declare both bindings under `worker.env` in `cloudflare.config.ts`, then redeploy. The [adopt-cairn guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/adopt-cairn.md) shows the shape.
 
 ## Declare the media bucket binding
 
-**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `cloudflare.config.ts` declares no matching `bindings.r2` binding, so uploads have nowhere to go. `cairn doctor` reports a missing bucket binding as a failure of its site record check.
+**`config.media-bucket-missing`, a warning.** The site is set up to store uploaded images, but `cloudflare.config.ts` declares no matching `bindings.r2` binding, so uploads have nowhere to go. `cairn doctor` reports a missing bucket binding as a failure of its [site record check](#validate-the-site-record).
 
 **Ask a developer:** declare a `bindings.r2` binding whose name matches the site's media bucket setting, then redeploy. The [media guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/media.md) shows the shape.
 
@@ -168,39 +159,43 @@ A PASS covers only those two files. It says nothing about a policy set in a modu
 
 ## Set the public origin
 
-**`config.public-origin-invalid`, a blocker.** `PUBLIC_ORIGIN` is unset, doesn't parse as a URL, or uses plain `http` on a host that isn't local. Sign-in links and feed URLs build from it, so the site can't mint a usable sign-in link without it.
+**`config.public-origin-invalid`, a blocker.** `PUBLIC_ORIGIN` is unset, doesn't parse as a URL, or uses plain `http` on a host that isn't local. Sign-in links and feed URLs build from it, so the site can't mint a usable sign-in link without it. `cairn doctor` reports a `PUBLIC_ORIGIN` that is missing, isn't a URL, or names the wrong site as a failure of its [site record check](#validate-the-site-record).
 
 **Ask a developer:** set `PUBLIC_ORIGIN` to the site's `https://` address as a `bindings.text` binding under `worker.env` in `cloudflare.config.ts`, then redeploy.
 
 ## Validate the site config
 
-**`config.site-config-invalid`, a blocker.** `site.config.yaml` doesn't parse, or it lacks a `siteName`, so the site can't resolve its content at all. The check looks for the file at four conventional paths and reports UNCHECKED when it finds none.
+**`config.site-config-invalid`, a blocker.** `src/site/site.config.yaml` doesn't parse, lacks a `siteName`, or holds a top-level key that cairn doesn't read, so the site can't resolve its content at all. The check reads that one path and reports UNCHECKED when the file isn't there.
 
-**Ask a developer:** when the record breaks a rule, the error names the failing field. Correct `site.config.yaml` to match.
+**Ask a developer:** the failing line says what is wrong. Correct `src/site/site.config.yaml` to match.
 
 ## Validate the site record
 
 **`config.site-record-invalid`, a blocker.** `cairn-site.json` at the site's root is missing, isn't valid JSON, or breaks the record's rules, such as an unknown key, a kind that isn't on the list, or no `deploy.publicOrigin`. cairn's Vite plugin checks this file when the site builds and stops the build when the record is invalid, so the site can't deploy. A failure appears in a report under the title `Site record does not match the Cloudflare config`.
 
-This check also fails when `PUBLIC_ORIGIN` in `cloudflare.config.ts` is a text value naming an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The error names both values.
+With a valid record, the check compares it with the site's other files. It fails when any of these is true:
 
-**Ask a developer:** when the record breaks a rule, the error names the failing field. Correct `cairn-site.json` to match, or make the two origins agree, then redeploy.
+- `cloudflare.config.ts` lacks a binding that setup writes, such as `EMAIL` or `AUTH_DB`, or declares it as another kind. A site that stores uploaded images also needs its media bucket binding.
+- `PUBLIC_ORIGIN` is missing or isn't a URL, or it names an address that isn't local and differs from `deploy.publicOrigin` in `cairn-site.json`. The failing line names both addresses when they differ. A `PUBLIC_ORIGIN` stored as a secret passes, because its value can't be read.
+- Neither the `migrate` nor the `migrate:remote` script in `package.json` applies migrations to the `AUTH_DB` database, or one of them applies them from a folder outside the site.
+
+**Ask a developer:** the failing line names each problem. Correct `cairn-site.json`, `cloudflare.config.ts`, or the scripts in `package.json` to match, then redeploy.
 
 ## Meet the dependency floors
 
-**`config.dependency-floors-unmet`, a blocker.** The lockfile resolves `svelte` or `@sveltejs/kit` below the range that cairn requires. Sites compile cairn's shipped `.svelte` sources directly, so an older compiler can miscompile them without any error at build time.
+**`config.dependency-floors-unmet`, a blocker.** A package that cairn requires, such as `svelte` or `@sveltejs/kit`, isn't installed, is older than cairn's lowest supported version, or is a different major version. The check reads the versions installed in `node_modules`. Sites compile cairn's shipped `.svelte` sources directly, so an older compiler can miscompile them without any error at build time.
 
-**Ask a developer:** raise the affected package in `package.json` to the required range and reinstall, for example with `npm install --save-dev svelte@^5.56.10`.
+**Ask a developer:** the failing line names each package and the range it needs. Install a version in that range with `npm install --save-dev <package>@<range>`.
 
 ## Make the stated AI posture effective
 
-**`ai.posture-not-effective`, a warning.** The site states a position on AI crawlers, but the `robots.txt` it serves carries nothing consistent with that position, so crawlers read a different position than the one the site states.
+**`ai.posture-not-effective`, a warning.** An earlier `cairn doctor` checked this. That check is retired, and no command replaces it. The site states a position on AI crawlers, but the `robots.txt` it serves carries nothing consistent with that position, so crawlers read a different position than the one the site states.
 
-**Act, or ask a developer:** if the served file doesn't match, something ahead of the site is probably adding to it, usually a managed `robots.txt` on your Cloudflare zone. That layer prepends its rules to the site's file and serves both as one response, so it adds to the site's file and doesn't replace it. Check the zone's settings on Cloudflare's [managed `robots.txt`](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/) page. If the served file matches what the site declares and the position is still wrong, a developer has to fix it. The [tidy and AI posture guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes how a site declares one.
+**Act, or ask a developer:** open `/robots.txt` on the live site and compare it with the position the site declares. If the served file doesn't match, something ahead of the site is probably adding to it, usually a managed `robots.txt` on your Cloudflare zone. That layer prepends its rules to the site's file and serves both as one response, so it adds to the site's file and doesn't replace it. Check the zone's settings on Cloudflare's [managed `robots.txt`](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/) page. If the served file matches what the site declares and the position is still wrong, a developer has to fix it. The [tidy and AI posture guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/tidy-and-ai-posture.md) describes how a site declares one.
 
 ## Provision the auth store
 
-Seven conditions concern the database that records who may sign in. No command checks any of them now.
+Seven conditions concern the database that records who may sign in, and the roles those people hold. No command checks the database. The site record check of `cairn doctor` reads only the migrate scripts that update it.
 
 **`auth.store-unreachable`, a blocker.** The `AUTH_DB` database is missing, lacks the sign-in tables, or holds no owner row, so nobody can sign in. No command checks this condition, and a real failure almost always means a site wired by hand.
 
@@ -228,7 +223,7 @@ The switch applies every package migration the database lacks. `0001_roles.sql` 
 
 **Act:** set the person to a role your site declares, on the **Editors** screen. [Invite editors](./invite-editors.md) shows how.
 
-**`auth.role-wiring-missing`, a warning.** The site declares custom roles, but its guard was never passed the runtime, so the guard can't read those roles. At this engine version the site fails at startup with a `TypeError`. No command checks this condition now.
+**The guard can't read the site's roles, a warning.** The site declares custom roles, but its guard was never passed the runtime, so the guard can't read those roles. At this engine version the site fails at startup with a `TypeError`.
 
 **Ask a developer:** The [admin access guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-extending-a-site/references/admin-access.md) describes the wiring.
 
@@ -250,7 +245,7 @@ To check, publish an edit and confirm that the newest commit on `main` names you
 
 ## Wire the admin mount
 
-**`admin.mount-incomplete`, a warning.** This is a best-effort text check that the site's `/admin` route renders cairn's admin shell. A site wired in an unusual way can trip it without being broken, so treat a result as a prompt to look, not a verdict. On a failure the report lists it under `notes` in a terminal, and prints INFO and never FAIL in the one-line form.
+**`admin.mount-incomplete`, a warning.** An earlier `cairn doctor` looked for signs that the site's `/admin` route renders cairn's admin shell. That check is retired, and no command replaces it. If a custom admin screen or the admin's sidebar doesn't appear, the route may be wired incompletely.
 
 **Ask a developer:** compare the site's `/admin` mount with the canonical mount in the [admin mount guide](https://github.com/glw907/cairn-cms/blob/main/skills/cairn-building-admin-screens/references/admin-mount.md).
 

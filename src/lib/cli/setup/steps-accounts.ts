@@ -65,8 +65,10 @@ function createAppStep({ siteName, address }: SetupAnswers, getServer: GetServer
     async run(context) {
       const { root, endpoints, scrubber, signal, report } = context;
       const server = await getServer();
-      const { createRepository, createApp: createAppThere } = describeApprovals(deriveNames(siteName));
-      const sentence = `${createRepository.sentence} If no page opened, go to ${server.origin}.`;
+      const names = deriveNames(siteName);
+      const { createRepository, createApp: createAppThere } = describeApprovals(names);
+      // The page is open by now, and its address without the key says how to get it opened again.
+      const sentence = `On the page that opened, make the empty repository ${names.repository}. If no page opened, go to ${server.origin}.`;
       const approvals = [{ ...createRepository, sentence }, createAppThere];
       const open = (link: string) => {
         const sentence = `Waiting for you in the browser. If no page opened, go to ${link}.`;

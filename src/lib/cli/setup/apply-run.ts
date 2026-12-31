@@ -75,14 +75,14 @@ export async function runApply({ endpoints, streams, planPath, ...options }: App
   let step: string = STEP_ROWS[0].id;
   try {
     refuseOverSsh(env);
-    const read = await readPlanFile({ root, planPath, kinds, engine });
+    const saved = await readRunFile(root);
+    const isStarted = saved.answers !== undefined;
+    const read = await readPlanFile({ root, planPath, kinds, engine, isStarted });
     if ('refusal' in read) return refuse(read.refusal);
     const { plan } = read;
     if (holdsSecret(scrubber, plan.answers)) {
       return refuse('An answer in the plan has part of the token from CAIRN_CF_SETUP_TOKEN in it. Make the plan again without it.');
     }
-    const saved = await readRunFile(root);
-    const isStarted = saved.answers !== undefined;
     const different = isStarted ? findDifference(plan, saved) : undefined;
     if (different !== undefined) {
       return refuse(`Setup started in this folder with other answers. The ${different} in this plan is different. To continue that run, use \`npx cairn new\` in a terminal. To make another site, use a new folder.`);

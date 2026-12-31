@@ -1,18 +1,17 @@
 // cairn-cms: whole runs of setup on a fake terminal, against a stand-in Cloudflare account and a stand-in
 // GitHub. They show that a stopped run goes on and creates nothing twice, and that no secret leaves memory.
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { WriteStream } from 'node:tty';
 import { stripVTControlCharacters } from 'node:util';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { credentialSource } from '../../lib/cli/setup/cloudflare/run.js';
 import { APP_KEY_PATH } from '../../lib/cli/setup/key-file.js';
 import { runAccountSteps } from '../../lib/cli/setup/steps-accounts.js';
 import type { SetupEvent } from '../../lib/cli/term/progress-state.js';
 import { startFakeGithub } from './_fake-github.js';
-import { HOST, makeWorld, SECRETS, stubPrograms, ZONE, type World } from './_fake-owner.js';
+import { HOST, SECRETS, ZONE, type World } from './_fake-owner.js';
 import { CLEAR, DARK, ENTER, expectGivenBack, readSentences, type FakeTerminal } from './_fake-terminal.js';
 import { expectOneOfEach, listCreations, listForms, readEverything, ROWS, useWorlds } from './_setup-rows.js';
 

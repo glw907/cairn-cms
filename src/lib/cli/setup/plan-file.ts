@@ -25,6 +25,8 @@ export interface PlanFileOptions {
   readonly kinds: readonly KindChoice[];
   /** This engine's version. */
   readonly engine: string;
+  /** Whether a run has started in the folder. `--plan` makes no plan there. */
+  readonly isStarted: boolean;
 }
 
 /** Reads the plan's own answers as flags, so that they pass every check a typed answer does. */
@@ -35,7 +37,7 @@ function isAnswerable({ answers, cloudflare: { accountId } }: CheckedPlan, kinds
   return isDeepStrictEqual(readAnswers({ ...one, 'theme-option': chosen }, kinds), { answers, accountId });
 }
 
-/** Tells whether a plan is the one its answers make, so that what the owner read is what setup does. */
+/** Tells whether a plan is the one its answers make, so that no part of what the owner read is out of step with them. */
 function isUnedited(plan: CheckedPlan, { kinds, engine, root }: PlanFileOptions): boolean {
   const { answers, cloudflare } = plan;
   if (!isAnswerable(plan, kinds) || !isCloudflareId(cloudflare.zoneId) || !isOnDomain(answers.address, cloudflare.zoneName)) return false;
@@ -50,10 +52,11 @@ function isUnedited(plan: CheckedPlan, { kinds, engine, root }: PlanFileOptions)
  * @returns the plan, or a refusal that names the way to make another
  */
 export async function readPlanFile(options: PlanFileOptions): Promise<{ plan: CheckedPlan } | { refusal: string }> {
-  const { root, planPath, engine } = options;
-  const again = 'Make the plan again with `npx cairn new --plan` and its answers.';
+  const { root, planPath, engine, isStarted } = options;
+  const goOn = 'Setup has already started in this folder. To continue that run, use `npx cairn new` in a terminal.';
+  const again = isStarted ? goOn : 'Make the plan again with `npx cairn new --plan` and its answers.';
   const path = resolve(root, planPath);
-  if (!existsSync(path)) return { refusal: `There is no plan file at ${planPath}. Make one with \`npx cairn new --plan\` and its answers.` };
+  if (!existsSync(path)) return { refusal: `There is no plan file at ${planPath}. ${isStarted ? goOn : 'Make one with `npx cairn new --plan` and its answers.'}` };
   const schema = await readPackageJson<object>('schema/cairn-setup-plan.schema.json');
   let plan: SetupPlan;
   try {
@@ -64,7 +67,7 @@ export async function readPlanFile(options: PlanFileOptions): Promise<{ plan: Ch
   }
   const { cloudflare } = plan;
   if (cloudflare === undefined) return { refusal: `Cloudflare hasn't checked this plan. ${again}` };
-  if (plan.folder !== root) return { refusal: `This plan is for another folder, ${plan.folder}. Run it there, or make a plan for this folder with \`npx cairn new --plan\`.` };
+  if (plan.folder !== root) return { refusal: `This plan is for another folder, ${plan.folder}. ${isStarted ? goOn : 'Run it there, or make a plan for this folder with `npx cairn new --plan`.'}` };
   if (plan.engine !== engine) return { refusal: `Version ${plan.engine} of cairn made this plan, and this is version ${engine}. ${again}` };
   const read: CheckedPlan = { ...plan, cloudflare };
   if (!isUnedited(read, options)) return { refusal: `This plan was changed after setup made it. ${again}` };

@@ -1,18 +1,17 @@
 // cairn-cms: `cairn new --apply`, against a stand-in Cloudflare account and a stand-in GitHub. A plan runs the same
 // steps as the screens. These tests stop it at each one, change it, let its waits end, and look for a secret in all
 // it says.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { readAnswers } from '../../lib/cli/setup/answers.js';
 import { APPROVAL_MS } from '../../lib/cli/setup/github/server.js';
 import { readKindChoices, runApply, runPlan, type ApplyOptions } from '../../lib/cli/setup/index.js';
 import type { SetupPlan } from '../../lib/cli/setup/plan.js';
 import { STEP_ROWS } from '../../lib/cli/setup/step-rows.js';
 import { API_TOKENS_SWITCH } from '../../lib/cli/term/index.js';
-import { CODE_PROMPT, HOST, makeWorld, SECRETS, stubPrograms, type World } from './_fake-owner.js';
+import { CODE_PROMPT, HOST, SECRETS, type World } from './_fake-owner.js';
 import { expectOneOfEach, listCreations, listForms, readEverything, ROWS, useWorlds } from './_setup-rows.js';
 
 /** One line of a run's stream, with the fields these tests read. */
@@ -40,6 +39,15 @@ const open = useWorlds();
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** An account or a domain that no stand-in has. */
+const OTHER_ID = 'a'.repeat(32);
+
+/** Changes the ids in a plan. The plan still reads as unedited, since nothing in it is made from them. */
+function changeIds(text: string, ids: { accountId?: string; zoneId?: string }): string {
+  const made = JSON.parse(text) as SetupPlan;
+  return JSON.stringify({ ...made, cloudflare: { ...made.cloudflare, ...ids } });
+}
 
 const planFile = (world: World): string => join(world.root, '.cairn/plan.json');
 
@@ -203,8 +211,9 @@ it('answers that differ from the started run are refused, and the message names 
     [await plan(world, { ai: ['invite'] }), 'answer about AI training'],
     [await plan(world, { name: ['Harbor'] }), "site's name"],
     [await plan(world, { email: ['wren@example.com'] }), 'email address'],
-  ] as const;
-  await plan(world);
+  ];
+  const started = await plan(world);
+  others.push([changeIds(started, { accountId: OTHER_ID }), 'Cloudflare account'], [changeIds(started, { zoneId: OTHER_ID }), 'domain']);
   world.setOrders({ hold: 'r2 buckets create' });
   const first = apply(world);
   await world.waitHeld();
@@ -218,6 +227,10 @@ it('answers that differ from the started run are refused, and the message names 
     expect(await run.ended).toEqual({ exitCode: 2, usage: expect.stringContaining(`The ${named}`) });
     expect(run.said.stdout).toBe('');
   }
+  // `--plan` makes no plan in a folder where setup has started, so no refusal points at it.
+  const lost = await apply(world, { planPath: 'none.json' }).ended;
+  expect(lost).toEqual({ exitCode: 2, usage: expect.stringContaining('use `npx cairn new` in a terminal') });
+  expect(lost.usage).not.toContain('--plan');
   expect(world.listCalls()).toHaveLength(calls);
 });
 
@@ -240,7 +253,7 @@ it('each wait names its page, its sentence, its link, and its end', async () => 
   expect(cloudflare.sentence).toBe(
     `Sign in to Cloudflare in the page that opened, check that the code is ${cloudflare.code}, turn on ${API_TOKENS_SWITCH}, and approve. If no page opened, go to ${cloudflare.link}.`,
   );
-  expect(repository.sentence).toBe(`On the page that opens, make the empty repository ${creates.repository}. If no page opened, go to ${repository.link}.`);
+  expect(repository.sentence).toBe(`On the page that opened, make the empty repository ${creates.repository}. If no page opened, go to ${repository.link}.`);
   expect(app.sentence).toBe(`On the same page, create the GitHub app ${creates.app}.`);
   expect(install.sentence).toBe(`Install the app on ${creates.repository} only.`);
   // The link is the page setup opened, without the key that only the owner's browser gets.
@@ -390,4 +403,55 @@ it('a name taken since the plan was made stops the run before it creates anythin
   expect(ended).toEqual({ exitCode: 1 });
   expect(lines.at(-1)?.kind).toBe('step_failed');
   expect(listCreations(world)).toEqual([]);
+});
+
+it("a sign-in that can't use the plan's account stops a new run and a started one", async () => {
+  const world = await open();
+  await plan(world);
+  const accounts = [{ id: OTHER_ID, name: 'Wren' }];
+  const refusal = { kind: 'step_failed', step: 'cloudflare', failure: { reason: 'setup.sign-in-failed' } };
+  const own = world.readAccount().accounts;
+  world.setAccount({ accounts });
+  const fresh = apply(world);
+  expect(await fresh.ended).toEqual({ exitCode: 1 });
+  expect(fresh.lines.at(-1)).toMatchObject(refusal);
+  expect(listCreations(world)).toEqual([]);
+  expect(world.readRun().answers).toBeUndefined();
+
+  world.setAccount({ accounts: own });
+  world.setOrders({ hold: 'r2 buckets create' });
+  const first = apply(world);
+  await world.waitHeld();
+  first.stop();
+  expect(await first.ended).toEqual({ exitCode: 130 });
+  world.setOrders({ hold: undefined });
+  const made = listCreations(world);
+  world.setAccount({ accounts });
+  const started = apply(world);
+  expect(await started.ended).toEqual({ exitCode: 1 });
+  expect(started.lines.at(-1)).toMatchObject(refusal);
+  expect(listCreations(world)).toEqual(made);
+});
+
+it("a domain that isn't the one the plan was checked with stops the run before it creates anything", async () => {
+  const world = await open();
+  writeFileSync(planFile(world), changeIds(await plan(world), { zoneId: OTHER_ID }));
+  const run = apply(world);
+  expect(await run.ended).toEqual({ exitCode: 1 });
+  expect(run.lines.at(-1)).toMatchObject({ kind: 'step_failed', failure: { reason: 'setup.inputs-invalid' } });
+  expect(listCreations(world)).toEqual([]);
+  expect(world.readRun().answers).toBeUndefined();
+});
+
+it('a plan with the supplied token in an answer is refused before anything is sent or saved', async () => {
+  const world = await open();
+  await plan(world, { email: [`${SECRETS.suppliedToken}@example.org`] });
+  const calls = world.listCalls().length;
+  const run = apply(world, { env: { HOME: world.folder, CAIRN_CF_SETUP_TOKEN: SECRETS.suppliedToken } });
+  const ended = await run.ended;
+  expect(ended).toEqual({ exitCode: 2, usage: expect.stringContaining('CAIRN_CF_SETUP_TOKEN') });
+  expect(ended.usage).not.toContain(SECRETS.suppliedToken);
+  expect(run.said).toEqual({ stdout: '', stderr: '' });
+  expect(world.listCalls()).toHaveLength(calls);
+  expect(world.readRun().answers).toBeUndefined();
 });

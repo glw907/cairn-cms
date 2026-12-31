@@ -535,6 +535,34 @@ describe('sign-in rate limit', () => {
     expect(await countRows('magic_token')).toBe(0);
   });
 
+  it('lets a redirect thrown by the limiter call reach the response', async () => {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(() => ({
+      limit: async () => {
+        throw redirect(303, '/elsewhere');
+      },
+    }));
+    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
+    expect(isRedirect(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 303, location: '/elsewhere' });
+    expect(sent).toHaveLength(0);
+    expect(await countRows('magic_token')).toBe(0);
+  });
+
+  it('lets an error thrown by the limiter call reach the response', async () => {
+    await seedEditor('ed@x.dev', 'Ed', 'editor');
+    const { routes, sent } = routesLimitedBy(() => ({
+      limit: async () => {
+        throw error(503, 'limiter offline');
+      },
+    }));
+    const outcome = await routes.requestAction(makeEvent({ url, form: { email: 'ed@x.dev' }, headers })).catch((e: unknown) => e);
+    expect(isHttpError(outcome)).toBe(true);
+    expect(outcome).toMatchObject({ status: 503, body: { message: 'limiter offline' } });
+    expect(sent).toHaveLength(0);
+    expect(await countRows('magic_token')).toBe(0);
+  });
+
   it('still signs in when the rate-limit resolver throws anything else', async () => {
     await seedEditor('ed@x.dev', 'Ed', 'editor');
     const { routes, sent } = routesLimitedBy(() => {

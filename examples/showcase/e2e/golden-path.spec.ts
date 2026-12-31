@@ -169,6 +169,49 @@ test('a link inside the preview frame never navigates the admin away from the ed
   await expect(page.locator('.cairn-preview-frame')).toBeVisible();
 });
 
+test('a link inside the preview frame opens nothing under the admin policy', async ({ page }) => {
+  // The dev backend sends no Content-Security-Policy, so the one a deployed guard sends is added to
+  // the admin document here. The preview is a srcdoc frame, which inherits it.
+  const policy = "frame-ancestors 'none'; base-uri 'none'";
+  const path = '/admin/posts/2026-06-hello';
+  await page.route(`**${path}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': policy },
+    });
+  });
+  const response = await page.goto(path);
+  expect(response?.headers()['content-security-policy']).toBe(policy);
+
+  const editor = page.locator('.cm-content');
+  await expect(editor).toBeVisible();
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('Visit the [home page](/) for more.');
+  await expect(page.locator('input[name="body"]')).toHaveValue(
+    'Visit the [home page](/) for more.',
+    { timeout: 2000 },
+  );
+
+  await page.getByRole('tab', { name: 'Preview' }).click();
+  const frame = page.frameLocator('#cairn-pane-preview iframe[title="Page preview"]');
+  const link = frame.locator('a', { hasText: 'home page' });
+  await expect(link).toBeVisible();
+
+  // Chromium reports the blocked popup, which shows that the frame's `<base target>` still turned
+  // the click into one. Without it the click would navigate the frame.
+  const blocked = page.waitForEvent('console', {
+    predicate: (message) => message.text().includes('Blocked opening'),
+    timeout: 5000,
+  });
+  await link.click();
+  await blocked;
+  expect(page.context().pages()).toHaveLength(1);
+  await expect(page).toHaveURL(/\/admin\/posts\/2026-06-hello$/);
+  await expect(link).toBeVisible();
+});
+
 test('the publish workflow round-trips: create, save, New, publish, edit, Edited, discard', async ({
   page,
   request,

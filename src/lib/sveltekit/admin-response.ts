@@ -16,7 +16,10 @@ export interface SecurityHeaderOptions {
 
 /**
  * Attach the baseline security headers to an admin response. No full CSP; see the auth-hardening
- * design. frame-ancestors is the modern clickjacking control and the one CSP directive included.
+ * design. The policy holds two directives. `frame-ancestors` is the modern clickjacking control, and
+ * `base-uri` makes the browser ignore the `href` of an injected `<base>`, which would otherwise
+ * point the page's relative links elsewhere. The editor's preview frame inherits the policy, and
+ * its `<base target>` still works.
  * Referrer-Policy is `strict-origin`. A same-origin form POST keeps its real `Origin` header, which
  * SvelteKit's origin check reads; `no-referrer` would send `Origin: null` and refuse the
  * editor's submit. The policy still sends no path, so the magic-link token in the confirm
@@ -36,7 +39,7 @@ export interface SecurityHeaderOptions {
 export function applySecurityHeaders(headers: Headers, opts: SecurityHeaderOptions = {}): void {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
-  headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  headers.set('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'");
   headers.set('Referrer-Policy', 'strict-origin');
   if (!opts.omitHsts) {
     headers.set('Strict-Transport-Security', 'max-age=63072000');

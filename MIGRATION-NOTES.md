@@ -364,6 +364,12 @@ If the retired JavaScript wizard left records in your state directory, the first
 
 A site that sets SvelteKit's `outDir` now gets its `.dev.vars` values under `vite dev`. Remove any step you added to copy the file there yourself.
 
+Admin pages now send `Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'`, so the browser ignores the `href` of a `<base>` in your `src/app.html` under `/admin`. Your public pages keep it. If an admin screen of your own used relative links that needed that base, write them as root-relative links. A test that matches the old policy string needs the new one.
+
+If the limiter that you return from `auth.rateLimit` throws a SvelteKit `redirect()` or `error()` from its `limit` call, the browser now gets that answer. Earlier versions logged the throw and let the sign-in request through.
+
+If a deployed site ever ran with `CAIRN_DEV_BACKEND` set, its logs can hold working preview links. Each link stops working when it expires, or sooner if you revoke it.
+
 ## 0.99.0-rc.4
 
 This release has no upgrade path from an earlier version. Rebuild the site from `create-cairn-site`,

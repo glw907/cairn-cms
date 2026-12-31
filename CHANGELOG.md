@@ -639,6 +639,18 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **A rate limiter's own `redirect()` or `error()` now reaches the response.** When the `limit` call of the limiter that `auth.rateLimit` returns throws a SvelteKit `redirect()` or `error()`, sign-in now sends that answer to the browser. Earlier versions logged `auth.rate_limit_failed` and let the request through. Any other throw still does that.
+
+  Consumers must: nothing.
+
+- **The guard no longer logs a preview link's token.** A deployed site that carries `CAIRN_DEV_BACKEND` refuses every request, and its `guard.refused` record held the full path, so a visit to a preview link put a working token in the log. The record's `path` now reads `/preview/*` for those requests.
+
+  Consumers must: nothing.
+
+- **Admin responses now send `base-uri 'none'`.** The policy on every guarded admin page is now `frame-ancestors 'none'; base-uri 'none'`, so the browser ignores the `href` of any `<base>` element on an admin page. A public page's headers are still the site's.
+
+  Consumers must: drop any reliance on a `<base href>` in `src/app.html` for admin pages, where the browser now ignores it.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

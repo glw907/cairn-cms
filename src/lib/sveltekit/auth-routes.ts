@@ -46,9 +46,10 @@ export interface AuthRoutesConfig {
    * generous limit, well above what a full roster signing in at once would use. A limited request
    * answers `throttled`, the same answer as the send cooldown. Degrade-to-open: an unresolved
    * binding, a request with no `CF-Connecting-IP` header, or a limiter that fails lets the
-   * request through. So does a resolver that throws, logged as `auth.rate_limit_failed`, unless it
-   * throws a SvelteKit `redirect()` or `error()`, which reaches the response unchanged, as it does
-   * from a `createSectionAction` handler. Read the binding by name, as in
+   * request through. So does a resolver that throws. Both failures are logged as
+   * `auth.rate_limit_failed`. A SvelteKit `redirect()` or `error()` that the resolver or the
+   * limiter's own call throws reaches the response unchanged, as it does from a
+   * `createSectionAction` handler. Read the binding by name, as in
    * `(env) => env.LOGIN_LIMITER as RateLimitLike | undefined`.
    */
   rateLimit?: (env: Readonly<Record<string, unknown>>) => RateLimitLike | undefined;
@@ -176,8 +177,8 @@ function failureName(error: unknown): string | undefined {
 
 /**
  * The loggable form of a limiter failure: the error's name and a fixed message. A thrown value
- * with no plain name (a SvelteKit `redirect()` or `error()` object included) logs as
- * `non-error throw`.
+ * with no plain name logs as `non-error throw`. A SvelteKit `redirect()` or `error()` never
+ * reaches here, since the caller rethrows it.
  */
 function describeLimiterFailure(error: unknown): string {
   const name = failureName(error);
@@ -187,10 +188,11 @@ function describeLimiterFailure(error: unknown): string {
 /**
  * Whether the site's sign-in rate limit refuses this request. Degrade-to-open throughout: no
  * resolver, no `CF-Connecting-IP` header, no binding, a throwing resolver, or a failed limiter
- * call answers false. A SvelteKit `redirect` or `error` the resolver throws is the site's own
- * answer, so it reaches the response unchanged. An absent header skips the limiter rather than
- * keying on a fallback, so a missing address can never become one bucket every such request
- * shares. The address is bounded to 64 characters in the key, and neither record carries it.
+ * call answers false. A SvelteKit `redirect` or `error` that the resolver or the limiter call throws
+ * is the site's own answer, so it reaches the response unchanged. An absent header skips the
+ * limiter rather than keying on a fallback, so a missing address can never become one bucket every
+ * such request shares. The address is bounded to 64 characters in the key, and neither record
+ * carries it.
  */
 async function signInRateLimited(
   event: CairnEvent,
@@ -209,9 +211,11 @@ async function signInRateLimited(
     if (result.outcome !== 'failed') return false;
     error = result.error;
   } catch (err) {
-    if (isRedirect(err) || isHttpError(err)) throw err;
     error = err;
   }
+  // resolveRateLimit imports no kit symbol, so it returns a redirect() or error() the limiter call
+  // threw as an ordinary failure. This check covers that and a throw from the resolver.
+  if (isRedirect(error) || isHttpError(error)) throw error;
   log.warn('auth.rate_limit_failed', { scope: 'login', error: describeLimiterFailure(error) });
   return false;
 }

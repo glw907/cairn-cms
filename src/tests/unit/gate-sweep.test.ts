@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import { deriveNames } from '../../lib/cli/setup/names.js';
 import {
   APP_NAME,
   DEPLOY_TOKEN_NAME,
@@ -39,7 +40,7 @@ interface World {
   records: Record_[];
   apps: string[];
   tokens: Array<{ id: string; name: string }>;
-  mailHosts: Array<{ tag: string; name: string; enabled: boolean }>;
+  mailHosts: Array<{ tag: string; name: string }>;
   /** The permission groups the cleanroom token's own policy allows. */
   tokenGroups: string[];
   /** `METHOD path-prefix` entries that answer 403. */
@@ -241,6 +242,12 @@ const mailRecordsOf = (host: string): Record_[] => [
 ];
 
 describe('the name matchers', () => {
+  it('match the App and deploy token names setup derives from a run\'s site name', () => {
+    const names = deriveNames(`cairn-gate-${ID}`);
+    expect(names.app).toMatch(APP_NAME);
+    expect(names.deployToken).toMatch(DEPLOY_TOKEN_NAME);
+  });
+
   it('pin the patterns as literals', () => {
     expect(GATE_NAME.source).toBe('^cairn-gate-\\d{10}(-[2-9])?(-auth|-media)?$');
     expect(APP_NAME.source).toBe('^cairn-gate-\\d{10}$');
@@ -432,8 +439,8 @@ describe('a run\'s app, token, and mail', () => {
       { id: 't4', name: 'standing-one' },
     ];
     world.mailHosts = [
-      { tag: 'm1', name: HOST, enabled: true },
-      { tag: 'm2', name: 'carin-test.org', enabled: true },
+      { tag: 'm1', name: HOST },
+      { tag: 'm2', name: 'carin-test.org' },
     ];
     const kept: Record_[] = [
       ...mailRecordsOf('carin-test.org'),
@@ -483,7 +490,7 @@ describe('a run\'s app, token, and mail', () => {
     // The old doubled App name and a taken-name suffix are not an App setup makes.
     world.apps = [...names, `cairn-${RUN}`, `${RUN}-2`];
     world.tokens = [...names, RUN, `${RUN}-2`, ...names.map((n) => `cairn-deploy-${n}`), `cairn-deploy-${RUN}-2`, `xcairn-deploy-${RUN}`, `cairn-deplo-${RUN}`].map((name) => ({ id: name, name }));
-    world.mailHosts = hosts.map((name) => ({ tag: name, name, enabled: true }));
+    world.mailHosts = hosts.map((name) => ({ tag: name, name }));
     world.records = [
       ...hosts.flatMap(mailRecordsOf),
       ...[`_dmarcs.${HOST}`, `xcf-bounce.${HOST}`, `cf-bounce.x.${HOST}`, `_domainkey.${HOST}`, `cf-bounce-_domainkey.${HOST}`, HOST].map((name) => ({ id: name, type: 'TXT', name, content: 'x' })),

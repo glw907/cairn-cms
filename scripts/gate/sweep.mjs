@@ -189,11 +189,11 @@ export async function findZone({ cf }) {
  * Read everything the sweep might act on, unfiltered.
  * @param {Clients} clients the API clients
  * @param {() => Promise<string[]>} listApps lists the Apps through the settings page
- * @param {{ records?: boolean }} [options] `records: false` skips the DNS, mail, and token reads,
- *  which hold nothing a probe makes
+ * @param {{ probeKindsOnly?: boolean }} [options] `probeKindsOnly` skips the DNS, mail, and token
+ *  reads, which hold nothing a `--check-scopes` probe makes
  * @returns {Promise<Inventory>}
  */
-export async function inventory(clients, listApps, { records: withRecords = true } = {}) {
+export async function inventory(clients, listApps, { probeKindsOnly = false } = {}) {
   const { cf, gh, accountId } = clients;
   const zoneId = await findZone(clients);
   const workers = cfResult(await cf('GET', `/accounts/${accountId}/workers/scripts`), 'the Workers list').map((/** @type {{ id: string }} */ w) => w.id);
@@ -226,29 +226,25 @@ export async function inventory(clients, listApps, { records: withRecords = true
     if (items.length < 100) break;
   }
   const apps = await listApps();
-  /** @type {Inventory['tokens']} */
-  const tokens = [];
-  for (let page = 1; withRecords; page++) {
-    const items = cfResult(await cf('GET', `/accounts/${accountId}/tokens?page=${page}&per_page=${TOKEN_PAGE}`), 'the token list');
-    tokens.push(...items.map((/** @type {{ id: string, name: string }} */ t) => ({ id: t.id, name: t.name })));
-    if (items.length < TOKEN_PAGE) break;
-  }
-  /** @type {Inventory['mailHosts']} */
-  const mailHosts = withRecords
-    ? cfResult(await cf('GET', `/zones/${zoneId}/email/sending/subdomains`), 'the mail subdomains list').map((/** @type {{ tag: string, name: string }} */ h) => ({ tag: h.tag, name: h.name }))
-    : [];
-  /** @type {Inventory['records']} */
-  const records = [];
-  /** @type {Inventory['mailRecords']} */
-  const mailRecords = [];
-  for (let page = 1; withRecords; page++) {
-    const items = cfResult(await cf('GET', `/zones/${zoneId}/dns_records?page=${page}&per_page=100`), 'the DNS records read');
-    for (const record of items) {
-      const onAddress = record.name === TEST_DOMAIN || record.name === `www.${TEST_DOMAIN}`;
-      if (onAddress && ADDRESS_TYPES.includes(record.type)) records.push({ type: record.type, name: record.name, content: record.content });
-      if (MAIL_TYPES.includes(record.type)) mailRecords.push({ id: record.id, type: record.type, name: record.name });
+  /** @type {Pick<Inventory, 'tokens' | 'mailHosts' | 'records' | 'mailRecords'>} */
+  const { tokens, mailHosts, records, mailRecords } = { tokens: [], mailHosts: [], records: [], mailRecords: [] };
+  if (!probeKindsOnly) {
+    for (let page = 1; ; page++) {
+      const items = cfResult(await cf('GET', `/accounts/${accountId}/tokens?page=${page}&per_page=${TOKEN_PAGE}`), 'the token list');
+      tokens.push(...items.map((/** @type {{ id: string, name: string }} */ t) => ({ id: t.id, name: t.name })));
+      if (items.length < TOKEN_PAGE) break;
     }
-    if (items.length < 100) break;
+    const hosts = cfResult(await cf('GET', `/zones/${zoneId}/email/sending/subdomains`), 'the mail subdomains list');
+    mailHosts.push(...hosts.map((/** @type {{ tag: string, name: string }} */ h) => ({ tag: h.tag, name: h.name })));
+    for (let page = 1; ; page++) {
+      const items = cfResult(await cf('GET', `/zones/${zoneId}/dns_records?page=${page}&per_page=100`), 'the DNS records read');
+      for (const record of items) {
+        const onAddress = record.name === TEST_DOMAIN || record.name === `www.${TEST_DOMAIN}`;
+        if (onAddress && ADDRESS_TYPES.includes(record.type)) records.push({ type: record.type, name: record.name, content: record.content });
+        if (MAIL_TYPES.includes(record.type)) mailRecords.push({ id: record.id, type: record.type, name: record.name });
+      }
+      if (items.length < 100) break;
+    }
   }
   return { workers, domains, databases, buckets, repos, apps, records, tokens, mailHosts, mailRecords };
 }
@@ -552,12 +548,15 @@ export async function checkScopes(run) {
   const now = run.now ?? Date.now;
   /** @type {string[]} */
   const missing = [];
+  /** @type {Set<string>} */
+  const probed = new Set();
   /**
    * @param {string} family
    * @param {() => Promise<string>} step returns the detail; a throw names the family as missing
    * @returns {Promise<boolean>}
    */
   const family = async (family, step) => {
+    probed.add(family);
     try {
       log(`ok       ${family}: ${await step()}`);
       return true;
@@ -568,7 +567,7 @@ export async function checkScopes(run) {
     }
   };
 
-  const before = select(await inventory(clients, async () => [], { records: false }), { names: PROBE_NAME });
+  const before = select(await inventory(clients, async () => [], { probeKindsOnly: true }), { names: PROBE_NAME });
   if (countTargets(before) > 0) log(`removing ${countTargets(before)} probe leftover(s)`);
   const leftovers = await deleteTargets(before, run);
   if (leftovers.length > 0) throw new Error(`a probe leftover would not delete: ${leftovers.join('; ')}`);
@@ -627,7 +626,7 @@ export async function checkScopes(run) {
     return `the token holds ${TOKEN_MANAGER_GROUP}`;
   });
   for (const read of groupReads(accountId, zoneId)) {
-    if (['Workers Scripts', 'D1', 'Workers R2 Storage', 'Account API Tokens'].includes(read.group)) continue;
+    if (probed.has(read.group)) continue;
     await family(read.group, async () => {
       cfResult(await cf('GET', read.route), `the ${read.group} read`);
       return 'read answered';

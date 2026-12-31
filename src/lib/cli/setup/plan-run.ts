@@ -22,7 +22,7 @@ import { makePrivateDir } from './key-file.js';
 import { deriveNames } from './names.js';
 import { makePlan } from './plan.js';
 import { readRunFile, type SetupAnswers } from './run-file.js';
-import { cleanText, type Scrubber } from './scrub.js';
+import { cleanText } from './scrub.js';
 import { createServices, type LiveEndpoints, type Services } from './services.js';
 import { refuseOverSsh } from './ssh.js';
 import { checkNewFolder, placeFile, WORK_DIR } from './write-files.js';
@@ -91,7 +91,7 @@ export async function runPlan({ endpoints, streams, ...options }: PlanOptions): 
     const { accounts } = requireAccounts((await findSession(runner, { cwd: root, signal })) ?? (await signIn(run, runner)));
     print({ kind: 'step_done', step });
     const account = chooseAccount(accounts, options.accountId);
-    if (account === undefined) return { exitCode: 2, usage: listAccounts(accounts, options.accountId, scrubber) };
+    if (account === undefined) return { exitCode: 2, usage: cleanText(scrubber, listAccounts(accounts, options.accountId)) };
 
     start('check');
     const plan = await checkPlan(run, account);
@@ -148,9 +148,9 @@ function chooseAccount(accounts: CfSession['accounts'], accountId?: string): CfS
 }
 
 /** Says which accounts `--account` can name. */
-function listAccounts(accounts: CfSession['accounts'], accountId: string | undefined, scrubber: Scrubber): string {
+function listAccounts(accounts: CfSession['accounts'], accountId?: string): string {
   const problem = accountId === undefined ? 'This sign-in can use more than one Cloudflare account.' : "This sign-in can't use the account that --account names.";
-  return [`${problem} Name one with --account:`, ...accounts.map(({ id, name }) => `  ${id}  ${cleanText(scrubber, name)}`)].join('\n');
+  return [`${problem} Name one with --account:`, ...accounts.map(({ id, name }) => `  ${id}  ${name}`)].join('\n');
 }
 
 /** Runs the checks of the address and the names, and makes the plan they allow. */

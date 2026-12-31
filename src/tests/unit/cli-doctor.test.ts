@@ -109,6 +109,19 @@ describe('the doctor runner', () => {
     ]);
     expect(CHECK_IDS).toEqual(CHECKS.map((check) => check.id));
   });
+
+  it('is documented on the report page with exactly its checks, by the titles they print and the sections they link', () => {
+    const page = readFileSync(join(ROOT, 'docs/admin/is-it-working.md'), 'utf8');
+    const section = page.split('\n## Find a check by its title\n')[1].split('\n## ')[0];
+    const rows = section.split('\n').filter((line) => line.startsWith('| ')).slice(2);
+    const cells = rows.map((row) => row.split('|').slice(1, -1).map((cell) => cell.trim()));
+    expect(cells.map(([fail, pass, link]) => [fail, pass, /\(#(.+)\)$/.exec(link)?.[1]])).toEqual(
+      CHECKS.map((check) => {
+        const raised = condition(check.condition);
+        return [raised.title, check.passTitle, raised.docsAnchor?.split('#')[1]];
+      })
+    );
+  });
 });
 
 describe('the doctor reports', () => {

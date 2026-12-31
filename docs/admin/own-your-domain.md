@@ -78,7 +78,7 @@ If the site's address is a name under your domain, such as `www.example.com`, Cl
 
 A new domain has no sending history, so mail providers can delay mail from it. If someone's first sign-in link doesn't arrive at once, this delay is the usual reason. It isn't a sign that anything is broken.
 
-The running site reads none of your SPF, DKIM, or DMARC records, so a broken record never shows up as a site error. Only `cairn doctor` looks at them. It checks that a DMARC record with a real policy exists, that an SPF record names Cloudflare's mail servers, and that a DKIM record answers under one of a short list of common selector names. A DKIM record under any other name goes unseen, so a missing result there doesn't prove the record is absent.
+The running site reads none of your SPF, DKIM, or DMARC records, and no `cairn` command checks them. If sign-in email stops arriving, look at those records yourself.
 
 ### You know it worked when
 

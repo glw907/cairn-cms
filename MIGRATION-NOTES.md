@@ -165,7 +165,7 @@ nothing in a site depends on either. The wizard's setup records, kept under the 
 directory, hold the GitHub App's secrets in plaintext on disk until `cairn new` or the operator removes them,
 so delete a wizard record once its site is set up.
 
-`schema/cairn-health.schema.json` no longer lists `provider-console` in the `actor` enum of a fix, so a payload naming it no longer validates. No `cairn` release ever wrote it, and `schemaVersion` stays 1. If you keep a copy of that enum, or a branch that handles the value, remove it.
+The package no longer ships `schema/cairn-health.schema.json`, or the `cairn-health-summary`, `cairn-logs`, and `cairn-auth-check` schemas beside it. They described the output of `cairn health`, `cairn logs`, and `cairn auth check`, commands of the removed Go tool. If a script or test reads one of the four from `node_modules/@glw907/cairn-cms/schema/`, remove that use.
 
 The engine package also ships the Waymark site template and its theme catalog beside `dist`, for the
 `cairn new` command. A site that already deploys is unaffected, and no

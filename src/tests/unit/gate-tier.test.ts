@@ -78,7 +78,7 @@ describe('the table', () => {
     ['exportSurface', 'scripts/checks/check-self-use-allowlist.json', 'scripts/checks/check-self-use-allowlist.json'],
     ['exportSurface', 'scripts/checks/check-symbols-allowlist.mjs', 'scripts/checks/check-symbols-allowlist.mjs'],
     ['exportSurface', 'scripts/checks/api-surface.md', 'scripts/checks/api-surface.md'],
-    ['exportSurface', 'schema/', 'schema/cairn-health.schema.json'],
+    ['exportSurface', 'schema/', 'schema/cairn-setup-event.schema.json'],
     ['exportSurface', 'skills/', 'skills/cairn-consulting-the-engine/SKILL.md'],
     ['exportSurface', 'claude/', 'claude/CLAUDE.md'],
   ];

@@ -25,10 +25,10 @@ Contents:
 
 - Deployed: Workers Logs, only when `cloudflare.config.ts` sets `observability: { enabled: true }`
   under `worker`.
-  Without it the records go nowhere and `cairn logs` returns zero entries with no error, so an empty
-  result proves nothing. `cairn doctor` reports it as `config.observability-off`.
-- Live: `npx cf observability tail --worker <worker>`, with the Worker's `name`. CLI: `cairn logs <site>`; `cairn health` fails its `errors` check above
-  `--error-threshold` (5) error records in `--since` (24h).
+  Without it the records go nowhere, so an empty result proves nothing. `cairn doctor` reports it as `config.observability-off`.
+- Live: `npx cf observability tail --worker <worker>`, with the Worker's `name`. It streams records from
+  the moment it starts, so reproduce the failure while it runs. Past records are in the Workers Logs tab.
+- GitHub App key: the site's `/healthz` signs with it and answers 200 or 503.
 - `vite dev` or `vite preview`: records print to the server terminal by level.
 - A file of exported records (`.jsonl`): read it first, filter on `level: error` and on the path of
   the failing screen.

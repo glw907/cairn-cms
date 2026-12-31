@@ -51,7 +51,7 @@ const STAGE_LINE = /^ {2}[━─=-]+(?: [━─=-]+){3}$/;
  */
 function readScreen(pane) {
   const lines = pane.split('\n').map((l) => l.trimEnd());
-  const under = lines.findLastIndex((l) => STAGE_LINE.test(l));
+  const under = lines.map((l) => STAGE_LINE.test(l)).lastIndexOf(true);
   if (under < 1) return null;
   const title = /** @type {string} */ (lines[under - 1]).trim().replace(/ {2,}\d of \d .*$/, '');
   return { title, body: lines.slice(under + 1) };
@@ -172,7 +172,7 @@ function question(name, title, label, answer) {
  * @param {string[]} body
  * @param {string} key the key and what it does
  */
-const hasKey = (body, key) => (body.findLast((l) => l !== '') ?? '').includes(key);
+const hasKey = (body, key) => (body.filter((l) => l !== '').at(-1) ?? '').includes(key);
 const takesEnter = (/** @type {string[]} */ body) => hasKey(body, 'Enter ');
 /** Whether Review shows its list of settings, with none of them open. */
 const isReviewList = (/** @type {string[]} */ body) => hasKey(body, 'Enter change') || hasKey(body, 'Enter create');

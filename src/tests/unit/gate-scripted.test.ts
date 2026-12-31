@@ -62,14 +62,14 @@ const PANES = {
 
 type Send = { text: string; pane: string };
 
+/** The height of the clean room's window. */
+const WINDOW_ROWS = 24;
+
 /**
  * A tmux that serves the sequence one pane per poll, then holds the last pane. The pane moves on
  * when the leg sleeps between polls, so a second read in the same poll (the check after a
  * screenshot) sees the same pane, as a real terminal would.
  */
-/** The height of the clean room's window. */
-const WINDOW_ROWS = 24;
-
 function fakeTmux(panes: string[]) {
   let looked = 0;
   const sends: Send[] = [];

@@ -10,6 +10,19 @@ npm create cairn-site
 
 Setup needs a GitHub account, and a Cloudflare account with a domain and the $5-a-month Workers Paid plan. [Before you start](./docs/admin/before-you-start.md) lists everything to have ready. To look around first with no account, [run the example site on your computer](./docs/admin/create-your-site.md#try-cairn-on-your-computer). Setup and the example site have been tested on Linux only.
 
+## Setting up with an agent
+
+A coding agent can run setup while you approve the steps in your browser. The cairn plugin for Claude
+Code carries the skill that teaches it how:
+
+```
+claude plugin marketplace add glw907/cairn-cms
+claude plugin install cairn@cairn
+```
+
+[Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the run, for Claude Code or any
+other agent.
+
 ## Where to start
 
 - **Deciding whether cairn fits?** [Why cairn](./docs/why-cairn.md) gives the trade-offs, and
@@ -71,17 +84,6 @@ developer's screens extend it in.
 in as its owner. You choose an organization's site or a blog, in one of cairn's themes, and restyle it
 or replace it from there. [Create your site](./docs/admin/create-your-site.md) follows the run screen
 by screen.
-
-A coding agent can run setup while you approve the steps in your browser. The cairn plugin for Claude
-Code carries the skill that teaches it how:
-
-```
-claude plugin marketplace add glw907/cairn-cms
-claude plugin install cairn@cairn
-```
-
-[Set up with an agent](./docs/admin/set-up-with-an-agent.md) covers the run, for Claude Code or any
-other agent.
 
 To add cairn to an existing SvelteKit app, follow
 [the adopt-cairn reference](./skills/cairn-extending-a-site/references/adopt-cairn.md) in the

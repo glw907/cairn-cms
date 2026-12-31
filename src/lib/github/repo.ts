@@ -64,15 +64,24 @@ export function contentsUrl(repo: RepoRef, path: string): string {
   return `${API}/repos/${repo.owner}/${repo.repo}/contents/${clean}?ref=${encodeURIComponent(repo.branch)}`;
 }
 
+/** A full commit id, as opposed to a branch name, in the ref a read names. */
+const COMMIT_ID = /^[0-9a-f]{40}$/;
+
 /**
  * Fetch a file's raw markdown, or null if it does not exist. The contents API caps a raw
  * read at 1 MB; a concept's files sit far below that, and sharding is deferred until one
- * approaches it.
+ * approaches it. When `repo.branch` holds a full commit id, a commit GitHub can't find throws
+ * `github.request-failed`; a branch that is gone still reads as null.
  */
 export async function readRaw(repo: RepoRef, path: string, token?: string): Promise<string | null> {
   const res = await fetch(contentsUrl(repo, path), { headers: githubHeaders(token, { accept: 'application/vnd.github.raw' }) });
   if (res.status === 404) {
-    await res.body?.cancel();
+    // GitHub also answers 404 for a commit it can't find. Taken for a missing file, that would let a
+    // write commit an emptied manifest, so only its plain "Not Found" counts at a commit id.
+    if (COMMIT_ID.test(repo.branch) && !(await res.text()).includes('Not Found')) {
+      throw new CairnError('github.request-failed', { message: `GitHub read ${path} failed: no commit ${repo.branch}` });
+    }
+    if (!res.bodyUsed) await res.body?.cancel();
     return null;
   }
   if (!res.ok) throw new CairnError('github.request-failed', { message: `GitHub read ${path} failed: ${res.status}` });
@@ -265,10 +274,10 @@ async function commitOnHead(
  *
  * When `expectedHead` is supplied the commit is fail-closed: it makes a single attempt with no
  * retry, throws a `CommitConflictError` when the branch head is not `expectedHead` (a concurrent
- * commit landed), and otherwise commits onto that head. The nav and settings writes, which land on
- * the default branch and trigger a deploy, pass it so a same-branch race surfaces the editor's
- * reload-and-reapply prompt rather than a silent last-writer-wins. Omitting it keeps the
- * head-merge retry the entry and publish paths rely on.
+ * commit landed), and otherwise commits onto that head. A write to the default branch, which
+ * triggers a deploy, passes the head it read so a same-branch race surfaces the editor's reload
+ * prompt rather than a silent last-writer-wins. Omitting it keeps the head-merge retry, which a save
+ * to an entry's pending branch relies on.
  */
 export async function commitFiles(
   repo: RepoRef,

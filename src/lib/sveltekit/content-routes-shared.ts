@@ -45,7 +45,11 @@ export interface ContentFormFailure {
   brokenLinks?: string[];
   /** The author's edited markdown, set by a blocked `saveAction`/`publishAction` so the editor reseeds with the unsaved work. */
   body?: string;
-  /** The entries whose bodies link to (or include) the refused one, set by a blocked `deleteAction`/`listDeleteAction`. */
+  /**
+   * The entries whose bodies link to (or include) the refused one, set by a blocked
+   *  `deleteAction`/`listDeleteAction`. Empty when a blocking draft is one the editor can't open:
+   *  `error` then carries the whole refusal.
+   */
   inboundLinks?: EntryRef[];
   /** Which gate refused a blocked delete, set by `deleteAction`/`listDeleteAction`. Absent reads as `'link'`. */
   inboundKind?: 'link' | 'include';

@@ -13,6 +13,8 @@ import { rewriteIncludeDirective, readIncludes } from '../content/includes.js';
 import { heldAddress } from '../content/advisories.js';
 import { buildCrossBranchIndex } from '../content/cross-branch-index.js';
 import type { Backend } from '../github/backend.js';
+import { CommitConflictError } from '../github/types.js';
+import { canReach } from '../auth/access.js';
 import { rewriteFrontmatterReference } from '../content/references.js';
 import { buildReferenceIndex } from '../content/reference-index.js';
 import { isValidId, filenameFromId, slugFromId, renameId } from '../content/ids.js';
@@ -29,6 +31,7 @@ import {
   type EntryRef,
 } from '../content/manifest.js';
 import { log } from '../log/emit.js';
+import { distinctEntryCount } from './content-routes-media-shared.js';
 import { requireEditor, requireEngineAccess } from './guard.js';
 import type { ConceptDescriptor } from '../content/types.js';
 import type { Editor } from '../auth/types.js';
@@ -71,6 +74,43 @@ async function pendingIncluders(backend: Backend, concepts: ConceptDescriptor[],
   return index.get(fragmentId) ?? [];
 }
 
+/** What a delete or rename answers when main moved, or has no head, before its commit could land. */
+const CHANGED_SINCE_OPENED = 'This entry changed since you opened it. Reload and try again.';
+
+/** An entry as a refusal names it. */
+function entryName(row: { concept: string; id: string }): string {
+  return `${row.concept}/${row.id}`;
+}
+
+/** The drafts blocking a delete or rename, split by whether the editor may be told their names. */
+interface DraftSplit {
+  /** The drafts the editor can open, by name. */
+  open: string[];
+  /** How many more there are that the editor can't open. */
+  closed: number;
+  /** Every blocking draft, counted once each. */
+  total: number;
+}
+
+/** The conflict a write to main raises when main has no head to commit on. */
+function noHead(backend: Backend): CommitConflictError {
+  return new CommitConflictError(`${backend.defaultBranch} (no head)`);
+}
+
+/** The sentence that stands in for the drafts a refusal can't name to this editor. */
+function closedDraftsSentence(count: number): string {
+  return `Another editor has unpublished edits in ${count} ${count === 1 ? 'entry' : 'entries'} you can't open.`;
+}
+
+/**
+ * Word a delete's refusal when some blocking drafts are closed to the editor: `total` entries block
+ *  it, `named` are the ones the message may name, and `closed` counts the drafts it may not.
+ */
+function closedDeleteRefusal(id: string, verb: 'include' | 'reference', total: number, named: string[], closed: number): string {
+  const including = named.length ? `, including ${named.join(', ')}` : '';
+  return `Cannot delete ${id}: ${total} ${total === 1 ? `entry ${verb}s` : `entries ${verb}`} it${including}. ${closedDraftsSentence(closed)}`;
+}
+
 /**
  * A refused delete: `fail(409)` while other entries still link to (or include) this one. Stays
  *  module-exported (`convention-internal-sibling-comment`), unlike its siblings here, because
@@ -80,7 +120,11 @@ async function pendingIncluders(backend: Backend, concepts: ConceptDescriptor[],
 export interface DeleteFailure {
   /** The one-line human summary every content action failure carries. */
   error: string;
-  /** The entries whose bodies link to (or include) the refused one, for the blockers list. */
+  /**
+   * The entries whose bodies link to (or include) the refused one, for the blockers list. Empty when
+   *  a blocking draft is one the editor can't open: `error` then carries the whole refusal, since the
+   *  list's own heading would count only the rows it shows.
+   */
   inboundLinks: EntryRef[];
   /**
    * Which gate refused, so the admin copy names the real blocker. Absent reads as `'link'`. A
@@ -123,6 +167,27 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     log.warn(event, { editor: editor.email, concept: concept.id, id, reason, ...(count === undefined ? {} : { count }) });
   }
 
+  /**
+   * Split the drafts blocking a delete or rename into the names this editor may read and the count of
+   *  the rest. A draft in a concept the access map closes to the editor is only ever counted, since
+   *  its id and title are what the map keeps from them.
+   */
+  function splitDrafts(editor: Editor, drafts: { concept: string; id: string }[]): DraftSplit {
+    const open = new Set<string>();
+    const closed = new Set<string>();
+    for (const draft of drafts) (canReach(runtime.access, editor, draft.concept) ? open : closed).add(entryName(draft));
+    return { open: [...open], closed: closed.size, total: open.size + closed.size };
+  }
+
+  /** Word a rename's refusal over other editors' drafts; `lead` opens the sentence that names the open ones. */
+  function draftsRefusal(lead: string, { open, closed }: DraftSplit): string {
+    return [
+      ...(open.length ? [`${lead}: ${open.join(', ')}.`] : []),
+      ...(closed ? [closedDraftsSentence(closed)] : []),
+      'Ask them to publish or discard, then rename.',
+    ].join(' ');
+  }
+
   /** Log one fail-closed read fault of a delete or rename, whatever status the site answers. */
   function logCheckFailed(editor: Editor, concept: ConceptDescriptor, id: string, action: 'delete' | 'rename', err: unknown): void {
     log.warn('entry.reference_check_failed', {
@@ -137,7 +202,9 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
   /**
    * The shared delete core. Block-until-clean: refuse while inbound links exist (naming them), else
    *  commit the file removal and the manifest patch in one commit. The inbound recheck here is the
-   *  authoritative gate, closing the load-to-delete race. Both the editor delete (id from params) and
+   *  authoritative gate, closing the load-to-delete race. Every read of main names the commit main
+   *  pointed at when the delete began, and the commit lands only on that head, so a change published
+   *  meanwhile refuses the delete. Both the editor delete (id from params) and
    *  the list delete (id from the form body) call this with an already-validated id, so the guard is
    *  enforced once.
    */
@@ -149,10 +216,19 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
   ): Promise<ActionFailure<ContentFormFailure>> {
     const path = `${concept.dir}/${filenameFromId(id)}`;
     const backend = ctx.resolveBackend(event);
+    const commitFields = { concept: concept.id, id, editor: editor.email };
+    const changed = { error: CHANGED_SINCE_OPENED, inboundLinks: [], id } satisfies DeleteFailure;
+
+    // Read by commit id, never by branch name: a lagging read of the branch could answer with bytes
+    // older than the head the commit is guarded on, and the commit would then land them.
+    const mainHead = await backend.branchHead(backend.defaultBranch);
+    if (mainHead === null) {
+      return commitFailure(commitFields, noHead(backend), changed);
+    }
 
     // An absent manifest degrades the inbound gate to "allow": with no manifest there is nothing to
     // check, and the build's cairn: backstop still catches any dangling token, mirroring saveAction.
-    const manifest = await ctx.readManifest(backend);
+    const manifest = await ctx.readManifest(backend, mainHead);
     const inbound = inboundLinks(manifest, concept.id, id);
     if (inbound.length) {
       logRefused('entry.delete_refused', editor, concept, id, 'inbound_links', inbound.length);
@@ -191,6 +267,15 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       }
       if (pending.length) {
         logRefused('entry.delete_refused', editor, concept, id, 'pending_includes', pending.length);
+        const { open, closed, total } = splitDrafts(editor, pending);
+        if (closed > 0) {
+          return fail(409, {
+            error: closedDeleteRefusal(id, 'include', total, open, closed),
+            inboundLinks: [],
+            inboundKind: 'include',
+            id,
+          } satisfies DeleteFailure);
+        }
         return fail(409, {
           error: `Cannot delete ${id}: ${pending.length} ${pending.length === 1 ? 'entry includes' : 'entries include'} it in unpublished edits. Remove the include first.`,
           inboundLinks: pending,
@@ -228,6 +313,21 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
       }));
       const n = referencingEntries.length;
       logRefused('entry.delete_refused', editor, concept, id, 'inbound_references', n);
+      const drafts = refRows.filter((row) => row.origin.kind === 'branch');
+      const { open, closed } = splitDrafts(editor, drafts);
+      if (closed > 0) {
+        // An entry with a closed draft goes unnamed even when its published copy also blocks, since
+        // naming it beside the count would say whose draft it is.
+        const drafted = new Set(drafts.map(entryName));
+        const publishedOnly = refRows.map(entryName).filter((name) => !drafted.has(name));
+        const named = [...new Set([...publishedOnly, ...open])];
+        const total = distinctEntryCount(refRows);
+        return fail(409, {
+          error: closedDeleteRefusal(id, 'reference', total, named, closed),
+          inboundLinks: [],
+          id,
+        } satisfies DeleteFailure);
+      }
       return fail(409, {
         error: `Cannot delete ${id}: ${n} ${n === 1 ? 'entry references' : 'entries reference'} it.`,
         inboundLinks: referencingEntries,
@@ -238,8 +338,13 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // When the entry was never published (absent from main), the branch delete is the whole
     // operation; main has nothing to commit, so the only honest log record is the discard of
     // the pending edits.
-    const onMain = await backend.readFile(path, backend.defaultBranch);
+    const onMain = await backend.readFile(path, mainHead);
     if (onMain === null) {
+      // No commit carries the head here, so check it by hand: a publish that landed meanwhile would
+      // leave the entry live behind a delete that reported success.
+      if ((await backend.branchHead(backend.defaultBranch)) !== mainHead) {
+        return commitFailure(commitFields, new CommitConflictError(backend.defaultBranch), changed);
+      }
       await backend.deleteBranch(pendingBranch(concept.id, id));
       log.info('entry.discarded', { concept: concept.id, id, editor: editor.email });
       await clearPreviewTokens(concept, id);
@@ -247,7 +352,6 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     }
 
     const nextManifest = formatManifest(removeEntry(manifest, concept.id, id));
-    const commitFields = { concept: concept.id, id, editor: editor.email };
     try {
       await backend.commit(
         backend.defaultBranch,
@@ -257,14 +361,11 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
         ],
         { name: editor.displayName, email: editor.email },
         `Delete ${concept.label.toLowerCase()}: ${id}`,
+        mainHead,
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return commitFailure(commitFields, err, {
-        error: 'This entry changed since you opened it. Reload and try again.',
-        inboundLinks: [],
-        id,
-      } satisfies DeleteFailure);
+      return commitFailure(commitFields, err, changed);
     }
     // Cascade to the pending branch only after the removal lands on main, so a commit conflict
     // keeps the unpublished edits. A straggler ref left by a failure here is idempotent and
@@ -307,8 +408,9 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
   /**
    * Rename an entry: change its slug, move the file, and rewrite every inbound cairn token in one
    *  atomic commit, so no internal link breaks. The collision check and the inbound recompute here
-   *  are the authoritative gate. The same last-writer-wins manifest race as save and delete applies,
-   *  caught by the build's fail-closed backstop. Refuses `fail(409)` while the entry has a pending
+   *  are the authoritative gate. Every read of main names the commit main pointed at when
+   *  the rename began, and the commit lands only on that head, so a change published meanwhile refuses
+   *  the rename. Refuses `fail(409)` while the entry has a pending
    *  branch, and clears the old id's preview-token rows once the rename lands.
    */
   async function renameAction(event: CairnEvent): Promise<ActionFailure<ContentFormFailure>> {
@@ -338,18 +440,26 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     const oldPath = `${concept.dir}/${filenameFromId(id)}`;
     const newPath = `${concept.dir}/${filenameFromId(newId)}`;
 
+    const commitFields = { concept: concept.id, id: newId, editor: editor.email };
+    const changed = { error: CHANGED_SINCE_OPENED } satisfies RenameFailure;
+    // Read by commit id, never by branch name, for the reason deleteEntry gives.
+    const mainHead = await backend.branchHead(backend.defaultBranch);
+    if (mainHead === null) {
+      return commitFailure(commitFields, noHead(backend), changed);
+    }
+
     // Collision guard: refuse if a file already exists at the new path. This 409 covers two cases a
     // single readRaw cannot tell apart: a static collision with an existing entry, and a
     // concurrent-rename race where another editor renamed onto this path between load and submit.
-    const clobber = await backend.readFile(newPath, backend.defaultBranch);
+    const clobber = await backend.readFile(newPath, mainHead);
     if (clobber !== null) {
       logRefused('entry.rename_refused', editor, concept, id, 'address_taken');
       return fail(409, { error: 'An entry with that address already exists.' } satisfies RenameFailure);
     }
 
     const [entryRaw, manifest] = await Promise.all([
-      backend.readFile(oldPath, backend.defaultBranch),
-      ctx.readManifest(backend),
+      backend.readFile(oldPath, mainHead),
+      ctx.readManifest(backend, mainHead),
     ]);
     if (entryRaw === null) throw error(404, 'Entry not found');
 
@@ -371,13 +481,13 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // (already refused above and absent by construction here). Published (main) inbound rows are NOT
     // refused; they are repointed below.
     const ownBranch = pendingBranch(concept.id, id);
-    const conflictBranches = (refIndex.get(`${concept.id}/${id}`) ?? [])
-      .filter((row) => row.origin.kind === 'branch' && row.origin.branch !== ownBranch)
-      .map((row) => `${row.concept}/${row.id}`);
-    if (conflictBranches.length > 0) {
-      const names = [...new Set(conflictBranches)].join(', ');
-      logRefused('entry.rename_refused', editor, concept, id, 'branch_references', new Set(conflictBranches).size);
-      return fail(409, { error: `Another editor has unpublished edits referencing this entry: ${names}. Ask them to publish or discard, then rename.` } satisfies RenameFailure);
+    const conflicts = splitDrafts(
+      editor,
+      (refIndex.get(`${concept.id}/${id}`) ?? []).filter((row) => row.origin.kind === 'branch' && row.origin.branch !== ownBranch),
+    );
+    if (conflicts.total > 0) {
+      logRefused('entry.rename_refused', editor, concept, id, 'branch_references', conflicts.total);
+      return fail(409, { error: draftsRefusal('Another editor has unpublished edits referencing this entry', conflicts) } satisfies RenameFailure);
     }
 
     // Pending-branch include gate (fail-closed), run after the reference fan-out above and never
@@ -392,9 +502,9 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
         return fail(503, { error: 'Could not verify includes. Try again.' } satisfies RenameFailure);
       }
       if (pending.length) {
-        const names = [...new Set(pending.map((r) => `${r.concept}/${r.id}`))].join(', ');
-        logRefused('entry.rename_refused', editor, concept, id, 'branch_includes', new Set(pending.map((r) => `${r.concept}/${r.id}`)).size);
-        return fail(409, { error: `Another editor has unpublished edits including this fragment: ${names}. Ask them to publish or discard, then rename.` } satisfies RenameFailure);
+        const includers = splitDrafts(editor, pending);
+        logRefused('entry.rename_refused', editor, concept, id, 'branch_includes', includers.total);
+        return fail(409, { error: draftsRefusal('Another editor has unpublished edits including this fragment', includers) } satisfies RenameFailure);
       }
     }
 
@@ -442,8 +552,8 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     // and frontmatter reference fields. One entry can hold BOTH kinds at the same target, and the Git
     // Trees API resolves a duplicate path to the LAST entry, so a separate FileChange per kind would let
     // the second clobber the first. Union the two inbound sets keyed by linker PATH, read each file once
-    // from main, apply every rewrite to the SAME buffer, then push ONE FileChange per path and re-derive
-    // its row from the merged buffer. inboundReferences reads the committed (last-writer-wins stale)
+    // from the pinned head, apply every rewrite to the SAME buffer, then push ONE FileChange per path and re-derive
+    // its row from the merged buffer. inboundReferences reads the committed
     // manifest, so a real inbound edge not yet recorded there is left to verifyReferences at the deploy
     // gate; third-party open-branch inbounds were already refused above, so these are main-only.
     interface InboundRepoint {
@@ -491,7 +601,7 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
     for (const [linkerPath, repoint] of repoints) {
       const linkerConcept = findConcept(runtime.concepts, repoint.concept);
       if (!linkerConcept) continue;
-      let linkerRaw = await backend.readFile(linkerPath, backend.defaultBranch);
+      let linkerRaw = await backend.readFile(linkerPath, mainHead);
       if (linkerRaw === null) continue;
       if (repoint.hasLink) linkerRaw = rewriteCairnLink(linkerRaw, oldHref, newHref);
       if (repoint.hasInclude) linkerRaw = rewriteIncludeDirective(linkerRaw, id, newId);
@@ -504,19 +614,17 @@ export function createEntryDestructiveActions(ctx: ContentRoutesContext) {
 
     changes.push({ path: runtime.manifestPath, content: formatManifest(next) });
 
-    const commitFields = { concept: concept.id, id: newId, editor: editor.email };
     try {
       await backend.commit(
         backend.defaultBranch,
         changes,
         { name: editor.displayName, email: editor.email },
         `Rename ${concept.label.toLowerCase()}: ${id} to ${newId}`,
+        mainHead,
       );
       log.info('commit.succeeded', commitFields);
     } catch (err) {
-      return commitFailure(commitFields, err, {
-        error: 'This entry changed since you opened it. Reload and try again.',
-      } satisfies RenameFailure);
+      return commitFailure(commitFields, err, changed);
     }
     // Keyed to the OLD id: renaming refuses above while a pending branch exists, so a live preview
     // link for this entry (if any survived an earlier discard/publish's cleanup) would now

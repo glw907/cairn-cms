@@ -163,3 +163,24 @@ describe('repo failure text', () => {
     }
   });
 });
+
+describe('readRaw at a commit id', () => {
+  const sha = 'a'.repeat(40);
+  const answer = (message: string) =>
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ message }), { status: 404 }));
+
+  it('throws when GitHub cannot find the commit, since that says nothing about the file', async () => {
+    answer(`No commit found for the ref ${sha}`);
+    await expect(readRaw({ ...REPO, branch: sha }, 'a.md')).rejects.toMatchObject({ conditionId: 'github.request-failed' });
+  });
+
+  it('returns null when the commit exists and the file does not', async () => {
+    answer('Not Found');
+    await expect(readRaw({ ...REPO, branch: sha }, 'a.md')).resolves.toBeNull();
+  });
+
+  it('returns null for a branch that is gone', async () => {
+    answer('No commit found for the ref cairn/posts/x');
+    await expect(readRaw({ ...REPO, branch: 'cairn/posts/x' }, 'a.md')).resolves.toBeNull();
+  });
+});

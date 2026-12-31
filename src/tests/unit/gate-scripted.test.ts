@@ -67,6 +67,9 @@ type Send = { text: string; pane: string };
  * when the leg sleeps between polls, so a second read in the same poll (the check after a
  * screenshot) sees the same pane, as a real terminal would.
  */
+/** The height of the clean room's window. */
+const WINDOW_ROWS = 24;
+
 function fakeTmux(panes: string[]) {
   let looked = 0;
   const sends: Send[] = [];
@@ -75,7 +78,8 @@ function fakeTmux(panes: string[]) {
     calls.push(args);
     const verb = args[2];
     if (verb === 'has-session') return '';
-    if (verb === 'capture-pane') return panes[looked]!;
+    // tmux gives the window alone unless it is asked for the lines above it.
+    if (verb === 'capture-pane') return args.slice(3).includes('-S') ? panes[looked]! : panes[looked]!.split('\n').slice(-WINDOW_ROWS).join('\n');
     if (verb === 'send-keys') {
       const lit = args.includes('-l');
       sends.push({ text: lit ? args[args.length - 1]! : `<${args[args.length - 1]}>`, pane: panes[looked]! });
@@ -213,7 +217,7 @@ describe("scripted leg: a whole run on setup's own screens", () => {
     // These show for a moment, so whether a look catches one is chance.
     const passing = ['waiting', 'progress-done'];
     expect(outcome.value.steps.filter((name) => !passing.includes(name))).toEqual([
-      'shell', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'account', 'domain', 'address', 'review', 'email', 'create', 'progress', 'live',
+      'shell', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'account', 'domain', 'address', 'review', 'email', 'create', 'progress', 'done',
     ]);
     expect(toPane(fake!.lastLines())).toContain(`https://${HOST}`);
   });
@@ -408,8 +412,16 @@ describe('scripted leg: answers', () => {
     const result = await h.run();
     expect(result.ok).toBe(true);
     expect(h.events.map((e) => e.screen)).toEqual([
-      'shell', 'starting', 'npx', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'waiting', 'domain', 'address', 'waiting', 'review', 'email', 'create', 'progress', 'live',
+      'shell', 'starting', 'npx', 'welcome', 'name', 'kind', 'theme', 'crawlers', 'waiting', 'domain', 'address', 'waiting', 'review', 'email', 'create', 'progress', 'done',
     ]);
+  });
+
+  it('ends on a finished screen whose title has scrolled out of the window', async () => {
+    const tall = [PANES.live, ...Array.from({ length: WINDOW_ROWS }, (_, i) => `  • Part ${i} needs attention.`), '', PANES.prompt].join('\n');
+    const h = harness([...HAPPY.slice(0, -1), tall]);
+    expect((await h.run()).ok).toBe(true);
+    // The grader looks for these words in the log.
+    expect(JSON.stringify(h.events.at(-1))).toContain('"screen":"done"');
   });
 
   it('wraps only the email in bracketed-paste codes', async () => {

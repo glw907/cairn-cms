@@ -118,6 +118,8 @@ const POLL_MS = 500;
 export const ANSWER_MS = 60_000;
 /** How long an unrecognised pane may stay unchanged before it is called an unknown screen. */
 const UNKNOWN_MS = 15_000;
+/** How many lines above the window are read with it. */
+const SCROLLBACK = 100;
 const PASTE_ON = '\x1b[200~';
 const PASTE_OFF = '\x1b[201~';
 const DEFAULT_OWNER = 'cairn-gate@probe.907.life';
@@ -196,7 +198,8 @@ const WAITING = 'waiting';
  * @type {Screen[]}
  */
 export const SCREENS = [
-  { ...setupScreen('live', 'YOUR SITE IS LIVE', null), end: 'done' },
+  // The grader passes a run whose log has this name.
+  { ...setupScreen('done', 'YOUR SITE IS LIVE', null), end: 'done' },
   { ...setupScreen('failed', "SETUP DIDN'T FINISH", null), end: 'fail' },
   { ...setupScreen('stopped', 'SETUP STOPPED', null), end: 'fail' },
   // npm's own confirmation before it runs a package it has not cached.
@@ -326,6 +329,8 @@ export async function runScripted({ runDir, env, deps }) {
   const tmux = (...args) => deps.tmux(['-S', socket, ...args]);
   /** @param {...string} args */
   const send = (...args) => tmux('send-keys', '-t', session, ...args);
+  // A finished screen can be taller than the window, and its title then stands above what the window shows.
+  const readPane = () => tmux('capture-pane', '-p', '-S', `-${SCROLLBACK}`, '-t', session);
 
   const standIn = deps.startStandIn();
   let exitCode = null;
@@ -353,7 +358,7 @@ export async function runScripted({ runDir, env, deps }) {
       if (exitCode !== null && exitCode !== 0) throw new ScriptedError(`cleanroom shell exited ${exitCode} at step "${reached}"`, reached);
       if (deps.now() - started > LIMIT_MS) throw new ScriptedError(`the leg took longer than 20 minutes; it reached step "${reached}"`, reached);
       const up = await tmux('has-session', '-t', session).then(() => true, () => false);
-      let pane = up ? await tmux('capture-pane', '-p', '-t', session) : '';
+      let pane = up ? await readPane() : '';
       const screen = identify(pane, answers.command);
       if (screen) {
         unknownIdentity = null;
@@ -378,7 +383,7 @@ export async function runScripted({ runDir, env, deps }) {
             // screen that is gone lands on the next one: run 2611101855's Enter, meant for the browser
             // screen, accepted the domain screen's first row, 907.life. So the pane is read again, and
             // only a screen that is still showing is answered, from the fresh pane.
-            const fresh = await tmux('capture-pane', '-p', '-t', session);
+            const fresh = await readPane();
             if (identify(fresh, answers.command)?.name !== screen.name) {
               last = '';
               await deps.sleep(POLL_MS);

@@ -10,15 +10,12 @@ import { hasInstall, installApp, type InstallOptions } from './github/install.js
 import { APPROVAL_MS, startLocalServer, type LocalServer } from './github/server.js';
 import { readAppKey } from './key-file.js';
 import { deriveNames, SITE_BRANCH } from './names.js';
-import { readRunFile, requireLearned, updateRunFile, type RunFile } from './run-file.js';
+import { readRunFile, requireLearned, updateRunFile, type RunFile, type SetupAnswers } from './run-file.js';
 import { saveInputs, type SetupInputs } from './state.js';
 import { buildCall, runSteps, type LiveContext, type SetupStep, type StepsOptions } from './step.js';
 import { hasSiteFiles } from './write-files.js';
 
 type LiveStep = SetupStep<LiveContext>;
-
-/** What the owner settled on in Review, which no step changes. */
-type Answers = NonNullable<RunFile['answers']>;
 
 /** Gives the server the two GitHub steps share, and starts it on the first call. */
 type GetServer = () => Promise<LocalServer>;
@@ -60,7 +57,7 @@ function createEmailStep(target: EmailTarget): LiveStep {
   };
 }
 
-function createAppStep({ siteName, address }: Answers, getServer: GetServer): LiveStep {
+function createAppStep({ siteName, address }: SetupAnswers, getServer: GetServer): LiveStep {
   return {
     id: 'app',
     // An app whose key is gone isn't done, and `createApp` then says so.
@@ -77,7 +74,7 @@ function createAppStep({ siteName, address }: Answers, getServer: GetServer): Li
   };
 }
 
-function createInstallStep({ siteName }: Answers, getServer: GetServer): LiveStep {
+function createInstallStep({ siteName }: SetupAnswers, getServer: GetServer): LiveStep {
   const readOptions = async ({ root, endpoints, scrubber, signal }: LiveContext): Promise<InstallOptions> => ({
     root,
     siteName,
@@ -106,7 +103,7 @@ function createInstallStep({ siteName }: Answers, getServer: GetServer): LiveSte
 }
 
 /** Builds setup's inputs from what the run learned. The site's record names the engine version. */
-function buildInputs(answers: Answers, { cloudflare, github }: RunFile, app: GithubApp, engine: string): SetupInputs {
+function buildInputs(answers: SetupAnswers, { cloudflare, github }: RunFile, app: GithubApp, engine: string): SetupInputs {
   const { siteName, kind, theme, themeOptions, aiPosture, address } = answers;
   const { worker, database: databaseName, bucket: mediaBucket } = deriveNames(siteName);
   return {
@@ -163,7 +160,7 @@ async function checkSiteApp(root: string, { github }: RunFile): Promise<void> {
  * Saves setup's inputs. A step can replace what an earlier run saved, such as an app whose key was lost, and
  * the new value counts until the site's files are written.
  */
-async function saveLearnedInputs(root: string, answers: Answers): Promise<void> {
+async function saveLearnedInputs(root: string, answers: SetupAnswers): Promise<void> {
   const saved = await saveInputs(root, {});
   // A newer engine can finish the site, and the record keeps the version that started it.
   const engine = saved.record?.scaffold.engine ?? resolveInstalledVersion();

@@ -62,7 +62,8 @@ describe('progress state: what an event moves', () => {
       summary: [{ kind: 'summary' }, ['done', 'done', 'done']],
     };
     const schema = JSON.parse(readFileSync('schema/cairn-setup-event.schema.json', 'utf8'));
-    expect(Object.keys(moves).sort()).toEqual([...schema.properties.kind.enum].sort());
+    // `planned` ends a run that only makes a plan, which has no Progress screen.
+    expect([...Object.keys(moves), 'planned'].sort()).toEqual([...schema.properties.kind.enum].sort());
     for (const [event, statuses] of Object.values(moves)) {
       expect(readStatuses(applyEvent(createProgress(STEPS), event)), event.kind).toEqual(statuses);
     }

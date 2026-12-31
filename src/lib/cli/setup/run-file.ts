@@ -75,6 +75,9 @@ export interface RunFile {
   readonly finishedRows?: number;
 }
 
+/** What the owner settled on, by Review or by flags, which no step changes. */
+export type SetupAnswers = NonNullable<RunFile['answers']>;
+
 const FLAG = { type: 'boolean' };
 const ID = { type: 'integer' };
 

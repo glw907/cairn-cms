@@ -3,6 +3,7 @@
 // name, so a run that stopped after a create and before its record goes on with what it made.
 import { domainToASCII } from 'node:url';
 import { CairnError } from '../../../diagnostics/error.js';
+import { describeAddressRule, isHostName, readHostName } from '../address.js';
 import type { deriveNames } from '../names.js';
 import { isDatabaseId } from '../state.js';
 import type { CfCallOptions, CfRunner } from './run.js';
@@ -11,10 +12,6 @@ import type { CfCallOptions, CfRunner } from './run.js';
 const ZONE_PAGE = 50;
 const WORKER_PAGE = 100;
 
-/** A host name of two labels or more. No label starts with a hyphen, so `cf` can't read one as a flag. */
-const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
-/** What a host name can't hold. `domainToASCII` drops some of these, and would take a pasted link as its host. */
-const NOT_IN_HOST = /[\s/\\?#@:%]/;
 const ZONE_ID = /^[0-9a-f]{32}$/;
 
 /** The DNS record types that already send an address's visitors somewhere, as a message names them. */
@@ -97,7 +94,7 @@ export async function listDomains(cf: CfRunner, accountId: string, call: CfCallO
     .filter(({ status, account }) => status === 'active' && account.id === accountId)
     .map(({ id, name }) => ({ zoneId: id, zoneName: domainToASCII(name) }))
     // A name goes on the owner's screen, so one that is no host name is left out.
-    .filter(({ zoneName }) => HOST.test(zoneName));
+    .filter(({ zoneName }) => isHostName(zoneName));
   if (domains.length === 0) {
     throw new CairnError('setup.no-domain', { message: 'Your Cloudflare account has no active domain' });
   }
@@ -112,12 +109,9 @@ export async function listDomains(cf: CfRunner, accountId: string, call: CfCallO
  */
 export async function checkAddress(cf: CfRunner, domain: Domain, typed: string, call: CfCallOptions): Promise<string> {
   const { zoneId, zoneName } = domain;
-  const host = typed.trim();
-  const address = NOT_IN_HOST.test(host) ? '' : domainToASCII(host);
-  if (!HOST.test(address) || (address !== zoneName && !address.endsWith(`.${zoneName}`))) {
-    throw new CairnError('setup.inputs-invalid', {
-      message: `The site's address has to be ${zoneName} or a name under it, such as www.${zoneName}, with no https:// or path`,
-    });
+  const address = readHostName(typed);
+  if (address === undefined || (address !== zoneName && !address.endsWith(`.${zoneName}`))) {
+    throw new CairnError('setup.inputs-invalid', { message: describeAddressRule(zoneName) });
   }
   const records = await cf.runJson(['dns', 'records', 'list', '--zone', zoneId, '--name', address, '--per-page', '1000'], {
     ...call,

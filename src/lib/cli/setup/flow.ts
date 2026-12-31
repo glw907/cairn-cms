@@ -24,7 +24,7 @@ import {
   type Terminal,
   type TerminalStreams,
 } from '../term/index.js';
-import type { ProgressStep, SetupEvent, StepFailure } from '../term/progress-state.js';
+import type { SetupEvent, StepFailure } from '../term/progress-state.js';
 import { createOpener, type Opener } from './browser.js';
 import { readKindChoices } from './choices.js';
 import { checkAddress, checkNames, listDomains, type Domain } from './cloudflare/resources.js';
@@ -40,6 +40,7 @@ import { readRunFile, readRunFileNow, requireLearned, RUN_PATH, updateRunFile, t
 import { runSetup } from './run.js';
 import { createScrubber, type Scrubber } from './scrub.js';
 import type { StepReport, StepsOptions } from './step.js';
+import { STEP_ROWS } from './step-rows.js';
 import { runAccountSteps } from './steps-accounts.js';
 import { isPastGithub, runDeploySteps, type DeployEndpoints, type DeployOutcome } from './steps-deploy.js';
 import { checkNewFolder } from './write-files.js';
@@ -71,24 +72,8 @@ const ENDPOINTS: LiveEndpoints = {
   lookupUrl: 'https://1.1.1.1/dns-query',
 };
 
-/** The rows of the Progress screen in order, each with the step that ends it. */
-const ROWS = [
-  { id: 'cloudflare', label: 'Create the database, storage bucket, and email', lastStep: 'email' },
-  { id: 'app', label: 'Create the repository and the GitHub App', lastStep: 'app' },
-  { id: 'app-install', label: 'Install the app on the repository', lastStep: 'app-install' },
-  { id: 'files', label: 'Write the site files', lastStep: 'commit' },
-  { id: 'build', label: 'Build the site', lastStep: 'build' },
-  { id: 'migrate', label: 'Set up the database tables', lastStep: 'migrate' },
-  { id: 'deploy', label: 'Deploy the site', lastStep: 'deploy' },
-  { id: 'https', label: 'Connect your address', lastStep: 'https' },
-  { id: 'deploy-token', label: 'Store the deploy token in GitHub', lastStep: 'deploy-token' },
-  { id: 'push', label: 'Push the site to GitHub', lastStep: 'workflow' },
-  { id: 'owner', label: 'Create your sign-in', lastStep: 'owner' },
-  { id: 'cleanup', label: 'Finish', lastStep: 'cleanup' },
-] as const satisfies readonly (ProgressStep & { readonly lastStep: string })[];
-
 /** The rows of the account steps. Those steps need the app's key, which the last row deletes. */
-const ACCOUNT_ROWS = ROWS.slice(0, 3);
+const ACCOUNT_ROWS = STEP_ROWS.slice(0, 3);
 
 const STOP_LINE = 'Run `npx cairn new` in this folder to continue.';
 /** The exit code when the run ends early and the screen says why. */
@@ -163,8 +148,8 @@ async function openRun(live: LiveRun): Promise<number | undefined> {
   const { answers, cloudflare, finishedRows } = await readRunFile(root);
   if (answers === undefined) return askEverything(live);
   // A run that was killed left no count, and a finished one has nothing left to go on with.
-  if (finishedRows !== undefined && finishedRows < ROWS.length) {
-    const resumed = await showResume(terminal, { siteName: answers.siteName, steps: ROWS, finished: finishedRows });
+  if (finishedRows !== undefined && finishedRows < STEP_ROWS.length) {
+    const resumed = await showResume(terminal, { siteName: answers.siteName, steps: STEP_ROWS, finished: finishedRows });
     if (resumed.kind === 'stopped') return resumed.code;
   }
   const runner = createRunner(requireLearned(cloudflare?.accountId, 'cloudflare.accountId'));
@@ -321,7 +306,7 @@ async function build(live: LiveRun): Promise<number> {
   let running: Promise<DeployOutcome | undefined> = Promise.resolve(undefined);
   const result = await showProgress(terminal, {
     siteName,
-    steps: ROWS,
+    steps: STEP_ROWS,
     stopLine: STOP_LINE,
     listLeft: () => leftInPlace(readRunFileNow(root), findLocalState(live)),
     async run(report, signal) {
@@ -355,10 +340,10 @@ async function runRows(live: LiveRun, report: (event: SetupEvent) => void, signa
   const { scrub } = scrubber;
   let finished = 0;
   // The rows run in order, so the first one that isn't finished is the one under way.
-  const getRow = (): string => ROWS[Math.min(finished, ROWS.length - 1)].id;
+  const getRow = (): string => STEP_ROWS[Math.min(finished, STEP_ROWS.length - 1)].id;
   const onStep: StepsOptions['onStep'] = (id, state) => {
     if (state === 'running') return report({ kind: 'step_started', step: getRow() });
-    if (ROWS[finished]?.lastStep !== id) return;
+    if (STEP_ROWS[finished]?.lastStep !== id) return;
     report({ kind: 'step_done', step: getRow() });
     finished += 1;
   };

@@ -15,6 +15,11 @@ export interface TextField {
 /** What one line can't hold: line breaks, and every other control character. */
 const NOT_ON_A_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
 
+/** Whether a field would hold the text as it is, with no line break and no control character to drop. */
+export function fitsOnALine(text: string): boolean {
+  return text.search(NOT_ON_A_LINE) === -1;
+}
+
 /** Changes a field on a key. A key that means nothing to a field changes nothing. */
 export function updateTextField(field: TextField, key: Key): TextField {
   const { value, cursor } = field;

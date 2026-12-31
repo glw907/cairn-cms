@@ -401,12 +401,18 @@ const onlySelected = (page) => page.getByRole('radio', { name: /only select repo
 const isOnlySelected = (page) => onlySelected(page).isChecked({ timeout: 1000 }).catch(() => false);
 
 /**
+ * `text` as a pattern that matches only itself.
+ * @param {string} text
+ */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
  * The repository's name where the install page shows it, with or without its owner.
  * @param {import('playwright').Page} page
  * @param {string} login the repository's owner
  * @param {string} repository
  */
-const nameOnPage = (page, login, repository) => page.getByText(new RegExp(`^\\s*(${RegExp.escape(login)}\\s*/\\s*)?${RegExp.escape(repository)}\\s*$`));
+const nameOnPage = (page, login, repository) => page.getByText(new RegExp(`^\\s*(${literal(login)}\\s*/\\s*)?${literal(repository)}\\s*$`));
 
 /**
  * Whether the install page is set to `repository` and to nothing else. A name inside the open picker

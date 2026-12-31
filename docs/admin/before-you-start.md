@@ -1,6 +1,6 @@
 # Before you start
 
-Setting up a cairn site takes accounts you own, a domain on Cloudflare, and one paid plan. This page is for someone deciding whether to set a site up, getting ready to run setup, or inheriting a site that someone else set up. It leaves the setup itself to [Create your site](./create-your-site.md).
+Setting up a live cairn site takes accounts you own, a domain on Cloudflare, and one paid plan. To try cairn first with none of them, [run the example site on your computer](./create-your-site.md#try-cairn-on-your-computer). This page is for someone deciding whether to set a site up, getting ready to run setup, or inheriting a site that someone else set up. It leaves the setup itself to [Create your site](./create-your-site.md).
 
 ## What you end up owning
 
@@ -42,7 +42,7 @@ Every entry is a markdown file in the repository, and no database holds content 
 
 ## What you need on your computer
 
-Setup runs on the computer where you use your browser. Have these ready:
+Setup runs on the computer where you use your browser, and it has been tested on Linux only. Have these ready:
 
 - A desktop session with a browser and a terminal window. GitHub sends each approval back to the computer that runs setup, so setup refuses to run over SSH.
 - [Git](https://git-scm.com/downloads).

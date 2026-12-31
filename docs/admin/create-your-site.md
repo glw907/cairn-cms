@@ -1,12 +1,68 @@
 # Create your site
 
-A cairn site runs on accounts you own: a GitHub account holds its content, and a Cloudflare account runs it. The setup command, `npx cairn new`, creates the site, connects it to both accounts, deploys it, and signs you in as its owner. You answer a few questions in the terminal, sign in to Cloudflare, review the settings, and approve three pages on GitHub. This page walks through one run, from an empty folder to a signed-in admin.
+You can use cairn on your computer before you open any account. This page starts there: you run cairn's example site, edit a post, and preview the change. It then takes you through setup, which puts a new site of yours on the web. Setup is a separate run that starts from an empty folder, so you can also go straight to [the live site](#prerequisites-for-the-live-site).
 
-The page is for someone who is comfortable pasting a command into a terminal and clicking through a dashboard, and who writes no code. [Before you start](./before-you-start.md) covers what setup creates and what it costs. [Own your domain](./own-your-domain.md) covers a domain and the email that comes with it, and [Recover a setup that stopped](./setup-recovery.md) covers a run that stops partway.
+The page is for someone who is comfortable pasting a command into a terminal and clicking through a dashboard, and who writes no code. [Before you start](./before-you-start.md) covers what setup creates and what it costs. Everything on this page has been tested on Linux only.
 
-## Prerequisites
+## Try cairn on your computer
 
-Have each of these ready before you start:
+The example site is a complete cairn site with sample posts. It needs no GitHub, Cloudflare, or email account, and your edits stay on your computer. You need [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org) 24 or later, an internet connection for the downloads, and about 2 GB of free disk space.
+
+### Start the example site
+
+1. Open a terminal, and download cairn:
+
+   ```
+   git clone --depth 1 https://github.com/glw907/cairn-cms.git
+   ```
+
+2. Install cairn's packages:
+
+   ```
+   cd cairn-cms
+   npm ci
+   ```
+
+3. Install the example site's packages:
+
+   ```
+   cd examples/showcase
+   npm ci
+   ```
+
+4. Start the site:
+
+   ```
+   CAIRN_DEV_BACKEND=1 npm run dev
+   ```
+
+   The first part of this command turns on a practice version of the admin. The site is ready when the terminal shows a line that starts with **Local**. You can ignore the messages above it. They include a warning about a missing `GITHUB_APP_PRIVATE_KEY_B64` and, on the first start, a block that says **Build failed with 1 error**.
+
+5. In your browser, go to the address on that line, usually `http://localhost:5173/`. The example site is named Waymark.
+
+Leave the terminal open while you use the site. The first load of each page can be slow. If one shows an error, reload it.
+
+### Edit and preview a post
+
+1. Add `/admin` to the address, as in `http://localhost:5173/admin`. The admin opens with you signed in as **Demo Editor**, and lists the posts.
+2. Open **On trail mix and small comforts**.
+3. Type a sentence at the end of the text.
+4. Select **Save**. The admin confirms with a message that starts with **Saved**.
+5. Select **Preview**. The post appears in the site's layout and colors, with your sentence in it.
+
+The admin holds your edits in memory and discards them when you stop the site. If you select **Publish**, the admin accepts it, but the example site's public pages don't change.
+
+### Stop the example site
+
+- In the terminal, press Ctrl+C.
+
+To use the site again, run the command from step 4 in the same folder. When you're done with it, delete the `cairn-cms` folder.
+
+## Prerequisites for the live site
+
+A live site runs on accounts you own: a GitHub account holds its content, and a Cloudflare account runs it. The setup command, `npm create cairn-site`, creates the site, connects it to both accounts, deploys it, and signs you in as its owner. You answer a few questions in the terminal, sign in to Cloudflare, review the settings, and approve three pages on GitHub.
+
+Have each of these ready before you start setup:
 
 - A computer with a desktop, a browser, Git, and Node.js 24 or later. [What you need on your computer](./before-you-start.md#what-you-need-on-your-computer) explains each.
 - A personal GitHub account. Setup doesn't support an organization's repository.
@@ -25,21 +81,17 @@ Setup writes the site into the folder where you run it.
    cd my-site
    ```
 
-3. Install cairn in the folder:
+3. Start setup:
 
    ```
-   npm install @glw907/cairn-cms
+   npm create cairn-site
    ```
 
-4. Start setup:
+   If npm asks to install `create-cairn-site`, press Enter. The command then installs cairn in the folder and opens setup.
 
-   ```
-   npx cairn new
-   ```
+4. Read the welcome screen, and press Enter.
 
-5. Read the welcome screen, and press Enter.
-
-The files that npm adds in step 3 are the only ones setup accepts in a new folder. The command takes no options, because setup asks for everything on screen. If an earlier version of cairn left records on your computer, the welcome screen says so, and pressing Enter deletes them.
+The files that npm adds in step 3 are the only ones setup accepts in a new folder. Setup asks for everything on screen. If an earlier version of cairn left records on your computer, the welcome screen says so, and pressing Enter deletes them.
 
 ## Describe the site
 
@@ -160,7 +212,7 @@ The folder is a working copy of your repository. Before you add a second writer,
 
 ## If setup stops
 
-Press Ctrl+C at any point to stop. Once you've chosen **Create the site**, setup saves its progress in the folder. To continue, run `npx cairn new` in the same folder. Setup shows how many of the twelve steps are done, and continues from the next one. If you stop before then, setup has created nothing in your accounts, and the next run starts with the questions.
+Press Ctrl+C at any point to stop. Once you've chosen **Create the site**, setup saves its progress in the folder. To continue, run `npm create cairn-site` in the same folder. Setup shows how many of the twelve steps are done, and continues from the next one. If you stop before then, setup has created nothing in your accounts, and the next run starts with the questions.
 
 [Recover a setup that stopped](./setup-recovery.md) covers each stop by what it says.
 

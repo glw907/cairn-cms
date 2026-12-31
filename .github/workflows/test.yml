@@ -200,7 +200,7 @@ jobs:
   # install, the packaged engine, and Chromium.
   theme-catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

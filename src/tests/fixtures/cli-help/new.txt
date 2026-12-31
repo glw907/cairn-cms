@@ -1,6 +1,7 @@
 Usage: cairn new
        cairn new --dry-run <answers>
        cairn new --plan <answers>
+       cairn new --apply <plan>
 
 Set up a cairn site in the current folder and publish it at an address on your
 domain. Start in an empty folder. You need a domain on Cloudflare and the
@@ -29,10 +30,20 @@ event as a line of JSON, and the last line of a finished plan has the kind
 CAIRN_CF_SETUP_TOKEN is set. The sign-in stays on this computer. To sign out,
 run npx cf auth delete cairn-setup.
 
+With --apply, setup runs a plan that --plan wrote, in the folder the plan was
+made for. It creates everything the plan lists and asks nothing. You still
+approve Cloudflare and GitHub in your browser, and setup opens each page. It
+prints each event as a line of JSON, and the last line of a finished run has the
+kind "summary". Setup opens your first sign-in link in your browser and doesn't
+print it. If the run stops, run the same command again to continue. It needs no
+terminal, and it can't run over SSH.
+
 Options:
   --dry-run    Print the plan and stop.
   --plan       Check the answers with Cloudflare, write the plan, and stop.
-  --json       Print JSON. A dry run and a plan always do.
+  --apply <plan>
+               Run the plan in this file, such as .cairn/plan.json.
+  --json       Print JSON. The three options above always do.
   -h, --help   Print this help.
 
 Answers, for --dry-run and --plan:
@@ -65,8 +76,9 @@ Environment:
 
 Exit codes:
   0    The site is live, or the plan was printed or written.
-  1    There was no terminal, the run was over SSH, or setup or a plan
-       couldn't finish.
+  1    There was no terminal, the run was over SSH, nobody approved a page in
+       time, or setup or a plan couldn't finish.
   2    An extra argument, an unknown option, an answer that is missing or
-       can't be used, or a plan in a folder where setup has started.
+       can't be used, a plan in a folder where setup has started, or a plan
+       file that --apply can't use.
   130  You stopped setup with Ctrl+C.

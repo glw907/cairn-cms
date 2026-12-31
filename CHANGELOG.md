@@ -663,6 +663,10 @@ Consumers must: replace an `uppercase` class on an eyebrow with the `eyebrow-cas
 
   Consumers must: nothing.
 
+- **Four schemas of removed commands are gone from the package.** `cairn-health`, `cairn-health-summary`, `cairn-logs`, and `cairn-auth-check` under `schema/` described the output of `cairn health`, `cairn logs`, and `cairn auth check`, which no longer exist.
+
+  Consumers must: remove any script or test that reads one of the four from `node_modules/@glw907/cairn-cms/schema/`.
+
 ## 0.99.0-rc.4
 
 Released 2026-11-07.

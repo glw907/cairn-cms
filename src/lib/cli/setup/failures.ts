@@ -7,11 +7,12 @@ import { CairnError } from '../../diagnostics/error.js';
 import type { StepFailure } from '../term/progress-state.js';
 import { leftInPlace, type LocalState } from './left.js';
 import type { RunFile } from './run-file.js';
+import { cleanText, type Scrubber } from './scrub.js';
 
 const KEPT = 'Setup stopped at this step. Finished steps are saved.';
 const CREATED_NOTHING = 'Setup stopped. Nothing was created.';
 
-/** What setup did, for each condition whose answer isn't the one `failureFor` reads off what is left. */
+/** What setup did, for each condition whose answer isn't the one `describeFailure` reads off what is left. */
 const DID: Readonly<Partial<Record<string, string>>> = {
   'setup.provider-unreachable': KEPT,
   'setup.provider-refused': KEPT,
@@ -32,16 +33,32 @@ function readError(error: unknown): { id: string; detail: string } {
   return { id, detail: error.detail };
 }
 
-/** The failure to show for an error that stopped a run. An error that names no setup condition reads as a failed step. */
-export function failureFor(error: unknown, { run, ...local }: LocalState & { readonly run: RunFile }): StepFailure {
+/** What a failure is worded from, besides its error. */
+interface FailureFacts extends LocalState {
+  readonly run: RunFile;
+  readonly scrubber: Scrubber;
+}
+
+/**
+ * The failure to show for an error that stopped a run, with every secret the run has met taken out. An error that
+ * names no setup condition reads as a failed step.
+ */
+export function describeFailure(error: unknown, { run, scrubber, ...local }: FailureFacts): StepFailure {
+  const clean = (text: string): string => cleanText(scrubber, text);
   const { id, detail } = readError(error);
   const { title, remediation } = condition(id);
   const left = leftInPlace(run, local);
   return {
-    happened: title,
-    did: DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING),
-    ...(left.length > 0 && { left: left.join('\n') }),
-    do: remediation,
-    ...(detail !== '' && detail !== title && { detail }),
+    happened: clean(title),
+    did: clean(DID[id] ?? (left.length > 0 ? KEPT : CREATED_NOTHING)),
+    ...(left.length > 0 && { left: clean(left.join('\n')) }),
+    do: clean(remediation),
+    ...(detail !== '' && detail !== title && { detail: clean(detail) }),
   };
+}
+
+/** Words an error that stopped a plan, which creates nothing, and names the condition it met. */
+export function describePlanFailure(error: unknown, facts: Omit<FailureFacts, 'run' | 'keyFileExists'>): StepFailure & { readonly reason: string } {
+  const failure = describeFailure(error, { ...facts, run: {}, keyFileExists: false });
+  return { reason: readError(error).id, ...failure, did: 'Setup stopped. The plan created nothing.' };
 }

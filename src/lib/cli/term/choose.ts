@@ -1,6 +1,7 @@
 // cairn-cms: setup's questions about where the site lives: the Cloudflare account, the domain, and the site's
 // address. They are one sequence, so Escape goes back among them and never to the sign-in before them. The caller's
 // functions do the lookups.
+import { isOnDomain } from '../setup/address.js';
 import type { Look } from './look.js';
 import { createChoiceQuestion, createTextQuestion } from './questions.js';
 import { createStep, runSequence, type DraftWork, type Step } from './sequence.js';
@@ -125,7 +126,7 @@ function createAddressStep(look: Look, draft: ChooseDraft): Step<ChooseDraft> {
   return createStep(question, address, (answer) => ({ ...draft, address: answer.toLowerCase() }));
 }
 
-/** Tells whether an address is the domain or a name under it. */
+/** Tells whether an address is the domain or a well-formed name under it. */
 function isUnder(address: string, domain: string): boolean {
-  return address === domain || (address.endsWith(`.${domain}`) && NAMES.test(address.slice(0, -domain.length)));
+  return isOnDomain(address, domain) && (address === domain || NAMES.test(address.slice(0, -domain.length)));
 }

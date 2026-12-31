@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createScrubber } from '../../lib/cli/setup/scrub.js';
 
@@ -11,6 +12,14 @@ function scrubberFor(...secrets: string[]): (text: string) => string {
 }
 
 describe('createScrubber: takes the secrets it holds out of text', () => {
+  it("leaves setup's own words about the app's private key", () => {
+    const scrubber = createScrubber();
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    scrubber.add(privateKey.export({ type: 'pkcs1', format: 'pem' }).toString());
+    const words = "A push would publish the app's private key";
+    expect(scrubber.scrub(words)).toBe(words);
+  });
+
   it('removes a secret, its base64, base64url, and URL-encoded forms', () => {
     const bytes = Buffer.from(SECRET);
     const forms = [SECRET, bytes.toString('base64'), bytes.toString('base64url'), encodeURIComponent(SECRET)];

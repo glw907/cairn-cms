@@ -96,10 +96,8 @@ it('the three modes refuse each other, and --apply refuses an answer', async () 
   expect(await readRefusal(['--apply=plan.json', '--name=Tern notes', '--account=a'])).toBe(
     'cairn new: --apply takes its answers from the plan file. Leave out --name and --account.',
   );
-  // Neither runs yet, and neither may fall through to the screens.
-  for (const mode of ['--plan', '--apply=plan.json']) {
-    expect(await readRefusal([mode])).toMatch(/^cairn new: --(plan|apply) isn't available in this version\./);
-  }
+  // It doesn't run yet, and it may not fall through to the screens.
+  expect(await readRefusal(['--apply=plan.json'])).toMatch(/^cairn new: --apply isn't available in this version\./);
 });
 
 it('an answer without a mode is refused', async () => {
